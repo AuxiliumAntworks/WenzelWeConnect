@@ -1,7 +1,0 @@
-# Changelog v485
-
-- Beschreibung der Matrix-Grunddaten wird nach dem Speichern korrekt aus Bausteindaten geladen.
-- Neues Feld `Palettenhöhe cm` in den Matrix-Grunddaten ergänzt.
-- Spalte `freight_tariff_sets.pallet_height_cm` ergänzt.
-- Beim Speichern als neue allgemeine Matrix werden Beschreibung und Palettenhöhe übernommen.
-- README unter `_readme`.

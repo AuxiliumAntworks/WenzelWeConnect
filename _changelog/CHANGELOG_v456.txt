@@ -1,7 +1,0 @@
-v456 Reminder Außendienst Grundselektion Fix
-
-- Außendienst-Reminder selektiert fällige Angebote jetzt zuerst unabhängig vom Kontakt-JOIN.
-- Angebote werden nicht mehr still ausgefiltert, wenn der Außendienstkontakt fehlt oder falsch zugeordnet ist.
-- Statusfilter gelockert: alle nicht-finalen versendeten Angebote mit sent_at/delivered_at werden geprüft.
-- Außendienstkontakt wird anschließend robust ermittelt: assignment_role=sales, danach Fallback auf zugeordneten Kontakt mit is_sales=1.
-- Fehlender/ungültiger Außendienst-Empfänger wird als Fehler gezählt und in sales_reminder_last_error sowie Versandprotokoll dokumentiert.

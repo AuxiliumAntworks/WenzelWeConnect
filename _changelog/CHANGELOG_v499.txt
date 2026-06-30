@@ -1,8 +1,0 @@
-v499
-- Bausteinbearbeitung bei gesendetem/zugestelltem Angebot gesperrt.
-- Hinweis auf Angebotsseite ergänzt.
-- Bausteine in gesendetem Zustand ausgegraut.
-- Bausteinaktionen deaktiviert.
-- Direktzugriffe auf Baustein- und Frachtbearbeitung serverseitig blockiert.
-- Empfehlung neue Version/duplizieren eingebaut.
-- README unter `_readme`.

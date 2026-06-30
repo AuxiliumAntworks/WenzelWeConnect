@@ -1,7 +1,0 @@
-# v191 – Einleitung: Unterschrift-Grafiken unten ausrichten
-
-- Die grafischen Unterschriften in der Einleitung werden innerhalb der gemeinsamen Grafikzeile unten ausgerichtet.
-- Innen- und Außendienst stehen damit optisch auf derselben Grundlinie, auch bei unterschiedlichen SVG-/Grafikhöhen.
-- Die Höhenangabe der Unterschrift bleibt ausschließlich auf die Grafik bezogen.
-- Der Signaturtext darunter bleibt davon unberührt und beginnt weiterhin in beiden Spalten auf gleicher Höhe.
-- Keine Datenbankänderung erforderlich.

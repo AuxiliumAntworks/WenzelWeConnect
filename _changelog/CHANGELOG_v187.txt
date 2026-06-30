@@ -1,7 +1,0 @@
-# v187 – UX-Trennung Textausrichtung und Mustertext
-
-- Textausrichtung im Angebotsbaustein optisch klar vom Bereich „Mustertext einfügen“ getrennt.
-- Feld heißt nun „PDF-Textausrichtung für diesen Baustein“ und erklärt, dass die Einstellung für den gesamten freien Text des Bausteins gilt.
-- Mustertextbereich erklärt nun ausdrücklich: Mustertext fügt nur Text ein; die PDF-Ausrichtung bleibt unverändert.
-- Beim Einfügen eines Mustertextes wird die Textausrichtung nicht mehr automatisch auf die im Mustertext gespeicherte Ausrichtung geändert.
-- Button-Text von „Einfügen“ auf „Text einfügen“ geändert.

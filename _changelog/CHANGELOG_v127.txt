@@ -1,6 +1,0 @@
-v127
-- Angebotsdetailseite /admin/offers/show bereinigt.
-- Spalten "Art" und "Sort." aus der Bausteinliste entfernt.
-- Separate Tabelle "Tarifpositionen" aus der Angebotsdetailseite entfernt.
-- Leere Positionstabelle am Seitenende wird nicht mehr ausgegeben.
-- Keine Migration erforderlich.

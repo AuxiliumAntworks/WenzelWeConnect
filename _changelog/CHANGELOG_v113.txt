@@ -1,6 +1,0 @@
-v113
-- Ansprechpartner: Höhe der SVG-Unterschrift für PDFs wird jetzt in Millimeter gepflegt statt in Pixel.
-- Neues Feld signature_height_mm in wenzel_contacts.
-- Bestehende signature_height_px-Werte werden per Migration als Fallback nach mm umgerechnet.
-- PDF-Signatur verwendet CSS-mm statt px, damit die tatsächliche Größe im PDF stabil ist.
-- Admin-Vorschauen werden weiterhin in px dargestellt, aber aus dem mm-Wert berechnet.

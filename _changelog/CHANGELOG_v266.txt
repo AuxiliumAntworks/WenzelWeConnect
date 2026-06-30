@@ -1,6 +1,0 @@
-# v266 – Wenzel-Kontaktdaten: Editor.js-Rohdaten im PDF behoben
-
-- Rechtliche Zusatznotizen im Pflichtblock „Firmenkontaktdaten Wenzel“ werden vor der PDF-Ausgabe über Editor.js-Normalisierung verarbeitet.
-- Leere Editor.js-Absätze mit `<br>`, `&nbsp;` oder reinem Leerinhalt werden im PDF unterdrückt.
-- Editor.js-JSON erscheint nicht mehr als Rohtext im PDF-Rechtsblock.
-- PHP-Syntax geprüft.

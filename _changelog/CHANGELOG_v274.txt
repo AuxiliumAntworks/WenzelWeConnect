@@ -1,9 +1,0 @@
-# v274 - Admin-Bausteine löschen repariert
-
-- Baustein-Löschen in der Admin-Bausteinbibliothek repariert.
-- Lösch-/Wiederherstellen-Funktion von Superadmin-only auf Admin-Berechtigung korrigiert.
-- Löschbuttons mit `formnovalidate` abgesichert, damit Formularvalidierung den Löschvorgang nicht blockiert.
-- Lösch-/Wiederherstellen-Aktion direkt in der Bausteinliste ergänzt.
-- Beim Löschen werden Bausteine sicher deaktiviert/soft-deleted, bestehende Angebote bleiben unverändert.
-- Gelöschte Bausteine werden aus Angebotsvorlagen entfernt, damit sie nicht erneut geladen werden.
-- PHP-Syntax geprüft.

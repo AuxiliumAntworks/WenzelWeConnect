@@ -1,7 +1,0 @@
-V1063 – Lagerlogistik in Angebotsübersicht korrekt einordnen
-
-- Lagerlogistik wird vor der Nummerierung verbindlich einem vorhandenen Logistik-Überbaustein zugeordnet.
-- Falsch gespeicherte Instanz-Kategorie `cover` wird auf `logistics_services` korrigiert.
-- Angebotsübersicht lädt die explizite Strukturzuordnung aus den Bausteinstammdaten mit.
-- Lagerlogistik erscheint als nummerierter Unterpunkt, z. B. 1.5.
-- Migration 124 korrigiert bestehende Angebote mit genau einem Logistik-Überbaustein.

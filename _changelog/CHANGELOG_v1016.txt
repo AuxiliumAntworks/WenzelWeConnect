@@ -1,9 +1,0 @@
-Wenzel Kalkulation Admin v1016
-
-Fehlerbehebung: Excel-Matriximport auf Angebots-/Kundenebene
-
-- Formularziel auf die kanonische URL /admin/offers/freight/ umgestellt.
-- offer_id, block_instance_id und tariff_set_id werden zusätzlich in der Formular-URL übergeben.
-- Verhindert den Verlust der POST-Daten durch eine Weiterleitung von /admin/offers/freight auf /admin/offers/freight/.
-- Die Meldung „Kein Angebot ausgewählt“ erscheint beim Matriximport nicht mehr fälschlich.
-- Keine Datenbankmigration erforderlich.

@@ -1,7 +1,0 @@
-v252 Dashboard Listen ohne horizontales Scrollen
-
-- Bereich unter „Status meiner Angebote“ von Tabellen auf responsive Listen-Cards umgestellt.
-- „Meine letzten Angebote“ und „Meine Kunden“ erzeugen keine seitlich scrollbaren Tabellen mehr.
-- Aktionen umbrechen sauber; auf kleinen Breiten werden Buttons untereinander dargestellt.
-- Lange Kundennamen, Angebotsnummern und E-Mail-Adressen umbrechen kontrolliert.
-- Cache-Busting auf v252 erhöht.

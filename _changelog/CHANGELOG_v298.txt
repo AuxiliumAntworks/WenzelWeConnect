@@ -1,8 +1,0 @@
-v298 - Frachtkosten-Baustein Matrixauswahl neues Modell
-
-- Matrixauswahl im Angebots-Baustein bearbeiten an neues Modell angepasst.
-- Auswahl jetzt: Land -> Zonenmodell -> Lademittel -> Gewicht/Matrix.
-- Zonenmodell wird im Baustein-Editor nicht mehr übersprungen.
-- Auswahl bleibt auf der Baustein-Bearbeitungsseite und springt nicht unnötig in alte Frachtkostenlogik.
-- Bestehende gespeicherte Matrixauswahl aus data_json wird berücksichtigt.
-- Cache-Busting auf v298 erhöht.

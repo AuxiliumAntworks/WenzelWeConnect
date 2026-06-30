@@ -1,7 +1,0 @@
-v508
-- MSSQL-Kontaktmodul um HTTP-Connector-Modus erweitert.
-- `MSSQL_CONTACTS_MODE=http` ergänzt.
-- Kein `pdo_sqlsrv` nötig, wenn HTTP-Modus verwendet wird.
-- Admin-Seite zeigt Modus, HTTP-URL und Tokenstatus.
-- Fehlermeldung bei fehlendem `pdo_sqlsrv` präzisiert.
-- README unter `_readme`.

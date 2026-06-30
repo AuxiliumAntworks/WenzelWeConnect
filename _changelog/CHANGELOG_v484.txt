@@ -1,9 +1,0 @@
-v484
-- Auftragsbaustein als Editorial Corporate Operations Section neu aufgebaut.
-- Klassische Kontaktbox-/Card-Optik entfernt.
-- Asymmetrisches Layout mit starker Typografie und Hairlines.
-- QR-Code als leises Utility-Element integriert.
-- QR-Ziel in Buchungskontakten ergänzt.
-- Texte vollständig im Baustein wartbar.
-- Runtime-Seed für Auftragskontakt-Baustein abgesichert.
-- README unter `_readme`.

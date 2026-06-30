@@ -1,9 +1,0 @@
-v249 - KAL-012 Verknüpfung Ansprechpartner <> Benutzer
-
-- Neues Feld users.wenzel_contact_id per Migration 059 ergänzt.
-- Bestehende Benutzer werden bei gleicher E-Mail automatisch mit Wenzel-Ansprechpartnern vorbelegt.
-- Benutzerliste zeigt den verknüpften Ansprechpartner.
-- Benutzer bearbeiten/anlegen: Dropdown für Wenzel-Ansprechpartner ergänzt.
-- Ansprechpartnerverwaltung zeigt verknüpfte Benutzer je Ansprechpartner.
-- Fallback eingebaut, falls Migration 059 noch nicht ausgeführt wurde.
-- PHP-Syntax geprüft.

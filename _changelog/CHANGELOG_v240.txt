@@ -1,7 +1,0 @@
-# v240 – Maileinstellungen Layout-Fix
-
-- Maileinstellungen-Formular mit eigener Klasse `w-mail-settings-form` gekapselt.
-- Riskante sticky Aktionsleiste entfernt und durch normale Toolbar `w-mail-settings-toolbar` ersetzt.
-- Header-/Dropdown-Navigation gegen Overflow- und Z-Index-Probleme abgesichert.
-- Tabelle „Letzte Mailtests“ in einen horizontal scrollbaren Wrapper gelegt.
-- CSS-/JS-Cache-Busting auf v240 erhöht.

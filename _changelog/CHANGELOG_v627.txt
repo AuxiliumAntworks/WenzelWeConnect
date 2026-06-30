@@ -1,8 +1,0 @@
-Wenzel Kalkulation – Version 627
-
-- Neue zentrale Einstellung unter Design & PDF > Suchmaschinen.
-- Option „Seite nicht in Suchmaschinen aufnehmen und Links nicht verfolgen“ standardmäßig aktiv.
-- Ausgabe von meta robots: noindex, nofollow, noarchive, nosnippet.
-- Zusätzlicher HTTP-Header X-Robots-Tag für die gesamte Anwendung.
-- Dynamische robots.txt sperrt bei aktivierter Option sämtliche Pfade.
-- Öffentliche Kundenportal-Seiten erhalten ebenfalls den Robots-Meta-Tag.

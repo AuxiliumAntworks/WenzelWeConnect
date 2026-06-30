@@ -1,7 +1,0 @@
-# v192 – Signaturgrafik-Größe bleibt exakt unverändert
-
-- Korrigiert: Die reservierte Grafikzeile addiert keine zusätzliche Höhe mehr zur konfigurierten Unterschriftgröße.
-- Korrigiert: offer_pdf_signature_graphic_html() verwendet die reservierte Zeilenhöhe nicht mehr zur Skalierung der Grafik.
-- Die Grafikgröße kommt ausschließlich aus signature_height_mm des Ansprechpartners, max. 50 mm.
-- Die untere Ausrichtung erfolgt nur noch durch die äußere Tabellenzelle mit vertical-align: bottom.
-- Signaturtexte bleiben getrennt und beginnen weiterhin auf gleicher Höhe.

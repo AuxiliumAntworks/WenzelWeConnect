@@ -1,6 +1,0 @@
-Version v148 – PDF-Aufzählungsicon ohne Verzerrung
-
-- Die PDF-Ausgabe des Aufzählungsicons wurde korrigiert.
-- Für mPDF wird nicht mehr gleichzeitig eine fixe Breite und fixe Höhe gesetzt.
-- Die Einstellung "Icongröße Aufzählungen PDF mm" steuert jetzt die sichtbare Icon-Höhe.
-- Die Breite wird proportional aus der Originalgrafik berechnet, damit SVG-/PNG-Icons nicht gestaucht oder verkürzt wirken.

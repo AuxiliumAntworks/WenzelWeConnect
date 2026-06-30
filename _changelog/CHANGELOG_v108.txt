@@ -1,3 +1,0 @@
-v108
-- Signatur in der Einleitung ohne Rollenüberschrift Innendienst/Außendienst.
-- offer_pdf_contact_html gibt Label nur aus, wenn ein Label übergeben wird.

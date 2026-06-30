@@ -1,8 +1,0 @@
-v458 Angebotsstati zentral wartbar
-
-- Neuer Grundeinstellungen-Bereich "Angebotsstati".
-- Statuswerte sind zentral pflegbar: technischer Schlüssel, Bezeichnung, Sortierung, aktiv/final.
-- Je Status kann getrennt definiert werden, ob Kunden-Reminder und/oder Außendienst-Reminder ausgelöst werden dürfen.
-- Reminder-Selektion verwendet keine hart codierten Statuslisten mehr, sobald offer_statuses vorhanden ist.
-- Finale Stati stoppen Reminder automatisch.
-- Maileinstellungen verlinken auf die neue Statusverwaltung.

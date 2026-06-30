@@ -1,7 +1,0 @@
-v550
-- PDF-Formatierungen wiederhergestellt.
-- Automatischen Fallback von mPDF auf native PDF deaktiviert.
-- Native PDF nur noch bei explizitem `pdf_engine=native`.
-- mPDF bleibt Standard für `/admin/offers/pdf`.
-- Output-Buffer- und `%PDF`-Schutz aus v549 bleiben aktiv.
-- README unter `_readme`.

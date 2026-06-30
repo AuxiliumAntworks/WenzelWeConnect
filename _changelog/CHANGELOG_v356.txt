@@ -1,7 +1,0 @@
-v356 Global Actionbar Dark Blocks
-
-- Aktionsblöcke mit Buttons global optisch an den dunklen Baustein-Header von /admin/settings/blocks angeglichen.
-- .w-actionbar erhält dunklen Verlauf, hell lesbare Titel/Untertitel und passend kontrastierte Buttons.
-- Formularfelder in Aktionsblöcken bleiben hell und bedienbar.
-- Ausnahme für /admin/settings/blocks: bestehender Hero-Block bleibt sauber und wird nicht doppelt dunkel verschachtelt.
-- Changelog-Dateien liegen im Paket-Unterverzeichnis _changelog/.

@@ -1,5 +1,0 @@
-v348 - Angebot bearbeiten: Platzhalter-Hinweis entfernt
-
-- Entfernt den sichtbaren Hinweis "Platzhalter: {{wenzel_contact_name}}, {{wenzel_contact_email}}, {{wenzel_contact_phone}}" aus /admin/offers/edit/.
-- Die Platzhalter-Logik selbst bleibt unverändert aktiv.
-- PHP-Syntax geprüft.

@@ -1,5 +1,0 @@
-v266 Kontakt-Textfeld Editor.js-Leerinhalt-Fix
-- Leere Editor.js-Inhalte mit &nbsp; werden als leer erkannt.
-- Rohes Editor.js-JSON erscheint nicht mehr in Ausgabe/PDF.
-- HTML-/Plaintext-Konvertierung normalisiert NBSP und leere Blöcke.
-- Cache-Busting auf v266 erhöht.

@@ -1,8 +1,0 @@
-# v303 Matrixauswahl Frachtkosten-Fix
-
-- Matrixauswahl auf `/admin/offers/freight` korrigiert.
-- Matrixauswahl im Baustein-Editor korrigiert.
-- Bei Änderung von Land/Zonenmodell/Lademittel wird keine alte gespeicherte Matrix mehr erzwungen.
-- Lademittel wird robust aus `loading_equipment_*` und alten `pallet_type_*` Feldern gelesen.
-- Gewicht/Matrix-Liste zeigt jetzt die passenden Matrizen zum gewählten Lademittel.
-- PHP-Syntax geprüft.

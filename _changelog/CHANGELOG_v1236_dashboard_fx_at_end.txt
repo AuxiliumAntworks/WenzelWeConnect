@@ -1,5 +1,0 @@
-v1236_dashboard_fx_at_end
-
-- Wechselkursanzeige im Dashboard vom oberen Bereich an das Ende des Dashboards verschoben.
-- Kurslogik, Cache und Aktualisierungsfunktion bleiben unverändert.
-- Direkte Dashboard-Route public/admin/index.php ebenfalls angepasst.

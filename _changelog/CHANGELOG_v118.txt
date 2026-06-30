@@ -1,8 +1,0 @@
-# v118 - Matrix im Baustein Frachtkosten laden
-
-- Im Angebotsbaustein Frachtkosten gibt es jetzt direkt eine Karte „Frachtkosten-Matrix laden“.
-- Direkt im Baustein auswählbar: Land, Palette, Gewicht / Matrix.
-- Button „Matrix laden“ öffnet die Frachtkosten-Seite mit der passenden Auswahl.
-- Button „Ausgewählte Matrix in diesen Baustein einfügen“ übernimmt die komplette Matrix in den aktuellen Angebotsbaustein.
-- Bestehende Matrixpositionen dieses Frachtkosten-Bausteins werden dabei wie bisher ersetzt.
-- Keine Migration notwendig.

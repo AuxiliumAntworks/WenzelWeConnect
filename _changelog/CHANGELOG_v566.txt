@@ -1,7 +1,0 @@
-Version 566
-
-- HTTP 500 beim direkten Aufruf /admin/offers/create behoben.
-- Nicht vorhandenen Funktionsaufruf current_user() durch Auth::user() ersetzt.
-- Laden der internen Wenzel-Ansprechpartner gegen unterschiedliche Datenbankstände abgesichert.
-- Rollen-, Bereichs-, Abteilungs- und Flag-Spalten werden nur verwendet, wenn sie vorhanden sind.
-- Fehler beim Laden der Ansprechpartner werden protokolliert, blockieren aber nicht mehr die Angebotsanlage.

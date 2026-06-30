@@ -1,6 +1,0 @@
-# v301 – Matrixbuttons im Baustein-Editor verbreitert
-
-- Die Buttons bei der Matrixauswahl im Angebots-Baustein sind nicht mehr in einem schmalen 50/50-Grid.
-- Neuer Buttonbereich `.w-matrix-actions` mit Mindestbreiten und responsive Umbruch.
-- Beschriftungen vereinheitlicht: „Matrixvorschau“ und „Matrix prüfen“.
-- Cache-Busting auf v301 setzen, damit die CSS-Anpassung sicher geladen wird.

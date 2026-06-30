@@ -1,6 +1,0 @@
-v546
-- `Speichern und weiter` im Block-Editor robust abgesichert.
-- Hidden-Feld `w_save_action` ergänzt.
-- Zusätzlicher Submit-Name `save_next=1`.
-- Next-Ermittlung über sichtbare Strukturreihenfolge.
-- Diagnoseparameter `previous_id` ergänzt.

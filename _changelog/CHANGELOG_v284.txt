@@ -1,9 +1,0 @@
-v284 Kontakt-Platzhalter-Fix
-
-- Kontakt-Bausteine werden nicht mehr als Freitext-Bausteine behandelt.
-- Neuer Editor-Typ contact_placeholder für gesperrte Kontakt-/Platzhalterbausteine.
-- Kontaktinhalt wird im Angebotsbaustein nicht mehr manuell bearbeitet.
-- PDF-Ausgabe erzeugt Kontaktinhalt aus den im Angebot zugeordneten Wenzel-Ansprechpartnern.
-- Bestehende Kontakt-Bausteine werden per Migration auf Platzhalterlogik umgestellt.
-- Route /admin/offers/load-block-group als physischer Frontcontroller ergänzt.
-- PHP-Syntax geprüft.

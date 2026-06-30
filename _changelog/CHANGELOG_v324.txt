@@ -1,6 +1,0 @@
-v324 Emergency 500 Fix
-- Frachtkosten-Import gegen fehlende Import-/Zonenmodell-Tabellen abgesichert.
-- Fehlende Tabellen werden nun als Admin-Hinweis angezeigt statt als genereller Fehler 500.
-- Zonenmodell-Prüfung im Import läuft nun mit try/catch.
-- Importanlage bricht mit klarer Fehlermeldung ab, wenn Migrationsstruktur unvollständig ist.
-- Syntaxprüfung public/index.php erfolgreich.

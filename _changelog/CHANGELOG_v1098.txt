@@ -1,7 +1,0 @@
-# v1098 - Lead-PDF Bericht: Ergebnisdarstellung bereinigt
-
-- Ergebnis im Bearbeitungsverlauf des Lead-PDF-Berichts neu formatiert.
-- Ergebnis wird jetzt als kompakte Abschlusszeile mit klarer Label-/Wert-Struktur dargestellt.
-- Überladene Box-Darstellung ersetzt durch stabile Tabellenstruktur für die PDF-Engine.
-- Abstände zum Verlaufstext vereinheitlicht.
-- Keine Änderungen an Datenbank, Routing, Lead-Speicherung oder globaler Systemlogik.

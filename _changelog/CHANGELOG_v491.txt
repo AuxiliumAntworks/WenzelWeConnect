@@ -1,6 +1,0 @@
-# Changelog v491
-
-- Empfängerland für Frachtkosten blockbezogen ermittelt.
-- Mehrere Logistikbausteine im selben Angebot werden korrekt getrennt.
-- Frachtkostenbaustein 2 verwendet Destinationen aus Logistikbaustein 2, nicht mehr pauschal den ersten Destinationen-Baustein.
-- README unter `_readme`.

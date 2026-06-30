@@ -1,7 +1,0 @@
-# v269 – Firmenkontakt Niederlassungen Typografie
-
-- Niederlassungsnamen im PDF wie die linke Label-Überschrift „Adresse“ formatiert.
-- Rechte Niederlassungsspalte beginnt ohne oberen Versatz auf gleicher Höhe.
-- Echte Leerzeile/mehr Abstand zwischen den Standorten eingefügt.
-- Cache-Busting auf v269 erhöht.
-- PHP-Syntax geprüft.

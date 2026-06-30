@@ -1,7 +1,0 @@
-v533
-- Pfeilaktionen auf Angebotsstruktur vollständig vom Bearbeitungsformular getrennt.
-- Eigenes verstecktes Move-Formular ergänzt.
-- Pfeilbuttons auf `type=button` umgestellt.
-- JS-Funktion `wOfferStructureMove()` ergänzt.
-- Move-POST sendet nur noch `move_rule`.
-- README unter `_readme`.

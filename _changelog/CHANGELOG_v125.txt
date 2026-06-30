@@ -1,5 +1,0 @@
-v125
-- PLZ-Ausgabe in Preismatrix normalisiert.
-- Präfixe „PLZ“/„PLZs“ werden aus PLZ-Bereichslabels entfernt.
-- PLZ-Bereiche werden je Zone numerisch aufsteigend sortiert.
-- Doppelte PLZ-Labels werden bereinigt.

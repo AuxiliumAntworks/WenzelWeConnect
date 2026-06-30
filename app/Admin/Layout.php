@@ -70,6 +70,11 @@ final class Layout
             'color_background_dark' => '#111429',
             'color_background_light' => '#F5F5F5',
             'color_text' => '#000000',
+            'color_surface' => '#FFFFFF',
+            'color_success' => '#2E7D32',
+            'color_warning' => '#9A5B00',
+            'color_danger' => '#B42318',
+            'color_info' => '#175CD3',
             'font_family' => 'Montserrat',
             'main_nav_item_spacing' => '9',
             'seo_noindex_nofollow' => '1',
@@ -142,7 +147,12 @@ final class Layout
         $primary = e($s['color_primary'] ?? '#82BC21');
         $dark = e($s['color_background_dark'] ?? '#111429');
         $light = e($s['color_background_light'] ?? '#F5F5F5');
+        $surface = e($s['color_surface'] ?? '#FFFFFF');
         $text = e($s['color_text'] ?? '#000000');
+        $success = e($s['color_success'] ?? '#2E7D32');
+        $warning = e($s['color_warning'] ?? '#9A5B00');
+        $danger = e($s['color_danger'] ?? '#B42318');
+        $info = e($s['color_info'] ?? '#175CD3');
         $font = e($s['font_family'] ?? 'Montserrat');
         $headerLogoHeight = (int)($s['header_logo_height'] ?? 44);
         if ($headerLogoHeight < 10 || $headerLogoHeight > 240) {
@@ -216,7 +226,7 @@ final class Layout
         echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
         echo '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
-        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-text:' . $text . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
+        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1423">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=1380">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';

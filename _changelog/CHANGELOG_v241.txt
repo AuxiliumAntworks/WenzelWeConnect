@@ -1,8 +1,0 @@
-v241 - Maileinstellungen: echter Layout-/Editor-Fix
-
-- Mailseite /admin/settings/mail bereinigt: die zusätzliche Mail-Toolbar wurde entfernt, weil sie Header/Navigation optisch überlagern und das Layout destabilisieren konnte.
-- Standard-Nachricht der Angebotsmail verwendet wieder Editor.js statt data-editorjs="off".
-- Bestehende Editor.js-JSON-Inhalte werden beim Öffnen nicht mehr zu Plaintext zerstört, sondern als Editor-Daten erhalten.
-- Beim Mailversand wird Editor.js-JSON serverseitig sauber in lesbaren Mailtext konvertiert, bevor Variablen ersetzt werden.
-- Cache-Busting erhöht: admin-pro.css?v=241, editorjs-init.js?v=241, responsive-admin.js?v=241.
-- Test-Nachricht im Mailtester bleibt bewusst ein normales Textfeld, damit einfache Testmails ohne Editor-Abhängigkeit funktionieren.

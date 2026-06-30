@@ -1,8 +1,0 @@
-# v454 – Reminder-Fälligkeit nach Versand korrigiert
-
-- Reminder-Prüfung berechnet Fälligkeit jetzt robust aus COALESCE(delivered_at, sent_at).
-- Änderungen der Reminder-Tage in den Maileinstellungen greifen auch für bereits versendete, noch nicht erinnerte Angebote.
-- Außendienst-Reminder berücksichtigt Angebote ohne gespeicherte sales_reminder_due_at, sofern sie rechnerisch fällig sind.
-- Kunden-Reminder analog abgesichert.
-- Manuelle Prüfung zeigt zusätzlich die Anzahl der fälligen Reminder.
-- Cron-Endpunkt prüft nun Kunden- und Außendienst-Reminder gemeinsam.

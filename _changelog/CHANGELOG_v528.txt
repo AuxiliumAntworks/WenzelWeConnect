@@ -1,6 +1,0 @@
-v528
-- Angebotsstruktur korrigiert: Kontakt ist letzte Hauptgruppe.
-- Sortierung von Kontakt auf 950+ gesetzt.
-- Bedingungen vor Kontakt gereiht.
-- Migration 115 für bestehende Installationen ergänzt.
-- README unter `_readme`.

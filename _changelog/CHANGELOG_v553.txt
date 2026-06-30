@@ -1,6 +1,0 @@
-v553
-- `offer_logistics_group_sections()` auf konkrete Parent-ID/Unit umgestellt.
-- Mehrere Logistik-Bausteine zeigen ihre eigenen Unterbausteine.
-- Nummerierung wird von 1.1.1/1.1.2 auf 1.1 bzw. 2.1 korrigiert.
-- Globaler Fallback bei mehreren Logistik-Parents deaktiviert.
-- README unter `_readme`.

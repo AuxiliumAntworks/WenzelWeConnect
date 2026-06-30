@@ -1,4 +1,0 @@
-v544
-- „Speichern und weiter“ springt jetzt korrekt zum nächsten Baustein.
-- Nächsten Baustein über finale Dokument-Reihenfolge stabilisiert.
-- Rücksprung auf denselben Baustein verhindert.

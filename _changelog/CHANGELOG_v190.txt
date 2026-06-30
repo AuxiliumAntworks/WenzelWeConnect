@@ -1,6 +1,0 @@
-# v190 – Angebotsvorlagen übersichtlicher bearbeiten
-
-- Auf `/admin/settings/block-templates` wurde die Liste der bestehenden Vorlagen von einer Tabelle auf eine kompakte Karten-/Listenansicht umgestellt.
-- Der Button „Bearbeiten“ ist in der Desktop-Ansicht direkt sichtbar und liegt nicht mehr rechts in einer horizontal scrollbaren Tabelle.
-- Die aktuell geöffnete Vorlage wird optisch hervorgehoben.
-- Keine Datenbankänderung erforderlich.

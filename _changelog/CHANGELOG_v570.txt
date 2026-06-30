@@ -1,7 +1,0 @@
-Version 570
-
-- Einstellungs-Dropdown bleibt auf Desktop auf einer einzigen Ebene.
-- Fünf gleich breite Spalten statt unterschiedlich gewichteter Spalten.
-- Kein vorzeitiges Zusammenklappen bei normalen Desktop- und Notebookbreiten.
-- Umschaltung auf einspaltige mobile Darstellung erst unter 1051 px.
-- Direkte Links ohne verschachtelte Untermenüs bleiben erhalten.

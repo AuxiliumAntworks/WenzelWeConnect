@@ -1,6 +1,0 @@
-v304 Freight Workflow Redesign
-- /admin/offers/freight als 4-Schritt-Workflow aufgebaut: Matrixauswahl, Vorschau, Übernahme in kundenspezifische Bearbeitungsmaske, Übernahme ins Angebot.
-- Stammmatrix-Vorschau ist read-only; globale Matrix wird nicht versehentlich direkt verändert.
-- Kundenspezifische Matrix kann im Angebot als Matrix bearbeitet werden.
-- Kundenspezifische Werte können bewusst in die allgemeine Matrix zurückgeführt werden.
-- Einzelpositionen bleiben als Sonderfall eingeklappt verfügbar.

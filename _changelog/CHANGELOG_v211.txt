@@ -1,8 +1,0 @@
-v211 – Matrix-Zeilenanlage repariert
-
-- Fehler in der Tarifmatrix-Seite korrigiert: Der ausgewählte Tarifmatrix-Datensatz wurde doppelt per fetch() gelesen. Dadurch konnte die Matrix nach Aktionen wie row_added=1 nicht zuverlässig angezeigt werden.
-- Zeilenanlage robuster gemacht: Die nächste freie pallet_count wird jetzt anhand der vorhandenen Zeilen gesucht, statt nur MAX(pallet_count)+1 zu verwenden.
-- Zeilenanlage läuft in einer Transaktion.
-- Erfolgs- und Fehlermeldung für „Zeile hinzufügen“ ergänzt.
-- Bei Fehlern wird row_error mit technischer Meldung angezeigt.
-- Hinweis verbessert, wenn Zonen oder Palettenzeilen fehlen.

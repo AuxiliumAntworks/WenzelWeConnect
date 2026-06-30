@@ -1,7 +1,0 @@
-# v253 – Destinationen PDF optisch verbessert
-
-- PDF-Ausgabe des Bausteins Destinationen neu gestaltet.
-- Statt einfacher 2-Spalten-Karten wird ein kompakter Routenblock verwendet.
-- Abholung und Lieferung werden mit klarer Mittelachse und Pfeil dargestellt.
-- Keine horizontale Scroll-/Breitenlogik, mPDF-stabil über Tabelle.
-- Schlanke Destinationenstruktur bleibt erhalten.

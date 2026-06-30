@@ -1,8 +1,0 @@
-v1061 – Lagerlogistik im Logistik-Überbaustein und Nummerierung
-
-- Lagerlogistik wird in der Zuordnung des Logistik-Überbausteins zuverlässig angezeigt.
-- Die Abfrage lädt nun auch die explizite Strukturzuordnung des Bausteinstamms.
-- Kanonische Erkennung für warehouse.logistics ergänzt, auch bei alten Instanzen mit structure_area=general.
-- Bestehende Lagerlogistik-Instanzen werden auf warehouse_logistics korrigiert.
-- Bei genau einem Logistik-Überbaustein je Angebot wird der Parent automatisch nachgezogen.
-- Nach Strukturabgleich erhält Lagerlogistik automatisch eine Unterpunktnummer, z. B. 1.5.

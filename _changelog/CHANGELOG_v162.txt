@@ -1,8 +1,0 @@
-# v162 – PDF Seite 2 Einleitung bündig am Seitenrand
-
-- PDF-Ausgabe Seite 2 / Einleitung korrigiert.
-- Der linke Einleitungstextblock erhält keinen zusätzlichen linken Innenabstand mehr.
-- Der Einleitungstext beginnt nun bündig am in den PDF-Einstellungen definierten linken Seitenrand.
-- Signatur-/Ansprechpartnerblock innerhalb der Einleitung ebenfalls auf `margin-left: 0` / `padding-left: 0` gesetzt.
-- Der übrige Fließtext bleibt unverändert.
-- PHP-Syntaxprüfung erfolgreich.

@@ -1,9 +1,0 @@
-v537
-- UID-Prüfung über EU-VIES in Kundenanlage/-bearbeitung ergänzt.
-- Button „UID prüfen“ neben UID-Feld.
-- Neuer Endpoint `/admin/customers/check-vat`.
-- Serverseitige SOAP-Abfrage an EU-VIES.
-- Ergebnisanzeige direkt im Kundenformular.
-- Fehlerbehandlung für temporär nicht erreichbaren VIES-Service.
-- Audit-Log `customer.vat_checked`.
-- README unter `_readme`.

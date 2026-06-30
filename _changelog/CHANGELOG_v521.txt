@@ -1,5 +1,0 @@
-v521
-- SPOT-Zuordnung korrigiert
-- Reihenfolge/Nummerierung stabilisiert
-- structure_manual_order ergänzt
-- Umreihung repariert

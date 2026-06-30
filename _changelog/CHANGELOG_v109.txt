@@ -1,6 +1,0 @@
-v109
-- Angebotsvorlagen für gleichzeitiges Einfügen mehrerer Bausteine ergänzt.
-- Neue Adminseite /admin/offers/block-templates für Vorlagen wie „Standard Stückgut Österreich“.
-- Angebotsdetailseite kann aktive Vorlage direkt laden und fügt enthaltene Bausteine gebündelt ein.
-- Nach dem Laden einer Vorlage wird die Baustein-Nummerierung automatisch nach Bausteinart-Hauptnummer neu gesetzt.
-- Neue Migration 033_offer_block_template_sets.sql.

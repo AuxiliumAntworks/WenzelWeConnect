@@ -1,8 +1,0 @@
-v178 - PDF-Ausgabe nach Datentypwechsel von Bausteinen korrigiert
-
-- PDF-Ausgabe lädt nun die config_json des Bibliotheksbausteins mit.
-- Dadurch erkennt die PDF-Logik geänderte Datentypen wie Staffel, Tabelle, Destinationen und Laufzeiten korrekt.
-- Bibliotheks-Standarddaten werden als Fallback in bestehende Angebotsbausteine übernommen, wenn strukturierte Daten fehlen.
-- Beim Wechsel eines Baustein-Datentyps werden bestehende aktive Angebotsinstanzen strukturell ergänzt, ohne manuelle Angebotswerte zu überschreiben.
-- Alte Freitextinhalte, die beim Wechsel auf Staffel als Tabellenzeilen übernommen werden, werden im PDF nicht zusätzlich oberhalb der Staffel ausgegeben.
-- Angebotsdetailseite lädt die Baustein-Konfiguration ebenfalls mit, damit Backend-Anzeige und PDF dieselbe Typ-Erkennung verwenden.

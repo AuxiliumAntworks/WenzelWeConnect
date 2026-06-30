@@ -1,7 +1,0 @@
-v243 - Destinationen schlank
-
-- Baustein Destinationen um Rampe, Stapler und Ladebordwand bereinigt.
-- Formular zeigt nur noch Bezeichnung, Name/Firma, Land, Straße, PLZ und Ort.
-- PDF-Ausgabe der Destinationen auf eine schlanke Adressdarstellung ohne Ausstattungsspalte umgestellt.
-- Plaintext-/Mailausgabe enthält keine Rampe-/Stapler-/Ladebordwand-Angaben mehr.
-- Migration 057 bereinigt bestehende JSON-Daten für den Destinationen-Baustein.

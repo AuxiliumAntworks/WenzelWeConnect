@@ -1,6 +1,0 @@
-v275 Baustein-Löschen Hard-Fix
-- Fehler beim Soft-Delete/Wiederherstellen von Bausteinen behoben.
-- Doppelt verwendeter PDO-Placeholder :uid in UPDATE-Statements ersetzt.
-- Kompatibel mit Servern/PDO-Konfigurationen ohne emulierte Prepared Statements.
-- Bestehende Angebotsbausteine bleiben weiterhin unverändert erhalten.
-- PHP-Syntax geprüft.

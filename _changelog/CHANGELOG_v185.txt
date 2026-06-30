@@ -1,7 +1,0 @@
-# v185 – Blocksatz in bestehenden Angebotsbausteinen und PDF-Fix
-
-- Korrigiert: Die Textausrichtung (`text_align`) wird nun beim Laden bestehender Angebotsbausteine aus `data_json` wieder korrekt zurückgegeben.
-- Korrigiert: Bestehende Angebotsbausteine können im Bearbeitungsformular jetzt zuverlässig auf Blocksatz gestellt und gespeichert werden.
-- Korrigiert: Die PDF-Ausgabe lädt die Standard-Textausrichtung des Stammdaten-Bausteins mit und nutzt sie als Fallback.
-- Korrigiert: mPDF erhält die Textausrichtung nicht nur am umschließenden DIV, sondern zusätzlich direkt an den Absatz-Elementen. Dadurch wird Blocksatz bei neu eingefügten und bestehenden Textbausteinen sichtbar angewendet.
-- Kein Datenverlust: Inhalte bleiben unverändert; geändert wird nur die Ausrichtungslogik.

@@ -1,7 +1,0 @@
-v540
-- UID-Prüfungen werden dauerhaft gespeichert.
-- Neue Tabelle `customer_vat_checks`.
-- Speicherung bei jeder `/admin/customers/check-vat` Prüfung.
-- UID-Prüfprotokoll im Kundendetailbereich ergänzt.
-- Migration 117 ergänzt.
-- README unter `_readme`.

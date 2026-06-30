@@ -1,8 +1,0 @@
-v507
-- Neues Modul `App\External\MssqlContacts`.
-- MSSQL-Zugangsdaten aus `.env`.
-- Admin-Seite `/admin/system/mssql-contacts`.
-- Verbindungstest ergänzt.
-- Kontaktvorschau mit Suche ergänzt.
-- Menüpunkt unter Einstellungen → System ergänzt.
-- README unter `_readme`.

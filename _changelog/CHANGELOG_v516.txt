@@ -1,9 +1,0 @@
-v516
-- Angebotsprofile automatisch erkannt: Straße, Spot, Schiene, Seefracht, Luftfracht.
-- Bausteinprüfung berücksichtigt Alternativen.
-- Frachtkosten Spot wird nicht mehr pauschal als fehlend gemeldet, wenn normale Frachtkosten vorhanden sind.
-- Bereichsspezifische Bausteine werden nur bei erkanntem Bereich geprüft.
-- Automatische Sortierung nach Angebotsstruktur ergänzt.
-- Automatik greift bei Baustein laden, Pflichtbaustein laden, Vorlage laden und Nummerierung setzen.
-- Ansprechpartner-Baustein filtert Kontakte nach Angebotsbereich.
-- README unter `_readme`.

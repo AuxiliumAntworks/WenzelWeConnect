@@ -1,9 +1,0 @@
-# v141 – Dashboard ohne Angebotsvolumen
-
-## Geändert
-- Das Angebotsvolumen wurde aus dem persönlichen Dashboard entfernt.
-- Die Brutto-Summenberechnung über `gross_total` wurde aus der Dashboard-Logik entfernt.
-- Stattdessen bleibt eine neutrale Statusübersicht der eigenen Angebote sichtbar.
-
-## Grund
-- Im Tool werden Einzelpreise angegeben; ein belastbares Angebotsvolumen ist daher fachlich nicht korrekt darstellbar.

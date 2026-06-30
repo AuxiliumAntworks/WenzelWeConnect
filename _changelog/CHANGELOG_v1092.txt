@@ -1,8 +1,0 @@
-Wenzel Kalkulation Admin v1092
-
-Lead-PDF – Seitenumbruch und Abstände im Bearbeitungsverlauf
-- Verlaufseinträge werden nach Möglichkeit vollständig auf einer Seite zusammengehalten.
-- Der Ergebnisblock kann dadurch nicht mehr ohne den zugehörigen Eintrag direkt am Seitenanfang stehen.
-- Oberer und unterer Innenabstand der Verlaufseinträge wurden harmonisiert.
-- Der Abstand zwischen Verlaufstext und Ergebnisblock wurde vergrößert.
-- Der Ergebnisblock ist zusätzlich gegen interne Seitenumbrüche geschützt.

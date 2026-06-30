@@ -1,4 +1,0 @@
-# Changelog v486
-
-- PDF: Explizite weiße Hintergründe aus Leistungsblöcken entfernt.
-- Sonst keine Änderungen.

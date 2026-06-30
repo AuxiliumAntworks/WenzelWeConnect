@@ -1,7 +1,0 @@
-v529
-- Angebotsstruktur-Seite für Gruppenreihenfolge erweitert.
-- Hauptgruppen und Untergruppen hierarchisch dargestellt.
-- Sortierwerte direkt wartbar.
-- Pfeile ↑/↓ für Reihenfolge auf derselben Ebene ergänzt.
-- Verschieben aktualisiert `offer_structure_rules.sort_order`.
-- README unter `_readme`.

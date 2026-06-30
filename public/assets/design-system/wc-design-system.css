@@ -15,18 +15,18 @@
   --wc-color-dark: var(--w-dark, #111429);
   --wc-color-background: var(--w-light, #f5f5f5);
   --wc-color-text: var(--w-text, #000000);
-  --wc-color-surface: #ffffff;
+  --wc-color-surface: var(--w-surface, #ffffff);
   --wc-color-surface-muted: #f7f8fa;
   --wc-color-surface-subtle: #fbfcfd;
 
   /* Semantische Farben – niemals ausschließlich über Farbe kommunizieren. */
-  --wc-color-success: #2e7d32;
-  --wc-color-success-surface: #edf8e8;
-  --wc-color-warning: #9a5b00;
-  --wc-color-warning-surface: #fff5df;
-  --wc-color-danger: #b42318;
-  --wc-color-danger-surface: #fff0ef;
-  --wc-color-info: #175cd3;
+  --wc-color-success: var(--w-color-success, #2e7d32);
+  --wc-color-success-surface: color-mix(in srgb, var(--wc-color-success) 16%, #ffffff 84%);
+  --wc-color-warning: var(--w-color-warning, #9a5b00);
+  --wc-color-warning-surface: color-mix(in srgb, var(--wc-color-warning) 16%, #ffffff 84%);
+  --wc-color-danger: var(--w-color-danger, #b42318);
+  --wc-color-danger-surface: color-mix(in srgb, var(--wc-color-danger) 16%, #ffffff 84%);
+  --wc-color-info: var(--w-color-info, #175cd3);
   --wc-color-info-surface: #eff6ff;
   --wc-color-neutral: #667085;
   --wc-color-neutral-surface: #f2f4f7;

@@ -1,6 +1,0 @@
-v500
-- Button „Trotzdem bearbeiten“ in Baustein-Sperrhinweis ergänzt.
-- Explizite Bestätigung `confirm_sent_block_edit=1` eingeführt.
-- Angebotsseite gibt Bausteinaktionen nach bestätigter Ausnahme wieder frei.
-- Baustein-POST übernimmt bestätigte Ausnahme.
-- README unter `_readme`.

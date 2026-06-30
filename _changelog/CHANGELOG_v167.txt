@@ -1,7 +1,0 @@
-# v167 - PDF Einleitung: Innendienst-/Ansprechpartnerblock linksbündig
-
-- Korrigiert: Der Ansprechpartner-/Innendienstblock in der PDF-Einleitung wird nicht mehr eingerückt ausgegeben.
-- Die Signatur-/Kontaktblöcke verwenden in der Einleitung keine Tabellen-/Spaltenstruktur mehr, weil mPDF Tabellenzellen trotz CSS-Reset optisch einrücken kann.
-- Alle Ansprechpartnerblöcke beginnen jetzt exakt am linken Fließtext-Rand.
-- Mehrere Ansprechpartner werden untereinander mit kleinem Abstand ausgegeben.
-- PHP-Syntaxprüfung erfolgreich.

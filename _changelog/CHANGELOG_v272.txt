@@ -1,8 +1,0 @@
-v272 - Verwaltung Zonenmodelle und Lademittel
-- Neuer Einstellungsbereich /admin/settings/zone-models.
-- Zonenmodelle als eigene Verwaltung unter Einstellungen ergänzt.
-- Lademittel in der Navigation als eigener Stammdatenpunkt unter Bausteine & Preise geführt.
-- Zonenmodelle mit Suche, Länderfilter, Aktivstatus, Matrixanzahl und Schnellzugriff auf Matrizen.
-- Erweiterte Tabellen für Zonen und PLZ-Bereiche je Zonenmodell ergänzt.
-- Matrixübersicht kann nach Zonenmodell gefiltert werden.
-- Navigation und Einstellungsdashboard auf die neue Verwaltungsstruktur angepasst.

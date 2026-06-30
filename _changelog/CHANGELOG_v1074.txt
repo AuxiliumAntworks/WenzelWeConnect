@@ -1,5 +1,0 @@
-# Changelog v1074
-
-- PDF-Baustein „Lagerlogistik“: linken Innenabstand der Bezeichnungsspalte entfernt.
-- „Lagerstandort“, „Lagertyp“, „Volumen“, „Auslagerung“ und Kostenzeilen beginnen jetzt bündig am regulären PDF-Inhaltsrand.
-- Keine Datenbankmigration erforderlich.

@@ -1,6 +1,0 @@
-v552
-- `offer_structure_units()` für mehrere Überbausteine derselben Area korrigiert.
-- Child-Zuordnung nutzt jetzt bevorzugt konkrete `structure_parent_id`.
-- Fallback-Zuordnung erfolgt positionsbasiert, nicht mehr pauschal zum ersten Parent.
-- Mehrere Logistik-Überbausteine können eigene Unterbausteine korrekt anzeigen.
-- README unter `_readme`.

@@ -1,0 +1,570 @@
+# Struktur-Roadmap fuer Wenzel WeConnect
+
+Stand: 2026-06-30
+
+Diese Roadmap beschreibt, wie die aktuelle Codebasis schrittweise in eine
+sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und
+Umsetzungsdokument geschrieben: Jede Phase erklaert nicht nur, was getan wird,
+sondern auch, warum diese Struktur robuster ist als die bisherige Umsetzung.
+
+## Ausgangslage
+
+Die Anwendung funktioniert aktuell stark ueber einen zentralen Frontcontroller:
+
+- `index.php` laedt `public/index.php`.
+- Viele Dateien unter `public/admin/.../index.php` leiten ebenfalls nur auf
+  `public/index.php` weiter.
+- `public/index.php` enthaelt sehr viel Routing, HTML-Ausgabe, Formularlogik,
+  Datenbankzugriff, PDF-/Mail-Logik und Hilfsfunktionen in einer Datei.
+- `app/*` enthaelt bereits gute Ansaetze fuer Services, Auth, Core, PDF und
+  Admin-Komponenten.
+
+Der wichtigste Befund:
+
+- `public/index.php`: ca. 46.436 Zeilen
+- `public/admin/.../index.php`: viele physische Routen, aber meist nur Wrapper
+- `_database/migrations`: ca. 188 Migrationen
+- `_docs/changelogs.md`: sehr gross, sollte fuer Codeanalyse ausgeschlossen
+  werden
+
+Das Ziel ist nicht, alles auf einmal umzubauen. Das waere riskant. Ziel ist,
+die bestehende Anwendung stabil zu halten und die Struktur schrittweise zu
+verbessern.
+
+## Warum die neue Struktur besser ist
+
+### Bisheriger Ansatz: zentrale Datei
+
+Vorteile:
+
+- Schnell zu erweitern
+- Wenig Einstiegshuerden
+- Keine komplexe Architektur noetig
+
+Nachteile:
+
+- Aenderungen an einer Stelle koennen unerwartet andere Bereiche beeinflussen
+- Fachlogik, HTML, SQL, Routing und Validierung sind schwer voneinander zu
+  trennen
+- Tests sind schwierig, weil Funktionen viele globale Abhaengigkeiten haben
+- Neue Entwickler muessen eine sehr grosse Datei verstehen
+- Code-Suche liefert viele Treffer, aber wenig Orientierung
+- Wiederverwendung ist schwer, weil Logik nicht als kleine Module vorliegt
+
+### Zielstruktur: Router, Controller, Services, Views
+
+Vorteile:
+
+- Eine Route hat einen klaren Einstiegspunkt
+- Controller koordinieren nur Anfrage, Rechte, Eingaben und Antwort
+- Services enthalten fachliche Regeln
+- Views enthalten HTML-Ausgabe
+- Assets liegen als CSS/JS-Dateien statt inline in PHP
+- Funktionen werden kleiner und testbarer
+- Neue Features koennen direkt in der Zielstruktur entstehen
+- Alte Bereiche koennen weiterlaufen, bis sie bewusst migriert werden
+
+Merksatz:
+
+> Gute Struktur trennt Gruende fuer Aenderung. Wenn sich HTML aendert, sollte
+> nicht gleichzeitig Datenbanklogik angefasst werden muessen. Wenn sich eine
+> Berechnungsregel aendert, sollte nicht die Route zerlegt werden muessen.
+
+## Zielbild
+
+Eine moegliche Zielstruktur:
+
+```text
+app/
+  Http/
+    Router.php
+    Request.php
+    Response.php
+    Controller/
+      OfferController.php
+      TenderController.php
+      LeadController.php
+      CustomerController.php
+      ToolController.php
+  Services/
+    Offer/
+      OfferBlockService.php
+      OfferPdfService.php
+      OfferValidationService.php
+    Tender/
+      TenderService.php
+      TenderReminderService.php
+    Lead/
+      LeadService.php
+      LeadCalendarService.php
+    Freight/
+      FreightMatrixImportService.php
+  Views/
+    offers/
+      block-edit.php
+      show.php
+    tenders/
+      detail.php
+    shared/
+      layout.php
+public/
+  index.php
+  assets/
+    admin/
+      offer-create-livesearch.js
+      lead-detail-workspace.js
+      route-distance.js
+      admin-pro.css
+```
+
+Wichtig: Das ist ein Zielbild. Es muss nicht in einem Schritt entstehen.
+
+## Phase 1: Betriebssicherheit vor Strukturumbau
+
+### Ziel
+
+Oeffentlich erreichbare Hilfs-, Debug- und Installationsdateien entfernen oder
+absichern.
+
+### Betroffene Dateien
+
+- `public/work/create_admin.php`
+- `public/work/index.php`
+- `public/debug_500.php`
+- `public/install_check.php`
+- `public/admin/rewrite-test.php`
+
+### Umsetzung
+
+1. Pruefen, ob die Dateien in Produktion noch benoetigt werden.
+2. Wenn nein: aus dem Deploy entfernen.
+3. Wenn ja: Zugriff nur lokal, nur Superadmin oder per separatem Secret.
+4. In `.gitignore` oder Deployment-Regeln klaeren, ob solche Dateien ueberhaupt
+   ausgeliefert werden duerfen.
+
+### Warum besser?
+
+Strukturverbesserung lohnt nur, wenn der laufende Betrieb nicht durch offene
+Setup- oder Diagnose-Endpunkte gefaehrdet ist. Diese Dateien verraten teilweise
+Systeminformationen oder koennen kritische Aktionen ausloesen.
+
+### Erfolgskriterium
+
+Keine Setup-/Debug-Datei ist ohne Authentifizierung ueber HTTP erreichbar.
+
+## Phase 2: Neue Aenderungen nicht mehr in den Monolithen schreiben
+
+### Ziel
+
+`public/index.php` bleibt lauffaehig, wird aber nicht weiter als Standardort
+fuer neue Fachlogik verwendet.
+
+### Umsetzung
+
+Neue Features bekommen ab sofort:
+
+- eine Controller- oder Handler-Datei in `app/Http/Controller`
+- einen Service in `app/Services/...`, falls Fachlogik enthalten ist
+- eine View in `app/Views/...`, falls HTML groesser als wenige Zeilen wird
+- eigene CSS/JS-Dateien in `public/assets/admin`
+
+### Warum besser?
+
+Das stoppt das Wachstum des groessten Problems. Selbst wenn alte Logik noch im
+Monolithen liegt, entsteht neue Logik bereits in der Zielstruktur.
+
+### Erfolgskriterium
+
+Neue Funktionen werden nicht mehr direkt als grosse Bloecke in
+`public/index.php` ergaenzt.
+
+## Phase 3: Minimalen Router einfuehren
+
+### Ziel
+
+Routen werden in einer zentralen Map sichtbar, statt ueber viele
+`if ($path === ...)`-Bloecke verteilt zu sein.
+
+### Beispiel
+
+```php
+$router->get('/admin/offers/show', [OfferController::class, 'show']);
+$router->post('/admin/offers/block-edit', [OfferController::class, 'saveBlock']);
+$router->get('/admin/tools/route-distance', [ToolController::class, 'routeDistance']);
+```
+
+### Umsetzung
+
+1. `app/Http/Router.php` anlegen.
+2. Bestehenden Pfad aus `$_SERVER['REQUEST_URI']` weiterverwenden.
+3. Erst wenige risikoarme Routen in die Map aufnehmen.
+4. Wenn keine Route in der neuen Map gefunden wird, an die alte Logik in
+   `public/index.php` fallen lassen.
+
+### Warum besser?
+
+Eine Routemap ist wie ein Inhaltsverzeichnis fuer die Anwendung. Man sieht
+sofort:
+
+- welche URLs existieren
+- welche Klasse zustaendig ist
+- welche Methoden GET oder POST bedienen
+- wo man eine Aenderung beginnen muss
+
+### Erfolgskriterium
+
+Neue Routen koennen ohne zusaetzlichen `if ($path === ...)`-Block registriert
+werden.
+
+## Phase 4: Erste Modul-Extraktion mit geringem Risiko
+
+### Empfehlung: RouteDistance zuerst
+
+Der Bereich RouteDistance ist ein guter Kandidat, weil bereits ein Service
+existiert:
+
+- `app/Services/RouteDistanceService.php`
+- Funktionen und UI liegen aber teilweise noch in `public/index.php`
+
+### Zielstruktur
+
+```text
+app/
+  Http/Controller/RouteDistanceController.php
+  Services/RouteDistanceService.php
+  Views/tools/route-distance.php
+public/
+  assets/admin/route-distance.js
+  assets/admin/route-distance.css
+```
+
+### Umsetzung
+
+1. Controller fuer RouteDistance anlegen.
+2. Bestehende Service-Aufrufe wiederverwenden.
+3. HTML aus `public/index.php` in eine View verschieben.
+4. Inline-JavaScript in `public/assets/admin/route-distance.js` verschieben.
+5. Inline-CSS in `public/assets/admin/route-distance.css` verschieben.
+6. Alte Route auf den neuen Controller zeigen lassen.
+
+### Warum besser?
+
+Dieser Bereich hat klare Grenzen:
+
+- Adresssuche
+- Routenberechnung
+- Route speichern
+- Route loeschen
+- UI zur Eingabe
+
+Dadurch kann man an einem echten Modul lernen, ohne gleich die kritischsten
+Angebotsfunktionen umzubauen.
+
+### Erfolgskriterium
+
+RouteDistance funktioniert unveraendert, aber die Route besteht aus Controller,
+Service, View und Asset-Dateien.
+
+## Phase 5: Offer-Bereich fachlich schneiden
+
+### Ziel
+
+Der Angebotsbereich ist fachlich zentral und gross. Er sollte nicht auf einmal
+extrahiert werden, sondern in kleine Submodule.
+
+### Empfohlene Reihenfolge
+
+1. `OfferValidationService`
+2. `OfferStructureService`
+3. `OfferBlockService`
+4. `OfferPdfService`
+5. `OfferMailService`
+6. `OfferController`
+
+### Warum diese Reihenfolge?
+
+Validierung und Strukturregeln lassen sich oft leichter isolieren als die
+vollstaendige Bearbeitungsseite. Sie haben fachliche Eingaben und Ausgaben,
+aber muessen nicht sofort das komplette Rendering uebernehmen.
+
+### Erfolgskriterium
+
+Die Angebotslogik kann fachlich getestet werden, ohne eine komplette Adminseite
+im Browser auszufuehren.
+
+## Phase 6: Tender- und Lead-Bereiche entkoppeln
+
+### Ziel
+
+Tender und Lead bilden eigene Arbeitsprozesse und sollten eigene Controller und
+Services bekommen.
+
+### Kandidaten
+
+```text
+app/Http/Controller/TenderController.php
+app/Services/Tender/TenderService.php
+app/Services/Tender/TenderReminderService.php
+
+app/Http/Controller/LeadController.php
+app/Services/Lead/LeadService.php
+app/Services/Lead/LeadCalendarService.php
+```
+
+### Warum besser?
+
+Tender, Lead und Angebot haben unterschiedliche Lebenszyklen. Wenn sie im Code
+getrennt sind, kann man sie fachlich weiterentwickeln, ohne versehentlich
+Angebotslogik zu beruehren.
+
+### Erfolgskriterium
+
+Ein Entwickler kann im Ordnernamen erkennen, wo die Fachlogik fuer Tender oder
+Lead liegt.
+
+## Phase 7: Views auslagern
+
+### Ziel
+
+HTML-Ausgabe soll nicht mehr als lange `echo`-Ketten in Controller- oder
+Service-Code liegen.
+
+### Beispiel
+
+Statt:
+
+```php
+echo '<div class="uk-card"><h3>'.e($title).'</h3></div>';
+```
+
+besser:
+
+```php
+return view('offers/show.php', [
+    'offer' => $offer,
+    'blocks' => $blocks,
+]);
+```
+
+### Warum besser?
+
+Views machen sichtbar, was Darstellung ist. Controller machen sichtbar, was
+Ablauf ist. Services machen sichtbar, was Fachlogik ist.
+
+### Erfolgskriterium
+
+Groessere HTML-Bloecke liegen in `app/Views`, nicht in Services oder
+Frontcontroller.
+
+## Phase 8: Assets stabilisieren
+
+### Ziel
+
+Versionierte Dateien wie `lead-detail-workspace-v1440.js`,
+`lead-detail-workspace-v1441.js`, `lead-detail-workspace-v1442.js` werden durch
+stabile Dateinamen ersetzt.
+
+### Ziel
+
+```text
+public/assets/admin/lead-detail-workspace.js
+public/assets/admin/lead-detail-workspace.css
+```
+
+Cache-Busting dann ueber:
+
+```text
+/assets/admin/lead-detail-workspace.js?v=1442
+```
+
+### Warum besser?
+
+Mehrere fast gleiche Dateien fuehren zu Divergenzen. Eine stabile Datei mit
+Version im Querystring ist leichter zu pflegen.
+
+### Erfolgskriterium
+
+Pro Feature gibt es eine aktuelle CSS- und JS-Datei statt mehrerer historischer
+Varianten.
+
+## Phase 9: Migration Runner einfuehren
+
+### Ziel
+
+Migrationen sollen nachvollziehbar ausgefuehrt werden.
+
+### Vorschlag
+
+Tabelle:
+
+```sql
+CREATE TABLE schema_migrations (
+  migration VARCHAR(190) PRIMARY KEY,
+  executed_at DATETIME NOT NULL
+);
+```
+
+CLI/Web-Admin-Funktion:
+
+- listet offene Migrationen
+- fuehrt offene Migrationen in Reihenfolge aus
+- schreibt erfolgreiche Migrationen in `schema_migrations`
+- bricht bei Fehlern kontrolliert ab
+
+### Warum besser?
+
+Bei vielen Migrationen reicht "manuell ausfuehren" irgendwann nicht mehr. Ein
+Runner verhindert doppelte oder vergessene Migrationen.
+
+### Erfolgskriterium
+
+Es ist jederzeit sichtbar, welche Migrationen auf einer Installation bereits
+ausgefuehrt wurden.
+
+## Phase 10: Codebase-Index sauber halten
+
+### Ziel
+
+Codeanalyse soll Code finden, nicht Dokumentationsrauschen.
+
+### Kandidaten fuer Excludes
+
+- `vendor/`
+- `_docs/`
+- `_readme/`
+- `_changelog/`, falls Einzeldateien erhalten bleiben
+- `.git/`
+- `.vscode/`
+- `storage/`
+
+### Warum besser?
+
+Die Datei `_docs/changelogs.md` ist sehr gross und kann Such- oder
+Graph-Ergebnisse dominieren. Fuer Architekturfragen ist das Stoerrauschen.
+
+### Erfolgskriterium
+
+Der Codebase-Graph priorisiert `app/`, `public/` und relevante Skripte statt
+Dokumentation oder Vendor-Code.
+
+## Lernprinzipien fuer die Umsetzung
+
+### 1. Kleine Schritte statt grosser Rewrite
+
+Ein grosser Rewrite klingt sauber, ist aber riskant. Besser ist ein
+Strangler-Fig-Ansatz:
+
+1. neue Struktur daneben aufbauen
+2. einzelne Routen migrieren
+3. alte Logik erst loeschen, wenn neue Logik stabil laeuft
+
+### 2. Erst Grenzen erkennen, dann Dateien verschieben
+
+Eine Datei ist nicht automatisch ein gutes Modul. Ein gutes Modul hat:
+
+- einen klaren Zweck
+- wenige Eingaben
+- klare Ausgaben
+- wenig globale Seiteneffekte
+- eigene Tests oder zumindest klare manuelle Pruefpunkte
+
+### 3. Controller sind keine Fachlogik
+
+Controller sollen koordinieren:
+
+- Request lesen
+- Rechte pruefen
+- Service aufrufen
+- View oder Redirect zurueckgeben
+
+Fachregeln gehoeren in Services.
+
+### 4. Views sind keine Datenbanklogik
+
+Views sollen anzeigen, nicht entscheiden, welche Daten aus der Datenbank
+geladen werden.
+
+### 5. Services sollen nicht HTML ausgeben
+
+Services sollen berechnen, validieren, speichern, senden oder laden. HTML
+gehoert in Views.
+
+## Konkreter Startplan
+
+### Woche 1: Absichern und Dokumentieren
+
+- Public Debug-/Setup-Dateien entfernen oder schuetzen
+- Diese Roadmap im Team als Zielbild bestaetigen
+- `.gitignore` und Codebase-Index-Excludes pruefen
+
+### Woche 2: Router-Grundlage
+
+- `app/Http/Router.php` anlegen
+- einfache `Request`-/`Response`-Hilfen anlegen
+- Fallback auf bestehendes `public/index.php` beibehalten
+- eine kleine Test-Route migrieren
+
+### Woche 3: RouteDistance extrahieren
+
+- `RouteDistanceController` anlegen
+- View und Assets auslagern
+- bestehende Funktionen in Controller/Service ueberfuehren
+- manuell pruefen: Adresssuche, Berechnung, Speichern, Loeschen
+
+### Woche 4: OfferValidation extrahieren
+
+- Validierungsfunktionen in `OfferValidationService`
+- bestehende Ausgabe zunaechst beibehalten
+- Ergebnisstruktur vereinheitlichen
+
+### Danach
+
+- OfferStructure
+- OfferBlock
+- OfferPdf
+- Tender
+- Lead
+- Asset-Konsolidierung
+- Migration Runner
+
+## Definition of Done pro migrierter Route
+
+Eine Route gilt als sauber migriert, wenn:
+
+- sie in der Routemap eingetragen ist
+- ein Controller die Anfrage verarbeitet
+- Fachlogik in einem Service liegt
+- groessere HTML-Ausgabe in einer View liegt
+- groessere CSS/JS-Anteile in Asset-Dateien liegen
+- alte Pfade weiterhin funktionieren
+- Rechtepruefung und CSRF weiterhin greifen
+- Redirects und Fehlermeldungen gleich oder besser sind
+- ein kurzer Changelog- oder Doku-Eintrag existiert
+
+## Priorisierte To-do-Liste
+
+| Prioritaet | Aufgabe | Warum |
+| --- | --- | --- |
+| Hoch | Public Debug-/Setup-Dateien sperren | Sicherheitsrisiko reduzieren |
+| Hoch | Neue Features nicht mehr in `public/index.php` | Monolith-Wachstum stoppen |
+| Hoch | Minimalen Router einfuehren | Routen sichtbar und steuerbar machen |
+| Mittel | RouteDistance extrahieren | Guter Lernkandidat mit klarer Grenze |
+| Mittel | OfferValidation extrahieren | Fachlogik testbarer machen |
+| Mittel | Views auslagern | Darstellung von Ablauf trennen |
+| Mittel | Assets konsolidieren | Dubletten reduzieren |
+| Niedrig | Migration Runner | Betrieb langfristig robuster machen |
+| Niedrig | Codebase-Index-Excludes | Bessere Such- und Analysequalitaet |
+
+## Kurzfazit
+
+Die bisherige Struktur war gut, um schnell viel Funktionalitaet aufzubauen.
+Die naechste Entwicklungsphase braucht aber mehr Trennung:
+
+- Routen sagen, wohin eine Anfrage geht.
+- Controller steuern den Ablauf.
+- Services enthalten Fachlogik.
+- Views zeigen HTML.
+- Assets enthalten Browserlogik und Styling.
+
+Dadurch wird die Anwendung nicht nur "schoener", sondern konkret wartbarer,
+testbarer, sicherer und leichter zu erweitern.

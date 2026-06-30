@@ -1,5 +1,0 @@
-v280 - Block Categories 500 Fix
-
-- Fatal Error durch nicht vorhandenen Helper table_columns() behoben
-- Kategorienliste GROUP-BY-sicher gemacht
-- Route /admin/settings/block-categories lauffähig gemacht

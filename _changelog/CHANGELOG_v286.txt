@@ -1,8 +1,0 @@
-v286 Kontakt-Prüfung dedupliziert
-
-- Alter Freitext-Kontakt custom.text.kontaktdaten wird nicht mehr als auswählbarer Kontaktbaustein angeboten.
-- Bereits eingefügte alte Kontaktdaten-Bausteine werden per Migration auf den gesperrten Kontakt-Platzhalter wenzel.contact_placeholder umgestellt.
-- Die Prüflogik wertet nur noch den Platzhalter/Systemkontakt als Kontakt-Baustein.
-- corporate_contact wird aus der Angebotsprüfung ausgeblendet, damit kein zweiter Kontakt-Eintrag entsteht.
-- Cache-Busting auf v286 erhöht.
-- PHP-Syntax geprüft.

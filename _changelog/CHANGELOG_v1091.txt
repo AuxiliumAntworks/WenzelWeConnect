@@ -1,7 +1,0 @@
-Wenzel Kalkulation Admin v1091
-
-Lead-PDF – Bearbeitungsverlauf
-- Das Ergebnis eines Verlaufseintrags wird nun am Ende des jeweiligen Eintrags ausgegeben.
-- Das Ergebnis wird als deutlich hervorgehobener Abschlussblock dargestellt.
-- Größere Schrift, kräftigere Gewichtung sowie grüner Rahmen und Akzentlinie verbessern die Erkennbarkeit.
-- Eine separate Beschriftung „ERGEBNIS“ trennt die Bewertung klar vom eigentlichen Verlaufstext.

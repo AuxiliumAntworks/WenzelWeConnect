@@ -1,6 +1,0 @@
-v455 - Reminder-Due Fix Maileinstellungen
-
-- Kunden- und Außendienst-Reminder verwenden für noch nicht erinnerte Angebote die aktuellen Tage aus den Maileinstellungen.
-- Alte Angebotswerte wie sales_reminder_days=7 blockieren die Fälligkeitsprüfung nicht mehr, wenn global z. B. 3 Tage eingestellt sind.
-- Beim Zustellen/Download wird die aktuelle globale Reminder-Fälligkeit neu in das Angebot geschrieben.
-- Bestehende versendete Angebote werden bei „Reminder jetzt prüfen“ dynamisch gegen die aktuellen Maileinstellungen berechnet.

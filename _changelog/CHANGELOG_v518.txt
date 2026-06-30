@@ -1,9 +1,0 @@
-v518
-- Button „Nummerierung setzen“ aus Angebots-Aktionsbereich entfernt.
-- Angebotsseite wendet automatische Struktur beim Öffnen an.
-- Automatische Struktur läuft nach Laden, Speichern und Entfernen von Bausteinen.
-- Pfeile ↑/↓ in der Bausteinliste ergänzt.
-- Verschieben nur innerhalb desselben Struktur-/Fachbereichs.
-- Überbausteine werden mit Subbausteinen als Einheit verschoben.
-- Bausteinbibliothek: manuelle Nummerierungsbuttons entfernt, Hinweis „Automatische Struktur aktiv“ ergänzt.
-- README unter `_readme`.

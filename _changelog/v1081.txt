@@ -1,5 +1,0 @@
-Version 1081
-- Neuanlage von Ansprechpartnern korrigiert.
-- lastInsertId-Abhängigkeit bei aktiviertem SQL-Audit entfernt.
-- Neuer Ansprechpartner wird über die vor dem INSERT ermittelte höchste Kontakt-ID eindeutig verifiziert.
-- Keine Datenbankmigration erforderlich.

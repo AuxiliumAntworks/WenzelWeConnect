@@ -1,7 +1,0 @@
-v165 - PDF-Einleitung Signaturblock linksbündig
-
-- Signatur-/Innendienst-Ansprechpartnerblock auf Seite 2 / Einleitung linksbündig zum restlichen Fließtext ausgerichtet.
-- Zusätzliche CSS-Regeln für .offer-signature, .offer-signature-single und .offer-contact-block ergänzt.
-- Ansprechpartnerblock erhält inline keine Margin/Padding/Text-Indent mehr.
-- Platzhalter {{wenzel_signature}} wird robuster ersetzt, auch wenn Editor.js/mPDF Whitespace im Absatz erzeugt.
-- PHP-Syntaxprüfung erfolgreich.

@@ -1,8 +1,0 @@
-v510
-- Neue Preisart `percent_freight` für Leistungen ergänzt.
-- Neues Feld `minimum_value` für Mindestwert ergänzt.
-- Zentrale Leistungen speichern und laden Mindestwert.
-- Manuelle Service-Optionen unterstützen Mindestwert.
-- Ausgabe: „x % der Frachtkostentabelle, mind. € y“.
-- Runtime-Schema-Ensure für `offer_service_options.minimum_value`.
-- README unter `_readme`.

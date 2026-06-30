@@ -1,6 +1,0 @@
-v1046 – Lead-Bearbeitungsverlauf: Duplikate und Zeilenabstände
-
-- Bearbeiten eines Verlaufseintrags wird nicht mehr fälschlich als neuer Eintrag verarbeitet.
-- create_entry und update_entry werden anhand von lead_action eindeutig getrennt.
-- Doppelte Zeilenhöhe durch gleichzeitiges white-space: pre-line und nl2br entfernt.
-- Zeilenumbrüche werden kompakt und exakt einmal dargestellt.

@@ -1,6 +1,0 @@
-v511
-- Angebotsseite lädt Offer-Daten nach Entsperrung neu.
-- `PDF senden` und `Link senden` erkennen `sent_edit_unlocked_at` jetzt korrekt.
-- Freigabe bleibt weiterhin Pflicht.
-- Keine Datenbankänderung.
-- README unter `_readme`.

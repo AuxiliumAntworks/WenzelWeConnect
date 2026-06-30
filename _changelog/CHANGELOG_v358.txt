@@ -1,6 +1,0 @@
-v358 Offer Validation Compact Fix
-
-- Angebotsprüfung auf der Angebotsdetailseite wesentlich kompakter dargestellt.
-- Netto-/Brutto-KPI-Karten entfernt, weil diese Aussage technisch nicht belastbar ist.
-- Angebotsdatum und Gültig-bis bleiben erhalten.
-- CSS Cache-Buster auf v358 erhöht.

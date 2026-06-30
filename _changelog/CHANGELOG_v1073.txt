@@ -1,7 +1,0 @@
-# v1073 – Abstände zwischen Niederlassungen im PDF
-
-- Unternehmenskontakt-PDF: Niederlassungen werden als getrennte Tabellenzeilen ausgegeben.
-- Explizite 5-mm-Abstandszeile zwischen Niederlassungen ergänzt.
-- Robuste Darstellung in mPDF, unabhängig von ignorierten DIV-Margins.
-- Erste Niederlassung bleibt vertikal auf Höhe des Hauptsitzes ausgerichtet.
-- Keine Datenbankmigration erforderlich.

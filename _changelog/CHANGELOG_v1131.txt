@@ -1,6 +1,0 @@
-v1131 - VIES-Adressausgabe Straße normalisiert
-
-- VIES-Ergebnis wird vor Anzeige und Formularübernahme bereinigt.
-- Schreibweisen "Str.", "Str" und "Strasse" werden in der Ausgabe auf "Straße" normalisiert.
-- Zusammengeschriebene Kurzformen wie "Hauptstr." oder "Hauptstr" werden zu "Hauptstraße" normalisiert.
-- Bestehende Vergleichslogik für UID-/Adressprüfung bleibt unverändert.

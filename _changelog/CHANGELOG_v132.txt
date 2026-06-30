@@ -1,7 +1,0 @@
-# v132 - Deckblatt Layout Ansprechpartner integriert
-
-- Deckblatt: Überschrift "Angebot ..." und Angebotsbezeichnung werden nach unten in den Deckblattbereich verschoben.
-- Deckblatt: Innendienst und Außendienst werden als normale Zeilen in die bestehende Metadatenstruktur integriert.
-- Deckblatt: Keine separate Ansprechpartner-Darstellung mehr.
-- Deckblatt: Keine Unterschriftsbilder in der Ansprechpartnerstruktur.
-- Angepasst für mPDF und native SimplePdf-Ausgabe.

@@ -1,1 +1,0 @@
-v247: Kundenlogo im Angebots-PDF-Deckblatt repariert. Direkte PDF-Route lädt customer_logo_path mit; Pfadauflösung unterstützt storage/ neben public und public/storage.

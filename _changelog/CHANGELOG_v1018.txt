@@ -1,6 +1,0 @@
-# v1018 – Palettenhöhe aus Excel-Import im Angebots-PDF
-
-- Beim Excel-Import einer kundenspezifischen Frachtmatrix wird die Metazeile `Höhe` jetzt im Frachtkosten-Baustein gespeichert.
-- Die Palettenhöhe wird ausschließlich auf Angebots-/Bausteinebene übernommen; die allgemeine Stammmatrix bleibt unverändert.
-- Der PDF-Renderer kann dadurch z. B. `Palettenhöhe: 50 cm` in den Matrix-Grunddaten ausgeben.
-- Keine Datenbankmigration erforderlich.

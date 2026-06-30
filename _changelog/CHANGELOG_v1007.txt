@@ -1,9 +1,0 @@
-Wenzel Kalkulation Admin v1007
-
-Fehlerbehebung Zonenmodell-Import:
-- Der globale Editor.js wurde im Zwischenablage-Importfeld deaktiviert.
-- Excel-TSV-Daten aus macOS und Windows bleiben unverändert erhalten.
-- Das Feld wird wieder als echtes textarea übertragen; Tabs und Zeilenumbrüche werden nicht mehr in Editor.js-JSON umgewandelt.
-- Autokorrektur, Rechtschreibprüfung und automatische Großschreibung sind für das Importfeld deaktiviert.
-
-Keine Datenbankmigration erforderlich.

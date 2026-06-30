@@ -1,8 +1,0 @@
-v541
-- UID-Prüfung vergleicht Firmenname im System mit VIES-Name.
-- UID-Prüfung vergleicht Kundenadresse mit VIES-Adresse.
-- Match-Scores und Status werden gespeichert.
-- UID-Prüfprotokoll im Kundenbereich erweitert.
-- Warnhinweis bei letzter Prüfung mit Abweichungen ergänzt.
-- Migration 118 ergänzt.
-- README unter `_readme`.

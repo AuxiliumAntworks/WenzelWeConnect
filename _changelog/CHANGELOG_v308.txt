@@ -1,8 +1,0 @@
-v308 – Kundenspezifische Matrix UI + Vorschauverhalten
-
-- Matrixvorschau wird nach Übernahme in die Bearbeitungsmaske automatisch ausgeblendet.
-- Bearbeitungsmodus erhält Hinweisbox und optionalen Link „Vorschau erneut anzeigen“.
-- Read-only-Matrixvorschau bereinigt: keine Eingabefelder/Sortierbuttons mehr in der Vorschau.
-- Kundenspezifische Matrixdarstellung modernisiert: sticky Kopfzeile, sticky Zeilenspalte, kompaktere Preisfelder, bessere Fokus- und Hoverzustände.
-- Mobile Darstellung der Matrixbearbeitung verbessert.
-- PHP-Syntax geprüft.

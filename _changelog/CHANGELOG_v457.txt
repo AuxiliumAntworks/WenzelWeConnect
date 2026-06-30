@@ -1,7 +1,0 @@
-v457 Reminder Status-/Versanddatum-Fallback
-
-- Reminder-Selektion nicht mehr hart auf status = sent eingeschränkt.
-- Reminder berücksichtigt alle nicht-finalen Angebotsstati, sofern ein Versand-/Zustelldatum vorhanden ist.
-- Finale Stati werden ausgeschlossen: accepted/angenommen, rejected/abgelehnt, expired/abgelaufen, cancelled/canceled/storniert, archived/archiviert.
-- Versanddatum-Fallback ergänzt: delivered_at -> sent_at -> erstes erfolgreiches offer_mail_log.created_at.
-- Dadurch werden bereits versendete Altangebote gefunden, wenn offers.sent_at/delivered_at leer ist, aber der Versand im Mailprotokoll steht.

@@ -1,6 +1,0 @@
-v535
-- Angebotsdetailseite: Sortierung korrigiert.
-- `structure_manual_order` hat jetzt Vorrang vor globalem Modulgewicht.
-- Pfeile auf `/admin/offers/show/` können die sichtbare Reihenfolge ändern.
-- Redirect ergänzt `moved=1/0` zur leichteren Diagnose.
-- README unter `_readme`.

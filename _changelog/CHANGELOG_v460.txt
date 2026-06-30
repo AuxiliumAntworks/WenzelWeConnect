@@ -1,7 +1,0 @@
-v460 Reminder-Prueftabelle in Maileinstellungen
-
-- Maileinstellungen um eine Reminder-Prueftabelle erweitert.
-- Diagnose je Angebot: Status, normalisierter Status, Versanddatum, Quelle, Tage, Faelligkeit, Empfaenger und Ausschlussgrund.
-- Kunden-Reminder und Aussendienst-Reminder werden getrennt bewertet.
-- Ergebniskennzeichnung: faellig, bald faellig, ausgeschlossen, Fehler.
-- Fehler wie fehlende Kunden-/Aussendienst-E-Mail werden sichtbar, statt als 0 faellig zu verschwinden.

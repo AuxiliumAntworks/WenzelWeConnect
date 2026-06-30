@@ -1,6 +1,0 @@
-v591 – Verlaufseintrag zuverlässig speichern
-- eigener stabiler POST-Endpunkt /admin/leads/entry-create
-- serverseitige Erkennung zusätzlich über vorhandenes entry_text-Feld
-- expliziter Submit-Parameter am Button
-- sichtbare Validierungs- und Speicherstatusmeldung
-- Schutz gegen Doppelklick

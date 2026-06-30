@@ -1,6 +1,0 @@
-Paket v1044 – Lead-Verlauf Zeilenabstände
-
-- Übermäßige Leerzeilen und Whitespace-Zeilen im Bearbeitungsverlauf werden bei der Anzeige normalisiert.
-- Neue Verlaufseinträge werden bereits beim Speichern bereinigt.
-- Kompakterer Zeilenabstand und sicherer Umbruch langer Inhalte.
-- Bestehende Datenbankeinträge werden nicht verändert; die Darstellung wird normalisiert.

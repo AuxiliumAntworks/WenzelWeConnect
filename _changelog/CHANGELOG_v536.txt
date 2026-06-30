@@ -1,5 +1,0 @@
-v536
-- Kontakt als fachliche Abschlussgruppe hart in `offer_structure_units()` abgesichert.
-- Kontakt wird unabhängig von alten `structure_manual_order`-Werten als letzte Haupt-Unit sortiert.
-- Kontakt-Children bleiben unter Kontakt.
-- README unter `_readme`.

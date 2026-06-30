@@ -1,6 +1,0 @@
-v95 - Filter Angebotsbausteine korrigiert
-
-- Suche auf /admin/offers/blocks erweitert.
-- Suchbegriff durchsucht jetzt zusätzlich Bausteinart, Kategorie, Beschreibungen und default_data_json.
-- Leere Filterwerte wie category_id=0, group_code=, status=, standard=, block_type= werden weiterhin korrekt als "Alle" behandelt.
-- Damit findet q=mehr auch Bausteine, deren Bausteinart/Kategorie "Mehrkosten" enthält.

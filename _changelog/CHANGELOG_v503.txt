@@ -1,8 +1,0 @@
-v503
-- „Trotzdem bearbeiten“ hebt die Sperre jetzt dauerhaft am Angebot auf.
-- Entsperrung gilt bis zum nächsten Kundenversand.
-- Neue Felder `sent_edit_unlocked_at` und `sent_edit_unlocked_by`.
-- Runtime-Schema-Ensure ergänzt.
-- Audit-Log `offer.sent_edit_unlocked`.
-- Sperrprüfung vergleicht letzten Kundenversand mit Entsperrzeitpunkt.
-- README unter `_readme`.

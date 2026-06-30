@@ -1,6 +1,0 @@
-Wenzel Kalkulation – v1071
-
-- PDF-Baustein „Ansprechpartner“ auf normale PDF-Schriftgröße umgestellt.
-- Abteilung, Rolle sowie Name, Funktion, E-Mail und Telefon verwenden nun die globale Standardschriftgröße des PDFs.
-- Kleine Schriftgrößen für Signaturen, Deckblatt und Beschreibungstexte bleiben unverändert.
-- Keine Datenbankmigration erforderlich.

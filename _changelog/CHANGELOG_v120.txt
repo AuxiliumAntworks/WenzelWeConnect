@@ -1,4 +1,0 @@
-v120
-- Direkter Aufruf von /admin/offers/freight ohne offer_id zeigt keine irreführende Meldung „Angebot nicht gefunden“ mehr.
-- Stattdessen wird eine saubere Auswahl-/Hinweisseite angezeigt mit Links zu Angeboten und Tarifmatrix.
-- Ungültige offer_id wird separat abgefangen und verständlich ausgegeben.

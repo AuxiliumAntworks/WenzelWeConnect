@@ -1,9 +1,0 @@
-Wenzel Kalkulation Admin v144
-
-Dashboard-Cards vereinheitlicht:
-- KPI-Cards wie „Meine Angebote“, „Meine Kunden“, „Offen“, „Gesendet“ und „Angenommen“ erhalten eine einheitliche Mindesthöhe.
-- Card-Inhalte werden per Flex-Layout vertikal sauber verteilt.
-- Unterschiedlich lange Beschreibungstexte verursachen dadurch keine unterschiedlichen Card-Höhen mehr.
-
-Geänderte Datei:
-- public/assets/admin/admin-pro.css

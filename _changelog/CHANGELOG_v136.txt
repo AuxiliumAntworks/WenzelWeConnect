@@ -1,7 +1,0 @@
-v136 - Laufzeiten: beliebig viele Leistungen
-
-- Baustein Laufzeiten / service_options erweitert.
-- Leistungen können per Button beliebig hinzugefügt werden.
-- Funktion gilt für Standardbaustein und Angebotsbaustein.
-- Leere Leistungsblöcke werden beim Speichern ignoriert.
-- Keine Migration notwendig.

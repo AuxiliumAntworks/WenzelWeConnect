@@ -1,7 +1,0 @@
-Version 1082
-
-- Outlook-Terminbeschreibungen für Leads enthalten keine Links mehr zum Wenzel-Adminsystem.
-- Interne Lead-URLs, Datensatzhinweise und IDs werden vor der Synchronisierung entfernt.
-- Kundenkontakte und externe Teilnehmer erhalten ausschließlich neutrale Termininformationen.
-- Interne Bearbeitungsinformationen bleiben ausschließlich im Wenzel-System.
-- Keine Datenbankmigration erforderlich.

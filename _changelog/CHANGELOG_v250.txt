@@ -1,9 +1,0 @@
-v250 - Dashboard funktionsabhängige Angebotsselektion
-
-- Dashboard filtert "Meine Angebote" bevorzugt über den mit dem Benutzer verknüpften Wenzel-Ansprechpartner.
-- Ist der Ansprechpartner als Außendienst markiert bzw. in der Abteilung Außendienst, werden Angebote über offer_contact_assignments.assignment_role = sales selektiert.
-- Ist der Ansprechpartner als Innendienst/Bearbeiter markiert bzw. in der Abteilung Innendienst, werden Angebote über assignment_role = processor selektiert.
-- Wenn kein aktiver Ansprechpartner verknüpft ist, bleibt der bisherige Fallback über created_by/updated_by erhalten.
-- Dashboard zeigt den aktiven Funktionsfilter sichtbar an.
-- Angebotsliste unterstützt /admin/offers?scope=mine mit derselben Funktionslogik.
-- PHP-Syntax geprüft.

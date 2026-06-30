@@ -1,6 +1,0 @@
-v520
-- Frachtkosten Spot als gültiger Logistik-Subbaustein ergänzt.
-- `offer_logistics_group_child_ids()` erkennt Spot-Fracht.
-- `offer_logistics_group_sections()` ordnet Spot-Fracht dem Abschnitt Frachtkosten zu.
-- Strukturautomatik erkennt Spot-Fracht robust.
-- README unter `_readme`.

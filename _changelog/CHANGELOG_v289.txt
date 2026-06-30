@@ -1,6 +1,0 @@
-# v289 – Treibstoffzuschlag Prüfung + Pflege
-
-- Angebotsprüfung erkennt vorhandene Treibstoffzuschlagsdaten robuster.
-- Keine falsche Warnung mehr wegen Datum/is_active.
-- Link „Tabelle pflegen“ springt direkt zur pflegbaren Treibstofftabelle.
-- Treibstoffzuschlagstabelle kann auf /admin/offers/surcharges bearbeitet und gespeichert werden.

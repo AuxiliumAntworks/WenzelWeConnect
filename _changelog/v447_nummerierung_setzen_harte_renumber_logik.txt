@@ -1,9 +1,0 @@
-v447 Nummerierung setzen - harte Renumber-Logik
-
-- Route /admin/offers/renumber-blocks lädt nun alle für Logistik-Zuordnung relevanten Felder: data_json, config_json, block_code/library_code, default_data_json usw.
-- Neue Renumber-Funktion offer_block_renumber_offer_instances_contiguous_visible().
-- Hauptpunkte werden anhand der aktuellen sichtbaren Reihenfolge lückenlos neu gesetzt.
-- Beispiel: 3, 4, 9 wird zu 3, 4, 5.
-- Logistik-Unterbausteine werden nicht als eigene Hauptpunkte gezählt.
-- Zugeordnete Unterbausteine bleiben hierarchisch unter dem Logistik-Überbaustein: x.1, x.2, x.3.
-- document_sort_order und sort_order werden nach der neu berechneten sichtbaren Reihenfolge persistiert.

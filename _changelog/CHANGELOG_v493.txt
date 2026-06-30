@@ -1,5 +1,0 @@
-# Changelog v493
-
-- Redundanten Dashboard-Block „Status meiner Angebote“ entfernt.
-- KPI-Bereich darüber unverändert gelassen.
-- Keine sonstigen Änderungen.

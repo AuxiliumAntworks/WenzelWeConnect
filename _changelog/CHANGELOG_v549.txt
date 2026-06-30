@@ -1,8 +1,0 @@
-v549
-- PDF-Route `/admin/offers/pdf` abgesichert.
-- Output Buffering vor PDF-Ausgabe ergänzt.
-- Prüfung auf `%PDF`-Signatur ergänzt.
-- Header werden vor PDF-Stream bereinigt.
-- mPDF-Fehler fallen automatisch auf native PDF-Ausgabe zurück.
-- Fehler werden im PHP-Log protokolliert.
-- README unter `_readme`.

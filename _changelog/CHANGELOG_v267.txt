@@ -1,5 +1,0 @@
-v267 - Firmenkontakt PDF-Steuerung
-- Pflichtbaustein Firmenkontakt erhält administrierbaren Bausteinnamen für die PDF-Ausgabe.
-- Pflichtbaustein Firmenkontakt erhält dieselbe Seitenumbruchsteuerung wie normale PDF-Bausteine.
-- Einstellungen zentral unter Admin > Einstellungen > Wenzel Firmendaten.
-- Migration 065 ergänzt Standardwerte.

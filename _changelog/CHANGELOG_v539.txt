@@ -1,7 +1,0 @@
-v539
-- UID-Prüfen Button mit globalem JS-Fallback abgesichert.
-- Direktes onclick am Button ergänzt.
-- DOMContentLoaded-Listener bleibt zusätzlich aktiv.
-- Sichtbarer Marker `(v539 aktiv)` ergänzt.
-- Fehlerausgabe bei Nicht-JSON-Antwort verbessert.
-- README unter `_readme`.

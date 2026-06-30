@@ -1,9 +1,0 @@
-v220 – Staffel-Fallback im Angebotsbaustein korrigiert
-
-Korrigiert:
-- Wenn die Staffel im Angebotsbaustein bewusst leer gespeichert wird, bleibt sie leer.
-- Das System füllt dann nicht mehr automatisch aus Stammdaten-Defaults nach.
-- Beim Baustein Treibstoffzuschläge wird die zentrale Treibstoffzuschlag-Tabelle nur noch verwendet, wenn die Staffel im Angebotsbaustein nie aktiv bearbeitet wurde.
-- Ursache war ein Fallback in offer_block_effective_instance_data() sowie ein zusätzlicher Fallback auf offer_fuel_surcharge_scale_rows().
-
-Keine Migration nötig.

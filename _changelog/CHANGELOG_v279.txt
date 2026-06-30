@@ -1,9 +1,0 @@
-v279 - Phase 1 Bausteinkategorien professionalisiert
-
-- Neuer Einstellungsbereich: Einstellungen -> Bausteinkategorien
-- Kategorien mit Code, Beschreibung, Icon, Farbe, Sortierung, Aktivstatus
-- Pflicht im Angebot, Pflicht für PDF und Prüfrelevanz administrierbar
-- Bausteine bleiben Kategorien zuordenbar
-- Grundlage für spätere regelbasierte Angebotsprüfung geschaffen
-- Navigation und Einstellungs-Dashboard erweitert
-- Migration 069 ergänzt

@@ -1,6 +1,0 @@
-v515
-- Kontakt-Unterbausteine in Angebotsdetailseite hierarchisch dargestellt.
-- Kontakt-Child-Zeilen erhalten Einrückung und Pfeil wie Logistik-Child-Zeilen.
-- `offer_contact_group_admin_number_map()` in Angebotsübersicht angebunden.
-- Keine Logik-/PDF-Änderung.
-- README unter `_readme`.

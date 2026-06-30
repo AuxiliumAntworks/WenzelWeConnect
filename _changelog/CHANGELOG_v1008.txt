@@ -1,7 +1,0 @@
-Paket v1008 – Zonenmodell-Import SQL-Parameter korrigiert
-
-- Behebt SQLSTATE[HY093]: Invalid parameter number beim Import eines neuen Zonenmodells.
-- Ursache: derselbe benannte PDO-Parameter wurde in einem vorbereiteten INSERT mehrfach verwendet.
-- created_by und updated_by verwenden nun getrennte Parameter.
-- Die gleiche Korrektur wurde beim Speichern eigener Importdefinitionen umgesetzt.
-- Keine Datenbankmigration erforderlich.

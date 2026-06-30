@@ -1,6 +1,0 @@
-v509
-- Auftragskontakt: rohe Editor.js-JSON-Ausgabe im PDF korrigiert.
-- Introtext, Notiztext und Footertext werden gerendert.
-- Neue Helper für HTML-/Plaintext-Ausgabe ergänzt.
-- Keine Layout-/Logikänderung.
-- README unter `_readme`.

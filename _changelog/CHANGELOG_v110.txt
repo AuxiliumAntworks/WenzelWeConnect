@@ -1,8 +1,0 @@
-# v110 - Angebotsvorlagen Fehler 500 Fix
-
-- Fehler 500 auf /admin/offers/block-templates korrigiert.
-- Ursache: offer_block_template_sets_ready() rief db_table_exists() mit falscher Signatur auf.
-- Tabellenprüfung nutzt jetzt Database::pdo() korrekt.
-- GROUP BY-Abfragen der Vorlagenliste wurden auf korrelierte COUNT-Unterabfragen umgestellt, damit ONLY_FULL_GROUP_BY keinen SQL-Fehler erzeugt.
-- INSERT für neue Angebotsvorlagen verwendet getrennte PDO-Parameter :created_by und :updated_by statt doppelt :uid.
-- Keine neue Migration notwendig.

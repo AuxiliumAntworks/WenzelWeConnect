@@ -1,7 +1,0 @@
-v532
-- Angebotsstruktur-Umreihung über Pfeile neu aufgebaut.
-- Keine simple sort_order-Wert-Tauschlogik mehr.
-- Liste wird neu sortiert und vollständig neu durchnummeriert.
-- Funktioniert auch bei doppelten/beschädigten sort_order-Werten.
-- Normalisierung erkennt alle Parent-Ebenen dynamisch.
-- README unter `_readme`.

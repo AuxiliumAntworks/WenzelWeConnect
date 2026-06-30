@@ -1,6 +1,0 @@
-v531
-- Pfeiltasten auf `/admin/settings/offer-structure` auf POST-Submit umgestellt.
-- GET-Move-Logik entfernt.
-- Neue Funktion `offer_structure_rule_move()`.
-- Move-Aktion wird vor normalem Speichern verarbeitet.
-- README unter `_readme`.

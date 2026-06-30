@@ -1,6 +1,0 @@
-# v168 – PDF-Einleitung: Außendienst wieder rechts
-
-- Innendienst-/Bearbeiterblock bleibt linksbündig zum Fließtext.
-- Außendienst-/Vertriebsblock wird bei zwei unterschiedlichen Ansprechpartnern wieder rechts in einer zweiten Spalte ausgegeben.
-- Die Signaturtabelle startet ohne linken Einzug; nur die rechte Spalte erhält Abstand.
-- Keine Änderung an Deckblatt-Detailblock oder Ansprechpartner-Stammdaten.

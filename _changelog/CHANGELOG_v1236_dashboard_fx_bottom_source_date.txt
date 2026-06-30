@@ -1,6 +1,0 @@
-v1236_dashboard_fx_bottom_source_date
-
-- Wechselkursanzeige im Dashboard ans Ende des Dashboards verschoben.
-- Dollarkurs-Karte zeigt Quelle explizit als Europäische Zentralbank (EZB).
-- EZB-Stichtag/Info vom und letzte Einlesung werden direkt in der Karte ausgegeben.
-- Direkte Dashboard-Route public/admin/index.php ebenfalls angepasst.

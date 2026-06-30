@@ -1,7 +1,0 @@
-# Changelog v492
-
-- Freigabemail beim Anfordern der Freigabe ergänzt.
-- Gleiche Absender-/Empfängeradresse explizit erlaubt.
-- Fehlerprotokollierung für Freigabemail ergänzt.
-- Erfolgs-/Fehlerhinweise auf Freigabeseite ergänzt.
-- README unter `_readme`.

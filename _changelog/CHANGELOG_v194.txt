@@ -1,9 +1,0 @@
-# v194 – Unterschrift-Grafik-Offset wirksam in mPDF
-
-- Korrigiert: Der Offset-Wert der Unterschrift hatte in der PDF-Ausgabe keinen sichtbaren Einfluss.
-- Ursache: mPDF wertete `margin-bottom` auf dem Inline-Wrapper der Signaturgrafik nicht zuverlässig aus.
-- Änderung: Der Offset wird nun als echte Tabellen-Spacer-Zeile unter der Grafik gerendert.
-- Die Grafikgröße bleibt unverändert und wird weiterhin ausschließlich über `signature_height_mm` gesteuert.
-- Der Offset verschiebt nur die Grafik optisch nach oben.
-- Signaturtexte bleiben unverändert und beginnen weiterhin auf gleicher Höhe.
-- Keine Datenbankänderung notwendig, sofern Migration 049 bereits eingespielt ist.

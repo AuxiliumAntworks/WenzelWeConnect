@@ -45707,14 +45707,19 @@ if ($path === '/admin/settings/design') {
         };
 
         try {
-            foreach(['color_primary','color_background_dark','color_background_light','color_text','chart_revenue_color','chart_margin_color','chart_team_color_1','chart_team_color_2','chart_team_color_3','chart_team_color_4','chart_team_color_5','chart_team_color_6','chart_team_color_7','chart_team_color_8','font_family','header_logo_height','login_logo_height','public_request_logo_height','public_request_logo_height_mobile','main_nav_item_spacing','toast_duration_ms','admin_brand_title','admin_brand_subtitle','login_brand_subtitle','tab_design_style','tab_design_alignment','tab_design_size'] as $key){
+            foreach(['color_primary','color_background_dark','color_background_light','color_text','color_surface','color_success','color_warning','color_danger','color_info','chart_revenue_color','chart_margin_color','chart_team_color_1','chart_team_color_2','chart_team_color_3','chart_team_color_4','chart_team_color_5','chart_team_color_6','chart_team_color_7','chart_team_color_8','font_family','header_logo_height','login_logo_height','public_request_logo_height','public_request_logo_height_mobile','main_nav_item_spacing','toast_duration_ms','admin_brand_title','admin_brand_subtitle','login_brand_subtitle','tab_design_style','tab_design_alignment','tab_design_size'] as $key){
                 $value = trim((string)($_POST[$key] ?? ''));
-                if (in_array($key, ['color_primary','color_background_dark','color_background_light','color_text','chart_revenue_color','chart_margin_color','chart_team_color_1','chart_team_color_2','chart_team_color_3','chart_team_color_4','chart_team_color_5','chart_team_color_6','chart_team_color_7','chart_team_color_8'], true)) {
+                if (in_array($key, ['color_primary','color_background_dark','color_background_light','color_text','color_surface','color_success','color_warning','color_danger','color_info','chart_revenue_color','chart_margin_color','chart_team_color_1','chart_team_color_2','chart_team_color_3','chart_team_color_4','chart_team_color_5','chart_team_color_6','chart_team_color_7','chart_team_color_8'], true)) {
                     $fallbackColor = match ($key) {
                         'color_primary', 'chart_revenue_color', 'chart_team_color_1' => '#82BC21',
                         'color_background_dark', 'chart_margin_color', 'chart_team_color_2' => '#111429',
                         'color_background_light' => '#F5F5F5',
                         'color_text' => '#000000',
+                        'color_surface' => '#FFFFFF',
+                        'color_success' => '#2E7D32',
+                        'color_warning' => '#9A5B00',
+                        'color_danger' => '#B42318',
+                        'color_info' => '#175CD3',
                         'chart_team_color_3' => '#2F6FA3',
                         'chart_team_color_4' => '#E7A73D',
                         'chart_team_color_5' => '#8B5FBF',
@@ -45752,6 +45757,11 @@ if ($path === '/admin/settings/design') {
                     'color_background_dark' => ['color','Navbar dunkel','Globale dunkle Hintergrundfarbe.'],
                     'color_background_light' => ['color','Hintergrund dezent','Globale dezente Hintergrundfarbe.'],
                     'color_text' => ['color','Schriftfarbe','Globale Schriftfarbe.'],
+                    'color_surface' => ['color','Oberfläche','Globale Oberfläche für Karten, Panels und Eingabefelder.'],
+                    'color_success' => ['color','Erfolg','Globale Erfolgfarbe für Status und positive Zustände.'],
+                    'color_warning' => ['color','Warnung','Globale Warnfarbe für Hinweise und Prüfzustände.'],
+                    'color_danger' => ['color','Fehler','Globale Fehlerfarbe für kritische Zustände.'],
+                    'color_info' => ['color','Information','Globale Informationsfarbe für neutrale Rückmeldungen.'],
                     'chart_revenue_color' => ['color','Diagramm: Umsatz','Globale Farbe für Umsatzlinien und Umsatzwerte in Diagrammen.'],
                     'chart_margin_color' => ['color','Diagramm: Deckungsbeitrag','Globale Farbe für Deckungsbeitragslinien und Deckungsbeitragswerte in Diagrammen.'],
                     'chart_team_color_1' => ['color','Diagramm: Teamfarbe 1','Erste Farbe der globalen Team-Farbpalette.'],
@@ -45974,7 +45984,7 @@ if ($path === '/admin/settings/design') {
         }
     }
     $settings=[];
-    foreach($pdo->query('SELECT setting_key, setting_value FROM design_settings WHERE setting_key IN ("color_primary","color_background_dark","color_background_light","color_text","chart_revenue_color","chart_margin_color","chart_team_color_1","chart_team_color_2","chart_team_color_3","chart_team_color_4","chart_team_color_5","chart_team_color_6","chart_team_color_7","chart_team_color_8","font_family","header_logo_height","login_logo_height","public_request_logo_height","public_request_logo_height_mobile","main_nav_item_spacing","toast_duration_ms","admin_brand_title","admin_brand_subtitle","login_brand_subtitle","tab_design_style","tab_design_alignment","tab_design_size","seo_noindex_nofollow")') as $r) {
+    foreach($pdo->query('SELECT setting_key, setting_value FROM design_settings WHERE setting_key IN ("color_primary","color_background_dark","color_background_light","color_text","color_surface","color_success","color_warning","color_danger","color_info","chart_revenue_color","chart_margin_color","chart_team_color_1","chart_team_color_2","chart_team_color_3","chart_team_color_4","chart_team_color_5","chart_team_color_6","chart_team_color_7","chart_team_color_8","font_family","header_logo_height","login_logo_height","public_request_logo_height","public_request_logo_height_mobile","main_nav_item_spacing","toast_duration_ms","admin_brand_title","admin_brand_subtitle","login_brand_subtitle","tab_design_style","tab_design_alignment","tab_design_size","seo_noindex_nofollow")') as $r) {
         $settings[$r['setting_key']]=$r;
     }
     $offerSettings=[];
@@ -46001,8 +46011,8 @@ if ($path === '/admin/settings/design') {
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Designsystem</h2><p class="w-card-subtitle">Diese Werte steuern das visuelle Fundament des gesamten Admin-Bereichs.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/design-system"><span uk-icon="thumbnails"></span> UI-Katalog</a><a class="uk-button uk-button-default" href="/admin/settings/upload-info">Upload-Info</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
 
-    echo '<div class="w-form-section"><h3 class="w-section-title">Farben</h3><div class="uk-grid-small uk-child-width-1-4@m" uk-grid>';
-    foreach(['color_primary'=>'Logofarbe / Primärfarbe','color_background_dark'=>'Navbar dunkel','color_background_light'=>'Hintergrund dezent','color_text'=>'Schriftfarbe'] as $key=>$label) {
+    echo '<div class="w-form-section"><h3 class="w-section-title">Globale Design-Tokens</h3><p class="w-card-subtitle">Diese Farben steuern die Basisfarben des Design-Systems und werden zentral für Admin- und UI-Oberflächen verwendet.</p><div class="uk-grid-small uk-child-width-1-4@m" uk-grid>';
+    foreach(['color_primary'=>'Logofarbe / Primärfarbe','color_background_dark'=>'Navbar dunkel','color_background_light'=>'Hintergrund dezent','color_text'=>'Schriftfarbe','color_surface'=>'Oberfläche','color_success'=>'Erfolg','color_warning'=>'Warnung','color_danger'=>'Fehler','color_info'=>'Information'] as $key=>$label) {
         $value = $settings[$key]['setting_value'] ?? '';
         echo '<div><label>'.e($label).'</label><input class="uk-input" type="color" name="'.e($key).'" value="'.e($value).'"><div class="w-small w-muted uk-margin-small-top">'.e($value).'</div></div>';
     }
