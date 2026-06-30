@@ -76,21 +76,21 @@ bei Reconnaissance und kann interne Struktur offenlegen.
 - `public/debug_500.php`
 - `public/install_check.php`
 - `public/admin/rewrite-test.php`
-- `public/admin/_direct_bootstrap.php` wegen `display_errors = 1`
+- `public/admin/_direct_bootstrap.php` wegen vormals aktivem `display_errors = 1`
 
 ### Umsetzung
 
-1. `public/debug_500.php` loeschen oder aus Deployment ausschliessen.
-2. `public/install_check.php` loeschen oder aus Deployment ausschliessen.
-3. `public/admin/rewrite-test.php` loeschen oder aus Deployment ausschliessen.
-4. In `public/admin/_direct_bootstrap.php` fuer Produktion:
+1. Erledigt am 2026-06-30: `public/debug_500.php` geloescht.
+2. Erledigt am 2026-06-30: `public/install_check.php` geloescht.
+3. Erledigt am 2026-06-30: `public/admin/rewrite-test.php` geloescht.
+4. Erledigt am 2026-06-30: In `public/admin/_direct_bootstrap.php` fuer Produktion gesetzt:
 
 ```php
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
 ```
 
-5. Fehler in Logs schreiben, aber nicht im Browser anzeigen.
+5. Erledigt am 2026-06-30: Fatal Errors werden per `error_log()` protokolliert und nicht im Browser mit Details angezeigt.
 
 ### Pruefkriterium
 

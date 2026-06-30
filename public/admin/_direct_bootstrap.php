@@ -1,12 +1,12 @@
 <?php
-// Direkter Admin-Bootstrap für physische /admin/*-Fallbacks.
-// Stabilisiert Login/Dashboard unabhängig vom Frontcontroller und macht Fatal Errors sichtbar.
+// Direkter Admin-Bootstrap fuer physische /admin/*-Fallbacks.
+// Stabilisiert Login/Dashboard unabhaengig vom Frontcontroller und protokolliert Fatal Errors.
 
 declare(strict_types=1);
 
 error_reporting(E_ALL);
-ini_set('display_errors', '1');
-ini_set('display_startup_errors', '1');
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
 
 use App\Core\Env;
 use App\Admin\Layout;
