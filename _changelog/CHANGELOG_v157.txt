@@ -1,0 +1,11 @@
+# v157 - Fix Button „Alle Bausteine löschen"
+
+- Fehler behoben: Der Button „Alle Bausteine löschen" in der Angebotsdetailseite konnte auf Installationen mit `public/` als DocumentRoot wirkungslos bleiben.
+- Ursache: Das Formular sendete per POST an `/admin/offers/clear-blocks` ohne abschließenden Slash. Da dieser Pfad zugleich ein physisches Verzeichnis ist, konnte Apache/Plesk zuerst auf `/admin/offers/clear-blocks/` umleiten. Dabei ging der POST-Kontext verloren und die Löschroute wurde nicht ausgeführt.
+- Korrektur: Das Formular sendet jetzt direkt an `/admin/offers/clear-blocks/`.
+- Die bestehende serverseitige Logik bleibt unverändert:
+  - CSRF-Schutz
+  - Rechteprüfung `offers.edit`
+  - Löschung nur für das aktuelle Angebot
+  - Deaktivierung über `is_enabled = 0`
+  - Audit-Log `offer.blocks.cleared`

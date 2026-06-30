@@ -1,0 +1,8 @@
+v210 – Angebotsnummer-Format {number:5} korrigiert
+
+- Korrigiert: {number:5}, {number:4} usw. werden jetzt in der Vorschau und bei der serverseitigen Vergabe korrekt als laufende Nummer mit gewünschter Stellenzahl interpretiert.
+- Ursache: Die allgemeine Bereinigung hat bisher unbekannte geschweifte Variablen wie {number:5} zu Textfragmenten wie -number-5 gemacht.
+- Die Parser-Reihenfolge wurde korrigiert: zuerst {number:n}, dann Standardvariablen, danach Bereinigung.
+- Unterstützte Variablen: {prefix}, {yy}, {yyyy}, {yymm}, {mm}, {number}, {number:5}.
+- Fehlende/unbekannte Variablen werden entfernt, damit keine kaputten Angebotsnummern entstehen.
+- Keine Migration erforderlich.

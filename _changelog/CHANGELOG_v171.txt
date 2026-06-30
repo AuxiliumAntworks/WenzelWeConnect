@@ -1,0 +1,12 @@
+Version v171 – Baustein-Bibliothek übersichtlicher
+
+Geändert:
+- Die Bausteinliste unter /admin/offers/blocks wurde von einer sehr breiten Tabelle auf eine Kartenansicht umgebaut.
+- Der Button „Bearbeiten“ liegt jetzt direkt sichtbar in jeder Baustein-Karte und kann nicht mehr rechts außerhalb des sichtbaren Bereichs verschwinden.
+- Wichtige Informationen pro Baustein werden kompakt gruppiert: Nummer, Name, Beschreibung, Kategorie, Bausteinart, Sparte, Datentyp, Code, Standard-Status und Aktiv-/Pflichtstatus.
+- Kategorien bleiben links als schneller Filter verfügbar.
+- Responsive Verhalten verbessert: Auf schmaleren Bildschirmen wechseln die Karten automatisch auf eine einspaltige Darstellung.
+- Kopfbereich der Baustein-Bibliothek lässt Aktionsbuttons umbrechen, damit sie nicht aus dem Layout laufen.
+
+Technische Prüfung:
+- public/index.php mit php -l geprüft: keine Syntaxfehler.

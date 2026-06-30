@@ -1,0 +1,11 @@
+v311 - Frachtkosten Spot
+
+- Neuer Baustein "Frachtkosten Spot" als eigenständiger manueller Angebotsbaustein.
+- Keine Kopplung an Tarif-/Zonenmatrix.
+- Eingabe Leistungsdatum von/bis und Beschreibung.
+- Variable Spot-Matrix mit Spalten: Anzahl, Lademittel/Größe, Beschreibung, Preis.
+- Zeilen im Angebot hinzufügen und löschen.
+- Lademittel-Auswahl aus Einstellungen / freight_pallet_types.
+- PDF-Ausgabe für Spot-Matrix ergänzt.
+- Migration 078 ergänzt.
+- Cache-Busting auf v311.

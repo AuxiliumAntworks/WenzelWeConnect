@@ -1,0 +1,7 @@
+v548
+- UID-Prüfung direkt auf `/admin/customers/show` ergänzt.
+- Button im Aktionsbereich und im UID-Prüfprotokoll.
+- AJAX-Aufruf gegen bestehenden VIES-Endpoint.
+- Anzeige des Ergebnisses direkt auf Kundendetailseite.
+- Automatischer Reload zum Prüfprotokoll nach erfolgreicher Prüfung.
+- README unter `_readme`.

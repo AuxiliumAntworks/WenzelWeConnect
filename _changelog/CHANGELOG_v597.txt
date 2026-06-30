@@ -1,0 +1,7 @@
+v597 – Verlaufseintrag-Button zuverlässig ausführbar
+
+- Doppelte Übergabe von lead_action am Hidden-Feld und Submit-Button entfernt.
+- Fragile Submit-Event-Logik durch einen eindeutigen Klick-Handler ersetzt.
+- Formular wird nach erfolgreicher Texteingabe direkt nativ abgesendet.
+- Sichtbarer Klick-/Ladezustand ergänzt.
+- Button erhält explizit cursor:pointer und pointer-events:auto.

@@ -1,0 +1,13 @@
+# v214 – Super-Admin Funktion „Bausteine löschen“
+
+Umgesetzt:
+- Bausteine können durch Super-Admin gelöscht/deaktiviert werden.
+- Umsetzung als Soft-Delete: Der Datensatz bleibt erhalten.
+- Bestehende Angebote und offer_block_instances werden nicht verändert.
+- Gelöschte Bausteine sind nicht mehr neu auswählbar.
+- Gelöschte Bausteine können über Statusfilter „Gelöscht“ angezeigt werden.
+- Super-Admin kann gelöschte Bausteine wiederherstellen.
+- Audit-Log protokolliert Löschen und Wiederherstellen.
+
+Neue Migration:
+- database/migrations/056_offer_block_soft_delete.sql

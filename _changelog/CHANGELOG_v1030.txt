@@ -1,0 +1,10 @@
+Paket v1030 – Bidirektionale Lead-/Outlook-Kalendersynchronisierung
+
+- Änderungen an Beginn und Ende im Microsoft-Kalender „Wenzel Offer“ können in Leads zurückübernommen werden.
+- Globaler Button „Outlook → Wenzel abgleichen“ für alle verknüpften Leads.
+- Einzelabgleich direkt in der Lead-Detailansicht.
+- Konflikterkennung, wenn Termin zwischenzeitlich in Outlook und im Wenzel-System geändert wurde.
+- Gelöschte Outlook-Termine löschen niemals den Lead; der Status wird als Hinweis gespeichert.
+- Optional kann auch der Outlook-Betreff in den Leadtitel übernommen werden.
+- Synchronisationsstatus, letzter Outlook-Abgleich und Fehler werden im Lead angezeigt.
+- Zusätzliche Schemafelder werden automatisch und ohne separate Migration ergänzt.

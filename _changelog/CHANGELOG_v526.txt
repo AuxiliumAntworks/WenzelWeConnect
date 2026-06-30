@@ -1,0 +1,5 @@
+v526
+- Fatal Error `offer_structure_rule()` behoben.
+- Core-Funktionen der Angebotsstruktur vor Nutzung eingefügt.
+- Fallback auf Default-Regeln stabilisiert.
+- README unter `_readme`.

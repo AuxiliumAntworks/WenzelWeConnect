@@ -1,0 +1,6 @@
+# v319 – Angebotsmail Editor.js-JSON Fix
+
+- Beim tatsächlichen Senden eines Angebots wird der bearbeitete Mailtext jetzt erneut serverseitig normalisiert.
+- Editor.js-JSON aus der Mailvorlage oder aus dem Versandformular wird vor Versand in lesbaren Mailtext umgewandelt.
+- Variablen werden danach weiterhin sauber ersetzt.
+- Mailprotokoll speichert ebenfalls den bereinigten Text statt Roh-JSON.

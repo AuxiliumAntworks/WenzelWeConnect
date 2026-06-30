@@ -1,0 +1,7 @@
+v547
+- Doppelte VIES-Prüfergebnisse behoben.
+- Doppelte Client-Auslösung durch onclick + addEventListener entfernt.
+- Clientseitige Running-Sperre ergänzt.
+- Serverseitiger Duplikat-Schutz innerhalb von 15 Sekunden ergänzt.
+- Sichtbarer Marker auf `(v547 aktiv)` geändert.
+- README unter `_readme`.

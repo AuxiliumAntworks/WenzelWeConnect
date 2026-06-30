@@ -1,0 +1,6 @@
+v554
+- Doppelte PDF-Ausgabe von Frachtkosten Spot behoben.
+- Gruppierte Child-Bausteine werden in der PDF-Hauptschleife übersprungen.
+- Neue Funktion `offer_grouped_child_ids_for_pdf()`.
+- Gilt auch für andere Logistik-/Kontakt-Children, die in Überbausteinen gerendert werden.
+- README unter `_readme`.

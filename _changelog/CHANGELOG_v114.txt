@@ -1,0 +1,6 @@
+# v114 - Migration Unterschriftshöhe mm robust gemacht
+
+- Migration 034_wenzel_contact_signature_height_mm.sql korrigiert.
+- Die Migration referenziert signature_height_px nicht mehr.
+- Damit funktioniert sie auch auf Datenbanken, in denen die frühere px-Spalte nie angelegt wurde.
+- signature_height_mm wird direkt mit Standard 8.00 mm angelegt und bei leeren/ungültigen Werten gesetzt.

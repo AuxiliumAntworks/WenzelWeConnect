@@ -1,0 +1,8 @@
+v130 - Deckblatt/Einleitung aus Nummerierung ausgenommen
+
+- Neue Hilfsfunktion offer_block_is_numbering_exempt().
+- Deckblatt und Einleitung erhalten intern Nummer 0.
+- Cover/Intro zählen nicht mehr in die fachliche Nummerierung der Inhaltsbausteine.
+- Nummerierung nach Bausteinart-Hauptnummer bleibt für alle Inhaltsbausteine erhalten.
+- PDF-Ausgabe startet nach der Einleitung mit der ersten fachlichen Inhaltsnummer.
+- Gilt für Angebotsbausteine, Bausteinvorlagen, globale Neunummerierung und PDF-Rendering.

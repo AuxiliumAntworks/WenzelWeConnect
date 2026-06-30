@@ -1,0 +1,6 @@
+# v257
+- Admin-Iconauswahl fuer PDF-Destinationen stabilisiert.
+- Datalist entfernt, weil Browser/Fonts daraus fehlerhafte Pfeil-Darstellungen erzeugen konnten.
+- Google Fonts / Material Symbols bleiben frei verwendbar: Iconname direkt eintragen.
+- Live-nahe Vorschau als Material-Symbol neben dem Eingabefeld.
+- Cache-Busting auf v257 angehoben.

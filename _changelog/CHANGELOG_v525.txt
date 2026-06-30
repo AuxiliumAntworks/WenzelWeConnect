@@ -1,0 +1,9 @@
+v525
+- Neues Wartungsmodul `/admin/settings/offer-structure`.
+- Neue Tabelle `offer_structure_rules`.
+- Hauptmodule Deckblatt/Einleitung, Logistik, Zuschläge & Mehrkosten, Kontakt abgebildet.
+- Reihenfolge, Parent/Überbaustein, Nummerierung und Aktivstatus wartbar.
+- Struktur-Engine liest Sortierung und Parent/Child-Definition aus DB-Regeln.
+- Menüpunkt Angebotsstruktur ergänzt.
+- Migration 114 ergänzt.
+- README unter `_readme`.

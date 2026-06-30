@@ -1,0 +1,7 @@
+v326 Freight Import POST 500 Fix
+
+- Behebt Fehler 500 nach Klick auf "Tarifmatrix importieren" unter /admin/settings/freight-import.
+- Ursache: Im INSERT der importierten freight_tariff_sets wurden benannte PDO-Parameter mehrfach verwendet (:code, :lname, :wto).
+- Bei PDO mit deaktivierten emulierten Prepares führt das zu SQLSTATE[HY093]: Invalid parameter number.
+- Fix: eindeutige Platzhalter für pallet_code, pallet_name, loading_code, loading_name, max_weight_kg, wfrom, wto, created_by, updated_by.
+- Syntaxprüfung public/index.php: OK.

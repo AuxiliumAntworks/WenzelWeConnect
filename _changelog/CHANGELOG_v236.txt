@@ -1,0 +1,21 @@
+# v236 – Maileinstellungen: Navigation und Speicherbutton strukturell korrigiert
+
+Korrigiert:
+- Nur die Seite /admin/settings/mail wurde angepasst.
+- Globale Navigation bleibt gegenüber dem funktionierenden Stand unverändert.
+- Für die Maileinstellungen wird die Header-/Navbar-Struktur per seitenbezogenem CSS stabilisiert:
+  - Navbar bleibt in der blauen Leiste
+  - rechte Navigation bleibt in der Header-Zeile
+  - Dropdowns bleiben über dem Seiteninhalt
+- Speicherbuttons sind jetzt zusätzlich direkt oben im Formular sichtbar:
+  - Maileinstellungen speichern
+  - Speichern & Testmail senden
+- Die unteren Speicherbuttons bleiben zusätzlich erhalten.
+- Beide Speicherbuttons haben explizit type="submit".
+- Der Mailtester ist über den Button im Kopfbereich erreichbar.
+- Alle Textareas der Maileinstellungen sind für Editor.js deaktiviert:
+  - Standard-Nachricht
+  - Test-Nachricht
+- Bestehendes Editor.js-JSON in der Standard-Nachricht wird weiterhin in normalen Mailtext umgewandelt.
+
+Keine Migration nötig.

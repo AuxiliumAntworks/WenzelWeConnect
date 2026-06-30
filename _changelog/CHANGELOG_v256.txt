@@ -1,0 +1,5 @@
+v256 - Fix Google-Font-Icons Migration
+
+- Fehler #1054 behoben: Migration 061 verwendet korrekt is_active statt nicht vorhandener Spalte is_public.
+- Destinationen Google-Font-Icons bleiben erhalten.
+- Cache-Busting admin-pro.css auf v256 erhoeht.

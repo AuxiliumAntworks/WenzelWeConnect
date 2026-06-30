@@ -1,0 +1,13 @@
+# v186 – Textausrichtung im bestehenden Angebot sichtbar steuerbar
+
+- Korrigiert: Die Steuerung der Textausrichtung wird in der Maske „Baustein im Angebot bearbeiten“ jetzt immer sichtbar angezeigt.
+- Bisher war die Auswahl abhängig von der Editor-Typ-Erkennung. Dadurch konnte sie bei bestehenden Bausteinen fehlen, obwohl der Baustein Text enthält.
+- Die Einstellung „Textausrichtung im PDF“ steht nun direkt im Angebotsbaustein zur Verfügung:
+  - Linksbündig
+  - Blocksatz
+  - Zentriert
+  - Rechtsbündig
+- Bei Textbausteinen bleibt zusätzlich die Mustertext-Auswahl sichtbar.
+- Bei Staffel-/Tabellen-/anderen Bausteinen wird erklärt, dass die Ausrichtung den ergänzenden Freitext betrifft, nicht die strukturierten Tabellenwerte.
+- Speicherung erfolgt weiterhin in offer_block_instances.data_json über `text_align`.
+- PDF-Logik aus v185 bleibt erhalten und verwendet diesen Wert.

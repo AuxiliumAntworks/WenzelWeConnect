@@ -1,0 +1,5 @@
+v542
+- Button „Speichern und weiter“ im Block-Editor repariert.
+- Fehlende Funktion `offer_structure_next_block_id()` ergänzt.
+- Struktur wird vor Ermittlung des nächsten Bausteins aktualisiert.
+- README unter `_readme`.

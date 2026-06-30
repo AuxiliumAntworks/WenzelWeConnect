@@ -1,0 +1,4 @@
+# Changelog v487
+
+- PDF: weiße Hintergrundfarbe aus Destinationen-Route entfernt.
+- Sonst keine Änderungen.

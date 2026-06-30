@@ -1,0 +1,5 @@
+v1052 – Teilnehmer im Lead-PDF
+
+- Alle mit dem Lead gespeicherten Teilnehmer werden im Leadbericht angedruckt.
+- Ausgabe mit Name, E-Mail-Adresse, Teilnehmerart und Outlook-Antwortstatus.
+- Interne Benutzer, Kundenkontakte und externe Teilnehmer werden einheitlich dargestellt.

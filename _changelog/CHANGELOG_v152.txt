@@ -1,0 +1,10 @@
+# v152 – Optimierte Länderauswahl
+
+- Alle zentral über `country_select_html()` erzeugten Länder-Auswahlfelder werden im Adminbereich als suchbare Eingabefelder gerendert.
+- Nutzer können Länder durch Eingabe von Ländername oder ISO-Code filtern, z.B. „Österreich“, „AT“, „Deutschland“, „DE“.
+- Das ursprüngliche `<select>` bleibt im Formular erhalten und wird nur optisch ersetzt, damit bestehende POST-/Validierungslogik unverändert funktioniert.
+- Länderlisten mit Mehrfachauswahl, insbesondere bei zentralen Leistungen/Laufzeiten/Zusatzleistungen, erhalten ein Filterfeld oberhalb der Checkbox-Liste.
+- Dynamisch nachgeladene Länderfelder werden per MutationObserver ebenfalls automatisch optimiert.
+- Neues Asset: `public/assets/admin/country-select.js`.
+- CSS für suchbare Länderfelder und filterbare Länder-Checkboxlisten ergänzt.
+- PHP-Syntaxprüfung erfolgreich.

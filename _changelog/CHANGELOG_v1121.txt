@@ -1,0 +1,8 @@
+v1121 - Öffentliches Anfrageformular: Verlaufshintergrund oben durchgehend
+
+- Hintergrundverlauf beginnt direkt am oberen Seitenrand und füllt Header sowie Hero vollständig aus.
+- Header auf transparent gestellt, damit der globale Verlauf sichtbar bleibt.
+- Hero-Hintergrund auf transparent gestellt und in den durchgehenden Seitenverlauf integriert.
+- Übergang zum hellen Formularbereich unterhalb der Karte sauberer geregelt.
+- Erfolgsseite optisch analog zum Formular angepasst.
+- Keine Änderung an Anfrage-Speicherung, Lead-Anlage, Mailversand, Uploads oder Datenbank.

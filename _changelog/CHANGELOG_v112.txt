@@ -1,0 +1,8 @@
+v112 - Speichern der Angebotsvorlagen korrigiert
+
+- Formularstruktur der Vorlagenverwaltung korrigiert: Stammdaten und Baustein-Checkboxen liegen jetzt sicher in einem gemeinsamen Formular.
+- Speichern in Transaktion abgesichert.
+- Doppelte Codes werden automatisch eindeutig gemacht, statt einen DB-Fehler auszulösen.
+- Blockauswahl wird bereinigt und ohne Duplikate gespeichert.
+- Fehlerausgabe beim Speichern/Löschen ergänzt.
+- Doppelte SELECT-Ausführung beim Bearbeiten entfernt.

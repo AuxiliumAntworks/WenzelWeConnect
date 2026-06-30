@@ -1,0 +1,8 @@
+v134 - Deckblatt-Layout neu umgesetzt
+
+- Überschrift und Angebotsbezeichnung stehen am Deckblatt oberhalb der ersten Trennlinie.
+- Die erste Trennlinie trennt nun Titelbereich und Informationsblock.
+- Ansprechpartner von Wenzel werden in die bestehende Deckblatt-Struktur eingebunden.
+- Die Rollenbegriffe Innendienst/Außendienst werden am Deckblatt nicht mehr ausgegeben.
+- Am Deckblatt bleiben keine Unterschriftsbilder sichtbar.
+- Anpassung für mPDF und SimplePdf.

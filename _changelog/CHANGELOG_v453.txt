@@ -1,0 +1,7 @@
+v453 Reminder Kunden/Außendienst getrennt
+
+- Maileinstellungen um getrennte Aktiv-Schalter für Kunden-Reminder und Außendienst-Reminder erweitert.
+- Kunden-Reminder und Außendienst-Reminder haben getrennte Tageswerte, Wiedererinnerung, Betreff und Textvorlage.
+- Cron-/Manuellprüfung verarbeitet beide Reminder-Arten getrennt und zeigt getrennte Ergebnisse an.
+- Angebote speichern nun optional eigene Kunden-Reminder-Tage und Außendienst-Reminder-Tage.
+- Reminder-Planung respektiert globale Aktiv-/Inaktiv-Schalter.

@@ -1,0 +1,9 @@
+# v264 – Pflichtbaustein Wenzel-Firmenkontaktdaten
+
+- Neuer Adminbereich `/admin/settings/company-contact` für Firmenkontaktdaten von Wenzel.
+- Zentrale mit Firmenname, Adresse, allgemeinen Kontaktdaten, UID, Firmenbuch, Gericht und rechtlichen Zusatzangaben.
+- Weitere Niederlassungen zentral administrierbar.
+- PDF-Ausgabe ergänzt den Pflicht-Systembaustein automatisch in jedem Angebot.
+- Der Baustein ist nicht im Angebot löschbar oder durch User überschreibbar.
+- Migration `064_wenzel_company_contact_required_block.sql`.
+- Cache-Busting auf v264 erhöht.

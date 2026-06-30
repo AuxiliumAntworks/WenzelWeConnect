@@ -1,0 +1,22 @@
+<?php
+declare(strict_types=1);
+
+// Bootstrap ohne Composer-Pflicht. Wenn vendor/autoload.php vorhanden ist, wird Composer genutzt.
+$vendorAutoload = __DIR__ . '/../vendor/autoload.php';
+if (is_file($vendorAutoload)) {
+    require $vendorAutoload;
+} else {
+    spl_autoload_register(static function (string $class): void {
+        $prefix = 'App\\';
+        if (strncmp($class, $prefix, strlen($prefix)) !== 0) {
+            return;
+        }
+        $relative = substr($class, strlen($prefix));
+        $file = __DIR__ . '/' . str_replace('\\', '/', $relative) . '.php';
+        if (is_file($file)) {
+            require $file;
+        }
+    });
+}
+
+require_once __DIR__ . '/Helpers/helpers.php';

@@ -1,0 +1,8 @@
+# v150 – Länderfelder als Auswahlfelder
+
+- Alle fachlichen Länderfelder in Kunden, Kundenadressen, Destinationen, Tarifmatrix, Matrix-Verwaltung, PLZ-/Zonenbereichen und Preiswartung auf Länder-Auswahlfelder umgestellt.
+- Die Auswahl wird zentral aus `freight_countries` geladen.
+- Inaktive Länder werden in Auswahlfeldern ausgeblendet, bereits gespeicherte Sonderwerte bleiben beim Bearbeiten weiterhin sichtbar.
+- Fallback AT/DE/PL ergänzt, falls die Ländertabelle noch nicht erreichbar ist.
+- Die Pflege der Ländertabelle selbst bleibt weiterhin möglich.
+- PHP-Syntaxprüfung erfolgreich.

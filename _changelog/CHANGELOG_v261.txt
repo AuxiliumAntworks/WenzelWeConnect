@@ -1,0 +1,5 @@
+v261 Performance-Hotfix
+- offer_setting_value() lädt offer_settings pro Request einmalig statt mit vielen Einzelabfragen.
+- Destinationen-PDF rendert Icons ohne SVG-Dateiprüfung, ohne SVG-Parsing und ohne externe Fonts.
+- Design-Adminseite lädt keine Material-Symbols-Google-Font mehr nur für die Icon-Vorschau.
+- Icon-Vorschau verwendet denselben performanten PDF-Fallback wie die PDF-Ausgabe.

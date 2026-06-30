@@ -1,0 +1,13 @@
+Wenzel Kalkulation Admin v1004
+
+Fehlerbehebung Zonenmodell-Import
+- Excel-Zwischenablage wird robust als TSV verarbeitet.
+- UTF-8-BOM und geschützte Leerzeichen werden entfernt.
+- Fallback für durch mehrere Leerzeichen getrennte Tabellen ergänzt.
+- Tabellenköpfe werden mit Aliasen erkannt: PLZ von, PLZ bis, Zone.
+- Land wird in beliebiger Zelle vor dem Tabellenkopf erkannt, z. B. "Land | PL".
+- Ländercodes wie PL werden direkt übernommen.
+- Führende Nullen bei PLZ-Werten bleiben erhalten.
+- Das konkrete Format der Datei Zonen(2).xlsx wird korrekt erkannt.
+
+Keine Datenbankmigration erforderlich.

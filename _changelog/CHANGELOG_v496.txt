@@ -1,0 +1,6 @@
+# Changelog v496
+
+- Interne Angebotsmail an Mailvorlagen gekoppelt.
+- Neue Mailvorlage „Intern senden“ ergänzt.
+- Route `/admin/offers/send-internal-mail` verwendet nicht mehr den hart codierten Text.
+- README unter `_readme`.

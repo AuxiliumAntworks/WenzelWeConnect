@@ -1,0 +1,7 @@
+# v126 - Treibstoffzuschläge Zusatzinfos im Angebot
+
+- Zusatzinfos beim Baustein `surcharge.fuel` im Angebotsbaustein wieder bearbeitbar gemacht.
+- Quelle/Link, Zeitpunkt der Preisanpassung und zwei freie Zusatzinfos werden aus den Zusatz-Standardwerten übernommen.
+- Diese Werte bleiben beim Speichern erhalten und können pro Angebot überschrieben werden.
+- Ausgabe der Zusatzinfos unterhalb der Treibstoffzuschlags-Staffel in Angebotsansicht und PDF ergänzt.
+- Keine Migration notwendig.

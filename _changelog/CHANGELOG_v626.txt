@@ -1,0 +1,4 @@
+CHANGELOG v626
+
+- Lead-Liste: Icons der Leadarten in der ersten Spalte auf 30 × 30 px vergrößert.
+- Breite der Icon-Spalte auf 52 px angepasst, damit die größeren Icons sauber und zentriert dargestellt werden.

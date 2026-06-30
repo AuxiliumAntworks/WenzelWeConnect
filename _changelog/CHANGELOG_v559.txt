@@ -1,0 +1,9 @@
+Version 559 – Pfeil-Reihung der Angebotsbausteine
+
+- Zwangssortierung des Kontakt-Überbausteins ans Dokumentende entfernt.
+- Alle nummerierten Hauptbausteine können nun tatsächlich per Pfeil verschoben werden.
+- Deckblatt und Einleitung bleiben als Frontmatter fest am Anfang.
+- Move-Handler liest zuerst die aktuelle gespeicherte Reihenfolge und normalisiert erst nach erfolgreichem Verschieben.
+- Persistierung der Reihenfolge schemafest für optionale Sortier- und Benutzerfelder umgesetzt.
+- Überbausteine werden weiterhin gemeinsam mit ihren Subbausteinen verschoben.
+- Subbausteine werden weiterhin ausschließlich innerhalb ihres Überbausteins verschoben.

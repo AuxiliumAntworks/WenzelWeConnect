@@ -1,0 +1,8 @@
+# v277 - Bausteine/Bausteinvorlagen Löschen Hard-Fix
+
+- Baustein-Löschen in Einstellungen nicht mehr an current_user_is_admin() gekoppelt; Route ist bereits über offers.blocks geschützt.
+- Lösch-/Restore-Formulare posten kanonisch auf /admin/settings/blocks.
+- Bausteinvorlagen erhalten echte Löschbuttons in Liste und Bearbeitungsformular.
+- Bausteinvorlagen werden defensiv per is_active=0 deaktiviert, falls Spalte vorhanden; sonst Hard-Delete mit Items.
+- Deaktivierte Bausteinvorlagen werden in der Vorlagenliste ausgeblendet.
+- PHP-Syntax geprüft.

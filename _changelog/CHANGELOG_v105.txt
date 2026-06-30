@@ -1,0 +1,8 @@
+v105 - Staffel-Tabellenüberschriften administrierbar
+
+- Staffel-Bausteine unterstützen jetzt eigene Spaltenüberschriften.
+- Standardbausteine: Feld "Standard-Überschriften der Staffel-Tabelle" ergänzt.
+- Angebotsbausteine: Feld "Überschriften der Staffel-Tabelle" ergänzt.
+- PDF-/HTML-Ausgabe verwendet nicht mehr fix "Staffel / Wert / Hinweis", sondern die gespeicherten Überschriften.
+- SimplePdf-/Plaintext-Ausgabe übernimmt die Überschriften ebenfalls.
+- Keine Datenbankmigration erforderlich; Speicherung erfolgt im bestehenden data_json/default_data_json.

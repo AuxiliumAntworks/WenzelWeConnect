@@ -1,0 +1,3 @@
+Installation: Paket wie üblich über den bestehenden Stand legen.
+Bereich: /admin/customer-contacts
+Funktion: Beim Anlegen eines Ansprechpartners wird das Unternehmen per Livesuche ausgewählt.

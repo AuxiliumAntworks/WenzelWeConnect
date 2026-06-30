@@ -1,0 +1,15 @@
+# v193 – Unterschrift-Grafik-Offset in mm
+
+Umgesetzt:
+- Neuer Ansprechpartner-Wert: `signature_offset_y_mm`.
+- Eingabefeld in der Ansprechpartnerverwaltung: „Offset Unterschrift nach oben (mm)“.
+- Positiver Offset setzt nur die Unterschrift-Grafik optisch nach oben.
+- Die Grafikgröße bleibt ausschließlich über `signature_height_mm` gesteuert.
+- Signaturtext und kleine Standardschrift bleiben unberührt.
+- Die reservierte Grafikzeile berücksichtigt Höhe + Offset, skaliert die Grafik aber nicht.
+
+Neue Migration:
+- database/migrations/049_wenzel_contact_signature_offset_y_mm.sql
+
+Prüfung:
+- Alle PHP-Dateien mit php -l geprüft.

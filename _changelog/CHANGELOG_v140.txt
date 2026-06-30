@@ -1,0 +1,8 @@
+# v140 - Deckblatt-Abstände und neutrale Ansprechpartner-Darstellung
+
+- Deckblatt-PDF: Abstand zwischen Überschriftblock und Linie wird jetzt mit expliziten 10-mm-Spacern gesetzt.
+- Deckblatt-PDF: Abstand zwischen Linie und Detailblock wird ebenfalls mit explizitem 10-mm-Spacer gesetzt.
+- Korrektur für mPDF-Ausgabe, da Margin-Abstände in der bisherigen Deckblatt-Struktur nicht zuverlässig sichtbar wurden.
+- Native SimplePdf-Ausgabe behält die 10-mm-Berechnung per mmToPt bei.
+- Angebotsdetailseite: Ansprechpartner werden nicht mehr als „Innendienst“ und „Außendienst“ beschriftet, sondern neutral als Wenzel-Ansprechpartner angezeigt.
+- Ansprechpartnerverwaltung: Detailanzeige „Verwendung“ zeigt keine Rollenbezeichnungen Innendienst/Außendienst mehr.

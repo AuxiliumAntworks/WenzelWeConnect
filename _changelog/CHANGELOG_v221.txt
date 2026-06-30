@@ -1,0 +1,10 @@
+# v221 – Staffel-Fallback im PDF endgültig entfernt
+
+Korrigiert:
+- Treibstoffzuschläge und andere Staffel-Bausteine fallen in der PDF-Ausgabe nicht mehr automatisch auf Stammdaten-Default oder zentrale Treibstofftabelle zurück, wenn die Angebots-Instanz leer ist.
+- Die Bearbeitungsmaske zeigt bei Treibstoffzuschlägen keine automatisch nachgeladenen Zentralwerte mehr an, wenn die Instanz leer ist.
+- Beim Hinzufügen eines neuen Treibstoffzuschlags-Bausteins wird die zentrale Tabelle einmalig als Startwert in die Angebots-Instanz kopiert.
+- Danach gilt ausschließlich die gespeicherte Instanz im Angebot.
+- Leer speichern bedeutet jetzt eindeutig: keine Staffel im PDF.
+
+Keine Migration nötig.

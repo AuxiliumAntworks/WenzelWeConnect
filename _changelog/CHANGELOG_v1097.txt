@@ -1,0 +1,8 @@
+Version 1097
+
+Lead-PDF Bericht – Ladeproblem behoben
+- Nicht umbrechbarer Gesamtblock für Verlaufseinträge entfernt.
+- Ursache: lange Bearbeitungsverlauf-Einträge konnten mPDF beim Rendern blockieren.
+- Ergebnisblock bleibt weiterhin deutlich sichtbar und intern gegen Umbruch geschützt.
+- Abstände des Ergebnisblocks wurden leicht erhöht, damit ein Seitenanfang nicht mehr gedrängt wirkt.
+- Keine Änderung an Datenbankschema, globalem Routing oder Lead-Stammdatenlogik.

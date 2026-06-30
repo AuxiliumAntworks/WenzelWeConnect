@@ -1,0 +1,161 @@
+<?php
+/**
+ * Inline-Bearbeitung der Lead-Stammdaten (v1441)
+ * Erwartet: $lead, $leadId, $leadEditUsers, $leadEditOffers, $leadEditAddresses,
+ * $leadChainLocked, $leadTypeCaption, $statusLabel, $sourceLabel, $leadIsDeleted,
+ * $isOfferSentSystemEvent, $customerName, $contactName.
+ */
+$canEditLeadMaster = !$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit');
+$leadEditUsers = isset($leadEditUsers) && is_array($leadEditUsers) ? $leadEditUsers : [];
+$leadEditOffers = isset($leadEditOffers) && is_array($leadEditOffers) ? $leadEditOffers : [];
+$leadEditAddresses = isset($leadEditAddresses) && is_array($leadEditAddresses) ? $leadEditAddresses : [];
+$leadChainLocked = !empty($leadChainLocked);
+$currentCustomerId = (int)($lead['customer_id'] ?? 0);
+$currentContactId = (int)($lead['customer_contact_id'] ?? $lead['contact_id'] ?? 0);
+$currentOfferId = (int)($lead['offer_id'] ?? 0);
+$currentResponsibleId = (int)($lead['responsible_user_id'] ?? 0);
+$currentDescriptionText = wenzel_lead_content_text($lead['description'] ?? '');
+$currentResult = trim((string)($lead['result_text'] ?? ''));
+$resultOptions = ['', 'kein Bedarf', 'Neuen Termin vereinbaren', 'Angebot legen', 'Auftrag erteilt'];
+if ($currentResult !== '' && !in_array($currentResult, $resultOptions, true)) { $resultOptions[] = $currentResult; }
+$formatLocalDateTime = static fn($value): string => !empty($value) ? date('Y-m-d\TH:i', strtotime((string)$value)) : '';
+$customerMeta = trim(implode(' · ', array_filter([
+    trim((string)($lead['main_customer_number'] ?? '')),
+    trim((string)($lead['customer_zip'] ?? '').' '.(string)($lead['customer_city'] ?? '')),
+], static fn($value): bool => $value !== '')));
+$contactMetaLine = trim(implode(' · ', array_filter([
+    trim((string)($lead['contact_position'] ?? '')),
+    trim((string)($lead['contact_department'] ?? '')),
+    trim((string)($lead['contact_email'] ?? '')),
+], static fn($value): bool => $value !== '')));
+?>
+<?php if ((string)($lead['source'] ?? '') === 'public_request'): ?>
+    <?= wenzel_public_request_detail_html($pdo, (int)$leadId) ?>
+<?php endif; ?>
+
+<div class="w-lead-card w-lead-master-card" id="lead-master-card"
+     data-customer-search-url="/admin/leads/customer-search"
+     data-contact-search-url="/admin/leads/contact-search"
+     data-customer-context-url="/admin/leads/customer-context">
+    <div class="w-lead-card-head w-lead-master-head">
+        <div>
+            <div class="w-lead-kicker">Stammdaten</div>
+            <h2>Lead-Details</h2>
+            <p>Zuordnung, Aktivität, Planung und Beschreibung zentral bearbeiten.</p>
+        </div>
+        <?php if ($canEditLeadMaster): ?>
+            <button class="uk-button w-lead-master-edit-button js-lead-master-edit" type="button">
+                <span uk-icon="pencil"></span> Stammdaten bearbeiten
+            </button>
+        <?php endif; ?>
+    </div>
+
+    <div class="w-lead-master-view" data-lead-master-view>
+        <div class="w-lead-master-subhead">Beschreibung und Kontext</div>
+        <?php if (trim($currentDescriptionText) !== ''): ?>
+            <div class="w-lead-content w-lead-master-description"><?= wenzel_lead_content_html($lead['description'] ?? '') ?></div>
+        <?php else: ?>
+            <div class="w-lead-empty w-lead-empty--compact">Für diesen Lead wurde keine zusätzliche Beschreibung hinterlegt.</div>
+        <?php endif; ?>
+
+        <div class="w-lead-master-subhead">Zuordnung</div>
+        <div class="w-lead-detail-grid w-lead-detail-grid--master">
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Unternehmen</div><div class="w-lead-detail-box-value"><?= e($customerName) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ansprechpartner</div><div class="w-lead-detail-box-value"><?= e($contactName !== '' ? $contactName : '—') ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Verantwortlich</div><div class="w-lead-detail-box-value"><?= e((string)($lead['user_name'] ?: '—')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Angebot</div><div class="w-lead-detail-box-value"><?php if ($currentOfferId > 0): ?><a href="/admin/offers/show?id=<?= $currentOfferId ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+        </div>
+
+        <div class="w-lead-master-subhead">Aktivität und Planung</div>
+        <div class="w-lead-detail-grid w-lead-detail-grid--master">
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Leadart</div><div class="w-lead-detail-box-value"><?= e($leadTypeCaption) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Status</div><div class="w-lead-detail-box-value"><?= e($statusLabel) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Quelle</div><div class="w-lead-detail-box-value"><?= e($sourceLabel) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Beginn</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ende</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'end_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Wiedervorlage</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'follow_up_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ort</div><div class="w-lead-detail-box-value"><?= e((string)(($lead['location'] ?? '') ?: '—')) ?></div></div>
+        </div>
+    </div>
+
+    <?php if ($canEditLeadMaster): ?>
+        <form class="w-lead-master-form" data-lead-master-form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" hidden novalidate>
+            <?= csrf_field() ?>
+            <input type="hidden" name="id" value="<?= (int)$leadId ?>">
+            <input type="hidden" name="lead_action" value="update_master_data">
+            <div class="w-lead-master-validation" data-lead-master-validation hidden></div>
+
+            <section class="w-lead-master-section">
+                <div class="w-lead-master-section-head"><span uk-icon="users"></span><div><h3>Kunde und Zuordnung</h3><p>Unternehmen, Ansprechpartner, Angebot und Verantwortung.</p></div></div>
+                <div class="w-lead-master-grid">
+                    <div class="w-lead-master-field w-lead-master-field--full">
+                        <label for="leadMasterCustomerSearch">Unternehmen *</label>
+                        <div class="w-lead-master-search">
+                            <span uk-icon="search"></span>
+                            <input class="uk-input" id="leadMasterCustomerSearch" type="search" autocomplete="off" value="<?= e($customerName) ?>" placeholder="Firmenname, Kundennummer oder Ort …"<?= $leadChainLocked ? ' readonly aria-readonly="true"' : '' ?>>
+                            <?php if (!$leadChainLocked): ?><button type="button" class="w-lead-master-clear" data-lead-master-customer-clear aria-label="Unternehmen entfernen"><span uk-icon="close"></span></button><?php endif; ?>
+                        </div>
+                        <input type="hidden" name="customer_id" id="leadMasterCustomerId" value="<?= $currentCustomerId ?>">
+                        <div class="w-lead-master-results" id="leadMasterCustomerResults" role="listbox"></div>
+                        <div class="w-lead-master-selected" id="leadMasterCustomerSelected">
+                            <strong><?= e($customerName) ?></strong><span><?= e($customerMeta !== '' ? $customerMeta : 'Unternehmen ausgewählt') ?></span>
+                        </div>
+                        <?php if ($leadChainLocked): ?><div class="w-lead-master-note"><span uk-icon="lock"></span> Das Unternehmen ist wegen der bestehenden Lead-Kette gesperrt. Zum Ändern zuerst die Verknüpfung lösen.</div><?php endif; ?>
+                    </div>
+
+                    <div class="w-lead-master-field w-lead-master-field--full">
+                        <label for="leadMasterContactSearch">Ansprechpartner</label>
+                        <div class="w-lead-master-search"><span uk-icon="user"></span><input class="uk-input" id="leadMasterContactSearch" type="search" autocomplete="off" value="<?= e($contactName) ?>" placeholder="Name, Funktion, E-Mail oder Telefon …"><button type="button" class="w-lead-master-clear" data-lead-master-contact-clear aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div>
+                        <input type="hidden" name="customer_contact_id" id="leadMasterContactId" value="<?= $currentContactId ?>">
+                        <div class="w-lead-master-results" id="leadMasterContactResults" role="listbox"></div>
+                        <div class="w-lead-master-selected" id="leadMasterContactSelected"<?= $currentContactId > 0 ? '' : ' hidden' ?>><strong><?= e($contactName) ?></strong><span><?= e($contactMetaLine !== '' ? $contactMetaLine : 'Ansprechpartner ausgewählt') ?></span></div>
+                    </div>
+
+                    <div class="w-lead-master-field">
+                        <label for="leadMasterOffer">Angebot</label>
+                        <select class="uk-select" name="offer_id" id="leadMasterOffer"><option value="">Kein Angebot</option><?php foreach ($leadEditOffers as $offerRow): ?><?php $offerLabel=trim((string)($offerRow['offer_number']??'').' · '.(string)($offerRow['title']??''),' ·'); ?><option value="<?= (int)$offerRow['id'] ?>"<?= selected((string)$currentOfferId,(string)$offerRow['id']) ?>><?= e($offerLabel !== '' ? $offerLabel : 'Angebot #'.(int)$offerRow['id']) ?></option><?php endforeach; ?></select>
+                    </div>
+                    <div class="w-lead-master-field">
+                        <label for="leadMasterResponsible">Verantwortlicher User *</label>
+                        <select class="uk-select" name="responsible_user_id" id="leadMasterResponsible"><?php foreach ($leadEditUsers as $userRow): ?><option value="<?= (int)$userRow['id'] ?>"<?= selected((string)$currentResponsibleId,(string)$userRow['id']) ?>><?= e((string)$userRow['name']) ?></option><?php endforeach; ?></select>
+                    </div>
+                </div>
+            </section>
+
+            <section class="w-lead-master-section">
+                <div class="w-lead-master-section-head"><span uk-icon="comments"></span><div><h3>Aktivität</h3><p>Leadart, Betreff, Status und Ergebnis.</p></div></div>
+                <div class="w-lead-master-grid">
+                    <div class="w-lead-master-field"><label for="leadMasterType">Leadart *</label><select class="uk-select" name="lead_type_code" id="leadMasterType"><?php foreach (wenzel_lead_type_options() as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['lead_type_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="w-lead-master-field"><label for="leadMasterStatus">Status *</label><select class="uk-select" name="status_code" id="leadMasterStatus"><?php foreach (wenzel_lead_status_options() as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['status_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="w-lead-master-field w-lead-master-field--full"><label for="leadMasterSubject">Betreff *</label><input class="uk-input" name="subject" id="leadMasterSubject" value="<?= e((string)$lead['subject']) ?>" maxlength="255"></div>
+                    <div class="w-lead-master-field w-lead-master-field--full"><label for="leadMasterResult">Ergebnis</label><select class="uk-select" name="result_text" id="leadMasterResult"><?php foreach ($resultOptions as $option): ?><option value="<?= e($option) ?>"<?= selected($currentResult,$option) ?>><?= e($option !== '' ? $option : 'Kein Ergebnis ausgewählt') ?></option><?php endforeach; ?></select></div>
+                </div>
+            </section>
+
+            <section class="w-lead-master-section">
+                <div class="w-lead-master-section-head"><span uk-icon="clock"></span><div><h3>Planung</h3><p>Zeit, Wiedervorlage und Terminort.</p></div></div>
+                <div class="w-lead-master-grid">
+                    <div class="w-lead-master-field"><label for="leadMasterStart">Beginn</label><input class="uk-input" type="datetime-local" name="start_at" id="leadMasterStart" value="<?= e($formatLocalDateTime($lead['start_at'] ?? null)) ?>"></div>
+                    <div class="w-lead-master-field"><label for="leadMasterEnd">Ende</label><input class="uk-input" type="datetime-local" name="end_at" id="leadMasterEnd" value="<?= e($formatLocalDateTime($lead['end_at'] ?? null)) ?>"></div>
+                    <div class="w-lead-master-field w-lead-master-field--full" data-lead-master-followup><label for="leadMasterFollowup">Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at" id="leadMasterFollowup" value="<?= e($formatLocalDateTime($lead['follow_up_at'] ?? null)) ?>"></div>
+                    <div class="w-lead-master-field w-lead-master-field--full" data-lead-master-location>
+                        <label for="leadMasterLocation">Terminort / Adresse</label>
+                        <div class="w-lead-master-location-grid"><select class="uk-select" id="leadMasterAddressPicker"><option value="">Freitext verwenden</option><?php foreach ($leadEditAddresses as $address): ?><option value="<?= e((string)$address['value']) ?>"><?= e((string)$address['label'].' · '.(string)$address['value']) ?></option><?php endforeach; ?></select><input class="uk-input" name="location" id="leadMasterLocation" value="<?= e((string)($lead['location'] ?? '')) ?>" placeholder="Adresse auswählen oder freien Ort eingeben"></div>
+                        <label class="w-lead-master-check"><input class="uk-checkbox" type="checkbox" name="is_teams_meeting" id="leadMasterTeams" value="1"<?= !empty($lead['is_teams_meeting']) ? ' checked' : '' ?>> Microsoft-Teams-Besprechung</label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="w-lead-master-section">
+                <div class="w-lead-master-section-head"><span uk-icon="file-text"></span><div><h3>Beschreibung und Kontext</h3><p>Bedarf, Gesprächsinhalt, Vereinbarung und nächste Schritte.</p></div></div>
+                <div class="w-lead-master-field w-lead-master-field--full"><label for="leadMasterDescription">Beschreibung</label><textarea class="uk-textarea" name="description" id="leadMasterDescription" rows="7" data-editorjs="off" data-plain-text="1"><?= e($currentDescriptionText) ?></textarea></div>
+            </section>
+
+            <div class="w-lead-master-actions">
+                <button class="uk-button uk-button-default js-lead-master-cancel" type="button"><span uk-icon="close"></span> Abbrechen</button>
+                <button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Stammdaten speichern</button>
+            </div>
+        </form>
+    <?php endif; ?>
+</div>

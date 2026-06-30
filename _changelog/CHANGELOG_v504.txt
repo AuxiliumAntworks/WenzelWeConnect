@@ -1,0 +1,6 @@
+v504
+- Frachtkostentabelle wird beim Öffnen der Angebots-Frachtseite automatisch im Angebot gespeichert.
+- Stammmatrix wird materialisiert, wenn für den Frachtkostenbaustein noch keine Angebotszeilen existieren.
+- Insert-Matrix-Logik zentralisiert.
+- PDF bleibt Angebotsdaten-basiert.
+- README unter `_readme`.

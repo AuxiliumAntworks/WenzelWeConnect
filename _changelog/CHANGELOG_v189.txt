@@ -1,0 +1,18 @@
+# v189 – Signaturblock Einleitung: getrennte 2-Spalten-Logik für Grafik und Signaturtext
+
+Umgesetzt:
+- Die Einleitungs-Signatur nach „Mit freundlichen Grüßen“ wird sauber in zwei Ebenen aufgebaut.
+- Ebene 1: grafische Unterschriften von Innen- und Außendienst nebeneinander in 2-Spalten-Logik.
+- Ebene 2: Signatur-/Kontaktdaten von Innen- und Außendienst darunter nebeneinander in 2-Spalten-Logik.
+- Beide Signaturtexte beginnen exakt auf gleicher Höhe.
+- Unterschiedliche Größen der grafischen Unterschriften beeinflussen die Ausrichtung der Signaturtexte nicht mehr.
+- Die Größenangabe der Unterschrift bezieht sich ausschließlich auf die Grafik.
+- Die Textsignatur verwendet weiterhin die globale kleine PDF-Standardschrift.
+- Maximalhöhe der grafischen Unterschrift bleibt 50 mm.
+
+Technisch:
+- Neue Hilfsfunktionen für getrennte Ausgabe:
+  - offer_pdf_signature_graphic_html()
+  - offer_pdf_signature_text_html()
+- offer_wenzel_signature_html() erzeugt bei Innen- und Außendienst nun eine echte zweizeilige 2-Spalten-Tabelle: Grafikzeile + Textzeile.
+- Bestehende Einzelkontakt-Ausgabe bleibt kompatibel.

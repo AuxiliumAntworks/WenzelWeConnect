@@ -1,0 +1,5 @@
+v270
+- Frachtkosten-Baustein fachlich neu strukturiert: Land → Zonenmodell → Größe/Packmittel → Gewicht → Lademittel → Zonenpreise.
+- Neues Zonenmodell-Konzept: Zonenmodell enthält Standort-/Absenderlogik und PLZ-Zuordnung.
+- Migration 066 für freight_zone_models, zone_model_id und Lademittel-Felder.
+- Matrix-Pflege und Frachtkosten-Auswahl um Zonenmodell/Lademittel erweitert.

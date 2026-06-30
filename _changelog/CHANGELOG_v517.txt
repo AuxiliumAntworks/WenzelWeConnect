@@ -1,0 +1,6 @@
+v517
+- Button „Speichern und weiter“ in Bausteinbearbeitung ergänzt.
+- Nach dem Speichern wird automatisch der nächste Baustein geöffnet.
+- Automatische Angebotsstruktur wird vor der Weiterleitung angewendet.
+- Fallback zur Angebotsübersicht, wenn kein nächster Baustein vorhanden ist.
+- README unter `_readme`.

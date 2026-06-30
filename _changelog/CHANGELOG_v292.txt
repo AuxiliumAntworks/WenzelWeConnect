@@ -1,0 +1,7 @@
+v292 - Standardnummer speichern Fix
+
+- Die Standardnummer in /admin/offers/blocks/?edit=... wird beim Speichern nicht mehr automatisch durch den Prefix der Bausteinart überschrieben.
+- Werte wie 0, leer, — oder - werden korrekt verarbeitet.
+- Automatische Nummerierung bleibt ausschließlich über den Button "Nummerierung setzen" aktiv.
+- Cache-Busting auf v292 erhöht.
+- PHP-Syntax geprüft.

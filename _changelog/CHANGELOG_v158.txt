@@ -1,0 +1,8 @@
+v158 - Kompaktere Zusatzleistungen im PDF
+
+- Die Zusatzleistungen werden in der PDF-Ausgabe nicht mehr als einzelne Karten gerendert.
+- Stattdessen erfolgt die Ausgabe als kompakte Tabelle mit den Spalten Leistung und Aufpreis.
+- Beschreibungstexte bleiben erhalten, werden aber kleiner und platzsparender unter dem Leistungstitel dargestellt.
+- Länderhinweise werden nur noch ausgegeben, wenn eine Leistung nicht für alle Länder gilt.
+- Die Darstellung der Laufzeiten bleibt unverändert, da dort die enthaltene Leistung weiterhin prominent sichtbar sein soll.
+- PHP-Syntaxprüfung erfolgreich.

@@ -1,0 +1,8 @@
+# v1083 – Leadbericht Stammdaten kompakt
+
+- Stammdaten im Lead-PDF auf ein kompaktes zweispaltiges Raster umgestellt.
+- Unternehmen und Ansprechpartner stehen nebeneinander.
+- Leadart/Status, Verantwortlich/Angebot sowie Beginn/Ende werden paarweise dargestellt.
+- Wiedervorlage nutzt die volle Tabellenbreite.
+- Zeilenhöhe, Innenabstände und Typografie wurden reduziert.
+- Keine Datenbankmigration erforderlich.

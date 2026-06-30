@@ -1,0 +1,8 @@
+# Changelog v494
+
+- Einstellungen-Dropdown breiter gemacht.
+- Neue Seite `/admin/settings/mail-templates` für Mail-Textvorlagen.
+- Mail-Hauptseite von Textvorlagen entlastet.
+- Mail-Hauptseite überschreibt Vorlagen beim Speichern nicht mehr mit leeren Werten.
+- Menüpunkt `Mailvorlagen` unter Einstellungen/System ergänzt.
+- README unter `_readme`.

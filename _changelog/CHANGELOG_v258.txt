@@ -1,0 +1,7 @@
+# v258 - PDF-sichere Destinationen-Icons
+
+- Material-Symbols-Ligaturen werden im PDF nicht mehr direkt ausgegeben.
+- Verhindert, dass Iconnamen wie `login` oder `logout` als Text im PDF erscheinen.
+- PDF-Ausgabe nutzt robuste Unicode-/Symbol-Fallbacks für Google-Font-Iconnamen.
+- Browser-/Admin-Vorschau mit Google Fonts bleibt unverändert.
+- Cache-Busting auf v258 erhöht.

@@ -1,0 +1,5 @@
+Version 555 – Frachtkosten Spot dem Logistikbaustein zuordnen
+
+- „Frachtkosten Spot“ wird in der Bearbeitung des Überbausteins „Logistik-Leistungen“ nun als zuordenbarer bestehender Baustein erkannt.
+- Der Baustein wird in der Auswahl eindeutig als „Frachtkosten Spot“ bezeichnet.
+- Die bestehende Strukturzuordnung als Unterpunkt der Frachtkosten bleibt erhalten; dadurch erfolgt die Ausgabe innerhalb des gewählten Logistikbausteins und nicht als separater Hauptpunkt.

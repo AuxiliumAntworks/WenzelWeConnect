@@ -1,0 +1,12 @@
+v273 - Frachtkosten-Baustein neu gedacht
+
+- Neue zentrale Admin-Seite /admin/settings/freight-costs.
+- Frachtkosten-Verwaltung als Arbeitsfluss aufgebaut: Land -> Zonenmodell -> Lademittel -> Gewicht -> Zonenpreise.
+- Zonenmodell bleibt Container fuer Standort-/PLZ-Logik.
+- Lademittel enthaelt Groesse/Abmessung; separate Groessenlogik wird in der Bedienung nicht mehr prominent gefuehrt.
+- Einstellungsmenue vereinfacht: ein zentraler Punkt Frachtkosten statt vieler verstreuter Preis-/Matrixpunkte.
+- Einstellungs-Dashboard reduziert auf zentrale Frachtkosten-Arbeitsflaeche.
+- Frachtkosten-Zentrale mit KPIs, Schnellaktionen, Filter nach Land/Zonenmodell/Lademittel/Suche und gruppierter Matrix-Arbeitsliste.
+- Bestehende Detailseiten bleiben erreichbar: Laender, Zonenmodelle, Lademittel, Tarifmatrizen, Matrix-Pflege, Matrix-Verwaltung.
+- Cache-Busting auf v273 erhoeht.
+- PHP-Syntax geprueft.

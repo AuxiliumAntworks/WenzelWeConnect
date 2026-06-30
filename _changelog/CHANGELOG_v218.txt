@@ -1,0 +1,11 @@
+# v218 – Treibstoffzuschläge: Freitext/Mustertexte im PDF korrigiert
+
+Korrigiert:
+- Freier Text beim Baustein „Treibstoffzuschläge“ wird im PDF wieder ausgegeben.
+- Treibstoffzuschläge unterdrücken einleitenden Text nicht mehr nur deshalb, weil der Baustein eine strukturierte Staffel-Tabelle hat.
+- Reiner Pipe-Staffeltext wird weiterhin nicht doppelt als Freitext ausgegeben, um doppelte Tabellen zu vermeiden.
+- Mustertexte können nun auch bei strukturierten Bausteinen eingefügt werden; bei Treibstoffzuschlägen landen sie im einleitenden Text vor der Tabelle.
+- Die Bearbeitungsmaske unterscheidet klarer: „Einleitender Text vor der Treibstoffzuschlags-Tabelle“.
+- Die Block-Edit-SELECT-Abfrage lädt zusätzlich Stammdaten-Defaultfelder als eigene Alias-Felder, damit Instanzinhalt und Stammdateninhalt sauber getrennt bleiben.
+
+Keine Migration nötig.

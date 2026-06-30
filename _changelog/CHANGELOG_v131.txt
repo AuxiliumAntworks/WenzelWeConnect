@@ -1,0 +1,4 @@
+v131
+- Nummerierung der Angebotsbausteine korrigiert: Deckblatt und Einleitung bekommen 0 und erhöhen den sichtbaren Zähler nicht mehr.
+- Nach Einleitung startet die sichtbare Nummerierung im Angebot und PDF bei 1.
+- Bausteinarten bestimmen weiterhin Gruppierung/Reihenfolge, sichtbare Hauptnummern werden aber nach Ausschluss der 0er-Bausteine lückenlos neu vergeben.

@@ -1,0 +1,7 @@
+Version 572 – Einheitliche Bausteinreihenfolge in Angebot und PDF
+
+- Gemeinsame kanonische Aufbereitung für Angebotsansicht und PDF eingeführt.
+- Sichtbare Nummern werden aus derselben Parent-Child-Struktur berechnet.
+- PDF verwendet keine separate Sortierung nach alten display_number-Werten mehr.
+- Logistik- und Kontakt-Überbausteine sowie deren Unterbausteine erscheinen in beiden Ausgaben identisch.
+- Kontextabfragen für Fracht/Destinationen verwenden ebenfalls die kanonische Reihenfolge.

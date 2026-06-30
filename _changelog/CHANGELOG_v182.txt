@@ -1,0 +1,13 @@
+Version v182 – KAL-018 Einstellungszentrum
+
+Umgesetzt:
+- Eigener Einstellungsbereich unter /admin/settings/offers.
+- Bausteinarten, Vorlagen, Ansprechpartner sowie Länder & Zonen in den Einstellungsbereich verschoben/verlinkt.
+- Angebotsnummern zentral unter /admin/settings/offer-numbering administrierbar.
+- Neue Nummernformat-Logik mit Variablen: {yy}, {yyyy}, {yymm}, {number}, {prefix}.
+- Angebotsnummer ist im Angebot selbst nicht mehr bearbeitbar, sondern nur noch sichtbar.
+- Beim Bearbeiten bestehender Angebote wird die Angebotsnummer nicht mehr aus POST-Daten übernommen.
+- Alte Routen unter /admin/offers/... bleiben kompatibel.
+
+Neue Migration:
+- database/migrations/046_kal018_settings_center_numbering.sql

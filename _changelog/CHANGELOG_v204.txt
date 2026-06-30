@@ -1,0 +1,32 @@
+# v204 – KAL-014 + KAL-017 Mailblock
+
+Umgesetzt:
+- KAL-014: Mailvorlage für Angebots-PDF-Versand an Kunden
+  - zentral administrierbare Standard-Betreffzeile
+  - zentral administrierbarer Standard-Mailtext
+  - Variablen wie {offer.number}, {offer.title}, {offer.valid_until}, {customer.name}, {customer.email}, {user.name}, {user.email}
+  - Versanddialog mit bearbeitbarem Inhalt vor Absenden
+  - PDF wird beim Senden neu erzeugt und angehängt
+  - separate User-Kopie mit Betreffpräfix „Kundenmail: “
+
+- KAL-017: Zentrale Maileinstellungen im Adminbereich
+  - neue Seite /admin/settings/mail
+  - Versandart vorbereitbar: PHP mail(), Microsoft Graph / User-Login, SMTP OAuth
+  - technische Absenderadresse und Absendername pflegbar
+  - Reply-To-Vorbelegung: User-Mailadresse, fixe Adresse oder leer/manuell
+  - Reply-To im Versanddialog vor dem Absenden änderbar
+  - zentrale Archiv-BCC-Adresse
+  - User-Kopie aktiv/inaktiv
+  - Betreffpräfix der User-Kopie administrierbar
+  - Microsoft-365-Strukturfelder für spätere Graph-OAuth-Anbindung: Client ID, Tenant-Hinweis, verbundenes Konto
+
+- Mailprotokollierung:
+  - jede Kundenmail wird protokolliert
+  - User-Kopie wird separat protokolliert
+  - Status sent/failed, Empfänger, CC, BCC, Reply-To, Betreff, Body, Anhang, Fehlertext
+
+Neue Migration:
+- database/migrations/050_kal014_017_mail_settings_templates.sql
+
+Hinweis:
+- Die echte Microsoft-365-OAuth-Verbindung per Loginfenster ist vorbereitet, aber noch nicht als vollständiger OAuth-Flow umgesetzt. Aktiver Versand erfolgt weiter über Systemmail/PHP mail(), solange Graph nicht vollständig verbunden ist.

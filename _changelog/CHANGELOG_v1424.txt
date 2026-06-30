@@ -1,0 +1,6 @@
+Version 1424 – Angebotsbaustein-Bearbeitung robust
+
+- Ältere offer_block_instances mit is_enabled=NULL werden als aktiv normalisiert.
+- Bausteinbearbeitung verwendet COALESCE(is_enabled,1)=1.
+- Falsche offer_id/block_id-Kombinationen werden auf das tatsächliche Angebot korrigiert.
+- Deaktivierte oder fehlende Bausteine zeigen eine verständliche Diagnose statt stiller Weiterleitung.

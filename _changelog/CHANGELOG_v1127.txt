@@ -1,0 +1,21 @@
+# v1127 – Öffentliches Anfrageformular: vereinfachter 5-Schritte-Wizard + Länder-Livesuche
+
+- Öffentliches Anfrageformular weiter vereinfacht.
+- Bisheriger Schritt „Route“ in zwei klare Formularseiten getrennt:
+  - Absender
+  - Empfänger
+- Wizard besteht jetzt aus 5 einfachen Schritten:
+  1. Kontakt
+  2. Absender
+  3. Empfänger
+  4. Sendung
+  5. Absenden
+- Formulardesign bewusst ruhiger und einfacher gestaltet.
+- Länderfelder im öffentlichen Formular verwenden jetzt die vorhandene Länderdatenbasis aus `freight_countries` / `country_options()`.
+- Länderangabe mit Livesuche/Autocomplete umgesetzt für:
+  - Kundenland
+  - Absenderland
+  - Empfängerland
+- UID-/Firmendaten laden setzt das Länderfeld weiterhin automatisch korrekt.
+- Keine Datenbankänderung.
+- Keine Änderung an Lead-Anlage, Speicherung, Upload oder Mailversand.

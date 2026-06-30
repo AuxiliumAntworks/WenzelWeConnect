@@ -1,0 +1,10 @@
+# v1118 Public Request Form Hero + Logo Settings
+
+- Öffentliches Anfrageformular optisch nachgeschärft.
+- Dunkler Hero-/Headerbereich wurde weiter nach unten gezogen, damit das Formular stärker im dunklen Bereich sichtbar startet.
+- Formular- und Erfolgsbox werden weiter in den Hero-Bereich hineingezogen.
+- Logo im öffentlichen Anfrageformular deutlich vergrößert.
+- Logogröße für das öffentliche Anfrageformular in den Design-Einstellungen steuerbar gemacht:
+  - public_request_logo_height
+  - public_request_logo_height_mobile
+- Keine Änderung an Anfrage-Speicherung, Lead-Anlage, Mailversand, Uploads oder Datenbanktabellen.

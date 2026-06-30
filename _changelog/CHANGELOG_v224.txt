@@ -1,0 +1,11 @@
+# v224 – Frachtmatrix PDF-Ausgabe korrigiert
+
+Korrigiert:
+- Importierte technische Zeilenbezeichnungen wie "1 PAL · FP" werden im Kunden-PDF nicht mehr ausgegeben.
+- PDF zeigt Paletten/WP sauber als Zeilen.
+- Preislogik FP/VP/WP wird kundenverständlich als eigene Spalte dargestellt.
+- Zonen werden als "Zone 1", "Zone 2" usw. ausgegeben.
+- Preise werden mit Währung formatiert, bei EUR mit €.
+- WP wird als "jede weitere Palette" erklärt.
+
+Keine Migration nötig.

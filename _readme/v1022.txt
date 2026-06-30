@@ -1,0 +1,3 @@
+Paket v1022
+Keine Datenbankmigration erforderlich.
+Geänderte Datei: public/index.php

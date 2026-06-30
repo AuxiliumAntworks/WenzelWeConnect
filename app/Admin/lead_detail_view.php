@@ -1,0 +1,533 @@
+<?php
+/**
+ * Lead detail workspace (v1427)
+ *
+ * Expected variables:
+ * $pdo, $leadId, $lead, $leadEntries, $leadEntryComments, $leadDocuments,
+ * $followupUsers, $followupAddressOptions, $leadParent, $leadChildren
+ */
+
+$leadParent = isset($leadParent) && is_array($leadParent) ? $leadParent : null;
+$leadChildren = isset($leadChildren) && is_array($leadChildren) ? $leadChildren : [];
+
+$leadIsDeleted = !empty($lead['deleted_at']);
+$isOfferSentSystemEvent = (string)($lead['source'] ?? '') === 'offer_mail';
+$leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : wenzel_lead_type_label((string)($lead['lead_type_code'] ?? ''));
+$leadTypeIcon = wenzel_lead_type_icon((string)($lead['lead_type_code'] ?? ''));
+$statusCode = (string)($lead['status_code'] ?? 'open');
+$statusLabel = wenzel_lead_status_label($statusCode);
+$statusClass = match ($statusCode) {
+    'completed' => 'is-completed',
+    'cancelled' => 'is-cancelled',
+    'waiting_customer' => 'is-waiting',
+    'planned' => 'is-planned',
+    'no_response' => 'is-warning',
+    default => 'is-open',
+};
+
+$customerId = (int)($lead['customer_id'] ?? 0);
+$contactId = (int)($lead['contact_id'] ?? $lead['customer_contact_id'] ?? 0);
+$customerName = trim((string)($lead['customer_name'] ?? '')) ?: 'Kunde nicht zugeordnet';
+$contactName = trim((string)($lead['contact_name'] ?? ''));
+$customerAddress = trim(implode(', ', array_filter([
+    trim((string)($lead['customer_street'] ?? '')),
+    trim(trim((string)($lead['customer_zip'] ?? '')).' '.trim((string)($lead['customer_city'] ?? ''))),
+    trim((string)($lead['customer_country_code'] ?? '')),
+], static fn(string $value): bool => $value !== '')));
+
+$contactMeta = array_values(array_filter(array_unique([
+    trim((string)($lead['contact_position'] ?? '')),
+    trim((string)($lead['contact_department'] ?? '')),
+]), static fn(string $value): bool => $value !== ''));
+
+$normalizePhoneHref = static fn(string $phone): string => 'tel:'.(string)preg_replace('/[^0-9+]/', '', $phone);
+$customerPhone = trim((string)($lead['customer_phone'] ?? ''));
+$customerEmail = trim((string)($lead['customer_email'] ?? ''));
+$contactPhone = trim((string)(($lead['contact_mobile'] ?? '') ?: ($lead['contact_phone'] ?? '')));
+$contactEmail = trim((string)($lead['contact_email'] ?? ''));
+$primaryPhone = $contactPhone !== '' ? $contactPhone : $customerPhone;
+$primaryEmail = $contactEmail !== '' ? $contactEmail : $customerEmail;
+
+$detailAttendees = wenzel_lead_attendees_load($pdo, (int)$leadId);
+$lastActivityAt = !empty($leadEntries[0]['created_at']) ? (string)$leadEntries[0]['created_at'] : (string)($lead['updated_at'] ?? $lead['created_at'] ?? '');
+$createdAt = (string)($lead['created_at'] ?? '');
+$followUpAt = !empty($lead['follow_up_at']) ? (string)$lead['follow_up_at'] : '';
+$appointmentAt = ((string)($lead['lead_type_code'] ?? '') === 'appointment' && !empty($lead['start_at'])) ? (string)$lead['start_at'] : '';
+$nextActionAt = $followUpAt !== '' ? $followUpAt : (($appointmentAt !== '' && strtotime($appointmentAt) >= time()) ? $appointmentAt : '');
+$nextActionCaption = $followUpAt !== '' ? 'Wiedervorlage' : ($nextActionAt !== '' ? 'Termin' : 'Nächster Schritt');
+$nextActionText = $nextActionAt !== '' ? date('d.m.Y H:i', strtotime($nextActionAt)) : (in_array($statusCode, ['completed','cancelled'], true) ? 'Abgeschlossen' : 'Nicht terminiert');
+$nextActionState = 'is-neutral';
+if ($nextActionAt !== '') {
+    $nextTs = strtotime($nextActionAt);
+    if ($nextTs < time()) { $nextActionState = 'is-overdue'; }
+    elseif (date('Y-m-d', $nextTs) === date('Y-m-d')) { $nextActionState = 'is-today'; }
+    else { $nextActionState = 'is-upcoming'; }
+}
+
+$outlookStatus = strtolower(trim((string)($lead['outlook_sync_status'] ?? '')));
+$outlookEventId = trim((string)($lead['outlook_event_id'] ?? ''));
+$outlookSyncError = trim((string)($lead['outlook_sync_error'] ?? ''));
+$outlookMissingByError = $outlookSyncError !== '' && wenzel_graph_error_is_missing_object($outlookSyncError);
+$outlookDeleted = in_array($outlookStatus, ['deleted_in_outlook','deleted','removed','not_found'], true)
+    || ((string)($_GET['calendar_pulled'] ?? '') === 'deleted')
+    || $outlookMissingByError;
+if (!$outlookDeleted && db_table_exists($pdo, 'lead_outlook_inbox')) {
+    try {
+        $deletedInbox = $pdo->prepare('SELECT id FROM lead_outlook_inbox WHERE converted_lead_id=:lead_id AND status IN ("deleted_in_outlook","deleted","removed","not_found") LIMIT 1');
+        $deletedInbox->execute([':lead_id' => $leadId]);
+        $outlookDeleted = (bool)$deletedInbox->fetchColumn();
+    } catch (Throwable $ignored) {}
+}
+$leadCalendarEligible = wenzel_lead_calendar_enabled() && wenzel_lead_calendar_type_enabled((string)($lead['lead_type_code'] ?? ''));
+$hasStaleOutlookReference = $leadCalendarEligible && $outlookEventId !== '' && ($outlookDeleted || $outlookStatus === 'error' || $outlookMissingByError);
+$shouldOfferOutlookRecreate = $outlookDeleted || $hasStaleOutlookReference || ($leadCalendarEligible && $outlookEventId === '' && in_array($outlookStatus, ['deleted_in_outlook','deleted','removed','not_found','error','not_synced'], true));
+$outlookLabel = [
+    'synced' => 'Synchronisiert',
+    'conflict' => 'Konflikt',
+    'deleted_in_outlook' => 'In Outlook gelöscht',
+    'error' => 'Fehler',
+    'not_required' => 'Nicht erforderlich',
+    'not_synced' => 'Nicht synchronisiert',
+][(string)($lead['outlook_sync_status'] ?? 'not_synced')] ?? (string)($lead['outlook_sync_status'] ?? 'Nicht synchronisiert');
+
+$sourceLabel = [
+    'manual' => 'Manuell',
+    'outlook_import' => 'Outlook-Termin',
+    'outlook_mail' => 'Outlook-E-Mail',
+    'offer_mail' => 'Angebotsversand',
+    'public_request' => 'Öffentliche Anfrage',
+    'offer_comment' => 'Angebotskommentar',
+    'lead_followup' => 'Folgelead',
+][(string)($lead['source'] ?? '')] ?? ucfirst(str_replace('_', ' ', (string)($lead['source'] ?? '')));
+
+$renderAlert = static function(string $class, string $content): void {
+    echo '<div class="'.e($class).' w-lead-flash" uk-alert>'.$content.'</div>';
+};
+
+alert_saved();
+if (isset($_GET['master_saved'])) $renderAlert('uk-alert-success', '<strong>Lead-Stammdaten gespeichert.</strong> Die Detailansicht wurde aktualisiert.');
+if (!empty($_GET['master_error'])) $renderAlert('uk-alert-danger', '<strong>Stammdaten nicht gespeichert.</strong><br>'.e((string)$_GET['master_error']));
+if (isset($_GET['status_saved'])) $renderAlert('uk-alert-success', 'Status und optionale Wiedervorlage wurden gespeichert.');
+if (isset($_GET['entry_saved'])) $renderAlert('uk-alert-success', 'Verlaufseintrag wurde gespeichert.');
+if (isset($_GET['entry_updated'])) $renderAlert('uk-alert-success', 'Verlaufseintrag wurde aktualisiert.');
+if (isset($_GET['entry_deleted'])) $renderAlert('uk-alert-success', 'Verlaufseintrag wurde gelöscht.');
+if (isset($_GET['followup_appointment_created'])) $renderAlert('uk-alert-success', '<strong>Folgetermin angelegt.</strong> Kunde, Kontakt und Bezug wurden übernommen.');
+if (isset($_GET['followup_lead_created'])) $renderAlert('uk-alert-success', '<strong>Folgelead angelegt.</strong> Der Ausgangslead, Kunde und Ansprechpartner sind verknüpft.');
+if (isset($_GET['lead_link_saved'])) {
+    $leadLinkMessage = match ((string)$_GET['lead_link_saved']) {
+        'parent_set' => '<strong>Voriger Lead verknüpft.</strong> Dieser Lead ist nun als Folgelead zugeordnet.',
+        'child_set' => '<strong>Bestehender Folgelead verknüpft.</strong> Die Lead-Kette wurde aktualisiert.',
+        'parent_removed' => '<strong>Verknüpfung gelöst.</strong> Dieser Lead hat keinen vorigen Lead mehr.',
+        'child_removed' => '<strong>Folgelead gelöst.</strong> Der ausgewählte Lead ist nicht mehr nachgelagert.',
+        default => 'Die Lead-Verknüpfung war bereits aktuell.',
+    };
+    $renderAlert('uk-alert-success', $leadLinkMessage);
+}
+if (isset($_GET['lead_link_error'])) $renderAlert('uk-alert-danger', '<strong>Lead-Verknüpfung nicht geändert.</strong><br>'.e((string)$_GET['lead_link_error']));
+if (isset($_GET['followup_appointment_error'])) $renderAlert('uk-alert-danger', '<strong>Folgetermin konnte nicht angelegt werden.</strong> '.e((string)$_GET['followup_appointment_error']));
+if (isset($_GET['followup_calendar_synced'])) $renderAlert('uk-alert-success', '<strong>Wiedervorlage synchronisiert.</strong> Der Eintrag in „Wenzel WeLead“ wurde aktualisiert.');
+if (isset($_GET['followup_calendar_error'])) $renderAlert('uk-alert-danger', '<strong>Wiedervorlage gespeichert, Outlook jedoch nicht aktualisiert.</strong><br>'.e((string)$_GET['followup_calendar_error']));
+if (isset($_GET['comment_saved'])) $renderAlert('uk-alert-success', 'Kommentar wurde gespeichert.');
+if (isset($_GET['entry_edit_error'])) $renderAlert('uk-alert-danger', 'Der Verlaufseintrag konnte nicht gespeichert werden. Bitte Text und Berechtigung prüfen.');
+if (($_GET['entry_error'] ?? '') === 'empty') $renderAlert('uk-alert-danger', 'Bitte einen Text für den Verlaufseintrag eingeben.');
+if (isset($_GET['calendar_synced'])) $renderAlert('uk-alert-success', 'Outlook-Eintrag wurde synchronisiert.');
+if (isset($_GET['calendar_recreated'])) $renderAlert('uk-alert-success', 'Outlook-Eintrag wurde neu angelegt.');
+if (isset($_GET['calendar_pulled'])) {
+    $pullStatus = (string)$_GET['calendar_pulled'];
+    $pullText = [
+        'updated' => 'Outlook-Änderungen wurden in den Lead übernommen.',
+        'unchanged' => 'Der Outlook-Eintrag ist unverändert.',
+        'conflict' => 'Konflikt erkannt: Der Eintrag wurde in Outlook und Wenzel geändert.',
+        'deleted' => 'Der Outlook-Eintrag wurde gelöscht. Der Lead bleibt erhalten und kann neu synchronisiert werden.',
+        'disabled' => 'Die Rücksynchronisierung ist deaktiviert.',
+        'not_linked' => 'Der Lead ist mit keinem Outlook-Eintrag verknüpft.',
+    ][$pullStatus] ?? 'Outlook-Abgleich abgeschlossen.';
+    $renderAlert($pullStatus === 'conflict' || $pullStatus === 'deleted' ? 'uk-alert-warning' : 'uk-alert-success', e($pullText));
+}
+if (!empty($_GET['calendar_error'])) $renderAlert('uk-alert-danger', e((string)$_GET['calendar_error']));
+if (isset($_GET['documents_uploaded'])) $renderAlert('uk-alert-success', (int)$_GET['documents_uploaded'].' Dokument(e) wurden hochgeladen.');
+if (isset($_GET['document_deleted'])) $renderAlert('uk-alert-success', 'Dokument wurde gelöscht.');
+if (!empty($_GET['document_error'])) $renderAlert('uk-alert-warning', e((string)$_GET['document_error']));
+if (isset($_GET['lead_mail_sent'])) $renderAlert('uk-alert-success', 'Leaddaten und Dokumente wurden intern versendet.');
+if (!empty($_GET['lead_mail_error'])) $renderAlert('uk-alert-danger', 'Interner Versand fehlgeschlagen: '.e((string)$_GET['lead_mail_error']));
+if (isset($_GET['created_from_mail'])) $renderAlert('uk-alert-success', '<strong>Lead aus Outlook-E-Mail angelegt.</strong> Mailtext und ausgewählte Anhänge wurden übernommen.');
+if (isset($_GET['mail_already_imported'])) $renderAlert('uk-alert-primary', 'Diese Outlook-E-Mail wurde bereits als Lead übernommen. Der vorhandene Lead wurde geöffnet.');
+if (isset($_GET['email_imported'])) $renderAlert('uk-alert-success', 'Outlook-E-Mail wurde zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : ''));
+if (isset($_GET['email_import_warning'])) $renderAlert('uk-alert-warning', e((string)$_GET['email_import_warning']));
+if ($leadIsDeleted) {
+    $renderAlert('uk-alert-warning', '<strong>Dieser Lead ist gelöscht.</strong><br>Gelöscht am '.e(date('d.m.Y H:i', strtotime((string)$lead['deleted_at']))).(!empty($lead['delete_reason']) ? '<br>Grund: '.e((string)$lead['delete_reason']) : ''));
+}
+?>
+<link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1442">
+
+<div class="w-lead-workspace">
+    <section class="w-lead-hero">
+        <div class="w-lead-hero-main">
+            <div class="w-lead-hero-copy">
+                <div class="w-lead-hero-badges">
+                    <span class="w-lead-badge type"><span uk-icon="<?= e($leadTypeIcon) ?>"></span><?= e($leadTypeCaption) ?></span>
+                    <span class="w-lead-badge status <?= e($statusClass) ?>"><?= e($statusLabel) ?></span>
+                    <?php if ($leadIsDeleted): ?><span class="w-lead-badge status is-cancelled">Gelöscht</span><?php endif; ?>
+                    <?php if ($leadParent): ?><a class="w-lead-badge relation" href="/admin/leads/show?id=<?= (int)$leadParent['id'] ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
+                </div>
+                <h1><?= e((string)$lead['subject']) ?></h1>
+                <div class="w-lead-hero-customer">
+                    <span uk-icon="home"></span>
+                    <?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>"><?= e($customerName) ?></a><?php else: ?><strong><?= e($customerName) ?></strong><?php endif; ?>
+                    <?php if ($contactName !== ''): ?><span>·</span><span><?= e($contactName) ?></span><?php endif; ?>
+                </div>
+                <div class="w-lead-hero-meta">
+                    <span><span uk-icon="user"></span><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></span>
+                    <span><span uk-icon="calendar"></span>Angelegt <?= e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—') ?></span>
+                    <span><span uk-icon="history"></span>Aktualisiert <?= e(!empty($lead['updated_at']) ? date('d.m.Y H:i', strtotime((string)$lead['updated_at'])) : '—') ?></span>
+                    <span><span uk-icon="hashtag"></span>Lead #<?= (int)$leadId ?></span>
+                </div>
+            </div>
+            <div class="w-lead-hero-actions">
+                <?php if (!$leadIsDeleted): ?>
+                    <button class="uk-button w-primary js-lead-open-activity" type="button"><span uk-icon="plus-circle"></span> Aktivität erfassen</button>
+                <?php endif; ?>
+                <?php if ($primaryPhone !== ''): ?><a class="uk-button uk-button-default" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
+                <?php if ($primaryEmail !== ''): ?><a class="uk-button uk-button-default" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
+                <div class="uk-inline">
+                    <button class="uk-button uk-button-default" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
+                    <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-hero">
+                        <ul class="uk-nav uk-dropdown-nav">
+                            <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
+                            <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Intern senden</a></li><?php endif; ?>
+                            <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted && \App\Auth\Auth::can('offers.edit') && $customerId > 0): ?><li><a href="/admin/offers/create?customer_id=<?= $customerId ?>&customer_contact_id=<?= $contactId ?>"><span uk-icon="file-edit"></span> Angebot anlegen</a></li><?php endif; ?>
+                            <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && $leadCalendarEligible): ?>
+                                <li class="uk-nav-divider"></li>
+                                <?php if ($shouldOfferOutlookRecreate): ?>
+                                    <li><form method="post" action="/admin/leads/recreate-outlook" onsubmit="return confirm('Der Eintrag wird neu in Outlook angelegt. Fortfahren?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="plus-circle"></span> Neu in Outlook anlegen</button></form></li>
+                                <?php else: ?>
+                                    <li><a href="/admin/leads/sync?id=<?= (int)$leadId ?>"><span uk-icon="upload"></span> Nach Outlook synchronisieren</a></li>
+                                    <?php if ($outlookEventId !== ''): ?><li><a href="/admin/leads/pull?id=<?= (int)$leadId ?>"><span uk-icon="download"></span> Aus Outlook abgleichen</a></li><?php endif; ?>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <li class="uk-nav-divider"></li>
+                            <li><a href="/admin/leads"><span uk-icon="arrow-left"></span> Zur Leadübersicht</a></li>
+                            <?php if (!$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit')): ?>
+                                <li class="danger"><form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead bleibt protokolliert.');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="trash"></span> Lead löschen</button></form></li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="w-lead-kpis" aria-label="Lead-Kennzahlen">
+        <div class="w-lead-kpi">
+            <div class="w-lead-kpi-label">Status</div>
+            <div class="w-lead-kpi-value"><?= e($statusLabel) ?></div>
+            <div class="w-lead-kpi-sub"><?= e($leadTypeCaption) ?></div>
+        </div>
+        <div class="w-lead-kpi <?= e($nextActionState) ?>">
+            <div class="w-lead-kpi-label"><?= e($nextActionCaption) ?></div>
+            <div class="w-lead-kpi-value"><?= e($nextActionText) ?></div>
+            <div class="w-lead-kpi-sub"><?= $nextActionState === 'is-overdue' ? 'Überfällig' : ($nextActionState === 'is-today' ? 'Heute fällig' : ($nextActionAt !== '' ? 'Geplant' : 'Noch offen')) ?></div>
+        </div>
+        <div class="w-lead-kpi">
+            <div class="w-lead-kpi-label">Verantwortlich</div>
+            <div class="w-lead-kpi-value"><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></div>
+            <div class="w-lead-kpi-sub"><?= e($sourceLabel) ?></div>
+        </div>
+        <div class="w-lead-kpi">
+            <div class="w-lead-kpi-label">Letzte Aktivität</div>
+            <div class="w-lead-kpi-value"><?= e($lastActivityAt !== '' ? date('d.m.Y H:i', strtotime($lastActivityAt)) : '—') ?></div>
+            <div class="w-lead-kpi-sub"><?= count($leadEntries) ?> Verlaufseinträge · <?= count($leadDocuments) ?> Dokumente</div>
+        </div>
+    </section>
+
+    <div class="w-lead-body">
+        <main class="w-lead-main">
+            <div class="w-lead-tabs" role="tablist" aria-label="Leadbereiche">
+                <button class="w-lead-tab" type="button" role="tab" aria-selected="true" data-lead-tab="activity"><span uk-icon="comments"></span> Verlauf <span class="w-lead-tab-count"><?= count($leadEntries) ?></span></button>
+                <button class="w-lead-tab" type="button" role="tab" aria-selected="false" data-lead-tab="details"><span uk-icon="info"></span> Details</button>
+                <button class="w-lead-tab" type="button" role="tab" aria-selected="false" data-lead-tab="documents"><span uk-icon="folder"></span> Dokumente <span class="w-lead-tab-count"><?= count($leadDocuments) ?></span></button>
+            </div>
+
+            <section class="w-lead-panel" data-lead-panel="activity" id="lead-tab-activity">
+                <?php if ($leadIsDeleted): ?>
+                    <div class="w-lead-card"><div class="w-lead-empty"><strong>Lead gelöscht</strong><br>Neue Aktivitäten können nicht mehr erfasst werden.</div></div>
+                <?php else: ?>
+                    <div id="lead-entry-form" class="w-lead-card w-lead-composer">
+                        <div class="w-lead-card-head">
+                            <div><div class="w-lead-kicker">Aktivität dokumentieren</div><h2>Neuer Verlaufseintrag</h2><p>Gespräch, Rückmeldung, Vereinbarung oder nächsten Schritt direkt festhalten.</p></div>
+                        </div>
+                        <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" id="leadEntryForm">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="id" value="<?= (int)$leadId ?>">
+                            <input type="hidden" name="lead_action" value="create_entry">
+                            <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="off" placeholder="Was wurde besprochen oder vereinbart?" required></textarea>
+                            <div class="w-lead-result-shortcuts" aria-label="Ergebnis-Schnellauswahl">
+                                <?php foreach (wenzel_lead_entry_result_options() as $resultCode => $resultLabel): if ($resultCode === '') continue; ?>
+                                    <button class="w-lead-result-shortcut" type="button" data-result-code="<?= e($resultCode) ?>"><?= e($resultLabel) ?></button>
+                                <?php endforeach; ?>
+                            </div>
+                            <div class="w-lead-form-grid">
+                                <div><label>Ergebnis</label><select class="uk-select" name="entry_result_code" id="leadEntryResult"><?php foreach (wenzel_lead_entry_result_options() as $code => $label): ?><option value="<?= e($code) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                                <div id="leadEntryFollowUpWrap" hidden><label>Wiedervorlage *</label><input class="uk-input" type="datetime-local" name="entry_follow_up_at" id="leadEntryFollowUp"></div>
+                            </div>
+                            <div id="leadEntryFeedback" class="w-small uk-margin-small-top" hidden></div>
+                            <div class="w-lead-form-actions">
+                                <span class="w-small w-muted">Bei „Neuen Termin vereinbaren“ ist eine Wiedervorlage erforderlich.</span>
+                                <button class="uk-button w-primary" type="submit" id="leadEntrySubmit"><span uk-icon="check"></span> Eintrag speichern</button>
+                            </div>
+                        </form>
+                    </div>
+                <?php endif; ?>
+
+                <div id="lead-history" class="w-lead-card">
+                    <div class="w-lead-card-head">
+                        <div><div class="w-lead-kicker">Chronologie</div><h2>Bearbeitungsverlauf</h2><p>Neueste Aktivität zuerst.</p></div>
+                        <?php if ($leadEntries): ?><div class="w-lead-history-tools"><div class="w-lead-history-search"><span uk-icon="search"></span><input class="uk-input uk-form-small" type="search" id="leadHistorySearch" placeholder="Verlauf durchsuchen"></div></div><?php endif; ?>
+                    </div>
+                    <?php if ($leadEntries): ?>
+                        <div class="w-lead-timeline" id="leadTimeline">
+                            <?php foreach ($leadEntries as $entry):
+                                $entryRaw = (string)$entry['entry_text'];
+                                if (editorjs_is_json($entryRaw)) {
+                                    $entryDisplayHtml = editorjs_html($entryRaw);
+                                    $entryEditorValue = $entryRaw;
+                                } else {
+                                    $entryPlain = preg_replace('/[\t ]+\R/u', "\n", $entryRaw) ?? $entryRaw;
+                                    $entryPlain = preg_replace('/\R{2,}/u', "\n", $entryPlain) ?? $entryPlain;
+                                    $entryPlain = trim($entryPlain);
+                                    $entryDisplayHtml = '<div class="w-editor-content">'.nl2br(e($entryPlain)).'</div>';
+                                    $entryEditorValue = $entryPlain;
+                                }
+                                $entryId = (int)$entry['id'];
+                                $currentUid = (int)(current_user_id() ?: 0);
+                                $canEditEntry = current_user_is_admin() || (int)($entry['user_id'] ?? 0) === $currentUid;
+                                $canDeleteEntry = current_user_is_admin();
+                                $wasEdited = !empty($entry['updated_at']) && strtotime((string)$entry['updated_at']) > strtotime((string)$entry['created_at']) + 2;
+                                $searchSource = strip_tags(wenzel_editorjs_to_plain_text($entryRaw).' '.(string)($entry['user_name'] ?? '').' '.wenzel_lead_entry_result_label((string)($entry['result_code'] ?? '')));
+                                $searchText = function_exists('mb_strtolower') ? mb_strtolower($searchSource, 'UTF-8') : strtolower($searchSource);
+                                $commentsForEntry = $leadEntryComments[$entryId] ?? [];
+                            ?>
+                                <article class="w-lead-entry" id="lead-entry-<?= $entryId ?>" data-history-search="<?= e($searchText) ?>">
+                                    <div class="w-lead-entry-head">
+                                        <div class="w-lead-entry-meta"><strong><?= e((string)($entry['user_name'] ?: 'System')) ?></strong> · <?= e(date('d.m.Y H:i', strtotime((string)$entry['created_at']))) ?><?= $wasEdited ? ' · bearbeitet' : '' ?></div>
+                                        <div class="w-lead-entry-actions">
+                                            <button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-followup-appointment" data-entry-id="<?= $entryId ?>" title="Folgetermin anlegen"><span uk-icon="calendar"></span></button>
+                                            <button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-entry-comment" title="Kommentar hinzufügen"><span uk-icon="comment"></span></button>
+                                            <?php if ($canEditEntry): ?><button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-entry-edit" title="Eintrag bearbeiten"><span uk-icon="pencil"></span></button><?php endif; ?>
+                                            <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="uk-button uk-button-danger uk-button-small w-icon-button" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <?php if (!empty($entry['result_code']) || !empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><?php if (!empty($entry['result_code'])): ?><span class="w-lead-entry-tag"><span uk-icon="check"></span><?= e(wenzel_lead_entry_result_label((string)$entry['result_code'])) ?></span><?php endif; ?><?php if (!empty($entry['follow_up_at'])): ?><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span><?php endif; ?></div><?php endif; ?>
+                                    <div class="w-lead-entry-text"><?= $entryDisplayHtml ?></div>
+                                    <?php if ($commentsForEntry): ?><div class="w-lead-entry-comments"><strong>Kommentare</strong><?php foreach ($commentsForEntry as $commentRow): ?><div class="w-lead-entry-comment"><div class="w-lead-entry-comment-meta"><?= e((string)($commentRow['user_name'] ?: 'System')) ?> · <?= e(date('d.m.Y H:i', strtotime((string)$commentRow['created_at']))) ?></div><div><?= nl2br(e((string)$commentRow['comment_text'])) ?></div></div><?php endforeach; ?></div><?php endif; ?>
+                                    <form class="w-lead-entry-comment-form" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="add_entry_comment"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><label>Kommentar</label><textarea class="uk-textarea" name="comment_text" rows="3" placeholder="Kommentar, Rückfrage oder Ergänzung" required></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-comment-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Kommentar speichern</button></div></div></form>
+                                    <?php if ($canEditEntry): ?>
+                                        <form class="w-lead-entry-edit" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="w-lead-form-grid uk-margin-small-top"><div><label>Ergebnis</label><select class="uk-select js-entry-result" name="entry_result_code"><?php foreach (wenzel_lead_entry_result_options() as $resultCode => $resultLabel): ?><option value="<?= e($resultCode) ?>"<?= (string)($entry['result_code'] ?? '') === $resultCode ? ' selected' : '' ?>><?= e($resultLabel) ?></option><?php endforeach; ?></select></div><?php $entryNeedsFollowUp = (string)($entry['result_code'] ?? '') === 'new_appointment'; ?><div class="js-entry-followup-wrap"<?= $entryNeedsFollowUp ? '' : ' hidden' ?>><label>Wiedervorlage</label><input class="uk-input js-entry-followup" type="datetime-local" name="entry_follow_up_at" value="<?= e(!empty($entry['follow_up_at']) ? date('Y-m-d\TH:i', strtotime((string)$entry['follow_up_at'])) : '') ?>"<?= $entryNeedsFollowUp ? ' required' : '' ?>></div></div><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
+                                    <?php endif; ?>
+                                </article>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="w-lead-empty" id="leadHistoryEmpty" hidden>Keine Verlaufseinträge entsprechen der Suche.</div>
+                    <?php else: ?>
+                        <div class="w-lead-empty">Noch keine Verlaufseinträge. Die erste Aktivität kann direkt oben erfasst werden.</div>
+                    <?php endif; ?>
+                </div>
+            </section>
+
+            <section class="w-lead-panel" data-lead-panel="details" id="lead-tab-details" hidden>
+                <?php require __DIR__.'/lead_master_details.php'; ?>
+            </section>
+
+            <section class="w-lead-panel" data-lead-panel="documents" id="lead-documents" hidden>
+                <div class="w-lead-card">
+                    <div class="w-lead-card-head">
+                        <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine Outlook-E-Mail samt Anhängen übernehmen.</p></div>
+                        <a class="uk-button uk-button-default uk-button-small" href="/admin/leads/email-import?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
+                    </div>
+                    <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input class="uk-input" type="file" name="documents[]" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx"><button class="uk-button w-primary"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
+                    <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dokumente vorhanden.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="uk-button uk-button-danger uk-button-small"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
+                </div>
+            </section>
+        </main>
+
+        <aside class="w-lead-sidebar">
+            <?php if (!$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit')): ?>
+                <div class="w-lead-sidebar-card w-lead-next-card">
+                    <div class="w-lead-kicker">Nächster Schritt</div><h3>Status & Wiedervorlage</h3>
+                    <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" class="uk-margin-small-top">
+                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_status">
+                        <label>Status</label><select class="uk-select" name="status_code" id="leadQuickStatus"><?php foreach (wenzel_lead_status_options() as $optionCode => $optionLabel): ?><option value="<?= e($optionCode) ?>"<?= selected($statusCode, $optionCode) ?>><?= e($optionLabel) ?></option><?php endforeach; ?></select>
+                        <div class="uk-margin-small-top" id="leadQuickFollowupWrap"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at" id="leadQuickFollowup" value="<?= e($followUpAt !== '' ? date('Y-m-d\TH:i', strtotime($followUpAt)) : '') ?>"></div>
+                        <button class="uk-button w-primary uk-margin-small-top" type="submit"><span uk-icon="check"></span> Speichern</button>
+                    </form>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($leadParent || $leadChildren || (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit'))): ?>
+                <div class="w-lead-sidebar-card w-lead-chain-card" id="lead-chain">
+                    <div class="w-lead-chain-head">
+                        <div><div class="w-lead-kicker">Lead-Verknüpfung</div><h3>Lead-Kette</h3></div>
+                        <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><button class="w-lead-chain-edit" type="button" uk-toggle="target: #lead-link-modal" title="Lead-Verknüpfung bearbeiten" aria-label="Lead-Verknüpfung bearbeiten"><span uk-icon="settings"></span></button><?php endif; ?>
+                    </div>
+                    <?php if ($leadChildren): ?>
+                        <div class="w-lead-chain-section w-lead-chain-section--followup">
+                            <div class="w-lead-chain-label">Folgeleads</div>
+                            <?php foreach ($leadChildren as $childLead): ?>
+                                <div class="w-lead-chain-row">
+                                    <a class="w-lead-chain-item is-followup" href="/admin/leads/show?id=<?= (int)$childLead['id'] ?>">
+                                        <span class="w-lead-chain-icon" uk-icon="arrow-up"></span>
+                                        <span class="w-lead-chain-copy"><strong><?= e((string)$childLead['subject']) ?></strong><small><?= e(wenzel_lead_type_label((string)$childLead['lead_type_code'])) ?> · <?= e(wenzel_lead_status_label((string)$childLead['status_code'])) ?> · Lead #<?= (int)$childLead['id'] ?></small></span>
+                                    </a>
+                                    <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
+                                        <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Folgelead aus der Lead-Kette lösen?');">
+                                            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_child_lead"><input type="hidden" name="related_lead_id" value="<?= (int)$childLead['id'] ?>">
+                                            <button class="w-lead-chain-unlink" type="submit" title="Folgelead lösen" aria-label="Folgelead lösen"><span uk-icon="close"></span></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php else: ?>
+                        <div class="w-lead-chain-empty w-lead-chain-empty--followup"><span uk-icon="arrow-up"></span><span>Noch keine Folgeleads zugeordnet.</span></div>
+                    <?php endif; ?>
+
+                    <div class="w-lead-chain-current" aria-label="Aktueller Lead">
+                        <span class="w-lead-chain-current-line"></span>
+                        <span class="w-lead-chain-current-pill"><span uk-icon="location"></span> Aktueller Lead #<?= (int)$leadId ?></span>
+                        <span class="w-lead-chain-current-line"></span>
+                    </div>
+
+                    <?php if ($leadParent): ?>
+                        <div class="w-lead-chain-section w-lead-chain-section--previous">
+                            <div class="w-lead-chain-label">Voriger Lead</div>
+                            <div class="w-lead-chain-row">
+                                <a class="w-lead-chain-item is-parent" href="/admin/leads/show?id=<?= (int)$leadParent['id'] ?>">
+                                    <span class="w-lead-chain-icon" uk-icon="arrow-down"></span>
+                                    <span class="w-lead-chain-copy"><strong><?= e((string)$leadParent['subject']) ?></strong><small><?= e(wenzel_lead_type_label((string)$leadParent['lead_type_code'])) ?> · <?= e(wenzel_lead_status_label((string)$leadParent['status_code'])) ?> · Lead #<?= (int)$leadParent['id'] ?></small></span>
+                                </a>
+                                <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
+                                    <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Verknüpfung zum vorigen Lead wirklich lösen?');">
+                                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
+                                        <button class="w-lead-chain-unlink" type="submit" title="Verknüpfung lösen" aria-label="Verknüpfung zum vorigen Lead lösen"><span uk-icon="close"></span></button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    <?php else: ?>
+                        <div class="w-lead-chain-empty w-lead-chain-empty--previous"><span uk-icon="arrow-down"></span><span>Noch kein voriger Lead zugeordnet.</span></div>
+                    <?php endif; ?>
+                    <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
+                        <div class="w-lead-chain-actions">
+                            <a class="uk-button w-primary" href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="plus-circle"></span> Neuen Folgelead erstellen</a>
+                            <button class="uk-button uk-button-default" type="button" uk-toggle="target: #lead-link-modal"><span uk-icon="git-branch"></span> Bestehenden Lead verknüpfen</button>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <div class="w-lead-sidebar-card">
+                <div class="w-lead-kicker">Kontakt</div><h3>Kunde & Ansprechpartner</h3>
+                <div class="w-lead-contact-block">
+                    <div class="w-lead-contact-title"><strong><?= e($customerName) ?></strong><?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>">Kundenakt</a><?php endif; ?></div>
+                    <?php if ($customerAddress !== ''): ?><div class="w-lead-contact-meta"><?= e($customerAddress) ?></div><?php endif; ?>
+                    <div class="w-lead-contact-actions"><?php if ($customerPhone !== ''): ?><a href="<?= e($normalizePhoneHref($customerPhone)) ?>"><span uk-icon="receiver"></span><?= e($customerPhone) ?></a><?php endif; ?><?php if ($customerEmail !== ''): ?><a href="mailto:<?= e($customerEmail) ?>"><span uk-icon="mail"></span>E-Mail</a><?php endif; ?></div>
+                </div>
+                <div class="w-lead-contact-block">
+                    <div class="w-lead-contact-title"><strong><?= e($contactName !== '' ? $contactName : 'Kein Ansprechpartner') ?></strong><?php if ($contactId > 0): ?><a href="/admin/customer-contact/edit?customer_id=<?= $customerId ?>&id=<?= $contactId ?>">Öffnen</a><?php endif; ?></div>
+                    <?php if ($contactMeta): ?><div class="w-lead-contact-meta"><?= e(implode(' · ', $contactMeta)) ?></div><?php endif; ?>
+                    <div class="w-lead-contact-actions"><?php if ($contactPhone !== ''): ?><a href="<?= e($normalizePhoneHref($contactPhone)) ?>"><span uk-icon="receiver"></span><?= e($contactPhone) ?></a><?php endif; ?><?php if ($contactEmail !== ''): ?><a href="mailto:<?= e($contactEmail) ?>"><span uk-icon="mail"></span>E-Mail</a><?php endif; ?></div>
+                </div>
+            </div>
+
+            <div class="w-lead-sidebar-card">
+                <div class="w-lead-kicker">Kontext</div><h3>Lead auf einen Blick</h3>
+                <div class="w-lead-facts">
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Verantwortlich</div><div class="w-lead-fact-value"><?= e((string)($lead['user_name'] ?: '—')) ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Angebot</div><div class="w-lead-fact-value"><?php if (!empty($lead['offer_id'])): ?><a href="/admin/offers/show?id=<?= (int)$lead['offer_id'] ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Beginn</div><div class="w-lead-fact-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Ort</div><div class="w-lead-fact-value"><?= e((string)(($lead['location'] ?? '') ?: '—')) ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Teams</div><div class="w-lead-fact-value"><?php if (!empty($lead['teams_join_url'])): ?><a href="<?= e((string)$lead['teams_join_url']) ?>" target="_blank" rel="noopener">Besprechung öffnen</a><?php elseif (!empty($lead['is_teams_meeting'])): ?>Wird bei Sync erstellt<?php else: ?>—<?php endif; ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Teilnehmer</div><div class="w-lead-fact-value"><?php if ($detailAttendees): ?><?php foreach ($detailAttendees as $attendee): ?><div><?= e(trim((string)($attendee['display_name'] ?? '')) ?: (string)($attendee['email'] ?? '')) ?></div><?php endforeach; ?><?php else: ?>—<?php endif; ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Quelle</div><div class="w-lead-fact-value"><?= e($sourceLabel) ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Outlook</div><div class="w-lead-fact-value"><span class="w-lead-sync-state <?= e($outlookStatus) ?>"><span class="w-lead-sync-dot"></span><?= e($outlookLabel) ?></span><?php if (!empty($lead['outlook_last_synced_at'])): ?><div class="w-small w-muted"><?= e(date('d.m.Y H:i', strtotime((string)$lead['outlook_last_synced_at']))) ?></div><?php endif; ?><?php if ($outlookSyncError !== ''): ?><div class="w-small uk-text-danger"><?= e($outlookSyncError) ?></div><?php endif; ?></div></div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<div id="lead-followup-appointment-modal" class="uk-modal-container w-lead-modal" uk-modal>
+    <div class="uk-modal-dialog uk-modal-body">
+        <button class="uk-modal-close-default" type="button" uk-close></button>
+        <div class="w-lead-kicker">Folgeaktivität</div><h2 class="uk-modal-title uk-margin-remove">Folgetermin anlegen</h2><p class="w-small w-muted uk-margin-small-top">Kunde, Ansprechpartner und Angebotsbezug werden automatisch übernommen.</p>
+        <?php $defaultStart = date('Y-m-d\TH:i', strtotime('+1 day 09:00')); $defaultEnd = date('Y-m-d\TH:i', strtotime('+1 day 10:00')); ?>
+        <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" id="leadFollowupAppointmentForm" class="uk-margin-top">
+            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="create_followup_appointment"><input type="hidden" name="entry_id" id="leadFollowupEntryId" value="">
+            <div class="uk-grid-small" uk-grid>
+                <div class="uk-width-1-1"><label>Terminbezeichnung *</label><input class="uk-input" name="appointment_subject" required value="<?= e($customerName.' * Folgetermin * Termin') ?>"></div>
+                <div class="uk-width-1-2@m"><label>Beginn *</label><input class="uk-input" type="datetime-local" name="appointment_start_at" id="leadFollowupStart" required value="<?= e($defaultStart) ?>"></div>
+                <div class="uk-width-1-2@m"><label>Ende *</label><input class="uk-input" type="datetime-local" name="appointment_end_at" id="leadFollowupEnd" required value="<?= e($defaultEnd) ?>"></div>
+                <div class="uk-width-1-2@m"><label>Kundenadresse</label><select class="uk-select" id="leadFollowupAddressPicker"><option value="">Freitext verwenden</option><?php foreach ($followupAddressOptions as $addressOption): ?><option value="<?= e((string)$addressOption['value']) ?>"><?= e((string)$addressOption['label']) ?> · <?= e((string)$addressOption['value']) ?></option><?php endforeach; ?></select></div>
+                <div class="uk-width-1-2@m"><label>Ort *</label><input class="uk-input" name="appointment_location" id="leadFollowupLocation" required placeholder="Adresse oder freier Ort"></div>
+                <div class="uk-width-1-2@m"><label>Verantwortlich</label><select class="uk-select" name="appointment_responsible_user_id"><?php foreach ($followupUsers as $userRow): ?><option value="<?= (int)$userRow['id'] ?>"<?= (int)$userRow['id'] === (int)($lead['responsible_user_id'] ?? 0) ? ' selected' : '' ?>><?= e((string)$userRow['name']) ?></option><?php endforeach; ?></select></div>
+                <div class="uk-width-1-1"><label>Notiz <span class="w-muted">optional</span></label><textarea class="uk-textarea" name="appointment_note" rows="3" data-editorjs="off" placeholder="Besprechungsziel oder Vorbereitung"></textarea></div>
+            </div>
+            <div class="uk-margin-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button></div><div><button class="uk-button w-primary" type="submit"><span uk-icon="calendar"></span> Termin anlegen</button></div></div>
+        </form>
+    </div>
+</div>
+
+
+<?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
+<div id="lead-link-modal" class="uk-modal-container w-lead-modal w-lead-link-modal" uk-modal>
+    <div class="uk-modal-dialog uk-modal-body">
+        <button class="uk-modal-close-default" type="button" uk-close></button>
+        <div class="w-lead-kicker">Bestehende Leads zuordnen</div>
+        <h2 class="uk-modal-title uk-margin-remove">Lead-Kette bearbeiten</h2>
+        <p class="w-small w-muted uk-margin-small-top">Wählen Sie einen bereits vorhandenen Lead desselben Unternehmens. Ungültige Kreisverknüpfungen werden automatisch verhindert.</p>
+        <?php if ($customerId < 1): ?>
+            <div class="uk-alert-warning uk-margin-top" uk-alert>Bitte diesem Lead zuerst im Reiter <a href="#lead-tab-details" class="js-lead-open-master-edit">Details</a> ein Unternehmen zuordnen.</div>
+        <?php else: ?>
+            <div class="w-lead-link-grid uk-margin-top">
+                <section class="w-lead-link-panel w-lead-link-panel--followup">
+                    <div class="w-lead-link-panel-head"><span class="w-lead-link-panel-icon" uk-icon="arrow-up"></span><div><h3>Bestehenden Folgelead auswählen</h3><p>Der ausgewählte Lead wird oberhalb als nächster Schritt dieser Lead-Kette zugeordnet.</p></div></div>
+                    <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" class="js-lead-link-form" data-mode="child" data-current-id="<?= (int)$leadId ?>">
+                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_child_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
+                        <label for="leadChildSearch">Lead suchen</label>
+                        <div class="w-lead-link-search"><span uk-icon="search"></span><input class="uk-input js-lead-link-search" id="leadChildSearch" type="search" autocomplete="off" placeholder="Lead-ID, Betreff, Art oder Verantwortlicher …"></div>
+                        <div class="w-lead-link-results js-lead-link-results" role="listbox"></div>
+                        <div class="w-lead-link-selected js-lead-link-selected" hidden></div>
+                        <button class="uk-button w-primary uk-width-1-1 js-lead-link-submit" type="submit" disabled><span uk-icon="link"></span> Als Folgelead zuordnen</button>
+                    </form>
+                </section>
+
+                <section class="w-lead-link-panel w-lead-link-panel--previous">
+                    <div class="w-lead-link-panel-head"><span class="w-lead-link-panel-icon is-parent" uk-icon="arrow-down"></span><div><h3>Vorigen Lead auswählen</h3><p>Dieser Lead wird unterhalb als Folgeschritt des ausgewählten Leads eingeordnet.</p></div></div>
+                    <?php if ($leadParent): ?><div class="w-lead-link-current"><span>Aktuell</span><strong><?= e((string)$leadParent['subject']) ?></strong><small>Lead #<?= (int)$leadParent['id'] ?></small></div><?php endif; ?>
+                    <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" class="js-lead-link-form" data-mode="parent" data-current-id="<?= (int)$leadId ?>" data-current-parent-id="<?= (int)($leadParent['id'] ?? 0) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="set_parent_lead"><input type="hidden" name="related_lead_id" class="js-lead-link-id" value="">
+                        <label for="leadParentSearch">Lead suchen</label>
+                        <div class="w-lead-link-search"><span uk-icon="search"></span><input class="uk-input js-lead-link-search" id="leadParentSearch" type="search" autocomplete="off" placeholder="Lead-ID, Betreff, Art oder Verantwortlicher …"></div>
+                        <div class="w-lead-link-results js-lead-link-results" role="listbox"></div>
+                        <div class="w-lead-link-selected js-lead-link-selected" hidden></div>
+                        <button class="uk-button w-primary uk-width-1-1 js-lead-link-submit" type="submit" disabled><span uk-icon="link"></span> Als vorigen Lead übernehmen</button>
+                    </form>
+                    <?php if ($leadParent): ?>
+                        <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" class="uk-margin-small-top" onsubmit="return confirm('Verknüpfung zum vorigen Lead wirklich lösen?');">
+                            <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="unlink_parent_lead">
+                            <button class="uk-button uk-button-danger uk-width-1-1" type="submit"><span uk-icon="close"></span> Vorigen Lead lösen</button>
+                        </form>
+                    <?php endif; ?>
+                </section>
+            </div>
+            <div class="w-lead-link-note"><span uk-icon="info"></span><span>Hat der ausgewählte Lead bereits einen anderen vorigen Lead, wird er nach Bestätigung in diese Kette umgehängt. Alle Änderungen werden im Verlauf und Audit-Protokoll dokumentiert.</span></div>
+        <?php endif; ?>
+        <div class="uk-margin-top uk-flex uk-flex-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Schließen</button></div>
+    </div>
+</div>
+<?php endif; ?>
+
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1442" defer></script>

@@ -1,0 +1,8 @@
+v246 - Kundenlogo auf Angebots-Deckseite
+
+- Kundenverwaltung: Uploadfeld fuer Kundenlogo im Kundenstamm ergaenzt.
+- Kundenverwaltung: Logo-Vorschau und Entfernen-Option im Bearbeitungsformular ergaenzt.
+- Kunden-Detailseite: hinterlegtes Kundenlogo sichtbar gemacht.
+- PDF-Deckseite: Kundenlogo wird rechts ausgerichtet ca. 100 mm von oben platziert.
+- Uploadspeicher: storage/customers/logos.
+- Migration 058_customer_cover_logo.sql ergaenzt.

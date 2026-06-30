@@ -1,0 +1,6 @@
+# v1084 – Leadbericht: Bearbeitungsverlauf ab Seite 2
+
+- Der Bearbeitungsverlauf beginnt bei vorhandenen Verlaufseinträgen verbindlich auf einer neuen PDF-Seite.
+- Die Überschrift „Bearbeitungsverlauf“ bleibt mit dem nachfolgenden Inhalt gekoppelt.
+- Wenn keine Verlaufseinträge vorhanden sind, wird keine zusätzliche leere Seite erzeugt.
+- Längere Bearbeitungsverläufe laufen automatisch auf Folgeseiten weiter.

@@ -1,0 +1,7 @@
+v418 - Zonenmodellliste in Tarifmatrizen vollständig
+
+- /admin/settings/tariffs: Zonenmodell-Auswahl zeigt jetzt alle Zonenmodelle vollständig an.
+- Modelle werden nach Land gruppiert und nicht mehr nur anhand des aktuellen Länderfeldes eingeschränkt.
+- Auch Zonenmodelle ohne Matrix sowie inaktive Zonenmodelle bleiben sichtbar, damit bestehende/historische Zuordnungen wartbar bleiben.
+- Auswahltext ergänzt um Matrixanzahl und Inaktiv-Hinweis.
+- Links und Redirects auf der Einstellungsseite auf /admin/settings/... vereinheitlicht.

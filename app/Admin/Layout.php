@@ -1,0 +1,598 @@
+<?php
+namespace App\Admin;
+
+use App\Core\Database;
+use App\Auth\Auth;
+use Throwable;
+
+final class Layout
+{
+    private static bool $htmlBufferActive = false;
+
+    private static function formatHtmlSource(string $html): string
+    {
+        $protected = [];
+        $html = preg_replace_callback(
+            '~<(script|style|pre|textarea)\b[^>]*>.*?</\1>~is',
+            static function (array $match) use (&$protected): string {
+                $key = '___WENZEL_RAW_BLOCK_' . count($protected) . '___';
+                $protected[$key] = $match[0];
+                return $key;
+            },
+            $html
+        ) ?? $html;
+
+        $html = preg_replace('~>\s*<~', ">\n<", trim($html)) ?? trim($html);
+        $lines = preg_split('/\R/', $html) ?: [$html];
+        $indent = 0;
+        $formatted = [];
+        $voidTags = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'];
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+
+            if (preg_match('~^</~', $line)) {
+                $indent = max(0, $indent - 1);
+            }
+
+            $formatted[] = str_repeat('  ', $indent) . $line;
+
+            if (preg_match('~^<([a-zA-Z][a-zA-Z0-9:-]*)\b[^>]*>$~', $line, $openMatch)) {
+                $tag = strtolower($openMatch[1]);
+                $isClosingOnSameLine = preg_match('~</' . preg_quote($tag, '~') . '>$~i', $line) === 1;
+                $isSelfClosing = str_ends_with($line, '/>') || in_array($tag, $voidTags, true);
+                if (!$isClosingOnSameLine && !$isSelfClosing && !str_starts_with($line, '<!') && !str_starts_with($line, '<?')) {
+                    $indent++;
+                }
+            }
+        }
+
+        $html = implode("\n", $formatted) . "\n";
+        foreach ($protected as $key => $block) {
+            $html = str_replace($key, $block, $html);
+        }
+
+        return $html;
+    }
+
+    public static function settings(): array
+    {
+        static $settings = null;
+        if ($settings !== null) {
+            return $settings;
+        }
+
+        $settings = [
+            'color_primary' => '#82BC21',
+            'color_background_dark' => '#111429',
+            'color_background_light' => '#F5F5F5',
+            'color_text' => '#000000',
+            'font_family' => 'Montserrat',
+            'main_nav_item_spacing' => '9',
+            'seo_noindex_nofollow' => '1',
+            'toast_duration_ms' => '5000',
+            'admin_brand_title' => 'Wenzel Admin',
+            'admin_brand_subtitle' => 'Angebots- und Kalkulationstool',
+            'login_brand_subtitle' => 'Einheitlicher Backend-Zugang',
+            'tab_design_style' => 'modern',
+            'tab_design_alignment' => 'left',
+            'tab_design_size' => 'standard',
+            'chart_revenue_color' => '#82BC21',
+            'chart_margin_color' => '#111429',
+            'chart_team_color_1' => '#82BC21',
+            'chart_team_color_2' => '#111429',
+            'chart_team_color_3' => '#2F6FA3',
+            'chart_team_color_4' => '#E7A73D',
+            'chart_team_color_5' => '#8B5FBF',
+            'chart_team_color_6' => '#2A9D8F',
+            'chart_team_color_7' => '#D96C6C',
+            'chart_team_color_8' => '#65758B',
+            'project_action_color_accept' => '#82BC21',
+            'project_action_color_change' => '#FBBA02',
+            'project_action_color_reject' => '#D93025',
+        ];
+
+        try {
+            foreach (Database::pdo()->query('SELECT setting_key, setting_value FROM design_settings WHERE is_active = 1') as $row) {
+                if (($row['setting_value'] ?? '') !== '') {
+                    $settings[(string)$row['setting_key']] = (string)$row['setting_value'];
+                }
+            }
+        } catch (Throwable) {
+            // Defaults bleiben aktiv.
+        }
+
+        // Globale Aktionsfarben gehören zur Designsprache, bleiben aber aus
+        // Kompatibilitätsgründen in offer_settings administrierbar.
+        try {
+            $actionRows = Database::pdo()->query("SELECT setting_key, setting_value FROM offer_settings WHERE is_active = 1 AND setting_key IN ('project_action_color_accept','project_action_color_change','project_action_color_reject','customer_portal_color_accept','customer_portal_color_change','customer_portal_color_reject')")->fetchAll();
+            $actionValues = [];
+            foreach ($actionRows ?: [] as $row) {
+                $value = strtoupper(trim((string)($row['setting_value'] ?? '')));
+                if (preg_match('/^#[0-9A-F]{6}$/', $value)) {
+                    $actionValues[(string)$row['setting_key']] = $value;
+                }
+            }
+            $settings['project_action_color_accept'] = $actionValues['project_action_color_accept'] ?? $actionValues['customer_portal_color_accept'] ?? $settings['project_action_color_accept'];
+            $settings['project_action_color_change'] = $actionValues['project_action_color_change'] ?? $actionValues['customer_portal_color_change'] ?? $settings['project_action_color_change'];
+            $settings['project_action_color_reject'] = $actionValues['project_action_color_reject'] ?? $actionValues['customer_portal_color_reject'] ?? $settings['project_action_color_reject'];
+        } catch (Throwable) {
+            // Defaults bleiben aktiv, wenn offer_settings noch nicht verfügbar ist.
+        }
+
+        return $settings;
+    }
+
+    public static function assetUrl(string $key, string $fallback = '/asset/public-logo'): string
+    {
+        return '/admin/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
+    }
+
+    public static function htmlStart(string $title = 'Wenzel Admin'): void
+    {
+        if (!self::$htmlBufferActive) {
+            ob_start();
+            self::$htmlBufferActive = true;
+        }
+
+        $s = self::settings();
+        $primary = e($s['color_primary'] ?? '#82BC21');
+        $dark = e($s['color_background_dark'] ?? '#111429');
+        $light = e($s['color_background_light'] ?? '#F5F5F5');
+        $text = e($s['color_text'] ?? '#000000');
+        $font = e($s['font_family'] ?? 'Montserrat');
+        $headerLogoHeight = (int)($s['header_logo_height'] ?? 44);
+        if ($headerLogoHeight < 10 || $headerLogoHeight > 240) {
+            $headerLogoHeight = 44;
+        }
+
+        $mainNavItemSpacing = (int)($s['main_nav_item_spacing'] ?? 9);
+        if ($mainNavItemSpacing < 2 || $mainNavItemSpacing > 24) {
+            $mainNavItemSpacing = 9;
+        }
+
+        $toastDuration = (int)($s['toast_duration_ms'] ?? 5000);
+        if ($toastDuration < 1500 || $toastDuration > 30000) {
+            $toastDuration = 5000;
+        }
+
+        $loginLogoHeight = (int)($s['login_logo_height'] ?? 92);
+        if ($loginLogoHeight < 40 || $loginLogoHeight > 260) {
+            $loginLogoHeight = 92;
+        }
+
+        $tabDesignStyle = (string)($s['tab_design_style'] ?? 'modern');
+        if (!in_array($tabDesignStyle, ['modern', 'underline', 'cards'], true)) {
+            $tabDesignStyle = 'modern';
+        }
+        $tabDesignAlignment = (string)($s['tab_design_alignment'] ?? 'left');
+        if (!in_array($tabDesignAlignment, ['left', 'stretch'], true)) {
+            $tabDesignAlignment = 'left';
+        }
+        $tabDesignSize = (string)($s['tab_design_size'] ?? 'standard');
+        if (!in_array($tabDesignSize, ['compact', 'standard'], true)) {
+            $tabDesignSize = 'standard';
+        }
+        $tabBodyClasses = 'w-tabs-style-' . $tabDesignStyle . ' w-tabs-align-' . $tabDesignAlignment . ' w-tabs-size-' . $tabDesignSize;
+        $actionAcceptRaw = (string)($s['project_action_color_accept'] ?? '#82BC21');
+        $actionChangeRaw = (string)($s['project_action_color_change'] ?? '#FBBA02');
+        $actionRejectRaw = (string)($s['project_action_color_reject'] ?? '#D93025');
+        $contrastColor = static function (string $hex): string {
+            $hex = ltrim($hex, '#');
+            if (!preg_match('/^[0-9a-fA-F]{6}$/', $hex)) { return '#111429'; }
+            $r = hexdec(substr($hex, 0, 2));
+            $g = hexdec(substr($hex, 2, 2));
+            $b = hexdec(substr($hex, 4, 2));
+            $luminance = (0.2126 * $r + 0.7152 * $g + 0.0722 * $b) / 255;
+            return $luminance > 0.58 ? '#111429' : '#FFFFFF';
+        };
+        $normalizeHexColor = static function (mixed $value, string $fallback): string {
+            $candidate = strtoupper(trim((string)$value));
+            return preg_match('/^#[0-9A-F]{6}$/', $candidate) ? $candidate : $fallback;
+        };
+        $chartRevenue = e($normalizeHexColor($s['chart_revenue_color'] ?? '', '#82BC21'));
+        $chartMargin = e($normalizeHexColor($s['chart_margin_color'] ?? '', '#111429'));
+        $chartTeamColors = [];
+        $chartTeamDefaults = ['#82BC21','#111429','#2F6FA3','#E7A73D','#8B5FBF','#2A9D8F','#D96C6C','#65758B'];
+        foreach ($chartTeamDefaults as $chartIndex => $chartFallback) {
+            $chartTeamColors[] = e($normalizeHexColor($s['chart_team_color_'.($chartIndex + 1)] ?? '', $chartFallback));
+        }
+        $actionAccept = e($actionAcceptRaw);
+        $actionChange = e($actionChangeRaw);
+        $actionReject = e($actionRejectRaw);
+        $actionAcceptText = e($contrastColor($actionAcceptRaw));
+        $actionChangeText = e($contrastColor($actionChangeRaw));
+        $actionRejectText = e($contrastColor($actionRejectRaw));
+
+        echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">';
+        echo '<title>' . e($title) . '</title>';
+        if (($s['seo_noindex_nofollow'] ?? '1') === '1') {
+            echo '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">';
+        }
+        echo '<link rel="icon" href="/asset/favicon">';
+        echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
+        echo '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
+        echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
+        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-text:' . $text . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
+        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1423">';
+        echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=1380">';
+        echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
+        $filterMemoryRoute = trim((string)($GLOBALS['wenzel_admin_filter_memory_route'] ?? ''));
+        $filterMemoryAttribute = $filterMemoryRoute !== '' ? ' data-w-filter-memory-route="' . e($filterMemoryRoute) . '"' : '';
+        echo '</head><body class="wc-design-system ' . e($tabBodyClasses) . '"' . $filterMemoryAttribute . '>';
+    }
+
+    public static function htmlEnd(): void
+    {
+        echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
+        echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
+        echo '<script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@latest"></script><script src="https://cdn.jsdelivr.net/npm/@editorjs/header@latest"></script><script src="https://cdn.jsdelivr.net/npm/@editorjs/list@latest"></script>';
+        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/responsive-admin.js?v=356"></script></body></html>';
+
+        if (self::$htmlBufferActive) {
+            $html = (string)ob_get_clean();
+            self::$htmlBufferActive = false;
+            echo self::formatHtmlSource($html);
+        }
+    }
+
+    public static function nav(?array $user = null, string $activePath = ''): void
+    {
+        $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH) ?: '/admin');
+
+        $mainItems = [
+            ['/admin', 'Dashboard', 'home'],
+        ];
+        if (Auth::can('revenue.view')) {
+            $mainItems[] = ['/admin/revenue', 'Umsätze', 'database'];
+        }
+
+        $customerItems = [
+            ['/admin/customers', 'Unternehmen', 'database'],
+            ['/admin/customer-contacts', 'Ansprechpartner', 'user'],
+            ['/admin/customer-addresses', 'Adressen', 'location'],
+        ];
+
+        $toolItems = [
+            ['/admin/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
+            ['/admin/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
+            ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
+            ['/anfrage', 'Anfrageformular', 'file-edit'],
+        ];
+
+        $leadItems = [
+            ['/admin/leads', 'Alle Leads', 'comments'],
+            ['/admin/leads?scope=mine', 'Meine Leads', 'user'],
+            ['/admin/leads/calendar', 'Kalender', 'calendar'],
+            ['/admin/leads/mail-inbox', 'E-Mail einlesen', 'mail'],
+            ['/admin/leads/mail-accounts', 'Microsoft-Mailkonten', 'settings'],
+            ['/admin/leads/outlook-inbox', 'Outlook-Termine', 'calendar'],
+        ];
+
+        $tenderItems = [
+            ['/admin/tenders', 'Alle Ausschreibungen', 'file-text'],
+            ['/admin/tenders?status=price_requests', 'Preisabfrage läuft', 'comments'],
+            ['/admin/tenders?status=approval', 'Zur Freigabe', 'check'],
+            ['/admin/tenders/create', 'Neue Ausschreibung', 'plus-circle'],
+        ];
+
+        // v1372: Angebote, Preisanfragen und Ausschreibungen bilden einen gemeinsamen
+        // fachlichen Navigationsbereich. Der Papierkorb bleibt der letzte Eintrag
+        // innerhalb der Angebotsspalte; sämtliche Ausschreibungs-Unterpunkte werden
+        // als eigene dritte Spalte im Angebots-Mega-Menü geführt.
+        $offerSections = [
+            'Angebote' => [
+                ['/admin/offers', 'Alle Angebote', 'list'],
+                ['/admin/offers?scope=mine', 'Meine Angebote', 'user'],
+                ['/admin/offers?scope=approvals', 'Meine Freigaben', 'check'],
+                ['/admin/offers/create', 'Neues Angebot', 'plus-circle'],
+                ['/admin/offers/trash', 'Papierkorb', 'trash'],
+            ],
+            'Preisanfragen' => [
+                ['/admin/offers/price-requests', 'Preisanfragen', 'comments'],
+                ['/admin/offers/price-requests/create', 'Neue Preisanfrage', 'plus-circle'],
+            ],
+            'Ausschreibungen' => $tenderItems,
+        ];
+        $offerItems = array_merge(...array_values($offerSections));
+
+        // v569: Navigation nach Arbeitsabläufen statt nach historisch-technischer Struktur.
+        $settingsSections = [
+            'Grundlagen' => [
+                ['/admin/settings/offers', 'Übersicht', 'settings'],
+                ['/admin/settings/offer-structure', 'Angebotsstruktur', 'git-branch'],
+                ['/admin/settings/offer-validation', 'Angebotsprüfung', 'check'],
+                ['/admin/settings/offer-numbering', 'Nummernkreise', 'hashtag'],
+                ['/admin/settings/tariff-countries', 'Länder', 'world'],
+                ['/admin/settings/country-regions', 'Bundesländer & Regionen', 'location'],
+                ['/admin/settings/zone-models', 'Zonenmodelle', 'location'],
+                ['/admin/settings/zone-model-import', 'Zonenmodelle importieren', 'upload'],
+                ['/admin/settings/package-sizes', 'Lademittel', 'grid'],
+                ['/admin/settings/weight-classes', 'Gewichte', 'database'],
+                ['/admin/settings/global-variables', 'Variablen', 'code'],
+            ],
+            'Bausteine & Kalkulation' => [
+                ['/admin/settings/blocks', 'Bausteine', 'grid'],
+                ['/admin/settings/block-groups', 'Kategorien', 'thumbnails'],
+                ['/admin/settings/block-templates', 'Vorlagen', 'copy'],
+                ['/admin/settings/text-templates', 'Mustertexte', 'file-edit'],
+                ['/admin/settings/services', 'Leistungen', 'cog'],
+                ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
+                ['/admin/settings/freight-costs', 'Frachtkosten', 'table'],
+                ['/admin/settings/freight-import', 'Frachtkosten-Import', 'upload'],
+                ['/admin/offers/surcharges/', 'Zuschläge', 'bolt'],
+                ['/admin/settings/price-adjustments', 'Preiswartung', 'refresh'],
+            ],
+            'Kontakte & Kommunikation' => [
+                ['/admin/settings/company-contact', 'Firmendaten', 'location'],
+                ['/admin/settings/contacts', 'Ansprechpartner', 'user'],
+                ['/admin/settings/mail', 'Mailversand', 'mail'],
+                ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
+                ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
+            ],
+            'Design & Ausgabe' => [
+                ['/admin/settings/design', 'Design & PDF', 'paint-bucket'],
+                ['/admin/settings/design-system', 'Design-System', 'thumbnails'],
+                ['/admin/settings/project-colors', 'Aktionsfarben', 'paint-bucket'],
+            ],
+            'System & Kontrolle' => [
+                ['/admin/users', 'Benutzer', 'users'],
+                ['/admin/roles', 'Rollen & Berechtigungen', 'lock'],
+                ['/admin/system/oauth-login', 'Microsoft Login', 'sign-in'],
+                ['/admin/system/view-as-role', 'Ansicht als Funktion', 'eye'],
+                ['/admin/system/test-500', '500-Fehlerseite testen', 'bolt'],
+                ['/admin/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
+                ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
+                ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'database'],
+                ['/admin/system/mssql-contacts', 'MSSQL-Kontakte', 'database'],
+                ['/admin/networks', 'Sicherheit', 'shield'],
+                ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
+                ['/admin/system', 'Systemstatus', 'server'],
+            ],
+        ];
+        $settingsItems = [];
+        foreach ($settingsSections as $sectionItems) {
+            foreach ($sectionItems as $item) { $settingsItems[] = $item; }
+        }
+
+        $currentScope = trim((string)($_GET['scope'] ?? ''));
+        $isActive = static function (string $href) use ($activePath, $currentScope): bool {
+            $hrefPath = (string)(parse_url($href, PHP_URL_PATH) ?: $href);
+            $hrefQuery = [];
+            $queryString = (string)(parse_url($href, PHP_URL_QUERY) ?: '');
+            if ($queryString !== '') { parse_str($queryString, $hrefQuery); }
+
+            // Query-basierte Menüpunkte sauber unterscheiden, z. B. /admin/offers?scope=mine.
+            if (isset($hrefQuery['scope'])) {
+                return rtrim($activePath, '/') === rtrim($hrefPath, '/') && $currentScope === (string)$hrefQuery['scope'];
+            }
+            if (isset($hrefQuery['status'])) {
+                return rtrim($activePath, '/') === rtrim($hrefPath, '/') && trim((string)($_GET['status'] ?? '')) === (string)$hrefQuery['status'];
+            }
+            if ($hrefPath === '/admin/offers') {
+                return rtrim($activePath, '/') === '/admin/offers' && $currentScope === '';
+            }
+            if ($hrefPath === '/admin/leads') {
+                return rtrim($activePath, '/') === '/admin/leads' && $currentScope === '';
+            }
+            if ($hrefPath === '/admin/tenders') {
+                return rtrim($activePath, '/') === '/admin/tenders' && trim((string)($_GET['status'] ?? '')) === '';
+            }
+            return rtrim($activePath, '/') === rtrim($hrefPath, '/') || ($hrefPath !== '/admin' && str_starts_with(rtrim($activePath, '/') . '/', rtrim($hrefPath, '/') . '/'));
+        };
+
+        $customerActive = false;
+        foreach ($customerItems as [$href]) {
+            if ($isActive($href)) { $customerActive = true; break; }
+        }
+        if ($isActive('/admin/customer-contact/edit') || $isActive('/admin/customer-address/edit')) { $customerActive = true; }
+
+        $leadActive = false;
+        foreach ($leadItems as [$href]) {
+            if ($isActive($href)) { $leadActive = true; break; }
+        }
+
+        $offerActive = false;
+        foreach ($offerItems as [$href]) {
+            if ($isActive($href)) { $offerActive = true; break; }
+        }
+
+        $toolsActive = false;
+        foreach ($toolItems as [$href]) {
+            if ($isActive($href)) { $toolsActive = true; break; }
+        }
+
+        $settingsActive = false;
+        foreach ($settingsItems as [$href]) {
+            if ($isActive($href)) { $settingsActive = true; break; }
+        }
+        $legacySettingsPaths = [
+            '/admin/offers/blocks',
+            '/admin/offers/services',
+            '/admin/offers/tariffs',
+            '/admin/offers/tariff-matrix',
+            '/admin/offers/matrix-admin',
+            '/admin/offers/price-adjustments',
+        ];
+        foreach ($legacySettingsPaths as $href) {
+            if ($isActive($href)) { $settingsActive = true; $offerActive = false; break; }
+        }
+
+        $brandSettings = self::settings();
+        $brandTitle = trim((string)($brandSettings['admin_brand_title'] ?? 'Wenzel Admin')) ?: 'Wenzel Admin';
+        $brandSubtitle = trim((string)($brandSettings['admin_brand_subtitle'] ?? 'Angebots- und Kalkulationstool')) ?: 'Angebots- und Kalkulationstool';
+        echo '<nav class="uk-navbar-container w-top uk-light"><div class="uk-container w-container" uk-navbar>';
+        echo '<div class="uk-navbar-left"><a class="uk-navbar-item uk-logo" href="/admin"><div class="w-brand-lockup"><img class="w-logo" src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" alt="Wenzel"><div class="w-brand-copy"><strong>' . e($brandTitle) . '</strong><span>' . e($brandSubtitle) . '</span></div></div></a></div>';
+        echo '<div class="uk-navbar-right"><ul class="uk-navbar-nav">';
+
+        foreach ($mainItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+        }
+
+        echo '<li' . ($customerActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="/admin/customers"><span class="w-nav-icon" uk-icon="users"></span><span>Kunden</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
+        echo '<li class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></li>';
+        foreach ($customerItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+        }
+        echo '</ul></div></li>';
+
+        echo '<li' . ($leadActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="/admin/leads"><span class="w-nav-icon" uk-icon="comments"></span><span>Leads</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
+        echo '<li class="w-dropdown-intro"><strong>Leads</strong><span>Aktivitäten und Termine</span></li>';
+        foreach ($leadItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+        }
+        echo '</ul></div></li>';
+
+        $offersMainHref = '/admin/offers?scope=mine';
+        echo '<li' . ($offerActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="' . e($offersMainHref) . '"><span class="w-nav-icon" uk-icon="file-text"></span><span>Angebote</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown wc-nav-mega wc-nav-mega--offers">';
+        echo '<div class="w-dropdown-intro wc-nav-mega__intro"><strong>Angebote</strong><span>Angebote, Preisanfragen und Ausschreibungen zentral bearbeiten</span></div>';
+        echo '<div class="wc-nav-mega__grid">';
+        foreach ($offerSections as $sectionLabel => $sectionItems) {
+            echo '<div class="wc-nav-mega__section"><div class="wc-nav-mega__title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
+            foreach ($sectionItems as [$href, $label, $icon]) {
+                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+            }
+            echo '</ul></div>';
+        }
+        echo '</div></div></li>';
+
+        echo '<li' . ($toolsActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="/admin/tools/fuel-table"><span class="w-nav-icon" uk-icon="grid"></span><span>Tools</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown w-tools-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
+        echo '<li class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></li>';
+        foreach ($toolItems as [$href, $label, $icon]) {
+            $toolLinkAttrs = $href === '/anfrage' ? ' target="_blank" rel="noopener"' : '';
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"' . $toolLinkAttrs . '><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+        }
+        echo '</ul></div></li>';
+
+        echo '<li' . ($settingsActive ? ' class="uk-active"' : '') . '>';
+        echo '<a href="/admin/settings/offers"><span class="w-nav-icon" uk-icon="settings"></span><span>Einstellungen</span><span class="w-nav-parent-icon" uk-navbar-parent-icon></span></a>';
+        echo '<div class="uk-navbar-dropdown w-navbar-dropdown w-settings-dropdown"><div class="w-settings-dropdown-grid">';
+        foreach ($settingsSections as $sectionLabel => $sectionItems) {
+            echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
+            foreach ($sectionItems as [$href, $label, $icon]) {
+                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+            }
+            echo '</ul></div>';
+        }
+        echo '</div></div></li>';
+
+        echo '</ul>';
+
+        if ($user) {
+            $name = trim((string)($user['name'] ?? $user['username'] ?? 'A'));
+            $initial = mb_strtoupper(mb_substr($name !== '' ? $name : 'A', 0, 1));
+            echo '<details class="w-user-menu">';
+            echo '<summary class="w-user-pill" aria-label="Benutzermenü öffnen">';
+            echo '<span class="w-user-avatar">' . e($initial) . '</span><span class="w-user-name">' . e($name) . '</span><span class="w-user-menu-chevron" uk-icon="chevron-down"></span>';
+            echo '</summary>';
+            echo '<div class="w-user-dropdown">';
+            echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
+            echo '<ul class="uk-nav uk-dropdown-nav">';
+            echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
+            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
+            echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
+            echo '</ul>';
+            echo '</div></details>';
+        }
+
+        echo '<a class="uk-navbar-toggle w-mobile-btn" uk-navbar-toggle-icon href="#w-offcanvas" uk-toggle></a>';
+        echo '</div></div></nav>';
+
+        echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
+        echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
+        if ($user) {
+            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div></div>';
+        }
+        echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
+        foreach ($mainItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+        }
+        echo '<li class="uk-nav-header">Kunden</li>';
+        foreach ($customerItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+        }
+        echo '<li class="uk-nav-header">Leads</li>';
+        foreach ($leadItems as [$href, $label, $icon]) {
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+        }
+        echo '<li class="uk-nav-header">Angebote</li>';
+        foreach ($offerSections as $sectionLabel => $sectionItems) {
+            echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) {
+                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+            }
+        }
+        echo '<li class="uk-nav-header">Tools</li>';
+        foreach ($toolItems as [$href, $label, $icon]) {
+            $toolLinkAttrs = $href === '/anfrage' ? ' target="_blank" rel="noopener"' : '';
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"' . $toolLinkAttrs . '><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+        }
+        echo '<li class="uk-nav-header">Einstellungen</li>';
+        foreach ($settingsSections as $sectionLabel => $sectionItems) {
+            echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
+            foreach ($sectionItems as [$href, $label, $icon]) {
+                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+            }
+        }
+        echo '<li class="uk-nav-divider"></li><li><a href="/admin/logout">Logout</a></li></ul></div></div>';
+    }
+
+    public static function pageStart(string $title, string $subtitle = '', ?array $user = null, string $kicker = 'Admin-Bereich'): void
+    {
+        self::htmlStart($title);
+        self::nav($user);
+        $viewRole = null;
+        try { if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0)) && method_exists(Auth::class, 'viewAsRole')) { $viewRole = Auth::viewAsRole(); } } catch (Throwable) { $viewRole = null; }
+        if ($viewRole) {
+            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Prüfansicht aktiv:</strong> System wird angezeigt als <strong>' . e((string)($viewRole['name'] ?? 'Rolle')) . '</strong>. <a href="/admin/system/view-as-role" class="uk-link-reset"><u>ändern/beenden</u></a></div></div>';
+        }
+        echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
+        echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
+        if ($subtitle !== '') {
+            echo '<p class="w-page-subtitle wc-page-header__subtitle">' . e($subtitle) . '</p>';
+        }
+        echo '</div></header>';
+    }
+
+    public static function pageEnd(): void
+    {
+        echo '<div class="uk-margin-large-top w-footer-note">Wenzel Kalkulation · Professioneller Admin-Bereich</div></main>';
+        self::htmlEnd();
+    }
+
+    public static function authStart(string $title): void
+    {
+        self::htmlStart($title);
+        echo '<main class="uk-section uk-flex uk-flex-center uk-flex-middle w-auth-shell">';
+        echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card">';
+        self::authBrand();
+    }
+
+    public static function authBrand(): void
+    {
+        echo '<div class="w-auth-brand">';
+        echo '<img class="w-login-logo" src="/asset/login-logo?v=336" alt="Wenzel" style="height:var(--w-login-logo-height,92px) !important;max-height:none !important;width:auto !important;max-width:none !important;object-fit:contain;">';
+        $brandSettings = self::settings();
+        $brandTitle = trim((string)($brandSettings['admin_brand_title'] ?? 'Wenzel Admin')) ?: 'Wenzel Admin';
+        $loginSubtitle = trim((string)($brandSettings['login_brand_subtitle'] ?? 'Einheitlicher Backend-Zugang')) ?: 'Einheitlicher Backend-Zugang';
+        echo '<div><strong class="w-auth-brand-title">' . e($brandTitle) . '</strong><span class="w-auth-brand-subtitle">' . e($loginSubtitle) . '</span></div>';
+        echo '</div>';
+    }
+
+    public static function authEnd(): void
+    {
+        echo '</div></main>';
+        self::htmlEnd();
+    }
+}

@@ -1,0 +1,8 @@
+# v198 – Feld Seitenhinweis entfernt
+
+- Das UI-Feld „Seitenhinweis“ wurde aus der Angebotsbaustein-Bearbeitung entfernt.
+- Der Bausteintitel nutzt jetzt die volle Formularbreite.
+- Bestehende `page_hint`-Werte bleiben technisch erhalten, werden aber nicht mehr aktiv bearbeitet.
+- In der Angebotsübersicht wird nicht mehr auf `page_hint` zurückgegriffen.
+- Wenn kein Bausteintitel gesetzt ist, erscheint nur noch „Kein Bausteintitel gesetzt“.
+- Keine Datenbankänderung erforderlich.

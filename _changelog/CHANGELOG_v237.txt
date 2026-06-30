@@ -1,0 +1,23 @@
+# v237 – Mailtester technisch korrigiert und Diagnose erweitert
+
+Korrigiert:
+- Mailtester nutzt jetzt ein explizites hidden action field mail_settings_action.
+- Buttons setzen die Aktion gezielt per onclick:
+  - Maileinstellungen speichern
+  - SMTP-Verbindung testen
+  - Speichern & Testmail senden
+- Dadurch hängt der Test nicht mehr daran, ob der Browser den geklickten Buttonnamen korrekt mitsendet.
+- Neuer SMTP-Verbindungstest:
+  - prüft TCP-Verbindung
+  - Server-Gruß
+  - EHLO
+  - STARTTLS, falls TLS gewählt
+  - SMTP AUTH, falls Benutzer/Passwort gesetzt
+- Der SMTP-Verbindungstest sendet noch keine Mail, zeigt aber technische Verbindungs-/Auth-Fehler.
+- Testmail-Versand bleibt separat:
+  - speichert Einstellungen
+  - sendet Textmail
+  - protokolliert Erfolg/Fehler
+- Statusmeldungen für SMTP-Test und Testmail wurden ergänzt.
+
+Keine Migration nötig.

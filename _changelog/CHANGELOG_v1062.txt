@@ -1,0 +1,10 @@
+v1062 – Kanonische Lagerlogistik-Struktur
+
+- Veraltete Strukturdefinition `lagerlogistik` entfernt.
+- Ausschließlich `warehouse_logistics` bleibt als Strukturzuordnung für Lagerlogistik bestehen.
+- `warehouse_logistics` ist verbindlich dem Parent `logistics_container` zugeordnet.
+- Harte Parent-Zuordnung der Strukturengine um `warehouse_logistics` ergänzt.
+- Lagerlogistik erscheint dadurch im Logistik-Überbaustein und kann dort ausgewählt werden.
+- Bei Angeboten mit genau einem Logistik-Überbaustein werden bestehende Lagerlogistik-Instanzen automatisch zugeordnet.
+- Automatische Unterpunktnummerierung wird nach dem Strukturabgleich angewendet.
+- Migration: `database/migrations/123_warehouse_logistics_canonical_structure.sql`.

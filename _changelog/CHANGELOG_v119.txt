@@ -1,0 +1,7 @@
+v119
+- Bausteine unterstützen jetzt Mehrfachauswahl bei Sparten.
+- Neue Zuordnungstabelle offer_block_sector_map mit Backfill aus offer_blocks.sector_code.
+- Baustein-Bibliothek: Sparten als Checkboxen beim Anlegen/Bearbeiten.
+- Filter nach Sparte berücksichtigt Mehrfachzuordnungen.
+- Mehrstufige Bausteinauswahl im Angebot zeigt Bausteine in allen zugeordneten Sparten.
+- Vorlagenverwaltung und Bausteinliste zeigen mehrere Sparten kommasepariert an.

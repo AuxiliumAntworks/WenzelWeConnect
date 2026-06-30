@@ -1,0 +1,7 @@
+# v259 - PDF Laufzeiten und Zusatzleistungen kompakter
+
+- Laufzeiten im Angebots-PDF schlanker und moderner gerendert.
+- Schwere Kartenoptik der Laufzeiten durch kompakte, ruhige Tabellenzeilen ersetzt.
+- Zusatzleistungen im PDF auf 50:50-Spaltenlogik umgestellt.
+- Beschreibung, Länderhinweis und Preis-/Hinweisbereich platzsparender formatiert.
+- Cache-Busting auf v259 erhöht.

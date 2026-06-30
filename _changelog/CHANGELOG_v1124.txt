@@ -1,0 +1,14 @@
+v1124 – Öffentliches Anfrageformular als 4-Schritte-Wizard
+
+- Öffentliches Anfrageformular (/anfrage, /request) in 4 Formularseiten umgebaut:
+  1. Kontakt
+  2. Route
+  3. Sendung
+  4. Prüfen & Absenden
+- Moderne Wizard-Optik mit Fortschrittsbalken, aktiven Schritt-Kacheln und klarer Seitenstruktur.
+- UID-Prüfung im öffentlichen Formular ergänzt.
+- Neuer öffentlicher Endpunkt /anfrage/uid-check bzw. /request/uid-check.
+- VIES-Daten können nach erfolgreicher Prüfung ins Formular übernommen werden.
+- VIES-Adresse wird für Straße, PLZ, Ort und Land vorbereitet.
+- Bestehende Speicherung, Lead-Anlage, Uploads und Mailversand bleiben unverändert.
+- Keine Datenbankänderung.

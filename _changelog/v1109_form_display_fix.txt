@@ -1,0 +1,8 @@
+v1109 - Formulardarstellung Ansprechpartner korrigiert
+
+- Globale CSS-Regeln für wiederverwendbare Livesuche ergänzt.
+- Ansprechpartner-Anlageformular stabilisiert.
+- Checkboxen als eigene saubere Formulargruppe statt BR-Kette ausgegeben.
+- Labels mit expliziten For-/ID-Zuordnungen ergänzt.
+- CSS-Cache-Busting für admin-pro.css auf v1109 erhöht.
+- Keine Datenbankänderung.

@@ -1,0 +1,6 @@
+# v360 - Angebotsprüfung mit Standardschriftgröße
+
+- Die kompakte Darstellungsform der Angebotsprüfung bleibt erhalten.
+- Reduzierte Sonder-Schriftgrößen aus v358/v359 werden für die Angebotsprüfung übersteuert.
+- Titel, Zusammenfassung, Prüfpunkte, KPI-Pills und Detailhinweise verwenden wieder die Standard-Typografie des Adminbereichs.
+- Der untere Datumsblock bleibt entfernt; Angebotsdatum und Gültig bis bleiben oben im Stati-/Aktionsblock.

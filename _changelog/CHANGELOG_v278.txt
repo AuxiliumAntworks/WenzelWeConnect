@@ -1,0 +1,8 @@
+# v278 – Bausteinliste leichter und übersichtlicher
+
+- Seite /admin/offers/blocks von breiter Tabelle auf responsive Listen-Cards umgestellt.
+- Kein horizontales Scrollen mehr in der Bausteinliste.
+- Aktionen pro Baustein kompakt rechts bzw. mobil untereinander.
+- Status, Standardwerte, Kategorie, Bausteinart, Sparte und Datentyp klar gruppiert.
+- Lange Beschreibungen und Codes umbrechen sauber.
+- PHP-Syntax geprüft.

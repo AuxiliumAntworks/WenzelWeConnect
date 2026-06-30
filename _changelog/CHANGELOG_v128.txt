@@ -1,0 +1,5 @@
+# v128 - PLZ-Zeile rechtsbündig
+
+- PLZ-Werte in der Preismatrix werden in der PDF-Ausgabe rechtsbündig dargestellt.
+- Korrigiert für mPDF und native SimplePdf-Ausgabe.
+- Keine Migration notwendig.

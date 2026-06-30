@@ -1,0 +1,4 @@
+v107
+- Deckblatt-Kontaktblock gibt Ansprechpartner ohne SVG-Unterschrift aus.
+- Signaturfunktion behält SVG-Unterschrift nur für Einleitungs-/Signaturbereich.
+- mPDF-Deckblatt verwendet offer_pdf_contact_html(..., false).

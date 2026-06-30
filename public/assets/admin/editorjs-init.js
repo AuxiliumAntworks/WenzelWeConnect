@@ -1,0 +1,68 @@
+(function () {
+  function plainToData(value) {
+    value = String(value || '').trim();
+    if (!value) return { time: Date.now(), blocks: [] };
+    try {
+      var parsed = JSON.parse(value);
+      if (parsed && Array.isArray(parsed.blocks)) return parsed;
+    } catch (e) {}
+    return {
+      time: Date.now(),
+      blocks: value.split(/\n{2,}/).map(function (part) {
+        return { type: 'paragraph', data: { text: part.replace(/\n/g, '<br>') } };
+      })
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.EditorJS) { console.warn('Editor.js wurde nicht geladen.'); return; }
+    var editorsByForm = new Map();
+    var textareas = document.querySelectorAll('textarea[data-editorjs="on"], textarea.uk-textarea:not([data-editorjs="off"])');
+
+    textareas.forEach(function (textarea, index) {
+      if (textarea.hasAttribute('data-signature-source')) return;
+      if (textarea.dataset.editorjsInitialized === '1') return;
+      textarea.dataset.editorjsInitialized = '1';
+      var holder = document.createElement('div');
+      holder.className = 'w-editorjs-holder';
+      holder.id = 'editorjs_' + Date.now() + '_' + index;
+      textarea.style.display = 'none';
+      textarea.parentNode.insertBefore(holder, textarea.nextSibling);
+
+      var editor = new EditorJS({
+        holder: holder.id,
+        data: plainToData(textarea.value),
+        minHeight: 120,
+        placeholder: textarea.getAttribute('placeholder') || 'Text eingeben ...',
+        tools: {
+          header: window.Header ? { class: window.Header, inlineToolbar: true, config: { levels: [2, 3, 4], defaultLevel: 3 } } : undefined,
+          list: (window.EditorjsList || window.List) ? { class: (window.EditorjsList || window.List), inlineToolbar: true, config: { defaultStyle: 'unordered' } } : undefined
+        }
+      });
+
+      textarea._wenzelEditorJS = editor;
+      var form = textarea.closest('form');
+      if (form) {
+        if (!editorsByForm.has(form)) editorsByForm.set(form, []);
+        editorsByForm.get(form).push({ editor: editor, textarea: textarea });
+      }
+    });
+
+    editorsByForm.forEach(function (items, form) {
+      form.addEventListener('submit', function (ev) {
+        if (form.dataset.editorjsSubmitting === '1') return;
+        ev.preventDefault();
+        Promise.all(items.map(function (item) {
+          return item.editor.save().then(function (data) {
+            item.textarea.value = JSON.stringify(data);
+          }).catch(function () {
+            item.textarea.style.display = '';
+          });
+        })).then(function () {
+          form.dataset.editorjsSubmitting = '1';
+          HTMLFormElement.prototype.submit.call(form);
+        });
+      });
+    });
+  });
+})();

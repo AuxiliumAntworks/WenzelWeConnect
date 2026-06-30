@@ -1,0 +1,7 @@
+v1064 – Lagerlogistik im Angebots-PDF
+
+- Lagerlogistik wird als Subbaustein des Logistik-Überbausteins im PDF ausgegeben.
+- PDF-Renderer verarbeitet aktuelle data_json.warehouse-Daten sowie ältere Root-Felder.
+- Legacy-Nummerierung berücksichtigt Lagerlogistik als eigenen Logistik-Unterpunkt.
+- Fallback-Erkennung ergänzt bestehende warehouse_logistics-Instanzen bei unvollständigen Structure-Units.
+- Keine Datenbankmigration erforderlich.

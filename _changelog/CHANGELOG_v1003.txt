@@ -1,0 +1,9 @@
+Wenzel Kalkulation Admin v1003
+
+Fehlerbehebung Zonenmodell-Import:
+- Der Button „Prüfen“ sendet das Vorschauformular nun explizit per POST an /admin/settings/zone-model-import.
+- Button-Typ auf submit festgelegt.
+- Formular-ID und eindeutige Button-ID ergänzt.
+- Leere Zwischenablagedaten werden vor dem Absenden sichtbar abgefangen.
+- Während der Prüfung wird der Button deaktiviert und zeigt einen Ladezustand, damit die Aktion eindeutig erkennbar ist.
+- Keine Datenbankmigration erforderlich.

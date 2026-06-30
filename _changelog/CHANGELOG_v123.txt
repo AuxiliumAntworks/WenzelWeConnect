@@ -1,0 +1,8 @@
+v123 - Destinationen Ausgabe verbessert
+
+- Baustein Destinationen wird nicht mehr als breite Tabelle ausgegeben.
+- Abholung und Lieferung werden als eigene kompakte Blöcke/Karten dargestellt.
+- Lange Firmennamen und lange Adressen umbrechen sauber.
+- Rampe, Stapler und Ladebordwand nötig stehen rechts als kompakte Werteübersicht.
+- Native Plaintext-Ausgabe ebenfalls besser lesbar formatiert.
+- Keine Migration notwendig.

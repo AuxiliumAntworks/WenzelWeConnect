@@ -1,0 +1,9 @@
+v159 - Zusatzleistung B2C mit Avisogebühr-Verweis
+
+- Neue zentrale Zusatzleistung vorbereitet: Zustellung an Privatempfänger / B2C.
+- Preislogik: 25 % Aufschlag auf die Frachtkosten.
+- Die Avisogebühr wird nicht als freier Zweitpreis in dieser Leistung gepflegt, sondern als Verweis auf eine bestehende Zusatzleistung hinterlegt.
+- Neue Felder fuer zentrale Leistungen: linked_service_option_id und price_note.
+- Die Ausgabe von Zusatzleistungen zeigt kombinierte Preislogik kompakt, z.B. 25 % Aufschlag auf die Frachtkosten zzgl. Avisogebühr.
+- Adminformular Leistungen erweitert um: Zusätzlich verweist auf und Zusätzlicher Preistext.
+- Migration ergaenzt: database/migrations/043_b2c_service_reference.sql

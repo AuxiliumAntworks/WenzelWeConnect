@@ -1,0 +1,7 @@
+v513
+- Frachtkosten-PDF gibt Palettenhöhe aus.
+- Feld „Paletten stapelbar“ im Angebots-Frachtbaustein ergänzt.
+- Ausgabe „Paletten stapelbar: ja/nein“ in PDF-Metazeile.
+- Palettenhöhe wird aus Angebots-Grunddaten oder Stammmatrix gelesen.
+- Keine Preis-/Matrixlogikänderung.
+- README unter `_readme`.

@@ -1,0 +1,6 @@
+# Changelog v489
+
+- Fix für `/admin/offers/freight/`: Bearbeiten der Matrix-Grunddaten im Angebot verwirft die bestehende Matrix nicht mehr.
+- `save_offer_matrix_basis` schreibt keine Matrixzeilen (`offer_freight_tariff_lines`) mehr um.
+- Grunddaten werden nur noch als Baustein-/Angebotsdaten gespeichert.
+- Keine sonstigen Änderungen.

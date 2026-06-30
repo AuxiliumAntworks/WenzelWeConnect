@@ -1,0 +1,6 @@
+v538
+- UID-Prüfen Button clientseitig repariert.
+- JavaScript für VIES-Prüfung robust neu aufgebaut.
+- DOMContentLoaded-Initialisierung ergänzt.
+- Fehlerausgabe im Formular verbessert.
+- README unter `_readme`.

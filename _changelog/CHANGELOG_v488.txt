@@ -1,0 +1,11 @@
+# Changelog v488
+
+- Freigabetool für Angebote ergänzt.
+- Freigabeverantwortlicher aus Wenzel-Ansprechpartnern auswählbar.
+- Statusblock „Angebotsfreigabe“ auf der Angebotsseite ergänzt.
+- Kundenversand per PDF/Link bis zur Freigabe gesperrt.
+- Interner Versand weiterhin möglich.
+- Bearbeitung bereits versendeter Angebote mit Warnseite abgesichert.
+- Optionen: neue Version, duplizieren, trotzdem bearbeiten.
+- Migration `110_offer_approval_tool.sql` ergänzt.
+- README unter `_readme`.

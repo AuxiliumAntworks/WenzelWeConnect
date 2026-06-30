@@ -1,0 +1,8 @@
+V1069 – Lagerlogistik: Preis pro Vorgang
+
+- In den Kostenarten für Einlagerung und Auslagerung wurde „Preis pro Vorgang“ ergänzt.
+- Die Auswahl wird im Angebotsbaustein gespeichert und beim erneuten Öffnen korrekt geladen.
+- PDF-Ausgabe ohne Betrag: „Kosten Einlagerung: Preis pro Vorgang“.
+- PDF-Ausgabe mit Betrag: „Kosten Einlagerung: Preis pro Vorgang: 12,50 EUR“.
+- Bei „Preis pro Vorgang“ werden Einheit und Zeitraum im PDF bewusst nicht angehängt.
+- Keine Datenbankmigration erforderlich.

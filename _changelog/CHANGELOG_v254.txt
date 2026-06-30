@@ -1,0 +1,8 @@
+v254 - Destinationen PDF ohne Farbe, UIKIT-Icons administrierbar
+
+- PDF-Destinationenblock farblich entschärft: keine grünen/farbigen Flächen mehr.
+- Abholung/ausgehend und Lieferung/eintreffend erhalten dezente Icons.
+- Icons sind im Admin unter Design & PDF auswählbar.
+- Es werden UIKIT-Iconnamen verwendet; für mPDF wird serverseitig ein passendes Inline-SVG gerendert.
+- Migration 060 setzt Default-Icons: upload für Abholung, download für Lieferung.
+- PHP-Syntax geprüft.

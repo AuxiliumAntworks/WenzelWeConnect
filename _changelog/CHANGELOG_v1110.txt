@@ -1,0 +1,7 @@
+# v1110
+
+## Kunden / Ansprechpartner
+- In der zentralen Ansprechpartner-Suche wurde die Tabellenspalte „Kontakt“ entfernt.
+- E-Mail und Telefonnummer bleiben weiterhin in der Livesuche enthalten.
+- Leerspalten/Colspan der Tabelle angepasst.
+- Keine Datenbankänderung.

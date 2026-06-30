@@ -1,0 +1,8 @@
+Paket v1006
+
+- Zonenmodell-Import für direkte Zwischenablage aus Excel unter macOS und Windows stabilisiert.
+- Leere Excel-Zellen und zusätzliche Tabulatoren bleiben beim TSV-Parsing erhalten.
+- Tabellenkopferkennung arbeitet zusätzlich über eine kanonische Gesamtzeile.
+- Rückfallerkennung ergänzt, falls Browser Tabs in Leerraum umwandeln.
+- Unterstützt weiterhin: Land | PL, Leerzeilen, PLZ von | PLZ bis | Zone und führende Nullen.
+- Keine Datenbankmigration erforderlich.

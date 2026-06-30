@@ -1,0 +1,5 @@
+Wenzel Kalkulation – Version 634
+
+- Menüpunkt „Zonenmodell-Import“ im Hauptmenü „Einstellungen“ ergänzt.
+- Verlinkung auf /admin/settings/zone-model-import.
+- Der Menüpunkt ist im Desktop-Dropdown und in der mobilen Offcanvas-Navigation verfügbar.

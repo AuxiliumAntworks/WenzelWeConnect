@@ -1,0 +1,11 @@
+# v161 - PDF-Schriftgrößen Zusatzleistungen administrierbar
+
+- Zusatzleistungen im PDF verwenden jetzt die zentrale PDF-Standardtextgröße `pdf_font_size_base`.
+- Beschreibungen innerhalb der Zusatzleistungen verwenden eine eigene verkleinerte Schriftgröße.
+- Neue Einstellung unter Design → PDF-Schrift:
+  - Standardtextgröße PDF pt
+  - Verkleinerter Text für Beschreibungen pt
+- Neuer Setting-Key: `pdf_font_size_description`
+- Standardwert: 9 pt
+- Migration ergänzt: `database/migrations/044_pdf_description_font_size.sql`
+- Fresh-Install-Migration `019_pdf_font_settings.sql` ebenfalls erweitert.

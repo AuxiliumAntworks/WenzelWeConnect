@@ -1,0 +1,8 @@
+v523
+- Grundlegende Überbausteinlogik ergänzt.
+- Kontakt als echter Überbaustein berücksichtigt.
+- Generische Superblock-Definitionen eingeführt.
+- Parent/Child-Zuordnung über `offer_structure_superblock_definitions()`.
+- Logistik/Kontakt nicht mehr als getrennte Sonderwelten gedacht.
+- Vorbereitung für Schiene/Seefracht/Luftfracht-Überbausteine.
+- README unter `_readme`.

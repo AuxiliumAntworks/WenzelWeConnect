@@ -1,0 +1,8 @@
+v1051 – Externe Lead-Teilnehmer speichern
+
+- Externes Teilnehmerfeld ausdrücklich vom globalen Editor.js ausgeschlossen.
+- Robuste Verarbeitung von E-Mail, „Name <E-Mail>“ und eingefügten Browser-/Outlook-Schreibweisen.
+- Semikolon und Zeilenumbruch als Trennzeichen unterstützt.
+- Ungültige Adressen werden mit verständlicher Fehlermeldung gemeldet, statt still verworfen zu werden.
+- Speicherung erfolgt transaktional und wird unmittelbar verifiziert.
+- Outlook-Synchronisierung verwendet anschließend die dauerhaft gespeicherten Teilnehmer.

@@ -1,0 +1,6 @@
+v512
+- ENUM `offer_service_options.price_mode` um `percent_freight` erweitert.
+- Speicherung der Aufpreisart „% der Frachtkostentabelle“ korrigiert.
+- Mindestwert wird in Preislabel/PDF-Ausgabe korrekt angezeigt.
+- Migration 111 aktualisiert.
+- README unter `_readme`.

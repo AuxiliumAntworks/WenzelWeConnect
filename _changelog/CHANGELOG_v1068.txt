@@ -1,0 +1,7 @@
+v1068 – Lagerlogistik PDF-Ausgabe erweitert
+
+- PDF-Ausgabe auf die Bezeichnungen Lagerstandort, Lagertyp und Volumen umgestellt.
+- Kosten werden als Preis pro Einheit bzw. Pauschalpreis mit Betrag, Einheit und Zeitraum ausgegeben.
+- Separate Kostenfelder für Einlagerung und Auslagerung ergänzt.
+- Auch reine Kostenarten ohne Betrag werden im PDF angezeigt.
+- Bestehende Lagerlogistik-Daten bleiben kompatibel.

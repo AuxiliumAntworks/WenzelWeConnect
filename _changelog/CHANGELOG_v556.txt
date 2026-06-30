@@ -1,0 +1,10 @@
+Wenzel Kalkulation Admin v556
+Datum: 08.06.2026
+
+Behoben:
+- Frachtkosten Spot wird auch bei bereits gespeicherter, veralteter structure_area zuverlässig als Logistik-Subbaustein erkannt.
+- Ausgewählte Logistik-Subbausteine werden beim Speichern technisch dem konkreten Logistik-Überbaustein zugeordnet.
+- Einrückung, Unterpunkt-Pfeil und Nummerierung der Logistik-Subbausteine werden aus der tatsächlichen Parent-Child-Struktur erzeugt.
+- Pfeile bei Subbausteinen verschieben wieder nur innerhalb des jeweiligen Überbausteins.
+- Pfeile beim Überbaustein verschieben weiterhin die komplette Gruppe inklusive aller Subbausteine.
+- Unterstützung mehrerer Logistik-Überbausteine in der Admin-Nummerierungsdarstellung verbessert.

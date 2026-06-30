@@ -1,0 +1,7 @@
+Version 1026
+
+- Dauerhafte Informationshinweise werden nicht mehr automatisch in Toast-Meldungen umgewandelt, wenn sie mit data-w-toast-ignore="1" gekennzeichnet sind.
+- Der Workflow-Hinweis in der Frachtkostenbearbeitung bleibt einmalig als Inline-Information sichtbar.
+- Doppelte Ausgabe als Inline-Hinweis und Toast wurde behoben.
+- Asset-Version für global-toast.js auf v1026 erhöht.
+- Keine Datenbankmigration erforderlich.

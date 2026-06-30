@@ -1,0 +1,7 @@
+# v244 – Maileinstellungen Crash-Fix
+
+- Fatal Error in /admin/settings/mail behoben: current_user() war nicht definiert.
+- Mailtester verwendet jetzt Auth::user() mit sicherem Fallback.
+- Seite wird nach Microsoft-365-Block vollständig bis Mailtester, Speicherbuttons, Protokoll und Footer ausgegeben.
+- Cache-Busting auf v244 erhöht.
+- Mail-Rich-Editor bleibt über mail-settings.js aktiv.

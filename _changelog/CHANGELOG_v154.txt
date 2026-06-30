@@ -1,0 +1,8 @@
+v154 - Leistungsbeschreibung korrekt rendern
+
+- Beschreibung der zentralen Leistungen wird nicht mehr als roher Editor.js-JSON-String ausgegeben.
+- Baustein Laufzeiten rendert die Leistungsbeschreibung jetzt als formatierten HTML-/PDF-Text.
+- Baustein Zusatzleistungen nutzt dieselbe korrigierte Ausgabe.
+- Listen in Leistungsbeschreibungen werden weiterhin über die zentrale Icon-Logik ausgegeben.
+- Admin-Listen zeigen für Leistungsbeschreibungen eine bereinigte Textvorschau statt JSON.
+- Plain-Text-Fallbacks verwenden editorjs_plain_text(), damit Mail-/Fallback-Ausgaben keine JSON-Daten anzeigen.

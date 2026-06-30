@@ -1,0 +1,7 @@
+v263 - Performance-Fix Destinationen-Icons
+
+- Google-/Material-Symbol-Iconnamen fuer Destinationen entfernt.
+- Admin: Uploadfelder fuer Destinationen-Icons Abholung/ausgehend und Lieferung/eintreffend ergaenzt.
+- PDF: direkte lokale Icondateien aus branding_assets statt Google Fonts, Ligaturen, GitHub oder SVG-Suche pro Element.
+- Fallback bleibt performant als Unicode-Symbol, falls kein Upload hinterlegt ist.
+- Alte offer_settings-Iconnamen werden per Migration 063 deaktiviert.

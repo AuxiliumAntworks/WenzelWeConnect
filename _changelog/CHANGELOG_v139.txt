@@ -1,0 +1,18 @@
+# v139 - Persönliches Benutzer-Dashboard
+
+- Dashboard unter /admin auf "Mein Dashboard" umgebaut.
+- Zeigt Kennzahlen für den aktuell eingeloggten Benutzer:
+  - Meine Angebote
+  - Meine Kunden
+  - offene Angebote
+  - gesendete Angebote
+  - angenommene Angebote
+  - Angebotsvolumen brutto
+- Listen ergänzt:
+  - Meine letzten Angebote mit Kunde, Status und Aktionen
+  - Meine Kunden mit Kontakt, Angebotsanzahl und Aktionen
+- Zuordnung erfolgt robust über:
+  - Angebote: created_by oder updated_by des aktuellen Benutzers
+  - Kunden: responsible_user_id, created_by oder Kunden mit eigenen Angeboten
+- Direkte Fallback-Dashboard-Datei public/admin/index.php ebenfalls angepasst.
+- Dashboard bleibt fehlertolerant, falls Angebots-/Kundentabellen noch nicht vorhanden sind.

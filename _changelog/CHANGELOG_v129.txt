@@ -1,0 +1,4 @@
+v129
+- Zonenüberschriften in der Preismatrix rechtsbündig ausgerichtet.
+- Gilt für mPDF, native SimplePdf-Ausgabe und Matrixansichten im Admin.
+- PLZ-Zeile und Preiswerte bleiben rechtsbündig; Spaltenbreiten bleiben gleichmäßig.

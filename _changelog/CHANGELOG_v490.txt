@@ -1,0 +1,9 @@
+# Changelog v490
+
+- Freigabebereich von Angebotsseite entfernt.
+- Angebotsseite zeigt nur noch kompakte Freigabe-Statuszeile im Aktionsblock.
+- Neue eigene Freigabeseite `/admin/offers/approval?id=...` erstellt.
+- Freigabeprotokoll und Rückmeldungen auf eigener Seite dargestellt.
+- Versand-/Abstimmungsprotokoll auf Freigabeseite ergänzt.
+- Freigabe-Aktionen leiten nach Ausführung auf die Freigabeseite zurück.
+- README unter `_readme`.

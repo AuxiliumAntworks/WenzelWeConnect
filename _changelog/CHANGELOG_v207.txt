@@ -1,0 +1,8 @@
+# v207 – Maileinstellungen-Seite stabilisiert
+
+- Seite /admin/settings/mail zeigt jetzt oben einen Status-/Diagnoseblock.
+- Fehlende Migrationen oder nicht bereite Tabellen werden als verständlicher Hinweis angezeigt statt still zu scheitern.
+- Speichern wird abgefangen, wenn offer_settings fehlt.
+- SMTP-Konfiguration wird auf offensichtliche Pflichtwerte geprüft.
+- Neue Migration 053 ergänzt, falls offer_mail_log.offer_id durch Foreign-Key-Altbestand noch nicht NULL erlaubt.
+- Link zurück zu Einstellungen korrigiert.

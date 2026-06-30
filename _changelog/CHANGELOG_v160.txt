@@ -1,0 +1,7 @@
+v160 - Zusatzleistungen im PDF lesbarer
+
+- Die Schriftgröße der kompakten Zusatzleistungen-Tabelle im PDF wurde erhöht.
+- Tabellenkopf, Leistungstitel und Aufpreis werden nun mit ca. 10 pt ausgegeben.
+- Beschreibungstexte der Zusatzleistungen wurden von 8 pt auf ca. 9 pt angehoben.
+- Länderhinweise wurden ebenfalls leicht vergrößert.
+- Die kompakte Tabellenstruktur bleibt erhalten, ist aber besser lesbar.

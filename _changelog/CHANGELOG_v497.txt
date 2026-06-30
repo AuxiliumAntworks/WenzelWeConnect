@@ -1,0 +1,6 @@
+# Changelog v497
+
+- Freigabe-Rückmeldung normalisiert.
+- Rohes Editor.js-JSON wird nicht mehr angezeigt.
+- Leere Editor.js-Blöcke werden als keine Rückmeldung behandelt.
+- Protokollanzeige der Freigabe bereinigt.

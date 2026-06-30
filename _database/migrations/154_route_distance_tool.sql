@@ -1,0 +1,71 @@
+-- v1321: Europaweite Straßenentfernungsberechnung mit Kunden- und Subadresssuche
+
+CREATE TABLE IF NOT EXISTS route_distance_geocode_cache (
+    cache_key CHAR(64) NOT NULL PRIMARY KEY,
+    query_text VARCHAR(700) NOT NULL,
+    country_code CHAR(2) NULL,
+    latitude DECIMAL(10,7) NULL,
+    longitude DECIMAL(10,7) NULL,
+    display_name VARCHAR(700) NULL,
+    precision_code VARCHAR(30) NOT NULL DEFAULT 'address',
+    raw_json LONGTEXT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    INDEX idx_route_geocode_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS route_distance_cache (
+    cache_key CHAR(64) NOT NULL PRIMARY KEY,
+    sender_latitude DECIMAL(10,7) NOT NULL,
+    sender_longitude DECIMAL(10,7) NOT NULL,
+    recipient_latitude DECIMAL(10,7) NOT NULL,
+    recipient_longitude DECIMAL(10,7) NOT NULL,
+    distance_m INT UNSIGNED NOT NULL,
+    duration_s INT UNSIGNED NOT NULL DEFAULT 0,
+    provider VARCHAR(100) NOT NULL,
+    raw_json LONGTEXT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    INDEX idx_route_distance_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS customer_routes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id INT UNSIGNED NOT NULL,
+    route_name VARCHAR(255) NOT NULL,
+    sender_customer_address_id INT UNSIGNED NULL,
+    recipient_customer_id INT UNSIGNED NULL,
+    recipient_customer_address_id INT UNSIGNED NULL,
+    sender_company VARCHAR(255) NULL,
+    sender_address_label VARCHAR(180) NULL,
+    sender_street VARCHAR(255) NOT NULL,
+    sender_zip VARCHAR(30) NOT NULL,
+    sender_city VARCHAR(180) NOT NULL,
+    sender_country_code CHAR(2) NOT NULL,
+    sender_latitude DECIMAL(10,7) NOT NULL,
+    sender_longitude DECIMAL(10,7) NOT NULL,
+    recipient_company VARCHAR(255) NULL,
+    recipient_address_label VARCHAR(180) NULL,
+    recipient_street VARCHAR(255) NOT NULL,
+    recipient_zip VARCHAR(30) NOT NULL,
+    recipient_city VARCHAR(180) NOT NULL,
+    recipient_country_code CHAR(2) NOT NULL,
+    recipient_latitude DECIMAL(10,7) NOT NULL,
+    recipient_longitude DECIMAL(10,7) NOT NULL,
+    distance_m INT UNSIGNED NOT NULL,
+    duration_s INT UNSIGNED NOT NULL DEFAULT 0,
+    route_provider VARCHAR(100) NOT NULL,
+    route_cache_key CHAR(64) NOT NULL,
+    sender_precision_code VARCHAR(30) NOT NULL DEFAULT 'address',
+    recipient_precision_code VARCHAR(30) NOT NULL DEFAULT 'address',
+    calculated_at DATETIME NOT NULL,
+    created_by INT UNSIGNED NULL,
+    updated_by INT UNSIGNED NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    INDEX idx_customer_routes_customer (customer_id, updated_at, id),
+    INDEX idx_customer_routes_sender_address (sender_customer_address_id),
+    INDEX idx_customer_routes_recipient_customer (recipient_customer_id),
+    INDEX idx_customer_routes_recipient_address (recipient_customer_address_id),
+    INDEX idx_customer_routes_cache (route_cache_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

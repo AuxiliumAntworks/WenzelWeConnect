@@ -1,0 +1,11 @@
+v117 - Sparte für Bausteine
+
+- Neue Baustein-Sparte eingeführt: Allgemein, Straße, Schiene, Schiff, Flug, Lager.
+- Neue Migration 035_offer_block_sectors.sql ergänzt.
+- Bausteinvorlagen können einer Sparte zugeordnet werden.
+- Filter auf /admin/offers/blocks um Sparte erweitert.
+- Tabellenansicht der Bausteine zeigt die Sparte.
+- Neue Bausteine erhalten direkt eine Sparte.
+- Mehrstufige Bausteinauswahl im Angebot beginnt jetzt mit Sparte → Typ → Thema → Name.
+- Angebotsvorlagen zeigen die Sparte der enthaltenen Bausteine.
+- Beim Einfügen eines Bausteins ins Angebot wird sector_code in die Angebotsbausteininstanz übernommen, sofern die Spalte vorhanden ist.

@@ -1,0 +1,5 @@
+v474
+- Gesamtkontaktbaustein eingeführt.
+- Unternehmen, Ansprechpartner und Auftragskontakt werden unter Kontakt als x.1/x.2/x.3 zusammengefasst.
+- Kontakt-Gesamtbaustein im Angebot steuerbar.
+- PDF-, Sortier- und Renumber-Logik erweitert.

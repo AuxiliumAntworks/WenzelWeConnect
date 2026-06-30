@@ -1,0 +1,12 @@
+WENZEL WeConnect – v1419
+
+Neuer Termin: optionale Kundenadressauswahl korrigiert
+
+- Hauptadresse aus customers wird zusätzlich zu customer_addresses geladen.
+- Adressauswahl enthält Hauptadresse, Niederlassung, Projekt-, Liefer-, Abhol- und sonstige Adressen.
+- Auswahl übernimmt die Adresse sofort in das editierbare Feld Ort / Adresse.
+- Freitext bleibt jederzeit möglich.
+- Kein zweiter Klick auf „Ort aus Kundenstammdaten übernehmen“ mehr erforderlich.
+- Bei Kundenwechsel wird die Adressliste automatisch neu aufgebaut.
+- Teams-Termine setzen weiterhin automatisch „Microsoft Teams“ als Ort.
+- Keine Datenbankmigration erforderlich.

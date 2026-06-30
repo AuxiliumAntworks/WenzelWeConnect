@@ -1,0 +1,5 @@
+v543
+- VIES-Adressvergleich erweitert.
+- `str`, `str.`, `strasse`, `straße` werden gleich behandelt.
+- Straßen-Abkürzungen erzeugen keine Abweichung mehr.
+- README unter `_readme`.

@@ -1,0 +1,7 @@
+v530
+- Angebotsstruktur-Pfeile stabilisiert.
+- Runtime-Seeding überschreibt wartbare Reihenfolge nicht mehr.
+- Sortierwerte werden nach Verschieben normalisiert.
+- Standardreihenfolge-Wiederherstellen ergänzt.
+- Migration 116 ergänzt.
+- README unter `_readme`.

@@ -1,0 +1,6 @@
+v505
+- Migration `110_sent_offer_edit_unlock_until_next_send.sql` entschärft.
+- Doppelspalten-Notices #1060 für `sent_edit_unlocked_at` und `sent_edit_unlocked_by` verhindert.
+- Runtime-Schema-Ensure bleibt aktiv und prüft Spalten vor Anlage.
+- Keine Logikänderung.
+- README unter `_readme`.

@@ -1,0 +1,16 @@
+# v216 – Matrix-Import per CSV-Upload mit Vorschau
+
+Neu:
+- Matrix-Import unterstützt jetzt CSV-/TXT-Datei-Upload.
+- Alternativ weiterhin Copy & Paste aus Excel.
+- Vor dem Schreiben kann eine Import-Vorschau angezeigt werden.
+- Vorschau zeigt:
+  - erkanntes Land
+  - erkannte Zonen
+  - Anzahl Zeilen
+  - Anzahl Preise
+  - Vorschautabelle mit Preisen je Zone
+- Import kann aus der Vorschau bestätigt oder abgebrochen werden.
+- Direkter Import ohne Vorschau bleibt optional möglich.
+- Trennzeichen: Tabulator oder Semikolon.
+- Preise mit deutschem Zahlenformat und Euro-Zeichen werden erkannt.

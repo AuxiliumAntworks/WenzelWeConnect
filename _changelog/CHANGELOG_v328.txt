@@ -1,0 +1,6 @@
+v328 – Freight Import Ergebniszähler korrigiert
+
+- Korrigiert: Nach dem Import über /admin/settings/freight-import wurde auf der Matrixseite „0 Zeilen, 0 Preise und 0 Zonen verarbeitet“ angezeigt.
+- Ursache: Der neue Importpfad legte die Daten korrekt an, übergab beim Redirect aber keine Zählerparameter.
+- Fix: Nach erfolgreichem Import werden Zonen, Preiszeilen und Preise direkt aus der Datenbank gezählt und an die Erfolgsseite übergeben.
+- Kein Eingriff in die fachliche Importlogik.

@@ -1,0 +1,324 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Pdf;
+
+final class SimplePdf
+{
+    private array $pages = [];
+    private string $current = '';
+    private float $width = 595.28;   // A4 pt
+    private float $height = 841.89;  // A4 pt
+    private float $x = 40;
+    private float $y = 40;
+    private float $marginLeft = 42.52;
+    private float $marginRight = 42.52;
+    private float $marginTop = 56.69;
+    private float $marginBottom = 56.69;
+    private float $fontSize = 10.0;
+    private string $fontFamily = 'Helvetica';
+    private bool $footerEnabled = false;
+    private string $footerLeft = '';
+    private float $footerFontSize = 7.5;
+
+    public function __construct(float $marginLeftMm = 15, float $marginRightMm = 15, float $marginTopMm = 20, float $marginBottomMm = 20, string $fontFamily = 'Helvetica')
+    {
+        $allowedFonts = ['Helvetica', 'Times-Roman', 'Courier'];
+        $this->fontFamily = in_array($fontFamily, $allowedFonts, true) ? $fontFamily : 'Helvetica';
+        $this->marginLeft = $this->mm($marginLeftMm);
+        $this->marginRight = $this->mm($marginRightMm);
+        $this->marginTop = $this->mm($marginTopMm);
+        $this->marginBottom = $this->mm($marginBottomMm);
+        $this->addPage();
+    }
+
+    private function mm(float $mm): float
+    {
+        return $mm * 72 / 25.4;
+    }
+
+    public function setFooter(string $leftText, float $fontSize = 7.5): void
+    {
+        $this->footerEnabled = trim($leftText) !== '';
+        $this->footerLeft = trim($leftText);
+        $this->footerFontSize = max(5.0, min(12.0, $fontSize));
+    }
+
+    public function addPage(): void
+    {
+        if ($this->current !== '') {
+            $this->pages[] = $this->current;
+        }
+        $this->current = '';
+        $this->x = $this->marginLeft;
+        $this->y = $this->marginTop;
+    }
+
+    private function ensureSpace(float $needed): void
+    {
+        if ($this->y + $needed > $this->height - $this->marginBottom) {
+            $this->addPage();
+        }
+    }
+
+    public function setFontSize(float $size): void
+    {
+        $this->fontSize = $size;
+    }
+
+    public function text(float $x, float $y, string $text, float $size = null): void
+    {
+        $size = $size ?? $this->fontSize;
+        $pdfY = $this->height - $y;
+        $safe = $this->escape($this->toPdfText($text));
+        $this->current .= "BT /F1 {$size} Tf 1 0 0 1 " . $this->num($x) . " " . $this->num($pdfY) . " Tm ({$safe}) Tj ET\n";
+    }
+
+    public function line(float $x1, float $y1, float $x2, float $y2): void
+    {
+        $this->current .= $this->num($x1) . ' ' . $this->num($this->height-$y1) . ' m ' . $this->num($x2) . ' ' . $this->num($this->height-$y2) . " l S\n";
+    }
+
+    public function rect(float $x, float $y, float $w, float $h): void
+    {
+        $this->current .= $this->num($x) . ' ' . $this->num($this->height-$y-$h) . ' ' . $this->num($w) . ' ' . $this->num($h) . " re S\n";
+    }
+
+    public function heading(string $text, float $size = 16): void
+    {
+        $this->ensureSpace($size + 14);
+        $this->text($this->marginLeft, $this->y, $text, $size);
+        $this->y += $size + 8;
+    }
+
+    public function paragraph(string $text, float $size = 10, float $lineHeight = 14): void
+    {
+        foreach ($this->wrap($text, $this->contentWidth(), $size) as $line) {
+            $this->ensureSpace($lineHeight);
+            $this->text($this->marginLeft, $this->y, $line, $size);
+            $this->y += $lineHeight;
+        }
+        $this->y += 4;
+    }
+
+    public function labelValue(string $label, string $value, float $size = 10): void
+    {
+        $this->ensureSpace(15);
+        $this->text($this->marginLeft, $this->y, $label . ':', $size);
+        $this->text($this->marginLeft + 120, $this->y, $value, $size);
+        $this->y += 15;
+    }
+
+    public function labelValueLines(string $label, array $lines, float $size = 10): void
+    {
+        $clean = array_values(array_filter(array_map(static fn($v) => trim((string)$v), $lines), static fn($v) => $v !== ''));
+        if (!$clean) { return; }
+        $lineHeight = max(12.0, $size + 3.0);
+        $this->ensureSpace(max(15.0, count($clean) * $lineHeight));
+        $labelText = str_ends_with($label, ':') ? $label : ($label . ':');
+        $this->text($this->marginLeft, $this->y, $labelText, $size);
+        $yy = $this->y;
+        foreach ($clean as $line) {
+            $this->text($this->marginLeft + 120, $yy, $line, $size);
+            $yy += $lineHeight;
+        }
+        $this->y += max(15.0, count($clean) * $lineHeight);
+    }
+
+    public function table(array $headers, array $rows, array $widths, float $size = 8.5, float $lineHeight = 12): void
+    {
+        $x = $this->marginLeft;
+        $this->ensureSpace(20);
+        foreach ($headers as $i => $h) {
+            $cellWidth = $widths[$i] ?? 80;
+            $headerText = (string)$h;
+            if ($i > 0 && preg_match('/^\s*Zone\b/u', $headerText)) {
+                $approxWidth = mb_strlen($headerText) * $size * 0.48;
+                $this->text($x + max(3, $cellWidth - $approxWidth - 3), $this->y, $headerText, $size);
+            } else {
+                $this->text($x + 3, $this->y, $headerText, $size);
+            }
+            $x += $cellWidth;
+        }
+        $this->y += 8;
+        $this->line($this->marginLeft, $this->y, $this->width - $this->marginRight, $this->y);
+        $this->y += 12;
+
+        foreach ($rows as $row) {
+            $wrapped = [];
+            $maxLines = 1;
+            foreach ($row as $i => $cell) {
+                $lines = $this->wrap((string)$cell, max(20, ($widths[$i] ?? 80)-6), $size);
+                $wrapped[$i] = $lines;
+                $maxLines = max($maxLines, count($lines));
+            }
+            $rowHeight = $maxLines * $lineHeight + 4;
+            $this->ensureSpace($rowHeight);
+            $x = $this->marginLeft;
+            $isPlzRow = isset($row[0]) && trim((string)$row[0]) === 'PLZs';
+            foreach ($wrapped as $i => $lines) {
+                $yy = $this->y;
+                $cellWidth = $widths[$i] ?? 80;
+                foreach ($lines as $line) {
+                    if ($isPlzRow && $i > 0) {
+                        $approxWidth = mb_strlen((string)$line) * $size * 0.48;
+                        $this->text($x + max(3, $cellWidth - $approxWidth - 3), $yy, $line, $size);
+                    } else {
+                        $this->text($x + 3, $yy, $line, $size);
+                    }
+                    $yy += $lineHeight;
+                }
+                $x += $cellWidth;
+            }
+            $this->y += $rowHeight;
+        }
+        $this->y += 6;
+    }
+
+    public function pageBreak(): void
+    {
+        $this->addPage();
+    }
+
+    public function setYFromTop(float $y): void
+    {
+        $maxY = $this->height - $this->marginBottom - 20;
+        $this->y = max($this->marginTop, min($maxY, $y));
+    }
+
+    public function getYFromTop(): float
+    {
+        return $this->y;
+    }
+
+    public function mmToPt(float $mm): float
+    {
+        return $this->mm($mm);
+    }
+
+    private function contentWidth(): float
+    {
+        return $this->width - $this->marginLeft - $this->marginRight;
+    }
+
+    private function wrap(string $text, float $width, float $size): array
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $text);
+        if (trim($text) === '') {
+            return [''];
+        }
+        $maxChars = max(12, (int)floor($width / ($size * 0.48)));
+        $lines = [];
+        foreach (explode("\n", $text) as $paragraph) {
+            $paragraph = trim(preg_replace('/\s+/u', ' ', $paragraph) ?? $paragraph);
+            if ($paragraph === '') {
+                $lines[] = '';
+                continue;
+            }
+            $words = preg_split('/\s+/u', $paragraph) ?: [];
+            $line = '';
+            foreach ($words as $word) {
+                $candidate = $line === '' ? $word : $line . ' ' . $word;
+                if (mb_strlen($candidate) > $maxChars && $line !== '') {
+                    $lines[] = $line;
+                    $line = $word;
+                } else {
+                    $line = $candidate;
+                }
+            }
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+        return $lines ?: [''];
+    }
+
+    private function toPdfText(string $text): string
+    {
+        $text = str_replace(["\r", "\n", "\t"], [' ', ' ', ' '], $text);
+        $converted = @iconv('UTF-8', 'Windows-1252//TRANSLIT', $text);
+        return $converted !== false ? $converted : preg_replace('/[^\x20-\x7E]/', '?', $text);
+    }
+
+    private function escape(string $text): string
+    {
+        return str_replace(['\\', '(', ')'], ['\\\\', '\\(', '\\)'], $text);
+    }
+
+    private function num(float $value): string
+    {
+        return rtrim(rtrim(number_format($value, 2, '.', ''), '0'), '.');
+    }
+
+    private function footerContent(int $pageNo, int $pageCount): string
+    {
+        if (!$this->footerEnabled) {
+            return '';
+        }
+        $fontSize = $this->footerFontSize;
+        $yLine = max(18, $this->marginBottom - 18);
+        $yText = max(12, $this->marginBottom - 31);
+        $left = $this->escape($this->toPdfText($this->footerLeft));
+        $right = $this->escape($this->toPdfText('Seite ' . $pageNo . ' von ' . $pageCount));
+        $rightX = $this->width - $this->marginRight - max(52, $fontSize * 7.5);
+        $out = '';
+        // Akzentlinie ohne Badge-/Hintergrundfläche
+        $out .= '0.51 0.74 0.13 RG 0.8 w ' . $this->num($this->marginLeft) . ' ' . $this->num($yLine) . ' m ' . $this->num($this->width - $this->marginRight) . ' ' . $this->num($yLine) . " l S\n";
+        $out .= "BT /F1 {$fontSize} Tf 0.07 0.08 0.16 rg 1 0 0 1 " . $this->num($this->marginLeft) . ' ' . $this->num($yText - 3) . " Tm ({$left}) Tj ET\n";
+        $out .= "BT /F1 {$fontSize} Tf 0.35 0.35 0.35 rg 1 0 0 1 " . $this->num($rightX) . ' ' . $this->num($yText - 3) . " Tm ({$right}) Tj ET\n";
+        $out .= "0 0 0 rg 0 0 0 RG\n";
+        return $out;
+    }
+
+    public function output(): string
+    {
+        if ($this->current !== '') {
+            $this->pages[] = $this->current;
+            $this->current = '';
+        }
+
+        if ($this->footerEnabled) {
+            $pageCount = count($this->pages);
+            foreach ($this->pages as $i => $content) {
+                $this->pages[$i] = $content . $this->footerContent($i + 1, $pageCount);
+            }
+        }
+
+        $objects = [];
+        $objects[] = "<< /Type /Catalog /Pages 2 0 R >>";
+        $kids = [];
+        $contentObjectNumbers = [];
+        $pageObjectNumbers = [];
+
+        $fontObjectNumber = 3;
+        $objects[] = "<< /Type /Pages /Kids [] /Count 0 >>";
+        $objects[] = "<< /Type /Font /Subtype /Type1 /BaseFont /{$this->fontFamily} /Encoding /WinAnsiEncoding >>";
+
+        foreach ($this->pages as $content) {
+            $contentObjectNumber = count($objects) + 1;
+            $objects[] = "<< /Length " . strlen($content) . " >>\nstream\n{$content}endstream";
+            $pageObjectNumber = count($objects) + 1;
+            $objects[] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {$this->width} {$this->height}] /Resources << /Font << /F1 {$fontObjectNumber} 0 R >> >> /Contents {$contentObjectNumber} 0 R >>";
+            $contentObjectNumbers[] = $contentObjectNumber;
+            $pageObjectNumbers[] = $pageObjectNumber;
+            $kids[] = "{$pageObjectNumber} 0 R";
+        }
+
+        $objects[1] = "<< /Type /Pages /Kids [" . implode(' ', $kids) . "] /Count " . count($kids) . " >>";
+
+        $pdf = "%PDF-1.4\n";
+        $offsets = [0];
+        foreach ($objects as $i => $obj) {
+            $offsets[$i+1] = strlen($pdf);
+            $pdf .= ($i+1) . " 0 obj\n{$obj}\nendobj\n";
+        }
+        $xrefOffset = strlen($pdf);
+        $pdf .= "xref\n0 " . (count($objects)+1) . "\n";
+        $pdf .= "0000000000 65535 f \n";
+        for ($i=1; $i<=count($objects); $i++) {
+            $pdf .= str_pad((string)$offsets[$i], 10, '0', STR_PAD_LEFT) . " 00000 n \n";
+        }
+        $pdf .= "trailer\n<< /Size " . (count($objects)+1) . " /Root 1 0 R >>\nstartxref\n{$xrefOffset}\n%%EOF";
+        return $pdf;
+    }
+}

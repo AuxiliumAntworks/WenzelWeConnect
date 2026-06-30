@@ -1,0 +1,14 @@
+# v215 – Matrix-Import nach Zonen/Land-Schema
+
+Neu:
+- Importbereich in der Matrix-Preis-Pflege unter /admin/settings/tariff-matrix.
+- Import aus Excel/CSV per Copy & Paste.
+- Schema:
+  - Erste Zeile: Zonen | Land | Zonennummern
+  - Zweite Zeile: Paletten | | Palette...
+  - Preiszeilen: Palettenanzahl oder WP | FP/VP/WP | Preise je Zone
+- Land rechts von "Zonen" wird erkannt und mit der Matrix verknüpft.
+- Fehlende Länder-Zonen werden optional automatisch angelegt/synchronisiert.
+- Preise mit deutschem Format und Euro-Zeichen werden erkannt.
+- WP wird als eigene Zeile mit pallet_count = 0 geführt.
+- Bestehende Preiszeilen/Preise können beim Import ersetzt werden.

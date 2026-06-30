@@ -1,0 +1,11 @@
+# v467 - Interne Angebotsnotiz als Modal
+
+## Neu
+- Auf der Angebotsdetailseite `/admin/offers/show?id=...` wird eine vorhandene interne Angebotsnotiz automatisch als UIkit-Modal angezeigt.
+- Zusätzlicher Hinweisbanner mit Button „Notiz anzeigen“, um die Notiz erneut zu öffnen.
+
+## Details
+- Anzeige nur, wenn `offers.internal_note` vorhanden und nicht leer ist.
+- Inhalt wird über `editorjs_plain_text()` normalisiert, damit EditorJS-/JSON-Inhalte sauber lesbar ausgegeben werden.
+- Modal zeigt Angebotsnummer, Titel und Aktualisierungsdatum.
+- Kein Browser-Alert, sondern responsive UIkit-Darstellung.

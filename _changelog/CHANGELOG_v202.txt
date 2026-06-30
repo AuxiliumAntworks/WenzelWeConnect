@@ -1,0 +1,11 @@
+# v202 – Seite 2 ausschließlich Einleitung
+
+Korrigiert:
+- Die PDF-Logik erzwingt nach dem Einleitungsbaustein immer einen Seitenumbruch.
+- Damit enthält Seite 2 ausschließlich die Einleitung inklusive Signaturen.
+- Alle weiteren fachlichen Bausteine beginnen ab Seite 3.
+- Die Smart-Pagebreak-Automatik bleibt für Folgebausteine erhalten, wirkt aber nicht mehr gegen diese feste Einleitungsregel.
+- SimplePdf-Fallback ebenfalls angepasst.
+
+Technische Prüfung:
+- public/index.php mit php -l geprüft: keine Syntaxfehler.

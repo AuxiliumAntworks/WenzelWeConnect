@@ -1,0 +1,6 @@
+v349 Cron Sales Reminder Endpoint Fix
+
+- Realen physischen Endpunkt public/cron/sales-reminders/index.php ergänzt.
+- Damit funktioniert die Cron-URL auch auf Servern/Plesk-Setups, die reale Dateien/Verzeichnisse vor dem Frontcontroller ausliefern.
+- Bestehende Route /cron/sales-reminders bleibt unverändert aktiv.
+- Cron-Key bleibt in den Maileinstellungen wartbar/sichtbar.

@@ -1,0 +1,8 @@
+v1117 - Öffentliches Anfrageformular optisch überarbeitet
+
+- Logo im öffentlichen Anfrageformular als eigener Kopfbereich oben positioniert.
+- Hero-Bereich optisch hochwertiger gestaltet.
+- Formular-Karte ruhiger und moderner formatiert.
+- Fortschritts-/Schrittleiste ergänzt.
+- Formularfelder, Fokuszustände, Abstände und mobile Darstellung verbessert.
+- Keine Änderung an Speicherung, Lead-Anlage, Mailversand oder Datenbank.

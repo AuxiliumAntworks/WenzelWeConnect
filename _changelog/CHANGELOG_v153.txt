@@ -1,0 +1,11 @@
+# v153 – Leistungen: „auf Anfrage möglich“
+
+## Leistungen / Laufzeiten / Zusatzleistungen
+- Bei zentralen Leistungen wurde die Preisart „Auf Anfrage möglich“ ergänzt.
+- Für solche Leistungen wird kein Aufpreis gespeichert und keine Preisinfo ausgegeben.
+- In Zusatzleistungen erscheint statt eines Betrags der Hinweis „auf Anfrage möglich“.
+- Das zentrale Preisbearbeitungs-/Preiserhöhungstool überspringt Leistungen mit Preisart „auf Anfrage möglich“.
+
+## Datenbank
+- Migration ergänzt: database/migrations/042_service_options_on_request.sql
+- Fresh-Install-Migration 041 wurde ebenfalls auf den neuen Preisstatus erweitert.

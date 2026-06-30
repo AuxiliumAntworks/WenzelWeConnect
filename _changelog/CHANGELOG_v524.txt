@@ -1,0 +1,5 @@
+v524
+- Fehlende/früh nicht verfügbare Funktion `offer_structure_admin_number_map_for_superblock()` korrigiert.
+- Angebotsdetailseite/Diagnose läuft wieder ohne Fatal Error.
+- Superblock-Adminmaps für Logistik und Kontakt stabilisiert.
+- README unter `_readme`.

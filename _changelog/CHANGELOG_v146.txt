@@ -1,0 +1,10 @@
+Update v146 – Aufzählungszeichen mit Design-Icon
+
+- Ungeordnete Aufzählungen aus Editor.js-Texten verwenden jetzt zentral das in den Design-Einstellungen hinterlegte Icon (`main_icon`).
+- Gilt für Textbausteine, Standardtexte und weitere HTML-Textausgaben, die über `editorjs_html()` gerendert werden.
+- Die mPDF-Angebots-PDF-Ausgabe verwendet für Aufzählungen ebenfalls das hinterlegte Icon.
+- Für mPDF wird bevorzugt der lokale Asset-Dateipfad verwendet, damit das Icon auch bei geschützten Admin-Assets zuverlässig gerendert wird.
+- Geordnete Listen behalten ihre Nummerierung.
+- Die native SimplePdf-Fallback-Ausgabe bleibt textbasiert; dort werden Listen weiterhin als Text ausgegeben, weil der Fallback keine Bild-Icons rendern kann.
+
+PHP-Syntaxprüfung erfolgreich.

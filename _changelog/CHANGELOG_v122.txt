@@ -1,0 +1,5 @@
+v122
+- Baustein "Destinationen" von der Frachtkosten-/Matrixlogik getrennt.
+- Matrix-Hinweis "Keine Frachtkosten-Matrix vorhanden" erscheint nicht mehr bei Destinationen.
+- Matrix-Button wird nur noch bei echten Frachtkosten-/Tarifmatrix-Bausteinen angezeigt.
+- Destinationen werden weiterhin strukturiert in Angebot und PDF ausgegeben.

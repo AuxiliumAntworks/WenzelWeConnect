@@ -1,0 +1,5 @@
+v551
+- Fehlende Funktion `offer_structure_profiles_for_offer()` ergänzt.
+- Fehlende/kompatible Funktion `offer_structure_contact_matches_profiles()` ergänzt, falls nicht vorhanden.
+- PDF-mPDF-Abbruch bei Ansprechpartner-Ausgabe behoben.
+- README unter `_readme`.

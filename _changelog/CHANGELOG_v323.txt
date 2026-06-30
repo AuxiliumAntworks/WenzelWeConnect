@@ -1,0 +1,10 @@
+v323 - Frachtkosten-CSV-Import
+
+- Neuer Bereich Einstellungen -> Frachtkosten-Import.
+- CSV-Import erkennt Land, Zonen, PLZ-Zuordnungen und Tarifzeilen.
+- Import-Prüfung vergleicht Zonenanzahl und PLZ-Bereiche mit bestehenden Zonenmodellen.
+- Bei identischem Zonenmodell wird dieses verwendet; sonst wird beim Import ein neues Zonenmodell angelegt.
+- Vorschau zeigt Zonen/PLZ und Preiszeilen.
+- Anzahl der zu importierenden Preiszeilen kann vor dem Import gewählt werden.
+- Nach positiver Prüfung werden Lademittel aus den Einstellungen sowie Gewicht von/bis abgefragt.
+- Import erzeugt eine neue Tarifmatrix inklusive Zonen, PLZ-Bereichen, Preiszeilen und Preisen.

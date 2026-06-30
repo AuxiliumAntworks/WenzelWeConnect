@@ -1,0 +1,11 @@
+# Changelog v476
+
+## Ansprechpartner-Baustein hierarchisch überarbeitet
+
+- PDF-Ausgabe des Bausteins „Ansprechpartner“ neu strukturiert.
+- Hierarchie: Abteilung/Bereich → Rolle → Ansprechpartner.
+- Ansprechpartner werden innerhalb jeder Rolle alphabetisch nach Name sortiert.
+- Abteilung/Bereich wird bevorzugt aus `wenzel_contact_areas` gelesen.
+- Fallback auf bestehende `wenzel_contact_departments` bleibt erhalten.
+- Historische Rollenwerte in Abteilungsfeldern werden weiterhin abgefangen.
+

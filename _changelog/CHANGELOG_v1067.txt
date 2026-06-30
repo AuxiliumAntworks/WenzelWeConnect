@@ -1,0 +1,8 @@
+v1067 – Lagerlogistik-Angebotsdaten zuverlässig speichern und wieder laden
+
+- offer_block_instance_data() gibt Lagerlogistik-Daten nun vollständig zurück.
+- Das Bearbeitungsformular liest die kanonischen Daten aus data_json.warehouse.
+- Nach dem UPDATE werden alle gesendeten Lagerlogistik-Felder feldweise mit dem gespeicherten Datensatz verglichen.
+- Eine Erfolgsmeldung erfolgt nur bei tatsächlich erfolgreicher Persistenz.
+- Bei Abweichungen werden die betroffenen technischen Felder in der Fehlermeldung genannt.
+- Keine Datenbankmigration erforderlich.

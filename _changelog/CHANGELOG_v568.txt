@@ -1,0 +1,17 @@
+Version 568 – Bausteinart als zentrale Systemklassifikation abgesichert
+
+- Bausteinart bleibt in der normalen Bausteinbearbeitung auswählbar.
+- Deutlicher Warnhinweis zu Auswirkungen auf Hierarchie, Nummerierung, Angebotsprüfung, Vorlagen und PDF-Ausgabe.
+- Sicherheitsabfrage bei Änderung der Bausteinart.
+- Technisch eindeutige Systembausteine erhalten eine feste, nicht frei änderbare Bausteinart:
+  - Logistik-Leistungen
+  - Kontakt
+  - Destinationen
+  - Frachtkosten Spot
+  - Unternehmen
+  - Ansprechpartner
+  - Auftragskontakt
+- Serverseitige Normalisierung verhindert manipulierte oder ungültige Gruppenzuordnungen.
+- Neue Bausteine werden ebenfalls gegen ungültige Bausteinarten abgesichert.
+- Änderungen der Bausteinart werden mit vorherigem und neuem Wert im Audit-Kontext protokolliert.
+- Keine Datenbankmigration erforderlich.

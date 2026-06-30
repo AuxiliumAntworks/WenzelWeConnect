@@ -1,0 +1,10 @@
+# Changelog v495
+
+- Globale Briefanrede aus Kunden-Ansprechpartner ergänzt.
+- Neue Variable `{{customer_salutation_formal}}` ohne Komma.
+- Neue Variable `{{customer_salutation_formal_comma}}` mit Komma.
+- Neue Kurzvariable `{{customer_salutation_short}}`.
+- Neue Nachnamenvariable `{{customer_lastname}}`.
+- Dot-Notation-Varianten für Mail-/Textvorlagen ergänzt.
+- Bestehende Platzhalter `{{customer_salutation}}` und `{{kunde_anrede}}` bleiben kompatibel.
+- README unter `_readme`.

@@ -1,0 +1,7 @@
+v1065 – Lagerlogistik-Daten im PDF robust ausgeben
+
+- Lagerlogistik-Daten werden aus allen bisherigen Speicherformen gelesen: Root-Ebene, `warehouse`, `warehouse_data` und doppelt verschachtelte Altstände.
+- Bearbeitungsformular zeigt bestehende Lagerlogistik-Daten zuverlässig an.
+- Beim Speichern wird die kanonische Struktur `data_json.warehouse` verwendet.
+- Leere optionale Felder überschreiben bestehende Daten nicht mehr unbeabsichtigt.
+- PDF-Ausgabe verarbeitet zusätzlich ältere Feldbezeichnungen über eine Alias-Normalisierung.

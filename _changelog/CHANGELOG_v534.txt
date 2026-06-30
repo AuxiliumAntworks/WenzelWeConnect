@@ -1,0 +1,7 @@
+v534
+- Umreihung auf Angebotsdetailseite repariert.
+- `offer_structure_move_block()` auf sichtbare Struktur-Units umgestellt.
+- Überbausteine werden mit Unterbausteinen gemeinsam verschoben.
+- `structure_manual_order`, `document_sort_order`, `sort_order` werden gemeinsam neu gesetzt.
+- Deckblatt/Einleitung bleiben von normaler Umreihung ausgeschlossen.
+- README unter `_readme`.

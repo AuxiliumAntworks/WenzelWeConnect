@@ -1,0 +1,7 @@
+v262 PDF-Inhaltsverzeichnis und Performance
+
+- PDF-Inhaltsverzeichnis optional unter Design & PDF aktivierbar.
+- Inhaltsverzeichnis wird nach Deckblatt und Einleitungsseite eingefügt und die Inhalte beginnen danach neu.
+- TOC-Einträge entstehen automatisch aus den sichtbaren PDF-Bausteinüberschriften.
+- PDF-Rendering entschlackt: entfernte Resthöhen-/Schätzlogik aus der Render-Schleife, nachdem automatische Seitenumbrüche deaktiviert wurden.
+- Migration 062 für pdf_toc_enabled ergänzt.

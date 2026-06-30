@@ -1,0 +1,6 @@
+v359 Angebotsdetail: Datumsstatus oben und Angebotsprüfung weiter verdichtet
+
+- Angebotsdatum und Gültig-bis werden jetzt direkt im dunklen Stati-/Aktionsblock angezeigt.
+- Der bisherige separate Datumsblock unterhalb der Angebotsprüfung wurde entfernt.
+- Angebotsprüfung fachlich neu verdichtet: Fokus auf blockierende Punkte und Hinweise; grüne OK-Punkte laufen nur noch in der Kennzahl mit.
+- Prüfpunkte werden zweispaltig, einzeilig und deutlich kompakter angezeigt; weitere Punkte können bei Bedarf aufgeklappt werden.

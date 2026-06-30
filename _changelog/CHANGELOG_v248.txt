@@ -1,0 +1,7 @@
+v248 – Destinationen im PDF zweispaltig
+
+- Baustein Destinationen wird in der PDF-Ausgabe als stabile 2-Spalten-Tabelle dargestellt.
+- Abholung und Lieferung stehen nebeneinander statt untereinander.
+- Umsetzung bewusst mit HTML-Tabelle statt Flex/Grid, da mPDF Tabellen zuverlässiger rendert.
+- Schlanke Destinationen-Darstellung bleibt erhalten: Bezeichnung, Name/Firma, Straße, PLZ/Ort/Land.
+- PHP-Syntax geprüft.

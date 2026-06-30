@@ -1,0 +1,7 @@
+Paket v1070
+
+- HTTP-500-Fehler beim Speichern von Angebotsbausteinen behoben.
+- Der allgemeine UPDATE-Block im Handler /admin/offers/block-edit/ war durch eine fehlerhafte Erweiterung entfernt worden.
+- Lagerlogistik-Daten werden wieder vor dem Speichern aufgebaut, in data_json.warehouse geschrieben und erst nach dem UPDATE aus der Datenbank verifiziert.
+- Titel, Inhalt, Status, Seitenumbruch und weitere Bausteindaten werden wieder regulär gespeichert.
+- Keine Datenbankmigration erforderlich.

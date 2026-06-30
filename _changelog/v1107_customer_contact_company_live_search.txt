@@ -1,0 +1,6 @@
+v1107
+- Ansprechpartner anlegen: Unternehmensauswahl auf Livesuche/Autocomplete umgestellt.
+- Lange Dropdownliste ersetzt.
+- Suche nach Unternehmensname, Kundennummer und Ort.
+- Auswahl setzt weiterhin customer_id serverseitig sauber.
+- Keine Datenbankänderung.

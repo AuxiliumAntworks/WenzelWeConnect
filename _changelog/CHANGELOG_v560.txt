@@ -1,0 +1,8 @@
+Version 560
+- Zentrale Nummerierungslogik für Angebotsbausteine vereinheitlicht.
+- Logistik-Subbausteine erhalten nur noch eine Unterebene: 1.1, 1.2, 1.3 usw.
+- Fehlerhafte Nummern wie 1.4.1/1.4.2 entfernt.
+- Vor jeder Neunummerierung werden alte display_number-Werte gelöscht.
+- Doppelnummern und Nummernlücken werden automatisch bereinigt.
+- Jeder aktive Baustein wird in die lineare Struktur aufgenommen; keine Restnummern aus Altständen.
+- Pfeilverschiebung und Anzeige verwenden dieselbe Parent-Child- und Sortierlogik.

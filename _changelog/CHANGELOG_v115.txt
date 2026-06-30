@@ -1,0 +1,7 @@
+v115 - Fix Speichern Angebotsvorlagen
+
+- Speichern unter /admin/offers/block-templates live-kompatibel gemacht.
+- INSERT/UPDATE verwendet jetzt nur tatsächlich vorhandene Spalten.
+- Fehlende optionale Spalten wie created_by/updated_by/created_at/updated_at erzeugen keinen Error 500 mehr.
+- Zuordnung der Bausteine zur Vorlage wird ebenfalls spaltenkompatibel gespeichert.
+- Bei unvollständiger Migration wird eine konkrete Fehlermeldung ausgegeben.

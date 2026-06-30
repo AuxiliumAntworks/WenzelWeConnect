@@ -1,0 +1,6 @@
+v545
+- VIES-Adressvergleich geschärft.
+- `Str`, `Str.`, `Strasse`, `Straße` gelten exakt gleich.
+- Reine Straßen-Schreibweisen ergeben 100 % Match.
+- Zusammengezogene Schreibweisen wie `Grazerstrasse` werden normalisiert.
+- README unter `_readme`.

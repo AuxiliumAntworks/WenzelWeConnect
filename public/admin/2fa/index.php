@@ -1,0 +1,69 @@
+<?php
+use App\Core\Database;
+use App\Core\Audit;
+use App\Auth\Totp;
+
+require __DIR__ . '/../_direct_bootstrap.php';
+direct_verify_csrf();
+
+$error = '';
+$debugMessage = '';
+
+try {
+    $uid = $_SESSION['pre_2fa_user_id'] ?? null;
+    if (!$uid) {
+        direct_redirect('/admin/login/');
+    }
+
+    $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1');
+    $stmt->execute([':id' => (int)$uid]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        unset($_SESSION['pre_2fa_user_id']);
+        direct_redirect('/admin/login/');
+    }
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        $code = preg_replace('/\D+/', '', (string)($_POST['code'] ?? ''));
+        $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
+        $secret = (string)($user['two_factor_secret_encrypted'] ?? '');
+
+        if (!$twoFactorEnabled || ($secret !== '' && Totp::verify($secret, $code))) {
+            unset($_SESSION['pre_2fa_user_id']);
+            $_SESSION['user_id'] = (int)$user['id'];
+            $_SESSION['2fa_passed'] = true;
+            try {
+                Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => (int)$user['id']]);
+            } catch (Throwable $ignored) {}
+            Audit::log('login.2fa_success', (int)$user['id']);
+            direct_redirect('/admin/');
+        }
+
+        Audit::log('login.2fa_failed', (int)$user['id']);
+        $error = '2FA-Code ungültig.';
+    }
+} catch (Throwable $e) {
+    error_log('Admin 2FA failed: ' . $e->getMessage());
+    http_response_code(500);
+    $error = 'Technischer Fehler bei der 2FA-Prüfung.';
+    $debugMessage = $e->getMessage();
+}
+
+direct_admin_html_start('2FA Prüfung');
+echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell">';
+echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card">';
+direct_auth_brand();
+echo '<h2 class="uk-margin-remove-bottom">Zwei-Faktor-Prüfung</h2>';
+echo '<p class="w-muted uk-margin-small-top">Benutzer: ' . e((string)($user['username'] ?? '')) . '</p>';
+if ($error !== '') echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
+if ($debugMessage !== '') echo '<div class="w-debug">' . e($debugMessage) . '</div>';
+if (empty($user['two_factor_enabled']) || (string)$user['two_factor_enabled'] === '0') {
+    echo '<div class="uk-alert-primary" uk-alert>Für diesen Benutzer ist 2FA noch nicht aktiv. Mit „Weiter“ wird der Login abgeschlossen.</div>';
+}
+echo '<form method="post">' . direct_csrf_field();
+echo '<div class="uk-margin"><label>2FA-Code</label><input class="uk-input" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-stelliger Code"></div>';
+echo '<button class="uk-button w-primary uk-width-1-1">Weiter</button>';
+echo '</form>';
+echo '<p class="uk-margin-top"><a href="/admin/login/">Zurück zum Login</a></p>';
+echo '</div></main>';
+direct_admin_html_end();

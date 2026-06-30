@@ -1,0 +1,8 @@
+v514
+- Allgemeine E-Mail-Signatur in Maileinstellungen ergänzt.
+- Signaturtext wartbar.
+- Logo-URL und Logo-Höhe wartbar.
+- Signatur wird automatisch an alle HTML-Mails angehängt.
+- Testmail nutzt ebenfalls globale Signatur.
+- Migration 112 ergänzt.
+- README unter `_readme`.

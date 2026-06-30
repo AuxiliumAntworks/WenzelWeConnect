@@ -1,0 +1,9 @@
+# v1114 – User-Menü: Meine Benutzerdaten
+
+- User-Dropdown um den Menüpunkt „Meine Benutzerdaten“ erweitert.
+- Neue Seite `/admin/profile` zur Anzeige der aktuell angemeldeten Benutzerinformationen.
+- Anzeige von Name, Benutzername, E-Mail, Status, Rollen, 2FA, letztem Login, Anlage- und Änderungsdatum.
+- Anzeige des verknüpften Wenzel-Ansprechpartners inkl. Abteilung, Funktion/Rolle und Kontaktdaten.
+- Mobile Navigation im Userbereich mit Link zu „Meine Benutzerdaten“ ergänzt.
+- Physische Fallback-Route `public/admin/profile/index.php` ergänzt.
+- Keine Datenbankänderung.

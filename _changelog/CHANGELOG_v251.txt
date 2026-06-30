@@ -1,0 +1,7 @@
+v251 Dashboard-KPI-Ausrichtung
+
+- Dashboard-KPI-Cards in gewünschter Reihenfolge angeordnet.
+- Labels bewusst zweizeilig gesetzt: Meine Angebote, offene Angebote, gesendete Angebote, angenommene Angebote, Meine Kunden.
+- Meine Kunden ans Ende der KPI-Reihe verschoben.
+- Einheitliche Label-Höhe für saubere Ausrichtung ergänzt.
+- Cache-Busting für Admin-CSS/JS auf v251 erhöht.

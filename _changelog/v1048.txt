@@ -1,0 +1,7 @@
+v1048 – Lead-Teilnehmer und Outlook-Einladungen
+
+- Interne Benutzer, Kundenkontakte und externe E-Mail-Adressen zu Leads einladen.
+- Teilnehmer werden mit dem Lead gespeichert und als erforderliche Teilnehmer an Outlook übergeben.
+- Outlook-Teilnehmeränderungen werden beim Rückabgleich in den Lead übernommen.
+- Teilnehmeranzeige in der Lead-Detailansicht.
+- Schema wird automatisch um lead_attendees ergänzt.

@@ -1,0 +1,5 @@
+# v138 – Deckblatt-Abstände im Angebots-PDF
+
+- Deckblatt: 10 mm Abstand zwischen Überschriftblock und grüner Linie eingebaut.
+- Deckblatt: 10 mm Abstand zwischen grüner Linie und Detailblock eingebaut.
+- Umsetzung für mPDF-Ausgabe und native SimplePdf-Fallback-Ausgabe angepasst.

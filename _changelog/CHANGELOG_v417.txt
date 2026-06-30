@@ -1,0 +1,7 @@
+# v417 – Ansprechpartner: Tabellen-Randabstände korrigiert
+
+- Mitarbeiter-Tabelle auf `/admin/settings/contacts/` erhält saubere Innenabstände.
+- Abstand zum Kartenrand korrigiert.
+- Zell-Padding für Kopf- und Inhaltszeilen vereinheitlicht.
+- Erste und letzte Tabellenspalte erhalten zusätzlichen Randabstand.
+- Horizontales Scrollverhalten bleibt für kleinere Bildschirme erhalten.

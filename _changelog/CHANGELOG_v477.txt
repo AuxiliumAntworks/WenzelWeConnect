@@ -1,0 +1,7 @@
+# Changelog v477
+
+- Ansprechpartner-Baustein korrigiert.
+- Nicht mehr nur Angebotskontakte aus `offer_contact_assignments` ausgeben.
+- Globale Ansprechpartnerliste aus `wenzel_contacts` verwenden.
+- Hierarchie bleibt: Abteilung → Rolle → Ansprechpartner alphabetisch.
+- Fallback für ältere Datenstände ergänzt.

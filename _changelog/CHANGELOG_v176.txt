@@ -1,0 +1,7 @@
+# v176 - Datentypwechsel Bausteine: Fehler 500 behoben
+
+- Fehler 500 nach Änderung des Baustein-Datentyps auf „Staffel“ behoben.
+- Ursache: Beim Initialisieren fehlender Staffel-Zeilen wurde eine Hilfsfunktion aufgerufen, die im aktuellen Stand nicht vorhanden war.
+- Ergänzt: `offer_scale_rows_from_text()` als robuste Text-zu-Staffel-Konvertierung.
+- Der Wechsel von Text auf Staffel kann vorhandene Textzeilen jetzt korrekt als Staffelzeilen vorbereiten.
+- PHP-Syntaxprüfung: `php -l public/index.php` ohne Fehler.

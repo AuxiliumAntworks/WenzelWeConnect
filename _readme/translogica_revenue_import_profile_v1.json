@@ -1,0 +1,55 @@
+{
+  "name": "Translogica Umsatzexport (Header-CSV)",
+  "source_mode": "fixed",
+  "fixed_source": "translogica",
+  "version_no": 1,
+  "filename_pattern": "^Translogica[_ -]+Umsaetze(?:[_ -].*)?\\.csv$",
+  "delimiter_char": ",",
+  "enclosure_char": "\"",
+  "escape_char": "\\",
+  "encoding_name": "UTF-8",
+  "has_header": 1,
+  "parser_mode": "header",
+  "tail_field_count": null,
+  "tail_headers_json": [],
+  "mapping_json": {
+    "external_revenue_id": "S_UMSATZ_ID",
+    "source_customer_number": "S_CUSTOMERNO",
+    "external_address_id_translogica": "S_ID_TRANSLOGICA_ADR",
+    "source_customer_name": "S_KUNDE",
+    "source_team": "S_TEAM",
+    "source_dispatcher": "S_DISPATCHER",
+    "period_month": "S_DATE",
+    "revenue": "S_TOTAL_SALES",
+    "costs": "S_TOTAL_COSTS",
+    "contribution_margin": "S_CONTRIBUTIONMARGIN",
+    "contribution_margin_percent": "S_CONTRIBUTIONMARGIN_PERCENT"
+  },
+  "required_fields_json": [
+    "source",
+    "external_revenue_id",
+    "source_customer_number",
+    "period_month",
+    "revenue",
+    "costs",
+    "contribution_margin"
+  ],
+  "detection_json": {
+    "required_headers": [
+      "S_UMSATZ_ID",
+      "S_CUSTOMERNO",
+      "S_DATE",
+      "S_TOTAL_SALES",
+      "S_TOTAL_COSTS",
+      "S_CONTRIBUTIONMARGIN",
+      "S_SOURCE"
+    ],
+    "any_headers": [
+      "S_ID_TRANSLOGICA_ADR",
+      "S_KUNDE"
+    ],
+    "priority": 250,
+    "max_error_ratio": 0.01
+  },
+  "is_active": 1
+}

@@ -1,0 +1,9 @@
+Wenzel Kalkulation Admin v1072
+
+PDF-Baustein Unternehmen / Firmenkontakt
+- Globale PDF-Standardtextgröße für Hauptsitz, Niederlassungen, Adressdaten und rechtliche Angaben.
+- Hauptsitz und erste Niederlassung beginnen auf exakt gleicher vertikaler Höhe.
+- Einheitliche Schriftgröße und Zeilenhöhe in beiden Spalten.
+- Klare, kompakte Absätze zwischen mehreren Niederlassungen.
+- Überschriften der Niederlassungen in normaler Schriftgröße und einheitlicher Hervorhebung.
+- Keine Datenbankmigration erforderlich.

@@ -1,0 +1,7 @@
+# Changelog v498
+
+- Nummerierungslogik für Deckblatt und Einleitung im Angebot repariert.
+- `offer_block_is_numbering_exempt()` robuster gemacht.
+- Default-Nummern-Fallback für nummerierungsfreie Bausteine verhindert.
+- Angebotsübersicht zeigt bei Deckblatt/Einleitung wieder `—`.
+- README unter `_readme`.

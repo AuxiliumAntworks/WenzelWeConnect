@@ -1,0 +1,5 @@
+# v145 - Ansprechpartnerkarten ohne Innen-/Außendienst
+
+- Angebotsdetailseite: In den Ansprechpartner-Karten wird die Abteilung/Rolle `department_name` nicht mehr hinter der Funktion ausgegeben.
+- Dadurch erscheinen Angaben wie `Produktspezialistin · Innendienst` oder `Sales Manager · Außendienst` nicht mehr; sichtbar bleiben Name, Funktion, E-Mail und Telefon.
+- Einstellungen: Optionsliste für den Standard-Wenzel-Ansprechpartner zeigt ebenfalls keine Abteilung mehr an.

@@ -1,0 +1,9 @@
+Wenzel Kalkulation v1079
+
+- Ansprechpartner im Angebots-PDF werden strikt nach der expliziten Bereichszuordnung gefiltert.
+- Bereich STÜCKGUT wird nicht mehr über Rollenbegriffe oder Straßen-/Fracht-Fallbacks eingeblendet.
+- Bei leerem Filterergebnis erfolgt kein Rückfall auf alle aktiven Ansprechpartner.
+- Auftragskontakte werden nun mit derselben Profilfilterung wie Ansprechpartner verarbeitet.
+- Reine Lagerlogistik-Angebote zeigen ausschließlich Lagerlogistik-Ansprechpartner und Lagerlogistik-Auftragskontakte.
+- Kein Stückgut-Fallback mehr für Auftragskontakte.
+- Keine Datenbankmigration erforderlich.

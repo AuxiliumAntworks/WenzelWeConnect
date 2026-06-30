@@ -1,0 +1,27 @@
+ErrorDocument 400 /_error/400.html
+ErrorDocument 401 /_error/401.html
+ErrorDocument 403 /_error/403.html
+ErrorDocument 405 /_error/405.html
+ErrorDocument 406 /_error/406.html
+ErrorDocument 407 /_error/407.html
+ErrorDocument 412 /_error/412.html
+ErrorDocument 414 /_error/414.html
+ErrorDocument 415 /_error/415.html
+ErrorDocument 500 /_error/500.html
+ErrorDocument 501 /_error/501.html
+ErrorDocument 502 /_error/502.html
+ErrorDocument 503 /_error/503.html
+ErrorDocument 504 /_error/504.html
+
+RewriteEngine On
+RewriteBase /
+
+# Reale Dateien UND reale Verzeichnisse direkt ausliefern.
+# Wichtig: /admin/login/ ist ein physisches Verzeichnis mit index.php.
+# Ohne -d-Ausnahme wird es an den Frontcontroller /public/index.php umgeleitet.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Alle sonstigen Requests an den Frontcontroller
+RewriteRule ^ index.php [QSA,L]

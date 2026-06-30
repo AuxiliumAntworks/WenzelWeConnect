@@ -1,0 +1,10 @@
+v1038 – Kompakte Lead-Kalenderansicht mit Mouseover-Details
+
+- Monatskalender kompakter gestaltet
+- Ereignisse als einzeilige, platzsparende Einträge
+- bis zu fünf Einträge pro Tag sichtbar
+- modernes Detail-Popover bei Mouseover und Tastaturfokus
+- Popover zeigt Kunde, Kategorie, Zeitraum, Status, Verantwortlichen, Angebot und Beschreibung
+- kompaktere Seitenleiste und Legende
+- responsive Darstellung; auf Touchgeräten bleibt der direkte Klick erhalten
+- keine Datenbankmigration erforderlich

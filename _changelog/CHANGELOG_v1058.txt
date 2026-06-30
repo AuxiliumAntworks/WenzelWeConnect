@@ -1,0 +1,9 @@
+Wenzel Kalkulation – v1058
+
+- „Bausteinarten“ im gesamten Adminbereich in „Kategorien“ umbenannt.
+- Kategorien dienen ausschließlich der fachlichen Gruppierung, Filterung, Auswahl und Angebotsprüfung.
+- Struktur, Parent-Zuordnung, Nummerierung und PDF-Gruppierung werden ausschließlich über die Strukturzuordnung und die Angebotsstruktur gesteuert.
+- Nummernpräfix der Kategorie aus der Oberfläche entfernt; bestehende Werte bleiben aus Kompatibilitätsgründen erhalten.
+- Technische Klasse wird primär aus Editor-Konfiguration und eindeutigem Bausteincode abgeleitet; Kategorie nur noch Legacy-Fallback.
+- Hinweise und Warnungen in der Bausteinverwaltung entsprechend fachlich getrennt.
+- Keine Datenbankmigration erforderlich.

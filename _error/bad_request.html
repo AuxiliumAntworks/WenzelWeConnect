@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <title>Fehler 400 · Wenzel</title>
+  <style>
+    :root {
+      --w-primary:#82BC21;
+      --w-dark:#111429;
+      --w-text:#1f2633;
+      --w-muted:#657084;
+      --w-border:#e4e8ef;
+      --w-bg:#f4f7fb;
+    }
+    * { box-sizing:border-box; }
+    html,body { min-height:100%; margin:0; }
+    body {
+      font-family: Montserrat, Arial, Helvetica, sans-serif;
+      color:var(--w-text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(130,188,33,.18), transparent 34%),
+        linear-gradient(135deg, #f7fafc 0%, #edf2f7 52%, #e9f4dd 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px 18px;
+    }
+    .w-error-shell { width:min(920px, 100%); }
+    .w-error-card {
+      background:rgba(255,255,255,.94);
+      border:1px solid rgba(228,232,239,.95);
+      border-radius:28px;
+      box-shadow:0 24px 70px rgba(17,20,41,.15);
+      overflow:hidden;
+    }
+    .w-error-head {
+      background:var(--w-dark);
+      color:#fff;
+      padding:26px 30px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:24px;
+    }
+    .w-logo {
+      display:block;
+      width:auto;
+      max-width:300px;
+      height:70px;
+      max-height:70px;
+      object-fit:contain;
+    }
+    .w-code {
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.08);
+      border-radius:999px;
+      padding:9px 14px;
+      font-weight:800;
+      letter-spacing:.06em;
+      white-space:nowrap;
+    }
+    .w-error-body { padding:38px 34px 34px; }
+    .w-kicker {
+      color:#5e7f22;
+      font-size:.78rem;
+      font-weight:800;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:12px;
+    }
+    h1 {
+      margin:0 0 14px;
+      color:var(--w-dark);
+      font-size:clamp(1.9rem, 4vw, 3.05rem);
+      line-height:1.08;
+      font-weight:850;
+    }
+    p {
+      margin:0;
+      color:var(--w-muted);
+      font-size:1rem;
+      line-height:1.65;
+      max-width:720px;
+    }
+    .w-actions {
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-top:28px;
+    }
+    .w-btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:44px;
+      padding:0 18px;
+      border-radius:14px;
+      text-decoration:none;
+      font-weight:800;
+      border:1px solid transparent;
+    }
+    .w-btn-primary { background:var(--w-primary); color:#111429; }
+    .w-btn-secondary { background:#fff; color:#111429; border-color:var(--w-border); }
+    .w-note {
+      margin-top:28px;
+      padding:16px 18px;
+      border-radius:18px;
+      background:#f8fafc;
+      border:1px solid var(--w-border);
+      color:#6a7280;
+      font-size:.92rem;
+      line-height:1.55;
+    }
+    @media (max-width:640px) {
+      body { padding:18px 12px; }
+      .w-error-head { padding:20px; align-items:flex-start; flex-direction:column; }
+      .w-logo { height:54px; max-height:54px; max-width:245px; }
+      .w-error-body { padding:28px 22px 24px; }
+      .w-actions { flex-direction:column; }
+      .w-btn { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="w-error-shell" role="main">
+    <section class="w-error-card" aria-labelledby="w-error-title">
+      <header class="w-error-head">
+        <img class="w-logo" src="/storage/branding/logos/wenzel-logo-dark.svg" alt="Wenzel Logistics">
+        <div class="w-code">Fehler 400</div>
+      </header>
+      <div class="w-error-body">
+        <div class="w-kicker">Ungültige Anfrage</div>
+        <h1 id="w-error-title">Diese Anfrage konnte nicht verarbeitet werden.</h1>
+        <p>Die übermittelten Daten oder Parameter sind nicht gültig. Bitte prüfen Sie die Eingabe und versuchen Sie es erneut.</p>
+        <div class="w-actions">
+          <a class="w-btn w-btn-primary" href="/admin">Zum Dashboard</a>
+          <a class="w-btn w-btn-secondary" href="javascript:location.reload()">Seite neu laden</a>
+        </div>
+        <div class="w-note">Hinweis: Aus Sicherheitsgründen werden technische Details nicht öffentlich angezeigt. Relevante Details werden serverseitig im Error-Log protokolliert.</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

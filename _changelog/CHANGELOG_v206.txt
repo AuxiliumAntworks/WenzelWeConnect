@@ -1,0 +1,13 @@
+# v206 – Tester für Maileinstellungen
+
+Neu:
+- Testmail-Bereich direkt unter /admin/settings/mail.
+- Maileinstellungen können gespeichert und unmittelbar als Testmail geprüft werden.
+- Testmail nutzt den aktuell gewählten Versandweg: PHP mail() oder SMTP.
+- Test-Empfänger, Reply-To, Betreff und Nachricht sind im Formular editierbar.
+- SMTP-Test nutzt dieselben SMTP-Einstellungen wie der Angebotsversand.
+- Ergebnisanzeige direkt nach dem Test: erfolgreich / fehlgeschlagen inklusive Fehlermeldung.
+- Testmails werden im Mail-Log protokolliert; dafür kann offer_id nun NULL sein.
+
+Neue Migration:
+- database/migrations/052_mail_settings_test_tool.sql

@@ -1,0 +1,8 @@
+v305 - Frachtkosten: Matrixzeile ergänzen
+
+- Kundenspezifische Matrixbearbeitung um Funktion „Neue Zeile ergänzen“ erweitert.
+- Neue Gewichtsstufen/Preiszeilen können direkt in Schritt 3 angelegt werden.
+- Für jede Zone wird automatisch eine Angebotsposition mit 0,00 EUR erzeugt.
+- Neue Zeile kann danach direkt in der Matrix bearbeitet und gespeichert werden.
+- Rückführung in die allgemeine Matrix bleibt möglich.
+- PHP-Syntax geprüft.

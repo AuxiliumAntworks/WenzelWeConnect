@@ -1,0 +1,26 @@
+# v203 – Navigation bereinigt: administrative Angebotspunkte in Einstellungen verschoben
+
+Geändert:
+- Im Submenü „Angebote“ bleiben nur noch:
+  - Angebotsliste
+  - Angebot anlegen
+- Administrative Punkte wurden in das Submenü „Einstellungen“ verschoben:
+  - Bausteine
+  - Leistungen
+  - Tarifmatrizen
+  - Matrix-Pflege
+  - Matrix-Verwaltung
+  - Preiswartung
+- Zusätzlich wurden saubere Settings-Aliase ergänzt:
+  - /admin/settings/blocks
+  - /admin/settings/services
+  - /admin/settings/tariffs
+  - /admin/settings/tariff-matrix
+  - /admin/settings/matrix-admin
+  - /admin/settings/price-adjustments
+- Legacy-URLs unter /admin/offers/... bleiben weiterhin erreichbar, werden aber in der Navigation nicht mehr prominent angezeigt.
+- Das Einstellungs-Dashboard enthält nun auch die verschobenen Verwaltungsbereiche.
+
+Prüfung:
+- public/index.php: php -l ohne Fehler
+- app/Admin/Layout.php: php -l ohne Fehler

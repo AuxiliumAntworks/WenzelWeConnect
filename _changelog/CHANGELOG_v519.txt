@@ -1,0 +1,7 @@
+v519
+- Nummerierungslogik vollständig auf Struktur-Units umgestellt.
+- Alte lückenlose Nummerierungsfunktion aus der automatischen Angebotsstruktur entfernt.
+- Subbausteine werden jetzt korrekt als x.1, x.2, x.3 nummeriert.
+- Deckblatt und Einleitung bleiben ohne sichtbare Nummer.
+- Überbausteine und Subbausteine bleiben zusammen.
+- README unter `_readme`.

@@ -1,0 +1,1 @@
+v242: Maileinstellungen Seite strukturell bereinigt. Doppelte/überlagernde Toolbar entfernt, Mailtext-Editor als eigener dependency-freier Editor eingebaut, Editor.js-Globalinitialisierung auf Mailseite deaktiviert, Cache-Busting erhöht.

@@ -1,0 +1,7 @@
+v1090
+- Ergebnis-Auswahl je Verlaufseintrag ergänzt.
+- Optionen: kein Bedarf, Neuen Termin vereinbaren, Angebot legen, Auftrag erteilt.
+- Wiedervorlage bei „Neuen Termin vereinbaren“ verpflichtend.
+- Ergebnis und Wiedervorlage beim Bearbeiten änderbar.
+- Ausgabe im Lead-Verlauf und im Lead-PDF.
+- Audit-Log enthält Ergebnis und Wiedervorlage.

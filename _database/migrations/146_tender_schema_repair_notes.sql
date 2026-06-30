@@ -1,0 +1,4 @@
+-- v1238: Ausschreibungen / Tender Management - Schema-Reparatur
+-- Die produktive Schema-Reparatur erfolgt defensiv zur Laufzeit über wenzel_tender_schema_ensure(),
+-- weil bestehende Tabellen je nach Teilstand unterschiedliche Spalten haben können.
+-- Diese Datei dokumentiert den Stand; die Runtime ergänzt fehlende Spalten automatisch.

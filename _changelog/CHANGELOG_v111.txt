@@ -1,0 +1,4 @@
+v111
+- Admin-Menü ergänzt: Vorlagen jetzt als eigener Menüpunkt direkt unter Bausteinarten.
+- Button-Bezeichnung in der Baustein-Bibliothek von Angebotsvorlagen auf Vorlagen vereinheitlicht.
+- Keine Migration notwendig.

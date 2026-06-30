@@ -1,0 +1,2 @@
+Migration ausführen: database/migrations/127_lead_entry_results.sql
+Die Anwendung ergänzt die beiden Spalten zusätzlich automatisch beim Aufruf des Lead-Moduls.

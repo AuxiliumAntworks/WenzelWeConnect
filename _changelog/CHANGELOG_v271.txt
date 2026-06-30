@@ -1,0 +1,8 @@
+v271 - Frachtkosten: Größe steckt im Lademittel
+
+- Fachliche Struktur korrigiert: Land -> Zonenmodell -> Lademittel inkl. Größe/Abmessung -> Gewicht -> Zonenpreise.
+- Separate Ebene "Größe" entfernt; Abmessung/Größe ist Bestandteil des Lademittels.
+- Separate Lademittel-Doppelpflege entfernt; vorhandene Kompatibilitätsspalten werden gespiegelt.
+- Matrix-Key ohne separate loading_equipment-Ebene aufgebaut.
+- Frachtkosten-Auswahl, Matrix-Pflege und Tarifmatrix-Texte angepasst.
+- Migration 067 ergänzt.

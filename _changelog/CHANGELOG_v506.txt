@@ -1,0 +1,6 @@
+v506
+- `PDF senden` und `Link senden` werden bei aufgehobener Bearbeitungssperre wieder freigegeben.
+- Freigabe bleibt Pflicht.
+- Zentrale Funktion `wenzel_offer_customer_send_allowed()` angepasst.
+- Keine Datenbankänderung.
+- README unter `_readme`.

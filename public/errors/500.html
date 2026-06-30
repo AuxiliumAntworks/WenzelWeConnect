@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+  <title>Fehler 500 · Wenzel</title>
+  <style>
+    :root {
+      --w-primary:#82BC21;
+      --w-dark:#111429;
+      --w-text:#1f2633;
+      --w-muted:#657084;
+      --w-border:#e4e8ef;
+      --w-bg:#f4f7fb;
+    }
+    * { box-sizing:border-box; }
+    html,body { min-height:100%; margin:0; }
+    body {
+      font-family: Montserrat, Arial, Helvetica, sans-serif;
+      color:var(--w-text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(130,188,33,.18), transparent 34%),
+        linear-gradient(135deg, #f7fafc 0%, #edf2f7 52%, #e9f4dd 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px 18px;
+    }
+    .w-error-shell { width:min(920px, 100%); }
+    .w-error-card {
+      background:rgba(255,255,255,.94);
+      border:1px solid rgba(228,232,239,.95);
+      border-radius:28px;
+      box-shadow:0 24px 70px rgba(17,20,41,.15);
+      overflow:hidden;
+    }
+    .w-error-head {
+      background:var(--w-dark);
+      color:#fff;
+      padding:26px 30px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:24px;
+    }
+    .w-logo {
+      display:block;
+      width:auto;
+      max-width:260px;
+      height:58px;
+      object-fit:contain;
+    }
+    .w-code {
+      border:1px solid rgba(255,255,255,.16);
+      background:rgba(255,255,255,.08);
+      border-radius:999px;
+      padding:9px 14px;
+      font-weight:800;
+      letter-spacing:.06em;
+      white-space:nowrap;
+    }
+    .w-error-body { padding:38px 34px 34px; }
+    .w-kicker {
+      color:#5e7f22;
+      font-size:.78rem;
+      font-weight:800;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:12px;
+    }
+    h1 {
+      margin:0 0 14px;
+      color:var(--w-dark);
+      font-size:clamp(1.9rem, 4vw, 3.05rem);
+      line-height:1.08;
+      font-weight:850;
+    }
+    p {
+      margin:0;
+      color:var(--w-muted);
+      font-size:1rem;
+      line-height:1.65;
+      max-width:720px;
+    }
+    .w-actions {
+      display:flex;
+      flex-wrap:wrap;
+      gap:12px;
+      margin-top:28px;
+    }
+    .w-btn {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-height:44px;
+      padding:0 18px;
+      border-radius:14px;
+      text-decoration:none;
+      font-weight:800;
+      border:1px solid transparent;
+    }
+    .w-btn-primary { background:var(--w-primary); color:#111429; }
+    .w-btn-secondary { background:#fff; color:#111429; border-color:var(--w-border); }
+    .w-note {
+      margin-top:28px;
+      padding:16px 18px;
+      border-radius:18px;
+      background:#f8fafc;
+      border:1px solid var(--w-border);
+      color:#6a7280;
+      font-size:.92rem;
+      line-height:1.55;
+    }
+    .w-ref { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color:#111429; }
+    @media (max-width:640px) {
+      body { padding:18px 12px; }
+      .w-error-head { padding:20px; align-items:flex-start; flex-direction:column; }
+      .w-logo { height:46px; max-width:220px; }
+      .w-error-body { padding:28px 22px 24px; }
+      .w-actions { flex-direction:column; }
+      .w-btn { width:100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="w-error-shell" role="main">
+    <section class="w-error-card" aria-labelledby="w-error-title">
+      <header class="w-error-head">
+        <img class="w-logo" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz48c3ZnIGlkPSJFYmVuZV8xIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMTkwLjU1IDExOTAuNTUiPjxkZWZzPjxzdHlsZT4uY2xzLTF7ZmlsbDojMDEwMTAxO30uY2xzLTJ7ZmlsbDojODJiYjI2O308L3N0eWxlPjwvZGVmcz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01MzAuMjgsNjA2LjRoMS45N2wtMi45OCwxNC4wNWg3Ljg5bC0uNTksMS42N2gtOS42bDMuMzItMTUuNzNaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTU1LjAxLDYxMi42OGMwLDQuNTktMi41NSw5LjY3LTguMzEsOS42Ny0zLjg5LDAtNS45NC0yLjY0LTUuOTQtNi4zMywwLTQuNjMsMi43Ni05Ljg1LDguMjctOS44NSwzLjkxLDAsNS45OSwyLjU1LDUuOTksNi41MVpNNTQyLjc5LDYxNS45NmMwLDIuNjcsMS4yOSw0Ljc0LDQuMTYsNC43NCw0LjA5LDAsNi4wMy00LjIzLDYuMDMtOC4wNywwLTIuODctMS4zMy00LjgxLTQuMDktNC44MS00LjEzLDAtNi4xLDQuNDUtNi4xLDguMTNaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTcxLjE3LDYyMi4xM2gtMS41OGMuMDItLjUyLjIzLTEuNjcuMzYtMi4zOS0xLjAyLDEuNTgtMi4zNywyLjYtNS4wMiwyLjYtMy42MiwwLTUuNDUtMi42Ny01LjQ1LTYuMjYsMC00LjgxLDIuNzYtOS45LDguMzgtOS45LDMuNDMsMCw1LjU2LDEuOTksNS42Myw0LjgxaC0xLjkyYy0uMi0xLjY3LTEuMzMtMy4xNi0zLjk4LTMuMTYtMy45NSwwLTYuMDYsNC4wOS02LjA2LDguMDQsMCwyLjczLDEuMTUsNC44MSwzLjg5LDQuODEsMy4zOSwwLDQuNjMtMi40OSw1LjIyLTUuMjRsLjAyLS4wN2gtNC42MWwuMzYtMS43NGg2LjQ4bC0xLjc0LDguNVoiLz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik01ODIuMzUsNjA2LjRsLTMuMzIsMTUuNzNoLTEuOTlsMy4zNC0xNS43M2gxLjk3WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU4Ny4yMyw2MTcuNTZjLjE4LDIuMSwxLjQ5LDMuMTksMy43MSwzLjE5LDIuMDgsMCwzLjQ2LS45NSwzLjQ2LTIuODcsMC0xLjQyLS42OC0yLjMtMy4yMy0zLjI4LTIuOTEtMS4xMS0zLjk1LTIuMjEtMy45NS00LjA0LDAtMi4zLDEuNjMtNC4zOCw1LjE1LTQuMzhzNC45OSwyLjAxLDUuMDIsNC4zNmgtMS45N2MtLjE4LTEuNi0uOTUtMi43My0zLjIxLTIuNzMtMS45NywwLTIuOTYsMS4xNS0yLjk2LDIuNTMsMCwxLjA4LjUsMS43NiwyLjg1LDIuNjcsMy4yNSwxLjIsNC4zOCwyLjU4LDQuMzgsNC42MSwwLDIuNDYtMS41OCw0Ljc0LTUuNzQsNC43NC0zLjY0LDAtNS40Mi0xLjk5LTUuNDktNC43OWgxLjk5WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYwNi4xNiw2MDguMDdoLTQuODhsLjM2LTEuNjdoMTEuNzVsLS4zNiwxLjY3aC00LjlsLTIuOTYsMTQuMDVoLTEuOTdsMi45Ni0xNC4wNVoiLz48cGF0aCBjbGFzcz0iY2xzLTEiIGQ9Ik02MjAuMSw2MDYuNGwtMy4zMiwxNS43M2gtMS45OWwzLjM0LTE1LjczaDEuOTdaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjM2LjI5LDYxNy40N2MtMS4xMywyLjk2LTMuMTYsNC44Ni02Ljg3LDQuODYtMy45OCwwLTUuNzItMi43OC01LjcyLTYuMzMsMC00LjYzLDIuNTUtOS44Myw4LjAyLTkuODMsMy4zNywwLDUuNCwxLjksNS41NCw0Ljk5aC0yLjAzYy0uMTYtMS45NC0xLjI3LTMuMzQtMy43MS0zLjM0LTMuNzcsMC01LjcyLDQuMTYtNS43Miw4LjEzLDAsMi41OCwxLjA2LDQuNzIsMy44Niw0LjcyLDIuMDgsMCwzLjU1LTEuMDQsNC41NC0zLjIxaDIuMDhaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNjQyLjMyLDYxNy41NmMuMTgsMi4xLDEuNDksMy4xOSwzLjcxLDMuMTksMi4wOCwwLDMuNDYtLjk1LDMuNDYtMi44NywwLTEuNDItLjY4LTIuMy0zLjIzLTMuMjgtMi45MS0xLjExLTMuOTUtMi4yMS0zLjk1LTQuMDQsMC0yLjMsMS42My00LjM4LDUuMTUtNC4zOHM0Ljk5LDIuMDEsNS4wMiw0LjM2aC0xLjk3Yy0uMTgtMS42LS45NS0yLjczLTMuMjEtMi43My0xLjk3LDAtMi45NiwxLjE1LTIuOTYsMi41MywwLDEuMDguNSwxLjc2LDIuODUsMi42NywzLjI1LDEuMiw0LjM4LDIuNTgsNC4zOCw0LjYxLDAsMi40Ni0xLjU4LDQuNzQtNS43NCw0Ljc0LTMuNjQsMC01LjQyLTEuOTktNS40OS00Ljc5aDEuOTlaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNDU3LjE0LDU5Ny44bC0uNjItMzMuMDJoOS4yYy0uMzgsOS4zLS43NywxOS4xMi0xLjM5LDIzLjY3aC4xNGMyLjE2LTYuMTMsNi44NS0xNi4xLDkuOTctMjMuNjdoOC4wNWMuMDUsNi43MS4zNCwxNi42My0uMDUsMjMuMjloLjE0YzEuNDQtNC44OSwzLjk4LTExLjY5LDguNTgtMjMuMjloOC45NmwtMTUuMTksMzMuMDJoLTkuMzVjLjA1LTYuMjgtLjA1LTE1LC4xNC0yMS40MmgtLjFjLTIuMTEsNi4zMy02LjU3LDE1LjUzLTkuMTUsMjEuNDJoLTkuMzVaIi8+PHBhdGggY2xhc3M9ImNscy0xIiBkPSJNNTI1LjcxLDU4NC4yOGgtMTQuMjhsLTEuNDQsNi42NmgxNi4zNGwtMi40NCw2Ljg1aC0yNC4ybDctMzMuMDJoMjMuNzdsLTEuNDQsNi44NWgtMTQuOWwtMS4yLDUuOGgxNC4yOGwtMS40OSw2Ljg1WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTUzMS40Niw1OTcuOGw3LTMzLjAyaDExLjI2YzEuNjgsOC4xNSwzLjk4LDE3Ljk3LDQuNSwyMi40OGguMTRjLjQ4LTMuNzQsMS42OC05Ljg3LDIuNzgtMTUuMTRsMS41OC03LjMzaDguNDhsLTcsMzMuMDJoLTEwLjc0Yy0xLjM5LTYuNzEtNC4yMi0xOS4zNi00LjY1LTIzLjYzaC0uMTRjLS41Myw0LjAzLTEuODIsMTAuMTEtMy4wMiwxNS45MWwtMS42Myw3LjcyaC04LjU4WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTU2OC41LDU5Mi4wOWwxOS40Ni0yMC40NmgtMTUuMWwxLjQ5LTYuODVoMjUuNzRsLTEuNDQsNi41Mi0xOC41LDE5LjY1aDE2LjM0bC0yLjQ0LDYuODVoLTI2LjY5bDEuMTUtNS43WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTYyNy4zLDU4NC4yOGgtMTQuMjhsLTEuNDQsNi42NmgxNi4zNGwtMi40NCw2Ljg1aC0yNC4ybDctMzMuMDJoMjMuNzdsLTEuNDQsNi44NWgtMTQuOWwtMS4yLDUuOGgxNC4yOGwtMS40OSw2Ljg1WiIvPjxwYXRoIGNsYXNzPSJjbHMtMSIgZD0iTTY0MC4wOSw1NjQuNzhoOS4ybC01LjU2LDI2LjE3aDE1LjA1bC0yLjQ0LDYuODVoLTIzLjI0bDctMzMuMDJaIi8+PHBhdGggY2xhc3M9ImNscy0yIiBkPSJNNzAyLjAzLDU5MS4yN2gtMzYuMjhzMS4zNy0xOS4xNywxOS44NS0yMy45NmMxOC40OC00Ljc5LDI3LjM4LDUuNDgsMjcuMzgsNS40OGwyMS4yMiwyMS4yMi0yMS45MSwyMS45MXMtMTMuMDEsMTMuMDEtMzIuODYsMi43NGMwLDAtOC45LTMuNDItMTMuNjktMTkuODVsMzUuOTQtLjM0LTE0LjM4LDE0LjM4LDEwLjk1LS42OCwxNy4xMS0xNy4xMS0xOC40OC0xNy44aC04LjlsMTQuMDMsMTQuMDNaIi8+PC9zdmc+" alt="Wenzel Logistics">
+        <div class="w-code">Fehler 500</div>
+      </header>
+      <div class="w-error-body">
+        <div class="w-kicker">Technischer Fehler</div>
+        <h1 id="w-error-title">Diese Seite konnte nicht geladen werden.</h1>
+        <p>Im System ist ein interner Fehler aufgetreten. Bitte versuchen Sie es erneut. Falls der Fehler weiterhin auftritt, informieren Sie den Support mit Uhrzeit, aufgerufener Seite und der zuletzt ausgeführten Aktion.</p>
+        <div class="w-actions">
+          <a class="w-btn w-btn-primary" href="/admin">Zum Dashboard</a>
+          <a class="w-btn w-btn-secondary" href="javascript:location.reload()">Seite neu laden</a>
+        </div>
+        <div class="w-note">Hinweis: Aus Sicherheitsgründen werden technische Details nicht öffentlich angezeigt. Die konkrete Fehlermeldung wird serverseitig im Error-Log protokolliert.</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+v143 - PDF-Destinationen: Spalte Ladebordwand verbreitert
+
+- PDF-Ausgabe der Destinationen angepasst.
+- Rechte Werte-/Merkmalspalte von 28 % auf 36 % verbreitert.
+- Adressspalte entsprechend von 72 % auf 64 % reduziert.
+- Merkmalsbezeichnungen wie „Ladebordwand nötig“ werden in der PDF-Tabelle per nowrap einzeilig gehalten.

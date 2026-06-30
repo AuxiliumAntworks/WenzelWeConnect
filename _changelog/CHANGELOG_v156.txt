@@ -1,0 +1,7 @@
+v156 - Zusatzleistungen im Angebots-PDF ausgeben
+
+- Baustein "Zusatzleistungen" wird jetzt auch dann als strukturierter Leistungsbaustein erkannt, wenn in bestehenden Datenbanken noch eine ältere Baustein-Konfiguration ohne config_json vorhanden ist.
+- Die PDF-Ausgabe erkennt die Codes `surcharge.additional_services` und `additional_services` nun direkt als zentrale Leistungsdatenbasis.
+- Dadurch werden Zusatzleistungen im PDF automatisch aus den zentral gepflegten Leistungen ausgegeben.
+- Die im Baustein Laufzeiten ausgewählte enthaltene Leistung bleibt weiterhin ausgeschlossen und erscheint nicht nochmals kostenpflichtig.
+- Korrektur gilt auch für den SimplePdf-Fallback, da die gemeinsame Baustein-Erkennung verwendet wird.

@@ -1,0 +1,11 @@
+# v170 – Baustein-Bearbeitung und Signaturausrichtung
+
+## Korrekturen
+- Baustein-Bearbeitung: Speichern der Bearbeiten-Maske explizit auf `action=save_block` umgestellt.
+- Baustein-Bearbeitung: Unbekannte POST-Aktionen werden nicht mehr versehentlich als Speichern interpretiert.
+- Admin-Datentypwechsel bleibt getrennt über `action=change_block_editor_kind` und erhält `formnovalidate`.
+- PDF-Signatur: Reservierte Signaturfläche wird für Innen- und Außendienst als feste Tabellenzeile ausgegeben.
+- PDF-Signatur: Textblöcke beginnen dadurch exakt auf gleicher Höhe, auch wenn nur eine grafische SVG-Unterschrift vorhanden ist.
+
+## Geänderte Datei
+- public/index.php

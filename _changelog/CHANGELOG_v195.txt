@@ -1,0 +1,12 @@
+# v195 – Unterschrift-Offset ohne Größenänderung
+
+Korrigiert:
+- Der Offset der Unterschrift-Grafik verändert die sichtbare Grafikgröße nicht mehr.
+- Die reservierte Grafikzeile richtet sich nur noch nach der eingestellten Signaturhöhe, nicht mehr nach Höhe + Offset.
+- Der Offset wird nicht mehr über zusätzliche Spacer-Zeilen unterhalb der Grafik umgesetzt.
+- Das IMG bleibt exakt in `signature_height_mm` gerendert; die Verschiebung erfolgt nur über die Position des Bildes innerhalb der fixen Grafikbox.
+
+Wichtig:
+- `signature_height_mm` = Größe der Grafik.
+- `signature_offset_y_mm` = optische Verschiebung nach oben.
+- Signaturtext und kleine Schrift bleiben unverändert.

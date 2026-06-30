@@ -1,0 +1,7 @@
+Version 563 – Angebotsprüfung Unternehmenskontakt
+
+- Falsche Fehlermeldung „Pflicht-Bausteinart fehlt: Unternehmenskontakt“ behoben.
+- Historische und aktuelle Gruppencodes für Unternehmenskontakte werden fachlich zusammengeführt.
+- Der vorhandene Platzhalter `wenzel.contact_placeholder` erfüllt jetzt korrekt die Pflichtprüfung für `contact_corporate`, `corporate_contact`, `company_contact`, `contact_company` und `contact`.
+- Ansprechpartner, Auftragskontakt und Kontakt-Überbaustein bleiben getrennt erkennbar.
+- Keine Datenbankmigration erforderlich.

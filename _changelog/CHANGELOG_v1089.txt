@@ -1,0 +1,7 @@
+# v1089 – Einladender im Lead-PDF
+
+- Der verantwortliche Benutzer wird im Abschnitt „Teilnehmer“ des Leadberichts als „Einladender“ ausgegeben.
+- Der Status lautet „Organisator“.
+- Name und E-Mail-Adresse werden aus dem verantwortlichen Lead-Benutzer übernommen.
+- Doppelte Ausgabe wird verhindert, wenn der Einladende bereits als Teilnehmer mit derselben E-Mail-Adresse gespeichert ist.
+- Der Teilnehmerabschnitt wird auch dann angezeigt, wenn nur der Einladende und keine weiteren Teilnehmer vorhanden sind.

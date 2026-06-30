@@ -1,0 +1,7 @@
+v309 – EU-Flag fuer Zollpruefung
+
+- Tabelle freight_countries um is_eu erweitert.
+- Laenderverwaltung zeigt/verwaltet EU-Mitgliedschaft.
+- Zollbaustein-Pruefung nutzt freight_countries.is_eu statt hart codierter EU-Liste.
+- Fallback auf EU-Code-Liste bleibt fuer Altinstallationen ohne Migration erhalten.
+- PHP-Syntax geprueft.

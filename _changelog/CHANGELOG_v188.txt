@@ -1,0 +1,21 @@
+# v188 – Einleitender und ausleitender Text für Nicht-Text-Bausteine
+
+Umgesetzt:
+- Nicht-Text-Bausteine erhalten in der Angebotsbaustein-Bearbeitung zwei freie Textbereiche:
+  - Einleitender Text vor dem strukturierten Inhalt
+  - Ausleitender Text nach dem strukturierten Inhalt
+- Betrifft strukturierte Bausteine wie Staffel, Tabelle, Destinationen, Laufzeiten/Leistungen und Frachtmatrix.
+- Der bisherige freie Text (`content`) wird als einleitender Text verwendet.
+- Der neue ausleitende Text wird in `offer_block_instances.data_json` unter `post_content` gespeichert.
+- PDF-Ausgabe rendert:
+  - einleitenden Text vor dem strukturierten Inhalt
+  - strukturierten Inhalt
+  - ausleitenden Text danach
+- Die bestehende PDF-Textausrichtung (`text_align`) gilt für beide freien Textbereiche.
+- Für reine Textbausteine bleibt die bisherige einfache Textmaske erhalten.
+
+Keine Datenbankmigration erforderlich:
+- Speicherung erfolgt in bestehendem JSON-Feld `data_json`.
+
+Prüfung:
+- Alle PHP-Dateien mit php -l geprüft.

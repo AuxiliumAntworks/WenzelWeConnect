@@ -1,0 +1,3 @@
+Paket v1059
+Keine Datenbankmigration erforderlich.
+Nach dem Update Browser-Cache leeren bzw. Seite neu laden.

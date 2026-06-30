@@ -1,0 +1,16 @@
+v212 – Frachtmatrix kopieren
+
+Neu:
+- In der Matrix-Preis-Pflege gibt es jetzt direkt den Bereich „Frachtmatrix kopieren“.
+- Die aktuell geöffnete Frachtmatrix kann vollständig dupliziert werden.
+- Kopiert werden:
+  - Matrix-Grunddaten
+  - Zonen
+  - PLZ-Bereiche je Zone
+  - Paletten-/Preiszeilen
+  - Preise, optional deaktivierbar
+- Die neue Matrix bekommt einen eigenen Namen und kann optional Land, Geltungsbereich sowie Gültigkeit übernehmen/anpassen.
+- Nach dem Kopieren wird die neue Matrix direkt geöffnet.
+- Bestehende Matrix-Verwaltung wurde sprachlich auf „Frachtmatrix kopieren“ angepasst.
+
+Keine Migration nötig.

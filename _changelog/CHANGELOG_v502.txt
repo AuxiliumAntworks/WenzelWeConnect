@@ -1,0 +1,5 @@
+v502
+- Menüpunkt „Zuschläge“ ergänzt.
+- Link: `/admin/offers/surcharges/`
+- Position: Einstellungen → Bausteine & Preise.
+- README unter `_readme`.

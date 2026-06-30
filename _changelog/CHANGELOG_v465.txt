@@ -1,0 +1,7 @@
+v465 Freight Import GET 500 Diagnose Fix
+
+- Behebt HTTP 500 beim Öffnen von /admin/settings/freight-import.
+- Die Importseite erzwingt beim GET-Aufruf nicht mehr die komplette Frachtstruktur, sondern zeigt eine Diagnose an.
+- Fehler innerhalb der Importseite werden abgefangen und als Admin-Diagnose ausgegeben statt als weißer 500er.
+- Import-Strukturprüfung erweitert: Zieltabellen fuer Tarifsets, Zonen, Preiszeilen und Preise werden nun vollständig geprüft.
+- Syntaxprüfung public/index.php: OK.

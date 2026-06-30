@@ -1,0 +1,7 @@
+# v1011 – Frachtkosten-Import: Excel-Zwischenablage als Klartext
+
+- Auf `/admin/settings/freight-import` ist das Feld für eingefügte Excel-/CSV-Daten jetzt ausdrücklich vom globalen Editor.js ausgenommen.
+- Das Feld bleibt ein unverändertes HTML-Textarea; Tabulatoren, Leerzeilen und Zeilenumbrüche aus Excel unter macOS und Windows bleiben erhalten.
+- Rechtschreibprüfung, Autokorrektur, Autovervollständigung und automatischer Zeilenumbruch wurden für das Importfeld deaktiviert.
+- Das Feld wurde für mehr Übersicht auf 12 Zeilen vergrößert und mit einem eindeutigen Excel-Hinweis versehen.
+- Keine Datenbankmigration erforderlich.

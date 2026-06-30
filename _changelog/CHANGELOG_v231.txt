@@ -1,0 +1,14 @@
+# v231 – Preislogik nur Importlogik, System zeigt Palettenpreise
+
+Geändert:
+- Die Spalte „Preislogik“ wurde aus der PDF-Frachtmatrix entfernt.
+- Das System zeigt in der Matrix/PDF immer Palettenpreise.
+- FP bleibt beim Import unverändert als Preis pro Palette.
+- VP wird beim Import als Sendungspreis interpretiert und automatisch durch die Palettenanzahl geteilt.
+  Beispiel: Zeile 4, VP 400,00 € => gespeichert/angezeigt 100,00 € pro Palette.
+- WP bleibt als Preis je weitere Palette.
+- Technische Zusätze wie „· FP“ oder „· VP“ werden beim Import nicht mehr in row_label gespeichert.
+- Die CSV-Vorschau zeigt bereits die später gespeicherten Palettenpreise.
+- Importlogik wird in der Vorschau weiterhin angezeigt, weil sie dort fachlich relevant ist.
+
+Keine Migration nötig. Für bereits importierte VP-Matrizen müssen die Daten neu importiert werden, damit VP auf Palettenpreise umgerechnet wird.

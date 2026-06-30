@@ -1,0 +1,6 @@
+v527
+- Fehlende Struktur-Core-Funktionen zentral und früh definiert.
+- Fatal Errors auf Angebotsdetailseite behoben.
+- Superblock-Erkennung stabilisiert.
+- Admin-Nummernkarte für Superblocks stabilisiert.
+- README unter `_readme`.

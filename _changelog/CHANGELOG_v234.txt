@@ -1,0 +1,17 @@
+# v234 – Header-/Navigation Maileinstellungen korrigiert
+
+Korrigiert:
+- Der Fehler bestand unabhängig vom Mailtester bereits in der Header-/Navigationsstruktur.
+- /admin/settings leitet jetzt sauber auf /admin/settings/offers weiter.
+- Link „Einstellungen“ auf der Maileinstellungsseite zeigt jetzt auf den tatsächlichen Einstellungsbereich.
+- Hauptnavigation gehärtet:
+  - „Angebote“ verlinkt auf /admin/offers
+  - „Einstellungen“ verlinkt auf /admin/settings/offers
+  - Dropdowns erhalten explizite UIKIT-Dropdown-Konfiguration.
+- Header-/Dropdown-CSS gehärtet:
+  - stabiler z-index
+  - Dropdowns scrollen bei großer Höhe
+  - keine Ausdehnung des Headers durch Dropdown-Inhalte
+- Mailtester aus v233 bleibt enthalten.
+
+Keine Migration nötig.

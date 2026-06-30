@@ -1,0 +1,131 @@
+<?php
+// Direkter Admin-Bootstrap für physische /admin/*-Fallbacks.
+// Stabilisiert Login/Dashboard unabhängig vom Frontcontroller und macht Fatal Errors sichtbar.
+
+declare(strict_types=1);
+
+error_reporting(E_ALL);
+ini_set('display_errors', '1');
+ini_set('display_startup_errors', '1');
+
+use App\Core\Env;
+use App\Admin\Layout;
+
+register_shutdown_function(static function (): void {
+    $error = error_get_last();
+    if (!$error) {
+        return;
+    }
+    $fatalTypes = [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR];
+    if (!in_array((int)$error['type'], $fatalTypes, true)) {
+        return;
+    }
+    error_log('Admin fatal error: ' . ($error['message'] ?? 'Unbekannter Fehler') . ' in ' . ($error['file'] ?? '') . ':' . ($error['line'] ?? ''));
+    while (ob_get_level() > 0) { @ob_end_clean(); }
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/html; charset=utf-8');
+        header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
+    }
+    $errorPages = [
+        dirname(__DIR__, 3) . '/_error/500.html',
+        dirname(__DIR__, 3) . '/_error/internal_server_error.html',
+        dirname(__DIR__, 2) . '/_error/500.html',
+        dirname(__DIR__, 3) . '/error_docs/500.html',
+        dirname(__DIR__, 3) . '/error_docs/internal_server_error.html',
+        dirname(__DIR__, 2) . '/error_docs/500.html',
+        dirname(__DIR__) . '/errors/500.html',
+    ];
+    foreach ($errorPages as $errorPage) {
+        if (is_file($errorPage)) {
+            readfile($errorPage);
+            return;
+        }
+    }
+    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fehler 500</title></head><body><h1>Fehler 500</h1><p>Diese Seite konnte nicht geladen werden.</p></body></html>';
+});
+
+$projectRoot = realpath(__DIR__ . '/../..');
+if (!$projectRoot) {
+    http_response_code(500);
+    exit('Projektpfad konnte nicht ermittelt werden. Erwartet: public/admin/../..');
+}
+
+require_once $projectRoot . '/app/bootstrap.php';
+Env::load($projectRoot . '/.env');
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $secure,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+function direct_csrf_token(): string
+{
+    if (empty($_SESSION['_csrf'])) {
+        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+    }
+    return (string)$_SESSION['_csrf'];
+}
+
+function direct_csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(direct_csrf_token()) . '">';
+}
+
+function direct_verify_csrf(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        return;
+    }
+    $token = (string)($_POST['_csrf'] ?? '');
+    if (!hash_equals((string)($_SESSION['_csrf'] ?? ''), $token)) {
+        http_response_code(419);
+        exit('CSRF-Prüfung fehlgeschlagen.');
+    }
+}
+
+function direct_redirect(string $path): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        session_write_close();
+    }
+    if (!headers_sent()) {
+        header('Location: ' . $path, true, 302);
+        exit;
+    }
+    echo '<script>location.href=' . json_encode($path) . ';</script>';
+    echo '<p><a href="' . e($path) . '">Weiter</a></p>';
+    exit;
+}
+
+function direct_admin_html_start(string $title = 'Wenzel Admin'): void
+{
+    Layout::htmlStart($title);
+}
+
+function direct_asset_url(string $key, string $fallback = '/asset/public-logo'): string
+{
+    return Layout::assetUrl($key, $fallback);
+}
+
+function direct_admin_nav(?array $user = null): void
+{
+    Layout::nav($user);
+}
+
+function direct_auth_brand(): void
+{
+    Layout::authBrand();
+}
+
+function direct_admin_html_end(): void
+{
+    Layout::htmlEnd();
+}

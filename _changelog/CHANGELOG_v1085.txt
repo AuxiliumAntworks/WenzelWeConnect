@@ -1,0 +1,10 @@
+Version 1085
+
+- Neuanlage von Wenzel-Ansprechpartnern stabilisiert.
+- Kontaktformular verwendet die kanonische Route /admin/settings/contacts/.
+- Speichern-Button ist explizit als Submit-Button definiert.
+- Neue Ansprechpartner werden ohne störenden Audit-Zwischen-INSERT angelegt.
+- Die echte Datensatz-ID wird direkt über PDO ermittelt und anschließend verifiziert.
+- Anlage wird danach gezielt im Änderungsprotokoll dokumentiert.
+- Konkrete Datenbankfehler werden im Ansprechpartnerformular angezeigt.
+- Keine Datenbankmigration erforderlich.

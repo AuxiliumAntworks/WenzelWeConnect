@@ -1,0 +1,5 @@
+v255 - Destinationen PDF Google-Font-Icons
+- UIKIT-Icon-Auswahl fuer Destinationen durch Google Fonts / Material Symbols ersetzt.
+- Admin-Eingabe erlaubt jeden gueltigen Material-Symbols-Iconnamen, mit Vorschlagsliste.
+- PDF-Ausgabe rendert Destinationen-Icons neutral ueber Material Symbols.
+- Cache-Busting admin-pro.css auf v255 erhoeht.

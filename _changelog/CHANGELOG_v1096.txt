@@ -1,0 +1,8 @@
+Version 1096
+
+- Technischer Rollback auf den stabilen Programmstand v1092.
+- Fehlerhafte globale Änderungen aus v1093-v1095 entfernt.
+- Feld „Ergebnis“ aus den Lead-Stammdatenformularen entfernt.
+- Stammdatenergebnis aus Lead-Detailansicht, Lead-Liste und Lead-PDF entfernt.
+- Ergebnisse bleiben ausschließlich je Eintrag im Bearbeitungsverlauf gespeichert und sichtbar.
+- Keine Änderung an Datenbankschema, globaler Initialisierung oder systemweiten SQL-Pfaden.
