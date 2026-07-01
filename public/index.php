@@ -26848,6 +26848,16 @@ function wenzel_spot_stop_has_data(array $stop): bool {
     return strtoupper(trim((string)($stop['country'] ?? 'AT'))) !== 'AT';
 }
 
+function wenzel_spot_country_value_present(mixed $value): bool {
+    if (is_array($value)) {
+        foreach ($value as $entry) {
+            if (wenzel_spot_country_value_present($entry)) { return true; }
+        }
+        return false;
+    }
+    return trim((string)$value) !== '';
+}
+
 function wenzel_spot_relation_stops(array $relation, string $side, bool $forForm = false): array {
     $side = $side === 'recipient' ? 'recipient' : 'sender';
     $raw = $relation[$side.'_stops'] ?? [];
@@ -26856,10 +26866,11 @@ function wenzel_spot_relation_stops(array $relation, string $side, bool $forForm
         foreach ($raw as $stop) {
             if (!is_array($stop)) { continue; }
             $normalized = wenzel_spot_stop_normalize($stop);
-            if ($forForm || wenzel_spot_stop_has_data($normalized)) { $stops[] = $normalized; }
+            if ($forForm || wenzel_spot_stop_has_data($normalized) || wenzel_spot_country_value_present($stop['country'] ?? $stop['country_code'] ?? $stop['land'] ?? '')) { $stops[] = $normalized; }
         }
     }
     if (!$stops) {
+        $countryValuePresent = wenzel_spot_country_value_present($relation[$side.'_country'] ?? '') || wenzel_spot_country_value_present($relation[$side.'_countries'] ?? []);
         $countryRaw = $relation[$side.'_country'] ?? (($relation[$side.'_countries'][0] ?? null) ?: 'AT');
         if (is_array($countryRaw)) { $countryRaw = $countryRaw[0] ?? 'AT'; }
         $legacy = wenzel_spot_stop_normalize([
@@ -26869,7 +26880,7 @@ function wenzel_spot_relation_stops(array $relation, string $side, bool $forForm
             'street' => $relation[$side.'_street'] ?? '',
             'name' => $relation[$side.'_name'] ?? '',
         ]);
-        if ($forForm || wenzel_spot_stop_has_data($legacy)) { $stops[] = $legacy; }
+        if ($forForm || wenzel_spot_stop_has_data($legacy) || $countryValuePresent) { $stops[] = $legacy; }
     }
     if ($forForm && !$stops) { $stops[] = wenzel_spot_stop_normalize([]); }
     return array_values($stops);
@@ -27808,13 +27819,10 @@ function wenzel_spot_price_request_option_labels(array $relation, string $type):
 function wenzel_spot_price_request_detail_meta_html(array $request): string {
     $payload = is_array($request['payload'] ?? null) ? $request['payload'] : [];
     $counts = wenzel_spot_price_request_counts($payload);
-    $offerLabel = trim((string)($request['offer_number'] ?? '')) !== '' ? (string)$request['offer_number'] : 'nicht zugeordnet';
     $dateLabel = wenzel_spot_price_request_date_label($payload);
     $createdAt = trim((string)($request['created_at'] ?? ''));
     $updatedAt = trim((string)($request['updated_at'] ?? ''));
     $items = [
-        ['Kunde', trim((string)($request['customer_name'] ?? '')) !== '' ? (string)$request['customer_name'] : 'ohne Kunde'],
-        ['Angebot', $offerLabel],
         ['Ladedatum', $dateLabel !== '' ? $dateLabel : '—'],
         ['Laufzeit', trim((string)($payload['transit_time'] ?? '')) !== '' ? (string)$payload['transit_time'] : '—'],
         ['Umfang', (int)$counts['relations'].' Relation'.((int)$counts['relations'] === 1 ? '' : 'en').' · '.(int)$counts['positions'].' Position'.((int)$counts['positions'] === 1 ? '' : 'en')],
@@ -28021,6 +28029,14 @@ function wenzel_spot_price_request_acquire_lock(PDO $pdo, int $requestId, array 
         return wenzel_spot_price_request_full($pdo, $requestId);
     }
     return $request;
+}
+
+function wenzel_spot_price_request_release_lock(PDO $pdo, int $requestId, array $request): bool {
+    $uid = (int)(current_user_id() ?: 0);
+    if ($uid <= 0 || (int)($request['locked_by'] ?? 0) !== $uid) { return false; }
+    $pdo->prepare('UPDATE spot_price_requests SET locked_by=NULL, locked_at=NULL, updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>$uid, ':id'=>$requestId]);
+    try { Audit::log('spot.price_request.unlocked', $uid, 'spot_price_request', (string)$requestId, []); } catch (Throwable) {}
+    return true;
 }
 
 function wenzel_spot_price_request_resolve_insert_id(PDO $pdo, string $title, string $json, ?int $offerId, ?int $blockInstanceId, ?int $customerId, ?int $customerContactId): int {
@@ -32009,6 +32025,15 @@ function offer_structure_sort_blocks(array $blocks): array {
     return $decorated;
 }
 
+function offer_structure_child_requires_explicit_parent(array $block): bool {
+    // Tagespreis-/Spot-Bausteine duerfen nicht durch die automatische
+    // Strukturreparatur als Logistik-Subbaustein "nachgeladen" werden.
+    // Sie werden nur unter Logistik-Leistungen eingeordnet, wenn diese
+    // Zuordnung explizit gespeichert wurde.
+    return function_exists('offer_validation_is_daily_price_block')
+        && offer_validation_is_daily_price_block($block);
+}
+
 function offer_structure_fetch_blocks(PDO $pdo, int $offerId): array {
     offer_structure_schema_ensure($pdo);
     $stmt = $pdo->prepare('SELECT
@@ -32119,6 +32144,10 @@ function offer_structure_units(array $blocks): array {
         }
 
         foreach ($children as $child) {
+            if ($parentArea === 'logistics_container' && offer_structure_child_requires_explicit_parent($child)) {
+                continue;
+            }
+
             $childPos = (int)($child['structure_manual_order'] ?? $child['document_sort_order'] ?? $child['sort_order'] ?? $child['id'] ?? 0);
             $bestParentId = 0;
             $bestBeforePos = PHP_INT_MIN;
@@ -34187,13 +34216,27 @@ if ($path === '/admin/offers/price-requests/reject' || $path === '/admin/offers/
     page_end(); exit;
 }
 
+if ($path === '/admin/offers/price-requests/unlock' || $path === '/admin/offers/price-requests/unlock/') {
+    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    $id=(int)($_POST['id'] ?? 0);
+    $r=wenzel_spot_price_request_full($pdo,$id);
+    if(!$r){redirect('/admin/offers/price-requests');}
+    if(wenzel_spot_price_request_release_lock($pdo, $id, $r)){
+        redirect('/admin/offers/price-requests/show?id='.$id.'&unlocked=1');
+    }
+    redirect('/admin/offers/price-requests/show?id='.$id.'&unlock_denied=1');
+}
+
 if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/price-requests/show/') {
     require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
     $uid=(int)(current_user_id() ?: 0);
-    $r = wenzel_spot_price_request_acquire_lock($pdo, $id, $r);
+    $skipAutoLock = isset($_GET['unlocked']) || isset($_GET['unlock_denied']);
+    if(!$skipAutoLock){ $r = wenzel_spot_price_request_acquire_lock($pdo, $id, $r); }
     $state = wenzel_spot_price_request_lock_state($pdo, $r);
     $lockedByOther = (bool)$state['locked_by_other'];
+    $lockedByCurrentUser = ((int)($state['locked_by'] ?? 0) > 0 && (int)($state['locked_by'] ?? 0) === $uid && !(bool)($state['expired'] ?? true));
+    $lockChip = $lockedByOther ? '<span class="w-pr-lock-chip is-locked">Gesperrt durch '.e((string)($r['locked_by_name'] ?: 'anderen User')).'</span>' : ($lockedByCurrentUser ? '<span class="w-pr-lock-chip">in Bearbeitung durch Sie</span>' : '<span class="w-pr-lock-chip">nicht gesperrt</span>');
     $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
     $typeLabel = wenzel_spot_request_type_label((string)($r['request_type'] ?? ($payload['type'] ?? 'ltl')));
     $statusLabel = wenzel_spot_request_status_label((string)$r['status_code']);
@@ -34203,9 +34246,12 @@ if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/pr
     $expected = wenzel_spot_price_request_expected_price_count($payload);
     $filled = count(wenzel_spot_price_request_payload_price_items($payload));
     page_start('Preisanfrage Tagespreis', (string)($r['customer_name'] ?? '').' · '.e($typeLabel)); alert_saved();
+    if(isset($_GET['unlocked'])) echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde freigegeben.</div>';
+    if(isset($_GET['unlock_denied'])) echo '<div class="uk-alert-warning" uk-alert>Nur der User, der die Anfrage gesperrt hat, kann sie freigeben.</div>';
     $rejectAction = ((string)($r['status_code'] ?? '') !== 'rejected') ? '<form method="post" action="/admin/offers/price-requests/reject" style="display:inline" onsubmit="return confirm(&quot;Preisanfrage wirklich ablehnen? Der Absender wird per Mail informiert.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="ban"></span> Anfrage ablehnen</button></form>' : '';
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e((string)$r['title']).'</h2><p class="w-card-subtitle uk-margin-small-top">#'.$id.' · '.e($typeLabel).' · '.e($statusLabel).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$rejectAction.'<a class="uk-button uk-button-default" href="/admin/offers/price-requests"><span uk-icon="list"></span> Preisanfragen</a>'.(((int)($r['offer_id'] ?? 0)>0)?'<a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$r['offer_id'].'"><span uk-icon="file-text"></span> Angebot</a>':'').(current_user_is_superadmin()?'<form method="post" action="/admin/offers/price-requests/delete" style="display:inline" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Disponenten-Zuordnung und Mailstatus werden ebenfalls entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>':'').'</div></div>';
-    echo '<div class="w-pr-detail-hero"><div class="w-pr-hero-main"><div class="w-pr-status-row"><span class="w-pr-status-chip">'.e($statusLabel).'</span><span class="w-pr-type-badge">'.e($typeLabel).'</span>'.($lockedByOther?'<span class="w-pr-lock-chip is-locked">Gesperrt durch '.e((string)($r['locked_by_name'] ?: 'anderen User')).'</span>':'<span class="w-pr-lock-chip">in Bearbeitung durch Sie</span>').'</div><h2>'.e((string)$r['title']).'</h2><p>'.e($routeLabel !== '' ? $routeLabel : 'Relation noch nicht vollständig angegeben').'</p></div><div class="w-pr-price-panel"><span>Preisantwort</span><strong>'.e($priceLabel !== '' ? $priceLabel : 'offen').'</strong><small>'.e($filled.' von '.$expected.' Positionspreisen erfasst').'</small></div></div>';
+    $unlockAction = $lockedByCurrentUser ? '<form method="post" action="/admin/offers/price-requests/unlock" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-default" type="submit"><span uk-icon="unlock"></span> Anfrage freigeben</button></form>' : '';
+    echo '<div class="w-actionbar"><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/price-requests"><span uk-icon="arrow-left"></span> Preisanfragen</a></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$unlockAction.$rejectAction.(((int)($r['offer_id'] ?? 0)>0)?'<a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$r['offer_id'].'"><span uk-icon="file-text"></span> Angebot</a>':'').(current_user_is_superadmin()?'<form method="post" action="/admin/offers/price-requests/delete" style="display:inline" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Disponenten-Zuordnung und Mailstatus werden ebenfalls entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>':'').'</div></div>';
+    echo '<div class="w-pr-detail-hero"><div class="w-pr-hero-main"><div class="w-pr-status-row"><span class="w-pr-status-chip">'.e($statusLabel).'</span><span class="w-pr-type-badge">'.e($typeLabel).'</span>'.$lockChip.'</div><h2>'.e((string)$r['title']).'</h2><p>'.e($routeLabel !== '' ? $routeLabel : 'Relation noch nicht vollständig angegeben').'</p></div><div class="w-pr-price-panel"><span>Preisantwort</span><strong>'.e($priceLabel !== '' ? $priceLabel : 'offen').'</strong><small>'.e($filled.' von '.$expected.' Positionspreisen erfasst').'</small></div></div>';
     echo wenzel_spot_price_request_detail_meta_html($r);
     echo '<div class="uk-grid-large uk-margin-top" uk-grid><div class="uk-width-2-3@m">'.wenzel_spot_price_request_detail_transport_html($payload).'</div><div class="uk-width-1-3@m"><div class="w-pr-side-stack">'.wenzel_spot_price_request_response_panel_html($r, $lockedByOther).wenzel_spot_price_request_dispatchers_panel_html($r).'<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Kontext</h3><p>Zuordnung und Historie.</p></div></div><div class="w-pr-context-list"><div><span>Kunde</span><strong>'.e(trim((string)($r['customer_name'] ?? '')) !== '' ? (string)$r['customer_name'] : 'ohne Kunde').'</strong></div><div><span>Angebot</span><strong>'.e($offerLabel).'</strong></div><div><span>Erstellt von</span><strong>'.e((string)($r['created_by_name'] ?? '—')).'</strong></div>'.(trim((string)($r['responded_by_name'] ?? '')) !== '' ? '<div><span>Beantwortet von</span><strong>'.e((string)$r['responded_by_name']).'</strong></div>' : '').'</div></div></div></div></div>';
     page_end(); exit;
