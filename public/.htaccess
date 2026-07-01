@@ -16,6 +16,9 @@ ErrorDocument 504 /_error/504.html
 RewriteEngine On
 RewriteBase /
 
+# Alte Diagnose-/Installationsendpunkte niemals ausliefern.
+RewriteRule ^(?:debug_500\.php|install_check\.php|admin/rewrite-test\.php)$ - [R=404,L]
+
 # Reale Dateien UND reale Verzeichnisse direkt ausliefern.
 # Wichtig: /admin/login/ ist ein physisches Verzeichnis mit index.php.
 # Ohne -d-Ausnahme wird es an den Frontcontroller /public/index.php umgeleitet.

@@ -91,6 +91,7 @@ error_reporting(E_ALL);
 ```
 
 5. Erledigt am 2026-06-30: Fatal Errors werden per `error_log()` protokolliert und nicht im Browser mit Details angezeigt.
+6. Erledigt am 2026-06-30: Alte Diagnose-URLs werden per Rewrite-Regel mit HTTP 404 blockiert; produktive Links auf `/debug_500.php` wurden entfernt.
 
 ### Pruefkriterium
 

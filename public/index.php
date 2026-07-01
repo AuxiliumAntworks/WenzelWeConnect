@@ -20278,7 +20278,7 @@ if ($path === '/admin/offers') {
     echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/offers?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$offerScopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="offersLiveSearchInfo"></div>';
 
     echo wenzel_admin_pagination_controls($pagination);
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Projekt</th><th>Datum</th><th>Gültig bis</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     $offerStatusLabels = ['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'];
     foreach($offers as $o) {
         $rowSearch = trim(implode(' ', array_filter([
@@ -20308,10 +20308,12 @@ if ($path === '/admin/offers') {
         } elseif ($versionRootId === (int)$o['id'] && $versionRootId > 0) {
             $versionMeta = '<div class="w-small"><span class="uk-label">Version 1</span></div>';
         }
-        echo '<tr class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.e($o['customer_name']).'<div class="w-small w-muted">'.e($o['title'] ?: '—').'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($o['offer_date'] ?: '—').'</td><td>'.e($o['valid_until'] ?: '—').'</td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
+        $offerDateLabel = !empty($o['offer_date']) ? date('d.m.Y', strtotime((string)$o['offer_date'])) : '—';
+        $validUntilLabel = !empty($o['valid_until']) ? date('d.m.Y', strtotime((string)$o['valid_until'])) : '—';
+        echo '<tr class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.e($o['customer_name']).'<div class="w-small w-muted">'.e($o['title'] ?: '—').'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
     }
-    if (!$offers) echo '<tr><td colspan="8"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>';
-    echo '<tr id="offersLiveSearchEmpty" style="display:none"><td colspan="8"><div class="w-empty">Keine Angebote zur aktuellen Suche gefunden.</div></td></tr>';
+    if (!$offers) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>';
+    echo '<tr id="offersLiveSearchEmpty" style="display:none"><td colspan="6"><div class="w-empty">Keine Angebote zur aktuellen Suche gefunden.</div></td></tr>';
     echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
     echo '<script>
 (function(){
@@ -22437,6 +22439,36 @@ function offer_warehouse_settings_list(string $key, array $fallback = []): array
     return array_values(array_filter(array_map(static fn($v) => trim((string)$v), $decoded), static fn($v) => $v !== ''));
 }
 
+function offer_warehouse_settings_lines(string $key): array {
+    $raw = (string)offer_setting_value($key, '');
+    if ($raw === '') { return []; }
+    $decoded = json_decode($raw, true);
+    if (is_array($decoded)) { return array_values(array_map('strval', $decoded)); }
+    return preg_split('/\R/u', $raw) ?: [];
+}
+
+function offer_warehouse_option_code(string $value, string $fallbackPrefix = 'option'): string {
+    $value = trim($value);
+    if ($value === '') { $value = $fallbackPrefix; }
+    $map = ['ä'=>'ae','ö'=>'oe','ü'=>'ue','Ä'=>'ae','Ö'=>'oe','Ü'=>'ue','ß'=>'ss'];
+    $code = strtolower(strtr($value, $map));
+    $code = preg_replace('/[^a-z0-9]+/u', '_', $code) ?: '';
+    $code = trim($code, '_');
+    return substr($code !== '' ? $code : $fallbackPrefix, 0, 80);
+}
+
+function offer_warehouse_parse_pipe_rows(string $key, int $minParts = 2): array {
+    $rows = [];
+    foreach (offer_warehouse_settings_lines($key) as $line) {
+        $line = trim((string)$line);
+        if ($line === '' || str_starts_with($line, '#')) { continue; }
+        $parts = array_map(static fn($v) => trim((string)$v), explode('|', $line));
+        if (count($parts) < $minParts) { continue; }
+        $rows[] = $parts;
+    }
+    return $rows;
+}
+
 function offer_warehouse_locations(): array {
     return offer_warehouse_settings_list('warehouse_logistics_locations_json', ['Lager Werndorf']);
 }
@@ -22448,7 +22480,7 @@ function offer_warehouse_services(): array {
     ]);
 }
 
-function offer_warehouse_module_definitions(): array {
+function offer_warehouse_default_module_definitions(): array {
     return [
         'inbound' => [
             'label' => 'Einlagern',
@@ -22524,6 +22556,83 @@ function offer_warehouse_module_definitions(): array {
             'hint' => 'Sonderleistungen nach Aufwand.',
         ],
     ];
+}
+
+function offer_warehouse_module_definitions(): array {
+    $defaults = offer_warehouse_default_module_definitions();
+    $moduleRows = offer_warehouse_parse_pipe_rows('warehouse_logistics_module_types_text', 2);
+    $defs = [];
+    if ($moduleRows) {
+        foreach ($moduleRows as $row) {
+            $code = offer_warehouse_option_code((string)($row[0] ?? ''), 'module');
+            $label = trim((string)($row[1] ?? ''));
+            if ($code === '' || $label === '') { continue; }
+            $defs[$code] = [
+                'label' => $label,
+                'units' => (array)($defaults[$code]['units'] ?? []),
+                'hint' => trim((string)($row[2] ?? ($defaults[$code]['hint'] ?? ''))),
+            ];
+        }
+    }
+    if (!$defs) { $defs = $defaults; }
+
+    $unitRows = offer_warehouse_parse_pipe_rows('warehouse_logistics_unit_options_text', 3);
+    if ($unitRows) {
+        foreach ($defs as $type => $def) { $defs[$type]['units'] = []; }
+        foreach ($unitRows as $row) {
+            $type = offer_warehouse_option_code((string)($row[0] ?? ''), 'module');
+            $unitCode = offer_warehouse_option_code((string)($row[1] ?? ''), 'unit');
+            $label = trim((string)($row[2] ?? ''));
+            if ($type === '' || $unitCode === '' || $label === '') { continue; }
+            if (!isset($defs[$type])) {
+                $defs[$type] = [
+                    'label' => (string)($defaults[$type]['label'] ?? $type),
+                    'units' => [],
+                    'hint' => (string)($defaults[$type]['hint'] ?? ''),
+                ];
+            }
+            $defs[$type]['units'][$unitCode] = $label;
+        }
+    }
+
+    $fallbackUnits = (array)($defaults['storage']['units'] ?? ['flat'=>'pauschal']);
+    foreach ($defs as $type => $def) {
+        if (empty($def['units']) || !is_array($def['units'])) { $defs[$type]['units'] = $fallbackUnits; }
+        if (trim((string)($def['label'] ?? '')) === '') { $defs[$type]['label'] = (string)$type; }
+    }
+    return $defs ?: $defaults;
+}
+
+function offer_warehouse_module_types_settings_text(): string {
+    $stored = trim((string)offer_setting_value('warehouse_logistics_module_types_text', ''));
+    if ($stored !== '') { return $stored; }
+    $lines = [];
+    foreach (offer_warehouse_default_module_definitions() as $code => $def) {
+        $lines[] = $code.' | '.(string)($def['label'] ?? $code).' | '.(string)($def['hint'] ?? '');
+    }
+    return implode("\n", $lines);
+}
+
+function offer_warehouse_unit_options_settings_text(): string {
+    $stored = trim((string)offer_setting_value('warehouse_logistics_unit_options_text', ''));
+    if ($stored !== '') { return $stored; }
+    $lines = [];
+    foreach (offer_warehouse_default_module_definitions() as $type => $def) {
+        foreach ((array)($def['units'] ?? []) as $unit => $label) {
+            $lines[] = $type.' | '.$unit.' | '.$label;
+        }
+    }
+    return implode("\n", $lines);
+}
+
+function offer_warehouse_storage_types_settings_text(): string {
+    $stored = trim((string)offer_setting_value('warehouse_logistics_storage_types_text', ''));
+    if ($stored !== '') { return $stored; }
+    $lines = [];
+    foreach (['Blocklager'=>'Blocklager','Regallager'=>'Regallager','Freigelände'=>'Freigelände'] as $value => $label) {
+        $lines[] = $value.' | '.$label;
+    }
+    return implode("\n", $lines);
 }
 
 function offer_warehouse_module_type_label(string $type): string {
@@ -22673,12 +22782,22 @@ function offer_warehouse_normalize_module_unit(string $type, string $unit): stri
 }
 
 function offer_warehouse_storage_type_options(): array {
-    return [
+    $defaults = [
         '' => 'Keine Angabe',
         'Blocklager' => 'Blocklager',
         'Regallager' => 'Regallager',
         'Freigelände' => 'Freigelände',
     ];
+    $rows = offer_warehouse_parse_pipe_rows('warehouse_logistics_storage_types_text', 1);
+    if (!$rows) { return $defaults; }
+    $options = ['' => 'Keine Angabe'];
+    foreach ($rows as $row) {
+        $value = trim((string)($row[0] ?? ''));
+        $label = trim((string)($row[1] ?? $value));
+        if ($value === '' || $label === '') { continue; }
+        $options[$value] = $label;
+    }
+    return count($options) > 1 ? $options : $defaults;
 }
 
 function offer_warehouse_normalize_storage_type(string $value): string {
@@ -22730,8 +22849,9 @@ function offer_warehouse_empty_module(string $type = 'storage'): array {
 
 function offer_warehouse_normalize_module(array $row, int $index = 0): array {
     $defs = offer_warehouse_module_definitions();
+    $fallbackType = (string)(array_key_first($defs) ?: 'storage');
     $type = trim((string)($row['type'] ?? $row['module_type'] ?? ''));
-    if ($type === '' || !isset($defs[$type])) { $type = 'storage'; }
+    if ($type === '' || !isset($defs[$type])) { $type = $fallbackType; }
     $units = (array)($defs[$type]['units'] ?? []);
     $unit = offer_warehouse_normalize_module_unit($type, (string)($row['unit'] ?? $row['price_unit'] ?? ''));
     if ($unit === '' || !isset($units[$unit])) { $unit = (string)array_key_first($units); }
@@ -22827,7 +22947,7 @@ function offer_warehouse_data_from_post(array $existing = []): array {
         $modules = (array)($existingEffective['warehouse_modules'] ?? []);
     }
 
-    if (!$modules) { $modules = [offer_warehouse_empty_module('storage')]; }
+    if (!$modules) { $modules = [offer_warehouse_empty_module((string)(array_key_first(offer_warehouse_module_definitions()) ?: 'storage'))]; }
 
     return [
         'warehouse_available_from' => trim((string)($_POST['warehouse_available_from'] ?? ($existing['warehouse_available_from'] ?? ''))),
@@ -22868,8 +22988,9 @@ function offer_warehouse_module_form_card(array $module, int $index): string {
 function offer_warehouse_form_html(array $data): string {
     $data = offer_warehouse_effective_data($data);
     $modules = (array)($data['warehouse_modules'] ?? []);
-    if (!$modules) { $modules = [offer_warehouse_empty_module('storage')]; }
     $defs = offer_warehouse_module_definitions();
+    $fallbackType = (string)(array_key_first($defs) ?: 'storage');
+    if (!$modules) { $modules = [offer_warehouse_empty_module($fallbackType)]; }
     $html = '<input type="hidden" name="warehouse_form_present" value="1">';
     $html .= '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Lagerlogistik als Module</strong><br>Leistungen können einzeln hinzugefügt und mehrfach verwendet werden. Jedes Modul erhält eigene Einheit, Preis und Beschreibung.</div></div>';
     $html .= '<div class="uk-width-1-3@m"><label>Verfügbar ab</label><input class="uk-input" type="date" name="warehouse_available_from" value="'.e((string)($data['warehouse_available_from'] ?? '')).'"></div>';
@@ -22883,8 +23004,9 @@ function offer_warehouse_form_html(array $data): string {
 <script>
 (function(){
   'use strict';
-  var defs = __DEFS_JSON__;
-  var storageOptions = __STORAGE_JSON__;
+    var defs = __DEFS_JSON__;
+    var storageOptions = __STORAGE_JSON__;
+    var fallbackType = Object.keys(defs || {})[0] || 'storage';
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
@@ -22897,11 +23019,11 @@ function offer_warehouse_form_html(array $data): string {
   }
 
   function unitOptions(type, selectedUnit) {
-    var def = defs[type] || defs.storage || {};
+    var def = defs[type] || defs[fallbackType] || {};
     var units = def.units || {};
     var keys = Object.keys(units);
-    if (!keys.length && defs.storage && defs.storage.units) {
-      units = defs.storage.units;
+    if (!keys.length && defs[fallbackType] && defs[fallbackType].units) {
+      units = defs[fallbackType].units;
       keys = Object.keys(units);
     }
     var out = '';
@@ -22929,7 +23051,7 @@ function offer_warehouse_form_html(array $data): string {
   }
 
   function defaultTitleForType(type) {
-    var def = defs[type] || defs.storage || {};
+    var def = defs[type] || defs[fallbackType] || {};
     return def.label || 'Lagerlogistik-Modul';
   }
 
@@ -22954,8 +23076,8 @@ function offer_warehouse_form_html(array $data): string {
 
   function moduleCard(row) {
     row = row || {};
-    var type = row.type || 'storage';
-    if (!defs[type]) type = 'storage';
+    var type = row.type || fallbackType;
+    if (!defs[type]) type = fallbackType;
     var title = row.title || defaultTitleForType(type);
     var titleAuto = (!row.title || isKnownDefaultTitle(row.title)) ? '1' : '0';
     var hint = (defs[type] && defs[type].hint) || '';
@@ -22996,7 +23118,7 @@ function offer_warehouse_form_html(array $data): string {
       event.stopPropagation();
       var box = document.getElementById('warehouseModules');
       if (!box) return;
-      box.insertAdjacentHTML('beforeend', moduleCard({type:'storage'}));
+      box.insertAdjacentHTML('beforeend', moduleCard({type:fallbackType}));
       renumberWarehouseModules();
       return;
     }
@@ -23018,8 +23140,8 @@ function offer_warehouse_form_html(array $data): string {
     if (!select) return;
     var item = select.closest('[data-warehouse-module]');
     if (!item) return;
-    var type = select.value || 'storage';
-    var def = defs[type] || defs.storage || {};
+    var type = select.value || fallbackType;
+    var def = defs[type] || defs[fallbackType] || {};
     var unitSelect = item.querySelector('[data-warehouse-module-unit]');
     var hint = item.querySelector('[data-module-hint]');
     var title = item.querySelector('[data-warehouse-module-title]');
@@ -23109,7 +23231,10 @@ function offer_warehouse_effective_data(array $data): array {
         $out['warehouse_modules'] = offer_warehouse_modules_from_legacy($legacy);
         if (!isset($out['warehouse_available_from']) && isset($legacy['warehouse_available_from'])) { $out['warehouse_available_from'] = $legacy['warehouse_available_from']; }
     }
-    if (!$out['warehouse_modules']) { $out['warehouse_modules'] = [offer_warehouse_empty_module('storage')]; }
+    if (!$out['warehouse_modules']) {
+        $defs = offer_warehouse_module_definitions();
+        $out['warehouse_modules'] = [offer_warehouse_empty_module((string)(array_key_first($defs) ?: 'storage'))];
+    }
     $out['warehouse_available_from'] = (string)($out['warehouse_available_from'] ?? '');
     $out['warehouse_notes'] = (string)($out['warehouse_notes'] ?? '');
     return $out;
@@ -36437,6 +36562,29 @@ if ($path === '/admin/offers/freight') {
         }
     }
 
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' && (string)($_GET['download_matrix_template'] ?? '') === 'xlsx') {
+        try {
+            $templateZoneModelId = (int)($_GET['template_zone_model_id'] ?? 0);
+            $templateLoadUnit = trim((string)($_GET['template_load_unit_code'] ?? 'EUP'));
+            $templateRows = max(1, min(200, (int)($_GET['template_price_rows'] ?? 10)));
+            if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein Lademittel auswählen.'); }
+            if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
+            $templateLoadStmt = $pdo->prepare('SELECT code FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+            $templateLoadStmt->execute([':code'=>$templateLoadUnit]);
+            $templateLoadUnit = (string)($templateLoadStmt->fetchColumn() ?: '');
+            if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
+            [$templateMatrixRows, $templateModel, $templateZoneCount] = wenzel_freight_matrix_template_rows($pdo, $templateZoneModelId, $templateLoadUnit, $templateRows);
+            $fileModelName = preg_replace('/[^A-Za-z0-9_-]+/', '_', trim((string)($templateModel['name'] ?? ('modell_'.$templateZoneModelId)))) ?: ('modell_'.$templateZoneModelId);
+            $filename = 'frachtmatrix_vorlage_'.strtoupper((string)($templateModel['country_code'] ?? 'AT')).'_'.$fileModelName.'_'.$templateZoneCount.'_zonen_'.$templateLoadUnit.'.xlsx';
+            wenzel_xlsx_download($filename, $templateMatrixRows);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            header('Content-Type: text/plain; charset=UTF-8');
+            echo 'Excel-Vorlage konnte nicht erzeugt werden: '.$e->getMessage();
+            exit;
+        }
+    }
+
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? 'save_line');
         if (isset($_POST['move_row_up'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_up']; $_POST['direction'] = 'up'; }
@@ -36491,115 +36639,128 @@ if ($path === '/admin/offers/freight') {
             if ($blockInstanceId > 0) {
                 $stmt = $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id');
                 $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
+                foreach ([
+                    'freight_tariff_set_id',
+                    'tariff_set_id',
+                    'freight_matrix_id',
+                    'matrix_id',
+                    'freight_matrix_basis_name',
+                    'freight_matrix_basis_zone_model_id',
+                    'freight_matrix_basis_zone_model_name',
+                ] as $freightClearKey) {
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, $freightClearKey, '');
+                }
             } else {
                 $stmt = $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND block_instance_id IS NULL');
                 $stmt->execute([':offer_id'=>$offerId]);
             }
+            try {
+                $matrixDelete = $blockInstanceId > 0
+                    ? $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id')
+                    : $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id IS NULL');
+                $matrixParams = [':offer_id'=>$offerId];
+                if ($blockInstanceId > 0) { $matrixParams[':block_instance_id']=$blockInstanceId; }
+                $matrixDelete->execute($matrixParams);
+            } catch (Throwable) {}
             redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&deleted=1');
         }
 
         if ($action === 'import_offer_excel_matrix') {
-            $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
+            $tariffSetId = 0;
             $rawExcel = (string)($_POST['excel_matrix_data'] ?? '');
             $returnBase = '/admin/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId;
             try {
-                if ($tariffSetId <= 0) { throw new RuntimeException('Keine Zielmatrix ausgewählt.'); }
                 if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
-                $parsed = wenzel_import_parse_csv_text($rawExcel);
-                if (!empty($parsed['errors'])) { throw new RuntimeException(implode(' ', array_map('strval', $parsed['errors']))); }
-                if (empty($parsed['price_rows']) || empty($parsed['zones'])) { throw new RuntimeException('Keine Preiszeilen oder Zonen erkannt.'); }
-
-                $setStmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id AND is_active=1 LIMIT 1');
-                $setStmt->execute([':id'=>$tariffSetId]);
-                $set = $setStmt->fetch();
-                if (!$set) { throw new RuntimeException('Die ausgewählte Tarifmatrix wurde nicht gefunden oder ist inaktiv.'); }
-
-                $importCountry = strtoupper(trim((string)($parsed['country'] ?? '')));
-                $setCountry = strtoupper(trim((string)($set['country_code'] ?? '')));
-                if ($importCountry !== '' && $setCountry !== '' && $importCountry !== $setCountry) {
-                    throw new RuntimeException('Das Importland '.$importCountry.' passt nicht zur ausgewählten Matrix '.$setCountry.'.');
+                $validation = wenzel_validate_freight_matrix_import_schema($rawExcel);
+                if (empty($validation['ok'])) { throw new RuntimeException(implode(' ', array_map('strval', $validation['errors'] ?? ['Excel-Tabelle konnte nicht gelesen werden.']))); }
+                $senderCountry = strtoupper(substr(trim((string)($_POST['freight_sender_country'] ?? '')), 0, 2));
+                $senderZip = trim((string)($_POST['freight_sender_zip'] ?? ''));
+                $senderCity = trim((string)($_POST['freight_sender_city'] ?? ''));
+                if ($senderCountry === '' || !preg_match('/^[A-Z]{2}$/', $senderCountry)) { throw new RuntimeException('Bitte das Absenderland erfassen.'); }
+                if ($senderZip === '') { throw new RuntimeException('Bitte die Absender-PLZ erfassen.'); }
+                if ($senderCity === '') { throw new RuntimeException('Bitte den Absenderort erfassen.'); }
+                $senderLocation = trim($senderCountry.' '.$senderZip.' '.$senderCity);
+                $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
+                if ($loadUnitCode === '') { throw new RuntimeException('Bitte ein Lademittel aus den Einstellungen wählen.'); }
+                if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
+                $loadUnitStmt = $pdo->prepare('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+                $loadUnitStmt->execute([':code'=>$loadUnitCode]);
+                $loadUnit = $loadUnitStmt->fetch();
+                if (!$loadUnit) { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
+                $createZoneModel = isset($_POST['create_missing_zone_model']);
+                $zonePayload = wenzel_matrix_import_zone_model_payload($validation, $senderLocation);
+                $zoneModelMatch = $zonePayload ? wenzel_matrix_import_find_matching_zone_model($pdo, $zonePayload) : null;
+                if ($zonePayload && !$zoneModelMatch && !$createZoneModel) {
+                    $suggestedName = wenzel_matrix_import_zone_model_name($zonePayload);
+                    throw new RuntimeException('Kein passendes zentrales Zonenmodell für diesen Absendeort gefunden. Bitte „neues Zonenmodell anlegen“ aktivieren. Vorschlag: '.$suggestedName.'.');
                 }
 
-                $zoneStmt = $pdo->prepare('SELECT id, zone_number, zone_name, sort_order FROM freight_tariff_zones WHERE tariff_set_id=:set_id ORDER BY sort_order, zone_number');
-                $zoneStmt->execute([':set_id'=>$tariffSetId]);
-                $zoneMap = [];
-                foreach ($zoneStmt->fetchAll() as $z) { $zoneMap[(int)$z['zone_number']] = $z; }
-                $importZoneNumbers = array_map('intval', array_keys($parsed['zones']));
-                sort($importZoneNumbers);
-                $setZoneNumbers = array_keys($zoneMap); sort($setZoneNumbers);
-                if ($importZoneNumbers !== $setZoneNumbers) {
-                    throw new RuntimeException('Die Zonen der Excel-Tabelle passen nicht zur ausgewählten Matrix. Import: '.implode(', ', $importZoneNumbers).' · Matrix: '.implode(', ', $setZoneNumbers).'.');
-                }
-
-                $rowStmt = $pdo->prepare('SELECT id, pallet_count, row_label, sort_order FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id ORDER BY sort_order, pallet_count');
-                $rowStmt->execute([':set_id'=>$tariffSetId]);
-                $rowMap = [];
-                foreach ($rowStmt->fetchAll() as $r) { $rowMap[(int)$r['pallet_count']] = $r; }
-                foreach ($parsed['price_rows'] as $pr) {
-                    $count = (int)round((float)($pr['count_label'] ?? 0));
-                    if ($count <= 0 || !isset($rowMap[$count])) {
-                        throw new RuntimeException('Für '.$count.' PAL existiert in der ausgewählten Matrix keine passende Preiszeile.');
-                    }
-                }
+                $basis = [
+                    'country_code'=>(string)($validation['country_code'] ?? ''),
+                    'sender_location'=>$senderLocation,
+                    'matrix_name'=>trim((string)($_POST['matrix_basis_name'] ?? '')),
+                    'load_unit_code'=>(string)($loadUnit['code'] ?? ''),
+                    'load_unit_name'=>(string)($loadUnit['name'] ?? $loadUnitCode),
+                    'weight_from'=>trim((string)($_POST['freight_weight_from'] ?? '')),
+                    'weight_to'=>trim((string)($_POST['freight_weight_to'] ?? '')),
+                    'height_cm'=>trim((string)($_POST['freight_height_cm'] ?? '')),
+                    'stackable'=>trim((string)($_POST['freight_stackable'] ?? '')),
+                ];
 
                 $pdo->beginTransaction();
-                $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
-                $deleteParams = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
+                $tariffSetId = wenzel_offer_create_freight_import_set($pdo, $validation, $basis);
+                if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
+                $importResult = wenzel_import_freight_matrix_schema($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation);
+                $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
+                $deleteParams = [':offer_id'=>$offerId];
                 if ($blockInstanceId > 0) { $deleteParams[':block_instance_id']=$blockInstanceId; }
                 $pdo->prepare($deleteSql)->execute($deleteParams);
-
-                $insertLine = $pdo->prepare('INSERT INTO offer_freight_tariff_lines (offer_id, block_instance_id, tariff_set_id, zone_id, price_row_id, pallet_count, route_label, from_text, to_text, net_price, quantity, net_total, note, sort_order, created_by, updated_by, created_at, updated_at) VALUES (:offer_id,:block_instance_id,:tariff_set_id,:zone_id,:price_row_id,:pallet_count,:route_label,:from_text,:to_text,:net_price,1.000,:net_total,:note,:sort_order,:created_by,:updated_by,NOW(),NOW())');
-                $lineSort = 10;
-                $importedCells = 0;
-                foreach ($parsed['price_rows'] as $pr) {
-                    $count = (int)round((float)($pr['count_label'] ?? 0));
-                    $row = $rowMap[$count];
-                    foreach ($setZoneNumbers as $zoneNo) {
-                        $price = $pr['prices'][$zoneNo] ?? null;
-                        if ($price === null) { throw new RuntimeException('Preis für '.$count.' PAL / Zone '.$zoneNo.' fehlt oder ist ungültig.'); }
-                        $zone = $zoneMap[$zoneNo];
-                        $insertLine->execute([
-                            ':offer_id'=>$offerId,
-                            ':block_instance_id'=>$blockInstanceId ?: null,
-                            ':tariff_set_id'=>$tariffSetId,
-                            ':zone_id'=>(int)$zone['id'],
-                            ':price_row_id'=>(int)$row['id'],
-                            ':pallet_count'=>$count,
-                            ':route_label'=>'Frachtkosten · '.$count.' PAL',
-                            ':from_text'=>(string)($row['row_label'] ?: ($count.' PAL')),
-                            ':to_text'=>(string)($zone['zone_name'] ?: ('Zone '.$zoneNo)),
-                            ':net_price'=>(float)$price,
-                            ':net_total'=>(float)$price,
-                            ':note'=>'Aus Excel in das Angebot importiert.',
-                            ':sort_order'=>$lineSort++,
-                            ':created_by'=>current_user_id(),
-                            ':updated_by'=>current_user_id(),
-                        ]);
-                        $importedCells++;
-                    }
-                }
+                $insertedCells = wenzel_offer_freight_matrix_materialize($pdo, $offerId, $tariffSetId, $blockInstanceId, true);
                 if ($blockInstanceId > 0) {
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_tariff_set_id', $tariffSetId);
-                    // v1018: Metadaten aus dem Excel-Import auf Angebots-/Bausteinebene sichern.
-                    // Die importierte Palettenhöhe ist kundenspezifisch und darf die Stammmatrix nicht verändern.
-                    $importHeight = (float)($parsed['suggested_height_cm'] ?? 0);
-                    if ($importHeight > 0) {
-                        wenzel_offer_block_data_set(
-                            $pdo,
-                            $blockInstanceId,
-                            'freight_matrix_basis_pallet_height_cm',
-                            rtrim(rtrim(number_format($importHeight, 2, '.', ''), '0'), '.')
-                        );
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_origin_label', $senderLocation);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_sender_country', $senderCountry);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_sender_zip', $senderZip);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_sender_city', $senderCity);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_name', trim((string)($_POST['matrix_basis_name'] ?? '')));
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', (string)($validation['country_code'] ?? ''));
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', (string)($importResult['zone_model_id'] ?? ''));
+                    if (!empty($importResult['zone_model_id']) && db_table_exists($pdo, 'freight_zone_models')) {
+                        $zmNameStmt = $pdo->prepare('SELECT name FROM freight_zone_models WHERE id=:id LIMIT 1');
+                        $zmNameStmt->execute([':id'=>(int)$importResult['zone_model_id']]);
+                        wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', trim((string)($zmNameStmt->fetchColumn() ?: '')));
                     }
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', (string)$basis['load_unit_code']);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', (string)$basis['load_unit_name']);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', (string)$basis['height_cm']);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', (string)$basis['stackable']);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_weight_to', (string)$basis['weight_to']);
                 }
                 $pdo->commit();
                 wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $tariffSetId, $blockInstanceId);
+                if (session_status() === PHP_SESSION_ACTIVE) { unset($_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId]); }
 
-                $return = $returnBase.'&country_code='.rawurlencode($setCountry).'&zone_model_id='.(int)($set['zone_model_id'] ?? 0).'&pallet_type_code='.rawurlencode((string)($set['pallet_type_code'] ?? $set['loading_equipment_code'] ?? '')).'&tariff_set_id='.$tariffSetId.'&excel_imported=1&excel_rows='.count($parsed['price_rows']).'&excel_cells='.$importedCells.'#customer-matrix';
+                $return = $returnBase.'&country_code='.rawurlencode((string)($validation['country_code'] ?? '')).'&zone_model_id='.(int)($importResult['zone_model_id'] ?? 0).'&pallet_type_code='.rawurlencode((string)$basis['load_unit_code']).'&tariff_set_id='.$tariffSetId.'&excel_imported=1&excel_rows='.(int)($importResult['rows'] ?? 0).'&excel_cells='.(int)$insertedCells.'&zone_model_action='.rawurlencode((string)($importResult['zone_model_action'] ?? 'none')).'#customer-matrix';
                 redirect($return);
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
-                redirect($returnBase.'&tariff_set_id='.$tariffSetId.'&excel_import_error='.rawurlencode($e->getMessage()).'#customer-matrix-import');
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId] = [
+                        'excel_matrix_data'=>$rawExcel,
+                        'freight_sender_country'=>(string)($_POST['freight_sender_country'] ?? ''),
+                        'freight_sender_zip'=>(string)($_POST['freight_sender_zip'] ?? ''),
+                        'freight_sender_city'=>(string)($_POST['freight_sender_city'] ?? ''),
+                        'freight_load_unit_code'=>(string)($_POST['freight_load_unit_code'] ?? ''),
+                        'matrix_basis_name'=>(string)($_POST['matrix_basis_name'] ?? ''),
+                        'freight_weight_from'=>(string)($_POST['freight_weight_from'] ?? ''),
+                        'freight_weight_to'=>(string)($_POST['freight_weight_to'] ?? ''),
+                        'freight_height_cm'=>(string)($_POST['freight_height_cm'] ?? ''),
+                        'freight_stackable'=>(string)($_POST['freight_stackable'] ?? ''),
+                        'create_missing_zone_model'=>isset($_POST['create_missing_zone_model']) ? '1' : '',
+                    ];
+                }
+                redirect($returnBase.($tariffSetId > 0 ? '&tariff_set_id='.$tariffSetId : '').'&excel_import_error='.rawurlencode($e->getMessage()).'#freight-excel-import');
             }
         }
 
@@ -37090,17 +37251,6 @@ if ($path === '/admin/offers/freight') {
     $sets = offer_filter_freight_sets_by_destination_country($sets, $recipientCountry);
     $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
     $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
-    if ($selectedSetId <= 0 && !$hasMatrixFilterInput && $blockInstanceId > 0) {
-        try {
-            $bdStmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE id=:id LIMIT 1');
-            $bdStmt->execute([':id'=>$blockInstanceId]);
-            $bdRaw = (string)($bdStmt->fetchColumn() ?: '');
-            if ($bdRaw !== '') {
-                $bd = json_decode($bdRaw, true);
-                if (is_array($bd)) { $selectedSetId = (int)($bd['freight_tariff_set_id'] ?? $bd['tariff_set_id'] ?? 0); }
-            }
-        } catch (Throwable) {}
-    }
     $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
     $selectedZoneModel = trim((string)($_GET['zone_model_id'] ?? ''));
     $selectedPallet = trim((string)($_GET['pallet_type_code'] ?? ''));
@@ -37178,7 +37328,14 @@ if ($path === '/admin/offers/freight') {
         $toKg = (string)($s['max_weight_to_kg'] ?? $s['max_weight_kg'] ?? 'offen');
         $weightOptions[(int)$s['id']] = $fromKg.'–'.$toKg.' kg · '.$s['name'];
     }
-    if (($selectedSetId <= 0 || !isset($weightOptions[$selectedSetId])) && $weightOptions) { $selectedSetId = (int)array_key_first($weightOptions); }
+    if ($selectedSetId <= 0) {
+        $existingSetSql = 'SELECT tariff_set_id FROM offer_freight_tariff_lines WHERE offer_id=:offer_id '.($blockInstanceId > 0 ? 'AND block_instance_id=:block_instance_id' : 'AND block_instance_id IS NULL').' AND tariff_set_id IS NOT NULL ORDER BY id DESC LIMIT 1';
+        $existingSetParams = [':offer_id'=>$offerId];
+        if ($blockInstanceId > 0) { $existingSetParams[':block_instance_id']=$blockInstanceId; }
+        $existingSetStmt = $pdo->prepare($existingSetSql);
+        $existingSetStmt->execute($existingSetParams);
+        $selectedSetId = (int)($existingSetStmt->fetchColumn() ?: 0);
+    }
     if ($selectedSetId > 0) {
         foreach ($sets as $s) {
             if ((int)$s['id'] === $selectedSetId) {
@@ -37189,7 +37346,6 @@ if ($path === '/admin/offers/freight') {
             }
         }
     }
-    if ($selectedSetId <= 0 && $sets) { $selectedSetId = (int)$sets[0]['id']; }
 
     $line = ['id'=>0,'tariff_set_id'=>$selectedSetId,'zone_id'=>0,'price_row_id'=>0,'pallet_count'=>1,'route_label'=>'Frachtkosten','from_text'=>'','to_text'=>'','net_price'=>'0.00','quantity'=>'1.000','note'=>'','sort_order'=>100];
     if ($lineId > 0) {
@@ -37204,7 +37360,7 @@ if ($path === '/admin/offers/freight') {
     // wird die ausgewählte Stammmatrix sofort materialisiert. Das PDF und spätere Bearbeitungen
     // arbeiten damit ausschließlich auf gespeicherten Angebotsdaten.
     $autoMaterializedOfferMatrix = false;
-    if ($selectedSetId > 0 && $blockInstanceId > 0 && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    if (false && $selectedSetId > 0 && $blockInstanceId > 0 && $_SERVER['REQUEST_METHOD'] !== 'POST' && (int)($_GET['tariff_set_id'] ?? 0) > 0) {
         $existingOfferMatrixRows = wenzel_offer_freight_line_count($pdo, $offerId, $selectedSetId, $blockInstanceId);
         if ($existingOfferMatrixRows === 0) {
             $insertedOfferMatrixRows = wenzel_offer_freight_matrix_materialize($pdo, $offerId, $selectedSetId, $blockInstanceId, false);
@@ -37256,7 +37412,7 @@ if ($path === '/admin/offers/freight') {
     if (isset($_GET['matrix_row_deleted'])) {
         echo '<div class="uk-alert-success" uk-alert>Die Matrixzeile wurde aus diesem Angebot gelöscht.</div>';
     }
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten / Tarifmatrix</h2><p class="w-card-subtitle">Hier werden Frachtpositionen zum Angebotsbaustein ergänzt. Die Positionen werden in Detailansicht und PDF-Ausgabe berücksichtigt.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'">Zurück zum Angebot</a><a class="uk-button uk-button-default" href="/admin/offers/tariff-matrix">Tarifmatrix verwalten</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten effizient erfassen</h2><p class="w-card-subtitle">Excel vom Frachtführer einfügen, zentrale Zonenlogik nutzen und nur die Angebotsmatrix bearbeiten. Lademittel, Gewicht und Höhe bleiben Angebotsdaten.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'">Zurück zum Angebot</a><a class="uk-button uk-button-default" href="/admin/settings/zone-models?download=xlsx"><span uk-icon="download"></span> Zonenmodelle Excel</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix">Matrixpflege</a></div></div>';
     if (isset($_GET['matrix_loaded'])) { echo '<div class="uk-alert-success" uk-alert>Matrixdaten wurden in die kundenspezifische Bearbeitungsmaske übernommen.</div>'; }
     if (!empty($autoMaterializedOfferMatrix)) { echo '<div class="uk-alert-primary" uk-alert>Frachtkostentabelle wurde automatisch im Angebot gespeichert.</div>'; }
     if (isset($_GET['customer_matrix_saved'])) { echo '<div class="uk-alert-success" uk-alert>Kundenspezifische Matrix wurde gespeichert und wird im Angebot verwendet.</div>'; }
@@ -37282,15 +37438,148 @@ if ($path === '/admin/offers/freight') {
     if (isset($_GET['excel_imported'])) {
         $excelRows = (int)($_GET['excel_rows'] ?? 0);
         $excelCells = (int)($_GET['excel_cells'] ?? 0);
-        $excelMessage = '<span uk-icon="icon: check"></span> <strong>Excel-Import abgeschlossen</strong><br>'.$excelRows.' Preiszeilen und '.$excelCells.' Preisfelder wurden in die kundenspezifische Matrix übernommen.';
-        echo '<script>(function(){var run=function(){var message=' . json_encode($excelMessage, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . ';if(window.UIkit&&UIkit.notification){UIkit.notification({message:message,status:"success",pos:"top-center",timeout:5000});}else{alert("Excel-Import abgeschlossen. '.$excelRows.' Preiszeilen und '.$excelCells.' Preisfelder wurden übernommen.");}try{var u=new URL(window.location.href);["excel_imported","excel_rows","excel_cells"].forEach(function(k){u.searchParams.delete(k);});history.replaceState({},"",u.pathname+(u.search?u.search:"")+(u.hash||""));}catch(e){}};if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",run);}else{run();}})();</script>';
+        $zoneModelAction = (string)($_GET['zone_model_action'] ?? 'none');
+        $zoneModelText = match ($zoneModelAction) {
+            'matched' => '<br>Zonenmodell wurde gefunden und zugeordnet.',
+            'created' => '<br>Neues Zonenmodell wurde zentral angelegt.',
+            'sender_missing' => '<br>Zonenmodell wurde nicht zugeordnet, weil der Absendeort fehlt.',
+            'not_found' => '<br>Kein passendes Zonenmodell zugeordnet.',
+            default => '',
+        };
+        $excelMessage = '<span uk-icon="icon: check"></span> <strong>Excel-Import abgeschlossen</strong><br>'.$excelRows.' Preiszeilen und '.$excelCells.' Preisfelder wurden in die kundenspezifische Matrix übernommen.'.$zoneModelText;
+        echo '<script>(function(){var run=function(){var message=' . json_encode($excelMessage, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . ';if(window.UIkit&&UIkit.notification){UIkit.notification({message:message,status:"success",pos:"top-center",timeout:5000});}else{alert("Excel-Import abgeschlossen. '.$excelRows.' Preiszeilen und '.$excelCells.' Preisfelder wurden übernommen.");}try{var u=new URL(window.location.href);["excel_imported","excel_rows","excel_cells","zone_model_action"].forEach(function(k){u.searchParams.delete(k);});history.replaceState({},"",u.pathname+(u.search?u.search:"")+(u.hash||""));}catch(e){}};if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",run);}else{run();}})();</script>';
     }
 
-    echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Workflow:</strong> 1. Matrix auswählen und prüfen · 2. Daten in die Bearbeitungsmaske übernehmen · 3. kundenspezifisch bearbeiten · 4. ins Angebot übernehmen.</div>';
+    echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten erfassen · 2. Excel-Tabelle importieren · 3. Zonenmodell automatisch finden oder neu anlegen · 4. Angebotsmatrix kontrollieren. Die zonenweise Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
     if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(offer_destination_country_label($recipientCountry)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
 
     if (!$sets) {
         echo '<div class="uk-alert-warning" uk-alert><h3>Keine aktive Tarifmatrix vorhanden</h3><p>Bitte zuerst unter „Tarifmatrix verwalten“ einen aktiven Tarif anlegen.</p></div>';
+    }
+
+    $assistantBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
+    $assistantOrigin = (string)($assistantBlockData['freight_matrix_assistant_origin_label'] ?? '');
+    $assistantDestinationCountry = (string)($assistantBlockData['freight_matrix_assistant_destination_country'] ?? ($selectedCountry ?: ($recipientCountry ?: 'AT')));
+    $assistantLoadUnit = (string)($assistantBlockData['freight_matrix_assistant_load_unit_code'] ?? ($assistantBlockData['freight_matrix_basis_pallet_type_code'] ?? 'EUP'));
+    $assistantLoadUnitName = (string)($assistantBlockData['freight_matrix_basis_pallet_type_name'] ?? $assistantLoadUnit);
+    $assistantWeightFrom = (string)($assistantBlockData['freight_matrix_assistant_weight_from'] ?? $assistantBlockData['freight_matrix_basis_weight_from'] ?? '');
+    $assistantWeightTo = (string)($assistantBlockData['freight_matrix_assistant_weight_to'] ?? $assistantBlockData['freight_matrix_basis_weight_to'] ?? '');
+    $assistantHeight = (string)($assistantBlockData['freight_matrix_assistant_height_cm'] ?? $assistantBlockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+    $assistantStackable = (string)($assistantBlockData['freight_matrix_assistant_stackable'] ?? $assistantBlockData['freight_matrix_basis_stackable'] ?? '');
+    $workflowMatrixName = (string)($assistantBlockData['freight_matrix_basis_name'] ?? '');
+    $senderCountry = (string)($assistantBlockData['freight_matrix_sender_country'] ?? ($selectedCountry ?: 'AT'));
+    $senderZip = (string)($assistantBlockData['freight_matrix_sender_zip'] ?? '');
+    $senderCity = (string)($assistantBlockData['freight_matrix_sender_city'] ?? '');
+    $importDraft = [];
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        $draftRaw = $_SESSION['freight_import_draft_'.$offerId.'_'.$blockInstanceId] ?? [];
+        if (is_array($draftRaw)) { $importDraft = $draftRaw; }
+    }
+    $draftExcelMatrix = (string)($importDraft['excel_matrix_data'] ?? '');
+    if (isset($importDraft['freight_sender_country'])) { $senderCountry = (string)$importDraft['freight_sender_country']; }
+    if (isset($importDraft['freight_sender_zip'])) { $senderZip = (string)$importDraft['freight_sender_zip']; }
+    if (isset($importDraft['freight_sender_city'])) { $senderCity = (string)$importDraft['freight_sender_city']; }
+    $senderLocationPreview = trim(strtoupper(substr($senderCountry, 0, 2)).' '.$senderZip.' '.$senderCity);
+    if (isset($importDraft['freight_load_unit_code'])) { $assistantLoadUnit = (string)$importDraft['freight_load_unit_code']; }
+    if (isset($importDraft['freight_weight_from'])) { $assistantWeightFrom = (string)$importDraft['freight_weight_from']; }
+    if (isset($importDraft['freight_weight_to'])) { $assistantWeightTo = (string)$importDraft['freight_weight_to']; }
+    if (isset($importDraft['freight_height_cm'])) { $assistantHeight = (string)$importDraft['freight_height_cm']; }
+    if (isset($importDraft['freight_stackable'])) { $assistantStackable = (string)$importDraft['freight_stackable']; }
+    if (isset($importDraft['matrix_basis_name'])) { $workflowMatrixName = (string)$importDraft['matrix_basis_name']; }
+    $freightPalletTypes = [];
+    if (db_table_exists($pdo, 'freight_pallet_types')) {
+        try { $freightPalletTypes = $pdo->query('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: []; } catch (Throwable) { $freightPalletTypes = []; }
+    }
+    $freightPalletCodes = array_values(array_filter(array_map(static fn($row) => trim((string)($row['code'] ?? '')), $freightPalletTypes), static fn($code) => $code !== ''));
+    if (($assistantLoadUnit === '' || !in_array($assistantLoadUnit, $freightPalletCodes, true)) && $freightPalletCodes) { $assistantLoadUnit = $freightPalletCodes[0]; }
+    $freightTemplateZoneModels = [];
+    if (db_table_exists($pdo, 'freight_zone_models') && db_table_exists($pdo, 'freight_zone_model_zones')) {
+        try {
+            $freightTemplateZoneModels = $pdo->query('SELECT zm.id, zm.country_code, zm.name, zm.sender_location_label, COUNT(DISTINCT z.id) AS zone_count FROM freight_zone_models zm LEFT JOIN freight_zone_model_zones z ON z.zone_model_id=zm.id WHERE zm.is_active=1 GROUP BY zm.id HAVING zone_count > 0 ORDER BY zm.country_code, zm.sort_order, zm.name, zm.id')->fetchAll() ?: [];
+        } catch (Throwable) { $freightTemplateZoneModels = []; }
+    }
+    echo '<section id="freight-template-download" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Excel-Vorlage</div><h3 class="w-section-title uk-margin-remove">Leere Matrix herunterladen</h3><p class="w-card-subtitle uk-margin-small-top">Zonenmodell wählen, Vorlage an den Frachtführer geben und die ausgefüllte Tabelle danach unten importieren.</p></div><span class="uk-label">XLSX</span></div>';
+    if (!$freightTemplateZoneModels || !$freightPalletTypes) {
+        if (!$freightTemplateZoneModels) {
+            echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine aktiven Zonenmodelle mit Zonen gefunden. Bitte zuerst ein zentrales Zonenmodell pflegen.</div>';
+        }
+        if (!$freightPalletTypes) {
+            echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Keine aktiven Lademittel in den Einstellungen gefunden. Bitte zuerst die Lademittel pflegen.</div>';
+        }
+    } else {
+        echo '<form method="get" action="/admin/offers/freight" class="uk-grid-small uk-flex-bottom uk-margin-top" uk-grid><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="download_matrix_template" value="xlsx">';
+        echo '<div class="uk-width-1-1 uk-width-2-5@m"><label>Zonenmodell</label><select class="uk-select" name="template_zone_model_id" required><option value="">Zonenmodell wählen</option>';
+        foreach ($freightTemplateZoneModels as $templateModel) {
+            $modelId = (int)($templateModel['id'] ?? 0);
+            $label = trim((string)($templateModel['country_code'] ?? '')).' · '.trim((string)($templateModel['name'] ?? ('Modell '.$modelId)));
+            $sender = trim((string)($templateModel['sender_location_label'] ?? ''));
+            if ($sender !== '') { $label .= ' · '.$sender; }
+            $label .= ' · '.(int)($templateModel['zone_count'] ?? 0).' Zonen';
+            echo '<option value="'.$modelId.'"'.selected((string)$selectedZoneModel, (string)$modelId).'>'.e($label).'</option>';
+        }
+        echo '</select></div>';
+        echo '<div class="uk-width-1-1 uk-width-1-4@m"><label>Lademittel</label><select class="uk-select" name="template_load_unit_code" required>';
+        foreach ($freightPalletTypes as $palletType) {
+            $code = trim((string)($palletType['code'] ?? ''));
+            if ($code === '') { continue; }
+            $label = trim((string)($palletType['name'] ?? $code));
+            if (!str_contains($label, $code)) { $label .= ' · '.$code; }
+            echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
+        }
+        echo '</select></div>';
+        echo '<div class="uk-width-1-2 uk-width-1-6@m"><label>Preiszeilen</label><input class="uk-input" type="number" min="1" max="200" name="template_price_rows" value="10"></div>';
+        echo '<div class="uk-width-1-2 uk-width-auto@m"><button class="uk-button uk-button-default"><span uk-icon="download"></span> Vorlage herunterladen</button></div>';
+        echo '</form>';
+    }
+    echo '</section>';
+    echo '<section id="freight-excel-import" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
+    echo '<form method="post" action="/admin/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'" onsubmit="return confirm(&quot;Die Excel-Tabelle wird als neue Angebotsmatrix importiert. Bestehende Frachtmatrixwerte dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="action" value="import_offer_excel_matrix">';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">1 · Frachtdaten</div><h3 class="w-section-title uk-margin-remove">Frachtbasis erfassen</h3><p class="w-card-subtitle uk-margin-small-top">Diese Angaben beschreiben die Matrix im Angebot. Die Zonen und Preise kommen direkt aus Excel.</p></div><span class="uk-label w-badge-active">Einfacher Ablauf</span></div>';
+    if (!$freightPalletTypes) {
+        echo '<div class="uk-alert-warning uk-margin-top" uk-alert><p>Keine aktiven Lademittel in den Einstellungen gefunden. Bitte zuerst unter Einstellungen die Lademittel pflegen.</p></div>';
+    }
+    echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
+    $freightCountryOptions = country_options(true);
+    $senderCountryCode = strtoupper(substr($senderCountry ?: 'AT', 0, 2));
+    $senderCountryDisplay = (string)($freightCountryOptions[$senderCountryCode] ?? country_name_for_code($senderCountryCode));
+    echo '<div class="uk-width-1-5@m w-country-live-wrap"><label>Absenderland</label><input class="uk-input w-country-live-input" id="freight_sender_country_search" type="search" value="'.e($senderCountryDisplay).'" placeholder="Land suchen ..." autocomplete="off" data-country-for="freight_sender_country"><input type="hidden" id="freight_sender_country" name="freight_sender_country" value="'.e($senderCountryCode).'" required><div class="w-country-live-results" data-country-results="freight_sender_country"></div><div class="w-small w-muted">aus Länderstamm</div></div>';
+    echo '<div class="uk-width-1-5@m"><label>Absender-PLZ</label><input class="uk-input" name="freight_sender_zip" value="'.e($senderZip).'" placeholder="8502" required></div>';
+    echo '<div class="uk-width-1-5@m"><label>Absenderort</label><input class="uk-input" name="freight_sender_city" value="'.e($senderCity).'" placeholder="Premstätten" required><div class="w-small w-muted">Zonenmodell-Schlüssel: '.e($senderLocationPreview ?: 'Land PLZ Ort').'</div></div>';
+    echo '<div class="uk-width-2-5@m"><label>Lademittel</label><select class="uk-select" name="freight_load_unit_code" required><option value="">Lademittel wählen</option>';
+    foreach ($freightPalletTypes as $palletType) {
+        $code = trim((string)($palletType['code'] ?? ''));
+        if ($code === '') { continue; }
+        $label = trim((string)($palletType['name'] ?? $code));
+        $length = trim((string)($palletType['length_cm'] ?? ''));
+        $width = trim((string)($palletType['width_cm'] ?? ''));
+        if (!str_contains($label, $code)) { $label .= ' · '.$code; }
+        if ($length !== '' && $width !== '') { $label .= ' · '.rtrim(rtrim(number_format((float)$length, 2, ',', ''), '0'), ',').' × '.rtrim(rtrim(number_format((float)$width, 2, ',', ''), '0'), ',').' cm'; }
+        echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
+    }
+    echo '</select><div class="w-small w-muted">aus Einstellungen</div></div>';
+    echo '<div class="uk-width-1-1@m"><label>Matrixname</label><input class="uk-input" name="matrix_basis_name" value="'.e($workflowMatrixName).'" placeholder="wird automatisch vorgeschlagen"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_from" value="'.e($assistantWeightFrom).'" placeholder="0"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_to" value="'.e($assistantWeightTo).'" placeholder="1000"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
+    echo '<div class="uk-width-1-5@m"><label>Zonenmodell</label><label class="uk-flex uk-flex-middle uk-margin-small-top" style="gap:8px"><input class="uk-checkbox" type="checkbox" name="create_missing_zone_model" value="1"'.checked((string)($importDraft['create_missing_zone_model'] ?? '') === '1').'> neu anlegen, wenn nicht gefunden</label></div>';
+    echo '</div>';
+    echo '<hr><div><div class="w-page-kicker">2 · Excel-Tabelle</div><h3 class="w-section-title uk-margin-remove">Tabelle einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Format: A1 Land, ab B1 die Zonen, darunter eine oder mehrere PLZ-Zeilen und danach die Preiszeilen.</p></div>';
+    echo '<textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4	Zone 5&#10;PLZ	10	20	30	40	50&#10;1 EUP	€ 72,00	€ 72,00	€ 80,00	€ 80,00	€ 99,00&#10;2 EUP	€ 108,00	€ 108,00	€ 120,00	€ 120,00	€ 148,50" required>'.e($draftExcelMatrix).'</textarea>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-top"><div class="w-small w-muted">Beim Import wird ein passendes zentrales Zonenmodell gesucht. Wird keines gefunden, importiert das System nur mit aktivierter Neuanlage.</div><button class="uk-button w-primary"><span uk-icon="upload"></span> Matrix importieren</button></div>';
+    echo '</form></section>';
+    echo '<script>(function(){var countries='.json_encode($freightCountryOptions, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}function label(code){code=String(code||"").toUpperCase();return countries[code]||code;}function init(input){var hidden=document.getElementById(input.getAttribute("data-country-for")||"");var results=document.querySelector("[data-country-results=\""+(hidden?hidden.id:"")+"\"]");if(!hidden||!results)return;var entries=Object.keys(countries).map(function(code){return{code:code,label:countries[code]};});function close(){results.innerHTML="";results.classList.remove("is-open");}function choose(code){hidden.value=String(code||"").toUpperCase();input.value=label(hidden.value);close();}function exact(value){var q=norm(value);for(var i=0;i<entries.length;i++){if(norm(entries[i].code)===q||norm(entries[i].label)===q){return entries[i].code;}}return "";}function render(){var q=norm(input.value);results.innerHTML="";results.classList.add("is-open");var shown=0;entries.forEach(function(item){var hay=norm(item.code+" "+item.label);if(q&&hay.indexOf(q)===-1)return;if(shown>=14)return;var btn=document.createElement("button");btn.type="button";btn.className="w-country-live-result";btn.textContent=item.label;btn.addEventListener("click",function(){choose(item.code);});results.appendChild(btn);shown++;});if(!shown){var empty=document.createElement("div");empty.className="w-country-live-empty";empty.textContent="Kein Land gefunden";results.appendChild(empty);}}input.addEventListener("focus",render);input.addEventListener("input",function(){hidden.value="";var code=exact(input.value);if(code){hidden.value=code;}render();});input.addEventListener("blur",function(){window.setTimeout(function(){if(!hidden.value){var code=exact(input.value);if(code){choose(code);}else if(input.value.trim()===""){choose("AT");}}else{input.value=label(hidden.value);}close();},160);});}document.querySelectorAll("#freight-excel-import .w-country-live-input").forEach(init);})();</script>';
+
+    $quickMatrixLabel = $selectedSet ? wenzel_matrix_classification_label($selectedSet) : 'Keine Zielmatrix ausgewählt';
+    if (false && $selectedSetId > 0) {
+        echo '<section id="freight-quick-import" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
+        echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Direkterfassung</div><h3 class="w-section-title uk-margin-remove">Excel-Frachtmatrix einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Für den Alltag: Excelbereich kopieren, hier einfügen und die kundenspezifische Matrix dieses Bausteins ersetzen. Die Stammdatenmatrix bleibt unverändert.</p></div><span class="uk-label w-badge-active">Schnellweg</span></div>';
+        echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-1 uk-width-2-3@m"><form method="post" action="/admin/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'&amp;tariff_set_id='.(int)$selectedSetId.'" onsubmit="return confirm(&quot;Die vorhandenen kundenspezifischen Preise dieses Bausteins werden durch die Excel-Daten ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="import_offer_excel_matrix">';
+        echo '<label><strong>Excel-Daten</strong></label><textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4&#10;PLZ	10	20	30	40&#10;PLZ	11	21	31	41&#10;1 EUP	72,00 €	72,00 €	80,00 €	80,00 €&#10;2 EUP	108,00 €	108,00 €	120,00 €	120,00 €" required></textarea>';
+        echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-top"><div class="w-small w-muted">Variable Zonen, mehrere PLZ-Zeilen und beliebig viele Preiszeilen werden unterstützt. Die Preise werden nur in diesem Angebot gespeichert.</div><button class="uk-button w-primary"><span uk-icon="upload"></span> In Angebotsmatrix übernehmen</button></div></form></div>';
+        echo '<div class="uk-width-1-1 uk-width-1-3@m"><div class="w-soft uk-padding-small"><div class="w-kpi-label">Zielmatrix</div><strong>'.e($quickMatrixLabel).'</strong><div class="w-small w-muted uk-margin-small-top">Falls das Excel zu einem anderen Absendeort/Zonenmodell gehört, zuerst unten die Zielmatrix wechseln oder zentral ein neues Zonenmodell anlegen.</div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="#freight-matrix-selection"><span uk-icon="settings"></span> Zielmatrix ändern</a></div></div></div></div>';
+        echo '</section>';
     }
 
     $assistantBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
@@ -37302,7 +37591,7 @@ if ($path === '/admin/offers/freight') {
     $assistantWeightTo = (string)($assistantBlockData['freight_matrix_assistant_weight_to'] ?? '');
     $assistantHeight = (string)($assistantBlockData['freight_matrix_assistant_height_cm'] ?? '');
     $assistantStackable = (string)($assistantBlockData['freight_matrix_assistant_stackable'] ?? '');
-    echo '<section id="freight-assistant" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 1</div><h3 class="w-section-title uk-margin-remove">Frachtdaten erfassen</h3><p class="w-card-subtitle uk-margin-small-top">Aus diesen Parametern sucht das System die passende Stammmatrix. Wenn nichts passt, wird direkt der Import-/Anlageweg sichtbar.</p></div><span class="uk-label w-badge-active">Assistent</span></div>';
+    echo '<details id="freight-assistant" class="w-form-panel uk-margin-bottom" hidden><summary><strong>Matrix über Frachtdaten suchen</strong> <span class="w-small w-muted">optional, wenn keine Zielmatrix ausgewählt ist</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-top"><div><div class="w-page-kicker">Optional</div><h3 class="w-section-title uk-margin-remove">Frachtdaten erfassen</h3><p class="w-card-subtitle uk-margin-small-top">Aus diesen Parametern sucht das System eine passende Stammmatrix.</p></div><span class="uk-label w-badge-active">Assistent</span></div>';
     echo '<form method="post" class="uk-grid-small uk-flex-bottom uk-margin-top" uk-grid>'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="action" value="freight_assistant_apply">';
     echo '<div class="uk-width-1-4@m"><label>Absendebereich</label><input class="uk-input" name="freight_origin_label" value="'.e($assistantOrigin).'" placeholder="z. B. AT, Graz, 80–89"></div>';
     echo '<div class="uk-width-1-4@m"><label>Empfängerland</label>'.country_select_html('freight_destination_country', $assistantDestinationCountry ?: 'AT', true).'</div>';
@@ -37316,9 +37605,10 @@ if ($path === '/admin/offers/freight') {
     echo '<div class="uk-width-1-6@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">egal</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
     echo '<div class="uk-width-expand@m"><label>Automatischer Name</label><div class="w-soft uk-padding-small">'.e(wenzel_freight_generated_zone_model_name($assistantOrigin ?: 'AT', $assistantDestinationLabel ?: $assistantDestinationCountry, count($zoneModelOptions) > 1 ? 0 : 0)).'</div></div>';
     echo '<div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Passende Matrix suchen</button></div>';
-    echo '</form></section>';
+    echo '</form></details>';
 
-    echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 1</div><h3 class="w-section-title uk-margin-remove">Matrix auswählen</h3><p class="w-card-subtitle uk-margin-small-top">Wähle die Stammmatrix nach Land, Zonenmodell, Lademittel und Gewicht. Die Vorschau ist bewusst read-only.</p></div><span class="uk-label w-badge-active">Stammdatenmatrix</span></div>';
+    $matrixSelectionOpen = ($selectedSetId <= 0 || isset($_GET['matrix_not_found'])) ? ' open' : '';
+    echo '<details id="freight-matrix-selection" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom" hidden'.$matrixSelectionOpen.'><summary><strong>Zielmatrix ändern</strong> <span class="w-small w-muted">Aktuell: '.e($selectedMatrixName).'</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-top"><div><div class="w-page-kicker">Zielmatrix</div><h3 class="w-section-title uk-margin-remove">Zonenmodell und Matrix auswählen</h3><p class="w-card-subtitle uk-margin-small-top">Die Auswahl bestimmt, gegen welches zentrale Zonenmodell und welche Preiszeilen der Excel-Import geprüft wird.</p></div><span class="uk-label w-badge-active">Stammdatenmatrix</span></div>';
     echo '<form method="get" class="uk-margin-top"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
     echo '<div class="uk-width-1-5@m"><label>Land</label><select class="uk-select" name="country_code" onchange="const t=this.form.querySelector(&quot;[name=tariff_set_id]&quot;); if(t){t.value=&quot;0&quot;;} const z=this.form.querySelector(&quot;[name=zone_model_id]&quot;); if(z){z.value=&quot;&quot;;} this.form.submit();">';
     foreach($countryOptions as $code=>$label) echo '<option value="'.e($code).'"'.selected($selectedCountry,$code).'>'.e($label).'</option>';
@@ -37333,12 +37623,12 @@ if ($path === '/admin/offers/freight') {
     foreach($weightOptions as $id=>$label) echo '<option value="'.(int)$id.'"'.selected($selectedSetId,$id).'>'.e($label).'</option>';
     echo '</select></div><div class="uk-width-1-1 uk-width-auto@m"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> Auswahl laden</button></div></div></form>';
     echo '<div class="uk-margin-small-top w-small w-muted"><strong>Ausgewählte Matrix:</strong> '.e($selectedMatrixName).'</div>';
-    echo '</section>';
+    echo '</details>';
 
     $hasCustomerMatrix = !empty($lines);
     $showMatrixPreview = !$hasCustomerMatrix || isset($_GET['show_preview']) || isset($_GET['matrix_preview']);
     if ($selectedSetId > 0 && $zones && $rows && $showMatrixPreview) {
-        echo '<section class="uk-card uk-card-default w-card w-table-card uk-margin-bottom w-matrix-preview-card"><div class="uk-card-body"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 1 · Vorschau</div><h3 class="w-section-title uk-margin-remove">Matrixvorschau</h3><p class="w-card-subtitle uk-margin-small-top">Diese Vorschau zeigt die allgemeine Stammmatrix. Hier wird nichts verändert.</p></div><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?tariff_set_id='.(int)$selectedSetId.'"><span uk-icon="pencil"></span> Stammmatrix öffnen</a></div></div>';
+        echo '<details class="uk-card uk-card-default w-card w-table-card uk-margin-bottom w-matrix-preview-card" hidden><summary class="uk-card-body"><strong>Stammmatrix anzeigen</strong> <span class="w-small w-muted">Vorschau der zentralen Preise</span></summary><div class="uk-card-body uk-padding-small-top"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Optional</div><h3 class="w-section-title uk-margin-remove">Matrixvorschau</h3><p class="w-card-subtitle uk-margin-small-top">Diese Vorschau zeigt die allgemeine Stammmatrix. Hier wird nichts verändert.</p></div><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?tariff_set_id='.(int)$selectedSetId.'"><span uk-icon="pencil"></span> Stammmatrix öffnen</a></div></div>';
         echo '<div class="w-matrix-preview-scroll"><table class="uk-table uk-table-divider uk-table-small uk-table-middle w-matrix-preview-table"><thead><tr><th class="w-matrix-preview-row-head">Gewicht/Zeile</th>';
         foreach ($zones as $z) { echo '<th class="uk-text-right"><strong>'.e($z['zone_name']).'</strong></th>'; }
         echo '</tr><tr class="w-matrix-plz-row"><th>PLZs</th>';
@@ -37353,15 +37643,17 @@ if ($path === '/admin/offers/freight') {
             }
             echo '</tr>';
         }
-        echo '</tbody></table></div></section>';
+        echo '</tbody></table></div></details>';
     } elseif ($selectedSetId > 0 && $zones && $rows && $hasCustomerMatrix) {
         $previewUrl = '/admin/offers/freight?offer_id='.(int)$offerId.($blockInstanceId ? '&block_instance_id='.(int)$blockInstanceId : '').'&tariff_set_id='.(int)$selectedSetId.'&show_preview=1';
-        echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-matrix-preview-hidden"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 1 · Vorschau ausgeblendet</div><h3 class="w-section-title uk-margin-remove">Bearbeitungsmodus aktiv</h3><p class="w-card-subtitle uk-margin-small-top">Die Matrix wurde bereits in die kundenspezifische Bearbeitungsmaske übernommen. Die Stammmatrix-Vorschau ist ausgeblendet, damit die Bearbeitung im Fokus bleibt.</p></div><a class="uk-button uk-button-default" href="'.e($previewUrl).'"><span uk-icon="table"></span> Vorschau erneut anzeigen</a></div></section>';
+        echo '<div class="uk-margin-bottom" hidden><a class="uk-button uk-button-default uk-button-small" href="'.e($previewUrl).'"><span uk-icon="table"></span> Stammmatrix-Vorschau anzeigen</a></div>';
     }
 
-    echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 2</div><h3 class="w-section-title uk-margin-remove">Matrix in Bearbeitungsmaske übernehmen</h3><p class="w-card-subtitle uk-margin-small-top">Die Stammmatrix wird in diesen Angebotsbaustein kopiert. Danach entsteht eine kundenspezifische Matrix, die unabhängig von den Stammdaten angepasst werden kann.</p></div>';
-    echo '<form method="post" onsubmit="return confirm(&quot;Die ausgewählte Stammmatrix wird in die kundenspezifische Bearbeitungsmaske übernommen. Bestehende Frachtpositionen dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="insert_matrix"><button class="uk-button w-primary"><span uk-icon="copy"></span> Daten übernehmen</button></form>';
-    echo '</div></section>';
+    if ($selectedSetId > 0) {
+        echo '<details class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom" hidden><summary><strong>Ohne Excel starten</strong> <span class="w-small w-muted">Stammmatrix als Angebotsmatrix übernehmen</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-top"><div><div class="w-page-kicker">Alternative</div><h3 class="w-section-title uk-margin-remove">Stammmatrix ohne Excel übernehmen</h3><p class="w-card-subtitle uk-margin-small-top">Wenn keine Excel-Datei vorliegt, kann die ausgewählte Stammmatrix als kundenspezifische Angebotsmatrix übernommen werden.</p></div>';
+        echo '<form method="post" onsubmit="return confirm(&quot;Die ausgewählte Stammmatrix wird in die kundenspezifische Bearbeitungsmaske übernommen. Bestehende Frachtpositionen dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="insert_matrix"><button class="uk-button w-primary"><span uk-icon="copy"></span> Daten übernehmen</button></form>';
+        echo '</div></details>';
+    }
 
     if ($lines && $zones && $customerRows) {
         echo '<section id="customer-matrix" class="uk-card uk-card-default w-card w-table-card uk-margin-bottom w-customer-matrix-section">';
@@ -37411,7 +37703,7 @@ if ($path === '/admin/offers/freight') {
             $basisZoneModels = $zmBasisStmt->fetchAll();
         }
         $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
-        echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small w-matrix-basis-panel"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Für die Angebotsdarstellung anpassen oder als neue allgemeine Matrix in die Grundeinstellungen übernehmen.</div></div></div>';
+        echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><details class="w-soft uk-padding-small w-matrix-basis-panel"><summary><strong>Grunddaten und Stammmatrix-Optionen</strong> <span class="w-small w-muted">nur bei abweichender Angebotsdarstellung öffnen</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom uk-margin-top"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Für die Angebotsdarstellung anpassen oder als neue allgemeine Matrix in die Grundeinstellungen übernehmen.</div></div></div>';
         echo '<form method="post" class="uk-grid-small" uk-grid>'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'">';
         echo '<div class="uk-width-1-2@m"><label>Matrixname</label><input class="uk-input" name="matrix_basis_name" value="'.e($basisName).'" required></div>';
         echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('matrix_basis_country_code', $basisCountry ?: 'AT', true).'</div>';
@@ -37431,11 +37723,8 @@ if ($path === '/admin/offers/freight') {
         echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" value="'.e($basisValidTo).'"></div>';
         echo '<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="matrix_basis_description" value="'.e($basisDescription).'"></div>';
         echo '<div class="uk-width-1-1"><div class="w-actions"><button class="uk-button uk-button-default" name="action" value="save_offer_matrix_basis"><span uk-icon="check"></span> Grunddaten nur im Angebot aktualisieren</button><button class="uk-button w-primary" name="action" value="save_offer_matrix_as_new_general" onclick="return confirm(&quot;Aus dieser kundenspezifischen Matrix eine neue allgemeine Stammmatrix anlegen? Bestehende Stammmatrixen werden nicht überschrieben.&quot;);"><span uk-icon="copy"></span> Als neue allgemeine Matrix speichern</button></div></div>';
-        echo '</form></div></div>';
-        echo '<div id="customer-matrix-import" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Excel-Import auf Kundenebene</div><h4 class="uk-margin-remove">Kundenspezifische Matrix aus Excel ersetzen</h4><p class="w-card-subtitle uk-margin-small-top">Die Werte werden ausschließlich in diesem Angebot und diesem Frachtkosten-Baustein gespeichert. Die allgemeine Stammmatrix bleibt unverändert.</p></div><span class="uk-label w-badge-active">Angebotsdaten</span></div>';
-        echo '<form method="post" action="/admin/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'&amp;tariff_set_id='.(int)$selectedSetId.'" class="uk-margin-top" onsubmit="return confirm(&quot;Die vorhandenen kundenspezifischen Preise dieses Bausteins werden durch die Excel-Daten ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="import_offer_excel_matrix">';
-        echo '<label><strong>Importdaten aus Excel</strong></label><textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data" rows="14" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="Land[TAB]PL&#10;LM[TAB]EUP&#10;Höhe[TAB]50[TAB]cm&#10;Gewicht[TAB]200[TAB]kg&#10;Preis[TAB]Sendung&#10;Paletten[TAB]Zone 1[TAB]Zone 2 ..." required></textarea>';
-        echo '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-expand@m"><div class="w-small w-muted">Unterstützt Excel unter macOS und Windows, deutsche Zahlenformate und €-Zeichen. Land und Zonen müssen zur gewählten Matrix passen.</div></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="download"></span> Matrix auf Kundenebene importieren</button></div></div></form></div></div>';
+        echo '</form></details></div>';
+        echo '<div id="customer-matrix-import" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><strong>Excel erneut importieren</strong><div class="w-small w-muted">Der schnelle Excel-Import steht oben auf der Seite und ersetzt die Angebotsmatrix dieses Bausteins.</div></div><a class="uk-button uk-button-default uk-button-small" href="#freight-quick-import"><span uk-icon="upload"></span> Zum Excel-Import</a></div></div>';
 
         echo '<form id="customerMatrixForm" method="post">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="save_offer_matrix">';
         echo '<div class="w-customer-matrix-scroll"><table class="uk-table uk-table-small uk-table-middle w-customer-matrix-table"><thead><tr><th class="w-matrix-col-row"><span>Zeilenbezeichnung / Reihung</span></th>';
@@ -37474,7 +37763,7 @@ if ($path === '/admin/offers/freight') {
         echo '</div></div>';
         echo '</section>';
     } else {
-        echo '<section id="customer-matrix" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-page-kicker">Schritt 3</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Noch keine Matrix in die Bearbeitungsmaske übernommen.</p><div class="w-empty">Bitte zuerst Schritt 2 ausführen.</div></section>';
+        echo '<section id="customer-matrix" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-page-kicker">Angebotsmatrix</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Noch keine Matrix in die Bearbeitungsmaske übernommen.</p><div class="w-empty">Bitte zuerst eine Zielmatrix auswählen und die Excel-Daten importieren.</div></section>';
     }
 
     echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 4</div><h3 class="w-section-title uk-margin-remove">Übernahme ins Angebot</h3><p class="w-card-subtitle uk-margin-small-top">Gespeicherte kundenspezifische Matrixwerte sind sofort Angebotsdaten und werden in Angebotsansicht und PDF-Ausgabe verwendet.</p></div><a class="uk-button w-primary" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="file-text"></span> Zur Angebotsansicht</a></div></section>';
@@ -38185,7 +38474,7 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/block-templates', 'Vorlagen', 'Angebots- und Bausteinvorlagen für wiederholbare Strukturen pflegen.', 'copy'],
             ['/admin/settings/text-templates', 'Mustertexte', 'Wiederverwendbare Textvorlagen mit Frachttypen und Variablen pflegen.', 'file-text'],
             ['/admin/settings/services', 'Leistungen', 'Zentrale Leistungsdatenbasis für Laufzeiten und Zusatzleistungen pflegen.', 'settings'],
-            ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'Lagerstandorte und inkludierte Services für den Lagerlogistik-Baustein pflegen.', 'home'],
+            ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'Standorte, Services und alle Dropdownwerte für den Lagerlogistik-Baustein pflegen.', 'home'],
             ['/admin/settings/intermodal-terminals', 'Intermodal-Umschlagplätze', 'Terminals für LKW → Schiene und Schiene → LKW zentral pflegen.', 'location'],
             ['/admin/settings/freight-costs', 'Frachtkosten', 'Zentrale Arbeitsfläche für Länder, Zonenmodelle, Lademittel und Matrizen.', 'grid'],
             ['/admin/settings/freight-import', 'Frachtkosten-Import', 'Tarifdaten aus CSV prüfen, Zonenmodelle erkennen und Frachtkosten importieren.', 'upload'],
@@ -39073,8 +39362,9 @@ function wenzel_import_create_zone_model(PDO $pdo, array $parsed, string $name):
     if ($modelId <= 0) {
         $uid = current_user_id() ?: null;
         try {
+            $senderLabel = trim((string)($parsed['sender_location_label'] ?? ''));
             $ins = $pdo->prepare('INSERT INTO freight_zone_models (country_code,name,sender_location_label,description,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:country,:name,:sender,:desc,1,100,:created_by,:updated_by,NOW(),NOW())');
-            $ins->execute([':country'=>$parsed['country'], ':name'=>$name, ':sender'=>$name, ':desc'=>'Aus CSV-Import angelegtes Zonenmodell.', ':created_by'=>$uid, ':updated_by'=>$uid]);
+            $ins->execute([':country'=>$parsed['country'], ':name'=>$name, ':sender'=>($senderLabel !== '' ? $senderLabel : $name), ':desc'=>'Aus Frachtmatrix-Import angelegtes zentrales Zonenmodell.', ':created_by'=>$uid, ':updated_by'=>$uid]);
             $modelId = (int)$pdo->lastInsertId();
         } catch (PDOException $e) {
             // 23000/1062 = paralleler/alter vorhandener Datensatz. Danach sauber nachladen.
@@ -40748,17 +41038,31 @@ if ($path === '/admin/settings/warehouse-logistics') {
         csrf_check();
         $locations = array_values(array_filter(array_map('trim', preg_split('/\R/u',(string)($_POST['locations'] ?? '')) ?: [])));
         $services = array_values(array_filter(array_map('trim', preg_split('/\R/u',(string)($_POST['services'] ?? '')) ?: [])));
+        $moduleTypesText = trim((string)($_POST['module_types_text'] ?? ''));
+        $unitOptionsText = trim((string)($_POST['unit_options_text'] ?? ''));
+        $storageTypesText = trim((string)($_POST['storage_types_text'] ?? ''));
         wenzel_offer_setting_save('warehouse_logistics_locations_json', json_encode($locations,JSON_UNESCAPED_UNICODE),'json','Lagerstandorte','Auswahlwerte für den Lagerlogistik-Baustein.');
         wenzel_offer_setting_save('warehouse_logistics_services_json', json_encode($services,JSON_UNESCAPED_UNICODE),'json','Lagerlogistik-Services','Checkbox-Services für den Lagerlogistik-Baustein.');
+        wenzel_offer_setting_save('warehouse_logistics_module_types_text', $moduleTypesText, 'text', 'Lagerlogistik Modularten', 'Dropdownwerte Modulart. Format: code | Bezeichnung | Hinweis.');
+        wenzel_offer_setting_save('warehouse_logistics_unit_options_text', $unitOptionsText, 'text', 'Lagerlogistik Einheiten', 'Dropdownwerte Einheit/Berechnung. Format: modul_code | einheit_code | Bezeichnung.');
+        wenzel_offer_setting_save('warehouse_logistics_storage_types_text', $storageTypesText, 'text', 'Lagerlogistik Lagerarten', 'Dropdownwerte Art der Lagerung. Format: Wert | Bezeichnung.');
         redirect('/admin/settings/warehouse-logistics?saved=1');
     }
     page_start('Lagerlogistik');
     $locations=offer_warehouse_locations(); $services=offer_warehouse_services();
+    $moduleTypesText = offer_warehouse_module_types_settings_text();
+    $unitOptionsText = offer_warehouse_unit_options_settings_text();
+    $storageTypesText = offer_warehouse_storage_types_settings_text();
     echo '<div class="w-actionbar"><div><h1 class="w-page-title">Lagerlogistik</h1><p class="w-card-subtitle">Auswahlwerte für den Lagerlogistik-Baustein zentral verwalten.</p></div></div>';
-    if(isset($_GET['saved'])){ echo '<script>window.WENZEL_TOAST_QUEUE=(window.WENZEL_TOAST_QUEUE||[]);window.WENZEL_TOAST_QUEUE.push({type:"success",title:"Gespeichert",message:"Lagerstandorte und inkludierte Services wurden aktualisiert."});</script>'; }
-    echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Lagerstandorte</label><textarea class="uk-textarea" data-editorjs="off" rows="10" name="locations">'.e(implode("
+    if(isset($_GET['saved'])){ echo '<script>window.WENZEL_TOAST_QUEUE=(window.WENZEL_TOAST_QUEUE||[]);window.WENZEL_TOAST_QUEUE.push({type:"success",title:"Gespeichert",message:"Lagerlogistik-Auswahlwerte wurden aktualisiert."});</script>'; }
+    echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Lagerstandorte</label><textarea class="uk-textarea" data-editorjs="off" rows="8" name="locations">'.e(implode("
 ",$locations)).'</textarea><div class="w-small w-muted">Ein Lagerstandort pro Zeile.</div></div><div class="uk-width-1-2@m"><label>Inkludierte Services</label><textarea class="uk-textarea" data-editorjs="off" rows="10" name="services">'.e(implode("
-",$services)).'</textarea><div class="w-small w-muted">Ein Service pro Zeile; erscheint als Checkbox im Baustein.</div></div></div><button class="uk-button w-primary uk-margin-top"><span uk-icon="check"></span> Einstellungen speichern</button></form>';
+",$services)).'</textarea><div class="w-small w-muted">Ein Service pro Zeile; erscheint als Checkbox im Baustein.</div></div>';
+    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Dropdowns im Lagermodul</h3><p class="w-card-subtitle">Diese Listen steuern die Auswahlfelder im Lagerlogistik-Baustein. Codes bleiben in bestehenden Angeboten gespeichert; Bezeichnungen können jederzeit angepasst werden.</p></div>';
+    echo '<div class="uk-width-1-1"><label>Modularten</label><textarea class="uk-textarea" data-editorjs="off" rows="9" name="module_types_text" spellcheck="false">'.e($moduleTypesText).'</textarea><div class="w-small w-muted">Format je Zeile: <code>code | Bezeichnung | Hinweis</code>. Beispiel: <code>storage | Lagerkosten | Lagerart, Lagerort und laufende Lagerkosten.</code></div></div>';
+    echo '<div class="uk-width-1-1"><label>Einheiten / Berechnung</label><textarea class="uk-textarea" data-editorjs="off" rows="14" name="unit_options_text" spellcheck="false">'.e($unitOptionsText).'</textarea><div class="w-small w-muted">Format je Zeile: <code>modul_code | einheit_code | Bezeichnung</code>. Die Einheiten werden abhängig von der gewählten Modulart angezeigt.</div></div>';
+    echo '<div class="uk-width-1-1"><label>Art der Lagerung</label><textarea class="uk-textarea" data-editorjs="off" rows="5" name="storage_types_text" spellcheck="false">'.e($storageTypesText).'</textarea><div class="w-small w-muted">Format je Zeile: <code>Wert | Bezeichnung</code>. „Keine Angabe“ wird automatisch als leere Option ergänzt.</div></div>';
+    echo '</div><button class="uk-button w-primary uk-margin-top"><span uk-icon="check"></span> Einstellungen speichern</button></form>';
     page_end(); exit;
 }
 
@@ -43447,6 +43751,19 @@ if ($path === '/admin/settings/zone-models') {
     $q = trim((string)($_GET['q'] ?? ''));
     $countryFilter = strtoupper(substr(trim((string)($_GET['country'] ?? '')), 0, 2));
     $editId = (int)($_GET['edit'] ?? 0);
+    $downloadModelId = (int)($_GET['model_id'] ?? 0);
+    if ((string)($_GET['download'] ?? '') === 'xlsx') {
+        if (!db_table_exists($pdo, 'freight_zone_model_zones') || !db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+            http_response_code(409);
+            exit('Zonenmodell-Export benötigt die Tabellen freight_zone_model_zones und freight_zone_model_plz_ranges.');
+        }
+        $rows = wenzel_zone_models_export_rows($pdo, $countryFilter, $q, $downloadModelId);
+        $fileParts = ['zonenmodelle'];
+        if ($countryFilter !== '') { $fileParts[] = strtolower($countryFilter); }
+        if ($downloadModelId > 0) { $fileParts[] = 'modell-'.$downloadModelId; }
+        $fileParts[] = date('Ymd');
+        wenzel_xlsx_download(implode('_', $fileParts).'.xlsx', $rows);
+    }
     $where = []; $params = [];
     if ($countryFilter !== '') { $where[] = 'zm.country_code = :country'; $params[':country'] = $countryFilter; }
     if ($q !== '') { $where[] = '(zm.name LIKE :q OR zm.sender_location_label LIKE :q OR zm.description LIKE :q)'; $params[':q'] = '%'.$q.'%'; }
@@ -43465,7 +43782,11 @@ if ($path === '/admin/settings/zone-models') {
     page_start('Zonenmodelle', 'Landbezogene Zonenmodelle mit Standort-/PLZ-Logik zentral verwalten. Das Zonenmodell steht vor Lademittel, Gewicht und Preis.');
     alert_saved();
     if (isset($_GET['error'])) { echo '<div class="uk-alert-danger" uk-alert>Bitte mindestens einen Namen für das Zonenmodell angeben.</div>'; }
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zonenmodelle verwalten</h2><p class="w-card-subtitle">Für viele Modelle und viele Matrizen: zuerst Land/Zonenmodell sauber finden, dann Matrix oder PLZ-/Zonenlogik pflegen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/zone-model-import"><span uk-icon="upload"></span> Zonen importieren</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix">Matrix-Pflege</a><a class="uk-button uk-button-default" href="/admin/settings/package-sizes">Lademittel</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-countries">Länder</a></div></div>';
+    $exportQuery = ['download'=>'xlsx'];
+    if ($countryFilter !== '') { $exportQuery['country'] = $countryFilter; }
+    if ($q !== '') { $exportQuery['q'] = $q; }
+    $exportUrl = '/admin/settings/zone-models?'.http_build_query($exportQuery);
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zonenmodelle verwalten</h2><p class="w-card-subtitle">Für viele Modelle und viele Matrizen: zuerst Land/Zonenmodell sauber finden, dann Matrix oder PLZ-/Zonenlogik pflegen.</p></div><div class="w-actions"><a class="uk-button w-primary" href="'.e($exportUrl).'"><span uk-icon="download"></span> Excel für Dispo</a><a class="uk-button uk-button-default" href="/admin/settings/zone-model-import"><span uk-icon="upload"></span> Zonen importieren</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix">Matrix-Pflege</a><a class="uk-button uk-button-default" href="/admin/settings/package-sizes">Lademittel</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-countries">Länder</a></div></div>';
 
     echo '<div class="uk-grid-small uk-child-width-1-3@m uk-margin" uk-grid>';
     foreach ($stats as $st) { echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-kpi-label">'.e($st['country_code']).'</div><div class="w-kpi-value">'.(int)$st['model_count'].'</div><div class="w-small w-muted">'.(int)$st['active_count'].' aktiv · '.(int)$st['matrix_count'].' Matrizen</div></div></div>'; }
@@ -43484,7 +43805,7 @@ if ($path === '/admin/settings/zone-models') {
     echo '<div class="uk-grid-small uk-child-width-1-2@m uk-margin" uk-grid>';
     foreach ($models as $m) {
         $status = (int)$m['is_active'] === 1 ? '<span class="uk-label w-badge-active">aktiv</span>' : '<span class="uk-label w-badge-inactive">inaktiv</span>';
-        echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-top"><div><strong>'.e($m['name']).'</strong><div class="w-small w-muted">'.e($m['country_code']).($m['sender_location_label'] ? ' · '.e($m['sender_location_label']) : '').'</div></div>'.$status.'</div><div class="w-small uk-margin-small-top">'.e(mb_strimwidth(editorjs_plain_text((string)($m['description'] ?? '')),0,140,'…')).'</div><div class="uk-margin-small-top w-small w-muted">'.(int)$m['matrix_count'].' Matrizen · '.(int)$m['zone_count'].' Zonen</div><div class="uk-margin-top w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.(int)$m['id'].'">Bearbeiten</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?zone_model_id='.(int)$m['id'].'">Matrizen</a><form method="post" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="action" value="toggle_zone_model"><input type="hidden" name="id" value="'.(int)$m['id'].'"><button class="uk-button uk-button-default uk-button-small" type="submit">'.((int)$m['is_active']===1?'Deaktivieren':'Aktivieren').'</button></form></div></div></div>';
+        echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-top"><div><strong>'.e($m['name']).'</strong><div class="w-small w-muted">'.e($m['country_code']).($m['sender_location_label'] ? ' · '.e($m['sender_location_label']) : '').'</div></div>'.$status.'</div><div class="w-small uk-margin-small-top">'.e(mb_strimwidth(editorjs_plain_text((string)($m['description'] ?? '')),0,140,'…')).'</div><div class="uk-margin-small-top w-small w-muted">'.(int)$m['matrix_count'].' Matrizen · '.(int)$m['zone_count'].' Zonen</div><div class="uk-margin-top w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.(int)$m['id'].'">Bearbeiten</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?download=xlsx&amp;model_id='.(int)$m['id'].'"><span uk-icon="download"></span> Excel</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?zone_model_id='.(int)$m['id'].'">Matrizen</a><form method="post" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="action" value="toggle_zone_model"><input type="hidden" name="id" value="'.(int)$m['id'].'"><button class="uk-button uk-button-default uk-button-small" type="submit">'.((int)$m['is_active']===1?'Deaktivieren':'Aktivieren').'</button></form></div></div></div>';
     }
     if (!$models) { echo '<div class="uk-width-1-1"><div class="w-empty">Keine Zonenmodelle für diese Filter gefunden.</div></div>'; }
     echo '</div></div></div>';
@@ -43498,7 +43819,8 @@ if ($path === '/admin/settings/zone-models') {
         $rangeBase = ['id'=>0,'zone_id'=>($modelZones[0]['id'] ?? 0),'plz_from'=>'','plz_to'=>'','label'=>'','sort_order'=>100];
         if ($rangeEditId > 0) { $rs=$pdo->prepare('SELECT r.* FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE r.id=:id AND z.zone_model_id=:mid LIMIT 1'); $rs->execute([':id'=>$rangeEditId, ':mid'=>$editId]); $rangeBase = $rs->fetch() ?: $rangeBase; }
         $rangesStmt=$pdo->prepare('SELECT r.*, z.zone_number, z.zone_name FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_model_id=:mid ORDER BY z.sort_order, z.zone_number, r.sort_order, r.plz_from, r.plz_to'); $rangesStmt->execute([':mid'=>$editId]); $modelRanges=$rangesStmt->fetchAll();
-        echo '<div id="zones" class="uk-grid-large uk-margin-large-top" uk-grid><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_model_zone"><input type="hidden" name="zone_model_id" value="'.$editId.'"><input type="hidden" name="id" value="'.(int)$zoneBase['id'].'"><h3 class="w-section-title">'.((int)$zoneBase['id']>0?'Zone bearbeiten':'Zone im Modell anlegen').'</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-3"><label>Nr.</label><input class="uk-input" type="number" name="zone_number" value="'.e((string)$zoneBase['zone_number']).'"></div><div class="uk-width-2-3"><label>Zonenname</label><input class="uk-input" name="zone_name" value="'.e((string)$zoneBase['zone_name']).'" required></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="3" name="description">'.e((string)$zoneBase['description']).'</textarea></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$zoneBase['sort_order']).'"></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">Zone speichern</button></div></form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><h3 class="w-section-title">Zonen dieses Modells</h3><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
+        echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Zonen & PLZ-Bereiche</h2><p class="w-card-subtitle">Export für Dispo oder manuelle Pflege dieses zentralen Zonenmodells.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/settings/zone-models?download=xlsx&amp;model_id='.$editId.'"><span uk-icon="download"></span> Dieses Modell als Excel</a></div></div>';
+        echo '<div id="zones" class="uk-grid-large uk-margin-top" uk-grid><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_model_zone"><input type="hidden" name="zone_model_id" value="'.$editId.'"><input type="hidden" name="id" value="'.(int)$zoneBase['id'].'"><h3 class="w-section-title">'.((int)$zoneBase['id']>0?'Zone bearbeiten':'Zone im Modell anlegen').'</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-3"><label>Nr.</label><input class="uk-input" type="number" name="zone_number" value="'.e((string)$zoneBase['zone_number']).'"></div><div class="uk-width-2-3"><label>Zonenname</label><input class="uk-input" name="zone_name" value="'.e((string)$zoneBase['zone_name']).'" required></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="3" name="description">'.e((string)$zoneBase['description']).'</textarea></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$zoneBase['sort_order']).'"></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">Zone speichern</button></div></form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><h3 class="w-section-title">Zonen dieses Modells</h3><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
         foreach ($modelZones as $z) { echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><strong>Zone '.(int)$z['zone_number'].' · '.e($z['zone_name']).'</strong><div class="w-small w-muted">'.e(editorjs_plain_text((string)$z['description'])).'</div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.$editId.'&zone_edit='.(int)$z['id'].'#zones">Bearbeiten</a></div></div></div>'; }
         if (!$modelZones) { echo '<div class="uk-width-1-1"><div class="w-empty">Noch keine Zonen in diesem Modell.</div></div>'; }
         echo '</div></div></div></div>';
@@ -43742,6 +44064,326 @@ function wenzel_matrix_import_mode_label(string $mode): string {
     };
 }
 
+function wenzel_freight_matrix_template_rows(PDO $pdo, int $zoneModelId, string $loadUnitCode, int $priceRowCount): array {
+    if ($zoneModelId <= 0) { throw new RuntimeException('Bitte ein Zonenmodell auswählen.'); }
+    if (!db_table_exists($pdo, 'freight_zone_models') || !db_table_exists($pdo, 'freight_zone_model_zones') || !db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+        throw new RuntimeException('Die Zonenmodell-Tabellen sind für den Excel-Download nicht vollständig vorhanden.');
+    }
+    $modelStmt = $pdo->prepare('SELECT * FROM freight_zone_models WHERE id=:id LIMIT 1');
+    $modelStmt->execute([':id'=>$zoneModelId]);
+    $model = $modelStmt->fetch();
+    if (!$model) { throw new RuntimeException('Das ausgewählte Zonenmodell wurde nicht gefunden.'); }
+    $zoneStmt = $pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:id ORDER BY sort_order, zone_number, id');
+    $zoneStmt->execute([':id'=>$zoneModelId]);
+    $zones = $zoneStmt->fetchAll() ?: [];
+    if (!$zones) { throw new RuntimeException('Das ausgewählte Zonenmodell enthält keine Zonen.'); }
+
+    $rangeStmt = $pdo->prepare('SELECT plz_from, plz_to, label FROM freight_zone_model_plz_ranges WHERE zone_id=:zone_id ORDER BY sort_order, plz_from, plz_to, id');
+    $rangesByZone = [];
+    $maxRangeRows = 1;
+    foreach ($zones as $zone) {
+        $rangeStmt->execute([':zone_id'=>(int)$zone['id']]);
+        $cells = [];
+        foreach ($rangeStmt->fetchAll() ?: [] as $range) {
+            $from = trim((string)($range['plz_from'] ?? ''));
+            $to = trim((string)($range['plz_to'] ?? ''));
+            $label = trim((string)($range['label'] ?? ''));
+            $cell = ($from !== '' && $to !== '' && $from !== $to) ? ($from.'-'.$to) : ($from ?: $to);
+            if ($cell === '' && $label !== '') { $cell = $label; }
+            if ($cell !== '') { $cells[] = $cell; }
+        }
+        $rangesByZone[(int)$zone['id']] = $cells;
+        $maxRangeRows = max($maxRangeRows, count($cells));
+    }
+
+    $rows = [];
+    $header = [strtoupper(substr((string)($model['country_code'] ?? ''), 0, 2)) ?: 'AT'];
+    foreach ($zones as $zone) { $header[] = 'Zone '.(int)$zone['zone_number']; }
+    $rows[] = $header;
+    for ($i = 0; $i < $maxRangeRows; $i++) {
+        $row = ['PLZ'];
+        foreach ($zones as $zone) {
+            $row[] = (string)($rangesByZone[(int)$zone['id']][$i] ?? '');
+        }
+        $rows[] = $row;
+    }
+    $loadUnitCode = trim($loadUnitCode) !== '' ? trim($loadUnitCode) : 'EUP';
+    $priceRowCount = max(1, min(200, $priceRowCount));
+    for ($i = 1; $i <= $priceRowCount; $i++) {
+        $row = [$i.' '.$loadUnitCode];
+        foreach ($zones as $_zone) { $row[] = ''; }
+        $rows[] = $row;
+    }
+    return [$rows, $model, count($zones)];
+}
+
+function wenzel_xlsx_xml(string $value): string {
+    $value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', $value) ?? $value;
+    return htmlspecialchars($value, ENT_XML1 | ENT_COMPAT, 'UTF-8');
+}
+
+function wenzel_xlsx_col_name(int $index): string {
+    $index++;
+    $name = '';
+    while ($index > 0) {
+        $mod = ($index - 1) % 26;
+        $name = chr(65 + $mod) . $name;
+        $index = (int)(($index - $mod - 1) / 26);
+    }
+    return $name;
+}
+
+function wenzel_xlsx_sheet_xml(array $rows): string {
+    $sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        .'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        .'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
+        .'<cols><col min="1" max="1" width="10" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/><col min="3" max="3" width="34" customWidth="1"/><col min="4" max="5" width="14" customWidth="1"/><col min="6" max="8" width="18" customWidth="1"/></cols>'
+        .'<sheetData>';
+    foreach ($rows as $rIndex => $row) {
+        $excelRow = $rIndex + 1;
+        $sheet .= '<row r="'.$excelRow.'">';
+        foreach (array_values($row) as $cIndex => $value) {
+            $ref = wenzel_xlsx_col_name($cIndex).$excelRow;
+            $sheet .= '<c r="'.$ref.'" t="inlineStr"><is><t>'.wenzel_xlsx_xml((string)$value).'</t></is></c>';
+        }
+        $sheet .= '</row>';
+    }
+    return $sheet.'</sheetData><autoFilter ref="A1:H'.max(1, count($rows)).'"/></worksheet>';
+}
+
+function wenzel_xlsx_download(string $filename, array $rows): void {
+    if (!class_exists('ZipArchive')) {
+        header('Content-Type: application/vnd.ms-excel; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="'.str_replace('"', '', preg_replace('/\.xlsx$/i', '.xls', $filename)).'"');
+        header('X-Content-Type-Options: nosniff');
+        echo "\xEF\xBB\xBF";
+        foreach ($rows as $row) {
+            echo implode("\t", array_map(static fn($v) => str_replace(["\t","\r","\n"], ' ', (string)$v), $row))."\r\n";
+        }
+        exit;
+    }
+
+    $tmp = tempnam(sys_get_temp_dir(), 'wz_zm_xlsx_');
+    $zip = new ZipArchive();
+    if ($tmp === false || $zip->open($tmp, ZipArchive::OVERWRITE) !== true) {
+        throw new RuntimeException('Excel-Datei konnte nicht erzeugt werden.');
+    }
+    $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+    $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Zonenmodelle" sheetId="1" r:id="rId1"/></sheets></workbook>');
+    $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+    $zip->addFromString('xl/worksheets/sheet1.xml', wenzel_xlsx_sheet_xml($rows));
+    $zip->close();
+
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Length: '.filesize($tmp));
+    header('Content-Disposition: attachment; filename="'.str_replace('"', '', $filename).'"');
+    header('X-Content-Type-Options: nosniff');
+    readfile($tmp);
+    @unlink($tmp);
+    exit;
+}
+
+function wenzel_zone_models_export_rows(PDO $pdo, string $countryFilter = '', string $q = '', int $modelId = 0): array {
+    $rows = [['Land','Absendeort','Zonenmodell','Zone','Zonenname','PLZ von','PLZ bis','Bezeichnung']];
+    $where = [];
+    $params = [];
+    if ($modelId > 0) { $where[] = 'zm.id = :model_id'; $params[':model_id'] = $modelId; }
+    if ($countryFilter !== '') { $where[] = 'zm.country_code = :country'; $params[':country'] = $countryFilter; }
+    if ($q !== '') { $where[] = '(zm.name LIKE :q OR zm.sender_location_label LIKE :q OR zm.description LIKE :q)'; $params[':q'] = '%'.$q.'%'; }
+    $whereSql = $where ? ('WHERE '.implode(' AND ', $where)) : '';
+    $sql = 'SELECT zm.country_code, zm.name AS model_name, zm.sender_location_label, z.zone_number, z.zone_name, r.plz_from, r.plz_to, r.label
+        FROM freight_zone_models zm
+        LEFT JOIN freight_zone_model_zones z ON z.zone_model_id=zm.id
+        LEFT JOIN freight_zone_model_plz_ranges r ON r.zone_id=z.id
+        '.$whereSql.'
+        ORDER BY zm.country_code, zm.sender_location_label, zm.name, CAST(z.zone_number AS UNSIGNED), z.sort_order, r.sort_order, r.plz_from, r.plz_to';
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    foreach ($stmt->fetchAll() as $row) {
+        $rows[] = [
+            (string)($row['country_code'] ?? ''),
+            (string)($row['sender_location_label'] ?? ''),
+            (string)($row['model_name'] ?? ''),
+            (string)($row['zone_number'] ?? ''),
+            (string)($row['zone_name'] ?? ''),
+            (string)($row['plz_from'] ?? ''),
+            (string)($row['plz_to'] ?? ''),
+            (string)($row['label'] ?? ''),
+        ];
+    }
+    return $rows;
+}
+
+function wenzel_matrix_import_is_country_zone_header(array $cells): bool {
+    $country = strtoupper(trim((string)($cells[0] ?? '')));
+    if (!preg_match('/^[A-Z]{2}$/', $country)) { return false; }
+    $zoneLike = 0;
+    for ($i=1; $i<count($cells); $i++) {
+        $cell = trim((string)$cells[$i]);
+        if ($cell === '') { continue; }
+        if (preg_match('/^zone\s*\d+$/iu', $cell) || preg_match('/^\d+$/u', $cell)) { $zoneLike++; }
+    }
+    return $zoneLike > 0;
+}
+
+function wenzel_matrix_import_is_plz_row(array $cells): bool {
+    $first = mb_strtolower(trim((string)($cells[0] ?? '')));
+    if ($first === '') {
+        for ($i=1; $i<count($cells); $i++) {
+            $cell = trim((string)$cells[$i]);
+            if ($cell !== '' && preg_match('/^\d+[A-Z0-9\s\-]*$/iu', $cell)) { return true; }
+        }
+        return false;
+    }
+    if (!in_array($first, ['plz', 'plz.', 'postleitzahl', 'postcode', 'zip'], true)) { return false; }
+    for ($i=1; $i<count($cells); $i++) {
+        $cell = trim((string)$cells[$i]);
+        if ($cell !== '' && preg_match('/^\d+[A-Z0-9\s\-]*$/iu', $cell)) { return true; }
+    }
+    return true;
+}
+
+function wenzel_matrix_import_zone_model_payload(array $validation, string $senderLocation = ''): array {
+    $countryCode = strtoupper(trim((string)($validation['country_code'] ?? '')));
+    $zoneNumbers = array_values(array_map('intval', (array)($validation['zone_numbers'] ?? [])));
+    $plzRows = (array)($validation['metadata']['plz_rows'] ?? []);
+    $senderLocation = trim($senderLocation);
+    $zones = [];
+    foreach ($zoneNumbers as $zoneNumber) {
+        if ($zoneNumber <= 0) { continue; }
+        $zones[$zoneNumber] = ['number'=>$zoneNumber, 'name'=>'Zone '.$zoneNumber, 'ranges'=>[]];
+    }
+    if ($countryCode === '' || !$zones || !$plzRows) { return []; }
+    foreach ($plzRows as $plzRow) {
+        foreach ($zoneNumbers as $pos => $zoneNumber) {
+            $cell = (string)($plzRow[$pos] ?? '');
+            foreach (wenzel_import_parse_plz_cell($cell) as $range) {
+                $zones[$zoneNumber]['ranges'][] = $range;
+            }
+        }
+    }
+    $hasRanges = false;
+    foreach ($zones as $zoneNumber => $zone) {
+        $zones[$zoneNumber]['ranges'] = wenzel_import_normalize_plz_ranges((array)($zone['ranges'] ?? []));
+        if ($zones[$zoneNumber]['ranges']) { $hasRanges = true; }
+    }
+    if (!$hasRanges) { return []; }
+    ksort($zones);
+    return ['country'=>$countryCode, 'zones'=>$zones, 'sender_location_label'=>$senderLocation];
+}
+
+function wenzel_matrix_import_find_matching_zone_model(PDO $pdo, array $parsed): ?array {
+    if (empty($parsed['country']) || empty($parsed['zones'])) return null;
+    if (!wenzel_import_required_tables_ready($pdo)) { return null; }
+    $target = wenzel_import_zone_signature($parsed);
+    $sender = mb_strtolower(trim((string)($parsed['sender_location_label'] ?? '')));
+    $senderKey = wenzel_matrix_import_sender_key((string)($parsed['sender_location_label'] ?? ''));
+    preg_match_all('/\d+/', (string)($parsed['sender_location_label'] ?? ''), $senderNumberMatches);
+    $senderNumbers = array_values(array_unique($senderNumberMatches[0] ?? []));
+    $requiredZoneNumbers = array_values(array_map('intval', array_keys((array)$parsed['zones'])));
+    sort($requiredZoneNumbers);
+    $stmt = $pdo->prepare('SELECT * FROM freight_zone_models WHERE country_code=:country AND is_active=1 ORDER BY sort_order,name,id');
+    $stmt->execute([':country'=>$parsed['country']]);
+    $signatureMatches = [];
+    $senderZoneMatches = [];
+    foreach ($stmt->fetchAll() as $model) {
+        $zonesStmt = $pdo->prepare('SELECT * FROM freight_zone_model_zones WHERE zone_model_id=:id ORDER BY zone_number');
+        $zonesStmt->execute([':id'=>$model['id']]); $zones = [];
+        foreach ($zonesStmt->fetchAll() as $z) {
+            $rs = $pdo->prepare('SELECT * FROM freight_zone_model_plz_ranges WHERE zone_id=:z ORDER BY plz_from,plz_to');
+            $rs->execute([':z'=>$z['id']]);
+            $ranges=[]; foreach($rs->fetchAll() as $r){ $ranges[]=['from'=>$r['plz_from'],'to'=>$r['plz_to'],'label'=>$r['label'] ?? '']; }
+            $zones[(int)$z['zone_number']] = ['number'=>(int)$z['zone_number'], 'ranges'=>$ranges];
+        }
+        $modelZoneNumbers = array_values(array_map('intval', array_keys($zones)));
+        sort($modelZoneNumbers);
+        $modelSenderKey = wenzel_matrix_import_sender_key((string)($model['sender_location_label'] ?? ''));
+        $modelNameKey = wenzel_matrix_import_sender_key((string)($model['name'] ?? ''));
+        if ($requiredZoneNumbers && $modelZoneNumbers === $requiredZoneNumbers && $senderKey !== '') {
+            $senderLooksSame = $modelSenderKey === $senderKey || str_contains($modelSenderKey, $senderKey) || str_contains($modelNameKey, $senderKey);
+            if (!$senderLooksSame && $senderNumbers) {
+                foreach ($senderNumbers as $senderNumber) {
+                    if ($senderNumber !== '' && (str_contains($modelSenderKey, $senderNumber) || str_contains($modelNameKey, $senderNumber))) {
+                        $senderLooksSame = true;
+                        break;
+                    }
+                }
+            }
+            if ($senderLooksSame) { $senderZoneMatches[] = $model; }
+        }
+        $sig = wenzel_import_zone_signature(['zones'=>$zones]);
+        if ($sig !== $target) { continue; }
+        $signatureMatches[] = $model;
+        if ($sender !== '') {
+            $modelSender = mb_strtolower(trim((string)($model['sender_location_label'] ?? '')));
+            if ($modelSender === $sender) { return $model; }
+        }
+        if ($senderKey !== '') {
+            if ($modelSenderKey === $senderKey || str_contains($modelSenderKey, $senderKey) || str_contains($modelNameKey, $senderKey)) {
+                return $model;
+            }
+        }
+    }
+    if (count($signatureMatches) === 1) { return $signatureMatches[0]; }
+    if (count($senderZoneMatches) === 1) { return $senderZoneMatches[0]; }
+    return null;
+}
+
+function wenzel_matrix_import_sender_key(string $senderLocation): string {
+    $senderLocation = strtoupper(trim($senderLocation));
+    $senderLocation = strtr($senderLocation, ['Ä'=>'AE','Ö'=>'OE','Ü'=>'UE','ẞ'=>'SS','ß'=>'SS','ä'=>'AE','ö'=>'OE','ü'=>'UE']);
+    $senderLocation = preg_replace('/[^A-Z0-9]+/', '_', $senderLocation) ?? '';
+    $senderLocation = trim($senderLocation, '_');
+    return $senderLocation;
+}
+
+function wenzel_matrix_import_first_plz(array $parsed): string {
+    $first = '';
+    foreach ((array)($parsed['zones'] ?? []) as $zone) {
+        foreach ((array)($zone['ranges'] ?? []) as $range) {
+            $candidate = preg_replace('/\D+/', '', (string)($range['from'] ?? '')) ?? '';
+            if ($candidate !== '' && ($first === '' || (int)$candidate < (int)$first)) { $first = $candidate; }
+        }
+    }
+    return $first;
+}
+
+function wenzel_matrix_import_zone_model_name(array $parsed): string {
+    $country = strtoupper(trim((string)($parsed['country'] ?? '')));
+    $senderKey = wenzel_matrix_import_sender_key((string)($parsed['sender_location_label'] ?? ''));
+    $firstPlz = wenzel_matrix_import_first_plz($parsed);
+    $zoneCount = count((array)($parsed['zones'] ?? []));
+    $parts = array_filter([$country, $senderKey, $firstPlz], static fn($v) => trim((string)$v) !== '');
+    $prefix = $parts ? implode('_', $parts) : ('Import '.$country);
+    return trim($prefix.'_'.($zoneCount > 0 ? $zoneCount : 0).' Zonen');
+}
+
+function wenzel_matrix_import_detect_or_create_zone_model(PDO $pdo, int $setId, array $validation, bool $createMissingZones, string $senderLocation = ''): array {
+    $parsed = wenzel_matrix_import_zone_model_payload($validation, $senderLocation);
+    if (!$parsed) { return ['zone_model_id'=>0, 'action'=>'none']; }
+    if (!wenzel_import_required_tables_ready($pdo)) { return ['zone_model_id'=>0, 'action'=>'missing_tables']; }
+    if (trim((string)($parsed['sender_location_label'] ?? '')) === '') { return ['zone_model_id'=>0, 'action'=>'sender_missing']; }
+
+    $match = wenzel_matrix_import_find_matching_zone_model($pdo, $parsed);
+    $action = 'matched';
+    if (!$match && $createMissingZones) {
+        $name = wenzel_matrix_import_zone_model_name($parsed);
+        if (wenzel_import_get_zone_model_by_country_name($pdo, (string)($parsed['country'] ?? ''), $name) > 0) {
+            $name .= '_' . substr(sha1(wenzel_import_zone_signature($parsed)), 0, 6);
+        }
+        $modelId = wenzel_import_create_zone_model($pdo, $parsed, $name);
+        $match = ['id'=>$modelId, 'name'=>$name];
+        $action = 'created';
+    }
+    $modelId = (int)($match['id'] ?? 0);
+    if ($modelId > 0) {
+        $pdo->prepare('UPDATE freight_tariff_sets SET zone_model_id=:zone_model_id, updated_by=:uid, updated_at=NOW() WHERE id=:id')
+            ->execute([':zone_model_id'=>$modelId, ':uid'=>current_user_id(), ':id'=>$setId]);
+    }
+    return ['zone_model_id'=>$modelId, 'action'=>$modelId > 0 ? $action : 'not_found'];
+}
+
 
 function wenzel_validate_freight_matrix_import_schema(string $input): array {
     $errors = [];
@@ -43755,7 +44397,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
     $metadata = [];
     $headerIndex = -1;
     $head = [];
-    $legacy = false;
+    $schema = '';
 
     foreach ($lines as $idx => $line) {
         $cells = wenzel_matrix_import_split_cells($line, $delimiter);
@@ -43766,7 +44408,14 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
         if ($firstNorm === 'zonen') {
             $headerIndex = $idx;
             $head = $cells;
-            $legacy = true;
+            $schema = 'legacy';
+            break;
+        }
+        if (wenzel_matrix_import_is_country_zone_header($cells)) {
+            $headerIndex = $idx;
+            $head = $cells;
+            $schema = 'simple_country_zones';
+            $metadata['land'] = strtoupper(trim((string)$cells[0]));
             break;
         }
         if ($firstNorm === 'paletten') {
@@ -43777,6 +44426,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
             if ($zoneLike > 0) {
                 $headerIndex = $idx;
                 $head = $cells;
+                $schema = 'excel_metadata';
                 break;
             }
         }
@@ -43790,13 +44440,16 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
     }
 
     if ($headerIndex < 0) {
-        $errors[] = 'Tabellenkopf nicht erkannt. Erwartet werden „Paletten | Zone 1 | Zone 2 …“ oder das bisherige Schema „Zonen | Land | 1 | 2 …“.';
+        $errors[] = 'Tabellenkopf nicht erkannt. Erwartet werden „Land | Zone 1 | Zone 2 …“, „Paletten | Zone 1 | Zone 2 …“ oder das bisherige Schema „Zonen | Land | 1 | 2 …“.';
         return ['ok'=>false, 'errors'=>$errors, 'warnings'=>$warnings, 'delimiter'=>$delimiter, 'country_code'=>'', 'zone_numbers'=>[], 'rows'=>[], 'row_count'=>0, 'price_count'=>0, 'raw'=>$input, 'metadata'=>$metadata];
     }
 
-    if ($legacy) {
+    if ($schema === 'legacy') {
         $countryCode = strtoupper(substr(trim((string)($head[1] ?? '')), 0, 2));
         $zoneStart = 2;
+    } elseif ($schema === 'simple_country_zones') {
+        $countryCode = strtoupper(substr(trim((string)($head[0] ?? '')), 0, 2));
+        $zoneStart = 1;
     } else {
         $countryRaw = (string)($metadata['land'] ?? '');
         $countryCode = strtoupper(substr(trim($countryRaw), 0, 2));
@@ -43825,9 +44478,20 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
     $rows = [];
     $priceCount = 0;
     $dataStart = $headerIndex + 1;
-    if ($legacy && isset($lines[$dataStart])) {
-        $possiblePalletHeader = wenzel_matrix_import_split_cells($lines[$dataStart], $delimiter);
-        if (mb_strtolower(trim((string)($possiblePalletHeader[0] ?? ''))) === 'paletten') { $dataStart++; }
+    if (isset($lines[$dataStart])) {
+        $possibleSubHeader = wenzel_matrix_import_split_cells($lines[$dataStart], $delimiter);
+        $firstSubHeader = mb_strtolower(trim((string)($possibleSubHeader[0] ?? '')));
+        if ($schema === 'legacy' && $firstSubHeader === 'paletten') { $dataStart++; }
+        if ($schema === 'simple_country_zones') {
+            $plzRows = [];
+            while (isset($lines[$dataStart])) {
+                $possiblePlzRow = wenzel_matrix_import_split_cells($lines[$dataStart], $delimiter);
+                if (!wenzel_matrix_import_is_plz_row($possiblePlzRow)) { break; }
+                $plzRows[] = array_slice($possiblePlzRow, 1);
+                $dataStart++;
+            }
+            if ($plzRows) { $metadata['plz_rows'] = $plzRows; }
+        }
     }
 
     foreach (array_slice($lines, $dataStart, null, true) as $lineIndex => $line) {
@@ -43855,7 +44519,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
 
         $mode = 'FP';
         $priceOffset = 1;
-        if ($legacy) {
+        if ($schema === 'legacy') {
             $candidateMode = strtoupper(trim((string)($cells[1] ?? 'FP')));
             if (in_array($candidateMode, ['FP','VP','WP'], true)) {
                 $mode = $candidateMode;
@@ -43872,7 +44536,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
                 $errors[] = 'Zeile '.$lineNo.', Zone '.$zoneNumber.': Preis „'.$raw.'“ konnte nicht gelesen werden.';
             }
             if ($price !== null) {
-                if ($legacy && $mode === 'VP' && !$isWp && $palletCount > 0) { $price = round($price / $palletCount, 2); }
+                if ($schema === 'legacy' && $mode === 'VP' && !$isWp && $palletCount > 0) { $price = round($price / $palletCount, 2); }
                 $validPricesInRow++; $priceCount++;
             }
             $prices[$zoneNumber] = $price;
@@ -43902,11 +44566,11 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
         'price_count'=>$priceCount,
         'raw'=>$input,
         'metadata'=>$metadata,
-        'schema'=>$legacy ? 'legacy' : 'excel_metadata',
+        'schema'=>$schema ?: 'excel_metadata',
     ];
 }
 
-function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true): array {
+function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input, bool $replacePrices = true, bool $createMissingZones = true, string $senderLocation = ''): array {
     if ($setId <= 0) { throw new RuntimeException('Keine Matrix ausgewählt.'); }
     $setStmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
     $setStmt->execute([':id'=>$setId]);
@@ -43927,6 +44591,11 @@ function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input
         $pdo->prepare('UPDATE freight_tariff_sets SET country_code=:country, updated_by=:uid, updated_at=NOW() WHERE id=:id')
             ->execute([':country'=>$countryCode, ':uid'=>current_user_id(), ':id'=>$setId]);
     }
+
+    if ($senderLocation === '') {
+        $senderLocation = trim((string)($set['zone_model_sender_location'] ?? $set['country_scope'] ?? ''));
+    }
+    $zoneModelImport = wenzel_matrix_import_detect_or_create_zone_model($pdo, $setId, $validation, $createMissingZones, $senderLocation);
 
     // Landbezogene Zonen sicherstellen.
     if (freight_country_zones_ready() && $createMissingZones) {
@@ -44022,7 +44691,74 @@ function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input
         'rows' => $importedRows,
         'prices' => $importedPrices,
         'replace_prices' => $replacePrices,
+        'zone_model_id' => (int)($zoneModelImport['zone_model_id'] ?? 0),
+        'zone_model_action' => (string)($zoneModelImport['action'] ?? 'none'),
     ];
+}
+
+
+function wenzel_offer_create_freight_import_set(PDO $pdo, array $validation, array $basis): int {
+    $countryCode = strtoupper(substr(trim((string)($validation['country_code'] ?? $basis['country_code'] ?? 'AT')), 0, 2));
+    if ($countryCode === '') { $countryCode = 'AT'; }
+    $zoneCount = count((array)($validation['zone_numbers'] ?? []));
+    $senderLocation = trim((string)($basis['sender_location'] ?? ''));
+    $loadUnitName = trim((string)($basis['load_unit_name'] ?? ''));
+    $loadUnitCode = strtoupper(trim((string)($basis['load_unit_code'] ?? '')));
+    if ($loadUnitName === '') { $loadUnitName = $loadUnitCode !== '' ? $loadUnitCode : 'Lademittel'; }
+    if ($loadUnitCode === '') { $loadUnitCode = preg_replace('/[^A-Z0-9]+/', '_', strtoupper($loadUnitName)) ?: 'LM'; }
+    $weightFrom = wenzel_freight_decimal_or_null($basis['weight_from'] ?? '');
+    $weightTo = wenzel_freight_decimal_or_null($basis['weight_to'] ?? '');
+    $height = wenzel_freight_decimal_or_null($basis['height_cm'] ?? '');
+    $stackable = trim((string)($basis['stackable'] ?? ''));
+    $matrixName = trim((string)($basis['matrix_name'] ?? ''));
+    if ($matrixName === '') {
+        $matrixName = wenzel_freight_generated_matrix_name([
+            'country_code'=>$countryCode,
+            'country_scope'=>$senderLocation,
+            'pallet_type_name'=>$loadUnitName,
+            'loading_equipment_name'=>$loadUnitName,
+            'max_weight_from_kg'=>$weightFrom,
+            'max_weight_to_kg'=>$weightTo,
+            'pallet_height_cm'=>$height,
+            'stackable'=>$stackable,
+        ], [
+            'country_code'=>$countryCode,
+            'origin_label'=>$senderLocation,
+            'destination_label'=>$countryCode,
+            'pallet_type_name'=>$loadUnitName,
+            'weight_from'=>$weightFrom,
+            'weight_to'=>$weightTo,
+            'height_cm'=>$height,
+            'stackable'=>$stackable,
+        ], $zoneCount);
+    }
+    $matrixKey = 'offer_import_'.date('Ymd_His').'_'.substr(sha1($matrixName.random_int(1, PHP_INT_MAX)), 0, 8);
+    $stmt = $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,NULL,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,"EUR",0,1,:created_by,:updated_by,NOW(),NOW())');
+    $stmt->execute([
+        ':name'=>$matrixName,
+        ':description'=>'Aus Angebots-Excelimport erzeugt.',
+        ':tariff_basis'=>$loadUnitCode,
+        ':country_code'=>$countryCode,
+        ':country_scope'=>$senderLocation,
+        ':pallet_type_code'=>$loadUnitCode,
+        ':pallet_type_name'=>$loadUnitName,
+        ':pallet_height_cm'=>$height,
+        ':loading_equipment_code'=>$loadUnitCode,
+        ':loading_equipment_name'=>$loadUnitName,
+        ':max_weight_kg'=>$weightTo,
+        ':max_weight_from_kg'=>$weightFrom,
+        ':max_weight_to_kg'=>$weightTo,
+        ':matrix_key'=>$matrixKey,
+        ':created_by'=>current_user_id(),
+        ':updated_by'=>current_user_id(),
+    ]);
+    $setId = (int)$pdo->lastInsertId();
+    if ($setId <= 0 || !wenzel_import_row_exists($pdo, 'freight_tariff_sets', $setId)) {
+        $findSet = $pdo->prepare('SELECT id FROM freight_tariff_sets WHERE matrix_key=:matrix_key ORDER BY id DESC LIMIT 1');
+        $findSet->execute([':matrix_key'=>$matrixKey]);
+        $setId = (int)($findSet->fetchColumn() ?: 0);
+    }
+    return $setId;
 }
 
 
@@ -44279,6 +45015,7 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
             try {
                 $importText = wenzel_matrix_import_input_from_request();
                 $preview = wenzel_validate_freight_matrix_import_schema($importText);
+                $importSenderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
                 page_start('Matrix-Import testen / Vorschau', 'CSV-/Excel-Import prüfen, bevor Daten geschrieben werden.');
                 echo '<div class="w-actionbar"><div><h2 class="w-card-title">CSV-Test und Import-Vorschau</h2><p class="w-card-subtitle">Die Datei wird geprüft. FP/VP/WP wird nur für die Umrechnung beim Import verwendet; die Vorschau zeigt bereits Palettenpreise.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?set_id='.(int)$setId.'">Zurück</a></div></div>';
                 if (!empty($preview['errors'])) {
@@ -44290,6 +45027,19 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
                     echo '<div class="uk-alert-warning" uk-alert><strong>Hinweise zur CSV:</strong><ul class="uk-margin-small-top">';
                     foreach ($preview['warnings'] as $warn) { echo '<li>'.e((string)$warn).'</li>'; }
                     echo '</ul></div>';
+                }
+                $zoneModelPayload = wenzel_matrix_import_zone_model_payload($preview, $importSenderLocation);
+                $senderForPreview = trim((string)($zoneModelPayload['sender_location_label'] ?? ''));
+                $matchedZoneModel = ($zoneModelPayload && $senderForPreview !== '') ? wenzel_matrix_import_find_matching_zone_model($pdo, $zoneModelPayload) : null;
+                $suggestedZoneModelName = $zoneModelPayload ? wenzel_matrix_import_zone_model_name($zoneModelPayload) : '';
+                if ($zoneModelPayload && $senderForPreview === '') {
+                    echo '<div class="uk-alert-warning" uk-alert><strong>Zonenmodell-Erkennung:</strong> Bitte einen Absendeort/Standort angeben. Der Standort ist Teil des zentralen Zonenmodells.</div>';
+                } elseif ($zoneModelPayload && $matchedZoneModel) {
+                    echo '<div class="uk-alert-success" uk-alert><strong>Zentrales Zonenmodell erkannt:</strong> '.e((string)($matchedZoneModel['name'] ?? ('ID '.$matchedZoneModel['id']))).'. Die Matrix wird beim Import automatisch diesem Modell zugeordnet.</div>';
+                } elseif ($zoneModelPayload) {
+                    echo '<div class="uk-alert-primary" uk-alert><strong>Zonenmodell-Erkennung:</strong> Die PLZ-Struktur ist importfähig, aber noch keinem aktiven zentralen Zonenmodell zugeordnet. Mit aktivierter Option unten wird <code>'.e($suggestedZoneModelName).'</code> zentral angelegt und später wiedererkannt.</div>';
+                } else {
+                    echo '<div class="uk-alert-warning" uk-alert><strong>Zonenmodell-Erkennung:</strong> Keine PLZ-Struktur im Import gefunden. Es wird kein Zonenmodell automatisch erkannt.</div>';
                 }
                 echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-matrix-meta">';
                 echo '<div><div class="w-kpi-label">Status</div><div class="w-card-title">'.($preview['ok'] ? 'OK' : 'Fehler').'</div></div>';
@@ -44324,9 +45074,10 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
                 if ($preview['ok']) {
                     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="import_matrix_schema"><input type="hidden" name="set_id" value="'.(int)$setId.'">';
                     echo '<textarea name="matrix_import_text" style="display:none">'.e($preview['raw']).'</textarea>';
+                    echo '<input type="hidden" name="matrix_import_sender_location" value="'.e($importSenderLocation).'">';
                     echo '<div class="uk-grid-small" uk-grid>';
                     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_replace" value="1" '.(isset($_POST['matrix_import_replace']) ? 'checked' : '').'> bestehende Preiszeilen und Preise dieser Matrix ersetzen</label></div>';
-                    echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1" '.(isset($_POST['matrix_import_create_zones']) ? 'checked' : '').'> fehlende Länder-Zonen automatisch anlegen/synchronisieren</label></div>';
+                    echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1" '.(isset($_POST['matrix_import_create_zones']) ? 'checked' : '').'> fehlende Zonen und Zonenmodell zentral anlegen/synchronisieren</label></div>';
                     echo '<div class="uk-width-1-1 uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Import jetzt durchführen</button> <a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix?set_id='.(int)$setId.'">Abbrechen</a></div>';
                     echo '</div></form>';
                 } else {
@@ -44346,9 +45097,10 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
                 $importText = wenzel_matrix_import_input_from_request();
                 $replace = isset($_POST['matrix_import_replace']);
                 $createZones = isset($_POST['matrix_import_create_zones']);
-                $result = wenzel_import_freight_matrix_schema($pdo, $setId, $importText, $replace, $createZones);
+                $senderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
+                $result = wenzel_import_freight_matrix_schema($pdo, $setId, $importText, $replace, $createZones, $senderLocation);
                 Audit::log('freight.matrix.imported', current_user_id(), 'freight_tariff_set', (string)$setId, $result);
-                redirect($matrixBasePath.'?set_id='.$setId.'&imported=1&rows='.(int)$result['rows'].'&prices='.(int)$result['prices'].'&zones='.(int)$result['zones']);
+                redirect($matrixBasePath.'?set_id='.$setId.'&imported=1&rows='.(int)$result['rows'].'&prices='.(int)$result['prices'].'&zones='.(int)$result['zones'].'&zone_model_action='.rawurlencode((string)($result['zone_model_action'] ?? 'none')).'&zone_model_id='.(int)($result['zone_model_id'] ?? 0));
             } catch (Throwable $e) {
                 redirect($matrixBasePath.'?set_id='.$setId.'&import_error='.urlencode($e->getMessage()));
             }
@@ -44623,7 +45375,18 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
     if (isset($_GET['zone_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Zone konnte nicht gelöscht werden.</strong><br>'.e((string)$_GET['zone_error']).'</div>'; }
     if (isset($_GET['copied'])) { echo '<div class="uk-alert-success" uk-alert><strong>Frachtmatrix wurde kopiert.</strong><br>Die neue Matrix ist geöffnet und kann jetzt angepasst werden.</div>'; }
     if (isset($_GET['copy_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Frachtmatrix konnte nicht kopiert werden.</strong><br>'.e((string)$_GET['copy_error']).'</div>'; }
-    if (isset($_GET['imported'])) { echo '<div class="uk-alert-success" uk-alert><strong>Matrix wurde importiert.</strong><br>'.(int)($_GET['rows'] ?? 0).' Zeilen, '.(int)($_GET['prices'] ?? 0).' Preise und '.(int)($_GET['zones'] ?? 0).' Zonen verarbeitet.</div>'; }
+    if (isset($_GET['imported'])) {
+        $zoneModelAction = (string)($_GET['zone_model_action'] ?? 'none');
+        $zoneModelMessage = match ($zoneModelAction) {
+            'matched' => ' Zentrales Zonenmodell wurde automatisch erkannt und zugeordnet.',
+            'created' => ' Neues zentrales Zonenmodell wurde angelegt und zugeordnet.',
+            'not_found' => ' Kein passendes zentrales Zonenmodell gefunden.',
+            'sender_missing' => ' Kein Zonenmodell zugeordnet, weil der Absendeort fehlt.',
+            'missing_tables' => ' Zonenmodell-Erkennung wurde wegen fehlender Tabellen übersprungen.',
+            default => '',
+        };
+        echo '<div class="uk-alert-success" uk-alert><strong>Matrix wurde importiert.</strong><br>'.(int)($_GET['rows'] ?? 0).' Zeilen, '.(int)($_GET['prices'] ?? 0).' Preise und '.(int)($_GET['zones'] ?? 0).' Zonen verarbeitet.'.e($zoneModelMessage).'</div>';
+    }
     if (isset($_GET['import_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Matrix-Import fehlgeschlagen.</strong><br>'.e((string)$_GET['import_error']).'</div>'; }
 
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Preise bearbeiten</h2><p class="w-card-subtitle">Nur die ausgewählte Matrix ist geöffnet. Zur Übersicht zurück, wenn eine andere Matrix bearbeitet werden soll.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix"><span uk-icon="list"></span> Matrix-Auswahl</a><a class="uk-button uk-button-default" href="/admin/settings/freight-costs"><span uk-icon="grid"></span> Frachtkosten</a><a class="uk-button w-primary" href="/admin/settings/freight-import"><span uk-icon="upload"></span> Import</a></div></div>';
@@ -44684,14 +45447,16 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
     echo '<div><div class="w-kpi-label">Füllgrad</div><div class="w-card-title">'.(int)$matrixFillRate.'%</div></div>';
     echo '</div><div class="w-small w-muted uk-margin-small-top">Gültigkeit: '.e($matrixValidLabel).' · Währung: '.e((string)$set['currency']).'. Die linke Spalte und die Zonen-Kopfzeile bleiben beim Scrollen sichtbar.</div></div>';
 
-    echo '<details id="import-matrix" class="w-form-panel uk-margin-bottom"><summary><strong>Import öffnen</strong> <span class="w-small w-muted">CSV/Excel-Daten prüfen oder importieren</span></summary><form method="post" enctype="multipart/form-data" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="set_id" value="'.(int)$setId.'"><input type="hidden" name="action" value="preview_matrix_import">';
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Matrix importieren</h2><p class="w-card-subtitle">CSV hochladen oder Daten aus Excel einfügen. Vor dem Import wird eine Vorschau angezeigt.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> CSV testen / Vorschau</button><button class="uk-button w-primary" name="direct_matrix_import" value="1" type="submit" onclick="return confirm(&quot;Import ohne Vorschau direkt durchführen?&quot;);"><span uk-icon="upload"></span> Direkt importieren</button></div></div>';
+    echo '<details id="import-matrix" class="w-form-panel uk-margin-bottom" open><summary><strong>Excel-Import</strong> <span class="w-small w-muted">Preise einfügen, Zonenmodell automatisch erkennen</span></summary><form method="post" enctype="multipart/form-data" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="set_id" value="'.(int)$setId.'"><input type="hidden" name="action" value="preview_matrix_import">';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Frachtpreise importieren</h2><p class="w-card-subtitle">Excel-Daten einfügen oder CSV hochladen. Land, Zonen und PLZ-Struktur werden erkannt; Lademittel, Gewicht und Höhe bleiben in der Matrix-Zuordnung bzw. im Angebot.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Vorschau prüfen</button><button class="uk-button w-primary" name="direct_matrix_import" value="1" type="submit" onclick="return confirm(&quot;Import ohne Vorschau direkt durchführen?&quot;);"><span uk-icon="upload"></span> Direkt importieren</button></div></div>';
     echo '<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-1@m"><label>CSV-Datei hochladen</label><input class="uk-input" type="file" name="matrix_import_file" accept=".csv,.txt,text/csv,text/plain"><div class="w-small w-muted">CSV mit Semikolon oder Tabulator. Komma-CSV funktioniert nur bei korrekt quotierten Preiswerten. UTF-8 empfohlen. Wenn eine Datei gewählt ist, wird der Textbereich darunter ignoriert.</div></div>';
-    echo '<div class="uk-width-1-1"><label>Oder Importdaten einfügen</label><textarea class="uk-textarea" rows="10" name="matrix_import_text" placeholder="Land	PL\nLM	EUP\nHöhe	50	cm\nGewicht	200	kg\nPreis	Sendung\nPaletten	Zone 1	Zone 2	Zone 3	Zone 4\n1,00 PAL	117,75 €	124,21 €	132,37 €	143,72 €"></textarea><div class="w-small w-muted">Direkt aus Excel unter Mac oder Windows kopieren und hier einfügen. Unterstützt werden Metazeilen wie Land, LM, Höhe, Gewicht und Preis sowie der Tabellenkopf „Paletten | Zone 1 | Zone 2 …“. Preise mit Dezimalkomma, Tausenderpunkt und € werden erkannt.</div></div>';
+    $matrixImportSenderLocation = trim((string)(($set['zone_model_sender_location'] ?? '') ?: ($set['country_scope'] ?? '')));
+    echo '<div class="uk-width-1-1@m"><label>Absendeort / Standort für Zonenmodell</label><input class="uk-input" name="matrix_import_sender_location" value="'.e($matrixImportSenderLocation).'" placeholder="z.B. STMK oder 8502 Premstätten"><div class="w-small w-muted">Der Absendeort ist Teil der Zonenmodell-Erkennung. Gleiche PLZ-Struktur mit anderem Absendeort wird als eigenes zentrales Zonenmodell geführt.</div></div>';
+    echo '<div class="uk-width-1-1"><label>Oder Importdaten einfügen</label><textarea class="uk-textarea" rows="10" name="matrix_import_text" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4\nPLZ	10	20	30	40\nPLZ	11	21	31	41\n1 EUP	72,00 €	72,00 €	80,00 €	80,00 €\n2 EUP	108,00 €	108,00 €	120,00 €	120,00 €"></textarea><div class="w-small w-muted">Direkt aus Excel unter Mac oder Windows kopieren und hier einfügen. Unterstützt werden variabel viele Zonen, optional mehrere PLZ-Zeilen und beliebig viele Paletten-/Preiszeilen. Land steht entweder in A1 oder in der Metazeile <code>Land</code>; Lademittel, Gewicht und Höhe werden im Angebot definiert. Preise mit Dezimalkomma, Tausenderpunkt und € werden erkannt.</div></div>';
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_replace" value="1" checked> bestehende Preiszeilen und Preise dieser Matrix ersetzen</label></div>';
-    echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1"> fehlende Länder-Zonen automatisch anlegen/synchronisieren</label></div>';
-    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zielmatrix:</strong> '.e(wenzel_matrix_classification_label($set)).'<br><strong>Schema:</strong> Excel-Metadaten: <code>Land</code>, <code>LM</code>, <code>Höhe</code>, <code>Gewicht</code>, <code>Preis</code>; danach <code>Paletten | Zone 1 | Zone 2 …</code>. Das bisherige Zonen/FP/VP/WP-Schema bleibt ebenfalls unterstützt. Der Import befüllt die aktuell ausgewählte Matrix-Zuordnung.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1" checked> fehlende Zonen und Zonenmodell zentral anlegen/synchronisieren</label></div>';
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zielmatrix:</strong> '.e(wenzel_matrix_classification_label($set)).'<br><strong>Schema:</strong> Einfaches Excel-Format <code>Land | Zone 1 | Zone 2 …</code>, danach optional mehrere <code>PLZ</code>-Zeilen und anschließend die Preiszeilen. Das bisherige Metadaten- und Zonen/FP/VP/WP-Schema bleibt ebenfalls unterstützt. Der Import befüllt die aktuell ausgewählte Matrix-Zuordnung.</div></div>';
     echo '</div></form></details>';
 
     echo '<details id="copy-matrix" class="w-form-panel uk-margin-bottom"><summary><strong>Matrix kopieren</strong> <span class="w-small w-muted">nur bei Bedarf öffnen</span></summary><form method="post" class="uk-margin-top" onsubmit="return confirm(&quot;Diese Frachtmatrix inklusive Zonen, Preiszeilen und Preisen kopieren?&quot;);">'.csrf_field().'<input type="hidden" name="action" value="copy_current_matrix"><input type="hidden" name="set_id" value="'.(int)$setId.'"><input type="hidden" name="zone_model_id" value="'.(int)($set['zone_model_id'] ?? 0).'">';
@@ -46425,7 +47190,7 @@ if ($path === '/admin/system') {
     echo '<div class="uk-alert-warning uk-margin-top uk-margin-remove-bottom" uk-alert><strong>Nur zur Fehlersuche aktivieren.</strong> Nach Abschluss der Diagnose wieder deaktivieren, damit das Serverprotokoll übersichtlich bleibt.</div>';
     echo '</form>';
 
-    echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Audit-Ereignisse</h2><p class="w-card-subtitle">Die letzten 30 protokollierten Systemereignisse.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/oauth-login">Microsoft Login</a><a class="uk-button uk-button-default" href="/debug_500.php">Debug prüfen</a></div></div>';
+    echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Audit-Ereignisse</h2><p class="w-card-subtitle">Die letzten 30 protokollierten Systemereignisse.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/oauth-login">Microsoft Login</a></div></div>';
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-small"><thead><tr><th>Zeit</th><th>Event</th><th>User</th><th>Entity</th><th>IP</th></tr></thead><tbody>';
     foreach($logs as $l) echo '<tr><td>'.e($l['created_at']).'</td><td><strong>'.e($l['event_type']).'</strong></td><td>'.e((string)$l['user_id']).'</td><td>'.e(trim(($l['entity_type'] ?? '').' '.($l['entity_id'] ?? '')) ?: '—').'</td><td><code>'.e($l['ip_address']).'</code></td></tr>';
     if (!$logs) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Audit-Ereignisse vorhanden.</div></td></tr>';

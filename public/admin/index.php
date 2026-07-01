@@ -498,7 +498,7 @@ try {
     echo '<div class="uk-margin-large-top">';
     direct_render_dashboard_usd_eur_strip($usdEurRateData ?? ['rate'=>[]], $isSuperAdmin);
     echo '</div>';
-    echo '<div class="uk-margin-large-top w-footer-note">Direkte Admin-Dashboard-Route aktiv · PHP ' . e(PHP_VERSION) . ' · DB ' . e((string)Env::get('DB_DATABASE', '')) . '</div>';
+    echo '<div class="uk-margin-large-top w-footer-note">Direkte Admin-Dashboard-Route aktiv</div>';
     echo '</main>';
     direct_admin_html_end();
 } catch (Throwable $e) {
@@ -506,7 +506,6 @@ try {
     http_response_code(500);
     direct_admin_html_start('Dashboard Fehler');
     echo '<main class="uk-container uk-margin-large-top"><div class="uk-alert-danger" uk-alert><h3>Fehler nach dem Login</h3><p>Das Dashboard konnte nicht geladen werden.</p></div>';
-    echo '<div class="w-debug">' . e($e->getMessage()) . "\n" . e($e->getFile() . ':' . $e->getLine()) . '</div>';
-    echo '<p><a class="uk-button uk-button-default" href="/debug_500.php">Debug prüfen</a> <a class="uk-button uk-button-default" href="/admin/logout/">Logout</a></p></main>';
+    echo '<p><a class="uk-button uk-button-default" href="/admin/logout/">Logout</a></p></main>';
     direct_admin_html_end();
 }
