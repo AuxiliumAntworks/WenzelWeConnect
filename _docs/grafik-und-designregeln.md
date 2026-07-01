@@ -1,0 +1,263 @@
+# Grafik- und Designregeln
+
+Stand: 2026-07-01
+
+Diese Datei fasst die zentralen grafischen und gestalterischen Vorgaben aus `_docs/changelogs.md` und dem bestehenden `_readme/DESIGN_SYSTEM.md` zusammen. Sie ist die verbindliche Grundlage für neue Oberflächen, UI-Anpassungen, PDF-Ausgaben und grafische Detailentscheidungen in WeConnect.
+
+## Quellen
+
+- `_docs/changelogs.md`
+  - v123, v132-v148: PDF-Layout, Deckblatt, Ansprechpartner, Aufzählungsicons
+  - v144, v180, v203, v234-v242: Dashboard, Responsive Design, Navigation, Einstellungsseiten
+  - v248-v259, v267-v269, v405-v431: PDF-Destinationen, Firmenkontakt, Frachtmatrix, Laufzeiten
+  - v1041, v1347-v1349, v1377-v1378: Farben, öffentliches Formular, globales Design-System, Diagramme
+  - v1401-v1405, v1408: Angebotsaktionen, Aktionsfläche, Kontrast
+  - v1423, v1426-v1428: Lead-Workflows, Livesuche, Arbeitsoberflächen
+  - v1431-v1438: Tagespreis-PDF, mPDF-Regeln, Sticky-Aktionsleisten, Farbsemantik
+- `_readme/DESIGN_SYSTEM.md`
+- Technische Basis: `public/assets/design-system/wc-design-system.css`, `app/Admin/Ui.php`, `/admin/settings/design-system`
+
+## Grundsatz
+
+Neue Oberflächen werden nicht isoliert gestaltet. Zuerst ist zu prüfen, welche globale Komponente, welches Token oder welche bestehende Seitenstruktur verwendet werden kann.
+
+- Neue UI-Komponenten verwenden bevorzugt `wc-*`.
+- Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel, sollen aber bei fachlichen Änderungen schrittweise an das globale Design-System angeglichen werden.
+- Neue Inline-Styles, neue Einzel-Hexfarben und seitenlokale Sonderlösungen sind zu vermeiden.
+- Bedienoberflächen müssen auch mit langen echten Daten, vielen Einträgen und auf mobilen Geräten funktionieren.
+- Farbe darf nie der einzige Statusindikator sein.
+
+## Technische Quellen
+
+- Design-Tokens und globale Komponenten: `public/assets/design-system/wc-design-system.css`
+- PHP-Komponenten: `App\Admin\Ui`
+- UI-Katalog: `/admin/settings/design-system`
+- Markenwerte: `/admin/settings/design`
+- Aktionsfarben: `/admin/settings/project-colors`
+- Designprüfung: `php tools/design-system-audit.php`
+
+## Marken- und Grafikgrundlagen
+
+### Markenwerte
+
+Primärfarbe, dunkle Farbe, Hintergrund, Textfarbe, Schrift, Logo, Icons und PDF-Grafiken werden zentral verwaltet. Seiten oder Module dürfen diese Werte nicht eigenständig duplizieren.
+
+### Farben
+
+- Wenzel-Grün steht für fachlich positive oder primäre Geschäftsaktionen.
+- Dunkle Flächen dienen als visuelle Zentren für wichtige Arbeits- oder Aktionsbereiche.
+- Neutrale Verwaltungs- und Navigationszustände sollen nicht grün wirken, damit sie nicht wie Geschäftsentscheidungen erscheinen.
+- Statusfarben müssen mit Text, Icon oder Beschriftung kombiniert werden.
+- Aktionsfarben:
+  - `positive`: annehmen, bestätigen, fachlich abschließen
+  - `review`: prüfen, Änderung, Freigabeprozess
+  - `negative`: ablehnen, schließen ohne Speichern, löschen
+  - `neutral`: keine Entscheidung, sekundäre Aktion
+
+### Diagrammfarben
+
+Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als Designwerte gepflegt. Diagramme müssen:
+
+- Tooltips für vollständige Werte besitzen,
+- Tastatur- und Pointer-Bedienung unterstützen,
+- lange Labels und Legenden lesbar halten,
+- mobile horizontale Scrollbereiche berücksichtigen.
+
+## Layout
+
+### Seitenstruktur
+
+- Jede Administrationsseite besitzt genau einen Seiten-Header und genau eine H1.
+- Reihenfolge im Header: Kicker, Titel, Untertitel, optionale Hauptaktion.
+- Filter, Tabellen, Meldungen und Fachinhalte stehen unter dem Header.
+- Mobil werden Headeraktionen unter dem Titel über die volle Breite angeordnet.
+- Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck.
+
+### Karten
+
+- Karten dienen für einzelne wiederholte Einheiten, Detailzusammenfassungen, modale Inhalte oder klar abgegrenzte Werkzeuge.
+- Keine Karten in Karten.
+- KPI-Karten benötigen stabile Mindesthöhen und ein Layout, das unterschiedliche Textlängen ausgleicht.
+- Sticky Seitenkarten sind sinnvoll für Zusammenfassungen, Status, nächste Schritte und Kontaktkontext.
+
+### Tabellen und Listen
+
+- Breite Tabellen sind zu vermeiden, wenn Informationen sinnvoll gruppiert werden können.
+- Zusammengehörige Informationen werden in einer Zelle gebündelt, zum Beispiel Name plus E-Mail oder Status plus letzter Login.
+- Lange Namen, Adressen, Rollen und Beträge müssen umbrechen oder in eine kompakte Mehrzeilendarstellung wechseln.
+- Leere Tabellen erhalten einen klaren leeren Zustand.
+- Mobile Tabellen werden als Karten oder Einspaltenansicht dargestellt, nicht als unbedienbare horizontale Wand.
+
+### Filter und Suche
+
+- Suche und Filter wirken auf den Gesamtbestand; erst danach wird paginiert.
+- Treffer, Einträge pro Seite und Seitennavigation stehen in dieser Reihenfolge.
+- Livesuchen zeigen strukturierte Trefferkarten mit Zusatzinformationen.
+- Trefferlisten müssen mit Tastatur bedienbar sein: Pfeiltasten, Enter, Escape.
+- Ausgewählte Datensätze werden als eindeutige Auswahlkarte dargestellt und können direkt entfernt oder geöffnet werden.
+
+## Navigation und Aktionen
+
+### Navigation
+
+- Hauptnavigation bleibt kompakt und fachlich gruppiert.
+- Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
+- Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.
+
+### Aktionsflächen
+
+Wichtige Arbeitsseiten dürfen eine dunkle Aktionsfläche als visuellen und funktionalen Schwerpunkt verwenden.
+
+- Status, Sperren, Freigaben und zentrale Kennzahlen sind dort direkt sichtbar.
+- Hauptaktionen bleiben dauerhaft sichtbar.
+- Administrative Sonderfunktionen werden eingeklappt oder separat gruppiert.
+- Aktionsflächen müssen auf Tablet und Mobil sauber umbrechen.
+
+### Button- und Aktionssemantik
+
+- Primäraktionen sind eindeutig hervorgehoben.
+- Sekundäraktionen bleiben visuell ruhiger.
+- Destruktive Aktionen verwenden eine klare negative Semantik.
+- Klickflächen sollen mindestens 44 px hoch/breit sein.
+- Jede Bedienkomponente braucht einen sichtbaren Tastaturfokus.
+
+Für Bausteinbearbeitung gilt die etablierte Reihenfolge:
+
+1. Schließen
+2. Baustein speichern
+3. Speichern und zur Übersicht
+4. Speichern und weiter
+5. Fertig, Speichern und weiter
+
+Farbsemantik der Bausteinbearbeitung:
+
+- Rot: Schließen ohne Speichern
+- Blau: aktuellen Baustein speichern
+- Orange: speichern und zur Übersicht wechseln
+- Dunkelblau: speichern und nächsten Baustein öffnen
+- Wenzel-Grün: Baustein fachlich abschließen, speichern und weiter
+
+## Formulare
+
+- Formulare werden in klare Arbeitsschritte gegliedert, wenn der Prozess mehr als eine fachliche Entscheidung enthält.
+- Direkte visuelle Auswahlkarten sind einem schwer erfassbaren Dropdown vorzuziehen, wenn die Anzahl der Optionen überschaubar ist.
+- Eingabeflächen, Abstände und Gruppen müssen konsistent bleiben.
+- Inline-Validierung muss verständlich und in der Nähe des betroffenen Feldes erscheinen.
+- Optionale Zusatzdaten können einklappbar sein, dürfen den Hauptprozess aber nicht verdecken.
+
+## Status, Badges und Hinweise
+
+- Allgemeine Zustände verwenden zentrale Badge-Komponenten.
+- Aktions-Badges enthalten immer Icon und Verb.
+- Status-Badges müssen ausreichend Kontrast haben, insbesondere auf dunklen Aktionsflächen.
+- Toasts bestätigen kurzfristige Benutzeraktionen; dauerhafte Hinweise bleiben als Alert im Inhalt.
+- Toasts:
+  - maximal vier gleichzeitig,
+  - unten rechts,
+  - mobil mit seitlichem Sicherheitsabstand,
+  - Pause bei Hover und Tastaturfokus,
+  - `danger` mit `role="alert"`, sonst `role="status"`.
+
+## Arbeitsoberflächen
+
+Moderne Detailseiten sind fokussierte Arbeitsoberflächen statt langer Datensammlungen.
+
+- Wichtige Aktionen, Kontakte, Status und nächste Schritte müssen ohne langes Scrollen erreichbar sein.
+- Primäraktion ist direkt erreichbar.
+- Sekundäre Funktionen werden geordnet, nicht gleichwertig verstreut.
+- Chronologien sind kompakt, suchbar und mit Ergebnis-/Wiedervorlage-Badges versehen.
+- Kontaktkontext wird sticky oder klar seitlich zusammengefasst.
+- Registerkarten strukturieren längere Detailseiten in fachliche Bereiche.
+
+## Responsive Regeln
+
+- Alle Verwaltungsseiten müssen für Desktop, Tablet und Mobil entworfen werden.
+- Aktionsleisten wechseln von mehreren Spalten auf kleinere Spaltenanzahl und mobil auf eine Spalte.
+- Tabellen, Karten, Filter und Buttonleisten dürfen keine horizontalen Überlagerungen erzeugen.
+- Text darf Bedienelemente nicht sprengen; lange Wörter und Werte müssen umbrechen oder verkleinert werden.
+- Mobile Ansichten brauchen dieselbe fachliche Reihenfolge wie Desktop, nur vertikal sortiert.
+
+## PDF- und Grafikregeln
+
+### Allgemein
+
+- PDF-Ausgaben folgen denselben fachlichen Strukturen wie die Adminansicht, sind aber auf Lesbarkeit und mPDF-Stabilität optimiert.
+- Layoutwerte in PDFs bevorzugt in Millimeter definieren, nicht in Pixel.
+- mPDF und SimplePdf-Fallback müssen bei zentralen Ausgaben fachlich konsistent bleiben.
+- PDF-Inhalte dürfen nicht durch starre Tabellen oder unteilbare Container mehrseitige Inhalte blockieren.
+
+### Deckblatt und Ansprechpartner
+
+- Deckblatt enthält Titelbereich, Trennlinie und Informationsblock in klarer Reihenfolge.
+- Zwischen Titelblock, grüner Linie und Detailblock gelten explizite 10-mm-Abstände.
+- Ansprechpartner werden neutral dargestellt; Rollenbegriffe wie Innendienst oder Außendienst werden nicht als sichtbare Labels ausgegeben.
+- Unterschriftsbilder gehören nicht in die Ansprechpartnerstruktur des Deckblatts.
+
+### Signaturgrafiken
+
+- Signaturgrafik und Signaturtext sind getrennt zu behandeln.
+- Die Höhe der Signaturgrafik wird in Millimeter gepflegt.
+- Offset und Ausrichtung dürfen die tatsächliche Grafikgröße nicht verändern.
+- PDF-Signaturen müssen in mPDF größenstabil bleiben.
+
+### Listenicons
+
+- Ungeordnete Editor.js-Listen verwenden das zentral hinterlegte Design-Icon.
+- Die PDF-Icongröße wird über `pdf_list_icon_size_mm` gesteuert.
+- Sicherheitsbereich: 1,0 mm bis 12,0 mm.
+- Icons dürfen nicht verzerrt werden: Höhe ist führend, Breite wird proportional berechnet.
+- SimplePdf-Fallback bleibt textbasiert, wenn Bildicons nicht gerendert werden können.
+
+### Tabellen und Seitenumbrüche
+
+- Große Tabellen und Relationslisten müssen frei umbrechbar bleiben.
+- `page-break-inside: avoid` nur gezielt einsetzen, nicht um große Tabellen- oder Modulbereiche.
+- Keine unteilbaren Wrapper um komplette mehrseitige Logistik- oder Tagespreisbausteine.
+- LTL-/FTL-Positionstabellen dürfen regulär auf die nächste Seite umbrechen.
+- mPDF-kritische Kombinationen vermeiden:
+  - dynamische `colspan`-Konstruktionen am Seitenende,
+  - mehrfach verschachtelte Tabellen mit Border-Collapse,
+  - automatisches Skalieren großer Tabellen,
+  - `autosize` auf großen Positionstabellen.
+- Kleine Kopf- und Metatabellen dürfen gesondert optimiert werden.
+
+### Fracht, Destinationen und Laufzeiten
+
+- Destinationen werden nicht als breite Tabelle ausgegeben, sondern als kompakte Blöcke für Abholung und Lieferung.
+- Lange Firmen und Adressen umbrechen sauber.
+- Merkmale wie Rampe, Stapler oder Ladebordwand werden als kompakte Werteübersicht dargestellt.
+- PLZ- und Zonenwerte in Matrizen sind rechtsbündig und numerisch sinnvoll sortiert.
+- Laufzeiten und Zusatzleistungen sollen im PDF kompakt, aber lesbar bleiben.
+
+## Barrierearmut und Bedienbarkeit
+
+- Alle interaktiven Elemente brauchen sichtbaren Fokus.
+- Mindestens 44 px Klickfläche für wichtige Bedienkomponenten.
+- Diagrammknoten, Trefferlisten und Live-Komponenten müssen per Tastatur bedienbar sein.
+- Tooltips und ARIA-Beschriftungen müssen vollständige Werte liefern.
+- Kontrast auf dunklen Flächen ist gesondert zu prüfen.
+- Farbe wird immer durch Text, Icon, Position oder Statuslabel ergänzt.
+
+## Implementierungsregeln
+
+- Vor neuen Styles globale Tokens und Komponenten prüfen.
+- Neue UI-Komponenten im UI-Katalog dokumentieren.
+- Keine neuen Inline-Styles.
+- Keine neuen direkten Hex-Farben außerhalb der Token-Datei.
+- Keine neuen individuellen Button-, Feld-, Checkbox-, Badge- oder Statusvarianten ohne Design-System-Erweiterung.
+- Cache-Busting der betroffenen CSS-/JS-Assets bei sichtbaren Designänderungen erhöhen.
+- Bei PDF-Änderungen mPDF- und Fallback-Verhalten prüfen.
+- Bei Layoutänderungen reale lange Inhalte, mobile Breiten und leere Zustände testen.
+
+## Prüfcheckliste
+
+- Nutzt die Änderung zentrale Tokens oder bestehende Komponenten?
+- Gibt es genau einen Seiten-Header und eine klare Titelhierarchie?
+- Sind Haupt-, Neben- und Verwaltungsaktionen eindeutig getrennt?
+- Sind Status und Aktionsfarben semantisch korrekt?
+- Funktioniert die Oberfläche mobil ohne Überlagerung?
+- Bleiben lange Namen, Adressen, Rollen, Beträge und Labels lesbar?
+- Haben Buttons und interaktive Elemente sichtbaren Fokus und ausreichende Klickfläche?
+- Sind leere Zustände vorhanden?
+- Ist die PDF-Ausgabe stabil umbrechbar?
+- Wurde bei sichtbaren Assetänderungen das Cache-Busting bedacht?
