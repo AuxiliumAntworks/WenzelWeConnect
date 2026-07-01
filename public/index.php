@@ -2470,6 +2470,109 @@ function offer_service_sector_label($raw): string {
     return offer_block_sector_names_for_codes($codes);
 }
 
+function offer_service_category_code_from_name(string $name): string {
+    $name = trim($name);
+    if ($name === '') { return ''; }
+    $map = ['ä'=>'ae','ö'=>'oe','ü'=>'ue','Ä'=>'ae','Ö'=>'oe','Ü'=>'ue','ß'=>'ss'];
+    $code = strtr($name, $map);
+    $code = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '_', $code) ?: '');
+    $code = trim($code, '_');
+    return substr($code !== '' ? $code : 'service_category', 0, 80);
+}
+
+function offer_service_categories_schema_ensure(): void {
+    try {
+        $pdo = Database::pdo();
+        if (!db_table_exists($pdo, 'offer_service_categories')) {
+            $pdo->exec("CREATE TABLE offer_service_categories (
+                code VARCHAR(80) NOT NULL PRIMARY KEY,
+                name VARCHAR(160) NOT NULL,
+                description TEXT NULL,
+                sort_order INT NOT NULL DEFAULT 100,
+                is_active TINYINT(1) NOT NULL DEFAULT 1,
+                created_at DATETIME NULL,
+                updated_at DATETIME NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        }
+        foreach ([
+            ['piece_goods','Stückgut','Stückgut-Leistungen für Frachtkostentabellen',10],
+            ['ltl','LTL','Less-than-truckload / Teilladung',20],
+            ['ftl','FTL','Full-truckload / Komplettladung',30],
+        ] as $d) {
+            $check = $pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');
+            $check->execute([':code'=>$d[0]]);
+            if (!$check->fetchColumn()) {
+                $ins = $pdo->prepare('INSERT INTO offer_service_categories (code, name, description, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:description,:sort_order,1,NOW(),NOW())');
+                $ins->execute([':code'=>$d[0], ':name'=>$d[1], ':description'=>$d[2], ':sort_order'=>$d[3]]);
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('offer service categories schema ensure failed: '.$e->getMessage());
+    }
+}
+
+function offer_service_category_options(bool $activeOnly = true): array {
+    static $cache = [];
+    $cacheKey = $activeOnly ? 'active' : 'all';
+    if (isset($cache[$cacheKey])) { return $cache[$cacheKey]; }
+    $fallback = [
+        ['code'=>'piece_goods','name'=>'Stückgut','sort_order'=>10],
+        ['code'=>'ltl','name'=>'LTL','sort_order'=>20],
+        ['code'=>'ftl','name'=>'FTL','sort_order'=>30],
+    ];
+    try {
+        offer_service_categories_schema_ensure();
+        $pdo = Database::pdo();
+        if (db_table_exists($pdo, 'offer_service_categories')) {
+            $where = $activeOnly ? ' WHERE is_active=1' : '';
+            $stmt = $pdo->query('SELECT code, name, sort_order FROM offer_service_categories'.$where.' ORDER BY sort_order, name');
+            $rows = $stmt ? $stmt->fetchAll() : [];
+            return $cache[$cacheKey] = ($rows ?: $fallback);
+        }
+    } catch (Throwable) {}
+    return $cache[$cacheKey] = $fallback;
+}
+
+function offer_service_category_allowed(string $code): bool {
+    $code = trim($code);
+    if ($code === '') { return true; }
+    foreach (offer_service_category_options(false) as $category) {
+        if ((string)($category['code'] ?? '') === $code) { return true; }
+    }
+    return false;
+}
+
+function offer_service_category_label(?string $code): string {
+    $code = trim((string)$code);
+    if ($code === '') { return 'Keine Kategorie'; }
+    foreach (offer_service_category_options(false) as $category) {
+        if ((string)($category['code'] ?? '') === $code) { return (string)($category['name'] ?? $code); }
+    }
+    return $code;
+}
+
+function offer_service_category_codes_from_db($raw, ?string $legacyCode = null): array {
+    if (is_array($raw)) { $list = $raw; }
+    else {
+        $decoded = json_decode((string)$raw, true);
+        if (is_array($decoded)) { $list = $decoded; }
+        else { $list = preg_split('/[,;\s]+/u', (string)$raw) ?: []; }
+    }
+    if (!$list && trim((string)$legacyCode) !== '') { $list = [$legacyCode]; }
+    $out = [];
+    foreach ($list as $code) {
+        $code = trim((string)$code);
+        if ($code !== '' && offer_service_category_allowed($code)) { $out[$code] = $code; }
+    }
+    return array_values($out);
+}
+
+function offer_service_category_labels(array $codes): string {
+    $codes = array_values(array_filter(array_map(static fn($code) => trim((string)$code), $codes), static fn($code) => $code !== ''));
+    if (!$codes) { return 'Keine Kategorie'; }
+    return implode(', ', array_map(static fn($code) => offer_service_category_label($code), $codes));
+}
+
 function offer_block_sector_name(?string $code): string {
     $code = trim((string)$code);
     foreach (offer_block_sector_options() as $sector) {
@@ -3320,6 +3423,7 @@ function wenzel_admin_filter_memory_routes(): array
         '/admin/settings/block-templates' => ['q','status','freight_type','page','per_page'],
         '/admin/offers/services' => ['q','status','type','country','page','per_page'],
         '/admin/settings/services' => ['q','status','type','country','page','per_page'],
+        '/admin/settings/service-categories' => ['edit','error','saved'],
         '/admin/settings/freight-costs' => ['country','q','status','page','per_page'],
         '/admin/offers/tariff-countries' => ['country','q','status','page','per_page'],
         '/admin/settings/tariff-countries' => ['country','q','status','page','per_page'],
@@ -3379,6 +3483,9 @@ function wenzel_admin_filter_memory_handle(string $path): void
             if ($key === '_filter_reset' || !isset($allowed[(string)$key])) { continue; }
             $clean = wenzel_admin_filter_memory_sanitize($value);
             if ($clean !== null) { $remaining[(string)$key] = $clean; }
+        }
+        if ($normalized === '/admin/offers' && !isset($remaining['scope'])) {
+            $remaining['scope'] = 'all';
         }
         $target = $normalized . ($remaining ? ('?' . http_build_query($remaining)) : '');
         header('Location: ' . $target, true, 303);
@@ -14498,9 +14605,7 @@ function wenzel_freight_pdf_mode_label(string $mode, string $rowLabel): string {
 }
 
 function wenzel_freight_pdf_price(float $value, string $currency = 'EUR'): string {
-    $currency = strtoupper(trim($currency ?: 'EUR'));
-    $suffix = $currency === 'EUR' ? ' €' : ' '.$currency;
-    return format_price_number($value).$suffix;
+    return format_price_number($value);
 }
 
 function branding_asset_path(string $key): ?string {
@@ -16402,21 +16507,88 @@ function offer_zone_plz_labels(array $zoneIds): array {
     if (!$zoneIds) { return []; }
     try {
         $pdo = Database::pdo();
-        if (!db_table_columns($pdo, 'freight_tariff_zone_plz_ranges')) { return []; }
-        $in = implode(',', $zoneIds);
-        $stmt = $pdo->query('SELECT zone_id, country_code, plz_from, plz_to, label, sort_order FROM freight_tariff_zone_plz_ranges WHERE zone_id IN ('.$in.') ORDER BY zone_id, plz_from, plz_to, sort_order');
         $map = [];
-        foreach (($stmt ? $stmt->fetchAll() : []) as $r) {
-            $zoneId = (int)($r['zone_id'] ?? 0);
-            if ($zoneId <= 0) { continue; }
-            $normalized = offer_normalize_plz_range_label($r['label'] ?? '', $r['plz_from'] ?? '', $r['plz_to'] ?? '');
-            if ($normalized['label'] !== '') {
-                $key = mb_strtolower((string)$normalized['label']);
-                $map[$zoneId][$key] = $normalized;
+        $missingZoneIds = [];
+
+        if (db_table_columns($pdo, 'freight_tariff_zone_plz_ranges')) {
+            $in = implode(',', $zoneIds);
+            $stmt = $pdo->query('SELECT zone_id, country_code, plz_from, plz_to, label, sort_order FROM freight_tariff_zone_plz_ranges WHERE zone_id IN ('.$in.') ORDER BY zone_id, plz_from, plz_to, sort_order');
+            foreach (($stmt ? $stmt->fetchAll() : []) as $r) {
+                $zoneId = (int)($r['zone_id'] ?? 0);
+                if ($zoneId <= 0) { continue; }
+                $normalized = offer_normalize_plz_range_label($r['label'] ?? '', $r['plz_from'] ?? '', $r['plz_to'] ?? '');
+                if ($normalized['label'] !== '') {
+                    $key = mb_strtolower((string)$normalized['label']);
+                    $map[$zoneId][$key] = $normalized + ['sort' => (int)($r['sort_order'] ?? 0)];
+                }
+            }
+            foreach ($zoneIds as $zoneId) {
+                if (!isset($map[$zoneId])) { $missingZoneIds[] = $zoneId; }
+            }
+        } else {
+            $missingZoneIds = $zoneIds;
+        }
+
+        if ($missingZoneIds) {
+            $zoneIdList = implode(',', array_unique($missingZoneIds));
+            if (db_table_exists($pdo, 'freight_tariff_zones') && db_table_exists($pdo, 'freight_tariff_sets') && db_table_exists($pdo, 'freight_zone_model_zones') && db_table_exists($pdo, 'freight_zone_model_plz_ranges')) {
+                $zoneRows = $pdo->query('SELECT z.id, z.zone_number, z.zone_name, s.zone_model_id FROM freight_tariff_zones z LEFT JOIN freight_tariff_sets s ON s.id=z.tariff_set_id WHERE z.id IN ('.$zoneIdList.') ORDER BY z.id')->fetchAll() ?: [];
+                $modelZoneIds = [];
+                foreach ($zoneRows as $zoneRow) {
+                    $zoneId = (int)($zoneRow['id'] ?? 0);
+                    $zoneModelId = (int)($zoneRow['zone_model_id'] ?? 0);
+                    if ($zoneId <= 0 || $zoneModelId <= 0) { continue; }
+                    $zoneNumber = (int)($zoneRow['zone_number'] ?? 0);
+                    $zoneName = trim((string)($zoneRow['zone_name'] ?? ''));
+                    $zoneNameVariants = array_values(array_unique(array_filter([
+                        $zoneName,
+                        $zoneName !== '' ? 'Zone '.$zoneName : '',
+                        $zoneName !== '' ? preg_replace('/^zone\s+/iu', '', $zoneName) : '',
+                    ], static fn($v) => $v !== '')));
+
+                    $params = [':model_id' => $zoneModelId];
+                    $where = ['zone_model_id=:model_id'];
+                    if ($zoneNumber > 0) {
+                        $where[] = 'zone_number=:zone_number';
+                        $params[':zone_number'] = $zoneNumber;
+                    }
+                    if ($zoneNameVariants) {
+                        $placeholders = [];
+                        foreach ($zoneNameVariants as $idx => $variant) {
+                            $key = ':zone_name_'.$idx;
+                            $placeholders[] = $key;
+                            $params[$key] = $variant;
+                        }
+                        $where[] = 'zone_name IN ('.implode(',', $placeholders).')';
+                    }
+                    $query = 'SELECT id FROM freight_zone_model_zones WHERE '.implode(' AND ', $where).' ORDER BY id DESC LIMIT 1';
+                    $stmt = $pdo->prepare($query);
+                    $stmt->execute($params);
+                    $modelZoneId = (int)($stmt->fetchColumn() ?: 0);
+                    if ($modelZoneId > 0) { $modelZoneIds[$zoneId] = $modelZoneId; }
+                }
+                if ($modelZoneIds) {
+                    $modelZoneIdList = implode(',', array_unique(array_values($modelZoneIds)));
+                    $rangesStmt = $pdo->query('SELECT zone_id, plz_from, plz_to, label, sort_order FROM freight_zone_model_plz_ranges WHERE zone_id IN ('.$modelZoneIdList.') ORDER BY zone_id, plz_from, plz_to, sort_order');
+                    foreach (($rangesStmt ? $rangesStmt->fetchAll() : []) as $r) {
+                        $modelZoneId = (int)($r['zone_id'] ?? 0);
+                        if ($modelZoneId <= 0) { continue; }
+                        $sourceZoneId = array_search($modelZoneId, $modelZoneIds, true);
+                        if ($sourceZoneId === false) { continue; }
+                        $normalized = offer_normalize_plz_range_label($r['label'] ?? '', $r['plz_from'] ?? '', $r['plz_to'] ?? '');
+                        if ($normalized['label'] !== '') {
+                            $key = mb_strtolower((string)$normalized['label']);
+                            $map[(int)$sourceZoneId][$key] = $normalized + ['sort' => (int)($r['sort_order'] ?? 0)];
+                        }
+                    }
+                }
             }
         }
+
         $out = [];
-        foreach ($map as $zoneId => $items) {
+        foreach ($zoneIds as $zoneId) {
+            $items = $map[$zoneId] ?? [];
+            if (!$items) { continue; }
             uasort($items, static function(array $a, array $b): int {
                 return ($a['sort'] <=> $b['sort']) ?: strnatcasecmp((string)$a['label'], (string)$b['label']);
             });
@@ -17128,19 +17300,27 @@ function offer_freight_matrix_groups(array $freightRows, ?int $blockInstanceId =
                 'pallet_height' => wenzel_freight_pallet_height_label($line['pallet_height_cm'] ?? ''),
                 'stackable' => '',
                 'weight' => $weight,
+                'tariff_set_id' => $setId,
                 'zones' => [],
                 'rows' => [],
                 'cells' => [],
             ];
         }
         $zoneId = (int)($line['zone_id'] ?? 0);
+        $zoneNumber = (int)($line['zone_number'] ?? 0);
+        $zoneName = trim((string)($line['zone_name'] ?? ''));
+        $zoneKey = $zoneId > 0 ? (string)$zoneId : ($zoneNumber > 0 ? 'zone_'.$zoneNumber : ('zone_'.md5($zoneName !== '' ? $zoneName : 'unknown')));
         $rowId = (int)($line['price_row_id'] ?? 0);
-        if ($zoneId > 0) {
-            $groups[$key]['zones'][$zoneId] = [
+        if ($zoneId > 0 || $zoneName !== '' || $zoneNumber > 0) {
+            $groups[$key]['zones'][$zoneKey] = [
                 'id' => $zoneId,
-                'label' => (string)(($line['zone_name'] ?? '') ?: ('Zone '.$zoneId)),
+                'zone_key' => $zoneKey,
+                'label' => $zoneName !== '' ? $zoneName : ($zoneNumber > 0 ? ('Zone '.$zoneNumber) : ('Zone '.$zoneId)),
                 'description' => (string)($line['zone_description'] ?? ''),
-                'sort' => (int)($line['zone_sort_order'] ?? $line['zone_number'] ?? 100),
+                'zone_number' => $zoneNumber,
+                'zone_name' => $zoneName,
+                'tariff_set_id' => $setId,
+                'sort' => (int)($line['zone_sort_order'] ?? $zoneNumber ?? $zoneId ?? 100),
             ];
         }
         if ($rowId > 0) {
@@ -17157,21 +17337,56 @@ function offer_freight_matrix_groups(array $freightRows, ?int $blockInstanceId =
                 'sort' => (int)($line['row_sort_order'] ?? $line['pallet_count'] ?? 100),
             ];
         }
-        if ($zoneId > 0 && $rowId > 0) {
-            $groups[$key]['cells'][$rowId][$zoneId] = [
+        if (($zoneId > 0 || $zoneName !== '' || $zoneNumber > 0) && $rowId > 0) {
+            $groups[$key]['cells'][$rowId][$zoneKey] = [
                 'price' => (float)($line['net_price'] ?? 0),
                 'currency' => (string)($line['currency'] ?? 'EUR'),
             ];
         }
     }
     $allZoneIds = [];
-    foreach ($groups as $g) {
-        foreach (array_keys($g['zones']) as $zoneId) { $allZoneIds[] = (int)$zoneId; }
+    $resolvedZoneIdsByKey = [];
+    foreach ($groups as $groupKey => $g) {
+        foreach ($g['zones'] as $zoneKey => $zone) {
+            $zoneId = (int)($zone['id'] ?? 0);
+            if ($zoneId > 0) {
+                $allZoneIds[] = $zoneId;
+                $resolvedZoneIdsByKey[$groupKey.'::'.$zoneKey] = $zoneId;
+                continue;
+            }
+            $zoneNumber = (int)($zone['zone_number'] ?? 0);
+            $zoneName = trim((string)($zone['zone_name'] ?? ''));
+            $tariffSetId = (int)($zone['tariff_set_id'] ?? $g['tariff_set_id'] ?? 0);
+            if ($tariffSetId <= 0 || ($zoneNumber <= 0 && $zoneName === '')) {
+                continue;
+            }
+            try {
+                $pdo = Database::pdo();
+                if (db_table_exists($pdo, 'freight_tariff_zones')) {
+                    $stmt = null;
+                    if ($zoneNumber > 0) {
+                        $stmt = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:tariff_set_id AND zone_number=:zone_number ORDER BY id DESC LIMIT 1');
+                        $stmt->execute([':tariff_set_id'=>$tariffSetId, ':zone_number'=>$zoneNumber]);
+                    } elseif ($zoneName !== '') {
+                        $stmt = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:tariff_set_id AND (zone_name=:zone_name OR zone_name=:zone_name_alt OR REPLACE(zone_name, "Zone ", "")=:zone_name_plain) ORDER BY id DESC LIMIT 1');
+                        $stmt->execute([':tariff_set_id'=>$tariffSetId, ':zone_name'=>$zoneName, ':zone_name_alt'=>'Zone '.$zoneName, ':zone_name_plain'=>preg_replace('/^zone\s+/iu', '', $zoneName)]);
+                    }
+                    if ($stmt) {
+                        $resolvedId = (int)($stmt->fetchColumn() ?: 0);
+                        if ($resolvedId > 0) {
+                            $allZoneIds[] = $resolvedId;
+                            $resolvedZoneIdsByKey[$groupKey.'::'.$zoneKey] = $resolvedId;
+                        }
+                    }
+                }
+            } catch (Throwable) {}
+        }
     }
     $plzMap = offer_zone_plz_labels($allZoneIds);
-    foreach ($groups as &$g) {
-        foreach ($g['zones'] as $zoneId => &$zone) {
-            $zone['plz'] = $plzMap[(int)$zoneId] ?? '';
+    foreach ($groups as $groupKey => &$g) {
+        foreach ($g['zones'] as $zoneKey => &$zone) {
+            $resolvedZoneId = (int)($resolvedZoneIdsByKey[$groupKey.'::'.$zoneKey] ?? 0);
+            $zone['plz'] = $resolvedZoneId > 0 ? ($plzMap[$resolvedZoneId] ?? '') : '';
         }
         unset($zone);
         uasort($g['zones'], fn($a,$b) => ($a['sort'] <=> $b['sort']) ?: strcmp($a['label'], $b['label']));
@@ -20496,18 +20711,18 @@ if ($path === '/admin/offers') {
         $offerPageSubtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
     }
     page_start($offerPageTitle, $offerPageSubtitle);
-    if ($scope === 'mine' && $offerListScope) { echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Angebote“ aktiv:</strong> '.e((string)($offerListScope['description'] ?? 'eigene Angebote')).'. <a href="/admin/offers?_filter_reset=1" data-filter-reset="true">Alle Angebote anzeigen</a></div>'; }
+    if ($scope === 'mine' && $offerListScope) { echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Angebote“ aktiv:</strong> '.e((string)($offerListScope['description'] ?? 'eigene Angebote')).'. <a href="/admin/offers?scope=all">Alle Angebote anzeigen</a></div>'; }
     if ($approvalScopeActive) {
         if (!$approvalSchemaReady) {
             echo '<div class="uk-alert-warning" uk-alert><strong>Freigabespalten fehlen.</strong><br>Die Freigabeliste kann erst nach angewendeter Freigabe-Migration vollständig genutzt werden.</div>';
         } elseif (!$approvalContactIds) {
             echo '<div class="uk-alert-warning" uk-alert><strong>Kein Wenzel-Ansprechpartner verknüpft.</strong><br>Der angemeldete Benutzer ist keinem aktiven Wenzel-Ansprechpartner zugeordnet. Verknüpfung bitte in der Benutzerverwaltung setzen oder E-Mail-Adresse angleichen.</div>';
         } else {
-            echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Freigaben“ aktiv:</strong> Freigaben für '.e(implode(', ', $approvalContactLabels) ?: ('Kontakt #'.implode(', #', $approvalContactIds))).'. <a href="/admin/offers?_filter_reset=1" data-filter-reset="true">Alle Angebote anzeigen</a></div>';
+            echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Freigaben“ aktiv:</strong> Freigaben für '.e(implode(', ', $approvalContactLabels) ?: ('Kontakt #'.implode(', #', $approvalContactIds))).'. <a href="/admin/offers?scope=all">Alle Angebote anzeigen</a></div>';
         }
     }
     $offerScopeButtons = '';
-    if ($scope !== '') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?_filter_reset=1" data-filter-reset="true"><span uk-icon="list"></span> Alle Angebote</a>'; }
+    if ($scope !== '') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=all"><span uk-icon="list"></span> Alle Angebote</a>'; }
     if ($scope !== 'mine') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=mine"><span uk-icon="user"></span> Meine Angebote</a>'; }
     if ($scope !== 'approvals') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
     $scopeHidden = in_array($scope, ['mine','approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
@@ -25467,6 +25682,8 @@ function offer_service_empty_item(): array {
         'title' => '',
         'description' => '',
         'transit_time' => '',
+        'category_code' => '',
+        'category_codes' => [],
         'price_mode' => 'absolute',
         'price_value' => '',
         'minimum_value' => '',
@@ -25483,6 +25700,9 @@ function offer_normalize_service_item($item): array {
     $base['title'] = trim((string)($item['title'] ?? ''));
     $base['description'] = trim((string)($item['description'] ?? ''));
     $base['transit_time'] = trim((string)($item['transit_time'] ?? ''));
+    $categoryCodes = offer_service_category_codes_from_db($item['category_codes'] ?? ($item['category_codes_json'] ?? []), $item['category_code'] ?? null);
+    $base['category_codes'] = $categoryCodes;
+    $base['category_code'] = (string)($categoryCodes[0] ?? '');
     $mode = strtolower(trim((string)($item['price_mode'] ?? 'absolute')));
     $base['price_mode'] = offer_service_price_mode_allowed($mode) ? $mode : 'absolute';
     $base['price_value'] = ($base['price_mode'] === 'on_request') ? '' : offer_service_price_to_two_decimals($item['price_value'] ?? '');
@@ -25516,6 +25736,7 @@ function offer_services_schema_ensure(): void {
     try {
         $pdo = Database::pdo();
         if (!db_table_exists($pdo, 'offer_service_options')) { return; }
+        offer_service_categories_schema_ensure();
         // v512: Die neue Aufpreisart muss auch im bestehenden ENUM erlaubt sein,
         // sonst wird `percent_freight` beim Speichern verworfen/zu einem alten Wert.
         try {
@@ -25529,9 +25750,45 @@ function offer_services_schema_ensure(): void {
         if (!db_column_exists('offer_service_options', 'sector_codes_json')) {
             $pdo->exec('ALTER TABLE offer_service_options ADD COLUMN sector_codes_json TEXT NULL AFTER countries_json');
         }
+        if (!db_column_exists('offer_service_options', 'category_code')) {
+            $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN category_code VARCHAR(80) NULL AFTER transit_time");
+        }
+        if (!db_column_exists('offer_service_options', 'category_codes_json')) {
+            $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN category_codes_json TEXT NULL AFTER category_code");
+            if (db_column_exists('offer_service_options', 'category_code')) {
+                $pdo->exec('UPDATE offer_service_options SET category_codes_json=JSON_ARRAY(category_code) WHERE category_code IS NOT NULL AND category_code<>"" AND (category_codes_json IS NULL OR category_codes_json="")');
+            }
+        }
     } catch (Throwable $e) {
         error_log('offer services schema ensure failed: '.$e->getMessage());
     }
+}
+
+function offer_additional_services_has_freight_matrix_context(array $block): bool {
+    $offerId = (int)($block['offer_id'] ?? 0);
+    if ($offerId <= 0) { return false; }
+    $blocks = offer_blocks_for_context($offerId);
+    if (!$blocks) { return false; }
+    $parent = offer_logistics_parent_for_child($blocks, (int)($block['id'] ?? 0));
+    if ($parent) {
+        $sections = offer_logistics_group_sections($blocks, $parent);
+        foreach ((array)($sections['freight'] ?? []) as $freightBlock) {
+            if (offer_is_freight_matrix_block((array)$freightBlock)) { return true; }
+        }
+        return false;
+    }
+    foreach ($blocks as $candidate) {
+        if (offer_is_freight_matrix_block((array)$candidate)) { return true; }
+    }
+    return false;
+}
+
+function offer_filter_services_for_additional_context(array $services, array $contextBlock): array {
+    if (!offer_additional_services_has_freight_matrix_context($contextBlock)) { return $services; }
+    return array_values(array_filter($services, static function($service): bool {
+        if (!is_array($service)) { return false; }
+        return in_array('piece_goods', offer_service_category_codes_from_db($service['category_codes'] ?? ($service['category_codes_json'] ?? []), $service['category_code'] ?? null), true);
+    }));
 }
 
 function offer_block_code_value(array $block): string {
@@ -25759,6 +26016,8 @@ function offer_central_services(bool $activeOnly = true): array {
         'title' => 'Standard Stückgut',
         'description' => 'Regellaufzeit gemäß Vereinbarung. Die konkrete Laufzeit ist abhängig von Abhol- und Zustellgebiet sowie Sendungsstruktur.',
         'transit_time' => 'gemäß Vereinbarung',
+        'category_code' => 'piece_goods',
+        'category_codes' => ['piece_goods'],
         'price_mode' => 'absolute',
         'price_value' => '',
         'minimum_value' => '',
@@ -25779,11 +26038,14 @@ function offer_central_services(bool $activeOnly = true): array {
         $out = [];
         foreach ($rows as $row) {
             $mode = strtolower(trim((string)($row['price_mode'] ?? 'absolute')));
+            $categoryCodes = offer_service_category_codes_from_db($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
             $out[] = [
                 'id' => (int)($row['id'] ?? 0),
                 'title' => trim((string)($row['title'] ?? '')),
                 'description' => trim((string)($row['description'] ?? '')),
                 'transit_time' => trim((string)($row['transit_time'] ?? '')),
+                'category_code' => (string)($categoryCodes[0] ?? ''),
+                'category_codes' => $categoryCodes,
                 'price_mode' => offer_service_price_mode_allowed($mode) ? $mode : 'absolute',
                 'price_value' => trim((string)($row['price_value'] ?? '')),
                 'minimum_value' => trim((string)($row['minimum_value'] ?? '')),
@@ -25856,7 +26118,8 @@ function offer_additional_services_snapshot_for_block(array $block): array {
     $selectedId = $offerId > 0 ? offer_selected_transit_service_id_for_logistics_child($offerId, $blockInstanceId) : 0;
     $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, $blockInstanceId);
     $items = [];
-    foreach (offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry) as $service) {
+    $services = offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block);
+    foreach ($services as $service) {
         if ($selectedId > 0 && (int)($service['id'] ?? 0) === $selectedId) { continue; }
         $service['included'] = false;
         $row = offer_normalize_service_item($service);
@@ -25893,7 +26156,8 @@ function offer_service_output_items(array $block, array $data): array {
         if ($offerId > 0) { $selectedId = offer_selected_transit_service_id_for_logistics_child($offerId, (int)($block['id'] ?? 0)); }
         $items = [];
         $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, (int)($block['id'] ?? 0));
-        foreach (offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry) as $service) {
+        $services = offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block);
+        foreach ($services as $service) {
             if ($selectedId > 0 && (int)$service['id'] === $selectedId) { continue; }
             $service['included'] = false;
             $items[] = $service;
@@ -26024,6 +26288,9 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
     if (offer_services_table_ready() && !$additionalServicesOfferSnapshot && (offer_is_transit_time_block($contextBlock) || $isAdditionalServicesContext || str_starts_with($prefix, 'default_service'))) {
         $recipientCountry = offer_destination_recipient_country_for_logistics_child((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0));
         $services = offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry);
+        if ($isAdditionalServicesContext) {
+            $services = offer_filter_services_for_additional_context($services, $contextBlock);
+        }
         if (offer_is_transit_time_block($contextBlock) && $prefix === 'service') {
             $selectedId = offer_selected_service_id_from_data($contextData);
             if ($selectedId <= 0 && $services) { $selectedId = (int)($services[0]['id'] ?? 0); }
@@ -29259,24 +29526,30 @@ function offer_freight_spot_html(array $data): string {
                 $hintLines = array_values(array_unique(offer_freight_spot_relation_option_lines($row)));
                 $descriptionLines = offer_freight_spot_clean_description_lines($row);
                 $featuresHtml = $hintLines ? nl2br($ePdf(implode("\n", $hintLines))) : '';
-                if ($descriptionLines) {
-                    if ($featuresHtml !== '') { $featuresHtml .= '<br>'; }
-                    $featuresHtml .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
-                }
                 if ($featuresHtml === '') { $featuresHtml = '<span style="color:#8a94a3;">—</span>'; }
                 $quantityText = trim((string)($row['quantity'] ?? ''));
                 if ($quantityText === '') { $quantityText = '—'; }
+                $hasDescription = !empty($descriptionLines);
+                $rowBorder = $hasDescription ? 'border-bottom:0;' : 'border-bottom:0.25mm solid #f0f3f6;';
                 $html .= '<tr>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$loadingHtml.'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
                 if ($showGroupUnitPrice) {
                     $rowPriceText = offer_freight_spot_row_price_text($row);
                     $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
-                    $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                    $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                 }
                 $html .= '</tr>';
+                if ($hasDescription) {
+                    $descriptionColspan = $showGroupUnitPrice ? 4 : 3;
+                    $html .= '<tr>';
+                    $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
+                    $html .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
+                    $html .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
+                    $html .= '</td></tr>';
+                }
             }
             $html .= '</tbody></table>';
         }
@@ -30785,6 +31058,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
 
     foreach ($children as $child) {
         $childData = offer_block_effective_instance_data($child);
+        $childPageFlowMode = offer_block_page_flow_mode($child, $childData);
         $childNumber = trim((string)($child['display_number'] ?? ''));
         $childTitle = trim((string)($child['title'] ?: ($child['library_name'] ?? '') ?: ($child['block_code'] ?? '')));
         if ($childTitle === '') {
@@ -30795,6 +31069,10 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
 
         if (trim(strip_tags($inner)) === '' && !str_contains($inner, '<table')) {
             $inner = '<p class="muted">Keine ausgabefähigen Daten hinterlegt.</p>';
+        }
+
+        if (in_array($childPageFlowMode, ['before','before_after'], true)) {
+            $html .= offer_pdf_pagebreak_html();
         }
 
         $inner = offer_pdf_normalize_pagebreak_html($inner);
@@ -30820,6 +31098,9 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
                 $html .= $renderSection($sectionTitle, $part, $showTitle, false);
                 if ($showTitle) { $titleWritten = true; }
             }
+            if (in_array($childPageFlowMode, ['after','before_after'], true)) {
+                $html .= offer_pdf_pagebreak_html();
+            }
             continue;
         }
 
@@ -30830,6 +31111,9 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
         $tableHeavyChild = offer_is_freight_matrix_block($child)
             || in_array($childKind, ['freight_spot', 'warehouse_logistics'], true);
         $html .= $renderSection($sectionTitle, $inner, true, !$tableHeavyChild);
+        if (in_array($childPageFlowMode, ['after','before_after'], true)) {
+            $html .= offer_pdf_pagebreak_html();
+        }
     }
 
     return $html;
@@ -38727,6 +39011,7 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/block-templates', 'Vorlagen', 'Angebots- und Bausteinvorlagen für wiederholbare Strukturen pflegen.', 'copy'],
             ['/admin/settings/text-templates', 'Mustertexte', 'Wiederverwendbare Textvorlagen mit Frachttypen und Variablen pflegen.', 'file-text'],
             ['/admin/settings/services', 'Leistungen', 'Zentrale Leistungsdatenbasis für Laufzeiten und Zusatzleistungen pflegen.', 'settings'],
+            ['/admin/settings/service-categories', 'Leistungskategorien', 'Kategorien wie Stückgut, LTL und FTL für zentrale Leistungen pflegen.', 'tag'],
             ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'Standorte, Services und alle Dropdownwerte für den Lagerlogistik-Baustein pflegen.', 'home'],
             ['/admin/settings/intermodal-terminals', 'Intermodal-Umschlagplätze', 'Terminals für LKW → Schiene und Schiene → LKW zentral pflegen.', 'location'],
             ['/admin/settings/freight-costs', 'Frachtkosten', 'Zentrale Arbeitsfläche für Länder, Zonenmodelle, Lademittel und Matrizen.', 'grid'],
@@ -41392,6 +41677,7 @@ if ($path === '/admin/settings/sectors') {
 if ($path === '/admin/offers/services' || $path === '/admin/settings/services') {
     require_admin(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
     offer_block_sectors_schema_ensure();
+    offer_service_categories_schema_ensure();
     offer_services_schema_ensure();
     $servicesReturnPath = ($path === '/admin/settings/services') ? '/admin/settings/services' : '/admin/offers/services';
     if (!db_table_exists($pdo, 'offer_service_options')) {
@@ -41431,10 +41717,20 @@ if ($path === '/admin/offers/services' || $path === '/admin/settings/services') 
         $price = wenzel_price_parse($priceRaw);
         $minimumRaw = trim((string)($_POST['minimum_value'] ?? ''));
         $minimum = wenzel_price_parse($minimumRaw);
+        $categoriesPosted = $_POST['category_codes'] ?? ($_POST['category_code'] ?? []);
+        if (!is_array($categoriesPosted)) { $categoriesPosted = [$categoriesPosted]; }
+        $cleanCategories = [];
+        foreach ($categoriesPosted as $code) {
+            $code = trim((string)$code);
+            if ($code !== '' && offer_service_category_allowed($code)) { $cleanCategories[$code] = $code; }
+        }
+        $cleanCategories = array_values($cleanCategories);
         $params = [
             ':title'=>trim((string)($_POST['title'] ?? '')),
             ':description'=>trim((string)($_POST['description'] ?? '')),
             ':transit_time'=>trim((string)($_POST['transit_time'] ?? '')),
+            ':category_code'=>($cleanCategories[0] ?? '') !== '' ? $cleanCategories[0] : null,
+            ':category_codes_json'=>json_encode($cleanCategories, JSON_UNESCAPED_UNICODE),
             ':price_mode'=>offer_service_price_mode_allowed((string)($_POST['price_mode'] ?? 'absolute')) ? (string)$_POST['price_mode'] : 'absolute',
             ':price_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'on_request') ? null : $price,
             ':minimum_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'percent_freight') ? $minimum : null,
@@ -41449,15 +41745,15 @@ if ($path === '/admin/offers/services' || $path === '/admin/settings/services') 
         if ($params[':title'] === '') { redirect($servicesReturnPath.'?error=title'); }
         if ($id > 0) {
             $params[':id'] = $id;
-            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($params);
+            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, category_code=:category_code, category_codes_json=:category_codes_json, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($params);
         } else {
-            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at) VALUES (:title,:description,:transit_time,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW())')->execute($params);
+            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, category_code, category_codes_json, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at) VALUES (:title,:description,:transit_time,:category_code,:category_codes_json,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW())')->execute($params);
         }
         redirect($servicesReturnPath.'?saved=1');
     }
 
     $editId = (int)($_GET['edit'] ?? 0);
-    $edit = ['id'=>0,'title'=>'','description'=>'','transit_time'=>'','price_mode'=>'absolute','price_value'=>'','minimum_value'=>'','linked_service_option_id'=>0,'price_note'=>'','scale_json'=>'[]','countries_json'=>'[]','sector_codes_json'=>'[]','is_active'=>1,'sort_order'=>100];
+    $edit = ['id'=>0,'title'=>'','description'=>'','transit_time'=>'','category_code'=>'','category_codes_json'=>'[]','price_mode'=>'absolute','price_value'=>'','minimum_value'=>'','linked_service_option_id'=>0,'price_note'=>'','scale_json'=>'[]','countries_json'=>'[]','sector_codes_json'=>'[]','is_active'=>1,'sort_order'=>100];
     if ($editId > 0) {
         $stmt = $pdo->prepare('SELECT * FROM offer_service_options WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$editId]);
@@ -41469,10 +41765,27 @@ if ($path === '/admin/offers/services' || $path === '/admin/settings/services') 
     $selectedCountries = array_flip(offer_service_countries_from_db($edit['countries_json'] ?? ''));
     $serviceSectors = offer_block_sector_options();
     $selectedServiceSectors = array_flip(offer_service_sector_codes_from_db($edit['sector_codes_json'] ?? ''));
+    $serviceCategories = offer_service_category_options(false);
+    $selectedServiceCategories = array_flip(offer_service_category_codes_from_db($edit['category_codes_json'] ?? '', $edit['category_code'] ?? null));
+    $categoryCheckboxes = '';
+    foreach ($serviceCategories as $category) {
+        $code = (string)($category['code'] ?? '');
+        if ($code === '') { continue; }
+        $categoryCheckboxes .= '<label><input class="uk-checkbox" type="checkbox" name="category_codes[]" value="'.e($code).'"'.(isset($selectedServiceCategories[$code]) ? ' checked' : '').'> '.e((string)($category['name'] ?? $code)).'</label>';
+    }
+    $serviceStats = ['total'=>count($rows), 'active'=>0, 'piece_goods'=>0, 'ltl'=>0, 'ftl'=>0, 'uncategorized'=>0];
+    foreach ($rows as $statRow) {
+        if ((int)($statRow['is_active'] ?? 0)) { $serviceStats['active']++; }
+        $statCategories = offer_service_category_codes_from_db($statRow['category_codes_json'] ?? '', $statRow['category_code'] ?? null);
+        if (!$statCategories) { $serviceStats['uncategorized']++; }
+        foreach ($statCategories as $statCategory) {
+            if (isset($serviceStats[$statCategory])) { $serviceStats[$statCategory]++; }
+        }
+    }
 
     page_start('Leistungen', 'Zentrale Datenbasis für Laufzeiten und Zusatzleistungen.'); alert_saved();
     if (($_GET['error'] ?? '') === 'title') { echo '<div class="uk-alert-danger" uk-alert>Bitte eine Bezeichnung erfassen.</div>'; }
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Leistungen</h2><p class="w-card-subtitle">Eine Pflege für beide Bausteine: Laufzeiten wählen eine enthaltene Leistung, Zusatzleistungen zeigen automatisch alle übrigen aktiven Leistungen mit Aufpreis.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/blocks">Bausteine</a><a class="uk-button uk-button-default" href="/admin/offers/price-adjustments">Preiswartung</a><a class="uk-button uk-button-default" href="/admin/settings/sectors"><span uk-icon="thumbnails"></span> Sparten</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Leistungen</h2><p class="w-card-subtitle">Eine Pflege für beide Bausteine: Laufzeiten wählen eine enthaltene Leistung, Zusatzleistungen zeigen automatisch alle übrigen aktiven Leistungen mit Aufpreis.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/blocks">Bausteine</a><a class="uk-button uk-button-default" href="/admin/offers/price-adjustments">Preiswartung</a><a class="uk-button uk-button-default" href="/admin/settings/sectors"><span uk-icon="thumbnails"></span> Sparten</a><a class="uk-button uk-button-default" href="/admin/settings/service-categories"><span uk-icon="tag"></span> Kategorien</a></div></div>';
     $linkOptions = '<option value="0">Keine Verknüpfung</option>';
     foreach ($rows as $linkRow) {
         if ((int)($linkRow['id'] ?? 0) === (int)($edit['id'] ?? 0)) { continue; }
@@ -41480,60 +41793,155 @@ if ($path === '/admin/offers/services' || $path === '/admin/settings/services') 
         $linkOptions .= '<option value="'.(int)$linkRow['id'].'"'.$sel.'>'.e((string)$linkRow['title']).'</option>';
     }
     echo '<style>
-.w-services-shell{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:24px;align-items:start}
-.w-services-panel{background:#fff;border:1px solid rgba(17,20,41,.10);border-radius:16px;box-shadow:0 8px 24px rgba(17,20,41,.045);overflow:hidden}
-.w-services-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid rgba(17,20,41,.08);background:linear-gradient(180deg,#fff,#fafbfc)}
-.w-services-head h3{margin:0;font-size:1.05rem}.w-services-head p{margin:3px 0 0;color:#6d7480;font-size:13px;line-height:1.35}
-.w-services-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.w-services-tools .uk-button{white-space:nowrap}
-.w-services-table-wrap{overflow-x:auto}.w-services-table{min-width:980px;margin:0}.w-services-table thead th{font-size:11px;text-transform:uppercase;letter-spacing:.055em;color:#747b87;font-weight:800;background:#f6f7f9;border-bottom:1px solid rgba(17,20,41,.11);padding:10px 12px;white-space:nowrap}.w-services-table tbody td{padding:13px 12px;vertical-align:top;border-top:1px solid rgba(17,20,41,.075)}.w-services-table tbody tr:hover td{background:#fbfcfd}.w-services-table tbody tr.is-inactive td{background:#fafafa;color:#8a909a}.w-services-title{font-weight:800;color:#111429;line-height:1.25}.w-services-description{margin-top:4px;color:#606875;font-size:12px;line-height:1.35;max-width:420px}.w-services-badges{display:flex;flex-wrap:wrap;gap:5px}.w-services-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:700;border:1px solid rgba(17,20,41,.10);background:#f7f8fa;color:#343b48;white-space:nowrap}.w-services-badge.is-sector{background:rgba(130,188,33,.10);border-color:rgba(130,188,33,.22)}.w-services-badge.is-muted{background:#f1f2f4;color:#6f7682}.w-services-badge.is-active{background:rgba(130,188,33,.14);border-color:rgba(130,188,33,.28);color:#315500}.w-services-badge.is-disabled{background:#eceef1;color:#7e858f}.w-services-price{font-weight:850;color:#111429;white-space:nowrap}.w-services-small{margin-top:4px;font-size:12px;color:#6d7480;line-height:1.35}.w-services-action{text-align:right;white-space:nowrap}.w-services-action .uk-button{border-radius:999px}.w-services-empty{padding:34px;text-align:center;color:#6d7480}.w-service-mobile-card{display:none}@media(max-width:1200px){.w-services-shell{grid-template-columns:1fr}.w-services-formcol{max-width:760px}}@media(max-width:760px){.w-services-table-wrap{display:none}.w-service-mobile-card{display:block;padding:13px 14px;border-top:1px solid rgba(17,20,41,.08)}.w-service-mobile-card:first-of-type{border-top:0}.w-service-mobile-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.w-services-head{flex-direction:column}.w-services-panel{overflow:hidden}}
+.w-services-shell{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,390px);gap:18px;align-items:start}
+.w-services-panel{background:#fff;border:1px solid rgba(17,20,41,.10);border-radius:14px;box-shadow:0 10px 28px rgba(17,20,41,.045);overflow:hidden}
+.w-services-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:16px 18px;border-bottom:1px solid rgba(17,20,41,.08);background:#fff}
+.w-services-head h3{margin:0;font-size:1.08rem;line-height:1.25}.w-services-head p{margin:4px 0 0;color:#667085;font-size:13px;line-height:1.35}
+.w-services-tools{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}.w-services-tools .uk-button{white-space:nowrap}
+.w-services-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;border-bottom:1px solid rgba(17,20,41,.08);background:#fafbfc}
+.w-services-metric{padding:12px 14px;border-right:1px solid rgba(17,20,41,.07)}.w-services-metric:last-child{border-right:0}.w-services-metric span{display:block;font-size:11px;font-weight:850;text-transform:uppercase;letter-spacing:.04em;color:#6d7480}.w-services-metric strong{display:block;margin-top:2px;font-size:21px;line-height:1.1;color:#111429}
+.w-services-table-wrap{overflow-x:visible}.w-services-table{width:100%;table-layout:fixed;margin:0}.w-services-table thead th{font-size:11px;text-transform:uppercase;letter-spacing:.055em;color:#747b87;font-weight:850;background:#f6f7f9;border-bottom:1px solid rgba(17,20,41,.11);padding:10px 12px;white-space:normal}.w-services-table tbody td{padding:13px 12px;vertical-align:top;border-top:1px solid rgba(17,20,41,.075);overflow-wrap:anywhere}.w-services-table tbody tr:hover td{background:#fbfcfd}.w-services-table tbody tr.is-inactive td{background:#fafafa;color:#8a909a}.w-services-title{font-weight:850;color:#111429;line-height:1.25}.w-services-description{margin-top:4px;color:#606875;font-size:12px;line-height:1.35;max-width:520px}.w-services-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.w-services-badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:750;border:1px solid rgba(17,20,41,.10);background:#f7f8fa;color:#343b48;white-space:normal;line-height:1.25}.w-services-badge.is-category{background:#eef5ff;border-color:#d7e8ff;color:#153b67}.w-services-badge.is-sector{background:rgba(130,188,33,.10);border-color:rgba(130,188,33,.22)}.w-services-badge.is-muted{background:#f1f2f4;color:#6f7682}.w-services-badge.is-active{background:rgba(130,188,33,.14);border-color:rgba(130,188,33,.28);color:#315500}.w-services-badge.is-disabled{background:#eceef1;color:#7e858f}.w-services-price{font-weight:850;color:#111429;line-height:1.3}.w-services-small{margin-top:4px;font-size:12px;color:#6d7480;line-height:1.35}.w-services-action{text-align:right;white-space:nowrap}.w-services-action .uk-button{border-radius:999px}.w-services-empty{padding:34px;text-align:center;color:#6d7480}.w-service-mobile-card{display:none}
+.w-services-formcol{min-width:0}.w-services-formcol .w-form-panel{position:sticky;top:16px;border-radius:14px;padding:0;overflow:hidden}.w-services-form-head{padding:16px 18px;border-bottom:1px solid rgba(17,20,41,.08);background:#fff}.w-services-form-body{padding:16px 18px}.w-services-form-section{border-top:1px solid rgba(17,20,41,.08);padding-top:14px;margin-top:14px}.w-services-form-section:first-child{border-top:0;padding-top:0;margin-top:0}.w-services-section-title{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.055em;color:#667085;margin:0 0 10px}.w-services-form-actions{position:sticky;bottom:0;background:#fff;border-top:1px solid rgba(17,20,41,.08);padding:12px 18px;box-shadow:0 -8px 20px rgba(17,20,41,.04)}
+@media(max-width:1320px){.w-services-shell{grid-template-columns:1fr}.w-services-formcol .w-form-panel{position:static}.w-services-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.w-services-metric:nth-child(3){border-right:0}.w-services-metric:nth-child(n+4){border-top:1px solid rgba(17,20,41,.07)}}@media(max-width:760px){.w-services-table-wrap{display:none}.w-service-mobile-card{display:block;padding:13px 14px;border-top:1px solid rgba(17,20,41,.08)}.w-service-mobile-card:first-of-type{border-top:0}.w-service-mobile-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.w-services-head{grid-template-columns:1fr}.w-services-panel{overflow:hidden}.w-services-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.w-services-metric,.w-services-metric:nth-child(3){border-right:1px solid rgba(17,20,41,.07);border-top:1px solid rgba(17,20,41,.07)}.w-services-metric:nth-child(1),.w-services-metric:nth-child(2){border-top:0}.w-services-metric:nth-child(2n){border-right:0}}
 </style>';
-    echo '<div class="w-services-shell"><div class="w-services-panel"><div class="w-services-head"><div><h3>Leistungsdatenbank</h3><p>'.count($rows).' Einträge · sortiert nach Status, Sortierung und Bezeichnung</p></div><div class="w-services-tools"><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'"><span uk-icon="refresh"></span> Liste aktualisieren</a></div></div>';
+    echo '<div class="w-services-shell"><div class="w-services-panel"><div class="w-services-head"><div><h3>Leistungsdatenbank</h3><p>'.count($rows).' Einträge · sortiert nach Status, Sortierung und Bezeichnung</p></div><div class="w-services-tools"><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'"><span uk-icon="refresh"></span> Liste aktualisieren</a></div></div><div class="w-services-metrics"><div class="w-services-metric"><span>Gesamt</span><strong>'.(int)$serviceStats['total'].'</strong></div><div class="w-services-metric"><span>Aktiv</span><strong>'.(int)$serviceStats['active'].'</strong></div><div class="w-services-metric"><span>Stückgut</span><strong>'.(int)$serviceStats['piece_goods'].'</strong></div><div class="w-services-metric"><span>LTL / FTL</span><strong>'.((int)$serviceStats['ltl'] + (int)$serviceStats['ftl']).'</strong></div><div class="w-services-metric"><span>Ohne Kategorie</span><strong>'.(int)$serviceStats['uncategorized'].'</strong></div></div>';
     if ($rows) {
-        echo '<div class="w-services-table-wrap"><table class="uk-table uk-table-small w-services-table"><thead><tr><th style="width:34%">Leistung</th><th style="width:15%">Sparten</th><th style="width:18%">Parameter / Aufpreis</th><th style="width:15%">Laufzeit / Staffel</th><th style="width:10%">Länder</th><th style="width:8%" class="uk-text-right">Aktion</th></tr></thead><tbody>';
+        echo '<div class="w-services-table-wrap"><table class="uk-table uk-table-small w-services-table"><thead><tr><th style="width:46%">Leistung</th><th style="width:24%">Preislogik</th><th style="width:20%">Gültigkeit</th><th style="width:10%" class="uk-text-right">Aktion</th></tr></thead><tbody>';
         foreach ($rows as $row) {
-            $service = ['transit_time'=>$row['transit_time'] ?? '', 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>offer_service_scale_rows_normalize($row['scale_json'] ?? []), 'countries'=>offer_service_countries_from_db($row['countries_json'] ?? '')];
+            $categoryCodes = offer_service_category_codes_from_db($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
+            $service = ['transit_time'=>$row['transit_time'] ?? '', 'category_code'=>$categoryCodes[0] ?? '', 'category_codes'=>$categoryCodes, 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>offer_service_scale_rows_normalize($row['scale_json'] ?? []), 'countries'=>offer_service_countries_from_db($row['countries_json'] ?? '')];
             $description = trim(offer_service_description_plain((string)($row['description'] ?? '')));
             if (mb_strlen($description) > 210) { $description = mb_substr($description, 0, 207).'…'; }
             $sectorCodes = offer_service_sector_codes_from_db($row['sector_codes_json'] ?? '');
             $sectorBadges = '';
             if (!$sectorCodes) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
             else { foreach ($sectorCodes as $sectorCode) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e(offer_block_sector_name($sectorCode)).'</span>'; } }
+            $categoryBadge = '';
+            if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
+            else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(offer_service_category_label($categoryCode)).'</span>'; } }
             $scalePreview = offer_service_scale_preview($service);
             $runtimeLabel = offer_service_runtime_label($service);
             $priceLabel = offer_service_price_label($service);
             $countriesLabel = offer_service_countries_label($service);
             $statusBadge = ((int)$row['is_active'] ? '<span class="w-services-badge is-active">aktiv</span>' : '<span class="w-services-badge is-disabled">inaktiv</span>');
             $rowClass = ((int)$row['is_active'] ? '' : ' class="is-inactive"');
-            echo '<tr'.$rowClass.'><td><div class="w-services-title">'.e((string)$row['title']).'</div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-small">Sortierung: '.(int)($row['sort_order'] ?? 100).' · '.$statusBadge.'</div></td><td><div class="w-services-badges">'.$sectorBadges.'</div></td><td><div class="w-services-price">'.e($priceLabel).'</div>'.(!empty($row['price_note']) ? '<div class="w-services-small">'.e((string)$row['price_note']).'</div>' : '').'</td><td><div>'.e($runtimeLabel).'</div>'.($scalePreview !== '' ? '<div class="w-services-small">Staffel: '.e($scalePreview).'</div>' : '').'</td><td><div class="w-services-small">'.e($countriesLabel).'</div></td><td class="w-services-action"><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'?edit='.(int)$row['id'].'" title="Bearbeiten" uk-tooltip><span uk-icon="pencil"></span></a></td></tr>';
+            echo '<tr'.$rowClass.'><td><div class="w-services-title">'.e((string)$row['title']).'</div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-badges">'.$categoryBadge.$sectorBadges.'</div><div class="w-services-small">Sortierung: '.(int)($row['sort_order'] ?? 100).' · '.$statusBadge.'</div></td><td><div class="w-services-price">'.e($priceLabel).'</div><div class="w-services-small">Laufzeit: '.e($runtimeLabel).'</div>'.($scalePreview !== '' ? '<div class="w-services-small">Staffel: '.e($scalePreview).'</div>' : '').(!empty($row['price_note']) ? '<div class="w-services-small">'.e((string)$row['price_note']).'</div>' : '').'</td><td><div class="w-services-small">'.e($countriesLabel).'</div></td><td class="w-services-action"><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'?edit='.(int)$row['id'].'" title="Bearbeiten" uk-tooltip><span uk-icon="pencil"></span></a></td></tr>';
         }
         echo '</tbody></table></div>';
         foreach ($rows as $row) {
-            $service = ['transit_time'=>$row['transit_time'] ?? '', 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>offer_service_scale_rows_normalize($row['scale_json'] ?? []), 'countries'=>offer_service_countries_from_db($row['countries_json'] ?? '')];
+            $categoryCodes = offer_service_category_codes_from_db($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
+            $service = ['transit_time'=>$row['transit_time'] ?? '', 'category_code'=>$categoryCodes[0] ?? '', 'category_codes'=>$categoryCodes, 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>offer_service_scale_rows_normalize($row['scale_json'] ?? []), 'countries'=>offer_service_countries_from_db($row['countries_json'] ?? '')];
             $description = trim(offer_service_description_plain((string)($row['description'] ?? '')));
             if (mb_strlen($description) > 180) { $description = mb_substr($description, 0, 177).'…'; }
             $sectorCodes = offer_service_sector_codes_from_db($row['sector_codes_json'] ?? '');
             $sectorBadges = '';
             if (!$sectorCodes) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
             else { foreach ($sectorCodes as $sectorCode) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e(offer_block_sector_name($sectorCode)).'</span>'; } }
+            $categoryBadge = '';
+            if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
+            else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(offer_service_category_label($categoryCode)).'</span>'; } }
             $statusBadge = ((int)$row['is_active'] ? '<span class="w-services-badge is-active">aktiv</span>' : '<span class="w-services-badge is-disabled">inaktiv</span>');
-            echo '<div class="w-service-mobile-card"><div class="w-service-mobile-top"><div><div class="w-services-title">'.e((string)$row['title']).'</div>'.$statusBadge.'</div><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'?edit='.(int)$row['id'].'"><span uk-icon="pencil"></span></a></div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-badges uk-margin-small-top">'.$sectorBadges.'</div><div class="w-services-small"><strong>Aufpreis:</strong> '.e(offer_service_price_label($service)).'<br><strong>Laufzeit:</strong> '.e(offer_service_runtime_label($service)).'<br><strong>Länder:</strong> '.e(offer_service_countries_label($service)).'</div></div>';
+            echo '<div class="w-service-mobile-card"><div class="w-service-mobile-top"><div><div class="w-services-title">'.e((string)$row['title']).'</div>'.$statusBadge.'</div><a class="uk-button uk-button-default uk-button-small" href="'.$servicesReturnPath.'?edit='.(int)$row['id'].'"><span uk-icon="pencil"></span></a></div>'.($description !== '' ? '<div class="w-services-description">'.e($description).'</div>' : '').'<div class="w-services-badges uk-margin-small-top">'.$categoryBadge.$sectorBadges.'</div><div class="w-services-small"><strong>Aufpreis:</strong> '.e(offer_service_price_label($service)).'<br><strong>Laufzeit:</strong> '.e(offer_service_runtime_label($service)).'<br><strong>Länder:</strong> '.e(offer_service_countries_label($service)).'</div></div>';
         }
     } else {
         echo '<div class="w-services-empty">Noch keine Leistungen vorhanden.</div>';
     }
-    echo '</div></div></div><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="id" value="'.(int)($edit['id'] ?? 0).'"><h2 class="w-card-title">'.((int)($edit['id'] ?? 0) ? 'Leistung bearbeiten' : 'Leistung anlegen').'</h2><label>Bezeichnung *</label><input class="uk-input" name="title" required value="'.e((string)($edit['title'] ?? '')).'"><label class="uk-margin-small-top">Beschreibung</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="description">'.e((string)($edit['description'] ?? '')).'</textarea><label class="uk-margin-small-top">Sparten</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
+    echo '</div><div class="w-services-formcol"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="id" value="'.(int)($edit['id'] ?? 0).'"><div class="w-services-form-head"><h2 class="w-card-title">'.((int)($edit['id'] ?? 0) ? 'Leistung bearbeiten' : 'Leistung anlegen').'</h2><p class="w-card-subtitle">'.((int)($edit['id'] ?? 0) ? 'Änderungen gelten für die zentrale Leistungsdatenbank.' : 'Neue Leistung mit Kategorien, Preislogik und Gültigkeit erfassen.').'</p></div><div class="w-services-form-body"><div class="w-services-form-section"><div class="w-services-section-title">Basis</div><label>Bezeichnung *</label><input class="uk-input" name="title" required value="'.e((string)($edit['title'] ?? '')).'"><label class="uk-margin-small-top">Beschreibung</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="description">'.e((string)($edit['description'] ?? '')).'</textarea><label class="uk-margin-small-top">Leistungskategorien</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>'.$categoryCheckboxes.'</div><div class="w-small w-muted uk-margin-small-top">Mehrfachauswahl möglich. Bei Frachtkosten-Bausteinen werden im Zusatzleistungs-Baustein Leistungen mit Kategorie Stückgut angezeigt.</div></div><div class="w-services-form-section"><div class="w-services-section-title">Sparten</div><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
     foreach ($serviceSectors as $sector) {
         $sectorCode = (string)($sector['code'] ?? '');
         if ($sectorCode === '') { continue; }
         echo '<label><input class="uk-checkbox" type="checkbox" name="sector_codes[]" value="'.e($sectorCode).'"'.(isset($selectedServiceSectors[$sectorCode]) ? ' checked' : '').'> '.e((string)($sector['name'] ?? $sectorCode)).'</label>';
     }
-    echo '</div><div class="w-small w-muted uk-margin-small-top">Keine Auswahl = Leistung gilt für alle Sparten. Die Sparten werden zentral unter <a href="/admin/settings/sectors">Einstellungen → Sparten</a> gepflegt.</div><label class="uk-margin-small-top">Laufzeit</label><input class="uk-input" name="transit_time" value="'.e((string)($edit['transit_time'] ?? '')).'" placeholder="z.B. 24/48h, 1–2 Werktage, gemäß Vereinbarung"><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2"><label>Parameter</label><select class="uk-select" name="price_mode">'.offer_service_price_mode_options_html((string)($edit['price_mode'] ?? 'absolute')).'</select></div><div class="uk-width-1-2"><label>Aufpreis</label><input class="uk-input" name="price_value" value="'.e(offer_service_price_to_two_decimals($edit['price_value'] ?? '')).'" placeholder="z.B. 25,00 oder 8,5"><div class="w-small w-muted uk-margin-small-top">Bei „auf Anfrage möglich“ bleibt dieser Wert leer. Bei Mann-/Zeitparametern wird hier der EUR-Satz erfasst.</div></div><div class="uk-width-1-2"><label>Mindestwert</label><input class="uk-input" name="minimum_value" value="'.e(offer_service_price_to_two_decimals($edit['minimum_value'] ?? '')).'" placeholder="z.B. 25,00"><div class="w-small w-muted uk-margin-small-top">Nur bei „% der Frachtkostentabelle“ relevant.</div></div><div class="uk-width-1-1"><label>Zusätzlich verweist auf</label><select class="uk-select" name="linked_service_option_id">'.$linkOptions.'</select><div class="w-small w-muted uk-margin-small-top">Für kombinierte Leistungen, z.B. B2C: 25 % Frachtaufschlag zzgl. bestehender Avisogebühr.</div></div><div class="uk-width-1-1"><label>Zusätzlicher Preistext</label><input class="uk-input" name="price_note" value="'.e((string)($edit['price_note'] ?? '')).'" placeholder="z.B. zzgl. Avisogebühr"><div class="w-small w-muted uk-margin-small-top">Nur verwenden, wenn keine konkrete Leistung verknüpft werden kann.</div></div><div class="uk-width-1-1"><label>Staffel-Datenbasis</label><textarea class="uk-textarea" data-editorjs="off" rows="5" name="scale_rows_text" placeholder="z.B. Standard | 24/48h | kein Aufpreis | Hinweis">'.e(offer_service_scale_rows_to_text($edit['scale_json'] ?? [])).'</textarea><div class="w-small w-muted uk-margin-small-top">Eine Zeile je Staffel: Bezeichnung | Laufzeit | Aufpreis/Hinweis | optionaler Hinweis. Diese Staffel bleibt bei der Leistung gespeichert und kann später für Import/Preislogik verwendet werden.</div></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)($edit['sort_order'] ?? 100)).'"></div><div class="uk-width-1-2"><label>Status</label><div class="uk-margin-small-top"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked(!empty($edit['is_active'])).'> aktiv</label></div></div></div><label class="uk-margin-small-top">Gültig für Länder</label><div class="w-country-checkbox-filter js-country-checkbox-filter"><input class="uk-input uk-form-small w-country-filter-input" type="search" placeholder="Land suchen / filtern ..." autocomplete="off"><div class="uk-grid-small uk-child-width-1-2@s uk-margin-small-top w-country-checkbox-grid" uk-grid>';
+    echo '</div><div class="w-small w-muted uk-margin-small-top">Keine Auswahl = Leistung gilt für alle Sparten. Die Sparten werden zentral unter <a href="/admin/settings/sectors">Einstellungen → Sparten</a> gepflegt.</div></div><div class="w-services-form-section"><div class="w-services-section-title">Preislogik</div><label>Laufzeit</label><input class="uk-input" name="transit_time" value="'.e((string)($edit['transit_time'] ?? '')).'" placeholder="z.B. 24/48h, 1–2 Werktage, gemäß Vereinbarung"><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2"><label>Parameter</label><select class="uk-select" name="price_mode">'.offer_service_price_mode_options_html((string)($edit['price_mode'] ?? 'absolute')).'</select></div><div class="uk-width-1-2"><label>Aufpreis</label><input class="uk-input" name="price_value" value="'.e(offer_service_price_to_two_decimals($edit['price_value'] ?? '')).'" placeholder="z.B. 25,00 oder 8,5"><div class="w-small w-muted uk-margin-small-top">Bei „auf Anfrage möglich“ bleibt dieser Wert leer.</div></div><div class="uk-width-1-2"><label>Mindestwert</label><input class="uk-input" name="minimum_value" value="'.e(offer_service_price_to_two_decimals($edit['minimum_value'] ?? '')).'" placeholder="z.B. 25,00"><div class="w-small w-muted uk-margin-small-top">Nur bei „% der Frachtkostentabelle“ relevant.</div></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)($edit['sort_order'] ?? 100)).'"></div><div class="uk-width-1-1"><label>Zusätzlich verweist auf</label><select class="uk-select" name="linked_service_option_id">'.$linkOptions.'</select><div class="w-small w-muted uk-margin-small-top">Für kombinierte Leistungen, z.B. B2C: 25 % Frachtaufschlag zzgl. bestehender Avisogebühr.</div></div><div class="uk-width-1-1"><label>Zusätzlicher Preistext</label><input class="uk-input" name="price_note" value="'.e((string)($edit['price_note'] ?? '')).'" placeholder="z.B. zzgl. Avisogebühr"></div><div class="uk-width-1-1"><label>Staffel-Datenbasis</label><textarea class="uk-textarea" data-editorjs="off" rows="5" name="scale_rows_text" placeholder="z.B. Standard | 24/48h | kein Aufpreis | Hinweis">'.e(offer_service_scale_rows_to_text($edit['scale_json'] ?? [])).'</textarea><div class="w-small w-muted uk-margin-small-top">Eine Zeile je Staffel: Bezeichnung | Laufzeit | Aufpreis/Hinweis | optionaler Hinweis.</div></div></div></div><div class="w-services-form-section"><div class="w-services-section-title">Gültigkeit</div><div class="uk-margin-small-bottom"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked(!empty($edit['is_active'])).'> aktiv</label></div><label>Gültig für Länder</label><div class="w-country-checkbox-filter js-country-checkbox-filter"><input class="uk-input uk-form-small w-country-filter-input" type="search" placeholder="Land suchen / filtern ..." autocomplete="off"><div class="uk-grid-small uk-child-width-1-2@s uk-margin-small-top w-country-checkbox-grid" uk-grid>';
     foreach ($countries as $code=>$label) {
         $code = (string)$code;
         echo '<label><input class="uk-checkbox" type="checkbox" name="countries[]" value="'.e($code).'"'.(isset($selectedCountries[strtoupper($code)]) ? ' checked' : '').'> '.e((string)$label).'</label>';
     }
-    echo '</div></div></div><div class="w-small w-muted uk-margin-small-top">Keine Auswahl = gilt für alle Länder. Die Aufpreise werden vom zentralen Preisbearbeitungstool berücksichtigt.</div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1"><span uk-icon="check"></span> Speichern</button></div>';
+    echo '</div></div><div class="w-small w-muted uk-margin-small-top">Keine Auswahl = gilt für alle Länder. Die Aufpreise werden vom zentralen Preisbearbeitungstool berücksichtigt.</div></div></div><div class="w-services-form-actions"><button class="uk-button w-primary uk-width-1-1"><span uk-icon="check"></span> Speichern</button>';
     if ((int)($edit['id'] ?? 0) > 0) { echo '<div class="uk-margin-small-top"><button class="uk-button uk-button-default uk-width-1-1" name="action" value="delete" onclick="return confirm(\'Leistung deaktivieren?\')" type="submit"><span uk-icon="ban"></span> Deaktivieren</button></div>'; }
+    echo '</div></form></div></div>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/settings/service-categories') {
+    require_admin(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
+    offer_service_categories_schema_ensure();
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $action = (string)($_POST['action'] ?? 'save');
+        $originalCode = trim((string)($_POST['original_code'] ?? ''));
+        if ($action === 'delete_category' && $originalCode !== '') {
+            $pdo->prepare('UPDATE offer_service_categories SET is_active=0, updated_at=NOW() WHERE code=:code')->execute([':code'=>$originalCode]);
+            redirect('/admin/settings/service-categories?saved=1');
+        }
+        $name = trim((string)($_POST['name'] ?? ''));
+        if ($name === '') { redirect('/admin/settings/service-categories?error=name'); }
+        $code = offer_service_category_code_from_name((string)($_POST['code'] ?? $name));
+        if ($code === '') { $code = offer_service_category_code_from_name($name); }
+        $params = [
+            ':code'=>$code,
+            ':name'=>$name,
+            ':description'=>trim((string)($_POST['description'] ?? '')),
+            ':sort_order'=>(int)($_POST['sort_order'] ?? 100),
+            ':is_active'=>isset($_POST['is_active']) ? 1 : 0,
+        ];
+        if ($originalCode !== '' && $originalCode !== $code) {
+            $check = $pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');
+            $check->execute([':code'=>$code]);
+            if ($check->fetchColumn()) { redirect('/admin/settings/service-categories?edit='.rawurlencode($originalCode).'&error=code'); }
+            $params[':original_code'] = $originalCode;
+            $pdo->prepare('UPDATE offer_service_categories SET code=:code, name=:name, description=:description, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE code=:original_code')->execute($params);
+            $pdo->prepare('UPDATE offer_service_options SET category_code=:code WHERE category_code=:original_code')->execute([':code'=>$code, ':original_code'=>$originalCode]);
+            if (db_column_exists('offer_service_options', 'category_codes_json')) {
+                $svcRows = $pdo->prepare('SELECT id, category_code, category_codes_json FROM offer_service_options WHERE category_code=:original_code OR category_codes_json LIKE :needle');
+                $svcRows->execute([':original_code'=>$originalCode, ':needle'=>'%"'.$originalCode.'"%']);
+                $svcUpdate = $pdo->prepare('UPDATE offer_service_options SET category_code=:category_code, category_codes_json=:category_codes_json WHERE id=:id');
+                foreach ($svcRows->fetchAll() as $svcRow) {
+                    $rawCodes = [];
+                    $decodedCodes = json_decode((string)($svcRow['category_codes_json'] ?? ''), true);
+                    if (is_array($decodedCodes)) { $rawCodes = $decodedCodes; }
+                    elseif (trim((string)($svcRow['category_codes_json'] ?? '')) !== '') { $rawCodes = preg_split('/[,;\s]+/u', (string)$svcRow['category_codes_json']) ?: []; }
+                    if (!$rawCodes && trim((string)($svcRow['category_code'] ?? '')) !== '') { $rawCodes = [(string)$svcRow['category_code']]; }
+                    $codes = array_values(array_filter(array_map(static fn($v) => trim((string)$v), $rawCodes), static fn($v) => $v !== ''));
+                    $codes = array_values(array_unique(array_map(static fn($v) => $v === $originalCode ? $code : $v, $codes)));
+                    $svcUpdate->execute([
+                        ':category_code'=>($codes[0] ?? '') !== '' ? $codes[0] : null,
+                        ':category_codes_json'=>json_encode($codes, JSON_UNESCAPED_UNICODE),
+                        ':id'=>(int)$svcRow['id'],
+                    ]);
+                }
+            }
+        } elseif ($originalCode !== '') {
+            $params[':original_code'] = $originalCode;
+            $pdo->prepare('UPDATE offer_service_categories SET code=:code, name=:name, description=:description, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE code=:original_code')->execute($params);
+        } else {
+            $pdo->prepare('INSERT INTO offer_service_categories (code, name, description, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:description,:sort_order,:is_active,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), description=VALUES(description), sort_order=VALUES(sort_order), is_active=VALUES(is_active), updated_at=NOW()')->execute($params);
+        }
+        redirect('/admin/settings/service-categories?saved=1');
+    }
+
+    $editCode = trim((string)($_GET['edit'] ?? ''));
+    $edit = ['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];
+    if ($editCode !== '') {
+        $stmt = $pdo->prepare('SELECT * FROM offer_service_categories WHERE code=:code LIMIT 1');
+        $stmt->execute([':code'=>$editCode]);
+        $row = $stmt->fetch();
+        if ($row) { $edit = $row; }
+    }
+    $rows = $pdo->query('SELECT * FROM offer_service_categories ORDER BY is_active DESC, sort_order, name')->fetchAll();
+    page_start('Leistungskategorien', 'Kategorien für zentrale Leistungen wie Stückgut, LTL und FTL.'); alert_saved();
+    if (($_GET['error'] ?? '') === 'name') { echo '<div class="uk-alert-danger" uk-alert>Bitte eine Bezeichnung erfassen.</div>'; }
+    if (($_GET['error'] ?? '') === 'code') { echo '<div class="uk-alert-danger" uk-alert>Dieser Code wird bereits verwendet.</div>'; }
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Leistungskategorien</h2><p class="w-card-subtitle">Kategorien steuern, welche zentralen Leistungen in speziellen Baustein-Kontexten sichtbar sind.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/services"><span uk-icon="list"></span> Leistungen</a></div></div>';
+    echo '<div class="uk-grid-large" uk-grid><div class="uk-width-2-3@l"><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Kategorie</th><th>Code</th><th>Sortierung</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        $code = (string)($row['code'] ?? '');
+        echo '<tr><td><strong>'.e((string)$row['name']).'</strong><div class="w-small w-muted">'.e((string)($row['description'] ?? '')).'</div></td><td><code>'.e($code).'</code></td><td>'.(int)($row['sort_order'] ?? 100).'</td><td>'.((int)($row['is_active'] ?? 0) ? '<span class="uk-label w-badge-active">aktiv</span>' : '<span class="uk-label w-badge-disabled">inaktiv</span>').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/service-categories?edit='.rawurlencode($code).'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+    }
+    if (!$rows) { echo '<tr><td colspan="5"><div class="w-empty">Noch keine Leistungskategorien vorhanden.</div></td></tr>'; }
+    echo '</tbody></table></div></div><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="original_code" value="'.e((string)($edit['code'] ?? '')).'"><h2 class="w-card-title">'.((string)($edit['code'] ?? '') !== '' ? 'Kategorie bearbeiten' : 'Kategorie anlegen').'</h2><label>Bezeichnung *</label><input class="uk-input" name="name" required value="'.e((string)($edit['name'] ?? '')).'" placeholder="z.B. Stückgut"><label class="uk-margin-small-top">Code</label><input class="uk-input" name="code" value="'.e((string)($edit['code'] ?? '')).'" placeholder="wird aus Bezeichnung generiert"><div class="w-small w-muted uk-margin-small-top">Für den Frachtkosten-Filter muss Stückgut den Code <code>piece_goods</code> behalten.</div><label class="uk-margin-small-top">Beschreibung</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="description">'.e((string)($edit['description'] ?? '')).'</textarea><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)($edit['sort_order'] ?? 100)).'"></div><div class="uk-width-1-2"><label>Status</label><div class="uk-margin-small-top"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked(!empty($edit['is_active'])).'> aktiv</label></div></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1"><span uk-icon="check"></span> Speichern</button></div>';
+    if ((string)($edit['code'] ?? '') !== '') { echo '<div class="uk-margin-small-top"><button class="uk-button uk-button-default uk-width-1-1" name="action" value="delete_category" onclick="return confirm(&quot;Kategorie deaktivieren? Bestehende Zuordnungen bleiben gespeichert.&quot;)" type="submit"><span uk-icon="ban"></span> Deaktivieren</button></div>'; }
     echo '</form></div></div>';
     page_end(); exit;
 }
