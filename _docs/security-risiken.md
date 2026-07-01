@@ -185,21 +185,21 @@ Aktueller TOTP-Secret
 
 ### Umsetzung
 
-1. Bestehende TOTP-Secrets nie im Klartext anzeigen.
-2. Nur Status anzeigen:
+1. Erledigt am 2026-07-01: Bestehende TOTP-Secrets werden nicht mehr im Klartext angezeigt.
+2. Erledigt am 2026-07-01: Nur Status anzeigen:
 
 ```text
 2FA eingerichtet: ja/nein
 ```
 
-3. Reset-Funktion anbieten:
+3. Erledigt am 2026-07-01: Reset-Funktion anbieten:
 
 - "2FA zuruecksetzen"
 - neues Secret erzeugen
 - Secret nur einmalig direkt nach Reset anzeigen
 - Reset im Audit-Log protokollieren
 
-4. Langfristig TOTP-Secrets verschluesselt speichern, nicht nur als Textwert.
+4. Offen: Langfristig TOTP-Secrets verschluesselt speichern, nicht nur als Textwert.
 
 ### Pruefkriterium
 

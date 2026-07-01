@@ -189,12 +189,13 @@ if ($leadIsDeleted) {
                 <?php endif; ?>
                 <?php if ($primaryPhone !== ''): ?><a class="uk-button uk-button-default" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
                 <?php if ($primaryEmail !== ''): ?><a class="uk-button uk-button-default" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
+                <?php if (!$leadIsDeleted): ?><a class="uk-button w-primary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
                 <div class="uk-inline">
                     <button class="uk-button uk-button-default" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
                     <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-hero">
                         <ul class="uk-nav uk-dropdown-nav">
                             <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
-                            <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Intern senden</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a></li><?php endif; ?>
                             <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>

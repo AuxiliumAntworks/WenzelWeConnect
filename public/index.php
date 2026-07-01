@@ -440,6 +440,33 @@ function wenzel_vies_display_normalize_address(string $value): string
     return trim($value);
 }
 
+function wenzel_vies_strip_wrapping_quotes(string $value): string
+{
+    $value = trim($value);
+    if ($value === '') { return ''; }
+
+    $pairs = [
+        '"' => '"',
+        "'" => "'",
+        '„' => '“',
+        '“' => '”',
+        '«' => '»',
+        '‹' => '›',
+    ];
+    $changed = true;
+    while ($changed && $value !== '') {
+        $changed = false;
+        foreach ($pairs as $left => $right) {
+            if (str_starts_with($value, $left) && str_ends_with($value, $right)) {
+                $value = trim(mb_substr($value, mb_strlen($left, 'UTF-8'), mb_strlen($value, 'UTF-8') - mb_strlen($left, 'UTF-8') - mb_strlen($right, 'UTF-8'), 'UTF-8'));
+                $changed = true;
+                break;
+            }
+        }
+    }
+    return $value;
+}
+
 
 /**
  * Einige nationale Register liefern bei einer gültigen UID für Name und/oder Adresse
@@ -473,13 +500,15 @@ function wenzel_vies_clean_registry_value(string $value, bool $multiline = false
         $lines = preg_split('/\n+/u', $value) ?: [];
         $clean = [];
         foreach ($lines as $line) {
-            $line = trim((string)$line);
+            $line = wenzel_vies_strip_wrapping_quotes((string)$line);
             if ($line === '' || wenzel_vies_is_placeholder_value($line)) { continue; }
             $clean[] = $line;
         }
         $value = implode("\n", $clean);
     } elseif (wenzel_vies_is_placeholder_value($value)) {
         return '';
+    } else {
+        $value = wenzel_vies_strip_wrapping_quotes($value);
     }
 
     return trim($value);
@@ -921,6 +950,73 @@ function wenzel_lead_mail_source_reference(int $userId,array $message,int $mailb
         return 'mailbox:'.hash('sha256',$mailboxAddress).':'.hash('sha256',$stable);
     }
     return 'u'.$userId.':'.hash('sha256',$stable);
+}
+
+function wenzel_internal_contact_recipients(\PDO $pdo): array
+{
+    if (!db_table_exists($pdo, 'wenzel_contacts')) {
+        return [];
+    }
+    try {
+        $contactColumns = db_table_columns($pdo, 'wenzel_contacts');
+        $hasNameColumn = isset($contactColumns['name']);
+        $hasFirstNameColumn = isset($contactColumns['first_name']);
+        $hasLastNameColumn = isset($contactColumns['last_name']);
+        $hasEmailColumn = isset($contactColumns['email']);
+        $hasActiveColumn = isset($contactColumns['is_active']);
+        $hasSortColumn = isset($contactColumns['sort_order']);
+
+        $select = ['wc.id'];
+        if ($hasNameColumn) {
+            $select[] = 'wc.name';
+        } elseif ($hasFirstNameColumn || $hasLastNameColumn) {
+            $select[] = 'TRIM(CONCAT_WS(" ", COALESCE(wc.first_name, ""), COALESCE(wc.last_name, ""))) AS name';
+        } else {
+            $select[] = 'CAST(wc.id AS CHAR) AS name';
+        }
+        if ($hasEmailColumn) {
+            $select[] = 'wc.email';
+        } else {
+            $select[] = 'NULL AS email';
+        }
+
+        $where = [];
+        if ($hasActiveColumn) {
+            $where[] = 'wc.is_active=1';
+        }
+        if ($hasEmailColumn) {
+            $where[] = 'TRIM(COALESCE(wc.email, "")) <> ""';
+        }
+
+        $order = [];
+        if ($hasSortColumn) {
+            $order[] = 'wc.sort_order';
+        }
+        $order[] = 'name';
+        $order[] = 'wc.id';
+
+        $sql = 'SELECT '.implode(', ', $select).' FROM wenzel_contacts wc';
+        if ($where) {
+            $sql .= ' WHERE '.implode(' AND ', $where);
+        }
+        $sql .= ' ORDER BY '.implode(', ', $order);
+
+        $stmt = $pdo->query($sql);
+        $rows = $stmt ? $stmt->fetchAll() ?: [] : [];
+        $recipients = [];
+        foreach ($rows as $row) {
+            $name = trim((string)($row['name'] ?? ''));
+            $email = trim((string)($row['email'] ?? ''));
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            $recipients[] = ['id' => (int)($row['id'] ?? 0), 'name' => $name, 'email' => $email];
+        }
+        return $recipients;
+    } catch (Throwable $e) {
+        error_log('wenzel_internal_contact_recipients failed: '.$e->getMessage());
+        return [];
+    }
 }
 
 function wenzel_lead_mail_customer_match(\PDO $pdo,string $senderEmail): array
@@ -7451,6 +7547,9 @@ function wenzel_lead_calendar_sync(\PDO $pdo,int $leadId,bool $throw=false,bool 
         $st->execute([':lead_id'=>$leadId]); $lead=$st->fetch(); if(!$lead) throw new RuntimeException('Lead nicht gefunden.');
         $leadType=(string)$lead['lead_type_code'];
         $isOfferSent=(string)($lead['source'] ?? '') === 'offer_mail';
+        if((string)($lead['status_code'] ?? '')==='cancelled' && !$isOfferSent){
+            return wenzel_lead_calendar_cancel_sync($pdo,$leadId,$throw);
+        }
         // Ein bereits bestehender Kundentermin wird nur dann an Microsoft
         // übertragen, wenn beim Speichern tatsächlich terminrelevante Daten
         // geändert wurden. Reine Status-, Ergebnis- oder Wiedervorlagenänderungen
@@ -7646,6 +7745,58 @@ function wenzel_lead_calendar_delete_event_if_exists(string $access,string $cale
     }catch(Throwable $e){
         if(wenzel_graph_error_is_missing_object($e->getMessage())) return false;
         throw $e;
+    }
+}
+
+function wenzel_lead_calendar_cancel_event_if_exists(string $access,string $calendarId,string $eventId,string $comment=''): bool {
+    $calendarId=trim($calendarId); $eventId=trim($eventId);
+    if($calendarId==='' || $eventId==='') return false;
+    $comment=trim($comment);
+    if($comment==='') $comment='Der Termin wurde abgesagt.';
+    try{
+        wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'/cancel',$access,['comment'=>$comment]);
+        return true;
+    }catch(Throwable $cancelError){
+        if(wenzel_graph_error_is_missing_object($cancelError->getMessage())) return false;
+        try{
+            return wenzel_lead_calendar_delete_event_if_exists($access,$calendarId,$eventId);
+        }catch(Throwable $deleteError){
+            throw $cancelError;
+        }
+    }
+}
+
+function wenzel_lead_calendar_cancel_sync(\PDO $pdo,int $leadId,bool $throw=false): bool {
+    try{
+        wenzel_lead_calendar_schema_ensure($pdo);
+        $st=$pdo->prepare('SELECT id,responsible_user_id,subject,lead_type_code,outlook_calendar_id,outlook_event_id FROM leads WHERE id=:lead_id LIMIT 1');
+        $st->execute([':lead_id'=>$leadId]);
+        $lead=$st->fetch();
+        if(!$lead) throw new RuntimeException('Lead nicht gefunden.');
+        $calendarId=trim((string)($lead['outlook_calendar_id']??''));
+        $eventId=trim((string)($lead['outlook_event_id']??''));
+        $deleted=false;
+        if($calendarId!=='' && $eventId!==''){
+            $userId=(int)($lead['responsible_user_id']??0);
+            if($userId<1) throw new RuntimeException('Kein verantwortlicher Benutzer zugeordnet.');
+            $access=wenzel_lead_m365_access_token($pdo,$userId);
+            $comment='Der Termin wurde in Wenzel WeConnect abgesagt.';
+            $subject=trim((string)($lead['subject']??''));
+            if($subject!=='') $comment.="\n\n".$subject;
+            $deleted=wenzel_lead_calendar_cancel_event_if_exists($access,$calendarId,$eventId,$comment);
+        }
+        $pdo->prepare('UPDATE leads SET outlook_event_id=NULL,outlook_event_modified_at=NULL,teams_join_url=NULL,teams_online_meeting_id=NULL,outlook_sync_status=:status,outlook_sync_error=NULL,outlook_change_source="wenzel",outlook_last_synced_at=NOW(),updated_at=NOW() WHERE id=:lead_id')->execute([
+            ':status'=>$deleted?'cancelled':'not_required',
+            ':lead_id'=>$leadId,
+        ]);
+        wenzel_lead_follow_up_calendar_sync($pdo,$leadId,false);
+        Audit::log('lead.outlook.cancelled',current_user_id(),'lead',(string)$leadId,['event_deleted'=>$deleted,'calendar_id'=>$calendarId,'event_id'=>$eventId]);
+        return true;
+    }catch(Throwable $e){
+        try{$pdo->prepare('UPDATE leads SET outlook_sync_status="error",outlook_sync_error=:error WHERE id=:lead_id')->execute([':error'=>mb_substr($e->getMessage(),0,2000),':lead_id'=>$leadId]);}catch(Throwable $ignored){}
+        Audit::log('lead.outlook.cancel_failed',current_user_id(),'lead',(string)$leadId,['error'=>$e->getMessage()]);
+        if($throw) throw $e;
+        return false;
     }
 }
 function wenzel_lead_calendar_resync_existing_appointments(PDO $pdo,?int $onlyUserId=null): array {
@@ -9086,15 +9237,7 @@ if (in_array($path,['/admin/leads/document-upload','/admin/leads/document-downlo
     if($path==='/admin/leads/pdf'){[$filename,$binary]=wenzel_lead_pdf_binary($pdo,$leadId);header('Content-Type: application/pdf');header('Content-Disposition: inline; filename="'.$filename.'"');header('Content-Length: '.strlen($binary));echo $binary;exit;}
     if($path==='/admin/leads/send-internal'){
         Auth::requirePermission('offers.mail');$docs=wenzel_lead_documents($pdo,$leadId);$user=Auth::user()?:[];$toDefault=trim((string)($user['email']??''));wenzel_m365_mail_schema_ensure($pdo);$senderOptions=wenzel_m365_sender_options($pdo,(int)current_user_id());$senderSelected=wenzel_m365_sender_selection($pdo,(int)current_user_id(),(int)($_POST['sender_mailbox_id']??0),false);
-        $contactRecipients=[];
-        try{
-            if(db_table_exists($pdo,'wenzel_contacts')){
-                $hasSort=db_column_exists('wenzel_contacts','sort_order');
-                $select=['wc.id','wc.name','wc.email'];
-                $order=($hasSort?'wc.sort_order, ':'').'wc.name';
-                $contactRecipients=$pdo->query('SELECT '.implode(',',$select).' FROM wenzel_contacts wc WHERE wc.is_active=1 AND wc.email IS NOT NULL AND wc.email<>"" ORDER BY '.$order)->fetchAll()?:[];
-            }
-        }catch(Throwable $ignored){$contactRecipients=[];}
+        $contactRecipients=wenzel_internal_contact_recipients($pdo);
         $contactRecipientMap=[];
         foreach($contactRecipients as $cr){$contactRecipientMap[(int)$cr['id']]=$cr;}
         $defaultSubjectTemplate=offer_setting_value('lead_mail_internal_subject','Lead intern: {customer.name} · {lead.subject}');
@@ -9791,10 +9934,15 @@ Grund: ".$deleteReason:'');
         wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Status geändert: '.wenzel_lead_status_label($newStatus).($newFollowUp!==null?' · Wiedervorlage '.date('d.m.Y H:i',strtotime($newFollowUp)):''));
         $calendarQuery='';
         try{
-            wenzel_lead_follow_up_calendar_sync($pdo,$leadId,$newFollowUp!==null);
-            if($newFollowUp!==null){$calendarQuery='&followup_calendar_synced=1';}
+            if($newStatus==='cancelled'){
+                wenzel_lead_calendar_sync($pdo,$leadId,true,false);
+                $calendarQuery='&calendar_cancelled=1';
+            }else{
+                wenzel_lead_follow_up_calendar_sync($pdo,$leadId,$newFollowUp!==null);
+                if($newFollowUp!==null){$calendarQuery='&followup_calendar_synced=1';}
+            }
         }catch(Throwable $calendarError){
-            Audit::log('lead.outlook.follow_up_status_update_failed',$currentUid?:null,'lead',(string)$leadId,['error'=>$calendarError->getMessage()]);
+            Audit::log('lead.outlook.status_update_sync_failed',$currentUid?:null,'lead',(string)$leadId,['status'=>$newStatus,'error'=>$calendarError->getMessage()]);
             $calendarQuery='&followup_calendar_error='.urlencode(mb_substr($calendarError->getMessage(),0,500));
         }
         redirect('/admin/leads/show?id='.$leadId.'&status_saved=1'.$calendarQuery);
@@ -10842,6 +10990,10 @@ if ($path === '/admin/customers') {
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>'.$customerSortHead('name','Kunde').'</th><th>'.$customerSortHead('system_numbers','SN/TL').'</th><th>'.$customerSortHead('city','Ort').'</th>'.$customerRevenueHeaders.'<th>'.$customerSortHead('status','Status').'</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerLiveSearchResults">';
     foreach ($customers as $c) {
         $customerId = (int)$c['id'];
+        $customerMainNumber = trim((string)($c['main_customer_number'] ?? ''));
+        $customerUidNumber = trim((string)($c['uid_number'] ?? ''));
+        $customerNumberLine = $customerMainNumber !== '' ? $customerMainNumber : '—';
+        if ($customerUidNumber !== '') { $customerNumberLine .= ' / '.$customerUidNumber; }
         $revenueCells = '';
         if ($customerRevenueOverviewVisible) {
             $revenueValues = $customerRevenueOverview[$customerId] ?? ['current_year'=>0.0, 'total'=>0.0];
@@ -10849,7 +11001,7 @@ if ($path === '/admin/customers') {
             $totalRevenueUrl = '/admin/customers/show?'.http_build_query(['id'=>$customerId,'revenue_year'=>'all']).'#customer-tab-revenue';
             $revenueCells = '<td class="uk-text-right w-customer-revenue"><div class="w-customer-revenue-stack"><a class="w-customer-revenue-value" href="'.e($currentYearUrl).'" title="Umsatz '.$customerRevenueYear.' aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['current_year'],2,',','.').' €</strong></a><a class="w-customer-revenue-value" href="'.e($totalRevenueUrl).'" title="Gesamtumsatz aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['total'],2,',','.').' €</strong></a></div></td>';
         }
-        echo '<tr><td><strong>'.e($c['name']).'</strong><div class="w-small w-muted">'.e($c['main_customer_number'] ?: '—').'</div></td><td>'.e($c['system_numbers'] ?? '—').'</td><td>'.e(trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—').'<div class="w-small w-muted">'.e(trim((string)($c['street'] ?? '')) ?: '—').'</div></td>'.$revenueCells.'<td>'.status_label($c['status'] ?? 'active').'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/show?id='.$customerId.'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/customers/edit?id='.$customerId.'" title="Kunde bearbeiten" aria-label="Kunde bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
+        echo '<tr><td><strong>'.wenzel_truncated_tooltip_html((string)($c['name'] ?? '')).'</strong><div class="w-small w-muted">'.e($customerNumberLine).'</div></td><td>'.e($c['system_numbers'] ?? '—').'</td><td>'.e(trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—').'<div class="w-small w-muted">'.e(trim((string)($c['street'] ?? '')) ?: '—').'</div></td>'.$revenueCells.'<td>'.status_label($c['status'] ?? 'active').'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/show?id='.$customerId.'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/customers/edit?id='.$customerId.'" title="Kunde bearbeiten" aria-label="Kunde bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
     }
     if (!$customers) echo '<tr><td colspan="'.($customerRevenueOverviewVisible ? '6' : '5').'"><div class="w-empty">Keine Kunden gefunden.</div></td></tr>';
     echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
@@ -35961,7 +36113,7 @@ if ($path === '/admin/offers/show') {
         }
     } catch (Throwable $e) { $sectionErrors[]='Frachtpositionen: '.$e->getMessage(); }
 
-    page_start('Angebot '.$o['offer_number'], e($o['title'])); alert_saved();
+    page_start('Angebot '.$o['offer_number'], (string)$o['title']); alert_saved();
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
@@ -43767,7 +43919,7 @@ if ($path === '/admin/settings/zone-models') {
         if ($action === 'toggle_zone_model') {
             $id = (int)($_POST['id'] ?? 0);
             if ($id > 0) {
-                $pdo->prepare('UPDATE freight_zone_models SET is_active = IF(is_active=1,0,1), updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':id'=>$id, ':uid'=>current_user_id(),':created_by'=>current_user_id(),':updated_by'=>current_user_id()]);
+                $pdo->prepare('UPDATE freight_zone_models SET is_active = IF(is_active=1,0,1), updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':id'=>$id, ':uid'=>current_user_id()]);
             }
             redirect('/admin/settings/zone-models?saved=1');
         }
@@ -43842,14 +43994,25 @@ if ($path === '/admin/settings/zone-models') {
     foreach ($countries as $c) { echo '<option value="'.e($c['country_code']).'"'.selected((string)$edit['country_code'], (string)$c['country_code']).'>'.e($c['name'].' · '.$c['country_code']).'</option>'; }
     echo '</select></div><div class="uk-width-1-1"><label>Name Zonenmodell</label><input class="uk-input" name="name" value="'.e((string)$edit['name']).'" placeholder="z.B. Ab Premstätten / Standard" required></div><div class="uk-width-1-1"><label>Standort-/Absenderlogik</label><input class="uk-input" name="sender_location_label" value="'.e((string)$edit['sender_location_label']).'" placeholder="z.B. Logistikstandort Premstätten"></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="4" name="description">'.e((string)$edit['description']).'</textarea></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$edit['sort_order']).'"></div><div class="uk-width-1-2 uk-flex uk-flex-middle"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$edit['is_active']).'> aktiv</label></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">Speichern</button></div>';
     if ((int)$edit['id']>0) { echo '<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-width-1-1" href="/admin/settings/zone-models">Neu anlegen</a></div>'; }
-    echo '</form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><form method="get" class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-4@m"><label>Land</label><select class="uk-select" name="country"><option value="">Alle Länder</option>';
-    foreach ($countries as $c) { echo '<option value="'.e($c['country_code']).'"'.selected($countryFilter, (string)$c['country_code']).'>'.e($c['country_code'].' · '.$c['name']).'</option>'; }
-    echo '</select></div><div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Name, Standort, Beschreibung"></div><div><button class="uk-button w-primary">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/settings/zone-models?_filter_reset=1" data-filter-reset="true">Zurücksetzen</a></div></form></div>';
+    $countryLiveOptions = [['code'=>'', 'label'=>'Alle Länder']];
+    $countryFilterLabel = '';
+    foreach ($countries as $c) {
+        $code = strtoupper((string)($c['country_code'] ?? ''));
+        $label = trim($code.' · '.(string)($c['name'] ?? ''));
+        $countryLiveOptions[] = ['code'=>$code, 'label'=>$label];
+        if ($countryFilter !== '' && $countryFilter === $code) { $countryFilterLabel = $label; }
+    }
+    if ($countryFilter !== '' && $countryFilterLabel === '') {
+        $countryFilterLabel = $countryFilter;
+        array_splice($countryLiveOptions, 1, 0, [['code'=>$countryFilter, 'label'=>$countryFilter]]);
+    }
+    echo '</form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><style>.w-zone-country-filter{position:relative}.w-zone-country-filter-results{display:none;position:absolute;z-index:50;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #dfe5ed;border-radius:8px;box-shadow:0 16px 36px rgba(17,20,41,.16);padding:6px;max-height:280px;overflow:auto}.w-zone-country-filter-results.is-open{display:block}.w-zone-country-filter-option{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:6px;padding:8px 10px;font-weight:700;color:#273044;cursor:pointer}.w-zone-country-filter-option:hover,.w-zone-country-filter-option:focus{background:#f1f6ea;color:var(--w-dark);outline:none}.w-zone-country-filter-empty{padding:9px 10px;color:#657084;font-size:.88rem}</style><form method="get" class="uk-grid-small uk-flex-bottom" uk-grid id="zone-model-filter-form"><div class="uk-width-1-4@m w-zone-country-filter"><label>Land</label><input type="hidden" name="country" id="zone-model-country-filter" value="'.e($countryFilter).'"><input class="uk-input" type="search" id="zone-model-country-search" value="'.e($countryFilterLabel).'" placeholder="Alle Länder" autocomplete="off" aria-autocomplete="list" aria-controls="zone-model-country-results"><div class="w-zone-country-filter-results" id="zone-model-country-results"></div></div><div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Name, Standort, Beschreibung"></div><div><button class="uk-button w-primary">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/settings/zone-models?_filter_reset=1" data-filter-reset="true">Zurücksetzen</a></div></form></div>';
+    echo '<script>(function(){var form=document.getElementById("zone-model-filter-form");var input=document.getElementById("zone-model-country-search");var hidden=document.getElementById("zone-model-country-filter");var results=document.getElementById("zone-model-country-results");if(!form||!input||!hidden||!results)return;var options='.json_encode($countryLiveOptions, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}function close(){results.innerHTML="";results.classList.remove("is-open");}function choose(item,submit){hidden.value=item.code||"";input.value=item.code?item.label:"";close();if(submit){form.submit();}}function render(){var q=norm(input.value);results.innerHTML="";results.classList.add("is-open");var shown=0;options.forEach(function(item){var hay=norm((item.code||"")+" "+(item.label||""));if(q&&hay.indexOf(q)===-1)return;if(shown>=20)return;var btn=document.createElement("button");btn.type="button";btn.className="w-zone-country-filter-option";btn.textContent=item.label;btn.addEventListener("click",function(){choose(item,true);});results.appendChild(btn);shown++;});if(!shown){var empty=document.createElement("div");empty.className="w-zone-country-filter-empty";empty.textContent="Kein Land gefunden";results.appendChild(empty);}}function firstMatch(){var q=norm(input.value);for(var i=0;i<options.length;i++){var item=options[i];if(norm(item.code)===q||norm(item.label)===q)return item;}for(var j=0;j<options.length;j++){var candidate=options[j];if(norm((candidate.code||"")+" "+(candidate.label||"")).indexOf(q)!==-1)return candidate;}return null;}input.addEventListener("focus",render);input.addEventListener("input",function(){hidden.value="";render();});input.addEventListener("keydown",function(ev){if(ev.key==="Enter"){var match=firstMatch();if(match){ev.preventDefault();choose(match,true);}}else if(ev.key==="Escape"){close();}});input.addEventListener("blur",function(){window.setTimeout(function(){var match=firstMatch();if(match&&input.value.trim()!==""){hidden.value=match.code||"";input.value=match.code?match.label:"";}else if(input.value.trim()===""){hidden.value="";}close();},160);});document.addEventListener("click",function(ev){if(!results.contains(ev.target)&&ev.target!==input){close();}});})();</script>';
 
     echo '<div class="uk-grid-small uk-child-width-1-2@m uk-margin" uk-grid>';
     foreach ($models as $m) {
         $status = (int)$m['is_active'] === 1 ? '<span class="uk-label w-badge-active">aktiv</span>' : '<span class="uk-label w-badge-inactive">inaktiv</span>';
-        echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-top"><div><strong>'.e($m['name']).'</strong><div class="w-small w-muted">'.e($m['country_code']).($m['sender_location_label'] ? ' · '.e($m['sender_location_label']) : '').'</div></div>'.$status.'</div><div class="w-small uk-margin-small-top">'.e(mb_strimwidth(editorjs_plain_text((string)($m['description'] ?? '')),0,140,'…')).'</div><div class="uk-margin-small-top w-small w-muted">'.(int)$m['matrix_count'].' Matrizen · '.(int)$m['zone_count'].' Zonen</div><div class="uk-margin-top w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.(int)$m['id'].'">Bearbeiten</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?download=xlsx&amp;model_id='.(int)$m['id'].'"><span uk-icon="download"></span> Excel</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?zone_model_id='.(int)$m['id'].'">Matrizen</a><form method="post" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="action" value="toggle_zone_model"><input type="hidden" name="id" value="'.(int)$m['id'].'"><button class="uk-button uk-button-default uk-button-small" type="submit">'.((int)$m['is_active']===1?'Deaktivieren':'Aktivieren').'</button></form></div></div></div>';
+        echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-top"><div><strong>'.e($m['name']).'</strong><div class="w-small w-muted">'.e($m['country_code']).($m['sender_location_label'] ? ' · '.e($m['sender_location_label']) : '').'</div></div>'.$status.'</div><div class="w-small uk-margin-small-top">'.e(mb_strimwidth(editorjs_plain_text((string)($m['description'] ?? '')),0,140,'…')).'</div><div class="uk-margin-small-top w-small w-muted">'.(int)$m['matrix_count'].' Matrizen · '.(int)$m['zone_count'].' Zonen</div><div class="uk-margin-top w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/settings/zone-models?edit='.(int)$m['id'].'" title="Zonenmodell bearbeiten" aria-label="Zonenmodell bearbeiten"><span uk-icon="pencil"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?download=xlsx&amp;model_id='.(int)$m['id'].'"><span uk-icon="download"></span> Excel</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?zone_model_id='.(int)$m['id'].'">Matrizen</a><form method="post" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="action" value="toggle_zone_model"><input type="hidden" name="id" value="'.(int)$m['id'].'"><button class="uk-button uk-button-default uk-button-small" type="submit">'.((int)$m['is_active']===1?'Deaktivieren':'Aktivieren').'</button></form></div></div></div>';
     }
     if (!$models) { echo '<div class="uk-width-1-1"><div class="w-empty">Keine Zonenmodelle für diese Filter gefunden.</div></div>'; }
     echo '</div></div></div>';
@@ -43865,13 +44028,13 @@ if ($path === '/admin/settings/zone-models') {
         $rangesStmt=$pdo->prepare('SELECT r.*, z.zone_number, z.zone_name FROM freight_zone_model_plz_ranges r JOIN freight_zone_model_zones z ON z.id=r.zone_id WHERE z.zone_model_id=:mid ORDER BY z.sort_order, z.zone_number, r.sort_order, r.plz_from, r.plz_to'); $rangesStmt->execute([':mid'=>$editId]); $modelRanges=$rangesStmt->fetchAll();
         echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Zonen & PLZ-Bereiche</h2><p class="w-card-subtitle">Export für Dispo oder manuelle Pflege dieses zentralen Zonenmodells.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/settings/zone-models?download=xlsx&amp;model_id='.$editId.'"><span uk-icon="download"></span> Dieses Modell als Excel</a></div></div>';
         echo '<div id="zones" class="uk-grid-large uk-margin-top" uk-grid><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_model_zone"><input type="hidden" name="zone_model_id" value="'.$editId.'"><input type="hidden" name="id" value="'.(int)$zoneBase['id'].'"><h3 class="w-section-title">'.((int)$zoneBase['id']>0?'Zone bearbeiten':'Zone im Modell anlegen').'</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-3"><label>Nr.</label><input class="uk-input" type="number" name="zone_number" value="'.e((string)$zoneBase['zone_number']).'"></div><div class="uk-width-2-3"><label>Zonenname</label><input class="uk-input" name="zone_name" value="'.e((string)$zoneBase['zone_name']).'" required></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="3" name="description">'.e((string)$zoneBase['description']).'</textarea></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$zoneBase['sort_order']).'"></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">Zone speichern</button></div></form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><h3 class="w-section-title">Zonen dieses Modells</h3><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
-        foreach ($modelZones as $z) { echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><strong>Zone '.(int)$z['zone_number'].' · '.e($z['zone_name']).'</strong><div class="w-small w-muted">'.e(editorjs_plain_text((string)$z['description'])).'</div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.$editId.'&zone_edit='.(int)$z['id'].'#zones">Bearbeiten</a></div></div></div>'; }
+        foreach ($modelZones as $z) { echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><strong>Zone '.(int)$z['zone_number'].' · '.e($z['zone_name']).'</strong><div class="w-small w-muted">'.e(editorjs_plain_text((string)$z['description'])).'</div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/settings/zone-models?edit='.$editId.'&zone_edit='.(int)$z['id'].'#zones" title="Zone bearbeiten" aria-label="Zone bearbeiten"><span uk-icon="pencil"></span></a></div></div></div>'; }
         if (!$modelZones) { echo '<div class="uk-width-1-1"><div class="w-empty">Noch keine Zonen in diesem Modell.</div></div>'; }
         echo '</div></div></div></div>';
         echo '<div id="ranges" class="uk-grid-large uk-margin-large-top" uk-grid><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_model_range"><input type="hidden" name="zone_model_id" value="'.$editId.'"><input type="hidden" name="id" value="'.(int)$rangeBase['id'].'"><h3 class="w-section-title">PLZ-Bereich zuordnen</h3><div class="uk-margin"><label>Zone</label><select class="uk-select" name="zone_id" required>';
         foreach ($modelZones as $z) { echo '<option value="'.(int)$z['id'].'"'.selected((int)$rangeBase['zone_id'], (int)$z['id']).'>Zone '.(int)$z['zone_number'].' · '.e($z['zone_name']).'</option>'; }
         echo '</select></div><div class="uk-grid-small" uk-grid><div class="uk-width-1-2"><label>PLZ von</label><input class="uk-input" name="plz_from" value="'.e((string)$rangeBase['plz_from']).'" required></div><div class="uk-width-1-2"><label>PLZ bis</label><input class="uk-input" name="plz_to" value="'.e((string)$rangeBase['plz_to']).'" required></div><div class="uk-width-1-1"><label>Bezeichnung</label><input class="uk-input" name="label" value="'.e((string)$rangeBase['label']).'"></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$rangeBase['sort_order']).'"></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">PLZ-Zuordnung speichern</button></div></form></div><div class="uk-width-2-3@l"><div class="w-form-panel"><h3 class="w-section-title">PLZ-Zuordnungen</h3><div class="w-dashboard-list">';
-        foreach ($modelRanges as $r) { echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($r['plz_from']).'–'.e($r['plz_to']).'</strong><div class="w-small w-muted">Zone '.(int)$r['zone_number'].' · '.e($r['zone_name']).($r['label'] ? ' · '.e($r['label']) : '').'</div></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models?edit='.$editId.'&range_edit='.(int)$r['id'].'#ranges">Bearbeiten</a></div></div>'; }
+        foreach ($modelRanges as $r) { echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($r['plz_from']).'–'.e($r['plz_to']).'</strong><div class="w-small w-muted">Zone '.(int)$r['zone_number'].' · '.e($r['zone_name']).($r['label'] ? ' · '.e($r['label']) : '').'</div></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/settings/zone-models?edit='.$editId.'&range_edit='.(int)$r['id'].'#ranges" title="PLZ-Bereich bearbeiten" aria-label="PLZ-Bereich bearbeiten"><span uk-icon="pencil"></span></a></div></div>'; }
         if (!$modelRanges) { echo '<div class="w-empty">Noch keine PLZ-Bereiche in diesem Zonenmodell.</div>'; }
         echo '</div></div></div></div>';
     } elseif ($editId > 0 && !$modelZonesReady) {
@@ -46133,9 +46296,13 @@ if ($path === '/admin/users/edit') {
         if (!$formErrors) {
             $resetTotp = isset($_POST['reset_totp']);
             $currentSecret = (string)($u['two_factor_secret_encrypted'] ?? '');
-            $secret = ($resetTotp || $id <= 0)
-                ? Totp::createSecret($email)['secret']
-                : ($currentSecret !== '' ? $currentSecret : null);
+            $totpSetup = null;
+            if ($resetTotp || $id <= 0 || (!empty($u['two_factor_enabled']) && $currentSecret === '')) {
+                $totpSetup = Totp::createSecret($email);
+                $secret = (string)$totpSetup['secret'];
+            } else {
+                $secret = $currentSecret !== '' ? $currentSecret : null;
+            }
 
             try {
                 $pdo->beginTransaction();
@@ -46213,6 +46380,19 @@ if ($path === '/admin/users/edit') {
 
                 $pdo->commit();
                 Audit::log('user.saved', current_user_id(), 'user', (string)$id);
+                if ($resetTotp && $id > 0) {
+                    Audit::log('user.2fa_reset', current_user_id(), 'user', (string)$id);
+                }
+                if ($totpSetup !== null && $id > 0) {
+                    $_SESSION['user_totp_setup'] = [
+                        'user_id' => $id,
+                        'secret' => (string)($totpSetup['secret'] ?? ''),
+                        'uri' => (string)($totpSetup['uri'] ?? ''),
+                        'reason' => $resetTotp ? 'reset' : 'created',
+                        'shown_at' => time(),
+                    ];
+                    redirect('/admin/users/edit?id='.$id.'&totp_setup=1');
+                }
                 redirect('/admin/users?saved=1');
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -46227,6 +46407,12 @@ if ($path === '/admin/users/edit') {
         }
     }
 
+    $totpSetupNotice = null;
+    if ($id > 0 && isset($_SESSION['user_totp_setup']) && is_array($_SESSION['user_totp_setup']) && (int)($_SESSION['user_totp_setup']['user_id'] ?? 0) === $id) {
+        $totpSetupNotice = $_SESSION['user_totp_setup'];
+        unset($_SESSION['user_totp_setup']);
+    }
+
     page_start($id > 0 ? 'Benutzer bearbeiten' : 'Benutzer anlegen');
     foreach (array_values(array_unique($formErrors)) as $message) {
         echo '<div class="uk-alert-danger" uk-alert>'.e($message).'</div>';
@@ -46234,8 +46420,16 @@ if ($path === '/admin/users/edit') {
     foreach (array_values(array_unique($loadWarnings)) as $message) {
         echo '<div class="uk-alert-warning" uk-alert>'.e($message).'</div>';
     }
-    if ($id > 0 && !empty($u['two_factor_secret_encrypted'])) {
-        echo '<div class="uk-alert-primary" uk-alert>Aktueller TOTP-Secret: <code>'.e((string)$u['two_factor_secret_encrypted']).'</code></div>';
+    if ($id > 0) {
+        $totpConfigured = trim((string)($u['two_factor_secret_encrypted'] ?? '')) !== '';
+        echo '<div class="uk-alert-primary" uk-alert><strong>2FA eingerichtet:</strong> '.($totpConfigured ? 'ja' : 'nein').'<br><span class="w-small">Bestehende TOTP-Secrets werden aus Sicherheitsgründen nicht angezeigt.</span></div>';
+    }
+    if ($totpSetupNotice !== null && trim((string)($totpSetupNotice['secret'] ?? '')) !== '') {
+        echo '<div class="uk-alert-warning" uk-alert><strong>Neuer TOTP-Secret - nur jetzt sichtbar.</strong><br>Bitte direkt in der Authenticator-App einrichten und danach diese Seite nicht erneut laden.<div class="uk-margin-small-top"><code>'.e((string)$totpSetupNotice['secret']).'</code></div>';
+        if (trim((string)($totpSetupNotice['uri'] ?? '')) !== '') {
+            echo '<details class="uk-margin-small-top"><summary>Authenticator-URI anzeigen</summary><code style="white-space:normal;word-break:break-all">'.e((string)$totpSetupNotice['uri']).'</code></details>';
+        }
+        echo '</div>';
     }
 
     echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
@@ -46274,11 +46468,12 @@ if ($path === '/admin/users/edit') {
     }
     echo '</select></div>';
 
+    $totpConfigured = trim((string)($u['two_factor_secret_encrypted'] ?? '')) !== '';
     echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="two_factor_enabled"'.checked(!empty($u['two_factor_enabled'])).'> 2FA aktiv</label>';
     if (isset($userColumns['external_access_allowed'])) {
         echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="external_access_allowed"'.checked(!empty($u['external_access_allowed'])).'> Zugriff außerhalb vertrauenswürdiger IPs erlauben</label>';
     }
-    echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> TOTP-Secret neu erzeugen</label></div>';
+    echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> 2FA zurücksetzen</label><div class="w-small w-muted uk-margin-small-top">2FA eingerichtet: '.($totpConfigured ? 'ja' : 'nein').'. Beim Zurücksetzen wird ein neuer Secret erzeugt und nur einmalig nach dem Speichern angezeigt.</div></div>';
 
     echo '<div class="uk-width-1-1"><h3>Rollen</h3>';
     if ($roles) {
