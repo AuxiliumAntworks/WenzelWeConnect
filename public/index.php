@@ -3926,13 +3926,20 @@ if ($path === '/anfrage' || $path === '/request') {
         if ($v('_website') !== '') { http_response_code(400); exit('Ungültige Anfrage.'); }
         $requestKind = in_array($v('request_kind', 'request'), ['request', 'order'], true) ? $v('request_kind', 'request') : 'request';
         $requestKindLabel = wenzel_public_request_kind_label($requestKind);
+        $timeWindow=function(string $prefix) use ($v): string {
+            $from=$v($prefix.'_time_from');
+            $to=$v($prefix.'_time_to');
+            $details=$v($prefix.'_time_details');
+            $range=($from !== '' && $to !== '') ? $from.'-'.$to : ($from !== '' ? 'ab '.$from : ($to !== '' ? 'bis '.$to : ''));
+            return trim($range.($range !== '' && $details !== '' ? ' · ' : '').$details);
+        };
         $data=[
             'request_kind'=>$requestKind,
             'customer_id'=>$accessCustomerId > 0 ? $accessCustomerId : null,
             'customer_contact_id'=>$accessSelectedContactId > 0 ? $accessSelectedContactId : null,
             'company_name'=>$v('company_name'),'contact_name'=>$v('contact_name'),'email'=>$v('email'),'phone'=>$v('phone'),'street'=>$v('street'),'zip'=>$v('zip'),'city'=>$v('city'),'country_code'=>$v('country_code','AT'),'uid_number'=>$v('uid_number'),
-            'service_type'=>$v('service_type'),'pickup_company'=>$v('pickup_company'),'pickup_street'=>$v('pickup_street'),'pickup_zip'=>$v('pickup_zip'),'pickup_city'=>$v('pickup_city'),'pickup_country'=>$v('pickup_country','AT'),'pickup_equipment'=>$v('pickup_equipment'),'pickup_date'=>$v('pickup_date')?:null,'pickup_time_window'=>$v('pickup_time_window'),
-            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$v('delivery_time_window'),
+            'service_type'=>$v('service_type'),'pickup_company'=>$v('pickup_company'),'pickup_street'=>$v('pickup_street'),'pickup_zip'=>$v('pickup_zip'),'pickup_city'=>$v('pickup_city'),'pickup_country'=>$v('pickup_country','AT'),'pickup_equipment'=>$v('pickup_equipment'),'pickup_date'=>$v('pickup_date')?:null,'pickup_time_window'=>$timeWindow('pickup'),
+            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$timeWindow('delivery'),
             'package_count'=>max(1,(int)($_POST['package_count'] ?? 1)),'package_type'=>$v('package_type'),'weight_kg'=>(float)str_replace(',','.',$v('weight_kg','0')),'stackable'=>$v('stackable','unknown'),'dangerous_goods'=>!empty($_POST['dangerous_goods'])?1:0,
             'length_cm'=>$v('length_cm')!==''?(float)str_replace(',','.',$v('length_cm')):null,'width_cm'=>$v('width_cm')!==''?(float)str_replace(',','.',$v('width_cm')):null,'height_cm'=>$v('height_cm')!==''?(float)str_replace(',','.',$v('height_cm')):null,'loading_meter'=>$v('loading_meter')!==''?(float)str_replace(',','.',$v('loading_meter')):null,'volume_m3'=>$v('volume_m3')!==''?(float)str_replace(',','.',$v('volume_m3')):null,'goods_value'=>$v('goods_value')!==''?(float)str_replace(',','.',$v('goods_value')):null,
             'goods_description'=>$v('goods_description'),'frequency'=>$v('frequency'),'target_price'=>$v('target_price'),'current_forwarder'=>$v('current_forwarder'),'notes'=>$v('notes'),'privacy_accepted'=>!empty($_POST['privacy_accepted'])?1:0,'phone_contact_requested'=>!empty($_POST['phone_contact_requested'])?1:0,
@@ -3940,6 +3947,7 @@ if ($path === '/anfrage' || $path === '/request') {
         ];
         $publicRequestColumns = db_table_columns($pdo, 'public_lead_requests');
         foreach(['company_name'=>'Firma','contact_name'=>'Ansprechpartner','phone'=>'Telefon','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land','package_type'=>'Lademittel'] as $k=>$label){ if(trim((string)$data[$k])==='') $errors[]=$label.' ist erforderlich.'; }
+        if(($data['delivery_customer_type'] ?? 'company') === 'private' && trim((string)($data['delivery_phone'] ?? '')) === '') $errors[]='Telefon Empfänger ist bei Privatkunden erforderlich.';
         if(!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[]='Bitte eine gültige E-Mail-Adresse angeben.';
         if($data['weight_kg']<=0) $errors[]='Bitte das Gesamtgewicht angeben.';
         if(empty($data['privacy_accepted'])) $errors[]='Bitte die Datenschutzzustimmung bestätigen.';
@@ -4009,6 +4017,19 @@ if ($path === '/anfrage' || $path === '/request') {
         }
     }
     $old=array_merge(['request_kind'=>'request','delivery_customer_type'=>'company'], $accessPrefill, $_POST ?? []);
+    $splitTimeWindow=function(string $prefix) use (&$old): void {
+        if (($old[$prefix.'_time_from'] ?? '') !== '' || ($old[$prefix.'_time_to'] ?? '') !== '' || ($old[$prefix.'_time_details'] ?? '') !== '' || trim((string)($old[$prefix.'_time_window'] ?? '')) === '') { return; }
+        $window=trim((string)$old[$prefix.'_time_window']);
+        $parts=preg_split('/\s*·\s*/u', $window, 2);
+        $range=trim((string)($parts[0] ?? ''));
+        $old[$prefix.'_time_details']=trim((string)($parts[1] ?? ''));
+        if (preg_match('/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/', $range, $m)) { $old[$prefix.'_time_from']=$m[1]; $old[$prefix.'_time_to']=$m[2]; return; }
+        if (preg_match('/^ab\s+(\d{1,2}:\d{2})$/i', $range, $m)) { $old[$prefix.'_time_from']=$m[1]; return; }
+        if (preg_match('/^bis\s+(\d{1,2}:\d{2})$/i', $range, $m)) { $old[$prefix.'_time_to']=$m[1]; return; }
+        $old[$prefix.'_time_details']=trim($window);
+    };
+    $splitTimeWindow('pickup');
+    $splitTimeWindow('delivery');
     $field=function(string $name,string $label,bool $required=false,string $type='text',string $class='w-col-6', string $extra='') use ($old){ $val=e((string)($old[$name]??'')); echo '<div class="'.$class.'"><label'.($required?' class="w-required"':'').' for="req_'.e($name).'">'.e($label).'</label><input class="uk-input" id="req_'.e($name).'" type="'.e($type).'" name="'.e($name).'" value="'.$val.'"'.($required?' data-required="1"':'').' '.$extra.'></div>'; };
     $select=function(string $name,string $label,array $opts,bool $required=false,string $class='w-col-6') use ($old){ echo '<div class="'.$class.'"><label'.($required?' class="w-required"':'').' for="req_'.e($name).'">'.e($label).'</label><select class="uk-select" id="req_'.e($name).'" name="'.e($name).'"'.($required?' data-required="1"':'').'>'; foreach($opts as $k=>$v){echo '<option value="'.e($k).'"'.selected((string)($old[$name]??''),(string)$k).'>'.e($v).'</option>'; } echo '</select></div>'; };
     $countryOptions = country_options(true);
@@ -4072,22 +4093,26 @@ if ($path === '/anfrage' || $path === '/request') {
     $field('pickup_zip','PLZ',true,'text','w-col-3');
     $field('pickup_city','Ort',true,'text','w-col-6');
     $countryLive('pickup_country','Land',true,'w-col-3');
-    $field('pickup_date','Abholtermin',false,'date','w-col-4');
-    $field('pickup_time_window','Zeitfenster',false,'text','w-col-4');
-    $select('pickup_equipment','Ausstattung Abholung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-4');
+    $field('pickup_date','Abholtermin',false,'date','w-col-3');
+    $field('pickup_time_from','Zeitfenster von',false,'time','w-col-3');
+    $field('pickup_time_to','Zeitfenster bis',false,'time','w-col-3');
+    $select('pickup_equipment','Ausstattung Abholung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-3');
+    $field('pickup_time_details','Zeitfenster Details',false,'text','w-col-12','placeholder="z. B. Aviso erforderlich, nur vormittags, Rampe 3"');
     echo '</div></section>';
 
     echo '<section class="w-wizard-page" data-step="2"><div class="w-page-intro"><strong>Empfänger</strong><span>Wohin soll die Sendung geliefert werden?</span></div><div class="w-request-grid">';
     $select('delivery_customer_type','Empfänger',['company'=>'Firmenkunde','private'=>'Privatkunde'],true,'w-col-12');
     $field('delivery_company','Lieferfirma / Standort',false,'text','w-col-6');
-    $field('delivery_phone','Telefon Empfänger',false,'text','w-col-6','autocomplete="tel"');
+    $field('delivery_phone','Telefon Empfänger',false,'text','w-col-6','autocomplete="tel" data-private-required="1" data-label="Telefon Empfänger"');
     $field('delivery_street','Straße',false,'text','w-col-6');
     $field('delivery_zip','PLZ',true,'text','w-col-3');
     $field('delivery_city','Ort',true,'text','w-col-6');
     $countryLive('delivery_country','Land',true,'w-col-3');
-    $field('delivery_date','Liefertermin',false,'date','w-col-4');
-    $field('delivery_time_window','Zeitfenster',false,'text','w-col-4');
-    $select('delivery_equipment','Ausstattung Lieferung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-4');
+    $field('delivery_date','Liefertermin',false,'date','w-col-3');
+    $field('delivery_time_from','Zeitfenster von',false,'time','w-col-3');
+    $field('delivery_time_to','Zeitfenster bis',false,'time','w-col-3');
+    $select('delivery_equipment','Ausstattung Lieferung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-3');
+    $field('delivery_time_details','Zeitfenster Details',false,'text','w-col-12','placeholder="z. B. telefonisches Aviso, keine Zustellung nach 16:00"');
     echo '</div></section>';
 
     echo '<section class="w-wizard-page" data-step="3"><div class="w-page-intro"><strong>Sendungsdaten</strong><span>Die wichtigsten Daten für eine schnelle Einschätzung und Angebotserstellung.</span></div><div class="w-request-grid">';
@@ -4161,8 +4186,19 @@ if ($path === '/anfrage' || $path === '/request') {
     }
     return el.name||'Feld';
   }
+  function updateDeliveryPhoneRequired(){
+    var type=form.querySelector('[name="delivery_customer_type"]');
+    var phone=form.querySelector('[name="delivery_phone"]');
+    if(!phone){return;}
+    var required=!!(type&&type.value==='private');
+    if(required){phone.setAttribute('data-required','1');}
+    else{phone.removeAttribute('data-required');}
+    var lab=form.querySelector('label[for="'+cssEscape(phone.id)+'"]');
+    if(lab){lab.classList.toggle('w-required',required);}
+  }
   function validatePage(index){
     clearError();
+    updateDeliveryPhoneRequired();
     var page=pages[index];
     var required=[].slice.call(page.querySelectorAll('[data-required="1"]'));
     for(var i=0;i<required.length;i++){
@@ -4224,8 +4260,15 @@ if ($path === '/anfrage' || $path === '/request') {
     var line3=countryText(country);
     return [line1,line2,line3].filter(Boolean).join('\n');
   }
-  function dateTime(dateName, timeName){
-    return joinClean([fieldValue(dateName), fieldValue(timeName)], ' ');
+  function timeWindow(prefix){
+    var from=fieldValue(prefix+'_time_from');
+    var to=fieldValue(prefix+'_time_to');
+    var details=fieldValue(prefix+'_time_details');
+    var range=(from&&to)?from+'-'+to:(from?'ab '+from:(to?'bis '+to:''));
+    return joinClean([range, details], ' · ');
+  }
+  function dateTime(dateName, prefix){
+    return joinClean([fieldValue(dateName), timeWindow(prefix)], ' ');
   }
   function packageSummary(){
     return joinClean([fieldValue('package_count'), selectText('package_type')], ' x ');
@@ -4284,7 +4327,7 @@ if ($path === '/anfrage' || $path === '/request') {
       ['Leistung',selectText('service_type')],
       ['Firma / Standort',fieldValue('pickup_company')],
       ['Adresse',address('pickup_street','pickup_zip','pickup_city','pickup_country')],
-      ['Termin',dateTime('pickup_date','pickup_time_window')],
+      ['Termin',dateTime('pickup_date','pickup')],
       ['Ausstattung',selectText('pickup_equipment')]
     ]);
     addSummaryBox(grid,'Empfänger',[
@@ -4292,7 +4335,7 @@ if ($path === '/anfrage' || $path === '/request') {
       ['Firma / Standort',fieldValue('delivery_company')],
       ['Telefon',fieldValue('delivery_phone')],
       ['Adresse',address('delivery_street','delivery_zip','delivery_city','delivery_country')],
-      ['Termin',dateTime('delivery_date','delivery_time_window')],
+      ['Termin',dateTime('delivery_date','delivery')],
       ['Ausstattung',selectText('delivery_equipment')]
     ]);
     addSummaryBox(grid,'Sendung',[
@@ -4365,6 +4408,7 @@ if ($path === '/anfrage' || $path === '/request') {
   var deliveryCustomerType=form.querySelector('[name="delivery_customer_type"]');
   if(deliveryCustomerType){
     deliveryCustomerType.addEventListener('change',function(){
+      updateDeliveryPhoneRequired();
       var deliveryEquipment=form.querySelector('[name="delivery_equipment"]');
       if(deliveryCustomerType.value==='private'&&deliveryEquipment){
         deliveryEquipment.value='tail_lift';
@@ -4376,6 +4420,7 @@ if ($path === '/anfrage' || $path === '/request') {
       var initialDeliveryEquipment=form.querySelector('[name="delivery_equipment"]');
       if(initialDeliveryEquipment&&!initialDeliveryEquipment.value){initialDeliveryEquipment.value='tail_lift';}
     }
+    updateDeliveryPhoneRequired();
   }
   function initCountryLive(){
     [].slice.call(form.querySelectorAll('.w-country-live-input')).forEach(function(input){
