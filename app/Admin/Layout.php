@@ -563,9 +563,28 @@ final class Layout
         self::htmlStart($title);
         self::nav($user);
         $viewRole = null;
-        try { if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0)) && method_exists(Auth::class, 'viewAsRole')) { $viewRole = Auth::viewAsRole(); } } catch (Throwable) { $viewRole = null; }
+        $impersonatedUser = null;
+        $originUser = null;
+        try {
+            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0)) && method_exists(Auth::class, 'viewAsRole')) {
+                $viewRole = Auth::viewAsRole();
+            }
+            if (method_exists(Auth::class, 'impersonatingUser')) {
+                $impersonatedUser = Auth::impersonatingUser();
+                $originUser = Auth::impersonationOriginUser();
+            }
+        } catch (Throwable) {
+            $viewRole = null;
+            $impersonatedUser = null;
+            $originUser = null;
+        }
         if ($viewRole) {
             echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Prüfansicht aktiv:</strong> System wird angezeigt als <strong>' . e((string)($viewRole['name'] ?? 'Rolle')) . '</strong>. <a href="/admin/system/view-as-role" class="uk-link-reset"><u>ändern/beenden</u></a></div></div>';
+        }
+        if ($impersonatedUser) {
+            $originLabel = trim((string)($originUser['name'] ?? $originUser['username'] ?? '')) ?: 'Superadmin';
+            $targetLabel = trim((string)($impersonatedUser['name'] ?? $impersonatedUser['username'] ?? '')) ?: 'dieser Nutzer';
+            echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Impersonation aktiv:</strong> Sie arbeiten derzeit als <strong>' . e($targetLabel) . '</strong>. <a href="/admin/system/impersonate/stop" class="uk-link-reset"><u>zurück zu ' . e($originLabel) . '</u></a></div></div>';
         }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
         echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';

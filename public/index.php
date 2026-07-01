@@ -4546,6 +4546,63 @@ if ($path === '/admin/system/build-check') {
 }
 
 
+if ($path === '/admin/system/impersonate') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Nutzer impersonieren.'); }
+    $pdo = Database::pdo();
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $targetUserId = (int)($_POST['user_id'] ?? 0);
+        $currentUserId = (int)(current_user_id() ?? 0);
+        if ($targetUserId <= 0 || $targetUserId === $currentUserId) {
+            redirect('/admin/users?impersonate_failed='.urlencode('Bitte einen anderen aktiven Benutzer auswählen.'));
+        }
+
+        $stmt = $pdo->prepare('SELECT id, name, username, email, status FROM users WHERE id=:id LIMIT 1');
+        $stmt->execute([':id' => $targetUserId]);
+        $targetUser = $stmt->fetch();
+        if (!$targetUser || (string)($targetUser['status'] ?? '') !== 'active') {
+            redirect('/admin/users?impersonate_failed='.urlencode('Der ausgewählte Benutzer ist nicht aktiv.'));
+        }
+
+        session_regenerate_id(true);
+        unset($_SESSION['superadmin_view_role_id']);
+        $_SESSION['superadmin_impersonation_origin_user_id'] = $currentUserId;
+        $_SESSION['superadmin_impersonated_user_id'] = $targetUserId;
+        $_SESSION['user_id'] = $targetUserId;
+        $_SESSION['2fa_passed'] = true;
+        Audit::log('superadmin.impersonation.started', $currentUserId, 'user', (string)$targetUserId, ['target_name' => (string)($targetUser['name'] ?? $targetUser['username'] ?? '')]);
+        redirect('/admin?impersonated=1');
+    }
+
+    $users = $pdo->query('SELECT id, name, username, email, status FROM users WHERE status="active" AND id <> ' . (int)current_user_id() . ' ORDER BY name, username')->fetchAll() ?: [];
+    page_start('Als Benutzer arbeiten', 'Superadmins können ein anderes aktives Nutzerkonto temporär übernehmen.');
+    echo '<div class="uk-alert-primary" uk-alert><strong>Hinweis:</strong> Die Impersonation ist nur für die aktuelle Session aktiv. Über den Rückweg unten gelangen Sie wieder zu Ihrem eigenen Konto.</div>';
+    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Name</th><th>Benutzername</th><th>E-Mail</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    foreach ($users as $user) {
+        echo '<tr><td><strong>'.e((string)($user['name'] ?? '')).'</strong><div class="w-small w-muted">'.e((string)($user['email'] ?? '')).'</div></td><td>'.e((string)($user['username'] ?? '')).'</td><td>'.e((string)($user['email'] ?? '')).'</td><td><span class="uk-label w-badge-active">aktiv</span></td><td class="uk-text-right"><form method="post" style="display:inline">'.csrf_field().'<input type="hidden" name="user_id" value="'.(int)$user['id'].'"><button class="uk-button uk-button-default uk-button-small"><span uk-icon="sign-in"></span> Als diesen Nutzer arbeiten</button></form></td></tr>';
+    }
+    if (!$users) { echo '<tr><td colspan="5"><div class="w-empty">Keine aktiven Nutzer verfügbar.</div></td></tr>'; }
+    echo '</tbody></table></div>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/system/impersonate/stop') {
+    require_admin();
+    $originUserId = (int)($_SESSION['superadmin_impersonation_origin_user_id'] ?? 0);
+    $targetUserId = (int)($_SESSION['superadmin_impersonated_user_id'] ?? 0);
+    if ($originUserId > 0) {
+        $_SESSION['user_id'] = $originUserId;
+        $_SESSION['2fa_passed'] = true;
+        Audit::log('superadmin.impersonation.stopped', $originUserId, 'user', (string)$targetUserId, []);
+    }
+    unset($_SESSION['superadmin_impersonated_user_id']);
+    unset($_SESSION['superadmin_impersonation_origin_user_id']);
+    unset($_SESSION['superadmin_view_role_id']);
+    redirect('/admin?impersonation_stopped=1');
+}
+
 if ($path === '/admin/system/view-as-role') {
     require_admin();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die Rollenansicht verwenden.'); }
@@ -46145,13 +46202,18 @@ if ($path === '/admin/users') {
     page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Zugriff, Passwort und Zwei-Faktor-Sicherheit zentral verwalten.');
     if (isset($_GET['invite_sent'])) { echo '<div class="uk-alert-success" uk-alert>Einladungsmail wurde versendet.</div>'; }
     if (isset($_GET['invite_failed'])) { echo '<div class="uk-alert-danger" uk-alert>Einladungsmail konnte nicht versendet werden: '.e((string)$_GET['invite_failed']).'</div>'; }
+    if (isset($_GET['impersonate_failed'])) { echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['impersonate_failed']).'</div>'; }
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Benutzerkonten</h2><p class="w-card-subtitle">Zugänge werden mit Wenzel-Ansprechpartnern verbunden. Das ist die Basis für Reply-To, Signatur, Verantwortlichkeiten und spätere Workflows.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/users/edit"><span uk-icon="plus"></span> Benutzer anlegen</a></div></div>';
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Name</th><th>Benutzername</th><th>E-Mail</th><th>Ansprechpartner</th><th>Rollen</th><th>2FA</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach($users as $u) {
         $linkedContact = trim((string)($u['linked_contact_name'] ?? '')) !== ''
             ? '<strong>'.e($u['linked_contact_name']).'</strong><div class="w-small w-muted">'.e((string)($u['linked_contact_role'] ?: $u['linked_contact_email'] ?: 'verknüpft')).'</div>'
             : '<span class="w-muted">nicht verknüpft</span>';
-        echo '<tr><td><strong>'.e($u['name']).'</strong><div class="w-small w-muted">Letzter Login: '.e($u['last_login_at'] ?: '—').'</div></td><td>'.e($u['username']).'</td><td>'.e($u['email']).'</td><td>'.$linkedContact.'</td><td>'.e($u['roles'] ?? '—').'</td><td>'.(!empty($u['two_factor_enabled'])?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">aus</span>').'</td><td>'.status_label($u['status']).'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/users/edit?id='.(int)$u['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a><form method="post" action="/admin/users/invite?id='.(int)$u['id'].'" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$u['id'].'"><input type="hidden" name="user_id" value="'.(int)$u['id'].'"><button class="uk-button uk-button-default uk-button-small" onclick="return confirm(\'Einladungsmail an diesen Benutzer senden?\');"><span uk-icon="mail"></span> Einladung senden</button></form></div></td></tr>';
+        $impersonateButton = '';
+        if (current_user_is_superadmin() && (int)$u['id'] !== (int)current_user_id()) {
+            $impersonateButton = '<form method="post" action="/admin/system/impersonate" style="display:inline">'.csrf_field().'<input type="hidden" name="user_id" value="'.(int)$u['id'].'"><button class="uk-button uk-button-default uk-button-small" onclick="return confirm(\'Als diesen Benutzer arbeiten?\');"><span uk-icon="sign-in"></span> Als Nutzer arbeiten</button></form>';
+        }
+        echo '<tr><td><strong>'.e($u['name']).'</strong><div class="w-small w-muted">Letzter Login: '.e($u['last_login_at'] ?: '—').'</div></td><td>'.e($u['username']).'</td><td>'.e($u['email']).'</td><td>'.$linkedContact.'</td><td>'.e($u['roles'] ?? '—').'</td><td>'.(!empty($u['two_factor_enabled'])?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">aus</span>').'</td><td>'.status_label($u['status']).'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/users/edit?id='.(int)$u['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$impersonateButton.'<form method="post" action="/admin/users/invite?id='.(int)$u['id'].'" style="display:inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$u['id'].'"><input type="hidden" name="user_id" value="'.(int)$u['id'].'"><button class="uk-button uk-button-default uk-button-small" onclick="return confirm(\'Einladungsmail an diesen Benutzer senden?\');"><span uk-icon="mail"></span> Einladung senden</button></form></div></td></tr>';
     }
     if (!$users) echo '<tr><td colspan="8"><div class="w-empty">Noch keine Benutzer vorhanden.</div></td></tr>';
     echo '</tbody></table></div>';

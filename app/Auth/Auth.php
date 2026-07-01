@@ -61,6 +61,66 @@ final class Auth
         return $roleId;
     }
 
+    public static function impersonatingUserId(): ?int
+    {
+        $impersonatedUserId = (int)($_SESSION['superadmin_impersonated_user_id'] ?? 0);
+        if ($impersonatedUserId <= 0) {
+            return null;
+        }
+
+        $currentUserId = (int)($_SESSION['user_id'] ?? 0);
+        $originUserId = (int)($_SESSION['superadmin_impersonation_origin_user_id'] ?? 0);
+        if ($currentUserId !== $impersonatedUserId || $originUserId <= 0 || !self::isSuperadmin($originUserId)) {
+            self::clearImpersonation();
+            return null;
+        }
+
+        return $impersonatedUserId;
+    }
+
+    public static function impersonatingUser(): ?array
+    {
+        $userId = self::impersonatingUserId();
+        if ($userId === null) {
+            return null;
+        }
+        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id AND status = "active" LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function impersonationOriginUserId(): ?int
+    {
+        $originUserId = (int)($_SESSION['superadmin_impersonation_origin_user_id'] ?? 0);
+        if ($originUserId <= 0 || !self::isImpersonating()) {
+            self::clearImpersonation();
+            return null;
+        }
+        return $originUserId;
+    }
+
+    public static function impersonationOriginUser(): ?array
+    {
+        $userId = self::impersonationOriginUserId();
+        if ($userId === null) {
+            return null;
+        }
+        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id AND status = "active" LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        return $stmt->fetch() ?: null;
+    }
+
+    public static function isImpersonating(): bool
+    {
+        return self::impersonatingUserId() !== null;
+    }
+
+    private static function clearImpersonation(): void
+    {
+        unset($_SESSION['superadmin_impersonated_user_id']);
+        unset($_SESSION['superadmin_impersonation_origin_user_id']);
+    }
+
     public static function viewAsRole(): ?array
     {
         $roleId = self::viewAsRoleId();
