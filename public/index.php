@@ -50,6 +50,30 @@ if (!function_exists('csrf_check')) {
     }
 }
 
+if (!function_exists('wenzel_display_text')) {
+    function wenzel_display_text(?string $value): string
+    {
+        return html_entity_decode((string)$value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+}
+
+if (!function_exists('wenzel_truncated_tooltip_html')) {
+    function wenzel_truncated_tooltip_html(?string $value, int $limit = 30, string $fallback = '—'): string
+    {
+        $text = trim(wenzel_display_text($value));
+        if ($text === '') {
+            return e($fallback);
+        }
+
+        if (mb_strlen($text, 'UTF-8') <= $limit) {
+            return e($text);
+        }
+
+        $short = mb_substr($text, 0, max(1, $limit - 1), 'UTF-8') . '…';
+        return '<span title="' . e($text) . '" uk-tooltip>' . e($short) . '</span>';
+    }
+}
+
 // WENZEL_BUILD:v1414_hmrc_uk_vat_checks
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 // v1433: Admin-Routen werden intern ohne abschließenden Slash verarbeitet.
@@ -12252,10 +12276,10 @@ if ($path === '/admin/customers/show') {
     if(!$addresses) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
     echo '</tbody></table></div></div>';
 
-    $customerOfferStatusLabels = ['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'];
+    $customerOfferStatusLabels = wenzel_offer_status_options($pdo);
     $customerOfferStatusOptions = [];
     foreach ($customerOffers as $offerFilterRow) {
-        $offerStatusCode = (string)($offerFilterRow['status'] ?? '');
+        $offerStatusCode = wenzel_offer_status_key((string)($offerFilterRow['status'] ?? ''));
         if ($offerStatusCode !== '') { $customerOfferStatusOptions[$offerStatusCode] = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode; }
     }
     echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerOfferCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Angebote</h3><div class="w-small w-muted">Aktuelle Angebote dieses Unternehmens, nach letzter Änderung gereiht. Maximal 100 Einträge werden direkt geladen.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a><a class="uk-button w-primary uk-button-small" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
@@ -12265,7 +12289,7 @@ if ($path === '/admin/customers/show') {
         echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="close"></span> Zurücksetzen</button></div></div><div class="w-customer-offer-filter-meta"><span class="w-customer-offer-filter-count" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</span><span class="w-small w-muted">Die Suche filtert die aktuell geladenen Einträge ohne Neuladen.</span></div>';
         echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Angebot</th><th>Titel / Projekt</th><th>Datum</th><th>Gültig bis</th><th>Status</th><th>Letzte Änderung</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         foreach ($customerOffers as $offerRow) {
-            $offerStatusCode = (string)($offerRow['status'] ?? 'draft');
+            $offerStatusCode = wenzel_offer_status_key((string)($offerRow['status'] ?? 'draft'));
             $offerStatusLabel = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode;
             $offerDate = !empty($offerRow['offer_date']) ? date('d.m.Y', strtotime((string)$offerRow['offer_date'])) : '—';
             $offerValidUntil = !empty($offerRow['valid_until']) ? date('d.m.Y', strtotime((string)$offerRow['valid_until'])) : '—';
@@ -14029,25 +14053,26 @@ function reserve_offer_number(PDO $pdo): string {
 }
 
 function offer_status_label(string $status): string {
-    $labels = [
-        'draft'=>'Entwurf',
-        'calculation'=>'Kalkulation',
-        'review'=>'Prüfung',
-        'approval_pending'=>'Warte auf Freigabe',
-        'sent'=>'Gesendet',
-        'accepted'=>'Angenommen',
-        'rejected'=>'Abgelehnt',
-        'expired'=>'Abgelaufen',
-        'cancelled'=>'Storniert',
-        'archived'=>'Archiviert',
-    ];
-    $class = match($status) {
+    $statusKey = function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($status) : trim($status);
+    $labels = [];
+    try {
+        if (class_exists(Database::class)) {
+            $labels = wenzel_offer_status_options(Database::pdo());
+        }
+    } catch (Throwable $e) {}
+    if (!$labels && function_exists('wenzel_offer_status_defaults')) {
+        foreach (wenzel_offer_status_defaults() as $row) {
+            $labels[(string)$row[0]] = (string)$row[1];
+        }
+    }
+    $class = match($statusKey) {
         'accepted' => 'w-badge-active',
-        'sent','approval_pending','review','calculation' => 'w-badge-locked',
+        'sent','delivered','downloaded','viewed','approval_pending','review','calculation','change_requested' => 'w-badge-locked',
         'rejected','expired','cancelled','archived' => 'w-badge-disabled',
         default => 'w-badge-inactive',
     };
-    return '<span class="uk-label '.$class.'">'.e($labels[$status] ?? $status).'</span>';
+    $label = $labels[$statusKey] ?? trim($status);
+    return '<span class="uk-label '.$class.'">'.e($label !== '' ? $label : '—').'</span>';
 }
 
 
@@ -18941,6 +18966,8 @@ function wenzel_offer_status_key(string $value): string {
         'heruntergeladen'=>'downloaded','downloaded'=>'downloaded',
         'gesehen'=>'viewed','viewed'=>'viewed',
         'entwurf'=>'draft','draft'=>'draft',
+        'kalkulation'=>'calculation','calculation'=>'calculation',
+        'prüfung'=>'review','pruefung'=>'review','review'=>'review',
         'angelegt'=>'created','created'=>'created',
         'warte auf freigabe'=>'approval_pending','warte_auf_freigabe'=>'approval_pending','approval_pending'=>'approval_pending','pending_approval'=>'approval_pending','waiting_approval'=>'approval_pending',
         'änderung_angefordert'=>'change_requested','aenderung_angefordert'=>'change_requested','change_requested'=>'change_requested',
@@ -20169,6 +20196,7 @@ if ($path === '/admin/offers/trash' || $path === '/admin/offers/trash/') {
     require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo = Database::pdo(); wenzel_offer_visibility_schema_ensure($pdo);
     $q = trim((string)($_GET['q'] ?? ''));
     $status = trim((string)($_GET['status'] ?? ''));
+    $offerStatusOptions = wenzel_offer_status_options($pdo);
     $where = ['o.hidden_at IS NOT NULL'];
     $params = [];
     if ($q !== '') {
@@ -20187,7 +20215,7 @@ if ($path === '/admin/offers/trash' || $path === '/admin/offers/trash/') {
     page_start('Papierkorb Angebote', 'Ausgeblendete Angebote. Die Daten sind nicht gelöscht und können wiederhergestellt werden.');
     if (isset($_GET['hidden'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde in den Papierkorb verschoben.</div>'; }
     echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div><label>Livesuche</label><input class="uk-input" name="q" placeholder="Angebotsnummer, Projekt, Kunde" value="'.e($q).'"></div><div><label>Status</label><select class="uk-select" name="status"><option value="">Alle Stati</option>';
-    foreach(['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'] as $k=>$l) { echo '<option value="'.e($k).'"'.selected($status,$k).'>'.e($l).'</option>'; }
+    foreach($offerStatusOptions as $k=>$l) { echo '<option value="'.e((string)$k).'"'.selected($status,(string)$k).'>'.e((string)$l).'</option>'; }
     echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/offers/trash?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers"><span uk-icon="list"></span> Aktive Angebote</a><a class="uk-button w-primary" href="/admin/offers/create"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Hinweis:</strong> Der Papierkorb blendet Angebote aus der normalen Übersicht aus. PDFs, Bausteine, Mails, Leads, Notizen und Auditdaten bleiben erhalten.</div>';
     echo wenzel_admin_pagination_controls($pagination);
@@ -20204,6 +20232,7 @@ if ($path === '/admin/offers') {
     require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_visibility_schema_ensure($pdo);
     $q = trim($_GET['q'] ?? '');
     $status = trim($_GET['status'] ?? '');
+    $offerStatusOptions = wenzel_offer_status_options($pdo);
     $scope = trim((string)($_GET['scope'] ?? ''));
     if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
     wenzel_offer_approval_schema_ensure($pdo);
@@ -20274,12 +20303,12 @@ if ($path === '/admin/offers') {
     if ($scope !== 'approvals') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
     $scopeHidden = in_array($scope, ['mine','approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
     echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="offersFilterForm">'.$scopeHidden.'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div><label>Livesuche</label><input class="uk-input" id="offersLiveSearch" name="q" placeholder="Angebotsnummer, Titel, Projekt, Kunde, Status" value="'.e($q).'" autocomplete="off"></div><div><label>Status</label><select class="uk-select" name="status" id="offersStatusFilter"><option value="">Alle Stati</option>';
-    foreach(['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'] as $k=>$l) echo '<option value="'.e($k).'"'.selected($status,$k).'>'.e($l).'</option>';
+    foreach($offerStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($status,(string)$k).'>'.e((string)$l).'</option>';
     echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/offers?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$offerScopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="offersLiveSearchInfo"></div>';
 
     echo wenzel_admin_pagination_controls($pagination);
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    $offerStatusLabels = ['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'];
+    $offerStatusLabels = $offerStatusOptions;
     foreach($offers as $o) {
         $rowSearch = trim(implode(' ', array_filter([
             (string)($o['offer_number'] ?? ''),
@@ -20310,7 +20339,7 @@ if ($path === '/admin/offers') {
         }
         $offerDateLabel = !empty($o['offer_date']) ? date('d.m.Y', strtotime((string)$o['offer_date'])) : '—';
         $validUntilLabel = !empty($o['valid_until']) ? date('d.m.Y', strtotime((string)$o['valid_until'])) : '—';
-        echo '<tr class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.e($o['customer_name']).'<div class="w-small w-muted">'.e($o['title'] ?: '—').'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
+        echo '<tr class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.wenzel_truncated_tooltip_html((string)($o['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($o['title'] ?? '')).'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
     }
     if (!$offers) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>';
     echo '<tr id="offersLiveSearchEmpty" style="display:none"><td colspan="6"><div class="w-empty">Keine Angebote zur aktuellen Suche gefunden.</div></td></tr>';
@@ -21429,8 +21458,8 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
             ':customer_id'=>$postedCustomerId,
             ':customer_contact_id'=>$postedCustomerContactId ?: null,
             ':template_id'=>(int)($_POST['template_id'] ?? 0) ?: null,
-            ':title'=>trim($_POST['title'] ?? ''),
-            ':project_name'=>trim($_POST['project_name'] ?? ''),
+            ':title'=>trim(wenzel_display_text((string)($_POST['title'] ?? ''))),
+            ':project_name'=>trim(wenzel_display_text((string)($_POST['project_name'] ?? ''))),
             ':status'=>trim($_POST['status'] ?? 'draft'),
             ':offer_date'=>($_POST['offer_date'] ?? '') ?: null,
             ':valid_until'=>($_POST['valid_until'] ?? '') ?: null,
@@ -21603,14 +21632,20 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     echo '<div class="uk-width-1-1"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a></div>';
     echo '</div></div>';
 
+    $offerFormStatusOptions = wenzel_offer_status_options($pdo);
+    $offerFormStatusRaw = (string)($offer['status'] ?? 'draft');
+    $offerFormStatusKey = wenzel_offer_status_key($offerFormStatusRaw);
+    if ($offerFormStatusKey !== '' && !isset($offerFormStatusOptions[$offerFormStatusKey])) {
+        $offerFormStatusOptions = [$offerFormStatusKey => (trim($offerFormStatusRaw) !== '' ? trim($offerFormStatusRaw) : $offerFormStatusKey)] + $offerFormStatusOptions;
+    }
     echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Angebotsnummer</label><input class="uk-input" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"><div class="w-small w-muted uk-margin-small-top">Die Angebotsnummer wird automatisch über Einstellungen → Nummernkreise vergeben und ist hier nicht bearbeitbar.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Status</label><select class="uk-select" name="status">';
-    foreach(['draft'=>'Entwurf','calculation'=>'Kalkulation','review'=>'Prüfung','approval_pending'=>'Warte auf Freigabe','sent'=>'Gesendet','accepted'=>'Angenommen','rejected'=>'Abgelehnt','expired'=>'Abgelaufen','cancelled'=>'Storniert','archived'=>'Archiviert'] as $k=>$l) echo '<option value="'.e($k).'"'.selected($offer['status'],$k).'>'.e($l).'</option>';
+    foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';
     echo '</select></div>';
     echo '<div class="uk-width-1-3@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($offer['currency']).'"></div>';
-    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e($offer['title']).'" required></div>';
-    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e($offer['project_name']).'"></div>';
+    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e(wenzel_display_text((string)$offer['title'])).'" required></div>';
+    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(wenzel_display_text((string)$offer['project_name'])).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? wenzel_customer_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
@@ -35854,6 +35889,11 @@ if ($path === '/admin/offers/show') {
     $o['customer_phone'] = $rawCustomerPhone !== '' ? $rawCustomerPhone : $rawLegacyPhone;
     $o['email'] = $rawLegacyEmail !== '' ? $rawLegacyEmail : $o['customer_email'];
     $o['phone'] = $rawLegacyPhone !== '' ? $rawLegacyPhone : $o['customer_phone'];
+    foreach (['title', 'project_name', 'customer_name'] as $displayTextField) {
+        if (array_key_exists($displayTextField, $o)) {
+            $o[$displayTextField] = wenzel_display_text((string)$o[$displayTextField]);
+        }
+    }
     $items=[]; $blockInstances=[]; $availableBlocks=[]; $freightLines=[];
     $check=['required'=>[], 'warnings'=>[], 'ready'=>false, 'missing_count'=>0];
     $sectionErrors=[];
@@ -36114,8 +36154,12 @@ if ($path === '/admin/offers/show') {
     if ((int)($o['approval_responsible_contact_id'] ?? 0) > 0 && db_table_exists($pdo, 'wenzel_contacts')) {
         try { $arst=$pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id LIMIT 1'); $arst->execute([':id'=>(int)$o['approval_responsible_contact_id']]); $approvalResponsible=$arst->fetch(); } catch(Throwable $e) {}
     }
-    $currentStatusKey = wenzel_offer_status_key((string)($o['status'] ?? 'draft'));
-    $currentStatusLabel = (string)($offerStatusOptions[$currentStatusKey] ?? $currentStatusKey);
+    $currentStatusRaw = (string)($o['status'] ?? 'draft');
+    $currentStatusKey = wenzel_offer_status_key($currentStatusRaw);
+    if ($currentStatusKey !== '' && !isset($offerStatusOptions[$currentStatusKey])) {
+        $offerStatusOptions = [$currentStatusKey => (trim($currentStatusRaw) !== '' ? trim($currentStatusRaw) : $currentStatusKey)] + $offerStatusOptions;
+    }
+    $currentStatusLabel = (string)($offerStatusOptions[$currentStatusKey] ?? ($currentStatusRaw !== '' ? $currentStatusRaw : $currentStatusKey));
     $statusVisualMap = [
         'draft'=>['tone'=>'neutral','icon'=>'file-edit'],
         'calculation'=>['tone'=>'info','icon'=>'settings'],
@@ -36151,7 +36195,7 @@ if ($path === '/admin/offers/show') {
     echo '<span class="w-offer-action-chip is-approval"><span uk-icon="'.e((string)($approvalMeta['icon'] ?? 'lock')).'"></span>'.e((string)$approvalMeta['label']).'</span>';
     echo '</div></div></div>';
     echo '<form method="post" action="/admin/offers/status-update" class="w-offer-action-status" id="offerStatusForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><label for="offerStatusSelect">Status ändern</label><div><select class="uk-select" id="offerStatusSelect" name="status" aria-label="Angebotsstatus">';
-    foreach ($offerStatusOptions as $statusKey=>$statusLabel) { echo '<option value="'.e($statusKey).'"'.selected((string)($o['status'] ?? 'draft'), $statusKey).'>'.e($statusLabel).'</option>'; }
+    foreach ($offerStatusOptions as $statusKey=>$statusLabel) { echo '<option value="'.e($statusKey).'"'.selected($currentStatusKey, (string)$statusKey).'>'.e($statusLabel).'</option>'; }
     echo '</select><button class="uk-button w-primary" type="submit" title="Status übernehmen"><span uk-icon="check"></span><span>Übernehmen</span></button></div></form>';
     echo '</div>';
 
