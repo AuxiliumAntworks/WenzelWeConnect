@@ -202,6 +202,15 @@ Phase 2 ist als Arbeitsvertrag im Repository verankert:
   Design-Musterseite bereit.
 - `app/Views/settings/design-patterns.php` dokumentiert benannte UI-, Diagramm-
   und PDF-Elemente als verbindliche Musterseite.
+- `app/Views/customers/index.php` enthaelt die ausgelagerte HTML-Ausgabe der
+  Unternehmens-/Kundenuebersicht; `public/index.php` delegiert dort nur noch
+  die vorbereiteten Daten hin.
+- `app/Views/customer-contacts/index.php` enthaelt die ausgelagerte
+  Ansprechpartner-Uebersicht inklusive zentraler Suche und Anlage; die Route
+  `/admin/customer-contacts` bereitet nur noch Daten und Meldungen vor.
+- `public/assets/admin/row-link.js` stellt das globale Tabellenmuster fuer
+  klickbare Zeilen bereit: `Details` vor anderen Aktionen, sonst die einzige
+  vorhandene Aktion.
 - `app/Http/Controller/README.md` und `app/Views/README.md` beschreiben, wo neue
   Einstiegspunkte und HTML-Ausgaben hingehoeren.
 - `tools/phase2-structure-check.php` prueft die Zielstruktur und erinnert daran,

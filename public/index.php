@@ -13,7 +13,9 @@ use App\External\MssqlContacts;
 use App\Services\RouteDistanceService;
 use App\Services\RevenueService;
 use App\Services\MonthlyVatCheckService;
+use App\Services\ContactDataCompletionService;
 use App\Http\Router;
+use App\Views\ViewRenderer;
 
 require __DIR__ . '/../app/bootstrap.php';
 Env::load(__DIR__ . '/../.env');
@@ -914,13 +916,13 @@ function wenzel_public_request_customer_mail_html(array $data, string $token): s
     $map=['{request.token}'=>$token,'{request.kind}'=>wenzel_public_request_kind_label((string)($data['request_kind']??'request')),'{lead.url}'=>'','{lead.admin_url}'=>'','{customer.name}'=>(string)($data['company_name']??''),'{customer.contact_name}'=>(string)($data['contact_name']??''),'{customer.email}'=>(string)($data['email']??''),'{customer.phone}'=>(string)($data['phone']??''),'{request.service}'=>wenzel_public_request_service_label((string)($data['service_type']??''))];
     $body = wenzel_editorjs_to_html_mail(strtr($bodyTemplate, $map));
     $summary = wenzel_public_request_customer_mail_summary_html($data);
-    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;"><img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;"></td></tr><tr><td style="padding:26px 28px 8px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">Referenz '.e($token).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 12px;color:#111429;">Ihre '.e(wenzel_public_request_kind_label((string)($data['request_kind']??'request'))).' wurde übermittelt</h1><div style="font-size:15px;line-height:1.65;color:#273044;">'.$body.'</div></td></tr><tr><td style="padding:10px 28px 24px;">'.$summary.'</td></tr><tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">Bei Rückfragen nennen Sie bitte die Referenz <strong>'.e($token).'</strong>.</td></tr></table></td></tr></table></div>';
+    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;"><img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;"></td></tr><tr><td style="padding:26px 28px 8px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">Referenz '.e($token).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 12px;color:#111429;">Ihre '.e(wenzel_public_request_kind_label((string)($data['request_kind']??'request'))).' wurde übermittelt</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$body.'</div></td></tr><tr><td style="padding:10px 28px 24px;">'.$summary.'</td></tr><tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">Bei Rückfragen nennen Sie bitte die Referenz <strong>'.e($token).'</strong>.</td></tr></table></td></tr></table></div>';
 }
 
 function wenzel_public_request_internal_mail_html(array $data, string $token, string $leadUrl): string {
     $requestKind = wenzel_public_request_kind_label((string)($data['request_kind']??'request'));
     $summary = wenzel_public_request_customer_mail_summary_html($data);
-    return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($token).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="font-size:15px;line-height:1.6;margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
+    return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($token).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="'.wenzel_mail_base_style('1.6').';margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
 }
 
 function wenzel_lead_documents_schema_ensure(\PDO $pdo): void
@@ -2034,6 +2036,9 @@ if (in_array($path, ['/cron/revenue-import/index.php', '/public/cron/revenue-imp
 }
 if (in_array($path, ['/cron/monthly-vat-check/index.php', '/public/cron/monthly-vat-check/index.php'], true)) {
     $path = '/cron/monthly-vat-check';
+}
+if (in_array($path, ['/cron/contact-data-completion/index.php', '/public/cron/contact-data-completion/index.php'], true)) {
+    $path = '/cron/contact-data-completion';
 }
 
 
@@ -5757,6 +5762,26 @@ if ($path === '/cron/monthly-vat-check') {
     exit;
 }
 
+if ($path === '/cron/contact-data-completion') {
+    header('Content-Type: application/json; charset=utf-8');
+    $pdo = Database::pdo();
+    $expected = trim((string)offer_setting_value('contact_data_completion_cron_key', ''));
+    $provided = trim((string)($_GET['key'] ?? ''));
+    if ($expected === '' || !hash_equals($expected, $provided)) {
+        http_response_code(403);
+        echo json_encode(['ok'=>false,'error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    try {
+        $result = ContactDataCompletionService::run($pdo, 'cron', 0, false);
+        echo json_encode(['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $result, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
 if (RevenueModule::handle($path)) { exit; }
 
 if ($path === '/admin/tools/fuel-table') {
@@ -9263,7 +9288,7 @@ function wenzel_tender_send_price_request_mail(PDO $pdo, int $requestId, bool $i
         $docsHtml='<p style="color:#b42318"><strong>Hinweis:</strong> Für diese Anfrage wurden keine Dokumente freigegeben.</p>';
     }
     $intro = $isUpdate ? 'Die Preisanfrage wurde aktualisiert.' : 'für die Ausschreibung <strong>'.e((string)$r['tender_title']).'</strong> wurde eine Preisanfrage erstellt.';
-    $body='<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111429"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>'.$intro.'</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'<br><strong>Referenz:</strong> '.e((string)$r['reference_text']).'<br><strong>Art:</strong> '.e(wenzel_tender_request_type_label((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(wenzel_tender_request_status_label((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Interne Antwortfrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').'</p><div style="margin:12px 0">'.wenzel_tender_rich_html((string)$r['description'], '').'</div>'.$docsHtml.'<p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage bearbeiten</a></p><p style="color:#667085;font-size:13px">Sie sehen über diesen Link nur diese Anfrage und die freigegebenen Dokumente.</p></div>';
+    $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>'.$intro.'</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'<br><strong>Referenz:</strong> '.e((string)$r['reference_text']).'<br><strong>Art:</strong> '.e(wenzel_tender_request_type_label((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(wenzel_tender_request_status_label((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Interne Antwortfrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').'</p><div style="margin:12px 0">'.wenzel_tender_rich_html((string)$r['description'], '').'</div>'.$docsHtml.'<p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage bearbeiten</a></p><p style="color:#667085;font-size:13px">Sie sehen über diesen Link nur diese Anfrage und die freigegebenen Dokumente.</p></div>';
     if(!filter_var($to,FILTER_VALIDATE_EMAIL)){
         wenzel_tender_send_mail_log($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,'failed','Keine gültige Empfänger-E-Mail beim Ansprechpartner hinterlegt.');
         return false;
@@ -9281,7 +9306,7 @@ function wenzel_tender_send_result_mail(PDO $pdo, int $requestId, int $messageId
     $to=trim((string)($r['contact_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)) return;
     $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
     $subject='Antwort übernommen: '.(string)$r['reference_text'].' · '.(string)$r['tender_title'];
-    $body='<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111429"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage <strong>'.e((string)$r['reference_text']).'</strong> wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
+    $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage <strong>'.e((string)$r['reference_text']).'</strong> wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
     [$fromEmail,$fromName,$reply]=wenzel_mail_sender_context(Auth::user() ?: []); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
     $status='failed'; $error=''; try{ if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; }catch(Throwable $e){ $error=$e->getMessage(); error_log('Tender result mail failed: '.$error); }
     wenzel_tender_send_mail_log($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,$status,$error);
@@ -9501,7 +9526,7 @@ function wenzel_tender_send_general_reminders(PDO $pdo): array {
         $title=trim((string)($rule['title'] ?? '')) ?: wenzel_tender_general_reminder_kind_label($kind);
         $subject='Reminder Ausschreibung: '.$title.' · '.(string)$rule['tender_title'];
         $link=wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)$rule['tender_id'].'#tender-general-reminders');
-        $body='<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111429"><p><strong>'.e($title).'</strong></p><p><strong>Kunde:</strong> '.e((string)($rule['customer_name'] ?? '')).'<br><strong>Ausschreibung:</strong> '.e((string)$rule['tender_title']).'<br><strong>Abgabefrist:</strong> '.(!empty($rule['submission_deadline'])?e(date('d.m.Y H:i',strtotime((string)$rule['submission_deadline']))):'—').'<br><strong>Reminder fällig:</strong> '.e($due->format('d.m.Y H:i')).'</p><p><a href="'.e($link).'">Ausschreibung öffnen</a></p></div>';
+        $body='<div style="'.wenzel_mail_base_style('1.55').'"><p><strong>'.e($title).'</strong></p><p><strong>Kunde:</strong> '.e((string)($rule['customer_name'] ?? '')).'<br><strong>Ausschreibung:</strong> '.e((string)$rule['tender_title']).'<br><strong>Abgabefrist:</strong> '.(!empty($rule['submission_deadline'])?e(date('d.m.Y H:i',strtotime((string)$rule['submission_deadline']))):'—').'<br><strong>Reminder fällig:</strong> '.e($due->format('d.m.Y H:i')).'</p><p><a href="'.e($link).'">Ausschreibung öffnen</a></p></div>';
         $fromEmail=offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'); $fromName=offer_setting_value('offer_mail_from_name','Wenzel Logistics'); $reply=offer_setting_value('offer_mail_reply_to',''); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $ruleSent=0; $ruleFailed=0;
         foreach($recipients as $recipient){
@@ -9530,7 +9555,7 @@ function wenzel_tender_send_due_reminders(PDO $pdo): array {
     $general=wenzel_tender_send_general_reminders($pdo);
     $sent=(int)$general['sent']; $failed=(int)$general['failed'];
     $sql='SELECT t.*, c.name AS customer_name, pc.email AS processor_email, pc.name AS processor_name FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id WHERE t.submission_deadline IS NOT NULL AND t.status_code NOT IN ("done","submitted","won","lost","cancelled") AND DATE_SUB(t.submission_deadline, INTERVAL t.reminder_days_before DAY) <= NOW() AND NOT EXISTS (SELECT 1 FROM tender_general_reminders gr WHERE gr.tender_id=t.id AND gr.status_code="active") AND NOT EXISTS (SELECT 1 FROM tender_reminders tr WHERE tr.tender_id=t.id AND tr.reminder_type="deadline" AND tr.status="sent") ORDER BY t.submission_deadline ASC LIMIT 50';
-    foreach($pdo->query($sql)->fetchAll() ?: [] as $t){ $to=trim((string)($t['processor_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)){ $failed++; continue; } $subject='Reminder Ausschreibung: '.(string)$t['title']; $link=wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)$t['id']); $body='<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111429"><p>Die Abgabefrist der Ausschreibung nähert sich.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Titel:</strong> '.e((string)$t['title']).'<br><strong>Frist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$t['submission_deadline']))).'</p><p><a href="'.e($link).'">Ausschreibung öffnen</a></p></div>'; $fromEmail=offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'); $fromName=offer_setting_value('offer_mail_from_name','Wenzel Logistics'); $reply=offer_setting_value('offer_mail_reply_to',''); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc','')); $status='failed'; $error=''; try{ if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; $sent++; }catch(Throwable $e){ $error=$e->getMessage(); $failed++; } $ins=$pdo->prepare('INSERT INTO tender_reminders (tender_id,reminder_type,title,scheduled_for,sent_to,status,error_message,created_at) VALUES (:id,"deadline","Standard-Reminder",:due,:to,:status,:error,NOW())'); $ins->execute([':id'=>(int)$t['id'],':due'=>(string)$t['submission_deadline'],':to'=>$to,':status'=>$status,':error'=>$error]); }
+    foreach($pdo->query($sql)->fetchAll() ?: [] as $t){ $to=trim((string)($t['processor_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)){ $failed++; continue; } $subject='Reminder Ausschreibung: '.(string)$t['title']; $link=wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)$t['id']); $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>Die Abgabefrist der Ausschreibung nähert sich.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Titel:</strong> '.e((string)$t['title']).'<br><strong>Frist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$t['submission_deadline']))).'</p><p><a href="'.e($link).'">Ausschreibung öffnen</a></p></div>'; $fromEmail=offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'); $fromName=offer_setting_value('offer_mail_from_name','Wenzel Logistics'); $reply=offer_setting_value('offer_mail_reply_to',''); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc','')); $status='failed'; $error=''; try{ if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; $sent++; }catch(Throwable $e){ $error=$e->getMessage(); $failed++; } $ins=$pdo->prepare('INSERT INTO tender_reminders (tender_id,reminder_type,title,scheduled_for,sent_to,status,error_message,created_at) VALUES (:id,"deadline","Standard-Reminder",:due,:to,:status,:error,NOW())'); $ins->execute([':id'=>(int)$t['id'],':due'=>(string)$t['submission_deadline'],':to'=>$to,':status'=>$status,':error'=>$error]); }
     return ['sent'=>$sent,'failed'=>$failed,'general_checked'=>(int)$general['checked'],'general_skipped'=>(int)$general['skipped']];
 }
 
@@ -11616,61 +11641,20 @@ if ($path === '/admin/customers') {
         unset($revenueCache);
     }
     page_start('Kunden', 'Interne Kundenverwaltung als Grundlage für Angebote und Kalkulationen.');
-    $customerSortUrl = static function (string $column) use ($q, $status, $initial, $sort, $direction): string {
-        $nextDirection = ($sort === $column && $direction === 'asc') ? 'desc' : 'asc';
-        return '/admin/customers?'.http_build_query(array_filter([
-            'q' => $q,
-            'status' => $status,
-            'initial' => $initial,
-            'sort' => $column,
-            'direction' => $nextDirection,
-            'per_page' => (int)($_GET['per_page'] ?? 25),
-            'page' => 1,
-        ], static fn($value) => $value !== ''));
-    };
-    $customerSortHead = static function (string $column, string $label) use ($customerSortUrl, $sort, $direction): string {
-        $active = $sort === $column;
-        $icon = $active ? ($direction === 'asc' ? 'triangle-up' : 'triangle-down') : 'chevron-down';
-        $aria = $active ? ($direction === 'asc' ? 'aufsteigend sortiert' : 'absteigend sortiert') : 'sortieren';
-        return '<a class="w-table-sort'.($active ? ' is-active' : '').'" href="'.e($customerSortUrl($column)).'" aria-label="'.e($label.' '.$aria).'">'.e($label).' <span uk-icon="icon: '.$icon.'; ratio: .7"></span></a>';
-    };
-    echo '<style>.w-table-sort{display:inline-flex;align-items:center;gap:5px;color:inherit;text-decoration:none;white-space:nowrap}.w-table-sort:hover,.w-table-sort:focus{color:#82bc21;text-decoration:none}.w-table-sort.is-active{font-weight:800;color:#111429}.w-customer-alpha{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin:0 0 14px}.w-customer-alpha a{display:inline-flex;align-items:center;justify-content:center;flex:1 1 0;min-width:30px;height:34px;padding:0 4px;border:1px solid #d9dde4;border-radius:7px;background:#fff;color:#111429;font-weight:800;text-decoration:none}.w-customer-alpha a:hover,.w-customer-alpha a:focus{border-color:#82bc21;color:#111429;text-decoration:none}.w-customer-alpha a.is-active{background:#111429;border-color:#111429;color:#fff}.w-customer-alpha a.w-customer-alpha-all{flex:1.35 1 0;min-width:46px}.w-customer-revenue{min-width:132px;white-space:nowrap}.w-customer-revenue-head,.w-customer-revenue-stack{display:flex;flex-direction:column;align-items:flex-end;gap:3px;line-height:1.2}.w-customer-revenue-head span,.w-customer-revenue-value{display:block;white-space:nowrap}.w-customer-revenue-value:hover{text-decoration:none}@media(max-width:900px){.w-customer-alpha{justify-content:flex-start;overflow-x:auto;padding-bottom:5px;-webkit-overflow-scrolling:touch}.w-customer-alpha a,.w-customer-alpha a.w-customer-alpha-all{flex:0 0 auto;min-width:34px;padding:0 9px}}</style>';
-    echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="customerLiveSearchForm"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label>Suche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Hauptnummer, SN, TL, UID, Ort" value="'.e($q).'"></div><div><label>Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div><div><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button></div><div><a class="uk-button uk-button-default" href="/admin/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><a class="uk-button w-primary" href="/admin/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
-    $alphabetBase = ['status'=>$status,'sort'=>$sort,'direction'=>$direction,'per_page'=>(int)$pagination['per_page'],'page'=>1];
-    echo '<nav class="w-customer-alpha" aria-label="Unternehmen nach Anfangsbuchstaben filtern">';
-    $allAlphabetUrl = '/admin/customers?'.http_build_query(array_filter($alphabetBase, static fn($value) => $value !== ''));
-    echo '<a class="w-customer-alpha-all'.($initial === '' ? ' is-active' : '').'" href="'.e($allAlphabetUrl).'">Alle</a>';
-    foreach (array_merge($customerAlphabet, ['#']) as $letter) {
-        $letterQuery = $alphabetBase; $letterQuery['initial'] = $letter;
-        $letterUrl = '/admin/customers?'.http_build_query(array_filter($letterQuery, static fn($value) => $value !== ''));
-        $letterLabel = $letter === '#' ? 'Zahlen und Sonderzeichen' : 'Unternehmen mit '. $letter;
-        echo '<a class="'.($initial === $letter ? 'is-active' : '').'" href="'.e($letterUrl).'" title="'.e($letterLabel).'" aria-label="'.e($letterLabel).'"'.($initial === $letter ? ' aria-current="page"' : '').'>'.e($letter).'</a>';
-    }
-    echo '</nav><div id="customerLiveSearchFeedback" class="w-small w-muted uk-margin-small-bottom" aria-live="polite"></div>';
-    echo wenzel_admin_pagination_controls($pagination);
-    $customerRevenueHeaders = $customerRevenueOverviewVisible
-        ? '<th class="uk-text-right w-customer-revenue"><span class="w-customer-revenue-head"><span>Umsatz '.e($customerRevenueYearShort).'</span><span>Umsatz</span></span></th>'
-        : '';
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>'.$customerSortHead('name','Kunde').'</th><th>'.$customerSortHead('system_numbers','SN/TL').'</th><th>'.$customerSortHead('city','Ort').'</th>'.$customerRevenueHeaders.'<th>'.$customerSortHead('status','Status').'</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerLiveSearchResults">';
-    foreach ($customers as $c) {
-        $customerId = (int)$c['id'];
-        $customerMainNumber = trim((string)($c['main_customer_number'] ?? ''));
-        $customerUidNumber = trim((string)($c['uid_number'] ?? ''));
-        $customerNumberLine = $customerMainNumber !== '' ? $customerMainNumber : '—';
-        if ($customerUidNumber !== '') { $customerNumberLine .= ' / '.$customerUidNumber; }
-        $revenueCells = '';
-        if ($customerRevenueOverviewVisible) {
-            $revenueValues = $customerRevenueOverview[$customerId] ?? ['current_year'=>0.0, 'total'=>0.0];
-            $currentYearUrl = '/admin/customers/show?'.http_build_query(['id'=>$customerId,'revenue_year'=>$customerRevenueYear]).'#customer-tab-revenue';
-            $totalRevenueUrl = '/admin/customers/show?'.http_build_query(['id'=>$customerId,'revenue_year'=>'all']).'#customer-tab-revenue';
-            $revenueCells = '<td class="uk-text-right w-customer-revenue"><div class="w-customer-revenue-stack"><a class="w-customer-revenue-value" href="'.e($currentYearUrl).'" title="Umsatz '.$customerRevenueYear.' aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['current_year'],2,',','.').' €</strong></a><a class="w-customer-revenue-value" href="'.e($totalRevenueUrl).'" title="Gesamtumsatz aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['total'],2,',','.').' €</strong></a></div></td>';
-        }
-        $customerDetailUrl = '/admin/customers/show?id='.$customerId;
-        echo '<tr role="link" tabindex="0" onclick="if(event.target.closest(&quot;a,button,form,input,select,textarea&quot;))return;window.location.href=&quot;'.e($customerDetailUrl).'&quot;" onkeydown="if(event.key===&quot;Enter&quot;||event.key===&quot; &quot;){event.preventDefault();window.location.href=&quot;'.e($customerDetailUrl).'&quot;}"><td class="uk-table-link"><a class="uk-link-reset" href="'.e($customerDetailUrl).'"><strong>'.wenzel_truncated_tooltip_html((string)($c['name'] ?? '')).'</strong><div class="w-small w-muted">'.e($customerNumberLine).'</div></a></td><td>'.e($c['system_numbers'] ?? '—').'</td><td>'.e(trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—').'<div class="w-small w-muted">'.e(trim((string)($c['street'] ?? '')) ?: '—').'</div></td>'.$revenueCells.'<td>'.status_label($c['status'] ?? 'active').'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($customerDetailUrl).'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/customers/edit?id='.$customerId.'" title="Kunde bearbeiten" aria-label="Kunde bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
-    }
-    if (!$customers) echo '<tr><td colspan="'.($customerRevenueOverviewVisible ? '6' : '5').'"><div class="w-empty">Keine Kunden gefunden.</div></td></tr>';
-    echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
-    echo '<script>(function(){var form=document.getElementById("customerLiveSearchForm"),input=document.getElementById("customerLiveSearchInput"),status=document.getElementById("customerLiveSearchStatus"),sort=document.getElementById("customerLiveSearchSort"),direction=document.getElementById("customerLiveSearchDirection"),initial=document.getElementById("customerAlphabetInitial"),results=document.getElementById("customerLiveSearchResults"),feedback=document.getElementById("customerLiveSearchFeedback");if(!form||!input||!status||!results)return;var timer=null,controller=null;function clearAlphabet(){if(initial){initial.value="";}document.querySelectorAll(".w-customer-alpha a").forEach(function(link){link.classList.toggle("is-active",link.classList.contains("w-customer-alpha-all"));link.removeAttribute("aria-current");});var all=document.querySelector(".w-customer-alpha-all");if(all){all.setAttribute("aria-current","page");}}function run(push){if(timer){clearTimeout(timer);}timer=setTimeout(function(){var params=new URLSearchParams(new FormData(form));var url=form.action||window.location.pathname;var target=url+(params.toString()?"?"+params.toString():"");if(controller){controller.abort();}controller=new AbortController();feedback.textContent="Kunden werden gesucht …";results.style.opacity=".5";fetch(target,{headers:{"X-Requested-With":"XMLHttpRequest"},signal:controller.signal}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.text();}).then(function(html){var doc=new DOMParser().parseFromString(html,"text/html"),next=doc.getElementById("customerLiveSearchResults");if(!next)throw new Error("Suchergebnis fehlt");results.innerHTML=next.innerHTML;results.style.opacity="1";var count=results.querySelectorAll("tr").length;if(results.querySelector(".w-empty")){count=0;}feedback.textContent=count===1?"1 Kunde gefunden":count+" Kunden auf dieser Seite";if(push!==false){history.replaceState({customerSearch:true},"",target);}}).catch(function(err){if(err.name==="AbortError")return;results.style.opacity="1";feedback.textContent="Livesuche fehlgeschlagen. Bitte Suche mit Enter ausführen.";});},220);}input.addEventListener("input",function(){clearAlphabet();run(true);});status.addEventListener("change",function(){run(true);});form.addEventListener("submit",function(e){e.preventDefault();if(input.value.trim()!==""){clearAlphabet();}run(true);});window.addEventListener("popstate",function(){var p=new URLSearchParams(location.search);input.value=p.get("q")||"";status.value=p.get("status")||"";if(initial)initial.value=p.get("initial")||"";if(sort)sort.value=p.get("sort")||"name";if(direction)direction.value=p.get("direction")||"asc";run(false);});})();</script>';
+    echo (new ViewRenderer())->render('customers/index', [
+        'q' => $q,
+        'status' => $status,
+        'initial' => $initial,
+        'sort' => $sort,
+        'direction' => $direction,
+        'pagination' => $pagination,
+        'customerAlphabet' => $customerAlphabet,
+        'customerRevenueOverviewVisible' => $customerRevenueOverviewVisible,
+        'customerRevenueYearShort' => $customerRevenueYearShort,
+        'customerRevenueYear' => $customerRevenueYear,
+        'customerRevenueOverview' => $customerRevenueOverview,
+        'customers' => $customers,
+    ]);
     page_end(); exit;
 }
 
@@ -12880,6 +12864,9 @@ if ($path === '/admin/customers/show') {
         }
     }
 
+    if (!empty($c['customer_logo_path'])) {
+        $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.e(customer_logo_url((int)$c['id'])).'" alt="'.e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
+    }
     page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved();
     if ($vatChecks) {
         $latestVatCheck = $vatChecks[0];
@@ -12888,10 +12875,29 @@ if ($path === '/admin/customers/show') {
             echo '<div class="uk-alert-warning" uk-alert><strong>UID-/Stammdatenprüfung beachten:</strong> Die letzte Prüfung ergab '.e(customer_vat_compare_status_label((string)($latestVatCheck['name_match_status'] ?? ''))).' beim Firmennamen und '.e(customer_vat_compare_status_label((string)($latestVatCheck['address_match_status'] ?? ''))).' bei der Adresse.</div>';
         }
     }
-    $customerHeaderLogoHtml = !empty($c['customer_logo_path']) ? '<img src="'.e(customer_logo_url((int)$c['id'])).'" alt="Kundenlogo">' : '<span uk-icon="icon: home; ratio: 1.5"></span>';
-    $customerHeaderRequestAccessHtml = $customerRequestAccess ? (!empty($customerRequestAccess['is_active']) ? '<span class="uk-label uk-label-success">Anfragezugang aktiv</span>' : '<span class="uk-label w-badge-inactive">Anfragezugang deaktiviert</span>') : '<span class="uk-label w-badge-inactive">Kein Anfragezugang</span>';
-    echo '<div class="w-customer-overview-hero w-customer-page-header"><div class="w-customer-overview-logo">'.$customerHeaderLogoHtml.'</div><div class="w-customer-overview-main"><div class="w-customer-overview-meta">'.e((string)(($c['main_customer_number'] ?? '') ?: 'Keine Hauptnummer')).' · '.e((string)(($c['industry'] ?? '') ?: 'Branche offen')).'</div><h2>'.e((string)($c['name'] ?? 'Unternehmen')).'</h2><div class="w-customer-overview-sub">'.e((string)(($c['legal_name'] ?? '') ?: ($c['city'] ?? ''))).'</div></div><div class="w-customer-overview-status"><div>'.status_label($c['status'] ?? 'active').'</div><div>'.$customerHeaderRequestAccessHtml.'</div>'.(Auth::can('customers.edit') ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.(int)$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>' : '').'</div></div>';
-    echo '<div class="uk-margin uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/customers/edit?id='.$id.'">Kundendaten bearbeiten</a> <a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span> Angebot anlegen</a> <a class="uk-button w-primary" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span> Lead erfassen</a> <a class="uk-button uk-button-default" href="/admin/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span> Entfernung</a> <a class="uk-button uk-button-default" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span> Leads</a> <button class="uk-button uk-button-default" type="button" id="customerShowVatCheckBtn"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button> <a class="uk-button uk-button-default" href="/admin/customers">Zur Liste</a></div><div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
+    $customerRequestAccessText = $customerRequestAccess ? (!empty($customerRequestAccess['is_active']) ? 'aktiv' : 'deaktiviert') : 'nicht eingerichtet';
+    $customerStatusCode = (string)($c['status'] ?? 'active');
+    $customerStatusText = ['active'=>'aktiv','inactive'=>'inaktiv','blocked'=>'gesperrt','archived'=>'archiviert'][$customerStatusCode] ?? ($customerStatusCode !== '' ? $customerStatusCode : 'aktiv');
+    $customerRequestAccessChipClass = $customerRequestAccess && !empty($customerRequestAccess['is_active']) ? 'is-open' : 'is-approval';
+    $customerUidAvailable = trim((string)($c['uid_number'] ?? '')) !== '';
+    echo '<section class="w-offer-action-surface tone-info uk-margin-bottom" aria-label="Kundenaktionen">';
+    echo '<div class="w-offer-action-surface__head"><div class="w-offer-action-surface__identity"><span class="w-offer-action-surface__icon"><span uk-icon="home"></span></span><div><span class="w-offer-action-surface__eyebrow">Kundenakt</span><h2>Kundenaktionen</h2><div class="w-offer-action-surface__chips"><span class="w-offer-action-chip is-open"><span uk-icon="tag"></span>Status: '.e($customerStatusText).'</span><span class="w-offer-action-chip '.$customerRequestAccessChipClass.'"><span uk-icon="unlock"></span>Anfragezugang: '.e($customerRequestAccessText).'</span></div></div></div>';
+    echo '<div class="w-offer-action-status"><label>Primäre nächste Schritte</label><div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span> Angebot anlegen</span></a><a class="uk-button uk-button-default" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span> Lead erfassen</span></a></div></div></div>';
+    echo '<div class="w-offer-action-facts" aria-label="Kundendaten">';
+    echo '<div><span>Hauptnummer</span><strong>'.e((string)(($c['main_customer_number'] ?? '') ?: '—')).'</strong></div>';
+    echo '<div><span>Branche</span><strong>'.e((string)(($c['industry'] ?? '') ?: 'offen')).'</strong></div>';
+    echo '<div><span>Rechtlicher Name</span><strong>'.e((string)(($c['legal_name'] ?? '') ?: '—')).'</strong></div>';
+    echo '<div><span>Ort</span><strong>'.e(trim((string)(($c['zip'] ?? '').' '.($c['city'] ?? ''))) ?: '—').'</strong></div>';
+    echo '<div><span>Anfragezugang</span><strong>'.e($customerRequestAccessText).'</strong></div>';
+    echo '<div><span>UID</span><strong>'.e((string)(($c['uid_number'] ?? '') ?: '—')).'</strong></div>';
+    echo '</div>';
+    echo '<div class="w-offer-action-groups-compact">';
+    echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="pencil"></span><span>Stammdaten</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span><span>Kundendaten bearbeiten</span></a><a class="w-offer-action-button" href="/admin/customers"><span uk-icon="list"></span><span>Zur Liste</span></a></div></div>';
+    echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="plus-circle"></span><span>Erfassen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span>Angebot anlegen</span></a><a class="w-offer-action-button" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span>Lead erfassen</span></a></div></div>';
+    echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="search"></span><span>Prüfen &amp; Tools</span></div><div class="w-offer-action-cluster__buttons">'.($customerUidAvailable ? '<button class="w-offer-action-button" type="button" id="customerShowVatCheckBtn"><span uk-icon="search"></span><span>UID prüfen</span></button>' : '<span class="w-offer-action-button is-disabled" title="Keine UID beim Kunden hinterlegt"><span uk-icon="lock"></span><span>UID prüfen</span></span>').'<a class="w-offer-action-button" href="/admin/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span><span>Entfernung</span></a></div></div>';
+    echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote</span><b>'.(int)$customerOfferCount.'</b></a></div></div>';
+    echo '</div><div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.</span></div></div></section>';
+    echo '<div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
     echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
     $customerTabs = [
         ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
@@ -13165,7 +13171,7 @@ if ($path === '/admin/customers/show') {
         $contactChannels = [];
         if ($contactPhone !== '') { $contactChannels[] = '<a href="tel:'.e(preg_replace('/[^0-9+]/','',$contactPhone)).'"><span uk-icon="receiver; ratio: .75"></span> '.e($contactPhone).'</a>'; }
         if ($contactEmail !== '') { $contactChannels[] = '<a href="mailto:'.e($contactEmail).'"><span uk-icon="mail; ratio: .75"></span> '.e($contactEmail).'</a>'; }
-        echo '<tr id="customer-contact-'.(int)$r['id'].'" class="wc-customer-contact-overview-row"><td><strong>'.e($contactName !== '' ? $contactName : 'Ansprechpartner').'</strong>'.(!empty($r['department'])?'<div class="w-small w-muted">'.e((string)$r['department']).'</div>':'').'</td><td>'.e((string)($r['position'] ?: '—')).'</td><td>'.($contactChannels ? implode('<br>',$contactChannels) : '<span class="w-muted">—</span>').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+        echo '<tr id="customer-contact-'.(int)$r['id'].'" class="wc-customer-contact-overview-row"><td><strong>'.e($contactName !== '' ? $contactName : 'Ansprechpartner').'</strong>'.(!empty($r['department'])?'<div class="w-small w-muted">'.e((string)$r['department']).'</div>':'').'</td><td>'.e((string)($r['position'] ?: '—')).'</td><td>'.($contactChannels ? implode('<br>',$contactChannels) : '<span class="w-muted">—</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></div></td></tr>';
     }
     if(!$contacts) echo '<tr><td colspan="4"><div class="w-empty">Noch keine Ansprechpartner vorhanden.</div></td></tr>';
     echo '</tbody></table></div></div>';
@@ -13823,6 +13829,9 @@ if ($path === '/admin/customer-contacts') {
                 'created_by' => current_user_id(),
                 'updated_by' => current_user_id(),
             ];
+            if (!filter_var($fieldValues['email'], FILTER_VALIDATE_EMAIL)) {
+                redirect('/admin/customer-contacts?error=email_required');
+            }
 
             $insertColumns = [];
             $insertPlaceholders = [];
@@ -13890,424 +13899,12 @@ if ($path === '/admin/customer-contacts') {
     if (($_GET['error'] ?? '') === 'customer') { echo '<div class="uk-alert-danger" uk-alert>Bitte ein gültiges Unternehmen auswählen.</div>'; }
     if (($_GET['error'] ?? '') === 'save') { echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>Fehlerreferenz: <code>'.e((string)($_GET['ref'] ?? '')).'</code></div>'; }
 
-    echo '<div class="uk-grid-large" uk-grid>';
-    echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><h2 class="uk-margin-remove">Ansprechpartner suchen</h2><div class="w-small w-muted">Livesuche über alle Ansprechpartner in der Datenbank. Die aktuell geöffnete Seite begrenzt die Suche nicht. Über das Mail-Icon kann eine Vorstellungsmail an den Kundenkontakt gesendet werden.</div></div><span id="customerContactCount" class="uk-label w-badge-inactive">'.(int)$contactTotal.' Kontakte</span></div>';
-    echo '<div id="customerContactPaginationTop">'.wenzel_admin_pagination_controls($pagination).'</div>';
-    echo '<div class="w-contact-toolbar"><input id="customerContactLiveSearch" class="uk-input" type="search" placeholder="Suche nach Kontakt, Unternehmen, E-Mail, Telefon, Rolle …" autocomplete="off"><div class="w-contact-filterbar" role="group" aria-label="Statusfilter"><button type="button" class="is-active" data-contact-status-filter="all">Alle</button><button type="button" data-contact-status-filter="active">Aktiv</button><button type="button" data-contact-status-filter="inactive">Inaktiv</button><button type="button" data-contact-status-filter="archived">Archiviert</button></div></div>';
-    echo '<div id="customerContactEmpty" class="uk-alert-primary" uk-alert style="display:none">Keine Ansprechpartner zur aktuellen Suche gefunden.</div>';
-    echo '<style>
-    .w-contact-toolbar{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:12px;align-items:center;margin:14px 0 12px}.w-contact-filterbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.w-contact-filterbar button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;color:#4b5563;cursor:pointer}.w-contact-filterbar button.is-active{background:#111429;color:#fff;border-color:#111429}.w-contact-worktable{min-width:1080px;border-collapse:separate;border-spacing:0 7px}.w-contact-worktable thead th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#6b7280;border:0!important;padding:0 14px 6px;font-weight:800}.w-contact-worktable tbody tr{background:#fff;box-shadow:0 5px 20px rgba(17,20,41,.055);transition:box-shadow .15s,transform .15s}.w-contact-worktable tbody tr:hover{box-shadow:0 8px 26px rgba(17,20,41,.09);transform:translateY(-1px)}.w-contact-worktable tbody td{border-top:1px solid #edf0f4!important;border-bottom:1px solid #edf0f4!important;padding:14px!important;vertical-align:middle}.w-contact-worktable tbody td:first-child{border-left:1px solid #edf0f4;border-radius:14px 0 0 14px}.w-contact-worktable tbody td:last-child{border-right:1px solid #edf0f4;border-radius:0 14px 14px 0}.w-contact-main{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;min-width:330px}.w-contact-avatar{width:44px;height:44px;border-radius:14px;background:#111429;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;box-shadow:inset 0 -10px 18px rgba(130,188,33,.18)}.w-contact-name-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.w-contact-name{font-weight:900;color:#111429;line-height:1.2;font-size:14px}.w-contact-sub{font-size:12px;color:#6b7280;line-height:1.35;margin-top:4px}.w-contact-companyline{font-weight:800;color:#111429;margin-top:6px;font-size:12px}.w-contact-companyline a{color:#111429}.w-contact-companymeta{color:#6b7280;font-weight:600}.w-contact-status{display:inline-flex;align-items:center;border-radius:999px;font-size:10px;font-weight:900;padding:3px 7px;text-transform:uppercase;letter-spacing:.04em}.w-contact-status.is-active{background:#eef5e6;color:#31570f}.w-contact-status.is-inactive{background:#f3f4f6;color:#6b7280}.w-contact-status.is-archived{background:#fff4e5;color:#9a5b00}.w-contact-channels{display:grid;gap:5px;min-width:240px}.w-contact-channel{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:7px;font-size:12px;line-height:1.35;min-width:0}.w-contact-channel a,.w-contact-channel span:last-child{color:#111429;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.w-contact-rolepanel{display:flex;flex-direction:column;gap:7px;min-width:210px}.w-contact-role-badges{display:flex;flex-wrap:wrap;gap:5px}.w-contact-role{display:inline-flex;align-items:center;border-radius:999px;background:#eef5e6;color:#31570f;font-size:11px;font-weight:800;padding:3px 8px}.w-contact-role.is-muted{background:#f3f4f6;color:#6b7280}.w-contact-notehint{font-size:11px;color:#6b7280}.w-contact-actions{display:flex;justify-content:flex-end;gap:7px;align-items:center}.w-contact-actions .uk-button{border-radius:10px;white-space:nowrap}.w-contact-actions .w-icon-only{width:36px;padding-left:0;padding-right:0}.w-contact-disabled{opacity:.45}.w-contact-emptydash{color:#9ca3af;font-size:12px}.w-customer-contact-create-form .uk-grid-small>[class*=uk-width]{margin-top:10px}
-    @media(max-width:960px){.w-contact-toolbar{grid-template-columns:1fr}.w-contact-filterbar{justify-content:flex-start}.w-contact-worktable{min-width:0;border-spacing:0 10px}.w-contact-worktable thead{display:none}.w-contact-worktable,.w-contact-worktable tbody,.w-contact-worktable tr,.w-contact-worktable td{display:block;width:100%}.w-contact-worktable tbody td{border-left:1px solid #edf0f4!important;border-right:1px solid #edf0f4!important;border-bottom:0!important;border-top:0!important}.w-contact-worktable tbody td:first-child{border-radius:14px 14px 0 0;border-top:1px solid #edf0f4!important}.w-contact-worktable tbody td:last-child{border-radius:0 0 14px 14px;border-bottom:1px solid #edf0f4!important}.w-contact-main{min-width:0}.w-contact-channels,.w-contact-rolepanel{min-width:0}.w-contact-actions{justify-content:flex-start}}
-    </style>';
-    echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-middle w-contact-worktable" id="customerContactsTable"><thead><tr><th style="width:38%">Kontakt / Unternehmen</th><th style="width:25%">Kontaktwege</th><th style="width:22%">Rollen / Verwendung</th><th class="uk-text-right" style="width:15%">Aktion</th></tr></thead><tbody id="customerContactsBody">';
-    foreach ($contacts as $r) {
-        $name = trim((string)(($r['title'] ?? '') !== '' ? $r['title'].' ' : '') . (string)($r['first_name'] ?? '') . ' ' . (string)($r['last_name'] ?? ''));
-        if ($name === '') { $name = 'Ohne Namen'; }
-        $initialSource = trim((string)($r['first_name'] ?? '').' '.(string)($r['last_name'] ?? '')) ?: $name;
-        $initialParts = preg_split('/\s+/', trim($initialSource));
-        $initials = '';
-        foreach ($initialParts as $ip) { if ($ip !== '') { $initials .= mb_substr($ip, 0, 1, 'UTF-8'); } if (mb_strlen($initials, 'UTF-8') >= 2) { break; } }
-        if ($initials === '') { $initials = 'K'; }
-        $jobParts = array_filter([trim((string)($r['position'] ?? '')), trim((string)($r['department'] ?? ''))], static fn($v) => $v !== '');
-        $jobLine = implode(' · ', $jobParts);
-        $search = mb_strtolower($name.' '.($r['customer_name'] ?? '').' '.($r['main_customer_number'] ?? '').' '.($r['email'] ?? '').' '.($r['phone'] ?? '').' '.($r['mobile'] ?? '').' '.($r['position'] ?? '').' '.($r['department'] ?? ''), 'UTF-8');
-        $email = trim((string)($r['email'] ?? ''));
-        $phone = trim((string)($r['phone'] ?? ''));
-        $mobile = trim((string)($r['mobile'] ?? ''));
-        $channels = [];
-        if ($email !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="mail"></span><a href="mailto:'.e($email).'">'.e($email).'</a></div>'; }
-        if ($phone !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="receiver"></span><span>'.e($phone).'</span></div>'; }
-        if ($mobile !== '') { $channels[] = '<div class="w-contact-channel"><span uk-icon="phone"></span><span>'.e($mobile).'</span></div>'; }
-        if (!$channels) { $channels[] = '<span class="w-small w-muted">Keine Kontaktdaten</span>'; }
-        $roles = [];
-        if ((int)($r['is_primary'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Hauptkontakt</span>'; }
-        if ((int)($r['is_offer_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Angebot</span>'; }
-        if ((int)($r['is_invoice_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Rechnung</span>'; }
-        if ((int)($r['is_operations_contact'] ?? 0) === 1) { $roles[] = '<span class="w-contact-role">Dispo</span>'; }
-        if (!$roles) { $roles[] = '<span class="w-contact-role is-muted">keine Rolle</span>'; }
-        $status = (string)($r['status'] ?? 'active');
-        $statusLabel = ['active'=>'Aktiv','inactive'=>'Inaktiv','archived'=>'Archiviert'][$status] ?? $status;
-        $statusClass = $status === 'active' ? 'is-active' : ($status === 'archived' ? 'is-archived' : 'is-inactive');
-        $introButton = filter_var($email, FILTER_VALIDATE_EMAIL) ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='.(int)$r['id'].'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>' : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
-        echo '<tr data-contact-search="'.e($search).'" data-contact-status="'.e($status).'">';
-        $companyInfo = '<div class="w-contact-companyline"><a href="/admin/customers/show?id='.(int)$r['customer_id'].'">'.e((string)$r['customer_name']).'</a></div><div class="w-contact-companymeta">'.(($r['main_customer_number'] ?? '') !== '' ? 'Kundennr. '.e((string)$r['main_customer_number']) : 'Keine Kundennummer').(($r['customer_city'] ?? '') !== '' ? ' · '.e((string)$r['customer_city']) : '').'</div>';
-        echo '<td><div class="w-contact-main"><div class="w-contact-avatar">'.e(mb_strtoupper($initials, 'UTF-8')).'</div><div><div class="w-contact-name-row"><span class="w-contact-name">'.e($name).'</span><span class="w-contact-status '.$statusClass.'">'.e($statusLabel).'</span></div>'.($jobLine !== '' ? '<div class="w-contact-sub">'.e($jobLine).'</div>' : '<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>').$companyInfo.'</div></div></td>';
-        echo '<td><div class="w-contact-channels">'.implode('', $channels).'</div></td>';
-        echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
-        echo '<td><div class="w-contact-actions">'.$introButton.'<a class="uk-button uk-button-default uk-button-small w-icon-only" href="/admin/customer-contact/edit?customer_id='.(int)$r['customer_id'].'&id='.(int)$r['id'].'" title="Bearbeiten"><span uk-icon="pencil"></span></a></div></td>';
-        echo '</tr>';
-    }
-    if (!$contacts) { echo '<tr><td colspan="4" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
-    echo '</tbody></table></div><div id="customerContactPaginationBottom">'.wenzel_admin_pagination_controls($pagination).'</div></div></div>';
-
-    echo '<div class="uk-width-1-1"><form method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
-    echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';
-    echo '<style>.w-signature-parser-box{border:1px solid #e5e7eb;background:#f8fafc;border-radius:16px;padding:14px;margin:8px 0 12px}.w-signature-parser-box label{font-weight:800;color:#111429}.w-signature-parser-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.w-signature-parser-hit{color:#31570f;font-weight:700}.w-signature-parser-warn{color:#9a3412;font-weight:700}</style>';
-    echo '<div class="uk-width-1-1"><div class="w-signature-parser-box js-contact-signature-parser"><label>Signatur des Kunden einfügen</label><textarea class="uk-textarea" rows="6" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea><div class="w-signature-parser-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button><span class="w-small w-muted" data-signature-status>Die Felder darunter können danach manuell korrigiert werden.</span></div></div></div>';
-
-    echo '<div class="uk-margin-small"><label class="uk-form-label" for="customerContactCustomerSearch">Unternehmen</label>';
-    echo '<div class="w-linked-select w-customer-contact-customer-select">';
-    echo '<input class="uk-input" id="customerContactCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen oder Kundennummer suchen …" required>';
-    echo '<input type="hidden" name="customer_id" id="customerContactCustomerId" value="">';
-    echo '<div class="w-lead-live-results" id="customerContactCustomerResults"></div>';
-    echo '<div class="w-lead-selected-value" id="customerContactCustomerSelected">Kein Unternehmen ausgewählt</div>';
-    echo '<div class="w-small w-muted uk-margin-small-top">Die Suche lädt maximal 20 passende Unternehmen direkt aus der Kundendatenbank.</div></div></div>';
-    echo '<div class="uk-grid-small uk-margin-small-top" uk-grid>';
-    echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactSalutation">Anrede</label><select class="uk-select" id="customerContactSalutation" name="salutation"><option value=""></option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div>';
-    echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactTitle">Titel</label><input class="uk-input" id="customerContactTitle" name="title"></div>';
-    foreach (["first_name"=>"Vorname","last_name"=>"Nachname","position"=>"Position","department"=>"Abteilung","email"=>"E-Mail","phone"=>"Telefon","mobile"=>"Mobil"] as $n=>$l) {
-        $fieldId = 'customerContact'.str_replace(' ', '', ucwords(str_replace('_', ' ', $n)));
-        echo '<div class="uk-width-1-1"><label class="uk-form-label" for="'.e($fieldId).'">'.e($l).'</label><input class="uk-input" id="'.e($fieldId).'" name="'.e($n).'"'.($n==='email'?' type="email"':'').'></div>';
-    }
-    echo '<div class="uk-width-1-1"><div class="w-form-check-grid" role="group" aria-label="Kontaktrollen">';
-    echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_primary"> <span>Hauptkontakt</span></label>';
-    echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_offer_contact"> <span>Angebot</span></label>';
-    echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"> <span>Rechnung</span></label>';
-    echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_operations_contact"> <span>Dispo/Operativ</span></label>';
-    echo '</div></div>';
-    echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactStatus">Status</label><select class="uk-select" id="customerContactStatus" name="status"><option value="active">Aktiv</option><option value="inactive">Inaktiv</option><option value="archived">Archiviert</option></select></div>';
-    echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactNote">Notiz</label><textarea class="uk-textarea" id="customerContactNote" name="note" rows="3"></textarea></div>';
-    echo '</div><div class="uk-margin"><button class="uk-button w-primary">Ansprechpartner speichern</button></div></form></div></div>';
-
-    echo <<<'HTML'
-<script id="w-customer-contacts-page-v1345">
-(function(){
-  function escapeHtml(value){return String(value==null?'':value).replace(/[&<>'"]/g,function(ch){return {'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[ch];});}
-  function contactName(item){
-    var parts=[];
-    if(String(item.title||'').trim()){parts.push(String(item.title).trim());}
-    if(String(item.first_name||'').trim()){parts.push(String(item.first_name).trim());}
-    if(String(item.last_name||'').trim()){parts.push(String(item.last_name).trim());}
-    return parts.join(' ').trim()||'Ohne Namen';
-  }
-  function initialsFor(item,name){
-    var source=(String(item.first_name||'')+' '+String(item.last_name||'')).trim()||name;
-    var parts=source.split(/\s+/).filter(Boolean), initials='';
-    parts.forEach(function(part){if(initials.length<2){initials+=part.charAt(0);}});
-    return (initials||'K').toLocaleUpperCase('de-DE');
-  }
-  function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value||'').trim());}
-  function renderContactRow(item){
-    var name=contactName(item), initials=initialsFor(item,name);
-    var job=[String(item.position||'').trim(),String(item.department||'').trim()].filter(Boolean).join(' · ');
-    var status=String(item.status||'active');
-    var statusLabels={active:'Aktiv',inactive:'Inaktiv',archived:'Archiviert'};
-    var statusClass=status==='active'?'is-active':(status==='archived'?'is-archived':'is-inactive');
-    var email=String(item.email||'').trim(), phone=String(item.phone||'').trim(), mobile=String(item.mobile||'').trim();
-    var channels=[];
-    if(email){channels.push('<div class="w-contact-channel"><span uk-icon="mail"></span><a href="'+escapeHtml(encodeURI('mailto:'+email))+'">'+escapeHtml(email)+'</a></div>');}
-    if(phone){channels.push('<div class="w-contact-channel"><span uk-icon="receiver"></span><span>'+escapeHtml(phone)+'</span></div>');}
-    if(mobile){channels.push('<div class="w-contact-channel"><span uk-icon="phone"></span><span>'+escapeHtml(mobile)+'</span></div>');}
-    if(!channels.length){channels.push('<span class="w-small w-muted">Keine Kontaktdaten</span>');}
-    var roles=[];
-    if(Number(item.is_primary)===1){roles.push('<span class="w-contact-role">Hauptkontakt</span>');}
-    if(Number(item.is_offer_contact)===1){roles.push('<span class="w-contact-role">Angebot</span>');}
-    if(Number(item.is_invoice_contact)===1){roles.push('<span class="w-contact-role">Rechnung</span>');}
-    if(Number(item.is_operations_contact)===1){roles.push('<span class="w-contact-role">Dispo</span>');}
-    if(!roles.length){roles.push('<span class="w-contact-role is-muted">keine Rolle</span>');}
-    var customerId=Number(item.customer_id)||0, contactId=Number(item.id)||0;
-    var customerName=String(item.customer_name||'').trim()||'Ohne Unternehmen';
-    var customerLink=customerId>0?'<a href="/admin/customers/show?id='+customerId+'">'+escapeHtml(customerName)+'</a>':escapeHtml(customerName);
-    var number=String(item.main_customer_number||'').trim(), city=String(item.customer_city||'').trim();
-    var companyMeta=(number?'Kundennr. '+escapeHtml(number):'Keine Kundennummer')+(city?' · '+escapeHtml(city):'');
-    var intro=validEmail(email)
-      ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='+contactId+'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>'
-      : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
-    var edit='<a class="uk-button uk-button-default uk-button-small w-icon-only" href="/admin/customer-contact/edit?customer_id='+customerId+'&id='+contactId+'" title="Bearbeiten"><span uk-icon="pencil"></span></a>';
-    return '<tr data-contact-status="'+escapeHtml(status)+'">'
-      +'<td><div class="w-contact-main"><div class="w-contact-avatar">'+escapeHtml(initials)+'</div><div><div class="w-contact-name-row"><span class="w-contact-name">'+escapeHtml(name)+'</span><span class="w-contact-status '+statusClass+'">'+escapeHtml(statusLabels[status]||status)+'</span></div>'
-      +(job?'<div class="w-contact-sub">'+escapeHtml(job)+'</div>':'<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>')
-      +'<div class="w-contact-companyline">'+customerLink+'</div><div class="w-contact-companymeta">'+companyMeta+'</div></div></div></td>'
-      +'<td><div class="w-contact-channels">'+channels.join('')+'</div></td>'
-      +'<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'+roles.join('')+'</div><div class="w-contact-notehint">'+(email?'Vorstellung möglich':'Keine E-Mail für Vorstellung')+'</div></div></td>'
-      +'<td><div class="w-contact-actions">'+intro+edit+'</div></td></tr>';
-  }
-
-  var input=document.getElementById('customerContactLiveSearch');
-  var table=document.getElementById('customerContactsTable');
-  var body=document.getElementById('customerContactsBody')||(table?table.querySelector('tbody'):null);
-  var count=document.getElementById('customerContactCount');
-  var empty=document.getElementById('customerContactEmpty');
-  var paginationTop=document.getElementById('customerContactPaginationTop');
-  var paginationBottom=document.getElementById('customerContactPaginationBottom');
-  var filterButtons=Array.prototype.slice.call(document.querySelectorAll('[data-contact-status-filter]'));
-  var statusFilter='all', searchPage=1, searchPerPage=parseInt(new URLSearchParams(window.location.search).get('per_page')||'25',10);
-  if([25,50,100].indexOf(searchPerPage)===-1){searchPerPage=25;}
-  var searchTimer=null, searchController=null;
-  var staticRows=body?body.innerHTML:'', staticCount=count?count.textContent:'', staticTop=paginationTop?paginationTop.innerHTML:'', staticBottom=paginationBottom?paginationBottom.innerHTML:'';
-
-  function searchActive(){return !!(input&&String(input.value||'').trim())||statusFilter!=='all';}
-  function refreshUi(){if(window.UIkit&&typeof window.UIkit.update==='function'){window.UIkit.update();}}
-  function restoreStatic(){
-    if(searchController){searchController.abort();searchController=null;}
-    if(body){body.innerHTML=staticRows;}
-    if(count){count.textContent=staticCount;}
-    if(paginationTop){paginationTop.innerHTML=staticTop;}
-    if(paginationBottom){paginationBottom.innerHTML=staticBottom;}
-    if(empty){empty.style.display='none';empty.textContent='Keine Ansprechpartner zur aktuellen Suche gefunden.';}
-    refreshUi();
-  }
-  function paginationHtml(meta){
-    var total=Number(meta.total)||0,page=Number(meta.page)||1,pages=Math.max(1,Number(meta.pages)||1),from=Number(meta.from)||0,to=Number(meta.to)||0,perPage=Number(meta.per_page)||25;
-    var html='<div class="w-paginationbar"><div class="w-pagination-meta">'+from+'–'+to+' von '+total+'</div>';
-    html+='<div class="w-pagination-size"><label>Einträge pro Seite</label><select class="uk-select uk-form-small" data-contact-search-per-page>';
-    [25,50,100].forEach(function(option){html+='<option value="'+option+'"'+(option===perPage?' selected':'')+'>'+option+'</option>';});
-    html+='</select></div><div class="w-pagination-links">';
-    html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+(page-1)+'"'+(page<=1?' disabled':'')+'>‹ Zurück</button>';
-    var start=Math.max(1,page-2),end=Math.min(pages,page+2);
-    if(start>1){html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="1">1</button>';if(start>2){html+='<span class="w-pagination-ellipsis">…</span>';}}
-    for(var i=start;i<=end;i++){html+='<button type="button" class="uk-button '+(i===page?'uk-button-primary':'uk-button-default')+' uk-button-small" data-contact-search-page="'+i+'"'+(i===page?' disabled':'')+'>'+i+'</button>';}
-    if(end<pages){if(end<pages-1){html+='<span class="w-pagination-ellipsis">…</span>';}html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+pages+'">'+pages+'</button>';}
-    html+='<button type="button" class="uk-button uk-button-default uk-button-small" data-contact-search-page="'+(page+1)+'"'+(page>=pages?' disabled':'')+'>Weiter ›</button></div></div>';
-    return html;
-  }
-  function renderSearchResult(data){
-    var items=data&&Array.isArray(data.items)?data.items:[], meta=data&&data.pagination?data.pagination:{total:0,page:1,pages:1,per_page:searchPerPage,from:0,to:0};
-    if(body){body.innerHTML=items.map(renderContactRow).join('');}
-    if(count){count.textContent=(Number(meta.total)||0)+' Treffer';}
-    var pager=paginationHtml(meta);
-    if(paginationTop){paginationTop.innerHTML=pager;}
-    if(paginationBottom){paginationBottom.innerHTML=pager;}
-    if(empty){empty.style.display=(Number(meta.total)||0)===0?'':'none';empty.textContent='Keine Ansprechpartner zur aktuellen Suche gefunden.';}
-    refreshUi();
-  }
-  function loadContacts(){
-    if(!input||!body){return;}
-    if(!searchActive()){restoreStatic();return;}
-    if(searchController){searchController.abort();}
-    searchController=new AbortController();
-    if(count){count.textContent='Suche …';}
-    if(empty){empty.style.display='none';}
-    var url='/admin/customer-contacts/search?q='+encodeURIComponent(String(input.value||'').trim())+'&status='+encodeURIComponent(statusFilter)+'&page='+searchPage+'&per_page='+searchPerPage;
-    fetch(url,{headers:{'Accept':'application/json'},signal:searchController.signal})
-      .then(function(response){return response.json().catch(function(){throw new Error('Ungültige Serverantwort');}).then(function(data){if(!response.ok||!data||data.ok!==true){var err=new Error('Suche fehlgeschlagen');err.reference=data&&data.reference?data.reference:'';throw err;}return data;});})
-      .then(renderSearchResult)
-      .catch(function(error){
-        if(error&&error.name==='AbortError'){return;}
-        if(body){body.innerHTML='';}
-        if(count){count.textContent='Suche fehlgeschlagen';}
-        if(paginationTop){paginationTop.innerHTML='';}
-        if(paginationBottom){paginationBottom.innerHTML='';}
-        if(empty){empty.style.display='';empty.textContent='Ansprechpartner konnten nicht durchsucht werden.'+(error&&error.reference?' Fehlerreferenz: '+error.reference:'');}
-      });
-  }
-  function scheduleSearch(resetPage){
-    if(resetPage){searchPage=1;}
-    window.clearTimeout(searchTimer);
-    searchTimer=window.setTimeout(loadContacts,220);
-  }
-  function paginationEvent(event){
-    var pageButton=event.target.closest('[data-contact-search-page]');
-    if(pageButton&&!pageButton.disabled){searchPage=Math.max(1,parseInt(pageButton.getAttribute('data-contact-search-page')||'1',10));loadContacts();}
-  }
-  function paginationChange(event){
-    if(event.target.matches('[data-contact-search-per-page]')){searchPerPage=parseInt(event.target.value||'25',10);searchPage=1;loadContacts();}
-  }
-  if(input&&table&&body){
-    input.addEventListener('input',function(){scheduleSearch(true);});
-    filterButtons.forEach(function(btn){
-      btn.addEventListener('click',function(){
-        statusFilter=btn.getAttribute('data-contact-status-filter')||'all';
-        filterButtons.forEach(function(b){b.classList.remove('is-active');});
-        btn.classList.add('is-active');
-        scheduleSearch(true);
-      });
-    });
-    [paginationTop,paginationBottom].forEach(function(box){if(box){box.addEventListener('click',paginationEvent);box.addEventListener('change',paginationChange);}});
-  }
-
-  var customerInput=document.getElementById('customerContactCustomerSearch');
-  var customerId=document.getElementById('customerContactCustomerId');
-  var customerResults=document.getElementById('customerContactCustomerResults');
-  var customerSelected=document.getElementById('customerContactCustomerSelected');
-  var timer=null, controller=null;
-  function closeResults(){if(customerResults){customerResults.innerHTML='';customerResults.classList.remove('is-open');}}
-  function chooseCustomer(item){
-    customerId.value=String(item.id||'');
-    customerInput.value=String(item.display||item.name||'');
-    customerSelected.textContent=String(item.display||item.name||'Kein Unternehmen ausgewählt');
-    customerInput.setCustomValidity('');
-    closeResults();
-  }
-  function renderHint(text){
-    if(!customerResults){return;}
-    customerResults.innerHTML='';
-    var div=document.createElement('div');
-    div.className='w-live-result-empty';
-    div.textContent=text;
-    customerResults.appendChild(div);
-    customerResults.classList.add('is-open');
-  }
-  function loadCustomers(){
-    var q=String(customerInput.value||'').trim();
-    if(q.length<2){renderHint('Mindestens 2 Zeichen eingeben.');return;}
-    if(controller){controller.abort();}
-    controller=new AbortController();
-    renderHint('Unternehmen werden gesucht …');
-    fetch('/admin/customers/search?q='+encodeURIComponent(q),{headers:{'Accept':'application/json'},signal:controller.signal})
-      .then(function(response){if(!response.ok){throw new Error('HTTP '+response.status);}return response.json();})
-      .then(function(data){
-        customerResults.innerHTML='';
-        var items=data&&data.ok&&Array.isArray(data.items)?data.items:[];
-        if(!items.length){renderHint('Kein passendes Unternehmen gefunden.');return;}
-        items.forEach(function(item){
-          var button=document.createElement('button');
-          button.type='button';
-          button.className='w-lead-live-result';
-          var strong=document.createElement('strong');
-          strong.textContent=String(item.name||item.display||'Unternehmen');
-          button.appendChild(strong);
-          if(item.subline){var span=document.createElement('span');span.textContent=String(item.subline);button.appendChild(span);}
-          button.addEventListener('click',function(){chooseCustomer(item);});
-          customerResults.appendChild(button);
-        });
-        customerResults.classList.add('is-open');
-      })
-      .catch(function(error){if(error&&error.name==='AbortError'){return;}renderHint('Unternehmenssuche konnte nicht geladen werden.');});
-  }
-  if(customerInput&&customerId&&customerResults){
-    customerInput.addEventListener('input',function(){
-      customerId.value='';
-      if(customerSelected){customerSelected.textContent='Kein Unternehmen ausgewählt';}
-      customerInput.setCustomValidity('');
-      window.clearTimeout(timer);
-      timer=window.setTimeout(loadCustomers,250);
-    });
-    customerInput.addEventListener('focus',function(){if(String(customerInput.value||'').trim().length>=2){loadCustomers();}});
-    document.addEventListener('click',function(event){var box=customerInput.closest('.w-customer-contact-customer-select');if(box&&!box.contains(event.target)){closeResults();}});
-    var form=customerInput.closest('form');
-    if(form){form.addEventListener('submit',function(event){if(!customerId.value){event.preventDefault();customerInput.setCustomValidity('Bitte ein Unternehmen aus der Livesuche auswählen.');customerInput.reportValidity();}});}
-  }
-})();
-</script>
-HTML;
-
-
-    echo <<<'HTML'
-<script id="w-contact-signature-parser-v1264">
-(function(){
-  if(window.wenzelContactSignatureParserLoaded){return;}
-  window.wenzelContactSignatureParserLoaded=true;
-  function normLine(v){return String(v||'').replace(/\u00a0/g,' ').replace(/^[\s\-–—•|]+/,'').replace(/[\s|]+$/,'').trim();}
-  function setField(form,name,value){
-    value=String(value||'').trim(); if(!value){return false;}
-    var field=form.querySelector('[name="'+name+'"]'); if(!field){return false;}
-    field.value=value; field.dispatchEvent(new Event('input',{bubbles:true})); field.dispatchEvent(new Event('change',{bubbles:true})); return true;
-  }
-  function cleanPhone(v){
-    v=String(v||'').replace(/\s*(E-?Mail|Mail|Telefon|Tel\.?|Phone|Mobil|Mobile|Handy|GSM|Fax)\s*:?\s*/ig,' ');
-    var m=v.match(/(?:\+|00)?\d[\d\s()\/\-.]{5,}\d/g); if(!m){return '';}
-    return m.sort(function(a,b){return b.length-a.length;})[0].replace(/\s+/g,' ').trim();
-  }
-  function looksLikeCompanyOrAddress(line){
-    return /(gmbh|gesmbh|kg\b|ag\b|e\.u\.|llc|ltd|inc\b|logistics|spedition|transport|straße|strasse|str\.|gasse|weg\b|platz\b|office|headquarters|www\.|http|uid|fn\b|firmenbuch|gericht|bank|iban|bic|disclaimer|confidential|vertraulich|austria|österreich|deutschland|tel\.|telefon|mobile|mobil|handy|fax|@)/i.test(line) || /\b\d{4,5}\b/.test(line);
-  }
-  function extractEmail(text){var m=String(text||'').match(/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i); return m ? m[0].trim().toLowerCase() : '';}
-  function extractPhones(lines){
-    var candidates=[]; lines.forEach(function(line){var p=cleanPhone(line); if(p){candidates.push({line:line,phone:p});}});
-    var mobile='', phone='';
-    candidates.forEach(function(c){
-      if(!mobile && /(mobil|mobile|handy|cell|gsm|\bm\s*[:.])/i.test(c.line)){mobile=c.phone;}
-      if(!phone && /(tel|telefon|phone|direct|durchwahl|\bt\s*[:.])/i.test(c.line) && !/(mobil|mobile|handy|cell|gsm)/i.test(c.line)){phone=c.phone;}
-    });
-    if(!mobile){var mob=candidates.find(function(c){return /(\+\s*43|0043|0)\s*[\/\-. ]?6\d{2}/.test(c.phone);}); if(mob){mobile=mob.phone;}}
-    if(!phone){var tel=candidates.find(function(c){return c.phone && c.phone!==mobile;}); if(tel){phone=tel.phone;}}
-    return {phone:phone,mobile:mobile};
-  }
-  function extractName(lines){
-    var skip=/^(mit freundlichen grüßen|freundliche grüße|best regards|kind regards|beste grüße|viele grüße|lg|mfg)$/i;
-    var titleTokens=['Dr.','Dr','Mag.','Mag','Ing.','Ing','DI','Dipl.-Ing.','Dipl.-Ing','Prof.','Prof','MBA','MSc','BSc','BA','MA','LL.M.','LLM'];
-    for(var i=0;i<lines.length;i++){
-      var line=lines[i]; if(!line || skip.test(line) || looksLikeCompanyOrAddress(line)){continue;}
-      if(/\d|@|www\.|http/i.test(line)){continue;}
-      var compact=line.replace(/[,;|]+/g,' ').replace(/\s+/g,' ').trim();
-      var tokens=compact.split(' ').filter(Boolean);
-      if(tokens.length<2 || tokens.length>7){continue;}
-      var letters=tokens.filter(function(t){return /[A-Za-zÄÖÜäöüß]/.test(t);});
-      if(letters.length<2){continue;}
-      var tks=tokens.slice(); var titles=[];
-      while(tks.length && titleTokens.indexOf(tks[0].replace(/,$/,''))!==-1){titles.push(tks.shift().replace(/,$/,''));}
-      if(tks.length<2){continue;}
-      return {line:line,index:i,title:titles.join(' '),first:tks.shift(),last:tks.join(' ')};
-    }
-    return {line:'',index:-1,title:'',first:'',last:''};
-  }
-  function extractRole(lines,nameIndex){
-    var roleWords=/(sales|manager|leitung|leiter|head|geschäftsführung|prokurist|einkauf|vertrieb|disposition|dispo|logistik|customer service|assistenz|innendienst|außendienst|aussendienst|key account|account|operations|export|import|warehouse|lager)/i;
-    var position='', department='';
-    lines.forEach(function(line,idx){
-      if(idx===nameIndex || looksLikeCompanyOrAddress(line)){return;}
-      if(!position && roleWords.test(line) && line.length<90){position=line;}
-      if(!department && /(abteilung|department|team|bereich|vertrieb|einkauf|logistik|disposition|dispo|sales|operations|export|import|lager|warehouse)/i.test(line) && line.length<90){department=line.replace(/^(abteilung|department|team|bereich)\s*:?\s*/i,'').trim();}
-    });
-    if(!position && nameIndex>=0){
-      for(var i=nameIndex+1;i<Math.min(lines.length,nameIndex+4);i++){
-        var l=lines[i]; if(l && !looksLikeCompanyOrAddress(l) && !/\d|@|www\.|http/i.test(l) && l.length<90){position=l; break;}
-      }
-    }
-    if(department && position && department.toLowerCase()===position.toLowerCase()){department='';}
-    return {position:position,department:department};
-  }
-  function parseSignature(text){
-    var raw=String(text||'');
-    var lines=raw.replace(/\r/g,'\n').split('\n').map(normLine).filter(Boolean);
-    var email=extractEmail(raw), phones=extractPhones(lines), name=extractName(lines), role=extractRole(lines,name.index);
-    var salutation='';
-    if(name.line){
-      var before=raw.slice(0, raw.indexOf(name.line)+name.line.length);
-      if(new RegExp('\\bFrau\\s+'+name.first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(before)){salutation='frau';}
-      if(new RegExp('\\bHerr\\s+'+name.first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(before)){salutation='herr';}
-    }
-    return {salutation:salutation,title:name.title,first_name:name.first,last_name:name.last,position:role.position,department:role.department,email:email,phone:phones.phone,mobile:phones.mobile};
-  }
-  function stripHtml(html){
-    var box=document.createElement('div'); box.innerHTML=String(html||'').replace(/<br\s*\/?>(?=.)/gi,'\n');
-    return String(box.textContent||box.innerText||'').replace(/\u00a0/g,' ').trim();
-  }
-  function editorDataToText(data){
-    if(!data || !Array.isArray(data.blocks)){return '';}
-    return data.blocks.map(function(block){
-      var d=block && block.data ? block.data : {};
-      if(block.type==='list' && Array.isArray(d.items)){
-        return d.items.map(function(item){return stripHtml(typeof item==='string'?item:(item&&item.content?item.content:''));}).filter(Boolean).join('\n');
-      }
-      return stripHtml(d.text || d.content || d.caption || '');
-    }).filter(Boolean).join('\n');
-  }
-  function readSignatureText(source){
-    if(!source){return Promise.resolve('');}
-    var direct=String(source.value||'').trim();
-    if(direct){return Promise.resolve(direct);}
-    if(source._wenzelEditorJS && typeof source._wenzelEditorJS.save==='function'){
-      return source._wenzelEditorJS.save().then(function(data){
-        var text=editorDataToText(data);
-        if(text){source.value=text;}
-        return text;
-      }).catch(function(){return direct;});
-    }
-    var holder=source.nextElementSibling;
-    if(holder && holder.classList && holder.classList.contains('w-editorjs-holder')){
-      var text=String(holder.innerText||'').trim();
-      if(text){source.value=text; return Promise.resolve(text);}
-    }
-    return Promise.resolve(direct);
-  }
-  document.addEventListener('click',function(ev){
-    var btn=ev.target.closest('[data-signature-parse]'); if(!btn){return;}
-    var block=btn.closest('.js-contact-signature-parser'); var form=btn.closest('form'); if(!block||!form){return;}
-    var source=block.querySelector('[data-signature-source]'); var status=block.querySelector('[data-signature-status]');
-    if(status){status.textContent='Signatur wird ausgelesen …';status.className='w-small w-muted';}
-    readSignatureText(source).then(function(text){
-      if(!String(text||'').trim()){if(status){status.textContent='Bitte zuerst eine Signatur einfügen.';status.className='w-small w-signature-parser-warn';} return;}
-      var data=parseSignature(text); var count=0;
-      Object.keys(data).forEach(function(k){if(setField(form,k,data[k])){count++;}});
-      if(status){status.textContent=count>0 ? (count+' Feld(er) automatisch befüllt. Bitte kurz prüfen.') : 'Es konnten keine eindeutigen Kontaktdaten erkannt werden.'; status.className='w-small '+(count>0?'w-signature-parser-hit':'w-signature-parser-warn');}
-    });
-  });
-})();
-</script>
-HTML;
+    echo (new ViewRenderer())->render('customer-contacts/index', [
+        'contactTotal' => $contactTotal,
+        'pagination' => $pagination,
+        'contacts' => $contacts,
+        'error' => (string)($_GET['error'] ?? ''),
+    ]);
     page_end();
     exit;
 }
@@ -14317,6 +13914,10 @@ if ($path === '/admin/customer-contact/edit') {
     $r=['salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','email'=>'','phone'=>'','mobile'=>'','is_primary'=>0,'is_offer_contact'=>0,'is_invoice_contact'=>0,'is_operations_contact'=>0,'note'=>'','status'=>'active'];
     if($id){$stmt=$pdo->prepare('SELECT * FROM customer_contacts WHERE id=:id AND customer_id=:cid');$stmt->execute([':id'=>$id,':cid'=>$customerId]);$r=$stmt->fetch() ?: $r;}
     if($_SERVER['REQUEST_METHOD']==='POST'){
+        $emailValue=trim((string)($_POST['email'] ?? ''));
+        if(!filter_var($emailValue,FILTER_VALIDATE_EMAIL)){
+            redirect('/admin/customer-contact/edit?customer_id='.$customerId.($id?'&id='.$id:'').'&error=email_required');
+        }
         $baseData=[':cid'=>$customerId,':salutation'=>$_POST['salutation'] ?? '',':title'=>trim($_POST['title'] ?? ''),':first_name'=>trim($_POST['first_name'] ?? ''),':last_name'=>trim($_POST['last_name'] ?? ''),':position'=>trim($_POST['position'] ?? ''),':department'=>trim($_POST['department'] ?? ''),':email'=>trim($_POST['email'] ?? ''),':phone'=>trim($_POST['phone'] ?? ''),':mobile'=>trim($_POST['mobile'] ?? ''),':is_primary'=>isset($_POST['is_primary'])?1:0,':is_offer_contact'=>isset($_POST['is_offer_contact'])?1:0,':is_invoice_contact'=>isset($_POST['is_invoice_contact'])?1:0,':is_operations_contact'=>isset($_POST['is_operations_contact'])?1:0,':note'=>trim($_POST['note'] ?? ''),':status'=>$_POST['status'] ?? 'active'];
         if($id){
             $updateData=$baseData;
@@ -14331,7 +13932,7 @@ if ($path === '/admin/customer-contact/edit') {
         }
         redirect('/admin/customers/show?id='.$customerId.'&saved=1');
     }
-    page_start($id?'Ansprechpartner bearbeiten':'Ansprechpartner anlegen'); echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-1-4@m"><label>Anrede</label><select class="uk-select" name="salutation"><option value=""></option><option value="frau"'.selected($r['salutation'],'frau').'>Frau</option><option value="herr"'.selected($r['salutation'],'herr').'>Herr</option><option value="divers"'.selected($r['salutation'],'divers').'>Divers</option></select></div>'; foreach(['title'=>'Titel','first_name'=>'Vorname','last_name'=>'Nachname','position'=>'Position','department'=>'Abteilung','email'=>'E-Mail','phone'=>'Telefon','mobile'=>'Mobil'] as $n=>$l) echo '<div class="uk-width-1-2@m"><label>'.e($l).'</label><input class="uk-input" name="'.e($n).'" value="'.e($r[$n] ?? '').'"></div>'; echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="is_primary"'.checked((bool)$r['is_primary']).'> Hauptkontakt</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_offer_contact"'.checked((bool)$r['is_offer_contact']).'> Angebot</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"'.checked((bool)$r['is_invoice_contact']).'> Rechnung</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_operations_contact"'.checked((bool)$r['is_operations_contact']).'> Dispo/Operativ</label></div><div class="uk-width-1-1"><label>Notiz</label><textarea class="uk-textarea" name="note">'.e($r['note']).'</textarea></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/customers/show?id='.$customerId.'">Abbrechen</a></div></form>'; page_end(); exit;
+    page_start($id?'Ansprechpartner bearbeiten':'Ansprechpartner anlegen'); if(isset($_GET['error'])&&$_GET['error']==='email_required') echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>'; echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. E-Mail ist Pflicht, Telefon ist optional, aber empfehlenswert.</div><div class="uk-grid-small" uk-grid><div class="uk-width-1-4@m"><label>Anrede</label><select class="uk-select" name="salutation"><option value=""></option><option value="frau"'.selected($r['salutation'],'frau').'>Frau</option><option value="herr"'.selected($r['salutation'],'herr').'>Herr</option><option value="divers"'.selected($r['salutation'],'divers').'>Divers</option></select></div>'; foreach(['title'=>'Titel','first_name'=>'Vorname','last_name'=>'Nachname','position'=>'Position','department'=>'Abteilung','email'=>'E-Mail','phone'=>'Telefon','mobile'=>'Mobil'] as $n=>$l){$type=$n==='email'?' type="email"':'';$required=$n==='email'?' required':'';echo '<div class="uk-width-1-2@m"><label>'.e($l).'</label><input class="uk-input" name="'.e($n).'" value="'.e($r[$n] ?? '').'"'.$type.$required.'></div>';} echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="is_primary"'.checked((bool)$r['is_primary']).'> Hauptkontakt</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_offer_contact"'.checked((bool)$r['is_offer_contact']).'> Angebot</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"'.checked((bool)$r['is_invoice_contact']).'> Rechnung</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_operations_contact"'.checked((bool)$r['is_operations_contact']).'> Dispo/Operativ</label></div><div class="uk-width-1-1"><label>Notiz</label><textarea class="uk-textarea" name="note">'.e($r['note']).'</textarea></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/customers/show?id='.$customerId.'">Abbrechen</a></div></form>'; page_end(); exit;
 }
 
 
@@ -18726,6 +18327,27 @@ function wenzel_editorjs_to_html_mail(string $value): string {
     return nl2br(e($value));
 }
 
+function wenzel_mail_font_size_pt(): float {
+    $raw = str_replace(',', '.', trim((string)offer_setting_value('offer_mail_font_size_pt', '10.5')));
+    $value = is_numeric($raw) ? (float)$raw : 10.5;
+    return max(8.0, min(14.0, $value));
+}
+
+function wenzel_mail_font_size_css(): string {
+    $value = number_format(wenzel_mail_font_size_pt(), 1, '.', '');
+    return rtrim(rtrim($value, '0'), '.').'pt';
+}
+
+function wenzel_mail_base_style(string $lineHeight = '1.58'): string {
+    return 'font-family:Montserrat,Arial,sans-serif;font-size:'.wenzel_mail_font_size_css().';line-height:'.$lineHeight.';color:#111429';
+}
+
+function wenzel_mail_signature_style(): string {
+    $signatureSize = max(8.0, wenzel_mail_font_size_pt() - 1.0);
+    $value = rtrim(rtrim(number_format($signatureSize, 1, '.', ''), '0'), '.').'pt';
+    return 'margin-top:26px;padding-top:16px;border-top:1px solid #dfe5ec;font-family:Montserrat,Arial,sans-serif;color:#111429;font-size:'.$value.';line-height:1.45;';
+}
+
 function wenzel_offer_mail_template_signature_linebreaks(string $template, string $break): string {
     if ($template === '') { return $template; }
     return (string)preg_replace_callback('/(Freundliche\s+Grüße|Mit\s+freundlichen\s+Grüßen)\s*((?:\{\{[^}]+\}\})|(?:\{[^}]+\}))/u', static function (array $m) use ($break): string {
@@ -18743,7 +18365,7 @@ function wenzel_offer_mail_template_html(string $template, array $offer, array $
 ");
     $template = strtr($template, wenzel_offer_mail_template_map($offer, $user));
     $body = wenzel_editorjs_to_html_mail($template);
-    $html = '<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.58;color:#111429">'.$body.'</div>';
+    $html = '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
     return wenzel_mail_apply_global_signature($html, $offer, $user);
 }
 
@@ -18764,7 +18386,7 @@ function wenzel_mail_signature_html(array $offer = [], array $user = []): string
 
     if ($textHtml === '' && $logoUrl === '') { return ''; }
 
-    $html = '<div class="w-mail-signature" style="margin-top:26px;padding-top:16px;border-top:1px solid #dfe5ec;font-family:Montserrat,Arial,sans-serif;color:#111429;font-size:13px;line-height:1.45;">';
+    $html = '<div class="w-mail-signature" style="'.wenzel_mail_signature_style().'">';
     if ($logoUrl !== '') {
         $html .= '<div style="margin:0 0 10px 0;"><img src="'.htmlspecialchars($logoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Wenzel" style="height:'.(int)$logoHeight.'px;max-width:260px;width:auto;display:block;border:0;outline:none;text-decoration:none;"></div>';
     }
@@ -18827,7 +18449,7 @@ function wenzel_lead_mail_template_map(array $lead, array $user, string $comment
 function wenzel_lead_mail_template_html(string $template, array $lead, array $user, string $comment = ''): string {
     $template = strtr($template, wenzel_lead_mail_template_map($lead, $user, $comment));
     $body = wenzel_editorjs_to_html_mail($template);
-    return '<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.58;color:#111429">'.$body.'</div>';
+    return '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
 }
 
 function wenzel_spot_price_request_mail_template_map(array $request, array $payload, array $user): array {
@@ -18870,7 +18492,7 @@ function wenzel_spot_price_request_mail_template_map(array $request, array $payl
 function wenzel_spot_price_request_mail_template_html(string $template, array $request, array $payload, array $user): string {
     $template = wenzel_editorjs_apply_template_map($template, wenzel_spot_price_request_mail_template_map($request, $payload, $user));
     $body = wenzel_editorjs_to_html_mail($template);
-    return '<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.58;color:#111429">'.$body.'</div>';
+    return '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
 }
 
 function wenzel_customer_contact_display_name(array $contact): string {
@@ -18922,7 +18544,7 @@ function wenzel_customer_contact_introduction_subject(string $template, array $c
 function wenzel_customer_contact_introduction_body_html(string $template, array $contact, array $user): string {
     $template = wenzel_editorjs_apply_template_map($template, wenzel_customer_contact_introduction_template_map($contact, $user));
     $body = wenzel_editorjs_to_html_mail($template);
-    $html = '<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.58;color:#111429">'.$body.'</div>';
+    $html = '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
     return wenzel_mail_apply_global_signature($html, [], $user);
 }
 
@@ -28942,7 +28564,7 @@ function wenzel_spot_price_request_notify_creator_status(PDO $pdo, int $requestI
     $link = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.(int)$requestId);
     $price = wenzel_spot_price_request_price_summary($r);
     $note = trim((string)($r['dispatcher_note'] ?? ''));
-    $body = '<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.55;color:#111429;max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(wenzel_spot_request_status_label($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(wenzel_spot_request_status_label($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(wenzel_spot_request_status_label($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
+    $body = '<div style="'.wenzel_mail_base_style('1.55').';max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(wenzel_spot_request_status_label($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(wenzel_spot_request_status_label($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(wenzel_spot_request_status_label($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
     try {
         wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true);
     } catch (Throwable $e) {
@@ -40194,6 +39816,112 @@ if ($path === '/admin/settings/monthly-vat-check/hmrc-test') {
 }
 
 
+if ($path === '/admin/settings/contact-data-completion/run') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die Kontaktdaten-Prüfung manuell starten.'); }
+    require_offers_ready();
+    csrf_check();
+    try {
+        $result = ContactDataCompletionService::run(Database::pdo(), 'manual', current_user_id(), true);
+        redirect('/admin/settings/contact-data-completion?run_ok=1&run_id='.(int)($result['run_id'] ?? 0).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+    } catch (Throwable $e) {
+        redirect('/admin/settings/contact-data-completion?run_error='.urlencode($e->getMessage()));
+    }
+}
+
+if ($path === '/admin/settings/contact-data-completion/test') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Testmails senden.'); }
+    require_offers_ready();
+    csrf_check();
+    try {
+        $result = ContactDataCompletionService::sendTestMail(Database::pdo(), current_user_id());
+        redirect('/admin/settings/contact-data-completion?test_sent=1&to='.urlencode((string)($result['to'] ?? '')));
+    } catch (Throwable $e) {
+        redirect('/admin/settings/contact-data-completion?test_error='.urlencode($e->getMessage()));
+    }
+}
+
+if ($path === '/admin/settings/contact-data-completion/report-to-me') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Prüfberichte anfordern.'); }
+    require_offers_ready();
+    csrf_check();
+    try {
+        $result = ContactDataCompletionService::sendReportToUser(Database::pdo(), current_user_id());
+        redirect('/admin/settings/contact-data-completion?report_sent=1&to='.urlencode((string)($result['to'] ?? '')).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+    } catch (Throwable $e) {
+        redirect('/admin/settings/contact-data-completion?report_error='.urlencode($e->getMessage()));
+    }
+}
+
+if ($path === '/admin/settings/contact-data-completion') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
+    require_offers_ready();
+    $pdo = Database::pdo();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $day = max(1, min(28, (int)($_POST['check_day'] ?? 1)));
+        $cronKey = trim((string)($_POST['cron_key'] ?? ''));
+        if ($cronKey === '') { $cronKey = bin2hex(random_bytes(20)); }
+        $userSubject = trim((string)($_POST['user_subject'] ?? '')) ?: ContactDataCompletionService::defaultUserSubject();
+        $userBody = trim((string)($_POST['user_body'] ?? '')) ?: ContactDataCompletionService::defaultUserBody();
+        $superSubject = trim((string)($_POST['superadmin_subject'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminSubject();
+        $superBody = trim((string)($_POST['superadmin_body'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminBody();
+
+        wenzel_offer_setting_save('contact_data_completion_enabled', isset($_POST['enabled']) ? '1' : '0', 'bool', 'Kontaktdaten-Prüfung aktiv', 'Prüft monatlich Ansprechpartner auf Pflichtfeld E-Mail.');
+        wenzel_offer_setting_save('contact_data_completion_day', (string)$day, 'number', 'Kontaktdaten-Prüfung: Tag', 'Kalendertag 1 bis 28, ab dem der Cronlauf im Monat ausgeführt werden darf.');
+        wenzel_offer_setting_save('contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel', 'Schlüssel für /cron/contact-data-completion.');
+        wenzel_offer_setting_save('contact_data_completion_user_subject', $userSubject, 'text', 'Kontaktdaten-Prüfung: User-Betreff', 'Platzhalter: {month}, {user.name}, {contact.count}, {missing.email}.');
+        wenzel_offer_setting_save('contact_data_completion_user_body', $userBody, 'text', 'Kontaktdaten-Prüfung: User-Text', 'Monatliches Protokoll an den Ersteller der betroffenen Kontakte.');
+        wenzel_offer_setting_save('contact_data_completion_superadmin_subject', $superSubject, 'text', 'Kontaktdaten-Prüfung: Superadmin-Betreff', 'Platzhalter: {month}, {total.contacts}, {incomplete.contacts}, {missing.email}, {user.count}.');
+        wenzel_offer_setting_save('contact_data_completion_superadmin_body', $superBody, 'text', 'Kontaktdaten-Prüfung: Superadmin-Text', 'Gesamtbericht mit Zusammenfassung an Superadmin.');
+        Audit::log('contact_data_completion.settings.updated', current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day]);
+        redirect('/admin/settings/contact-data-completion?saved=1');
+    }
+
+    page_start('Kontaktdaten vervollständigen', 'Monatliche Prüfung auf vollständige Ansprechpartnerdaten.');
+    alert_saved();
+    if (isset($_GET['run_ok'])) { echo '<div class="uk-alert-success" uk-alert><strong>Prüfung ausgeführt.</strong><br>Offene Kontakte: '.(int)($_GET['open'] ?? 0).'</div>'; }
+    if (isset($_GET['run_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Prüfung fehlgeschlagen.</strong><br>'.e((string)$_GET['run_error']).'</div>'; }
+    if (isset($_GET['test_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Testmail versendet.</strong><br>Empfänger: '.e((string)($_GET['to'] ?? '')).'</div>'; }
+    if (isset($_GET['test_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Testmail fehlgeschlagen.</strong><br>'.e((string)$_GET['test_error']).'</div>'; }
+    if (isset($_GET['report_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Prüfbericht versendet.</strong><br>Empfänger: '.e((string)($_GET['to'] ?? '')).' · Offene Kontakte: '.(int)($_GET['open'] ?? 0).'</div>'; }
+    if (isset($_GET['report_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Prüfbericht fehlgeschlagen.</strong><br>'.e((string)$_GET['report_error']).'</div>'; }
+    if (!ContactDataCompletionService::isReady($pdo)) {
+        echo '<div class="uk-alert-warning" uk-alert><strong>Funktion noch nicht bereit.</strong><br>Bitte zuerst <code>_database/migrations/182_contact_data_completion.sql</code> ausführen.</div>';
+    }
+
+    $enabled = offer_setting_value('contact_data_completion_enabled', '1') === '1';
+    $day = max(1, min(28, (int)offer_setting_value('contact_data_completion_day', '1')));
+    $cronKey = trim((string)offer_setting_value('contact_data_completion_cron_key', ''));
+    if ($cronKey === '') {
+        $cronKey = bin2hex(random_bytes(20));
+        wenzel_offer_setting_save('contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel', 'Schlüssel für /cron/contact-data-completion.');
+    }
+    $userSubject = offer_setting_value('contact_data_completion_user_subject', ContactDataCompletionService::defaultUserSubject());
+    $userBody = offer_setting_value('contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody());
+    $superSubject = offer_setting_value('contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject());
+    $superBody = offer_setting_value('contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody());
+
+    echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="w-actionbar"><div><h2 class="w-card-title">Monatliche E-Mail-Prüfung</h2><p class="w-card-subtitle">E-Mail ist bei Ansprechpartnern Pflicht. Betroffene Ersteller erhalten ein Protokoll; Superadmins erhalten die Zusammenfassung.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/mail"><span uk-icon="mail"></span> Mailversand</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<div class="w-form-section"><label class="uk-flex uk-flex-middle uk-flex-gap-small"><input class="uk-checkbox" type="checkbox" name="enabled" value="1"'.checked($enabled).'> <strong>Monatliche Prüfung aktivieren</strong></label><div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-4@m"><label>Prüfungstag</label><input class="uk-input" type="number" min="1" max="28" name="check_day" value="'.(int)$day.'"><div class="w-small w-muted">Der täglich aufgerufene Cron startet ab diesem Tag nur, wenn im aktuellen Monat noch kein Lauf abgeschlossen wurde.</div></div><div class="uk-width-expand@m"><label>Cron-Schlüssel</label><input class="uk-input" name="cron_key" value="'.e($cronKey).'"><div class="w-small w-muted">Cron täglich aufrufen: <code>/cron/contact-data-completion?key='.e($cronKey).'</code></div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Mailvorlage an Ersteller</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="user_subject" value="'.e($userSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="user_body" data-editorjs="off">'.e($userBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{user.name}</code>, <code>{contact.count}</code>, <code>{missing.email}</code>, <code>{contact.list}</code>, <code>{app.url}</code>.</div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Mailvorlage an Superadmin</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="superadmin_subject" value="'.e($superSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="superadmin_body" data-editorjs="off">'.e($superBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{total.contacts}</code>, <code>{incomplete.contacts}</code>, <code>{missing.email}</code>, <code>{user.count}</code>, <code>{summary.list}</code>, <code>{contact.list}</code>, <code>{app.url}</code>. <code>{contact.list}</code> enthält die Ansprechpartner mit direktem Link zur Bearbeitungsmaske.</div></div></div></div></form>';
+
+    echo '<div class="w-form-panel uk-margin-top"><div class="w-actionbar"><div><h2 class="w-card-title">Test und manueller Lauf</h2><p class="w-card-subtitle">Die Testmail nutzt Musterwerte. „Prüfbericht an mich“ sendet den echten aktuellen Gesamtbericht nur an den angemeldeten Superadmin. Der manuelle Lauf sendet echte Protokolle an Ersteller und Superadmins.</p></div><div class="w-actions"><form method="post" action="/admin/settings/contact-data-completion/test" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="mail"></span> Testmail an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/report-to-me" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="file-text"></span> Prüfbericht an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/run" style="display:inline" onsubmit="return confirm(\'Kontaktdaten-Prüfung jetzt ausführen und Protokolle versenden?\')">'.csrf_field().'<button class="uk-button w-primary"><span uk-icon="refresh"></span> Prüfung jetzt ausführen</button></form></div></div></div>';
+
+    $runs = ContactDataCompletionService::runs($pdo, 24);
+    echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-top"><div class="uk-card-header"><h3 class="w-card-title uk-margin-remove">Prüfläufe</h3></div><div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Monat</th><th>Start</th><th>Status</th><th class="uk-text-right">Kontakte</th><th class="uk-text-right">Offen</th><th class="uk-text-right">E-Mail</th><th class="uk-text-right">User-Mails</th><th>Superadmin</th></tr></thead><tbody>';
+    foreach ($runs as $r) {
+        echo '<tr><td><strong>'.e((string)$r['run_month']).'</strong></td><td>'.(!empty($r['started_at']) ? e(date('d.m.Y H:i', strtotime((string)$r['started_at']))) : '—').'</td><td>'.e(ContactDataCompletionService::statusLabel((string)$r['status'])).'</td><td class="uk-text-right">'.(int)$r['total_contacts'].'</td><td class="uk-text-right">'.(int)$r['incomplete_contacts'].'</td><td class="uk-text-right">'.(int)$r['missing_email_count'].'</td><td class="uk-text-right">'.(int)$r['user_mail_sent_count'].' / '.(int)$r['user_mail_failed_count'].'</td><td>'.e((string)($r['superadmin_mail_status'] ?: '—')).'</td></tr>';
+    }
+    if (!$runs) { echo '<tr><td colspan="8" class="w-muted">Noch keine Kontaktdaten-Prüfung vorhanden.</td></tr>'; }
+    echo '</tbody></table></div></div>';
+    page_end(); exit;
+}
+
 if ($path === '/admin/settings/monthly-vat-check') {
     require_admin();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
@@ -40433,6 +40161,7 @@ if ($path === '/admin/settings/offers') {
         ],
         'System' => [
             ['/admin/settings/mail', 'Mail', 'Technische Maileinstellungen, Reply-To, Archiv-BCC, User-Kopie und Versandfunktionen.', 'mail'],
+            ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'Ansprechpartner monatlich auf Pflichtfeld E-Mail prüfen.', 'receiver'],
             ['/admin/settings/monthly-vat-check', 'Monatliche UID-/VAT-Prüfung', 'EU-UIDs über VIES und britische VAT IDs über HMRC prüfen; Berichte und Verteiler verwalten.', 'check'],
             ['/admin/vat-checks', 'UID-/VAT-Prüfberichte', 'Ergebnisse aus VIES und HMRC sowie adressbezogene Korrekturen bearbeiten.', 'file-text'],
             ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'Empfänger und Betreff der automatischen UID- und Firmenimportberichte verwalten.', 'database'],
@@ -42103,6 +41832,9 @@ if ($path === '/admin/settings/mail') {
         $save('offer_mail_transport', (string)($_POST['offer_mail_transport'] ?? 'php_mail'), 'select', 'Mailversand-Art', 'php_mail, smtp oder microsoft_graph_system.');
         $save('offer_mail_from_email', trim((string)($_POST['offer_mail_from_email'] ?? '')), 'email', 'Technische Absenderadresse', 'Absenderadresse bei Systemmail-Versand.');
         $save('offer_mail_from_name', trim((string)($_POST['offer_mail_from_name'] ?? '')), 'text', 'Absendername', 'Absendername für Angebotsmails.');
+        $postedMailFontSize = str_replace(',', '.', trim((string)($_POST['offer_mail_font_size_pt'] ?? '10.5')));
+        $mailFontSize = is_numeric($postedMailFontSize) ? max(8.0, min(14.0, (float)$postedMailFontSize)) : 10.5;
+        $save('offer_mail_font_size_pt', number_format($mailFontSize, 1, '.', ''), 'number', 'E-Mail Standardschriftgröße', 'Globale Standardschriftgröße für HTML-Mails in Punkt.');
         $save('offer_mail_reply_to_mode', (string)($_POST['offer_mail_reply_to_mode'] ?? 'user'), 'select', 'Reply-To-Vorbelegung', 'user, fixed oder empty.');
         $save('offer_mail_reply_to_email', trim((string)($_POST['offer_mail_reply_to_email'] ?? '')), 'email', 'Fixe Reply-To-Adresse', 'Wird verwendet, wenn Reply-To-Modus fixed ist.');
         $save('offer_mail_archive_bcc', trim((string)($_POST['offer_mail_archive_bcc'] ?? '')), 'email', 'Archiv-BCC-Adresse', 'Wird jeder Angebotsmail automatisch als BCC ergänzt.');
@@ -42163,7 +41895,7 @@ if ($path === '/admin/settings/mail') {
             $testTo = trim((string)($_POST['offer_mail_test_to'] ?? ''));
             $testSubject = trim((string)($_POST['offer_mail_test_subject'] ?? 'Testmail aus Wenzel Kalkulation'));
             $testBodyRaw = (string)($_POST['offer_mail_test_body'] ?? "Dies ist eine Testmail aus den Wenzel-Maileinstellungen.\n\nWenn diese Mail angekommen ist, funktioniert der aktuell gewählte Versandweg technisch.");
-            $testBodyHtml = wenzel_mail_apply_global_signature('<div style="font-family:Montserrat,Arial,sans-serif;font-size:15px;line-height:1.58;color:#111429">'.wenzel_editorjs_to_html_mail($testBodyRaw).'</div>', [], Auth::user() ?: []);
+            $testBodyHtml = wenzel_mail_apply_global_signature('<div style="'.wenzel_mail_base_style().'">'.wenzel_editorjs_to_html_mail($testBodyRaw).'</div>', [], Auth::user() ?: []);
             $testBody = wenzel_offer_mail_template_plain_from_html($testBodyHtml);
             $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
             $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'));
@@ -42206,6 +41938,7 @@ if ($path === '/admin/settings/mail') {
     echo '<div class="uk-width-1-3@m"><label>Versandart</label><select class="uk-select" name="offer_mail_transport">';
     foreach(['php_mail'=>'PHP mail() / Systemmail','smtp'=>'SMTP','microsoft_graph_system'=>'Microsoft Graph OAuth / Systemmail-Adresse'] as $k=>$v){ echo '<option value="'.e($k).'"'.selected($get('offer_mail_transport','php_mail'),$k).'>'.e($v).'</option>'; }
     echo '</select></div><div class="uk-width-1-3@m"><label>Absendername</label><input class="uk-input" name="offer_mail_from_name" value="'.e($get('offer_mail_from_name','Wenzel Logistics')).'"></div><div class="uk-width-1-3@m"><label>Technische Absenderadresse</label><input class="uk-input" type="email" name="offer_mail_from_email" value="'.e($get('offer_mail_from_email','angebote@wenzel-logistics.com')).'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Standardschriftgröße pt</label><input class="uk-input" type="number" min="8" max="14" step="0.1" name="offer_mail_font_size_pt" value="'.e($get('offer_mail_font_size_pt','10.5')).'"><div class="w-small w-muted">Standard: 10,5 pt. Gilt für zentrale HTML-Mailvorlagen und Systemberichte.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Reply-To-Vorbelegung</label><select class="uk-select" name="offer_mail_reply_to_mode">'; foreach(['user'=>'User-Mailadresse','fixed'=>'Fixe Adresse','empty'=>'leer / manuell'] as $k=>$v){ echo '<option value="'.e($k).'"'.selected($get('offer_mail_reply_to_mode','user'),$k).'>'.e($v).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Fixe Reply-To-Adresse</label><input class="uk-input" type="email" name="offer_mail_reply_to_email" value="'.e($get('offer_mail_reply_to_email','')).'"></div><div class="uk-width-1-3@m"><label>Archiv-BCC-Adresse</label><input class="uk-input" type="email" name="offer_mail_archive_bcc" value="'.e($get('offer_mail_archive_bcc','')).'"></div>';
     echo '<div class="uk-width-1-3@m"><label><input class="uk-checkbox" type="checkbox" name="offer_mail_user_copy_enabled"'.checked($get('offer_mail_user_copy_enabled','1')==='1').'> User-Kopie senden</label></div><div class="uk-width-2-3@m"><label>Betreffpräfix User-Kopie</label><input class="uk-input" name="offer_mail_user_copy_subject_prefix" value="'.e($get('offer_mail_user_copy_subject_prefix','Kundenmail: ')).'"></div>';
     echo '</div></div>';

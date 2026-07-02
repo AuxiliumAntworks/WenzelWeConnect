@@ -226,7 +226,7 @@ final class Layout
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
-        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1444">';
+        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1451">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=1380">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
         $filterMemoryRoute = trim((string)($GLOBALS['wenzel_admin_filter_memory_route'] ?? ''));
@@ -239,7 +239,7 @@ final class Layout
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/responsive-admin.js?v=356"></script></body></html>';
+        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/responsive-admin.js?v=356"></script><script src="/assets/admin/row-link.js?v=1"></script></body></html>';
 
         if (self::$htmlBufferActive) {
             $html = (string)ob_get_clean();
@@ -340,6 +340,7 @@ final class Layout
                 ['/admin/settings/contacts', 'Ansprechpartner', 'user'],
                 ['/admin/settings/mail', 'Mailversand', 'mail'],
                 ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
+                ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
             ],
             'Design' => [
@@ -586,12 +587,18 @@ final class Layout
             $targetLabel = trim((string)($impersonatedUser['name'] ?? $impersonatedUser['username'] ?? '')) ?: 'dieser Nutzer';
             echo '<div class="uk-container w-container uk-margin-top"><div class="uk-alert-warning" uk-alert><strong>Impersonation aktiv:</strong> Sie arbeiten derzeit als <strong>' . e($targetLabel) . '</strong>. <a href="/admin/system/impersonate/stop" class="uk-link-reset"><u>zurück zu ' . e($originLabel) . '</u></a></div></div>';
         }
+        $headerAsideHtml = trim((string)($GLOBALS['wenzel_page_header_aside_html'] ?? ''));
+        unset($GLOBALS['wenzel_page_header_aside_html']);
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
         echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
         if ($subtitle !== '') {
             echo '<p class="w-page-subtitle wc-page-header__subtitle">' . e($subtitle) . '</p>';
         }
-        echo '</div></header>';
+        echo '</div>';
+        if ($headerAsideHtml !== '') {
+            echo '<div class="wc-page-header__actions w-page-header-aside">'.$headerAsideHtml.'</div>';
+        }
+        echo '</header>';
     }
 
     public static function pageEnd(): void

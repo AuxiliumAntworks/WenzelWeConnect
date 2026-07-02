@@ -103,6 +103,16 @@ PDF-Typografie und Preisformat:
   Tabs, Karten oder Tabellenzellen herauslaufen.
 - Waehrungswerte verwenden im UI bevorzugt das Symbol `€` statt `EUR`, wenn
   ein Symbol fachlich eindeutig genug ist.
+- Tabellenzeilen mit Aktionsspalte verwenden das globale Zeilenlink-Muster:
+  Gibt es mehrere Optionen, ist `Details` das Ziel fuer die Zeilenflaeche.
+  Gibt es nur eine Option, ist diese Option das Ziel. Direkte Klicks auf
+  Buttons, Links, Formulare und Eingabefelder bleiben davon ausgenommen.
+  Jede verlinkte Zeile muss bei Hover/Mouse-over sichtbar reagieren.
+- Detailseiten mit mehreren fachlichen Aktionen verwenden die dunkle
+  Action-Surface nach dem Muster der Angebotsdetailseite
+  `/admin/offers/show/`: Status/Fakten oben, darunter thematisch gruppierte
+  Aktionen. Der Seitenkopf bleibt fuer Titel, Kontext und optionales Logo
+  reserviert.
 - Keine lokalen Sonderloesungen fuer Abstaende, Karten, Tabellen, Typografie
   oder Statusvarianten einfuehren. Wenn zentrale Klassen oder Muster nicht
   ausreichen, muss zuerst geklaert werden, ob die Vorgabe ins globale Design

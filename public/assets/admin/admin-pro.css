@@ -4218,3 +4218,172 @@ body.w-tabs-size-compact .w-tab-count{
   .w-block-save-dock__actions{grid-template-columns:1fr}
   .w-block-action{width:100%;min-height:44px}
 }
+
+/* v1445 – Globales Tabellenmuster: Zeilenlink nutzt Details, sonst die einzige Aktion */
+.w-page-header-aside{align-items:center}
+.w-page-header-logo{
+  min-width:156px;
+  max-width:260px;
+  min-height:82px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:14px 16px;
+  border:1px solid rgba(17,20,41,.08);
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 10px 26px rgba(17,20,41,.08);
+}
+.w-page-header-logo img{
+  display:block;
+  max-width:220px;
+  max-height:72px;
+  width:auto;
+  height:auto;
+  object-fit:contain;
+}
+.w-table-sort{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  color:inherit;
+  text-decoration:none;
+  white-space:nowrap;
+}
+.w-table-sort:hover,.w-table-sort:focus{color:#82bc21;text-decoration:none}
+.w-table-sort.is-active{font-weight:800;color:#111429}
+.w-customer-alpha{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:5px;
+  width:100%;
+  margin:0 0 14px;
+}
+.w-customer-alpha a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:1 1 0;
+  min-width:30px;
+  height:34px;
+  padding:0 4px;
+  border:1px solid #d9dde4;
+  border-radius:7px;
+  background:#fff;
+  color:#111429;
+  font-weight:800;
+  text-decoration:none;
+}
+.w-customer-alpha a:hover,.w-customer-alpha a:focus{border-color:#82bc21;color:#111429;text-decoration:none}
+.w-customer-alpha a.is-active{background:#111429;border-color:#111429;color:#fff}
+.w-customer-alpha a.w-customer-alpha-all{flex:1.35 1 0;min-width:46px}
+.w-customer-revenue{min-width:132px;white-space:nowrap}
+.w-customer-revenue-head,.w-customer-revenue-stack{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:3px;
+  line-height:1.2;
+}
+.w-customer-revenue-head span,.w-customer-revenue-value{display:block;white-space:nowrap}
+.w-customer-revenue-value:hover{text-decoration:none}
+tbody tr.w-row-link-enabled{
+  cursor:pointer;
+  transition:background-color .12s ease,box-shadow .12s ease;
+}
+tbody tr.w-row-link-enabled:hover,
+tbody tr.w-row-link-enabled:focus{
+  background:rgba(130,188,33,.09)!important;
+  box-shadow:inset 3px 0 0 var(--w-primary,#82BC21);
+}
+tbody tr.w-row-link-enabled:focus-visible{
+  outline:2px solid var(--w-primary);
+  outline-offset:-2px;
+}
+tbody tr.w-row-link-enabled a,
+tbody tr.w-row-link-enabled button,
+tbody tr.w-row-link-enabled input,
+tbody tr.w-row-link-enabled select,
+tbody tr.w-row-link-enabled textarea,
+tbody tr.w-row-link-enabled label{cursor:auto}
+
+/* v1451 – Ansprechpartner-Uebersicht in zentraler Admin-Struktur */
+.w-contact-toolbar{display:grid;grid-template-columns:minmax(280px,1fr) auto;gap:12px;align-items:center;margin:14px 0 12px}
+.w-contact-filterbar{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.w-contact-filterbar button{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:7px 11px;font-size:12px;font-weight:800;color:#4b5563;cursor:pointer}
+.w-contact-filterbar button:hover,.w-contact-filterbar button:focus{border-color:#82bc21;color:#111429}
+.w-contact-filterbar button.is-active{background:#111429;color:#fff;border-color:#111429}
+.w-contact-worktable{width:100%;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0 7px}
+.w-contact-col-contact{width:25%}
+.w-contact-col-company{width:23%}
+.w-contact-col-channels{width:22%}
+.w-contact-col-roles{width:16%}
+.w-contact-col-actions{width:14%}
+.w-contact-worktable thead th{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:#6b7280;border:0!important;padding:0 14px 6px;font-weight:800}
+.w-contact-worktable tbody tr{background:#fff;box-shadow:0 5px 20px rgba(17,20,41,.055);transition:background-color .12s ease,box-shadow .15s ease,transform .15s ease}
+.w-contact-worktable tbody tr:hover{box-shadow:0 8px 26px rgba(17,20,41,.09);transform:translateY(-1px)}
+.w-contact-worktable tbody td{border-top:1px solid #edf0f4!important;border-bottom:1px solid #edf0f4!important;padding:14px!important;vertical-align:middle}
+.w-contact-worktable tbody td:first-child{border-left:1px solid #edf0f4;border-radius:8px 0 0 8px}
+.w-contact-worktable tbody td:last-child{border-right:1px solid #edf0f4;border-radius:0 8px 8px 0}
+.w-contact-main{min-width:0}
+.w-contact-name-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.w-contact-name{font-weight:900;color:#111429;line-height:1.2;font-size:14px}
+.w-contact-sub{font-size:12px;color:#6b7280;line-height:1.35;margin-top:4px}
+.w-contact-companycell{min-width:0}
+.w-contact-companyline{font-weight:800;color:#111429;font-size:12px}
+.w-contact-companyline a{color:#111429}
+.w-contact-companyline,.w-contact-companymeta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-contact-companymeta{color:#6b7280;font-weight:600}
+.w-contact-status{display:inline-flex;align-items:center;border-radius:999px;font-size:10px;font-weight:900;padding:3px 7px;text-transform:uppercase;letter-spacing:.04em}
+.w-contact-status.is-active{background:#eef5e6;color:#31570f}
+.w-contact-status.is-inactive{background:#f3f4f6;color:#6b7280}
+.w-contact-status.is-archived{background:#fff4e5;color:#9a5b00}
+.w-contact-channels{display:grid;gap:5px;min-width:0}
+.w-contact-channel{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:7px;font-size:12px;line-height:1.35;min-width:0}
+.w-contact-channel a,.w-contact-channel span:last-child{color:#111429;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-contact-rolepanel{display:flex;flex-direction:column;gap:7px;min-width:0}
+.w-contact-role-badges{display:flex;flex-wrap:wrap;gap:5px}
+.w-contact-role{display:inline-flex;align-items:center;border-radius:999px;background:#eef5e6;color:#31570f;font-size:11px;font-weight:800;padding:3px 8px}
+.w-contact-role.is-muted{background:#f3f4f6;color:#6b7280}
+.w-contact-notehint{font-size:11px;color:#6b7280}
+.w-contact-actions{display:flex;justify-content:flex-end;gap:7px;align-items:center;flex-wrap:wrap;min-width:0}
+.w-contact-actions .uk-button{white-space:nowrap}
+.w-contact-actions .w-icon-only{width:36px;padding-left:0;padding-right:0}
+.w-contact-disabled{opacity:.45}
+.w-contact-emptydash{color:#9ca3af;font-size:12px}
+.w-customer-contact-create-form .uk-grid-small>[class*=uk-width]{margin-top:10px}
+.w-signature-parser-box{border:1px solid #e5e7eb;background:#f8fafc;border-radius:8px;padding:14px;margin:8px 0 12px}
+.w-signature-parser-box label{font-weight:800;color:#111429}
+.w-signature-parser-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.w-signature-parser-hit{color:#31570f;font-weight:700}
+.w-signature-parser-warn{color:#9a3412;font-weight:700}
+@media(max-width:960px){
+  .w-contact-toolbar{grid-template-columns:1fr}
+  .w-contact-filterbar{justify-content:flex-start}
+  .w-contact-worktable{min-width:0;border-spacing:0 10px}
+  .w-contact-worktable thead{display:none}
+  .w-contact-worktable,.w-contact-worktable tbody,.w-contact-worktable tr,.w-contact-worktable td{display:block;width:100%}
+  .w-contact-worktable tbody td{border-left:1px solid #edf0f4!important;border-right:1px solid #edf0f4!important;border-bottom:0!important;border-top:0!important}
+  .w-contact-worktable tbody td:first-child{border-radius:8px 8px 0 0;border-top:1px solid #edf0f4!important}
+  .w-contact-worktable tbody td:last-child{border-radius:0 0 8px 8px;border-bottom:1px solid #edf0f4!important}
+  .w-contact-main{min-width:0}
+  .w-contact-channels,.w-contact-rolepanel{min-width:0}
+  .w-contact-actions{justify-content:flex-start}
+}
+@media(max-width:900px){
+  .w-page-header-aside{width:100%;justify-content:flex-start}
+  .w-page-header-logo{min-width:0;max-width:100%;min-height:64px}
+  .w-page-header-logo img{max-width:210px;max-height:58px}
+  .w-customer-alpha{
+    justify-content:flex-start;
+    overflow-x:auto;
+    padding-bottom:5px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .w-customer-alpha a,.w-customer-alpha a.w-customer-alpha-all{
+    flex:0 0 auto;
+    min-width:34px;
+    padding:0 9px;
+  }
+}

@@ -150,6 +150,35 @@ $nameTag = static function (string $name, string $code = ''): string {
                 </div>
             </div>
         </div>
+        <div class="uk-margin-top">
+            <?= $nameTag('Detailseiten-Aktionsfläche', 'detail.action-surface') ?>
+            <section class="w-offer-action-surface tone-info" aria-label="Muster Aktionsbereich">
+                <div class="w-offer-action-surface__head">
+                    <div class="w-offer-action-surface__identity">
+                        <span class="w-offer-action-surface__icon"><span uk-icon="bolt"></span></span>
+                        <div>
+                            <span class="w-offer-action-surface__eyebrow">Detailseite</span>
+                            <h2>Aktionsbereich</h2>
+                            <div class="w-offer-action-surface__chips">
+                                <span class="w-offer-action-chip is-open"><span uk-icon="tag"></span>Status: aktiv</span>
+                                <span class="w-offer-action-chip is-approval"><span uk-icon="info"></span>Kontext bereit</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-offer-action-status">
+                        <label>Primaere Aktion</label>
+                        <div>
+                            <a class="uk-button w-primary" href="#"><span uk-icon="plus"></span><span> Neu anlegen</span></a>
+                            <a class="uk-button uk-button-default" href="#"><span uk-icon="pencil"></span><span> Bearbeiten</span></a>
+                        </div>
+                    </div>
+                </div>
+                <div class="w-offer-action-groups-compact">
+                    <div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="file-edit"></span><span>Bearbeitung</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="#"><span uk-icon="check"></span><span>Hauptaktion</span></a><a class="w-offer-action-button" href="#"><span uk-icon="list"></span><span>Uebersicht</span></a></div></div>
+                    <div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="search"></span><span>Pruefen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="#"><span uk-icon="search"></span><span>Pruefen</span></a><span class="w-offer-action-button is-disabled"><span uk-icon="lock"></span><span>Gesperrt</span></span></div></div>
+                </div>
+            </section>
+        </div>
     </section>
 
     <section class="wc-card" id="bereich-formulare">
@@ -240,7 +269,7 @@ $nameTag = static function (string $name, string $code = ''): string {
         <div class="wc-card__header">
             <div>
                 <h2 class="wc-card__title">Bereich: Daten, Tabellen und Kennzahlen</h2>
-                <p class="wc-card__subtitle">Information vor Dekoration: Status und Aktionen stehen nah an den Daten.</p>
+                <p class="wc-card__subtitle">Information vor Dekoration: Status und Aktionen stehen nah an den Daten. Tabellenzeilen verwenden als Klickziel Details oder, bei genau einer Option, diese Aktion.</p>
             </div>
             <?= Ui::button('Neu anlegen', '', 'primary', 'plus') ?>
         </div>
@@ -255,7 +284,7 @@ $nameTag = static function (string $name, string $code = ''): string {
             <table class="wc-table">
                 <thead><tr><th>Angebot</th><th>Kunde</th><th>Status</th><th class="uk-text-right">Aktionen</th></tr></thead>
                 <tbody>
-                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00124</strong><div class="wc-field__help">Stueckgut Deutschland</div></td><td>Musterfirma GmbH</td><td><?= $nameTag('Statusbadge Warnung', 'badge.warning') ?><?= Ui::badge('Offen', 'warning', 'clock') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+                    <tr><td><?= $nameTag('Klickbare Tabellenzeile', 'table.row-link') ?><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00124</strong><div class="wc-field__help">Stueckgut Deutschland</div></td><td>Musterfirma GmbH</td><td><?= $nameTag('Statusbadge Warnung', 'badge.warning') ?><?= Ui::badge('Offen', 'warning', 'clock') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
                     <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">FTL Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
                 </tbody>
             </table>
