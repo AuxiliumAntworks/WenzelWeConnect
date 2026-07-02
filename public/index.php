@@ -785,10 +785,11 @@ function wenzel_customer_request_access_public_url(string $code): string
 
 function wenzel_public_request_default_user_id(PDO $pdo): int { $configured=(int)offer_setting_value('public_request_default_user_id','0'); if($configured>0){return $configured;} try{$st=$pdo->query("SELECT id FROM users WHERE COALESCE(status,'active')='active' ORDER BY id ASC LIMIT 1"); return (int)($st?($st->fetchColumn()?:0):0);}catch(Throwable){return 0;} }
 function wenzel_public_request_inbox_customer_id(PDO $pdo): int { $cols=db_table_columns($pdo,'customers'); if(isset($cols['main_customer_number'])){try{$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){}} try{$st=$pdo->prepare('SELECT id FROM customers WHERE name=:n LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){} $data=[];foreach(['name'=>'Öffentliche Anfragen','legal_name'=>'Öffentliche Anfragen','main_customer_number'=>'PUBLIC-REQ','status'=>'active','country_code'=>'AT','internal_note'=>'Sammelkunde für externe Anfrageformulare. Nicht als echter Kundenstamm verwenden.'] as $k=>$v){if(isset($cols[$k]))$data[$k]=$v;} if(isset($cols['created_at']))$data['created_at']=date('Y-m-d H:i:s'); if(isset($cols['updated_at']))$data['updated_at']=date('Y-m-d H:i:s'); if(!isset($data['name']))throw new RuntimeException('Kundentabelle nicht bereit.'); $fields=array_keys($data); $sql='INSERT INTO customers (`'.implode('`,`',$fields).'`) VALUES (:'.implode(',:',$fields).')'; $params=[]; foreach($data as $k=>$v){$params[':'.$k]=$v;} $pdo->prepare($sql)->execute($params); if(isset($cols['main_customer_number'])){$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;} $st=$pdo->prepare('SELECT id FROM customers WHERE name=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id; throw new RuntimeException('Sammelkunde für öffentliche Anfragen konnte nicht ermittelt werden.'); }
+function wenzel_public_request_datetime_lines(mixed $date, mixed $window): string { $lines=[];$date=trim((string)$date);$window=trim((string)$window);if($date!=='')$lines[]=$date;if($window!==''){foreach(preg_split('/\s*·\s*|\R/u',$window) ?: [] as $part){$part=trim((string)$part);if($part!=='')$lines[]=$part;}} return implode("\n",$lines); }
 function wenzel_public_request_summary(array $r): string { $lines=[];$yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'];$fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
 $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));$lines[]='Externe '.$requestKind.' über öffentliches Formular';$lines[]='';$lines[]='Kontakt';$lines[]='Firma: '.(string)($r['company_name']??'');$lines[]='Ansprechpartner: '.(string)($r['contact_name']??'');$lines[]='E-Mail: '.(string)($r['email']??'');$lines[]='Telefon: '.(string)($r['phone']??'');if(!empty($r['uid_number']))$lines[]='UID: '.(string)$r['uid_number'];$lines[]='';$lines[]='Art: '.$requestKind;$lines[]='Leistung: '.wenzel_public_request_service_label((string)($r['service_type']??''));$lines[]='';
-$lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.wenzel_public_request_equipment_label((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin: '.trim((string)($r['pickup_date']??'').' '.(string)($r['pickup_time_window']??''));
-$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin: '.trim((string)($r['delivery_date']??'').' '.(string)($r['delivery_time_window']??''));
+$lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.wenzel_public_request_equipment_label((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin:'."\n".wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??'');
+$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');
 $lines[]='';$lines[]='Sendung: '.(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')).', '.$fmt($r['weight_kg']??0).' kg';$lines[]='Stapelbar: '.($yn[(string)($r['stackable']??'unknown')]??'Unbekannt');$lines[]='Gefahrgut: '.(!empty($r['dangerous_goods'])?'Ja':'Nein');$dims=[];foreach(['length_cm'=>'Länge','width_cm'=>'Breite','height_cm'=>'Höhe'] as $k=>$label){if(($r[$k]??null)!==null&&$r[$k]!=='')$dims[]=$label.' '.$fmt($r[$k]).' cm';}if($dims)$lines[]='Maße: '.implode(' · ',$dims);if(($r['loading_meter']??null)!==null&&$r['loading_meter']!=='')$lines[]='Lademeter: '.$fmt($r['loading_meter'],3);if(($r['volume_m3']??null)!==null&&$r['volume_m3']!=='')$lines[]='Volumen: '.$fmt($r['volume_m3'],3).' m³';if(($r['goods_value']??null)!==null&&$r['goods_value']!=='')$lines[]='Warenwert: '.$fmt($r['goods_value']).' EUR';if(!empty($r['goods_description']))$lines[]='Ware: '.(string)$r['goods_description'];$lines[]='';if(!empty($r['frequency']))$lines[]='Regelmäßigkeit: '.wenzel_public_request_frequency_label((string)$r['frequency']);if(!empty($r['target_price']))$lines[]='Zielpreis/Budget: '.(string)$r['target_price'];if(!empty($r['current_forwarder']))$lines[]='Aktueller Dienstleister: '.(string)$r['current_forwarder'];if(!empty($r['notes']))$lines[]='Bemerkung: '.(string)$r['notes'];return implode("\n",array_values(array_filter($lines,static fn($line)=>$line!==null))); }
 function wenzel_public_request_files_store(PDO $pdo,int $requestId,int $leadId,?array $files): array { if(!$files||empty($files['name']))return []; $names=is_array($files['name'])?$files['name']:[$files['name']];$tmp=is_array($files['tmp_name'])?$files['tmp_name']:[$files['tmp_name']];$errs=is_array($files['error'])?$files['error']:[$files['error']];$sizes=is_array($files['size'])?$files['size']:[$files['size']];$types=is_array($files['type'])?$files['type']:[$files['type']];$allowed=['pdf','xls','xlsx','csv','jpg','jpeg','png'];$root=wenzel_public_request_storage_root().'/'.$requestId;if(!is_dir($root))@mkdir($root,0775,true);$stored=[];foreach($names as $i=>$name){if(($errs[$i]??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)continue;$original=basename((string)$name);$ext=strtolower(pathinfo($original,PATHINFO_EXTENSION));if(!in_array($ext,$allowed,true))continue;$size=(int)($sizes[$i]??0);if($size<=0||$size>12*1024*1024)continue;$storedName=date('YmdHis').'_'.bin2hex(random_bytes(5)).'.'.$ext;$target=$root.'/'.$storedName;if(!@move_uploaded_file((string)$tmp[$i],$target))continue;$rel=$requestId.'/'.$storedName;$mime=(string)($types[$i]??'application/octet-stream');$pdo->prepare('INSERT INTO public_lead_request_files (request_id,lead_id,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:request_id,:lead_id,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())')->execute([':request_id'=>$requestId,':lead_id'=>$leadId,':original_name'=>$original,':stored_name'=>$storedName,':mime_type'=>$mime,':file_size'=>$size,':storage_path'=>$rel]);$stored[]=$original;} return $stored; }
 function wenzel_public_request_detail(PDO $pdo,int $leadId): ?array { try{ if(!db_table_exists($pdo,'public_lead_requests'))return null; $st=$pdo->prepare('SELECT * FROM public_lead_requests WHERE lead_id=:lead_id ORDER BY id DESC LIMIT 1');$st->execute([':lead_id'=>$leadId]);$r=$st->fetch(); return $r?:null;}catch(Throwable){return null;} }
@@ -800,7 +801,7 @@ function wenzel_public_request_detail_html(PDO $pdo,int $leadId): string { $r=we
     $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));
     $html='<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h3 class="uk-margin-remove">Formular-Daten</h3><div class="w-small w-muted">Extern eingegangene Kundendaten. Noch keine geprüften Kundenstammdaten.</div></div><span class="uk-label w-badge-inactive">Öffentliche '.e($requestKind).'</span></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
     $html.=$block('Kontakt',['Art'=>$requestKind,'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'','UID'=>$r['uid_number']??'']);
-    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>trim((string)($r['pickup_date']??'').' '.(string)($r['pickup_time_window']??'')),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>trim((string)($r['delivery_date']??'').' '.(string)($r['delivery_time_window']??''))]);
+    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')]);
     $html.=$block('Sendung',['Lademittel'=>(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')),'Gewicht kg'=>$fmt($r['weight_kg']??0),'Stapelbar'=>$yn[(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>$dimensions,'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen m³'=>$fmt($r['volume_m3']??'',3),'Warenwert EUR'=>$fmt($r['goods_value']??''),'Ware'=>$r['goods_description']??'']);
     $html.=$block('Zusatzinfos',['Frequenz'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis/Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']);
     return $html.'</div></div>'; }
@@ -832,8 +833,8 @@ function wenzel_public_request_customer_mail_summary_html(array $r): string {
     $dimensions=[]; foreach(['length_cm'=>'L','width_cm'=>'B','height_cm'=>'H'] as $k=>$label){ if(($r[$k]??'')!=='')$dimensions[]=$label.' '.$fmt($r[$k]).' cm'; }
     $boxes=[
         $box('Kontakt', ['Art'=>wenzel_public_request_kind_label((string)($r['request_kind']??'request')),'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'']),
-        $box('Absender', ['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Firma / Standort'=>$r['pickup_company']??'','Adresse'=>$pickupAddress,'Termin'=>trim((string)($r['pickup_date']??'').' '.(string)($r['pickup_time_window']??'')),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??''))]),
-        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Adresse'=>$deliveryAddress,'Termin'=>trim((string)($r['delivery_date']??'').' '.(string)($r['delivery_time_window']??'')),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
+        $box('Absender', ['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Firma / Standort'=>$r['pickup_company']??'','Adresse'=>$pickupAddress,'Termin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??''))]),
+        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Adresse'=>$deliveryAddress,'Termin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
         $box('Sendung', ['Lademittel'=>trim((string)($r['package_count']??'').' '.wenzel_public_request_package_label((string)($r['package_type']??''))),'Gewicht'=>$fmt($r['weight_kg']??'').' kg','Stapelbar'=>['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'][(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>implode(' · ',$dimensions),'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen'=>($r['volume_m3']??'')!==''?$fmt($r['volume_m3'],3).' m³':'','Warenwert'=>($r['goods_value']??'')!==''?$fmt($r['goods_value']).' EUR':'','Ware'=>$r['goods_description']??'']),
         $box('Zusatzinfos', ['Regelmäßigkeit'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis / Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']),
     ];
@@ -3947,6 +3948,7 @@ if ($path === '/anfrage' || $path === '/request') {
         ];
         $publicRequestColumns = db_table_columns($pdo, 'public_lead_requests');
         foreach(['company_name'=>'Firma','contact_name'=>'Ansprechpartner','phone'=>'Telefon','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land','package_type'=>'Lademittel'] as $k=>$label){ if(trim((string)$data[$k])==='') $errors[]=$label.' ist erforderlich.'; }
+        foreach(['pickup'=>'Abholung','delivery'=>'Lieferung'] as $prefix=>$label){ if($v($prefix.'_time_from')==='') $errors[]='Zeitfenster von '.$label.' ist erforderlich.'; if($v($prefix.'_time_to')==='') $errors[]='Zeitfenster bis '.$label.' ist erforderlich.'; }
         if(($data['delivery_customer_type'] ?? 'company') === 'private' && trim((string)($data['delivery_phone'] ?? '')) === '') $errors[]='Telefon Empfänger ist bei Privatkunden erforderlich.';
         if(!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[]='Bitte eine gültige E-Mail-Adresse angeben.';
         if($data['weight_kg']<=0) $errors[]='Bitte das Gesamtgewicht angeben.';
@@ -4043,7 +4045,7 @@ if ($path === '/anfrage' || $path === '/request') {
         echo '<div class="w-country-live-results" data-country-results="req_'.e($name).'"></div></div>';
     };
     $renderPublicHead('Transportanfrage oder Bestellung');
-    echo '<style>.w-access-code-box{border:1px solid rgba(130,188,33,.34);background:linear-gradient(135deg,#f9fcf6,#eef8e5);border-radius:18px;padding:16px 18px;margin-bottom:18px}.w-access-code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.w-access-code-box h3{margin:0 0 5px;font-size:1rem;font-weight:800}.w-access-company{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px;color:#24450d;font-weight:700}.w-public-summary{border:1px solid #dfe6ee;background:#fbfcfe;border-radius:20px;padding:18px;margin-top:4px}.w-public-summary-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}.w-public-summary-head h3{font-size:1.08rem;font-weight:800;margin:0;color:var(--w-dark)}.w-public-summary-head p{margin:4px 0 0;color:var(--w-muted);font-size:.88rem;line-height:1.45}.w-summary-box dl{margin:0}.w-summary-box dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#657084;font-weight:800;margin-top:8px}.w-summary-box dt:first-child{margin-top:0}.w-summary-box dd{margin:2px 0 0;color:#273044;font-weight:700;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.w-access-code-row{grid-template-columns:1fr}.w-access-code-row .uk-button{width:100%}.w-public-summary-head{display:block}}</style>';
+    echo '<style>.w-access-code-box{border:1px solid rgba(130,188,33,.34);background:linear-gradient(135deg,#f9fcf6,#eef8e5);border-radius:18px;padding:16px 18px;margin-bottom:18px}.w-access-code-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}.w-access-code-box h3{margin:0 0 5px;font-size:1rem;font-weight:800}.w-access-company{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:10px;color:#24450d;font-weight:700}.w-kind-choice{border:1px solid rgba(130,188,33,.36);background:linear-gradient(135deg,#ffffff,#f4faee);border-radius:18px;padding:16px 18px}.w-kind-choice label{font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;color:#5d6a7d}.w-kind-choice .uk-select{font-size:1.02rem;font-weight:800;color:var(--w-dark);background:#fff!important}.w-kind-choice-note{margin-top:7px;color:#657084;font-size:.86rem;line-height:1.4}.w-public-summary{border:1px solid #dfe6ee;background:#fbfcfe;border-radius:20px;padding:18px;margin-top:4px}.w-public-summary-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:14px}.w-public-summary-head h3{font-size:1.08rem;font-weight:800;margin:0;color:var(--w-dark)}.w-public-summary-head p{margin:4px 0 0;color:var(--w-muted);font-size:.88rem;line-height:1.45}.w-summary-box dl{margin:0}.w-summary-box dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:#657084;font-weight:800;margin-top:8px}.w-summary-box dt:first-child{margin-top:0}.w-summary-box dd{margin:2px 0 0;color:#273044;font-weight:700;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:700px){.w-access-code-row{grid-template-columns:1fr}.w-access-code-row .uk-button{width:100%}.w-public-summary-head{display:block}}</style>';
     if($errors){echo '<div class="w-toast-source" data-w-toast-status="danger" data-w-toast-title="Bitte prüfen" hidden><ul>';foreach($errors as $er)echo '<li>'.e($er).'</li>';echo '</ul></div>';}
     echo '<form method="post" enctype="multipart/form-data" class="w-request-card" id="publicRequestWizard" data-access-loaded="'.($accessContext ? '1' : '0').'" novalidate>'.csrf_field().'<input class="w-hp" name="_website" tabindex="-1" autocomplete="off"><input type="hidden" name="customer_access_code" value="'.e((string)($accessContext['code'] ?? $accessCodeInput)).'"><div class="w-request-card-head"><div><h2>Anfrage oder Bestellung</h2><p>In 5 einfachen Schritten zu den wichtigsten Transportdaten.</p></div><div class="w-request-note">Pflichtfelder sind mit * markiert.</div></div><div class="w-request-steps" role="tablist"><button type="button" class="w-request-step is-active" data-step-target="0"><span>Schritt 1</span>Kontakt</button><button type="button" class="w-request-step" data-step-target="1"><span>Schritt 2</span>Absender</button><button type="button" class="w-request-step" data-step-target="2"><span>Schritt 3</span>Empfänger</button><button type="button" class="w-request-step" data-step-target="3"><span>Schritt 4</span>Sendung</button><button type="button" class="w-request-step" data-step-target="4"><span>Schritt 5</span>Absenden</button></div><div class="w-request-progress" aria-hidden="true"><span id="requestWizardProgress"></span></div><div class="uk-alert-danger w-wizard-error" id="requestWizardError"></div>';
 
@@ -4052,7 +4054,7 @@ if ($path === '/anfrage' || $path === '/request') {
     if ($accessContext) { echo '<div class="w-access-company"><span uk-icon="check"></span><span>'.e((string)$accessContext['name']).' wurde geladen.</span></div>'; }
     elseif ($accessError !== '') { echo '<div class="w-vat-result is-error">'.e($accessError).'</div>'; }
     echo '</div></div>';
-    $select('request_kind','Art',['request'=>'Anfrage','order'=>'Bestellung'],true,'w-col-12');
+    echo '<div class="w-col-12"><div class="w-kind-choice"><label class="w-required" for="req_request_kind">Art des Formulars</label><select class="uk-select" id="req_request_kind" name="request_kind" data-required="1"><option value="request"'.selected((string)($old['request_kind']??'request'),'request').'>Anfrage</option><option value="order"'.selected((string)($old['request_kind']??'request'),'order').'>Bestellung</option></select><div class="w-kind-choice-note">Bitte zuerst festlegen, ob die Daten als Anfrage oder als direkte Bestellung übermittelt werden.</div></div></div>';
     if ($accessContext) {
         echo '<div class="w-col-12"><label for="req_customer_contact_id">Ansprechpartner auswählen</label>';
         if ($accessContacts) {
@@ -4093,11 +4095,11 @@ if ($path === '/anfrage' || $path === '/request') {
     $field('pickup_zip','PLZ',true,'text','w-col-3');
     $field('pickup_city','Ort',true,'text','w-col-6');
     $countryLive('pickup_country','Land',true,'w-col-3');
-    $field('pickup_date','Abholtermin',false,'date','w-col-3');
-    $field('pickup_time_from','Zeitfenster von',false,'time','w-col-3');
-    $field('pickup_time_to','Zeitfenster bis',false,'time','w-col-3');
-    $select('pickup_equipment','Ausstattung Abholung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-3');
+    $field('pickup_date','Abholtermin',false,'date','w-col-4');
+    $field('pickup_time_from','Zeitfenster von',true,'time','w-col-4');
+    $field('pickup_time_to','Zeitfenster bis',true,'time','w-col-4');
     $field('pickup_time_details','Zeitfenster Details',false,'text','w-col-12','placeholder="z. B. Aviso erforderlich, nur vormittags, Rampe 3"');
+    $select('pickup_equipment','Ausstattung Abholung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-6');
     echo '</div></section>';
 
     echo '<section class="w-wizard-page" data-step="2"><div class="w-page-intro"><strong>Empfänger</strong><span>Wohin soll die Sendung geliefert werden?</span></div><div class="w-request-grid">';
@@ -4108,11 +4110,11 @@ if ($path === '/anfrage' || $path === '/request') {
     $field('delivery_zip','PLZ',true,'text','w-col-3');
     $field('delivery_city','Ort',true,'text','w-col-6');
     $countryLive('delivery_country','Land',true,'w-col-3');
-    $field('delivery_date','Liefertermin',false,'date','w-col-3');
-    $field('delivery_time_from','Zeitfenster von',false,'time','w-col-3');
-    $field('delivery_time_to','Zeitfenster bis',false,'time','w-col-3');
-    $select('delivery_equipment','Ausstattung Lieferung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-3');
+    $field('delivery_date','Liefertermin',false,'date','w-col-4');
+    $field('delivery_time_from','Zeitfenster von',true,'time','w-col-4');
+    $field('delivery_time_to','Zeitfenster bis',true,'time','w-col-4');
     $field('delivery_time_details','Zeitfenster Details',false,'text','w-col-12','placeholder="z. B. telefonisches Aviso, keine Zustellung nach 16:00"');
+    $select('delivery_equipment','Ausstattung Lieferung',[''=>'Keine Angabe','ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges'],false,'w-col-6');
     echo '</div></section>';
 
     echo '<section class="w-wizard-page" data-step="3"><div class="w-page-intro"><strong>Sendungsdaten</strong><span>Die wichtigsten Daten für eine schnelle Einschätzung und Angebotserstellung.</span></div><div class="w-request-grid">';
@@ -4265,10 +4267,10 @@ if ($path === '/anfrage' || $path === '/request') {
     var to=fieldValue(prefix+'_time_to');
     var details=fieldValue(prefix+'_time_details');
     var range=(from&&to)?from+'-'+to:(from?'ab '+from:(to?'bis '+to:''));
-    return joinClean([range, details], ' · ');
+    return joinClean([range, details], '\n');
   }
   function dateTime(dateName, prefix){
-    return joinClean([fieldValue(dateName), timeWindow(prefix)], ' ');
+    return joinClean([fieldValue(dateName), timeWindow(prefix)], '\n');
   }
   function packageSummary(){
     return joinClean([fieldValue('package_count'), selectText('package_type')], ' x ');
@@ -25000,6 +25002,615 @@ function offer_intermodal_pdf_map_data_uri(array $rawData): ?string {
     return 'data:image/png;base64,' . base64_encode($png);
 }
 
+function offer_intermodal_web_mercator_pixel(float $lat, float $lon, int $zoom): array {
+    $lat = max(-85.05112878, min(85.05112878, $lat));
+    $n = 2 ** $zoom;
+    $x = ($lon + 180.0) / 360.0 * $n * 256.0;
+    $latRad = deg2rad($lat);
+    $y = (1.0 - log(tan($latRad) + 1.0 / cos($latRad)) / M_PI) / 2.0 * $n * 256.0;
+    return [$x, $y];
+}
+
+function offer_intermodal_osm_tile_cache_dir(): string {
+    $dir = offer_intermodal_pdf_map_storage_root() . '/tiles';
+    if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+    return $dir;
+}
+
+function offer_intermodal_osm_tile_cache_path(int $z, int $x, int $y): string {
+    return offer_intermodal_osm_tile_cache_dir() . "/{$z}_{$x}_{$y}.png";
+}
+
+function offer_intermodal_osm_tile_url_for(int $z, int $x, int $y): string {
+    $tpl = offer_intermodal_osm_tile_url();
+    $subs = ['a', 'b', 'c'];
+    $s = $subs[($x + $y) % count($subs)];
+    return str_replace(['{z}', '{x}', '{y}', '{s}'], [(string)$z, (string)$x, (string)$y, $s], $tpl);
+}
+
+// Kacheln werden parallel per curl_multi geladen und dauerhaft auf der Platte
+// zwischengespeichert, damit ein einzelner PDF-Export nicht an einem langsamen
+// oder nicht erreichbaren Kachelserver hängen bleibt und wiederholte Exporte
+// derselben Region keine erneuten externen Requests auslösen.
+function offer_intermodal_osm_fetch_tiles(array $tiles): array {
+    $result = [];
+    $need = [];
+    foreach ($tiles as $t) {
+        [$z, $x, $y] = $t;
+        $key = "{$z}_{$x}_{$y}";
+        $path = offer_intermodal_osm_tile_cache_path($z, $x, $y);
+        if (is_file($path) && filesize($path) > 200) {
+            $result[$key] = file_get_contents($path);
+        } else {
+            $need[$key] = [$z, $x, $y];
+        }
+    }
+    if (!$need || !function_exists('curl_multi_init')) {
+        foreach ($need as $key => $t) { $result[$key] = $result[$key] ?? null; }
+        return $result;
+    }
+    $mh = curl_multi_init();
+    $handles = [];
+    foreach ($need as $key => $t) {
+        [$z, $x, $y] = $t;
+        $ch = curl_init(offer_intermodal_osm_tile_url_for($z, $x, $y));
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 6,
+            CURLOPT_HTTPHEADER => ['Accept: image/png'],
+            CURLOPT_USERAGENT => 'WenzelOfferIntermodal/1.1 (offer.wenzel-logistics.com)',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        curl_multi_add_handle($mh, $ch);
+        $handles[$key] = $ch;
+    }
+    $running = null;
+    do {
+        $status = curl_multi_exec($mh, $running);
+        if ($running) { curl_multi_select($mh, 1.0); }
+    } while ($running && $status === CURLM_OK);
+    foreach ($handles as $key => $ch) {
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $body = curl_multi_getcontent($ch);
+        if ($code === 200 && is_string($body) && strlen($body) > 200) {
+            $result[$key] = $body;
+            [$z, $x, $y] = $need[$key];
+            @file_put_contents(offer_intermodal_osm_tile_cache_path($z, $x, $y), $body);
+        } else {
+            $result[$key] = null;
+        }
+        curl_multi_remove_handle($mh, $ch);
+        curl_close($ch);
+    }
+    curl_multi_close($mh);
+    return $result;
+}
+
+// Baut eine echte OpenStreetMap-Rasterkarte (zusammengesetzte Kacheln) mit
+// Route/Markern für den PDF-Export. Liefert null, wenn GD/cURL fehlen, keine
+// Koordinaten vorhanden sind oder keine einzige Kachel geladen werden konnte -
+// der Aufrufer fällt dann auf die schematische Karte zurück.
+// Berechnet Zoomstufe, Bildausschnitt und die Pixelposition jeder Station im
+// Kartenausschnitt. Dieser Plan ist die gemeinsame Grundlage für das gekachelte
+// Rasterbild (Untergrund) und das SVG-Overlay (Route/Marker), damit beide exakt
+// deckungsgleich sind.
+// Cacht das Ergebnis von offer_intermodal_road_route() auf der Platte (auch
+// Fehlschläge kurzzeitig), damit ein PDF-Export nicht bei jedem Aufruf erneut
+// den öffentlichen OSRM-Demoserver kontaktiert.
+function offer_intermodal_pdf_road_route_cache_path(float $fromLat, float $fromLng, float $toLat, float $toLng): string {
+    $dir = offer_intermodal_pdf_map_storage_root() . '/routes';
+    if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+    $key = sha1(sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
+    return $dir . '/' . $key . '.json';
+}
+
+function offer_intermodal_pdf_road_route_geometry(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    $path = offer_intermodal_pdf_road_route_cache_path($fromLat, $fromLng, $toLat, $toLng);
+    if (is_file($path)) {
+        $cached = json_decode((string)file_get_contents($path), true);
+        if (is_array($cached) && array_key_exists('coords', $cached)) {
+            $fresh = !empty($cached['coords']) || ((int)($cached['ts'] ?? 0) > (time() - 3600));
+            if ($fresh) { return $cached['coords']; }
+        }
+    }
+    $res = offer_intermodal_road_route($fromLat, $fromLng, $toLat, $toLng);
+    $coords = (!empty($res['ok']) && !empty($res['coords'])) ? $res['coords'] : [];
+    @file_put_contents($path, json_encode(['ts' => time(), 'coords' => $coords], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return $coords;
+}
+
+function offer_intermodal_haversine_km(float $lat1, float $lon1, float $lat2, float $lon2): float {
+    $r = 6371.0;
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLon = deg2rad($lon2 - $lon1);
+    $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+    return $r * 2 * atan2(sqrt($a), sqrt(max(0.0, 1 - $a)));
+}
+
+// Fragt Schienenwege (railway=rail) aus der öffentlichen Overpass-API ab,
+// begrenzt auf ein Polygon (statt eines achsparallelen Bounding Box). "out geom"
+// liefert die Koordinaten jedes Way sofort mit, ohne separate Node-Auflösung.
+// Overpass ist ein geteilter, nicht für Routing-Lasten gedachter Dienst - daher
+// strikte Timeouts und Größenlimits; bei jedem Fehler liefert die Funktion
+// einfach ein leeres Ergebnis.
+// Die öffentliche Overpass-API antwortet unter Last unzuverlässig (in Tests
+// abwechselnd HTTP 200, 429 "Too Many Requests" und 504 "Gateway Timeout" für
+// exakt dieselbe Anfrage). Ein einzelner sofortiger Retry auf einen
+// Verbindungsfehler/5xx fängt einen guten Teil dieser transienten Ausfälle ab,
+// ohne die PDF-Erzeugung spürbar zu verlangsamen.
+// $mainOnly beschränkt zusätzlich auf railway=rail+usage=main: das reduziert
+// das Datenvolumen in dicht befahrenen Regionen (Ruhrgebiet, Rotterdamer
+// Hafen) drastisch (mehrfach kleiner als nur mit dem service!=spur-Filter),
+// birgt aber das Risiko, eine Strecke zu verpassen, die in OSM nicht sauber
+// als "main" getaggt ist - deshalb nur als erster, breiterer Versuch.
+function offer_intermodal_pdf_rail_overpass_fetch(array $polygonLatLon, bool $mainOnly): array {
+    if (!function_exists('curl_init')) { return []; }
+    $parts = [];
+    foreach ($polygonLatLon as [$lat, $lon]) { $parts[] = sprintf('%.6F %.6F', $lat, $lon); }
+    $poly = implode(' ', $parts);
+    // "spur" (kurze Stichgleise/Anschlussenden) macht in dicht befahrenen
+    // Regionen (Ruhrgebiet, Rotterdam etc.) einen großen Teil des Datenvolumens
+    // aus, ist für den Streckenverlauf aber praktisch nie relevant.
+    $filter = '["railway"="rail"]["service"!="spur"]' . ($mainOnly ? '["usage"="main"]' : '');
+    $query = '[out:json][timeout:25];way'.$filter.'(poly:"'.$poly.'");out geom;';
+    for ($attempt = 1; $attempt <= 2; $attempt++) {
+        $ch = curl_init('https://overpass-api.de/api/interpreter');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query(['data' => $query]),
+            CURLOPT_CONNECTTIMEOUT => 5,
+            CURLOPT_TIMEOUT => 35,
+            CURLOPT_USERAGENT => 'WenzelOfferIntermodal/1.1 (offer.wenzel-logistics.com)',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $body = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        if ($body !== false && $status === 200) {
+            $json = json_decode($body, true);
+            if (is_array($json) && is_array($json['elements'] ?? null)) { return $json['elements']; }
+        }
+    }
+    return [];
+}
+
+// Schmaler Korridor (statt eines achsparallelen Bounding Box) entlang der
+// Luftlinie zwischen zwei Punkten, als Polygon in lat/lon. Für lange,
+// diagonale Bahnstrecken bleibt die abgefragte Fläche dadurch proportional zur
+// Streckenlänge statt quadratisch zu wachsen - entscheidend, damit auch
+// mehrere hundert Kilometer lange Schienenverbindungen noch eine handhabbare
+// Overpass-Antwortgröße ergeben.
+function offer_intermodal_pdf_rail_corridor_polygon(float $fromLat, float $fromLng, float $toLat, float $toLng, float $halfWidthKm, float $extendKm): array {
+    $latMid = ($fromLat + $toLat) / 2;
+    $kmPerDegLat = 111.0;
+    $kmPerDegLon = 111.0 * max(0.2, cos(deg2rad($latMid)));
+
+    $dx = ($toLng - $fromLng) * $kmPerDegLon;
+    $dy = ($toLat - $fromLat) * $kmPerDegLat;
+    $len = max(0.001, sqrt($dx * $dx + $dy * $dy));
+    $ux = $dx / $len; $uy = $dy / $len;
+    $px = -$uy; $py = $ux;
+
+    $corners = [
+        [-$ux * $extendKm + $px * $halfWidthKm, -$uy * $extendKm + $py * $halfWidthKm],
+        [-$ux * $extendKm - $px * $halfWidthKm, -$uy * $extendKm - $py * $halfWidthKm],
+        [$dx + $ux * $extendKm - $px * $halfWidthKm, $dy + $uy * $extendKm - $py * $halfWidthKm],
+        [$dx + $ux * $extendKm + $px * $halfWidthKm, $dy + $uy * $extendKm + $py * $halfWidthKm],
+    ];
+    $polygon = [];
+    foreach ($corners as [$cx, $cy]) {
+        $polygon[] = [$fromLat + $cy / $kmPerDegLat, $fromLng + $cx / $kmPerDegLon];
+    }
+    return $polygon;
+}
+
+// Baut aus den Overpass-Way-Geometrien einen Graphen und sucht per Dijkstra den
+// kürzesten Pfad entlang des tatsächlichen Schienennetzes. Rein defensiv: jede
+// Größen-/Zeitüberschreitung bricht mit leerem Ergebnis ab, der Aufrufer fällt
+// dann auf die bisherige Luftlinie zurück statt die PDF-Erzeugung zu blockieren.
+function offer_intermodal_pdf_rail_graph_shortest_path(array $elements, float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    if (!$elements || count($elements) > 20000) { return []; }
+
+    $adj = [];
+    $nodeCoord = [];
+    foreach ($elements as $el) {
+        if (($el['type'] ?? '') !== 'way' || !is_array($el['geometry'] ?? null)) { continue; }
+        $prevKey = null; $prevLat = null; $prevLon = null;
+        foreach ($el['geometry'] as $pt) {
+            if (!isset($pt['lat'], $pt['lon'])) { continue; }
+            $lat = round((float)$pt['lat'], 6); $lon = round((float)$pt['lon'], 6);
+            $k = $lat . ',' . $lon;
+            $nodeCoord[$k] = [$lat, $lon];
+            if ($prevKey !== null) {
+                $wkm = offer_intermodal_haversine_km($prevLat, $prevLon, $lat, $lon);
+                $adj[$prevKey][] = [$k, $wkm];
+                $adj[$k][] = [$prevKey, $wkm];
+            }
+            $prevKey = $k; $prevLat = $lat; $prevLon = $lon;
+            // Bei PHPs Standard-memory_limit von 128 MB führt ein größerer Graph
+            // (Knoten + Adjazenzlisten + Dijkstra-Queue) zu einem Fatal Error
+            // statt einer sauberen Rückgabe - dieser Cap ist bewusst konservativ.
+            if (count($nodeCoord) > 30000) { return []; }
+        }
+    }
+    if (count($nodeCoord) < 2) { return []; }
+
+    $startKey = null; $startDist = null;
+    $endKey = null; $endDist = null;
+    foreach ($nodeCoord as $k => [$nlat, $nlon]) {
+        $ds = offer_intermodal_haversine_km($fromLat, $fromLng, $nlat, $nlon);
+        if ($startDist === null || $ds < $startDist) { $startDist = $ds; $startKey = $k; }
+        $de = offer_intermodal_haversine_km($toLat, $toLng, $nlat, $nlon);
+        if ($endDist === null || $de < $endDist) { $endDist = $de; $endKey = $k; }
+    }
+    if ($startKey === null || $endKey === null || $startDist > 3.0 || $endDist > 3.0) { return []; }
+    if ($startKey === $endKey) { return []; }
+
+    $dist = [$startKey => 0.0];
+    $prev = [];
+    $visited = [];
+    $queue = new SplPriorityQueue();
+    $queue->insert($startKey, 0.0);
+    $iterations = 0;
+    $found = false;
+    while (!$queue->isEmpty()) {
+        $u = $queue->extract();
+        if (isset($visited[$u])) { continue; }
+        $visited[$u] = true;
+        if ($u === $endKey) { $found = true; break; }
+        if (++$iterations > 200000) { return []; }
+        foreach ($adj[$u] ?? [] as [$v, $wkm]) {
+            if (isset($visited[$v])) { continue; }
+            $nd = $dist[$u] + $wkm;
+            if (!isset($dist[$v]) || $nd < $dist[$v]) {
+                $dist[$v] = $nd;
+                $prev[$v] = $u;
+                $queue->insert($v, -$nd);
+            }
+        }
+    }
+    if (!$found) { return []; }
+
+    $path = [];
+    $cur = $endKey;
+    while ($cur !== $startKey) {
+        $path[] = $nodeCoord[$cur];
+        if (!isset($prev[$cur])) { return []; }
+        $cur = $prev[$cur];
+    }
+    $path[] = $nodeCoord[$startKey];
+    return array_reverse($path);
+}
+
+// Zweistufige Suche: zuerst ein breiter Korridor beschränkt auf "usage=main"
+// (klein genug, um auch über 100+ km in dicht befahrenen Regionen noch eine
+// handhabbare Overpass-Antwort zu bleiben, aber großzügig genug, um Umwege der
+// echten Strecke von der Luftlinie zu verkraften). Findet Stufe 1 wegen
+// lückenhaftem "usage"-Tagging keine Verbindung, folgt ein zweiter Versuch mit
+// einem schmaleren Korridor ohne dieses Tag. Beide Stufen sind reine
+// Bonus-Optik: schlägt auch Stufe 2 fehl, bleibt es bei der Luftlinie.
+function offer_intermodal_pdf_rail_route_path(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    // Jenseits von ~700 km Luftlinie würde selbst der schmalere Korridor aus
+    // Stufe 2 durch dicht befahrene Regionen (z.B. Deutschland) zu große
+    // Antworten liefern; darüber bleibt es bei der Luftlinie (wie zuvor).
+    $directKm = offer_intermodal_haversine_km($fromLat, $fromLng, $toLat, $toLng);
+    if ($directKm > 700) { return []; }
+
+    if ($directKm <= 30) { $wideHalfWidthKm = 20.0; $narrowHalfWidthKm = 10.0; }
+    elseif ($directKm <= 100) { $wideHalfWidthKm = 25.0; $narrowHalfWidthKm = 6.0; }
+    elseif ($directKm <= 300) { $wideHalfWidthKm = 20.0; $narrowHalfWidthKm = 4.0; }
+    else { $wideHalfWidthKm = 12.0; $narrowHalfWidthKm = 3.0; }
+    $extendKm = 5.0;
+
+    $widePolygon = offer_intermodal_pdf_rail_corridor_polygon($fromLat, $fromLng, $toLat, $toLng, $wideHalfWidthKm, $extendKm);
+    $wideElements = offer_intermodal_pdf_rail_overpass_fetch($widePolygon, true);
+    $path = offer_intermodal_pdf_rail_graph_shortest_path($wideElements, $fromLat, $fromLng, $toLat, $toLng);
+    if ($path) { return $path; }
+
+    $narrowPolygon = offer_intermodal_pdf_rail_corridor_polygon($fromLat, $fromLng, $toLat, $toLng, $narrowHalfWidthKm, $extendKm);
+    $narrowElements = offer_intermodal_pdf_rail_overpass_fetch($narrowPolygon, false);
+    return offer_intermodal_pdf_rail_graph_shortest_path($narrowElements, $fromLat, $fromLng, $toLat, $toLng);
+}
+
+function offer_intermodal_pdf_rail_route_cache_path(float $fromLat, float $fromLng, float $toLat, float $toLng): string {
+    $dir = offer_intermodal_pdf_map_storage_root() . '/rail-routes';
+    if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+    $key = sha1(sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
+    return $dir . '/' . $key . '.json';
+}
+
+// Fest hinterlegte Streckengeometrie der bekannten, immer wieder genutzten
+// Bahnlinien (Duisburg-Wels, Poznań-Wien-Wels, Belgrad-Graz-Wels), einmalig
+// offline berechnet statt live per Overpass. Das macht die Kartendarstellung
+// für diese Strecken sofort und zuverlässig verfügbar, unabhängig von der
+// Erreichbarkeit/Größenbegrenzung der öffentlichen Overpass-API - die
+// eigentlichen Umschlagplätze/Bahnhöfe bleiben frei in den Einstellungen per
+// Geokoordinaten pflegbar; sie müssen nur (ungefähr) auf einer dieser Linien
+// liegen, siehe offer_intermodal_pdf_rail_static_route().
+function offer_intermodal_pdf_rail_static_lines(): array {
+    static $lines = null;
+    if ($lines !== null) { return $lines; }
+    $file = dirname(__DIR__) . '/app/data/intermodal-rail-lines.json';
+    $lines = [];
+    if (is_file($file)) {
+        $decoded = json_decode((string)file_get_contents($file), true);
+        if (is_array($decoded)) { $lines = $decoded; }
+    }
+    return $lines;
+}
+
+// Nächstgelegener Punkt auf einem Streckenzug (Liste von [lat,lng]) zu einem
+// gegebenen Punkt. Rechnet in einer lokalen km-Projektion um den Zielpunkt -
+// für die hier relevanten Toleranzen (wenige km) ausreichend genau.
+// Rückgabe: Distanz in km + Position entlang der Linie als "Segmentindex + t"
+// (z.B. 4.3 = 30% zwischen Stützpunkt 4 und 5), damit sich zwei Positionen auf
+// derselben Linie eindeutig vergleichen und interpolieren lassen.
+function offer_intermodal_project_point_onto_polyline(float $lat, float $lng, array $polyline): ?array {
+    if (count($polyline) < 2) { return null; }
+    $kmPerDegLat = 111.0;
+    $kmPerDegLon = 111.0 * max(0.2, cos(deg2rad($lat)));
+    $best = null;
+    for ($i = 0; $i < count($polyline) - 1; $i++) {
+        [$aLat, $aLng] = $polyline[$i];
+        [$bLat, $bLng] = $polyline[$i + 1];
+        $ax = ($aLng - $lng) * $kmPerDegLon; $ay = ($aLat - $lat) * $kmPerDegLat;
+        $bx = ($bLng - $lng) * $kmPerDegLon; $by = ($bLat - $lat) * $kmPerDegLat;
+        $dx = $bx - $ax; $dy = $by - $ay;
+        $segLen2 = $dx * $dx + $dy * $dy;
+        $t = $segLen2 > 1e-9 ? max(0.0, min(1.0, (-$ax * $dx - $ay * $dy) / $segLen2)) : 0.0;
+        $px = $ax + $t * $dx; $py = $ay + $t * $dy;
+        $distKm = sqrt($px * $px + $py * $py);
+        if ($best === null || $distKm < $best['distanceKm']) {
+            $best = ['distanceKm' => $distKm, 'position' => $i + $t];
+        }
+    }
+    return $best;
+}
+
+// Sucht unter den fest hinterlegten Linien diejenige, auf der beide
+// Endpunkte (annähernd) liegen, und schneidet den passenden Abschnitt heraus.
+// Liegt ein Bahnhof näher an der Linie Richtung Poznań statt Wien, wird
+// trotzdem korrekt nur das jeweils benötigte Teilstück verwendet - beliebige
+// Bahnhöfe entlang einer Linie funktionieren dadurch ohne Zusatzaufwand.
+function offer_intermodal_pdf_rail_static_route(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    foreach (offer_intermodal_pdf_rail_static_lines() as $line) {
+        $poly = $line['path'] ?? [];
+        if (count($poly) < 2) { continue; }
+        $pFrom = offer_intermodal_project_point_onto_polyline($fromLat, $fromLng, $poly);
+        $pTo = offer_intermodal_project_point_onto_polyline($toLat, $toLng, $poly);
+        if ($pFrom === null || $pTo === null) { continue; }
+        if ($pFrom['distanceKm'] > 10.0 || $pTo['distanceKm'] > 10.0) { continue; }
+
+        $posFrom = $pFrom['position']; $posTo = $pTo['position'];
+        if (abs($posFrom - $posTo) < 1e-6) { continue; }
+        $reverse = $posFrom > $posTo;
+        if ($reverse) { [$posFrom, $posTo] = [$posTo, $posFrom]; }
+
+        $interpolate = static function (float $pos) use ($poly): array {
+            $idx = max(0, min(count($poly) - 2, (int)floor($pos)));
+            $t = $pos - $idx;
+            [$aLat, $aLng] = $poly[$idx]; [$bLat, $bLng] = $poly[$idx + 1];
+            return [$aLat + ($bLat - $aLat) * $t, $aLng + ($bLng - $aLng) * $t];
+        };
+
+        $sub = [$interpolate($posFrom)];
+        for ($i = (int)ceil($posFrom); $i <= (int)floor($posTo); $i++) { $sub[] = $poly[$i]; }
+        $sub[] = $interpolate($posTo);
+
+        return $reverse ? array_reverse($sub) : $sub;
+    }
+    return [];
+}
+
+function offer_intermodal_pdf_rail_route_geometry(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    $static = offer_intermodal_pdf_rail_static_route($fromLat, $fromLng, $toLat, $toLng);
+    if ($static) { return $static; }
+
+    $path = offer_intermodal_pdf_rail_route_cache_path($fromLat, $fromLng, $toLat, $toLng);
+    if (is_file($path)) {
+        $cached = json_decode((string)file_get_contents($path), true);
+        if (is_array($cached) && array_key_exists('coords', $cached)) {
+            $fresh = !empty($cached['coords']) || ((int)($cached['ts'] ?? 0) > (time() - 3600));
+            if ($fresh) { return $cached['coords']; }
+        }
+    }
+    try {
+        $coords = offer_intermodal_pdf_rail_route_path($fromLat, $fromLng, $toLat, $toLng);
+    } catch (Throwable $e) {
+        error_log('offer intermodal rail route failed: ' . $e->getMessage());
+        $coords = [];
+    }
+    @file_put_contents($path, json_encode(['ts' => time(), 'coords' => $coords], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    return $coords;
+}
+
+function offer_intermodal_pdf_real_map_plan(array $rawData, int $w = 1100, int $h = 520, int $margin = 70): ?array {
+    $points = offer_intermodal_map_points($rawData);
+    $valid = array_values(array_filter($points, static fn($p) => !empty($p['has_coords'])));
+    if (!$valid) { return null; }
+
+    // Für Straßensegmente die tatsächliche OSRM-Route und für Schienensegmente
+    // den realen Gleisverlauf (via Overpass) laden, damit die Karte dem echten
+    // Verkehrsweg folgt statt einer Luftlinie zwischen den Stationen.
+    for ($i = 0; $i < count($points) - 1; $i++) {
+        if (empty($points[$i]['has_coords']) || empty($points[$i + 1]['has_coords'])) { continue; }
+        $mode = (string)($points[$i]['mode_after'] ?? '');
+        $fromLat = (float)$points[$i]['lat']; $fromLng = (float)$points[$i]['lng'];
+        $toLat = (float)$points[$i + 1]['lat']; $toLng = (float)$points[$i + 1]['lng'];
+        if ($mode === 'road') {
+            $coords = offer_intermodal_pdf_road_route_geometry($fromLat, $fromLng, $toLat, $toLng);
+        } elseif ($mode === 'rail') {
+            $coords = offer_intermodal_pdf_rail_route_geometry($fromLat, $fromLng, $toLat, $toLng);
+        } else {
+            continue;
+        }
+        if (count($coords) > 240) {
+            $step = count($coords) / 240;
+            $decimated = [];
+            for ($k = 0.0; $k < count($coords) - 1; $k += $step) { $decimated[] = $coords[(int)round($k)]; }
+            $decimated[] = $coords[count($coords) - 1];
+            $coords = $decimated;
+        }
+        $points[$i]['segment_route'] = $coords;
+    }
+
+    $lats = array_map(static fn($p) => (float)$p['lat'], $valid);
+    $lngs = array_map(static fn($p) => (float)$p['lng'], $valid);
+    foreach ($points as $p) {
+        foreach (($p['segment_route'] ?? []) as $rc) {
+            $lats[] = (float)$rc[0];
+            $lngs[] = (float)$rc[1];
+        }
+    }
+    $minLat = min($lats); $maxLat = max($lats);
+    $minLon = min($lngs); $maxLon = max($lngs);
+    if ($maxLat - $minLat < 0.01) { $minLat -= 0.03; $maxLat += 0.03; }
+    if ($maxLon - $minLon < 0.01) { $minLon -= 0.03; $maxLon += 0.03; }
+    $centerLat = ($minLat + $maxLat) / 2;
+    $centerLon = ($minLon + $maxLon) / 2;
+
+    $zoom = 16;
+    for (; $zoom >= 3; $zoom--) {
+        [$nwX, $nwY] = offer_intermodal_web_mercator_pixel($maxLat, $minLon, $zoom);
+        [$seX, $seY] = offer_intermodal_web_mercator_pixel($minLat, $maxLon, $zoom);
+        if (abs($seX - $nwX) <= ($w - 2 * $margin) && abs($seY - $nwY) <= ($h - 2 * $margin)) { break; }
+    }
+    $zoom = max(3, min(17, $zoom));
+
+    [$centerX, $centerY] = offer_intermodal_web_mercator_pixel($centerLat, $centerLon, $zoom);
+    $originX = $centerX - $w / 2;
+    $originY = $centerY - $h / 2;
+
+    foreach ($points as &$p) {
+        if (!empty($p['has_coords'])) {
+            [$px, $py] = offer_intermodal_web_mercator_pixel((float)$p['lat'], (float)$p['lng'], $zoom);
+            $p['x'] = $px - $originX;
+            $p['y'] = $py - $originY;
+        }
+        if (!empty($p['segment_route'])) {
+            $routePx = [];
+            foreach ($p['segment_route'] as $rc) {
+                [$rx, $ry] = offer_intermodal_web_mercator_pixel((float)$rc[0], (float)$rc[1], $zoom);
+                $routePx[] = [$rx - $originX, $ry - $originY];
+            }
+            $p['segment_route_px'] = $routePx;
+        }
+    }
+    unset($p);
+
+    return ['w' => $w, 'h' => $h, 'zoom' => $zoom, 'originX' => $originX, 'originY' => $originY, 'points' => $points];
+}
+
+// Setzt ausschließlich die OSM-Kacheln zu einem Rasterbild zusammen (Untergrund).
+// Route und Marker werden bewusst NICHT hier eingebrannt, sondern als
+// SVG-Overlay darübergelegt, damit sie bei Zoom/Druck vektorscharf bleiben.
+function offer_intermodal_pdf_real_map_tiles_png_binary(array $plan): ?string {
+    if (!function_exists('imagecreatetruecolor') || !function_exists('curl_init')) { return null; }
+    $w = (int)$plan['w']; $h = (int)$plan['h']; $zoom = (int)$plan['zoom'];
+    $originX = (float)$plan['originX']; $originY = (float)$plan['originY'];
+
+    $tileSize = 256;
+    $n = 2 ** $zoom;
+    $startTx = (int)floor($originX / $tileSize);
+    $endTx = (int)floor(($originX + $w - 1) / $tileSize);
+    $startTy = (int)floor($originY / $tileSize);
+    $endTy = (int)floor(($originY + $h - 1) / $tileSize);
+
+    $tileJobs = [];
+    for ($tx = $startTx; $tx <= $endTx; $tx++) {
+        for ($ty = $startTy; $ty <= $endTy; $ty++) {
+            if ($ty < 0 || $ty >= $n) { continue; }
+            $wrappedTx = (($tx % $n) + $n) % $n;
+            $tileJobs[] = [$zoom, $wrappedTx, $ty, $tx, $ty];
+        }
+    }
+    if (!$tileJobs) { return null; }
+    $tiles = offer_intermodal_osm_fetch_tiles(array_map(static fn($j) => [$j[0], $j[1], $j[2]], $tileJobs));
+
+    $canvas = imagecreatetruecolor($w, $h);
+    $bg = imagecolorallocate($canvas, 0xea, 0xed, 0xf2);
+    imagefilledrectangle($canvas, 0, 0, $w, $h, $bg);
+
+    $tileHit = 0;
+    foreach ($tileJobs as [$z, $wtx, $wty, $origTx, $origTy]) {
+        $bin = $tiles["{$z}_{$wtx}_{$wty}"] ?? null;
+        if ($bin === null) { continue; }
+        $tileImg = @imagecreatefromstring($bin);
+        if ($tileImg === false) { continue; }
+        $destX = (int)round($origTx * $tileSize - $originX);
+        $destY = (int)round($origTy * $tileSize - $originY);
+        imagecopy($canvas, $tileImg, $destX, $destY, 0, 0, $tileSize, $tileSize);
+        imagedestroy($tileImg);
+        $tileHit++;
+    }
+    if ($tileHit === 0) { imagedestroy($canvas); return null; }
+
+    ob_start();
+    imagepng($canvas, null, 6);
+    $png = ob_get_clean();
+    imagedestroy($canvas);
+    return ($png !== false && $png !== '') ? $png : null;
+}
+
+// Baut EIN SVG-Dokument, das den Kachel-Untergrund (als eingebettetes <image>)
+// und Route/Marker (als Vektorpfade) in derselben Koordinatenbasis vereint.
+// mPDFs "position:absolute" bezieht sich immer auf die Seite, nicht auf ein
+// <div style="position:relative">, weshalb ein separat "darübergelegtes" SVG
+// bei mPDF nicht funktioniert (es landet im normalen Textfluss darunter).
+// Innerhalb eines einzigen SVG bleiben Bild und Vektor-Overlay dagegen
+// zwingend deckungsgleich, weil beide dieselbe viewBox nutzen.
+function offer_intermodal_pdf_real_map_svg(array $rawData): ?string {
+    try {
+        $plan = offer_intermodal_pdf_real_map_plan($rawData);
+        if ($plan === null) { return null; }
+        $png = offer_intermodal_pdf_real_map_tiles_png_binary($plan);
+    } catch (Throwable $e) {
+        error_log('offer intermodal real map render failed: ' . $e->getMessage());
+        return null;
+    }
+    if ($png === null || strlen($png) < 500) { return null; }
+    $dir = sys_get_temp_dir() . '/wenzel_intermodal_pdf_maps';
+    if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
+    if (!is_dir($dir) || !is_writable($dir)) { return null; }
+    $file = $dir . '/intermodal-osm-map-' . substr(sha1($png), 0, 24) . '.png';
+    if (!is_file($file) || filesize($file) < 500) { @file_put_contents($file, $png); }
+    if (!is_file($file) || filesize($file) < 500) { return null; }
+
+    $w = (int)$plan['w']; $h = (int)$plan['h']; $points = $plan['points'];
+    $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 '.$w.' '.$h.'" width="'.$w.'" height="'.$h.'" style="width:100%;height:auto;display:block;">';
+    $svg .= '<image xlink:href="file://'.$file.'" x="0" y="0" width="'.$w.'" height="'.$h.'" preserveAspectRatio="none" />';
+    for ($i = 0; $i < count($points) - 1; $i++) {
+        $a = $points[$i]; $b = $points[$i + 1];
+        if (empty($a['has_coords']) || empty($b['has_coords'])) { continue; }
+        $isRail = ((string)($a['mode_after'] ?? '') === 'rail');
+        $color = $isRail ? '#111429' : '#82BC21';
+        $dash = $isRail ? ' stroke-dasharray="14 10"' : '';
+        $routePx = $a['segment_route_px'] ?? [];
+        if (count($routePx) >= 2) {
+            // Segment mit geladener OSRM-/Schienennetz-Geometrie: dem tatsächlichen
+            // Verlauf folgen statt einer Luftlinie zwischen den Stationen.
+            $pts = [];
+            foreach ($routePx as $rp) { $pts[] = round((float)$rp[0], 1) . ',' . round((float)$rp[1], 1); }
+            $svg .= '<polyline points="'.implode(' ', $pts).'" fill="none" stroke="'.$color.'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"'.$dash.' />';
+        } else {
+            $svg .= '<line x1="'.round((float)$a['x'], 1).'" y1="'.round((float)$a['y'], 1).'" x2="'.round((float)$b['x'], 1).'" y2="'.round((float)$b['y'], 1).'" stroke="'.$color.'" stroke-width="7" stroke-linecap="round"'.$dash.' />';
+        }
+    }
+    foreach ($points as $p) {
+        if (empty($p['has_coords'])) { continue; }
+        $x = round((float)$p['x'], 1); $y = round((float)$p['y'], 1);
+        $svg .= '<circle cx="'.$x.'" cy="'.$y.'" r="15" fill="#ffffff" />';
+        $svg .= '<circle cx="'.$x.'" cy="'.$y.'" r="12" fill="#111429" />';
+        $svg .= '<text x="'.$x.'" y="'.($y + 4).'" text-anchor="middle" font-family="Montserrat,Arial" font-size="13" fill="#ffffff" font-weight="700">'.(int)($p['idx'] ?? 0).'</text>';
+    }
+    $svg .= '</svg>';
+    return $svg;
+}
+
 function offer_intermodal_pdf_map_cell(string $content = '', string $style = ''): string {
     return '<td style="height:18mm;border:0.2mm solid #dfe5ec;background:#f5f7fa;text-align:center;vertical-align:middle;'.$style.'">'.$content.'</td>';
 }
@@ -25081,16 +25692,25 @@ function offer_intermodal_pdf_map_html(array $rawData): string {
     /*
      * v1168: Die Karte darf nicht mehr ausschließlich als Bild/SVG eingebettet
      * werden. Auf der Live-Installation wurde weder Data-URI noch lokaler PNG-Pfad
-     * zuverlässig von mPDF ausgegeben. Deshalb kommt zuerst eine reine HTML-/Tabellen-
-     * Karte, die mPDF sicher rendert. Das optionale PNG bleibt nur ergänzend darunter.
+     * zuverlässig von mPDF ausgegeben. Deshalb bleibt die reine HTML-/Tabellen-Karte
+     * als garantiert renderbarer Fallback erhalten, falls das Kartenbild nicht
+     * eingebettet werden kann (z.B. kein GD oder Kachelserver nicht erreichbar).
      */
-    $html = offer_intermodal_pdf_static_map_html($rawData);
-
-    $fileSrc = offer_intermodal_pdf_map_file_src($rawData);
-    if ($fileSrc !== null) {
-        $html .= '<div style="width:100%;margin:4px 0 2px 0;page-break-inside:avoid;">';
-        $html .= '<img src="'.htmlspecialchars($fileSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #d9dee7;" alt="Intermodale Route">';
+    $realSvg = offer_intermodal_pdf_real_map_svg($rawData);
+    if ($realSvg !== null) {
+        $html = '<div style="page-break-inside:avoid;margin:6px 0 6px 0;border:0.3mm solid #d9dee7;background:#f5f7fa;padding:3mm;">';
+        $html .= '<div style="font-size:8.2pt;font-weight:bold;color:#111429;margin-bottom:2mm;">Intermodale Route · Kartenansicht</div>';
+        $html .= '<div style="width:100%;page-break-inside:avoid;border:1px solid #d9dee7;">' . $realSvg . '</div>';
+        $html .= '<div style="font-size:6.6pt;color:#8a93a3;margin-top:1.5mm;">Kartendaten &copy; OpenStreetMap-Mitwirkende (openstreetmap.org/copyright) · Grün = Straße · Dunkel gestrichelt = Schiene.</div>';
         $html .= '</div>';
+    } else {
+        $html = offer_intermodal_pdf_static_map_html($rawData);
+        $fileSrc = offer_intermodal_pdf_map_file_src($rawData);
+        if ($fileSrc !== null) {
+            $html .= '<div style="width:100%;margin:4px 0 2px 0;page-break-inside:avoid;">';
+            $html .= '<img src="'.htmlspecialchars($fileSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #d9dee7;" alt="Intermodale Route">';
+            $html .= '</div>';
+        }
     }
 
     $html .= offer_intermodal_pdf_map_fallback_html($rawData);
