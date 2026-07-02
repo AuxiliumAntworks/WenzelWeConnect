@@ -1,6 +1,6 @@
 # Struktur-Roadmap fuer Wenzel WeConnect
 
-Stand: 2026-06-30
+Stand: 2026-07-02
 
 Diese Roadmap beschreibt, wie die aktuelle Codebasis schrittweise in eine
 sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und
@@ -346,6 +346,18 @@ Weitere Tool-Seiten sind in derselben Struktur umgesetzt:
   Cache-Zugriff und Formatierung.
 - `app/Views/tools/fuel-table.php` und
   `app/Views/tools/exchange-rates.php` enthalten die ausgelagerte HTML-Ausgabe.
+
+Der Umsatzbereich ist ebenfalls an die neue HTTP-Struktur angebunden:
+
+- `app/Http/Controller/RevenueController.php` ist der zentrale Einstiegspunkt
+  fuer `/admin/revenue...`.
+- `app/Http/routes.php` registriert die Umsatz-Routen zentral fuer GET und
+  POST.
+- `app/Admin/RevenueModule.php` bleibt vorerst die interne Fach- und
+  Rendering-Schicht, damit die bestehende Logik stabil weiterlaeuft.
+
+Naechster sinnvoller Feinschnitt fuer Umsaetze: grosse HTML-Bloecke aus
+`RevenueModule` schrittweise in Views unter `app/Views/revenue/` auslagern.
 
 ## Phase 5: Offer-Bereich fachlich schneiden
 

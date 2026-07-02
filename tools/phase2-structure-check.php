@@ -9,6 +9,7 @@ $required = [
     'app/Http/Controller/AbstractController.php',
     'app/Http/Controller/DesignPatternController.php',
     'app/Http/Controller/ReferenceDataToolsController.php',
+    'app/Http/Controller/RevenueController.php',
     'app/Http/Controller/RouteDistanceController.php',
     'app/Views/ViewRenderer.php',
     'app/Views/settings/design-patterns.php',

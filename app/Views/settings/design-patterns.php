@@ -52,6 +52,7 @@ $nameTag = static function (string $name, string $code = ''): string {
         <a href="#bereich-formulare">Formulare</a>
         <a href="#bereich-tabs-filter">Tabs & Filter</a>
         <a href="#bereich-daten">Daten</a>
+        <a href="#bereich-diagramme">Diagramme</a>
         <a href="#bereich-zustaende">Zustaende</a>
         <a href="#bereich-public">Public Hero</a>
     </nav>
@@ -257,6 +258,64 @@ $nameTag = static function (string $name, string $code = ''): string {
                     <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">FTL Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
                 </tbody>
             </table>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-diagramme">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Diagramme</h2>
+                <p class="wc-card__subtitle">Diagramme bleiben ruhig, scanbar und datenorientiert. Farben kommen aus Design-Token und Aktionsfarben.</p>
+            </div>
+            <?= Ui::badge('Datenvisualisierung', 'info', 'line-chart') ?>
+        </div>
+        <div class="w-pattern-chart-card">
+            <?= $nameTag('Diagramm-Karte', 'chart.card') ?>
+            <div class="w-pattern-chart-head">
+                <div>
+                    <?= $nameTag('Diagramm-Kopf', 'chart.header') ?>
+                    <h3>Preisentwicklung</h3>
+                    <p>Linienverlauf mit klarer Achse, reduzierter Legende und ohne dekorative Effekte.</p>
+                </div>
+                <div class="w-pattern-chart-meta">
+                    <?= $nameTag('Diagramm-Metadaten', 'chart.meta') ?>
+                    <span>Letzte 2 Jahre</span>
+                    <strong>Cache aktuell</strong>
+                </div>
+            </div>
+            <div class="w-pattern-chart-frame">
+                <?= $nameTag('Diagramm-Flaeche', 'chart.plot') ?>
+                <div class="w-pattern-chart-labels">
+                    <?= $nameTag('Y-Achse', 'chart.axis.y') ?>
+                    <?= $nameTag('X-Achse', 'chart.axis.x') ?>
+                    <?= $nameTag('Rasterlinie', 'chart.gridline') ?>
+                    <?= $nameTag('Linie primaer', 'chart.line.primary') ?>
+                    <?= $nameTag('Linie sekundaer', 'chart.line.secondary') ?>
+                    <?= $nameTag('Datenpunkt', 'chart.point') ?>
+                </div>
+                <svg class="w-pattern-chart-svg" viewBox="0 0 760 260" role="img" aria-label="Muster fuer ein Liniendiagramm">
+                    <rect x="0" y="0" width="760" height="260" fill="#fff"></rect>
+                    <line x1="58" y1="24" x2="58" y2="214" stroke="#dfe4ec" stroke-width="1"></line>
+                    <line x1="58" y1="214" x2="730" y2="214" stroke="#dfe4ec" stroke-width="1"></line>
+                    <line x1="58" y1="166" x2="730" y2="166" stroke="#eef1f5" stroke-width="1"></line>
+                    <line x1="58" y1="118" x2="730" y2="118" stroke="#eef1f5" stroke-width="1"></line>
+                    <line x1="58" y1="70" x2="730" y2="70" stroke="#eef1f5" stroke-width="1"></line>
+                    <text x="48" y="218" text-anchor="end">1,40 €</text>
+                    <text x="48" y="122" text-anchor="end">1,70 €</text>
+                    <text x="48" y="74" text-anchor="end">1,85 €</text>
+                    <text x="58" y="242">07.2024</text>
+                    <text x="730" y="242" text-anchor="end">07.2026</text>
+                    <path d="M58 174 L154 162 L250 138 L346 150 L442 104 L538 92 L634 116 L730 82" fill="none" stroke="<?= e($settings['color_primary'] ?? '#82BC21') ?>" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                    <path d="M58 190 L154 184 L250 170 L346 156 L442 132 L538 124 L634 144 L730 126" fill="none" stroke="<?= e($settings['color_info'] ?? '#175CD3') ?>" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+                    <circle cx="730" cy="82" r="4" fill="<?= e($settings['color_primary'] ?? '#82BC21') ?>"></circle>
+                    <circle cx="730" cy="126" r="4" fill="<?= e($settings['color_info'] ?? '#175CD3') ?>"></circle>
+                </svg>
+            </div>
+            <div class="w-pattern-chart-legend">
+                <?= $nameTag('Diagramm-Legende', 'chart.legend') ?>
+                <span><i style="background: <?= e($settings['color_primary'] ?? '#82BC21') ?>"></i>Diesel</span>
+                <span><i style="background: <?= e($settings['color_info'] ?? '#175CD3') ?>"></i>Eurosuper 95</span>
+            </div>
         </div>
     </section>
 

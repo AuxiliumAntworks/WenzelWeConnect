@@ -44,7 +44,7 @@ final class DashboardReferenceDataService
         if ($cached) {
             $fetchedTs = strtotime((string)($cached['fetched_at'] ?? '')) ?: 0;
             $payload = json_decode((string)($cached['payload_json'] ?? ''), true);
-            if (!$forceRefresh && $fetchedTs > 0 && (time() - $fetchedTs) < 3600 && is_array($payload) && !empty($payload['rows'])) {
+            if (!$forceRefresh && $fetchedTs > 0 && (time() - $fetchedTs) < 3600 && is_array($payload) && !empty($payload['rows']) && self::fuelRowsCoverTwoYears((array)$payload['rows'])) {
                 return [
                     'rows' => $payload['rows'],
                     'source_url' => (string)($cached['source_url'] ?? $sourceUrl),
@@ -140,6 +140,27 @@ final class DashboardReferenceDataService
         return is_numeric($raw) ? (float)$raw : 0.0;
     }
 
+    /** @param array<int,mixed> $rows */
+    private static function fuelRowsCoverTwoYears(array $rows): bool
+    {
+        $cutoff = strtotime('-2 years');
+        if ($cutoff === false) {
+            return true;
+        }
+
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $date = \DateTimeImmutable::createFromFormat('d.m.Y', (string)($row['date'] ?? ''));
+            if ($date instanceof \DateTimeImmutable && $date->getTimestamp() <= $cutoff) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @return array<int,array<string,mixed>> */
     private static function fetchBmwetFuelPrices(string $sourceUrl): array
     {
@@ -150,7 +171,7 @@ final class DashboardReferenceDataService
         if ($pos === false) {
             $pos = mb_stripos($text, 'Treibstoffpreise');
         }
-        $section = $pos !== false ? mb_substr($text, $pos, 12000) : $text;
+        $section = $pos !== false ? mb_substr($text, $pos, 80000) : $text;
 
         $pattern = '/(\d{2}\.\d{2}\.\d{4})\s+([0-9]+(?:,[0-9]+)?)\s+([0-9]+(?:,[0-9]+)?)\s+([0-9]+(?:,[0-9]+)?)\s+([0-9]+(?:,[0-9]+)?)\s+([0-9]+(?:,[0-9]+)?)/u';
         if (!preg_match_all($pattern, $section, $matches, PREG_SET_ORDER)) {
@@ -167,9 +188,6 @@ final class DashboardReferenceDataService
                 'heating_oil_2000' => self::parseBmwetFuelPriceNumber($match[5]),
                 'heating_oil_station' => self::parseBmwetFuelPriceNumber($match[6]),
             ];
-            if (count($rows) >= 14) {
-                break;
-            }
         }
         if (!$rows) {
             throw new RuntimeException('Keine Treibstoffpreise auf der BMWET-Seite gefunden.');

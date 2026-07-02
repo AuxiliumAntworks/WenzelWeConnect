@@ -339,8 +339,9 @@ function direct_render_dashboard_fuel_price_table(array $fuelData, bool $canRefr
     $isStale = !empty($fuelData['is_stale']);
     $error = trim((string)($fuelData['error'] ?? ''));
     echo '<div class="uk-margin-large-top" id="treibstoffpreise">';
-    echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · automatisches Einlesen maximal einmal pro Stunde</div></div><div class="w-actions">';
+    echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · letzte 5 Wochen auf dem Dashboard</div></div><div class="w-actions">';
     if ($canRefresh) { echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/?fuel_refresh=1#treibstoffpreise"><span uk-icon="refresh"></span> Aktualisieren</a>'; }
+    echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/tools/fuel-table"><span uk-icon="table"></span> Alle Treibstoffpreise</a>';
     echo '<a class="uk-button uk-button-default uk-button-small" href="' . e($sourceUrl) . '" target="_blank" rel="noopener"><span uk-icon="link"></span> Quelle</a>';
     echo '</div></div><div class="uk-card uk-card-default w-card w-table-card">';
     if ($error !== '') { echo '<div class="uk-alert-warning uk-margin-remove-bottom" uk-alert><strong>Hinweis:</strong> ' . e($error) . ($rows ? '<br>Es werden die zuletzt gespeicherten Werte angezeigt.' : '') . '</div>'; }
@@ -352,7 +353,7 @@ function direct_render_dashboard_fuel_price_table(array $fuelData, bool $canRefr
     echo '<div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Stichtag</th><th class="uk-text-right">Diesel</th><th class="uk-text-right">Eurosuper 95</th><th class="uk-text-right">Super Plus</th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">ab 2.000 Liter</span></th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">Tankstelle</span></th></tr></thead><tbody>';
     $count = 0;
     foreach ($rows as $row) {
-        if ($count++ >= 10) { break; }
+        if ($count++ >= 5) { break; }
         echo '<tr><td><strong>' . e((string)($row['date'] ?? '')) . '</strong></td><td class="uk-text-right">' . e(direct_format_fuel_price($row['diesel'] ?? 0)) . '</td><td class="uk-text-right">' . e(direct_format_fuel_price($row['eurosuper'] ?? 0)) . '</td><td class="uk-text-right">' . e(direct_format_fuel_price($row['super_plus'] ?? 0)) . '</td><td class="uk-text-right">' . e(direct_format_fuel_price($row['heating_oil_2000'] ?? 0)) . '</td><td class="uk-text-right">' . e(direct_format_fuel_price($row['heating_oil_station'] ?? 0)) . '</td></tr>';
     }
     echo '</tbody></table></div><div class="uk-card-footer w-small w-muted">Quelle: Bundesministerium für Wirtschaft, Energie und Tourismus · Werte werden serverseitig gecacht und frühestens nach 60 Minuten erneut eingelesen.</div></div></div>';

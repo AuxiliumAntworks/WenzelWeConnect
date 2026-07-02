@@ -5385,7 +5385,7 @@ function wenzel_dashboard_fuel_prices(PDO $pdo, bool $forceRefresh = false): arr
     }
 }
 
-function wenzel_render_dashboard_fuel_price_table(array $fuelData, bool $canRefresh = false, string $refreshHref = '/admin?fuel_refresh=1#treibstoffpreise'): void {
+function wenzel_render_dashboard_fuel_price_table(array $fuelData, bool $canRefresh = false, string $refreshHref = '/admin?fuel_refresh=1#treibstoffpreise', int $maxRows = 5, bool $showDetailLink = true): void {
     $rows = is_array($fuelData['rows'] ?? null) ? $fuelData['rows'] : [];
     $sourceUrl = (string)($fuelData['source_url'] ?? 'https://www.bmwet.gv.at/Themen/Energie/kosten.html');
     $fetchedAt = trim((string)($fuelData['fetched_at'] ?? ''));
@@ -5393,9 +5393,12 @@ function wenzel_render_dashboard_fuel_price_table(array $fuelData, bool $canRefr
     $error = trim((string)($fuelData['error'] ?? ''));
 
     echo '<div class="uk-margin-large-top" id="treibstoffpreise">';
-    echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · automatisches Einlesen maximal einmal pro Stunde</div></div><div class="w-actions">';
+    echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Treibstoffpreise aktuell</h2><div class="w-muted">BMWET-Daten · letzte 5 Wochen auf dem Dashboard</div></div><div class="w-actions">';
     if ($canRefresh) {
         echo '<a class="uk-button uk-button-default uk-button-small" href="'.e($refreshHref).'"><span uk-icon="refresh"></span> Aktualisieren</a>';
+    }
+    if ($showDetailLink) {
+        echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/tools/fuel-table"><span uk-icon="table"></span> Alle Treibstoffpreise</a>';
     }
     echo '<a class="uk-button uk-button-default uk-button-small" href="'.e($sourceUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> Quelle</a>';
     echo '</div></div>';
@@ -5414,7 +5417,7 @@ function wenzel_render_dashboard_fuel_price_table(array $fuelData, bool $canRefr
     echo '<div class="w-table-wrap"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Stichtag</th><th class="uk-text-right">Diesel</th><th class="uk-text-right">Eurosuper 95</th><th class="uk-text-right">Super Plus</th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">ab 2.000 Liter</span></th><th class="uk-text-right">Heizöl Extraleicht<br><span class="w-small w-muted">Tankstelle</span></th></tr></thead><tbody>';
     $count = 0;
     foreach ($rows as $row) {
-        if ($count++ >= 10) { break; }
+        if ($maxRows > 0 && $count++ >= $maxRows) { break; }
         echo '<tr><td><strong>'.e((string)($row['date'] ?? '')).'</strong></td><td class="uk-text-right">'.e(wenzel_format_fuel_price($row['diesel'] ?? 0)).'</td><td class="uk-text-right">'.e(wenzel_format_fuel_price($row['eurosuper'] ?? 0)).'</td><td class="uk-text-right">'.e(wenzel_format_fuel_price($row['super_plus'] ?? 0)).'</td><td class="uk-text-right">'.e(wenzel_format_fuel_price($row['heating_oil_2000'] ?? 0)).'</td><td class="uk-text-right">'.e(wenzel_format_fuel_price($row['heating_oil_station'] ?? 0)).'</td></tr>';
     }
     echo '</tbody></table></div>';
@@ -5744,7 +5747,7 @@ if ($path === '/admin/tools/fuel-table') {
     $fuelData = wenzel_dashboard_fuel_prices($pdo, isset($_GET['refresh']) && $canRefresh);
     page_start('Treibstofftabelle', 'Aktuelle österreichische Treibstoffpreise aus der zentralen BMWET-Datenquelle.');
     echo '<div class="uk-alert-primary" uk-alert><strong>Zentrale Datengrundlage:</strong> Diese Seite verwendet dieselben gecachten Werte wie das Dashboard. Eine Aktualisierung wirkt daher systemweit.</div>';
-    wenzel_render_dashboard_fuel_price_table($fuelData, $canRefresh, '/admin/tools/fuel-table?refresh=1#treibstoffpreise');
+    wenzel_render_dashboard_fuel_price_table($fuelData, $canRefresh, '/admin/tools/fuel-table?refresh=1#treibstoffpreise', 0, false);
     page_end(); exit;
 }
 
