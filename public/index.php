@@ -25376,34 +25376,85 @@ function offer_intermodal_project_point_onto_polyline(float $lat, float $lng, ar
 // Liegt ein Bahnhof näher an der Linie Richtung Poznań statt Wien, wird
 // trotzdem korrekt nur das jeweils benötigte Teilstück verwendet - beliebige
 // Bahnhöfe entlang einer Linie funktionieren dadurch ohne Zusatzaufwand.
-function offer_intermodal_pdf_rail_static_route(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
-    foreach (offer_intermodal_pdf_rail_static_lines() as $line) {
+// Schneidet aus einem Streckenzug den Abschnitt zwischen zwei Positionen
+// (Segmentindex + t, siehe offer_intermodal_project_point_onto_polyline)
+// heraus, unabhängig davon, welche der beiden Positionen weiter vorne liegt.
+function offer_intermodal_pdf_rail_trim_polyline(array $poly, float $posA, float $posB): array {
+    if (abs($posA - $posB) < 1e-6) { return []; }
+    $reverse = $posA > $posB;
+    $posFrom = $reverse ? $posB : $posA;
+    $posTo = $reverse ? $posA : $posB;
+
+    $interpolate = static function (float $pos) use ($poly): array {
+        $idx = max(0, min(count($poly) - 2, (int)floor($pos)));
+        $t = $pos - $idx;
+        [$aLat, $aLng] = $poly[$idx]; [$bLat, $bLng] = $poly[$idx + 1];
+        return [$aLat + ($bLat - $aLat) * $t, $aLng + ($bLng - $aLng) * $t];
+    };
+
+    $sub = [$interpolate($posFrom)];
+    for ($i = (int)ceil($posFrom); $i <= (int)floor($posTo); $i++) { $sub[] = $poly[$i]; }
+    $sub[] = $interpolate($posTo);
+
+    return $reverse ? array_reverse($sub) : $sub;
+}
+
+// Ermittelt für einen Punkt alle hinterlegten Linien, denen er nahe genug
+// (<=10 km) liegt, samt Position darauf.
+function offer_intermodal_pdf_rail_matching_lines(float $lat, float $lng): array {
+    $matches = [];
+    foreach (offer_intermodal_pdf_rail_static_lines() as $key => $line) {
         $poly = $line['path'] ?? [];
         if (count($poly) < 2) { continue; }
-        $pFrom = offer_intermodal_project_point_onto_polyline($fromLat, $fromLng, $poly);
-        $pTo = offer_intermodal_project_point_onto_polyline($toLat, $toLng, $poly);
-        if ($pFrom === null || $pTo === null) { continue; }
-        if ($pFrom['distanceKm'] > 10.0 || $pTo['distanceKm'] > 10.0) { continue; }
-
-        $posFrom = $pFrom['position']; $posTo = $pTo['position'];
-        if (abs($posFrom - $posTo) < 1e-6) { continue; }
-        $reverse = $posFrom > $posTo;
-        if ($reverse) { [$posFrom, $posTo] = [$posTo, $posFrom]; }
-
-        $interpolate = static function (float $pos) use ($poly): array {
-            $idx = max(0, min(count($poly) - 2, (int)floor($pos)));
-            $t = $pos - $idx;
-            [$aLat, $aLng] = $poly[$idx]; [$bLat, $bLng] = $poly[$idx + 1];
-            return [$aLat + ($bLat - $aLat) * $t, $aLng + ($bLng - $aLng) * $t];
-        };
-
-        $sub = [$interpolate($posFrom)];
-        for ($i = (int)ceil($posFrom); $i <= (int)floor($posTo); $i++) { $sub[] = $poly[$i]; }
-        $sub[] = $interpolate($posTo);
-
-        return $reverse ? array_reverse($sub) : $sub;
+        $p = offer_intermodal_project_point_onto_polyline($lat, $lng, $poly);
+        if ($p !== null && $p['distanceKm'] <= 10.0) {
+            $matches[$key] = ['position' => $p['position'], 'distanceKm' => $p['distanceKm'], 'poly' => $poly];
+        }
     }
-    return [];
+    return $matches;
+}
+
+// Sucht unter den fest hinterlegten Linien diejenige, auf der beide
+// Endpunkte (annähernd) liegen, und schneidet den passenden Abschnitt heraus.
+// Liegen beide Punkte auf unterschiedlichen Linien, werden die beiden Linien
+// über ihren gemeinsamen Endpunkt (Wels, jeweils letzter Stützpunkt jeder
+// Linie) verkettet - alle 3 Linien laufen dort zusammen, sodass z.B.
+// Duisburg (Linie 1) mit Graz (Linie 3) über Wels verbunden werden kann.
+function offer_intermodal_pdf_rail_static_route(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
+    $fromMatches = offer_intermodal_pdf_rail_matching_lines($fromLat, $fromLng);
+    $toMatches = offer_intermodal_pdf_rail_matching_lines($toLat, $toLng);
+    if (!$fromMatches || !$toMatches) { return []; }
+
+    // Bevorzugt: beide Punkte liegen auf derselben Linie -> direktes Trimmen.
+    foreach ($fromMatches as $key => $fm) {
+        if (isset($toMatches[$key])) {
+            $sub = offer_intermodal_pdf_rail_trim_polyline($fm['poly'], $fm['position'], $toMatches[$key]['position']);
+            if ($sub) { return $sub; }
+        }
+    }
+
+    // Unterschiedliche Linien: über den gemeinsamen Endpunkt (letzter
+    // Stützpunkt jeder Linie) verketten. Bei mehreren Kandidaten wird die
+    // Kombination mit der geringsten Gesamt-Anbindungsdistanz gewählt.
+    $best = null;
+    foreach ($fromMatches as $fromKey => $fm) {
+        foreach ($toMatches as $toKey => $tm) {
+            if ($fromKey === $toKey) { continue; }
+            $score = $fm['distanceKm'] + $tm['distanceKm'];
+            if ($best === null || $score < $best['score']) {
+                $best = ['score' => $score, 'fm' => $fm, 'tm' => $tm];
+            }
+        }
+    }
+    if ($best === null) { return []; }
+    $fm = $best['fm']; $tm = $best['tm'];
+    $hubPosFrom = count($fm['poly']) - 1;
+    $hubPosTo = count($tm['poly']) - 1;
+    $legA = offer_intermodal_pdf_rail_trim_polyline($fm['poly'], $fm['position'], $hubPosFrom);
+    $legB = offer_intermodal_pdf_rail_trim_polyline($tm['poly'], $hubPosTo, $tm['position']);
+    if (count($legA) < 2 || count($legB) < 2) { return []; }
+    array_pop($legA); // Duplikat des gemeinsamen Knotenpunkts vermeiden
+    return array_merge($legA, $legB);
 }
 
 function offer_intermodal_pdf_rail_route_geometry(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
