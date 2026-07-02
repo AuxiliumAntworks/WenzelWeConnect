@@ -42600,6 +42600,102 @@ if ($path === '/admin/intermodal/geocode') {
     exit;
 }
 
+// Diagnoseseite für die PDF-Kartenausgabe des Bausteins "intermodal.delivery":
+// prüft auf dem jeweiligen Server GD/cURL, Schreibrechte, die hinterlegte
+// Bahnlinien-Datei und die Erreichbarkeit externer Dienste, und erzeugt zum
+// Schluss eine echte Testkarte - damit sich nach einem Deploy in wenigen
+// Sekunden im Browser kontrollieren lässt, ob alles korrekt funktioniert.
+if ($path === '/admin/intermodal/pdf-map-diagnostics') {
+    require_admin();
+    require_offers_ready();
+
+    $checks = [];
+    $checks[] = ['GD-Bilderweiterung (für Kachel-Kompositing)', function_exists('imagecreatetruecolor')];
+    $checks[] = ['cURL-Erweiterung (für Kacheln/OSRM/Overpass)', function_exists('curl_init')];
+
+    $storageDir = offer_intermodal_pdf_map_storage_root();
+    $checks[] = ['Speicherverzeichnis beschreibbar: ' . $storageDir, is_dir($storageDir) && is_writable($storageDir)];
+
+    $tmpDir = sys_get_temp_dir() . '/wenzel_intermodal_pdf_maps';
+    if (!is_dir($tmpDir)) { @mkdir($tmpDir, 0775, true); }
+    $checks[] = ['Temp-Verzeichnis beschreibbar: ' . $tmpDir, is_dir($tmpDir) && is_writable($tmpDir)];
+
+    $railFile = dirname(__DIR__) . '/app/data/intermodal-rail-lines.json';
+    $railLines = offer_intermodal_pdf_rail_static_lines();
+    $railInfo = [];
+    foreach ($railLines as $key => $line) { $railInfo[] = $key . ': ' . count($line['path'] ?? []) . ' Punkte'; }
+    $checks[] = ['Bahnlinien-Datei geladen (' . $railFile . '): ' . ($railInfo ? implode(', ', $railInfo) : 'keine Linien gefunden'), count($railLines) > 0];
+
+    $netCheck = static function (string $url): array {
+        if (!function_exists('curl_init')) { return [false, 'kein cURL']; }
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_NOBODY => true, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 8,
+            CURLOPT_USERAGENT => 'WenzelOfferIntermodal/1.1 (offer.wenzel-logistics.com)',
+        ]);
+        $ok = curl_exec($ch) !== false;
+        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        return [$ok && $code > 0 && $code < 500, 'HTTP ' . $code . ($err !== '' ? ' (' . $err . ')' : '')];
+    };
+    [$tileOk, $tileMsg] = $netCheck('https://tile.openstreetmap.org/0/0/0.png');
+    $checks[] = ['Erreichbarkeit tile.openstreetmap.org (' . $tileMsg . ')', $tileOk];
+    [$osrmOk, $osrmMsg] = $netCheck(offer_intermodal_osrm_base_url() . '/route/v1/driving/13.4,52.5;13.5,52.5');
+    $checks[] = ['Erreichbarkeit OSRM (' . $osrmMsg . ')', $osrmOk];
+
+    // Echter End-to-End-Testrender: Duisburg -> Köln, liegt auf der Linie
+    // "duisburg_wels" und sollte daher sofort (ohne Netzwerk) echte
+    // Gleisgeometrie liefern; die Straße nutzt live OSRM.
+    $testData = ['stops' => [
+        'pickup' => ['name' => 'Test Ladestelle', 'latitude' => '51.4400', 'longitude' => '6.7700'],
+        'road_to_rail' => ['name' => 'Test Umschlag Duisburg', 'latitude' => '51.4344', 'longitude' => '6.7623'],
+        'rail_to_road' => ['name' => 'Test Umschlag Köln', 'latitude' => '50.9413', 'longitude' => '6.9583'],
+        'delivery' => ['name' => 'Test Abladeort', 'latitude' => '50.9500', 'longitude' => '6.9600'],
+    ]];
+    $t0 = microtime(true);
+    $testPlan = null; $testPng = null; $testErr = '';
+    try {
+        $testPlan = offer_intermodal_pdf_real_map_plan($testData);
+        if ($testPlan !== null) { $testPng = offer_intermodal_pdf_real_map_tiles_png_binary($testPlan); }
+    } catch (Throwable $e) { $testErr = $e->getMessage(); }
+    $renderMs = round((microtime(true) - $t0) * 1000);
+    $railPoints = 0; $roadPoints = 0;
+    if ($testPlan !== null) {
+        foreach ($testPlan['points'] as $p) {
+            if (!empty($p['segment_route'])) {
+                if ((string)($p['mode_after'] ?? '') === 'rail') { $railPoints = count($p['segment_route']); }
+                else { $roadPoints = count($p['segment_route']); }
+            }
+        }
+    }
+    $checks[] = ['Test: Kartenbild gerendert (' . $renderMs . ' ms' . ($testErr !== '' ? ', Fehler: ' . $testErr : '') . ')', $testPng !== null];
+    $checks[] = ['Test: Schienenabschnitt Duisburg→Köln folgt echtem Gleisverlauf (' . $railPoints . ' Stützpunkte, statisch)', $railPoints > 2];
+    $checks[] = ['Test: Straßenabschnitt folgt echter OSRM-Route (' . $roadPoints . ' Stützpunkte, live)', $roadPoints > 2];
+
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html><head><meta charset="utf-8"><title>Intermodal PDF-Karte: Diagnose</title>';
+    echo '<style>body{font-family:-apple-system,Arial,sans-serif;padding:24px;max-width:900px;margin:0 auto;color:#111429;}';
+    echo 'table{width:100%;border-collapse:collapse;margin-bottom:20px;}td{padding:9px 6px;border-bottom:1px solid #e2e7ef;font-size:14px;vertical-align:top;}';
+    echo '.ok{color:#2d7a2d;font-weight:bold;white-space:nowrap;}.fail{color:#c0392b;font-weight:bold;white-space:nowrap;}';
+    echo 'img{max-width:100%;border:1px solid #d9dee7;display:block;margin-top:8px;}</style></head><body>';
+    echo '<h1>Intermodal PDF-Karte: Diagnose</h1>';
+    echo '<p>Diese Seite prüft auf diesem Server alle Voraussetzungen für die echte OpenStreetMap-Karte im PDF-Export und erzeugt eine echte Testkarte.</p>';
+    echo '<table>';
+    foreach ($checks as [$label, $pass]) {
+        echo '<tr><td>' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</td><td class="' . ($pass ? 'ok' : 'fail') . '">' . ($pass ? 'OK' : 'FEHLER') . '</td></tr>';
+    }
+    echo '</table>';
+    if ($testPng !== null) {
+        echo '<h2>Testkarte (Duisburg → Köln)</h2>';
+        echo '<img src="data:image/png;base64,' . base64_encode($testPng) . '" alt="Testkarte">';
+        echo '<p style="font-size:13px;color:#555b66;">Hinweis: Route/Marker sind hier bewusst nicht eingezeichnet (die werden im PDF als separates SVG-Overlay ergänzt) - diese Ansicht prüft ausschließlich, ob der Kachel-Untergrund erfolgreich geladen wird.</p>';
+    }
+    echo '</body></html>';
+    exit;
+}
+
 if ($path === '/admin/settings/intermodal-terminals') {
     require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo(); offer_intermodal_schema_ensure($pdo);
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
