@@ -223,8 +223,7 @@ final class Layout
             echo '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">';
         }
         echo '<link rel="icon" href="/asset/favicon">';
-        echo '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
-        echo '<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">';
+        echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1444">';
@@ -239,7 +238,7 @@ final class Layout
     {
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
-        echo '<script src="https://cdn.jsdelivr.net/npm/@editorjs/editorjs@latest"></script><script src="https://cdn.jsdelivr.net/npm/@editorjs/header@latest"></script><script src="https://cdn.jsdelivr.net/npm/@editorjs/list@latest"></script>';
+        echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
         echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/responsive-admin.js?v=356"></script></body></html>';
 
         if (self::$htmlBufferActive) {
@@ -343,7 +342,8 @@ final class Layout
                 ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
             ],
-            'Design & Ausgabe' => [
+            'Design' => [
+                ['/admin/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],
                 ['/admin/settings/design', 'Design & PDF', 'paint-bucket'],
                 ['/admin/settings/design-system', 'Design-System', 'thumbnails'],
                 ['/admin/settings/project-colors', 'Aktionsfarben', 'paint-bucket'],

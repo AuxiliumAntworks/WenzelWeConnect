@@ -119,6 +119,36 @@ public/
 
 Wichtig: Das ist ein Zielbild. Es muss nicht in einem Schritt entstehen.
 
+## Projektweite Grafikrichtlinien
+
+Alle neuen und geaenderten UI-Teile muessen die Grafikrichtlinien aus
+`_docs/grafikrichtlinien.md` einhalten. Das gilt fuer Admin-Ansichten, Tools,
+Lead-/Tender-/Offer-Bereiche, oeffentliche Seiten und ausgelagerte Assets.
+
+Die Seite `/admin/offers/` ist die aktuelle SOLL-Referenz fuer Admin-Design:
+kompakt, tabellen-/listenorientiert, scanbar und arbeitsfokussiert.
+Die interne Musterseite `/admin/settings/design-patterns` benennt die
+UI-Bereiche und zeigt die zulaessigen Elemente anhand der bestehenden
+Design-Definitionen aus den Einstellungen. Jede Namensmarke auf dieser Seite
+ist als gemeinsames Vokabular fuer neue und migrierte Oberflaechen zu
+verwenden.
+Waehrungswerte im UI verwenden, wo passend, das Symbol `€` statt `EUR`.
+
+Externe Verbindungen werden generell vermieden. Schriften, CSS,
+JavaScript-Bibliotheken und andere Runtime-Assets werden lokal ausgeliefert.
+Zulaessige externe Fachdienste und bewusst externe Quellen sind in
+`_docs/externe-quellen.md` zu dokumentieren.
+
+Als schneller technischer Pruefpunkt dient:
+
+```text
+php tools/graphics-guidelines-check.php
+```
+
+Bestehende Legacy-Treffer werden schrittweise bereinigt. Neue Strukturarbeit
+darf keine neuen Muster einfuehren, die sichtbar vom `/admin/offers/`-SOLL
+abweichen.
+
 ## Phase 1: Betriebssicherheit vor Strukturumbau
 
 ### Ziel

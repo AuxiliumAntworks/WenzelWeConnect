@@ -1,0 +1,15 @@
+@font-face {
+  font-family: "Montserrat";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/storage/fonts/montserrat/Montserrat-wght.ttf") format("truetype");
+}
+
+@font-face {
+  font-family: "Montserrat";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/storage/fonts/montserrat/Montserrat-Italic-wght.ttf") format("truetype");
+}

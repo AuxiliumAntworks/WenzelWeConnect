@@ -3,20 +3,10 @@
 /** @var array<string,string> $countryOptions */
 /** @var bool $canSaveRoutes */
 
-\page_start('Entfernungsberechnung', 'Europaweite Straßenentfernung anhand vollständiger Absender- und Empfängeradressen. Haupt- und Subadressen der Kunden sind per Livesuche verfügbar.');
+\page_start('Entfernungsberechnung');
 ?>
 <link rel="stylesheet" href="/assets/admin/route-distance.css?v=1">
 <div class="w-route-shell">
-    <section class="w-route-hero">
-        <div class="w-route-kicker"><span uk-icon="world"></span> Europaweites Routing</div>
-        <h2>Straßenentfernung präzise berechnen</h2>
-        <p>Absender aus der Kundendatenbank übernehmen, Zieladresse erfassen und die tatsächlich fahrbare Straßenroute berechnen. Jede Relation kann anschließend direkt beim ausgewählten Kunden gespeichert werden.</p>
-        <div class="w-route-process">
-            <span><b>1</b> Absender wählen</span>
-            <span><b>2</b> Empfänger erfassen</span>
-            <span><b>3</b> Route berechnen</span>
-        </div>
-    </section>
     <div class="w-route-summary" id="routeDistanceSummary">
         <div><span>Gesamtsumme aller berechneten Relationen</span><strong id="routeDistanceTotal">0,0 km</strong></div>
         <span id="routeDistanceCount">0 Relationen</span>
@@ -41,7 +31,7 @@
                     <?php if ($side === 'recipient'): ?>
                         <div class="w-route-arrow"><span uk-icon="arrow-right"></span></div>
                     <?php endif; ?>
-                    <section class="w-route-address-card" data-route-side="<?= e($side) ?>">
+                    <section class="w-route-address-section" data-route-side="<?= e($side) ?>">
                         <h3><span uk-icon="<?= $side === 'sender' ? 'location' : 'home' ?>"></span> <?= e($label) ?></h3>
                         <div class="w-route-live">
                             <input class="uk-input" type="search" data-route-search placeholder="Kunde, Kundennummer, Adresse, PLZ oder Ort suchen ..." autocomplete="off">

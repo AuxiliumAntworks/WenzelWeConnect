@@ -1,0 +1,321 @@
+<?php
+use App\Admin\Ui;
+
+/** @var array<string,string> $settings */
+/** @var array<int,array{label:string,key:string,value:string,role:string}> $tokens */
+/** @var array<string,string> $actionColors */
+/** @var array{style:string,alignment:string,size:string} $tabDesign */
+
+$nameTag = static function (string $name, string $code = ''): string {
+    $codeHtml = $code !== '' ? '<code>'.e($code).'</code>' : '';
+    return '<div class="w-element-name"><span>'.e($name).'</span>'.$codeHtml.'</div>';
+};
+
+\page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
+?>
+<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=1">
+<div class="w-design-patterns">
+    <div class="w-actionbar w-design-patterns__top">
+        <div>
+            <h2 class="w-card-title">Design-Bereich</h2>
+            <p class="w-card-subtitle">Diese Musterseite schreibt die Begriffe und die visuelle Referenz fuer neue und migrierte Oberflaechen fest.</p>
+        </div>
+        <div class="w-actions">
+            <?= Ui::button('Designwerte', '/admin/settings/design', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Design-System', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
+            <?= Ui::button('Aktionsfarben', '/admin/settings/project-colors', 'secondary', 'paint-bucket') ?>
+        </div>
+    </div>
+
+    <section class="wc-card" id="bereich-namen">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Namenssystem</h2>
+                <p class="wc-card__subtitle">Diese Begriffe sind die verbindliche Sprache fuer Abstimmung, Umsetzung und Review.</p>
+            </div>
+            <?= Ui::badge('Vokabular', 'primary', 'tag') ?>
+        </div>
+        <div class="w-name-system-grid">
+            <div><?= $nameTag('Bereich', 'area') ?><strong>Großer fachlicher UI-Abschnitt</strong><span>z. B. Seitenkopf, Formulare, Daten, Zustaende.</span></div>
+            <div><?= $nameTag('Element', 'element') ?><strong>Ein einzelner Baustein</strong><span>z. B. Button, Textfeld, Badge, Tabelle.</span></div>
+            <div><?= $nameTag('Variante', 'variant') ?><strong>Ausprägung eines Elements</strong><span>z. B. Primary Button, Warning Alert, Empty-State.</span></div>
+            <div><?= $nameTag('Zustand', 'state') ?><strong>Interaktions- oder Datenzustand</strong><span>z. B. aktiv, deaktiviert, Fehler, leer, ladend.</span></div>
+            <div><?= $nameTag('Waehrungswert', 'currency.value') ?><strong>Betrag mit Symbol</strong><span>Im UI bevorzugt `€` statt `EUR`, wenn ein Symbol ausreicht.</span></div>
+        </div>
+    </section>
+
+    <nav class="w-design-jump" aria-label="Designbereiche">
+        <a href="#bereich-namen">Namen</a>
+        <a href="#bereich-token">Definitionen</a>
+        <a href="#bereich-header">Header</a>
+        <a href="#bereich-aktionen">Buttons</a>
+        <a href="#bereich-formulare">Formulare</a>
+        <a href="#bereich-tabs-filter">Tabs & Filter</a>
+        <a href="#bereich-daten">Daten</a>
+        <a href="#bereich-zustaende">Zustaende</a>
+        <a href="#bereich-public">Public Hero</a>
+    </nav>
+
+    <section class="wc-card" id="bereich-token">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Design-Definitionen</h2>
+                <p class="wc-card__subtitle">Quelle ist `Layout::settings()` mit Werten aus `design_settings` und den globalen Aktionsfarben.</p>
+            </div>
+            <?= Ui::badge('SOLL: /admin/offers/', 'primary', 'check') ?>
+        </div>
+        <div class="w-design-token-grid">
+            <?php foreach ($tokens as $token): ?>
+                <div class="w-design-token">
+                    <?= $nameTag('Design-Token', $token['key']) ?>
+                    <span class="w-design-token__swatch" style="background: <?= e($token['value']) ?>"></span>
+                    <div>
+                        <strong><?= e($token['label']) ?></strong>
+                        <code><?= e($token['key']) ?> · <?= e($token['value']) ?></code>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-header">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Seitenkopf</h2>
+                <p class="wc-card__subtitle">Der Admin-Standard ist ein kompakter Arbeitskopf wie in der Angebotsuebersicht.</p>
+            </div>
+            <?= Ui::badge('Admin-Standard', 'success', 'check') ?>
+        </div>
+        <div class="w-pattern-page-head">
+            <?= $nameTag('Seitenkopf', 'page-header') ?>
+            <div>
+                <?= $nameTag('Kicker', 'page-kicker') ?>
+                <div class="w-pattern-kicker">Angebote</div>
+                <?= $nameTag('Seitentitel', 'page-title') ?>
+                <h1>Angebotsuebersicht</h1>
+                <?= $nameTag('Seitenuntertitel', 'page-subtitle') ?>
+                <p>Offene, versendete und archivierte Angebote filtern und bearbeiten.</p>
+            </div>
+            <div class="w-actions">
+                <?= $nameTag('Header-Aktionsgruppe', 'page-actions') ?>
+                <?= $nameTag('Primaerbutton', 'button.primary') ?>
+                <?= Ui::button('Neues Angebot', '', 'primary', 'plus-circle') ?>
+                <?= $nameTag('Sekundaerbutton', 'button.secondary') ?>
+                <?= Ui::button('Export', '', 'secondary', 'download') ?>
+            </div>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-aktionen">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Aktionen und Buttons</h2>
+                <p class="wc-card__subtitle">Eine primaere Aktion pro Kontext; weitere Befehle bleiben sekundär oder iconisch.</p>
+            </div>
+        </div>
+        <div class="w-pattern-grid w-pattern-grid--two">
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Buttons', 'button-group') ?>
+                <h3>Buttons</h3>
+                <div class="wc-stack">
+                    <?= $nameTag('Primaerbutton', 'button.primary') ?>
+                    <?= Ui::button('Speichern', '', 'primary', 'check') ?>
+                    <?= $nameTag('Sekundaerbutton', 'button.secondary') ?>
+                    <?= Ui::button('Bearbeiten', '', 'secondary', 'pencil') ?>
+                    <?= $nameTag('Gefahrenbutton', 'button.danger') ?>
+                    <?= Ui::button('Loeschen', '', 'danger', 'trash') ?>
+                    <?= $nameTag('Ghost Button', 'button.ghost') ?>
+                    <?= Ui::button('Mehr', '', 'ghost', 'more') ?>
+                    <?= $nameTag('Deaktivierter Button', 'button.disabled') ?>
+                    <?= Ui::button('Deaktiviert', '', 'secondary', 'ban', ['disabled' => true]) ?>
+                </div>
+            </div>
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Aktionsfarben', 'action-colors') ?>
+                <h3>Aktionsfarben</h3>
+                <div class="w-design-action-colors">
+                    <div><?= $nameTag('Positive Aktionsfarbe', 'action.positive') ?><span style="background: <?= e($actionColors['positive']) ?>"></span><strong>Annehmen</strong><code><?= e($actionColors['positive']) ?></code></div>
+                    <div><?= $nameTag('Review-Aktionsfarbe', 'action.review') ?><span style="background: <?= e($actionColors['review']) ?>"></span><strong>Aenderung</strong><code><?= e($actionColors['review']) ?></code></div>
+                    <div><?= $nameTag('Negative Aktionsfarbe', 'action.negative') ?><span style="background: <?= e($actionColors['negative']) ?>"></span><strong>Ablehnen</strong><code><?= e($actionColors['negative']) ?></code></div>
+                </div>
+                <div class="wc-stack uk-margin-small-top">
+                    <?= $nameTag('Aktionsbadge positiv', 'action-badge.positive') ?>
+                    <?= Ui::actionBadge('Annehmen', 'positive', 'check') ?>
+                    <?= $nameTag('Aktionsbadge Review', 'action-badge.review') ?>
+                    <?= Ui::actionBadge('Aenderung anfordern', 'review', 'pencil') ?>
+                    <?= $nameTag('Aktionsbadge negativ', 'action-badge.negative') ?>
+                    <?= Ui::actionBadge('Ablehnen', 'negative', 'close') ?>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-formulare">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Formulare</h2>
+                <p class="wc-card__subtitle">Labels oben, Hilfe unten, Fehler direkt am Feld. Keine erklaerenden Marketingtexte im Formular.</p>
+            </div>
+        </div>
+        <div class="w-pattern-grid w-pattern-grid--two">
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Formularfelder', 'form-fields') ?>
+                <h3>Felder</h3>
+                <div class="wc-stack wc-stack--vertical">
+                    <?= $nameTag('Textfeld Pflicht', 'field.text.required') ?>
+                    <?= Ui::textField('pattern_customer', 'Kunde', 'Musterfirma GmbH', ['required' => true], 'Pflichtfeld mit Hilfetext.') ?>
+                    <?= $nameTag('Textfeld optional', 'field.text.optional') ?>
+                    <?= Ui::textField('pattern_reference', 'Referenz', '', ['placeholder' => 'z. B. Ausschreibung 2026']) ?>
+                    <?= $nameTag('Textfeld Fehlerzustand', 'field.text.error') ?>
+                    <?= Ui::textField('pattern_email', 'E-Mail', 'kunde@', ['type' => 'email'], '', 'Bitte eine gueltige E-Mail-Adresse eingeben.') ?>
+                    <div class="wc-field">
+                        <?= $nameTag('Auswahlfeld', 'field.select') ?>
+                        <label class="wc-field__label" for="pattern-select">Auswahl</label>
+                        <select class="wc-select" id="pattern-select">
+                            <option>Stueckgut</option>
+                            <option>LTL</option>
+                            <option>FTL</option>
+                        </select>
+                        <div class="wc-field__help">Selects verwenden dieselbe Hoehe und denselben Fokus.</div>
+                    </div>
+                </div>
+            </div>
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Auswahloptionen', 'choice-controls') ?>
+                <h3>Optionen</h3>
+                <div class="wc-stack wc-stack--vertical">
+                    <?= $nameTag('Checkbox aktiv', 'checkbox.checked') ?>
+                    <?= Ui::checkbox('pattern_enabled', 'Aktiv', true, '1', 'Schaltet die Funktion sichtbar frei.') ?>
+                    <?= $nameTag('Checkbox inaktiv', 'checkbox.unchecked') ?>
+                    <?= Ui::checkbox('pattern_notify', 'Benachrichtigung senden', false, '1', 'Sendet eine interne E-Mail.') ?>
+                    <?= $nameTag('Radio aktiv', 'radio.checked') ?>
+                    <label class="wc-radio"><input class="wc-radio__control" type="radio" name="pattern_mode" checked><span class="wc-radio__text"><strong>Standard</strong><small>Empfohlene Auswahl.</small></span></label>
+                    <?= $nameTag('Radio inaktiv', 'radio.unchecked') ?>
+                    <label class="wc-radio"><input class="wc-radio__control" type="radio" name="pattern_mode"><span class="wc-radio__text"><strong>Erweitert</strong><small>Fuer Sonderfaelle.</small></span></label>
+                    <?= $nameTag('Switch aktiv', 'switch.checked') ?>
+                    <label class="wc-switch"><input class="wc-switch__control" type="checkbox" checked><span><strong>Automatisch synchronisieren</strong></span></label>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-tabs-filter">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Tabs und Filter</h2>
+                <p class="wc-card__subtitle">Aktuelle Einstellung: <?= e($tabDesign['style']) ?> · <?= e($tabDesign['alignment']) ?> · <?= e($tabDesign['size']) ?></p>
+            </div>
+        </div>
+        <div class="w-tabs-preview w-tabs-style-<?= e($tabDesign['style']) ?> w-tabs-align-<?= e($tabDesign['alignment']) ?> w-tabs-size-<?= e($tabDesign['size']) ?>">
+            <?= $nameTag('Registerkarten-Navigation', 'tabs') ?>
+            <div class="w-tabs-shell">
+                <div class="w-tabs-nav" role="tablist">
+                    <?= $nameTag('Tab aktiv', 'tab.active') ?>
+                    <button class="w-tab-button" type="button" aria-selected="true"><span uk-icon="file-text"></span> Alle <span class="w-tab-count">42</span></button>
+                    <?= $nameTag('Tab inaktiv mit Zaehler', 'tab.inactive.count') ?>
+                    <button class="w-tab-button" type="button" aria-selected="false"><span uk-icon="clock"></span> Offen <span class="w-tab-count">8</span></button>
+                    <?= $nameTag('Tab inaktiv mit Icon', 'tab.inactive.icon') ?>
+                    <button class="w-tab-button" type="button" aria-selected="false"><span uk-icon="check"></span> Angenommen <span class="w-tab-count">16</span></button>
+                    <?= $nameTag('Tab inaktiv', 'tab.inactive') ?>
+                    <button class="w-tab-button" type="button" aria-selected="false"><span uk-icon="archive"></span> Archiv</button>
+                </div>
+            </div>
+        </div>
+        <div class="w-pattern-filterbar">
+            <?= $nameTag('Filterleiste', 'filterbar') ?>
+            <?= $nameTag('Suchfeld', 'filter.search') ?>
+            <div class="wc-field"><label class="wc-field__label" for="pattern-search">Suche</label><input class="wc-input" id="pattern-search" value="Muster"></div>
+            <?= $nameTag('Statusfilter', 'filter.select') ?>
+            <div class="wc-field"><label class="wc-field__label" for="pattern-status">Status</label><select class="wc-select" id="pattern-status"><option>Alle Status</option><option>Offen</option></select></div>
+            <?= $nameTag('Filter anwenden', 'filter.submit') ?>
+            <?= Ui::button('Filtern', '', 'primary', 'search') ?>
+            <?= $nameTag('Filter zuruecksetzen', 'filter.reset') ?>
+            <?= Ui::button('Zuruecksetzen', '', 'secondary', 'refresh') ?>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-daten">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Daten, Tabellen und Kennzahlen</h2>
+                <p class="wc-card__subtitle">Information vor Dekoration: Status und Aktionen stehen nah an den Daten.</p>
+            </div>
+            <?= Ui::button('Neu anlegen', '', 'primary', 'plus') ?>
+        </div>
+        <div class="w-pattern-kpis">
+            <div><?= $nameTag('KPI Anzahl', 'kpi.count') ?><span>Offen</span><strong>8</strong></div>
+            <div><?= $nameTag('KPI Betrag', 'kpi.money') ?><span>Wert</span><strong>124.800 €</strong></div>
+            <div><?= $nameTag('KPI Prozent', 'kpi.percent') ?><span>Quote</span><strong>62 %</strong></div>
+            <div><?= $nameTag('KPI Frist', 'kpi.due') ?><span>Heute faellig</span><strong>3</strong></div>
+        </div>
+        <div class="wc-table-wrap">
+            <?= $nameTag('Datentabelle', 'table') ?>
+            <table class="wc-table">
+                <thead><tr><th>Angebot</th><th>Kunde</th><th>Status</th><th class="uk-text-right">Aktionen</th></tr></thead>
+                <tbody>
+                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00124</strong><div class="wc-field__help">Stueckgut Deutschland</div></td><td>Musterfirma GmbH</td><td><?= $nameTag('Statusbadge Warnung', 'badge.warning') ?><?= Ui::badge('Offen', 'warning', 'clock') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+                    <tr><td><?= $nameTag('Tabellen-Hauptwert', 'table.primary-cell') ?><strong>AN26-00125</strong><div class="wc-field__help">FTL Italien</div></td><td>Beispiel AG</td><td><?= $nameTag('Statusbadge Erfolg', 'badge.success') ?><?= Ui::badge('Angenommen', 'success', 'check') ?></td><td><div class="wc-actions uk-flex-right"><?= $nameTag('Zeilenaktion', 'table.row-action') ?><?= Ui::button('Oeffnen', '', 'secondary', 'forward', ['class' => 'wc-button--small']) ?></div></td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-zustaende">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Zustaende und Rueckmeldung</h2>
+                <p class="wc-card__subtitle">Status, Alerts, Empty-State, Ladezustand und Modale sind feste Bausteine.</p>
+            </div>
+        </div>
+        <div class="w-pattern-grid w-pattern-grid--two">
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Alerts', 'alerts') ?>
+                <h3>Hinweise</h3>
+                <div class="wc-stack wc-stack--vertical">
+                    <?= $nameTag('Alert Erfolg', 'alert.success') ?>
+                    <?= Ui::alert('Die Aenderungen wurden gespeichert.', 'success', 'Gespeichert') ?>
+                    <?= $nameTag('Alert Warnung', 'alert.warning') ?>
+                    <?= Ui::alert('Dieses Angebot benoetigt eine Freigabe.', 'warning', 'Pruefung') ?>
+                    <?= $nameTag('Alert Fehler', 'alert.danger') ?>
+                    <?= Ui::alert('Der Vorgang konnte nicht abgeschlossen werden.', 'danger', 'Fehler') ?>
+                    <?= $nameTag('Alert Information', 'alert.info') ?>
+                    <?= Ui::alert('Diese Einstellung wirkt global.', 'info', 'Information') ?>
+                </div>
+            </div>
+            <div class="w-pattern-surface">
+                <?= $nameTag('Elementgruppe: Sonderzustaende', 'special-states') ?>
+                <h3>Leerer Zustand und Laden</h3>
+                <?= $nameTag('Empty-State', 'empty-state') ?>
+                <?= Ui::emptyState('Noch keine Daten', 'Der erste Eintrag wird ueber die primaere Aktion angelegt.', 'database') ?>
+                <div class="w-pattern-skeletons">
+                    <?= $nameTag('Ladezustand', 'loading.skeleton') ?>
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-public">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: Public Hero</h2>
+                <p class="wc-card__subtitle">Hero-Flaechen sind kein Admin-Standard. Sie sind nur fuer oeffentliche oder portalartige Einstiegsseiten erlaubt.</p>
+            </div>
+            <?= Ui::badge('Ausnahme', 'info', 'info') ?>
+        </div>
+        <div class="w-public-hero-pattern">
+            <?= $nameTag('Public Hero', 'public-hero') ?>
+            <div>
+                <?= $nameTag('Hero-Kicker', 'public-hero.kicker') ?>
+                <div class="w-pattern-kicker">Oeffentliche Seite</div>
+                <?= $nameTag('Hero-Titel', 'public-hero.title') ?>
+                <h3>Wenzel Anfrageformular</h3>
+                <?= $nameTag('Hero-Text', 'public-hero.copy') ?>
+                <p>Nur hier darf ein emotionalerer Einstieg verwendet werden, sofern die erste Funktion im sichtbaren Bereich erreichbar bleibt.</p>
+            </div>
+            <?= $nameTag('Hero-Aktion', 'public-hero.action') ?>
+            <?= Ui::button('Anfrage starten', '', 'primary', 'file-edit') ?>
+        </div>
+    </section>
+</div>
+<?php \page_end(); ?>

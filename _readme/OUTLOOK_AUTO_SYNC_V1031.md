@@ -3,7 +3,7 @@
 ## Server-Cron
 Den folgenden Endpunkt alle 5 Minuten aufrufen:
 
-`https://offer.wenzel-logistics.com/cron/lead-calendar-sync?key=CRON_SCHLUESSEL`
+`https://weconnect.wenzel-logistics.com/cron/lead-calendar-sync?key=CRON_SCHLUESSEL`
 
 Der Schlüssel wird unter **System → Microsoft Login → Lead-Kalender** definiert.
 
@@ -20,4 +20,4 @@ Alternativ per CLI:
 ## Microsoft Entra
 Die bestehende delegierte Berechtigung `Calendars.ReadWrite` und `offline_access` wird verwendet. Die Webhook-URL muss öffentlich über HTTPS erreichbar sein:
 
-`https://offer.wenzel-logistics.com/webhooks/microsoft/lead-calendar`
+`https://weconnect.wenzel-logistics.com/webhooks/microsoft/lead-calendar`

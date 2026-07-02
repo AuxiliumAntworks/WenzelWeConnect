@@ -12,5 +12,5 @@ Dort werden sowohl die allgemeine Microsoft-Login-Konfiguration als auch die per
 
 ## Entra Redirect URIs
 
-- `https://offer.wenzel-logistics.com/admin/login/microsoft/callback`
-- `https://offer.wenzel-logistics.com/admin/leads/microsoft/callback`
+- `https://weconnect.wenzel-logistics.com/admin/login/microsoft/callback`
+- `https://weconnect.wenzel-logistics.com/admin/leads/microsoft/callback`

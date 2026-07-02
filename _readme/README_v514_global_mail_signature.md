@@ -42,7 +42,7 @@ Dadurch muss sie nicht in jeder Mailvorlage einzeln gepflegt werden.
 Das Logo wird als absolute öffentliche URL eingebunden, z. B.:
 
 ```text
-https://offer.wenzel-logistics.com/path/logo.png
+https://weconnect.wenzel-logistics.com/path/logo.png
 ```
 
 ## Platzhalter im Signaturtext
