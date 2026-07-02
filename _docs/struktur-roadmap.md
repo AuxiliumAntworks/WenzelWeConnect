@@ -134,6 +134,22 @@ ist als gemeinsames Vokabular fuer neue und migrierte Oberflaechen zu
 verwenden.
 Waehrungswerte im UI verwenden, wo passend, das Symbol `€` statt `EUR`.
 
+PDF-Ausgaben gehoeren ausdruecklich zur Designvorgabe. Der Bereich
+`/admin/settings/design-patterns#bereich-pdf` definiert Tabellenkopf,
+Headline 1, Headline 2, Preisformat und Textgroessen fuer PDFs:
+
+- Preise in PDFs: `€ 000,00`, nicht `000,00 EUR`
+- Headline 1: 20 pt, fett
+- Headline 2: 13 pt, fett
+- Standardtext: 10 pt
+- Kleintext: 8 pt
+- Fett: 10 pt, Gewicht 700
+- Tabellenkopf: 8 pt, fett, kompakte Labeloptik mit neutralem Hintergrund
+
+Damit muessen neue und geaenderte PDF-Renderer dieselbe fachliche und visuelle
+Sprache verwenden. SimplePdf-Fallbacks duerfen optisch reduzierter sein, muessen
+aber dieselbe Informationshierarchie, Werte und Hinweise behalten.
+
 Externe Verbindungen werden generell vermieden. Schriften, CSS,
 JavaScript-Bibliotheken und andere Runtime-Assets werden lokal ausgeliefert.
 Zulaessige externe Fachdienste und bewusst externe Quellen sind in
@@ -148,39 +164,6 @@ php tools/graphics-guidelines-check.php
 Bestehende Legacy-Treffer werden schrittweise bereinigt. Neue Strukturarbeit
 darf keine neuen Muster einfuehren, die sichtbar vom `/admin/offers/`-SOLL
 abweichen.
-
-## Phase 1: Betriebssicherheit vor Strukturumbau
-
-### Ziel
-
-Oeffentlich erreichbare Hilfs-, Debug- und Installationsdateien entfernen oder
-absichern.
-
-### Betroffene Dateien
-
-- `public/work/create_admin.php`
-- `public/work/index.php`
-- `public/debug_500.php`
-- `public/install_check.php`
-- `public/admin/rewrite-test.php`
-
-### Umsetzung
-
-1. Pruefen, ob die Dateien in Produktion noch benoetigt werden.
-2. Wenn nein: aus dem Deploy entfernen.
-3. Wenn ja: Zugriff nur lokal, nur Superadmin oder per separatem Secret.
-4. In `.gitignore` oder Deployment-Regeln klaeren, ob solche Dateien ueberhaupt
-   ausgeliefert werden duerfen.
-
-### Warum besser?
-
-Strukturverbesserung lohnt nur, wenn der laufende Betrieb nicht durch offene
-Setup- oder Diagnose-Endpunkte gefaehrdet ist. Diese Dateien verraten teilweise
-Systeminformationen oder koennen kritische Aktionen ausloesen.
-
-### Erfolgskriterium
-
-Keine Setup-/Debug-Datei ist ohne Authentifizierung ueber HTTP erreichbar.
 
 ## Phase 2: Neue Aenderungen nicht mehr in den Monolithen schreiben
 
@@ -215,6 +198,10 @@ Phase 2 ist als Arbeitsvertrag im Repository verankert:
 - `app/Http/Controller/AbstractController.php` ist der Basistyp fuer neue
   Controller.
 - `app/Views/ViewRenderer.php` rendert neue PHP-Views aus `app/Views`.
+- `app/Http/Controller/DesignPatternController.php` stellt die zentrale
+  Design-Musterseite bereit.
+- `app/Views/settings/design-patterns.php` dokumentiert benannte UI-, Diagramm-
+  und PDF-Elemente als verbindliche Musterseite.
 - `app/Http/Controller/README.md` und `app/Views/README.md` beschreiben, wo neue
   Einstiegspunkte und HTML-Ausgaben hingehoeren.
 - `tools/phase2-structure-check.php` prueft die Zielstruktur und erinnert daran,
@@ -272,6 +259,9 @@ Phase 3 ist minimal aktiv:
   die bestehende Legacy-Logik zurueck.
 - `/admin/tools/structure-check` ist die erste risikoarme Controller-Route und
   zeigt, ob die neue Struktur vorhanden ist.
+- `/admin/settings/design-patterns` ist als Controller-Route angebunden.
+- Die Root-Weiterleitung `/` fuehrt auf `/admin`, damit die Startadresse nicht
+  in leere oder unklare Zustaende laeuft.
 
 Wichtig: Der Router ersetzt den Monolithen noch nicht. Er ist ein
 Einstiegspunkt fuer neue und spaeter gezielt migrierte Routen.
@@ -346,6 +336,10 @@ Weitere Tool-Seiten sind in derselben Struktur umgesetzt:
   Cache-Zugriff und Formatierung.
 - `app/Views/tools/fuel-table.php` und
   `app/Views/tools/exchange-rates.php` enthalten die ausgelagerte HTML-Ausgabe.
+- Die Treibstofftabelle zeigt auf der Tool-Seite die letzten zwei Jahre und
+  darunter ein Liniendiagramm.
+- Das Startseiten-Dashboard zeigt Treibstoffpreise nur kompakt fuer fuenf
+  Wochen und verweist per Button auf die Unterseite.
 
 Der Umsatzbereich ist ebenfalls an die neue HTTP-Struktur angebunden:
 
@@ -358,6 +352,12 @@ Der Umsatzbereich ist ebenfalls an die neue HTTP-Struktur angebunden:
 
 Naechster sinnvoller Feinschnitt fuer Umsaetze: grosse HTML-Bloecke aus
 `RevenueModule` schrittweise in Views unter `app/Views/revenue/` auslagern.
+
+Ergaenzende Stabilitaetsnotiz: Legacy-Wrapper wie
+`public/admin/customers/index.php` muessen den gewuenschten Request-Pfad sauber
+setzen, bevor sie an `public/index.php` delegieren. Gleichzeitig duerfen
+Schleifenvariablen aus Routemap-Dateien keine globalen Frontcontroller-Variablen
+ueberschreiben.
 
 ## Phase 5: Offer-Bereich fachlich schneiden
 
@@ -374,6 +374,18 @@ extrahiert werden, sondern in kleine Submodule.
 4. `OfferPdfService`
 5. `OfferMailService`
 6. `OfferController`
+
+### Zusaetzliche Designvorgabe fuer Offer-PDFs
+
+Alle Angebots-, Tagespreis- und Spot-PDFs muessen ab jetzt gegen
+`/admin/settings/design-patterns#bereich-pdf` geprueft werden. Der erste
+Feinschnitt im PDF-Bereich sollte nicht bei visuellen Einzelstyles beginnen,
+sondern bei gemeinsamen Formatierungsfunktionen:
+
+- zentrale Preisformatierung `€ 000,00`
+- zentrale Textgroessen fuer Headline 1, Headline 2, Standard, Klein und Fett
+- zentrale Tabellenkopf-Definition
+- einheitliche Fallback-Abbildung in SimplePdf
 
 ### Warum diese Reihenfolge?
 
@@ -450,6 +462,18 @@ Ablauf ist. Services machen sichtbar, was Fachlogik ist.
 Groessere HTML-Bloecke liegen in `app/Views`, nicht in Services oder
 Frontcontroller.
 
+### Aktueller Fokus
+
+Nach RouteDistance und den Referenzdaten-Tools ist der naechste risikoarme
+Feinschnitt der Umsatzbereich:
+
+- `app/Views/revenue/` anlegen: begonnen
+- wiederkehrende Panels, Tabellen und Filter aus `RevenueModule` herausloesen:
+  begonnen mit `app/Views/revenue/summary-table.php` und
+  `app/Views/revenue/kpi-card.php`
+- Controller und bestehende Fachlogik unveraendert lassen
+- erst nach stabiler View-Auslagerung Services weiter schneiden
+
 ## Phase 8: Assets stabilisieren
 
 ### Ziel
@@ -480,6 +504,13 @@ Version im Querystring ist leichter zu pflegen.
 
 Pro Feature gibt es eine aktuelle CSS- und JS-Datei statt mehrerer historischer
 Varianten.
+
+### Ergaenzung
+
+Sichtbare Designaenderungen verwenden stabile Asset-Dateien mit Querystring-
+Versionierung, z. B. `design-patterns.css?v=3`. Neue externe CDN-Verweise sind
+zu vermeiden; benoetigte Assets werden lokal unter `public/`, `storage/` oder
+einem dokumentierten Vendor-Pfad abgelegt.
 
 ## Phase 9: Migration Runner einfuehren
 
@@ -540,6 +571,13 @@ Graph-Ergebnisse dominieren. Fuer Architekturfragen ist das Stoerrauschen.
 
 Der Codebase-Graph priorisiert `app/`, `public/` und relevante Skripte statt
 Dokumentation oder Vendor-Code.
+
+### Umsetzungsstand
+
+Der Codegraph wurde neu indexiert und schliesst Stoerquellen wie `.git`,
+`.vscode`, `vendor` und `public/vendor` aus. Markdown-Dokumente koennen fuer
+Roadmap-Pflege weiterhin direkt gelesen werden, waehrend Code-Discovery zuerst
+ueber den Graphen erfolgen soll.
 
 ## Lernprinzipien fuer die Umsetzung
 
@@ -613,9 +651,10 @@ gehoert in Views.
 
 ### Danach
 
+- Umsatz-Views aus `RevenueModule` auslagern
 - OfferStructure
 - OfferBlock
-- OfferPdf
+- OfferPdf mit zentralen PDF-Formatierungsregeln
 - Tender
 - Lead
 - Asset-Konsolidierung

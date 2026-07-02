@@ -13,7 +13,7 @@ $nameTag = static function (string $name, string $code = ''): string {
 
 \page_start('Design-Musterseite', 'Referenzseite fuer benannte UI-Bereiche und Komponenten.');
 ?>
-<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=1">
+<link rel="stylesheet" href="/assets/admin/design-patterns.css?v=3">
 <div class="w-design-patterns">
     <div class="w-actionbar w-design-patterns__top">
         <div>
@@ -53,6 +53,7 @@ $nameTag = static function (string $name, string $code = ''): string {
         <a href="#bereich-tabs-filter">Tabs & Filter</a>
         <a href="#bereich-daten">Daten</a>
         <a href="#bereich-diagramme">Diagramme</a>
+        <a href="#bereich-pdf">PDF</a>
         <a href="#bereich-zustaende">Zustaende</a>
         <a href="#bereich-public">Public Hero</a>
     </nav>
@@ -316,6 +317,117 @@ $nameTag = static function (string $name, string $code = ''): string {
                 <span><i style="background: <?= e($settings['color_primary'] ?? '#82BC21') ?>"></i>Diesel</span>
                 <span><i style="background: <?= e($settings['color_info'] ?? '#175CD3') ?>"></i>Eurosuper 95</span>
             </div>
+        </div>
+    </section>
+
+    <section class="wc-card" id="bereich-pdf">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Bereich: PDF-Elemente</h2>
+                <p class="wc-card__subtitle">PDFs verwenden dieselbe visuelle Sprache wie die Adminansicht, aber mit A4, mm/pt-Werten und mPDF-sicheren Umbruechen.</p>
+            </div>
+            <?= Ui::badge('PDF-Standard', 'info', 'file-text') ?>
+        </div>
+        <div class="w-pattern-pdf-layout">
+            <div class="w-pattern-pdf-page">
+                <?= $nameTag('PDF-Seite', 'pdf.page') ?>
+                <header class="w-pattern-pdf-header">
+                    <div class="w-pattern-pdf-brand">
+                        <?= $nameTag('PDF-Kopfbereich', 'pdf.header') ?>
+                        <strong>Wenzel Logistics</strong>
+                        <span>Angebot AN26-00124</span>
+                    </div>
+                    <div class="w-pattern-pdf-meta">
+                        <?= $nameTag('PDF-Metadaten', 'pdf.meta') ?>
+                        <span>Kunde</span>
+                        <strong>Musterfirma GmbH</strong>
+                        <span>Datum</span>
+                        <strong>02.07.2026</strong>
+                    </div>
+                </header>
+
+                <?= $nameTag('PDF Headline 1', 'pdf.headline-1') ?>
+                <?= $nameTag('PDF-Titel', 'pdf.title') ?>
+                <h3 class="w-pattern-pdf-title">Transportangebot</h3>
+                <?= $nameTag('PDF-Trennlinie', 'pdf.divider') ?>
+                <div class="w-pattern-pdf-divider"></div>
+
+                <section class="w-pattern-pdf-section">
+                    <?= $nameTag('PDF-Abschnitt', 'pdf.section') ?>
+                    <?= $nameTag('PDF Headline 2', 'pdf.headline-2') ?>
+                    <?= $nameTag('PDF-Abschnittstitel', 'pdf.section-title') ?>
+                    <h4>Leistungsumfang</h4>
+                    <?= $nameTag('PDF Standardtext', 'pdf.text.standard') ?>
+                    <?= $nameTag('PDF-Fliesstext', 'pdf.body-text') ?>
+                    <p>Die Darstellung bleibt kompakt, gut umbrechbar und nutzt keine unteilbaren Container fuer mehrseitige Inhalte.</p>
+                    <div class="w-pattern-pdf-facts">
+                        <?= $nameTag('PDF-Label-Wert', 'pdf.label-value') ?>
+                        <div><span>Relation</span><strong>AT 4600 Wels - DE 80331 Muenchen</strong></div>
+                        <div><span>Laufzeit</span><strong>2 Werktage</strong></div>
+                        <div><span>Preis</span><strong><?= $nameTag('PDF Preis', 'pdf.price') ?>€ 1.248,00</strong></div>
+                    </div>
+                    <div class="w-pattern-pdf-type-scale">
+                        <?= $nameTag('PDF Textgroessen', 'pdf.text-scale') ?>
+                        <span><?= $nameTag('Standard', 'pdf.text.standard') ?>Standardtext 10 pt</span>
+                        <small><?= $nameTag('Klein', 'pdf.text.small') ?>Kleiner Text 8 pt</small>
+                        <strong><?= $nameTag('Fett', 'pdf.text.bold') ?>Fetter Text 10 pt / 700</strong>
+                    </div>
+                </section>
+
+                <section class="w-pattern-pdf-section">
+                    <?= $nameTag('PDF-Tabelle', 'pdf.table') ?>
+                    <table class="w-pattern-pdf-table">
+                        <thead>
+                            <tr>
+                                <th><?= $nameTag('PDF-Tabellenkopf', 'pdf.table.header') ?>Position</th>
+                                <th>Menge</th>
+                                <th class="w-pattern-pdf-number">Betrag</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Stueckgut Sendung</td>
+                                <td>4 Paletten</td>
+                                <td class="w-pattern-pdf-number"><?= $nameTag('PDF-Zahlenwert', 'pdf.table.numeric') ?><?= $nameTag('PDF Preis', 'pdf.price') ?>€ 980,00</td>
+                            </tr>
+                            <tr>
+                                <td>Dieselzuschlag</td>
+                                <td>1</td>
+                                <td class="w-pattern-pdf-number">€ 268,00</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <div class="w-pattern-pdf-note">
+                    <?= $nameTag('PDF-Hinweis', 'pdf.note') ?>
+                    <strong>Hinweis</strong>
+                    <span>Hinweise stehen nah am betroffenen Inhalt und bleiben textbasiert lesbar.</span>
+                </div>
+
+                <footer class="w-pattern-pdf-footer">
+                    <div>
+                        <?= $nameTag('PDF-Signatur', 'pdf.signature') ?>
+                        <span class="w-pattern-pdf-signature"></span>
+                        <strong>Max Mustermann</strong>
+                    </div>
+                    <div>
+                        <?= $nameTag('PDF-Fussbereich', 'pdf.footer') ?>
+                        <span>Seite 1 von 2</span>
+                    </div>
+                </footer>
+            </div>
+            <aside class="w-pattern-pdf-rules">
+                <?= $nameTag('PDF-Regelsatz', 'pdf.rules') ?>
+                <h3>Verbindlich fuer PDFs</h3>
+                <ul>
+                    <li>mPDF und SimplePdf-Fallback behalten dieselbe Informationshierarchie.</li>
+                    <li>Abstaende, Signaturen und Grafiken werden in mm/pt gedacht.</li>
+                    <li>Tabellen und lange Fachinhalte muessen ueber Seiten umbrechen duerfen.</li>
+                    <li>Waehrungen nutzen das Symbol € statt EUR, wenn eindeutig.</li>
+                    <li>Neue PDF-Layouts verwenden diese Elementnamen im Review.</li>
+                </ul>
+            </aside>
         </div>
     </section>
 

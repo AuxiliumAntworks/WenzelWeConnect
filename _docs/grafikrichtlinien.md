@@ -15,7 +15,7 @@ Admin-Design.
 Die Seite `/admin/settings/design-patterns` ist die interne Musterseite fuer
 benannte UI-Bereiche. Sie uebersetzt die SOLL-Referenz in konkrete Elemente wie
 Seitenkopf, Toolbar, Buttons, Formulare, Tabs, Filter, Tabellen, Hinweise,
-Empty-State, Ladezustand und die Public-Hero-Ausnahme.
+Empty-State, Ladezustand, Diagramme, PDF-Elemente und die Public-Hero-Ausnahme.
 
 Jeder Bereich und jedes Element auf dieser Musterseite ist mit einer
 Namensmarke versehen. Diese Namen sind das gemeinsame Vokabular fuer Review,
@@ -29,6 +29,56 @@ Neue oder migrierte Admin-Bereiche sollen sich daran orientieren:
 - ruhige Flaechen, saubere Abstaende, gute Scanbarkeit
 - Status, Kennzahlen und Aktionen nah an den fachlichen Daten
 - keine dekorativen Grafikelemente, die keinen Arbeitsnutzen haben
+
+## PDF-Design
+
+Der Bereich `/admin/settings/design-patterns#bereich-pdf` ist die verbindliche
+Musterreferenz fuer PDF-Ausgaben. Das gilt fuer Angebote, Tagespreis-/Spot-PDFs,
+Berichte, Auswertungen, Ausschreibungen und Fallback-Ausgaben.
+
+PDFs verwenden dieselbe visuelle Sprache wie die Adminoberflaeche, werden aber
+auf A4, Lesbarkeit, Druck und mPDF-/SimplePdf-Stabilitaet optimiert. Abstaende,
+Signaturen, Grafiken und Tabellenbreiten werden in PDFs in mm/pt gedacht statt
+als Web-Pixel-Layout.
+
+Verbindliche PDF-Elementnamen fuer Review und Umsetzung:
+
+- `pdf.page`
+- `pdf.header`
+- `pdf.title`
+- `pdf.headline-1`
+- `pdf.headline-2`
+- `pdf.meta`
+- `pdf.divider`
+- `pdf.section`
+- `pdf.section-title`
+- `pdf.body-text`
+- `pdf.text.standard`
+- `pdf.text.small`
+- `pdf.text.bold`
+- `pdf.label-value`
+- `pdf.price`
+- `pdf.table`
+- `pdf.table.header`
+- `pdf.table.numeric`
+- `pdf.note`
+- `pdf.signature`
+- `pdf.footer`
+
+Die SimplePdf-Fallbacks muessen nicht jede optische Feinheit nachbauen, muessen
+aber dieselbe Informationshierarchie und dieselben Inhalte beibehalten.
+
+PDF-Typografie und Preisformat:
+
+- Tabellenkopf `pdf.table.header`: 8 pt, fett, uppercase/kompakte Labeloptik,
+  heller neutraler Hintergrund, klare Unterlinie.
+- Headline 1 `pdf.headline-1`: 20 pt, fett, fuer den Dokumenttitel.
+- Headline 2 `pdf.headline-2`: 13 pt, fett, fuer Abschnittstitel.
+- Standardtext `pdf.text.standard`: 10 pt, normale Laufweite.
+- Kleintext `pdf.text.small`: 8 pt, fuer Metadaten, Fussnoten und Hilfswerte.
+- Fetter Text `pdf.text.bold`: 10 pt, Gewicht 700, fuer wichtige Werte.
+- Preise `pdf.price`: immer mit Symbol vor dem Betrag, z. B. `€ 000,00`.
+  Nicht verwenden: `000,00 EUR`.
 
 ## Verbindlich
 
@@ -53,6 +103,10 @@ Neue oder migrierte Admin-Bereiche sollen sich daran orientieren:
   Tabs, Karten oder Tabellenzellen herauslaufen.
 - Waehrungswerte verwenden im UI bevorzugt das Symbol `€` statt `EUR`, wenn
   ein Symbol fachlich eindeutig genug ist.
+- Keine lokalen Sonderloesungen fuer Abstaende, Karten, Tabellen, Typografie
+  oder Statusvarianten einfuehren. Wenn zentrale Klassen oder Muster nicht
+  ausreichen, muss zuerst geklaert werden, ob die Vorgabe ins globale Design
+  uebernommen oder neu definiert wird.
 
 ## Pruefung
 

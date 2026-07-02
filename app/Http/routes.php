@@ -47,8 +47,8 @@ $revenueGetRoutes = [
     '/admin/revenue/customer-search',
     '/admin/revenue/customer-addresses',
 ];
-foreach ($revenueGetRoutes as $path) {
-    $router->get($path, [RevenueController::class, 'handle']);
+foreach ($revenueGetRoutes as $routePath) {
+    $router->get($routePath, [RevenueController::class, 'handle']);
 }
 
 $revenuePostRoutes = [
@@ -63,8 +63,8 @@ $revenuePostRoutes = [
     '/admin/revenue/company-import-reprocess',
     '/admin/revenue/company-import-report-send',
 ];
-foreach ($revenuePostRoutes as $path) {
-    $router->post($path, [RevenueController::class, 'handle']);
+foreach ($revenuePostRoutes as $routePath) {
+    $router->post($routePath, [RevenueController::class, 'handle']);
 }
 
 return $router;

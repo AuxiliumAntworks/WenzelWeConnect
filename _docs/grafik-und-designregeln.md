@@ -181,10 +181,48 @@ Moderne Detailseiten sind fokussierte Arbeitsoberflächen statt langer Datensamm
 
 ### Allgemein
 
+- Die PDF-Musterreferenz liegt auf `/admin/settings/design-patterns#bereich-pdf`.
+- Neue oder geaenderte PDF-Ausgaben werden gegen diese Musterseite und die dort
+  benannten PDF-Elemente geprueft.
 - PDF-Ausgaben folgen denselben fachlichen Strukturen wie die Adminansicht, sind aber auf Lesbarkeit und mPDF-Stabilität optimiert.
 - Layoutwerte in PDFs bevorzugt in Millimeter definieren, nicht in Pixel.
 - mPDF und SimplePdf-Fallback müssen bei zentralen Ausgaben fachlich konsistent bleiben.
 - PDF-Inhalte dürfen nicht durch starre Tabellen oder unteilbare Container mehrseitige Inhalte blockieren.
+
+### PDF-Elementnamen
+
+Diese Namen sind das gemeinsame Vokabular fuer PDF-Review, Umsetzung und
+Fehlerbeschreibung:
+
+- `pdf.page`: A4-Seite mit Seitenrand, Hintergrund und Grundtypografie
+- `pdf.header`: Kopfbereich mit Logo/Absender und optionaler Dokumentnummer
+- `pdf.title`: Haupttitel des Dokuments
+- `pdf.headline-1`: Headline 1, 20 pt, fett
+- `pdf.headline-2`: Headline 2, 13 pt, fett
+- `pdf.meta`: kompakter Metadatenblock, zum Beispiel Kunde, Datum, Nummer
+- `pdf.divider`: fachliche Trennlinie, bevorzugt in der Primaerfarbe
+- `pdf.section`: inhaltlicher Abschnitt
+- `pdf.section-title`: Abschnittsueberschrift
+- `pdf.body-text`: normaler Fliesstext
+- `pdf.text.standard`: Standardtext, 10 pt
+- `pdf.text.small`: Kleintext, 8 pt
+- `pdf.text.bold`: fetter Text, 10 pt, Gewicht 700
+- `pdf.label-value`: kompakte Label-Wert-Darstellung
+- `pdf.price`: Preisformat mit Waehrungssymbol vor dem Betrag
+- `pdf.table`: umbrechbare Datentabelle
+- `pdf.table.header`: Tabellenkopf, 8 pt, fett, uppercase/kompakte Labeloptik,
+  neutral heller Hintergrund, klare Unterlinie
+- `pdf.table.numeric`: rechtsbuendiger Zahlen- oder Waehrungswert
+- `pdf.note`: fachlicher Hinweis
+- `pdf.signature`: Signaturbereich mit getrenntem Bild/Text
+- `pdf.footer`: Fussbereich mit Seitenzahl und optionalen Pflichtangaben
+
+Preise in PDFs werden als `€ 000,00` ausgegeben. Die Schreibweise
+`000,00 EUR` ist in neuen oder geaenderten PDF-Ausgaben nicht zu verwenden.
+
+Alle PDF-Renderer sollen diese Struktur fachlich abbilden. Der SimplePdf-
+Fallback darf reduzierter aussehen, darf aber keine Hierarchie, Werte oder
+Hinweise verlieren.
 
 ### Deckblatt und Ansprechpartner
 

@@ -13,6 +13,8 @@ $required = [
     'app/Http/Controller/RouteDistanceController.php',
     'app/Views/ViewRenderer.php',
     'app/Views/settings/design-patterns.php',
+    'app/Views/revenue/kpi-card.php',
+    'app/Views/revenue/summary-table.php',
     'app/Views/tools/exchange-rates.php',
     'app/Views/tools/fuel-table.php',
     'app/Views/tools/route-distance.php',
@@ -39,7 +41,7 @@ $index = $root.'/public/index.php';
 if (is_file($index)) {
     $lineCount = count(file($index) ?: []);
     fwrite(STDOUT, "[INFO] public/index.php: {$lineCount} Zeilen\n");
-    fwrite(STDOUT, "[INFO] Phase 2/3/4: Neue Fachlogik in Controller/Services/Views anlegen; RouteDistance ist als erstes Modul extrahiert.\n");
+    fwrite(STDOUT, "[INFO] Phase 2/3/4: Neue Fachlogik in Controller/Services/Views anlegen; RouteDistance ist extrahiert, Revenue-Views werden schrittweise ausgelagert.\n");
 }
 
 exit($failed ? 1 : 0);

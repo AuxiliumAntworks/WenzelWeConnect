@@ -5,6 +5,7 @@ use App\Auth\Auth;
 use App\Core\Database;
 use App\Services\RevenueService;
 use App\Services\ShippingnetCompanyImportService;
+use App\Views\ViewRenderer;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -153,24 +154,16 @@ final class RevenueModule
 
         self::overviewCharts($byMonth, $byTeam, $range, $scopeTitle, (int)$totals['booking_count']);
 
-        echo '<div class="uk-grid-small uk-child-width-1-2@l" uk-grid>';
-        echo '<div>'.self::summaryTable('Quellenvergleich', $sourceComparison, static fn($r)=>(string)$r['group_key']==='total'?'Gesamt / kumuliert':RevenueService::sourceLabel((string)$r['group_key'])).'</div>';
-        echo '<div>'.self::summaryTable('Monatliche Entwicklung', $byMonth, static fn($r)=>date('m/Y', strtotime((string)$r['group_key']))).'</div>';
-        echo '</div>';
+        echo '<div class="uk-grid-column-medium uk-grid-row-medium uk-child-width-1-2@l uk-margin-top" uk-grid>';
+        echo '<div class="uk-width-1-1">'.self::summaryTable('Quellenvergleich', $sourceComparison, static fn($r)=>(string)$r['group_key']==='total'?'Gesamt / kumuliert':RevenueService::sourceLabel((string)$r['group_key'])).'</div>';
+        echo '<div class="uk-width-1-1">'.self::summaryTable('Monatliche Entwicklung', $byMonth, static fn($r)=>date('m/Y', strtotime((string)$r['group_key']))).'</div>';
 
         if ($groupCustomerId > 0 || (!$customerId && !$groupCustomerId)) {
-            echo self::summaryTable('Unternehmen', $byCustomer, static fn($r)=>(string)($r['group_label'] ?: 'Nicht zugeordnet'), 'customer');
+            echo '<div class="uk-width-1-1">'.self::summaryTable('Unternehmen', $byCustomer, static fn($r)=>(string)($r['group_label'] ?: 'Nicht zugeordnet'), 'customer').'</div>';
         }
-        echo '<div class="uk-grid-small uk-child-width-1-2@l" uk-grid>';
-        echo '<div>'.self::summaryTable('Adressen und externe Nummern', array_slice($byAddress,0,100), static function($r){
-            $label=(string)($r['group_label'] ?: 'Nicht zugeordnet');
-            $source=(string)($r['source']??'');
-            $key=in_array($source,['shippingnet','translogica'],true)?(string)($r['source_customer_number']??''):(string)($r['external_address_id']??'');
-            return $label.' · '.RevenueService::sourceLabel($source).' · '.$key;
-        }).'</div>';
-        echo '<div>'.self::summaryTable('Teams', array_slice($byTeam,0,100), static fn($r)=>(string)$r['group_key']).'</div>';
+        echo '<div class="uk-width-1-1">'.self::summaryTable('Teams', array_slice($byTeam,0,100), static fn($r)=>(string)$r['group_key']).'</div>';
+        echo '<div class="uk-width-1-1"><a class="wc-button wc-button--primary" href="'.\e(self::bookingsUrl($filters)).'"><span uk-icon="list"></span><span>Alle Buchungen öffnen</span></a></div>';
         echo '</div>';
-        echo '<div class="uk-margin-top"><a class="wc-button wc-button--primary" href="'.\e(self::bookingsUrl($filters)).'"><span uk-icon="list"></span><span>Alle Buchungen öffnen</span></a></div>';
         Layout::pageEnd();
         return true;
     }
@@ -921,9 +914,17 @@ final class RevenueModule
 
     private static function summaryTable(string $title,array $rows,callable $label,string $type=''): string
     {
-        $html='<div class="wc-card wc-revenue-summary"><h3>'.\e($title).'</h3><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bereich</th><th class="uk-text-right">Buchungen</th><th class="uk-text-right">Umsatz</th><th class="uk-text-right">Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">DB %</th></tr></thead><tbody>';foreach($rows as $row){$name=$label($row);if($type==='customer'&&!empty($row['group_key']))$name='<a href="/admin/revenue?customer_id='.(int)$row['group_key'].'">'.\e($name).'</a>';else$name=\e($name);$html.='<tr><td><strong>'.$name.'</strong></td><td class="uk-text-right">'.(int)$row['booking_count'].'</td><td class="uk-text-right">'.self::money((float)$row['revenue']).'</td><td class="uk-text-right">'.self::money((float)$row['costs']).'</td><td class="uk-text-right"><strong>'.self::money((float)$row['contribution_margin']).'</strong></td><td class="uk-text-right">'.self::percent($row['contribution_margin_percent']).'</td></tr>';}if(!$rows)$html.='<tr><td colspan="6">'.Ui::emptyState('Keine Daten','Für den gewählten Zeitraum sind keine Buchungen vorhanden.','database').'</td></tr>';return $html.'</tbody></table></div></div>';
+        return self::view('revenue/summary-table', [
+            'title' => $title,
+            'rows' => $rows,
+            'label' => $label,
+            'type' => $type,
+            'moneyFormatter' => static fn(float $value): string => self::money($value),
+            'percentFormatter' => static fn(mixed $value): string => self::percent($value),
+        ]);
     }
-    private static function kpi(string $label,string $value,string $meta,string $icon): void{echo '<article class="wc-revenue-kpi"><span class="wc-revenue-kpi__icon" uk-icon="'.$icon.'"></span><div><span>'.$label.'</span><strong>'.$value.'</strong><small>'.$meta.'</small></div></article>';}
+    private static function view(string $view, array $data = []): string{static $renderer=null;$renderer ??= new ViewRenderer();return $renderer->render($view,$data);}
+    private static function kpi(string $label,string $value,string $meta,string $icon): void{echo self::view('revenue/kpi-card',['label'=>$label,'value'=>$value,'meta'=>$meta,'icon'=>$icon]);}
     private static function select(string $name,string $label,array $options,string $value): string{$html='<div class="wc-field"><label class="wc-field__label" for="rev-'.\e($name).'">'.\e($label).'</label><select class="wc-select" id="rev-'.\e($name).'" name="'.\e($name).'">';foreach($options as $v=>$l)$html.='<option value="'.\e((string)$v).'"'.((string)$v===(string)$value?' selected':'').'>'.\e((string)$l).'</option>';return $html.'</select></div>';}
     private static function input(string $name,string $label,string $value,string $type='text',string $placeholder='',bool $required=false): string{return '<div class="wc-field"><label class="wc-field__label" for="rev-'.\e($name).'">'.\e($label).($required?' *':'').'</label><input class="wc-input" id="rev-'.\e($name).'" name="'.\e($name).'" type="'.\e($type).'" value="'.\e($value).'" placeholder="'.\e($placeholder).'"'.($required?' required':'').'></div>';}
     private static function pagination(int $total,int $page,int $perPage): string{$pages=max(1,(int)ceil($total/$perPage));$html='<div class="wc-pagination"><div class="wc-pagination__meta">'.($total?((($page-1)*$perPage)+1):0).'–'.min($total,$page*$perPage).' von '.$total.'</div><nav class="wc-pagination__links">';for($i=max(1,$page-2);$i<=min($pages,$page+2);$i++){$q=$_GET;$q['page']=$i;$q['per_page']=$perPage;$html.=$i===$page?'<span class="wc-pagination__link is-active">'.$i.'</span>':'<a class="wc-pagination__link" href="?'.\e(http_build_query($q)).'">'.$i.'</a>'; }return $html.'</nav></div>';}
