@@ -338,6 +338,15 @@ Phase 4 ist fuer die Entfernungsberechnung aktiv:
 - `app/Http/routes.php` registriert die RouteDistance-Routen zentral; die alten
   Monolith-Pfade bleiben als Fallback erhalten.
 
+Weitere Tool-Seiten sind in derselben Struktur umgesetzt:
+
+- `app/Http/Controller/ReferenceDataToolsController.php` bedient
+  `/admin/tools/fuel-table` und `/admin/tools/exchange-rates`.
+- `app/Services/DashboardReferenceDataService.php` kapselt BMWET-/EZB-Abruf,
+  Cache-Zugriff und Formatierung.
+- `app/Views/tools/fuel-table.php` und
+  `app/Views/tools/exchange-rates.php` enthalten die ausgelagerte HTML-Ausgabe.
+
 ## Phase 5: Offer-Bereich fachlich schneiden
 
 ### Ziel
