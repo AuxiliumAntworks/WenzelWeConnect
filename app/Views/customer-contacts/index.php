@@ -22,6 +22,9 @@ echo '<div id="customerContactEmpty" class="uk-alert-primary" uk-alert hidden>Ke
 if (($error ?? '') === 'email_required') {
     echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>';
 }
+if (($error ?? '') === 'required_fields') {
+    echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Vorname, Nachname und E-Mail müssen gepflegt sein.</div>';
+}
 echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-middle w-contact-worktable" id="customerContactsTable"><colgroup><col class="w-contact-col-contact"><col class="w-contact-col-company"><col class="w-contact-col-channels"><col class="w-contact-col-roles"><col class="w-contact-col-actions"></colgroup><thead><tr><th>Kontakt</th><th>Unternehmen</th><th>Kontaktwege</th><th>Rollen / Verwendung</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerContactsBody">';
 foreach ($contacts as $r) {
     $name = $contactDisplayName($r);
@@ -61,7 +64,7 @@ echo '</tbody></table></div><div id="customerContactPaginationBottom">'.wenzel_a
 
 echo '<div class="uk-width-1-1"><form method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
 echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';
-echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. E-Mail ist Pflicht, Telefon ist optional, aber empfehlenswert.</div>';
+echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div>';
 echo '<div class="uk-width-1-1"><div class="w-signature-parser-box js-contact-signature-parser"><label>Signatur des Kunden einfügen</label><textarea class="uk-textarea" rows="6" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea><div class="w-signature-parser-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button><span class="w-small w-muted" data-signature-status>Die Felder darunter können danach manuell korrigiert werden.</span></div></div></div>';
 
 echo '<div class="uk-margin-small"><label class="uk-form-label" for="customerContactCustomerSearch">Unternehmen</label>';
@@ -72,11 +75,12 @@ echo '<div class="w-lead-live-results" id="customerContactCustomerResults"></div
 echo '<div class="w-lead-selected-value" id="customerContactCustomerSelected">Kein Unternehmen ausgewählt</div>';
 echo '<div class="w-small w-muted uk-margin-small-top">Die Suche lädt maximal 20 passende Unternehmen direkt aus der Kundendatenbank.</div></div></div>';
 echo '<div class="uk-grid-small uk-margin-small-top" uk-grid>';
-echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactSalutation">Anrede</label><select class="uk-select" id="customerContactSalutation" name="salutation"><option value=""></option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div>';
+echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactSalutation">Anrede</label><select class="uk-select" id="customerContactSalutation" name="salutation" required><option value=""></option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div>';
 echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactTitle">Titel</label><input class="uk-input" id="customerContactTitle" name="title"></div>';
 foreach (["first_name"=>"Vorname","last_name"=>"Nachname","position"=>"Position","department"=>"Abteilung","email"=>"E-Mail","phone"=>"Telefon","mobile"=>"Mobil"] as $n=>$l) {
     $fieldId = 'customerContact'.str_replace(' ', '', ucwords(str_replace('_', ' ', $n)));
-    echo '<div class="uk-width-1-1"><label class="uk-form-label" for="'.e($fieldId).'">'.e($l).'</label><input class="uk-input" id="'.e($fieldId).'" name="'.e($n).'"'.($n==='email'?' type="email" required':'').'></div>';
+    $required = in_array($n, ['first_name', 'last_name', 'email'], true) ? ' required' : '';
+    echo '<div class="uk-width-1-1"><label class="uk-form-label" for="'.e($fieldId).'">'.e($l).'</label><input class="uk-input" id="'.e($fieldId).'" name="'.e($n).'"'.($n==='email'?' type="email"':'').$required.'></div>';
 }
 echo '<div class="uk-width-1-1"><div class="w-form-check-grid" role="group" aria-label="Kontaktrollen">';
 echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_primary"> <span>Hauptkontakt</span></label>';

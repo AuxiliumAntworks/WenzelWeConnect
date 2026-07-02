@@ -10,10 +10,14 @@ final class ContactDataCompletionService
 {
     public static function isReady(PDO $pdo): bool
     {
-        return self::tableExists($pdo, 'customer_contacts')
+        $ready = self::tableExists($pdo, 'customer_contacts')
             && self::tableExists($pdo, 'contact_data_completion_runs')
             && self::tableExists($pdo, 'contact_data_completion_rows')
             && self::tableExists($pdo, 'contact_data_completion_mail_log');
+        if ($ready) {
+            self::ensureSchema($pdo);
+        }
+        return $ready;
     }
 
     public static function defaultUserSubject(): string
@@ -23,7 +27,7 @@ final class ContactDataCompletionService
 
     public static function defaultUserBody(): string
     {
-        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nE-Mail ist Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
+        return "Hallo {user.name},\n\nbitte vervollständige die von dir angelegten Ansprechpartner so vollständig wie möglich.\n\nAnrede, Vorname, Nachname und E-Mail sind Pflicht.\n\nOffene Kontakte:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
     }
 
     public static function defaultSuperadminSubject(): string
@@ -33,7 +37,7 @@ final class ContactDataCompletionService
 
     public static function defaultSuperadminBody(): string
     {
-        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen E-Mail-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
+        return "Hallo,\n\nanbei die Zusammenfassung der monatlichen Pflichtfeld-Prüfung für Ansprechpartner.\n\nGeprüfte Kontakte: {total.contacts}\nOffene Kontakte: {incomplete.contacts}\nFehlende Anrede: {missing.salutation}\nFehlender Vorname: {missing.first_name}\nFehlender Nachname: {missing.last_name}\nFehlende oder ungültige E-Mail: {missing.email}\nBetroffene Ersteller: {user.count}\n\nZusammenfassung nach Ersteller:\n{summary.list}\n\nAnsprechpartner:\n{contact.list}\n\nDirekt zur Übersicht:\n{app.url}/admin/customer-contacts";
     }
 
     public static function run(PDO $pdo, string $source = 'cron', int $userId = 0, bool $force = false): array
@@ -60,27 +64,12 @@ final class ContactDataCompletionService
         try {
             $scan = self::collectIncompleteContacts($pdo);
             self::insertRows($pdo, $runId, $scan['rows']);
+            self::updateRunScan($pdo, $runId, $scan);
 
             $creatorReport = self::sendCreatorReports($pdo, $runId, $scan['rows'], $settings);
             $superadminReport = self::sendSuperadminReport($pdo, $runId, $scan, $creatorReport, $settings);
             $status = $creatorReport['failed'] > 0 || $superadminReport['failed'] > 0 ? 'completed_with_errors' : 'completed';
-
-            $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET status=:status,total_contacts=:total,incomplete_contacts=:incomplete,missing_email_count=:missing_email,missing_phone_count=:missing_phone,created_user_count=:users,user_mail_status=:user_status,user_mail_sent_count=:sent,user_mail_failed_count=:failed,superadmin_mail_status=:super_status,superadmin_mail_recipients=:super_recipients,superadmin_mail_sent_at=:super_sent,finished_at=NOW(),updated_at=NOW() WHERE id=:id');
-            $stmt->execute([
-                ':status' => $status,
-                ':total' => $scan['total_contacts'],
-                ':incomplete' => count($scan['rows']),
-                ':missing_email' => $scan['missing_email_count'],
-                ':missing_phone' => $scan['missing_phone_count'],
-                ':users' => count($scan['by_user']),
-                ':user_status' => $creatorReport['status'],
-                ':sent' => $creatorReport['sent'],
-                ':failed' => $creatorReport['failed'],
-                ':super_status' => $superadminReport['status'],
-                ':super_recipients' => implode(', ', $superadminReport['recipients']),
-                ':super_sent' => $superadminReport['sent'] > 0 ? date('Y-m-d H:i:s') : null,
-                ':id' => $runId,
-            ]);
+            self::finishRun($pdo, $runId, $scan, $creatorReport, $superadminReport, $status);
 
             return [
                 'ok' => true,
@@ -91,14 +80,21 @@ final class ContactDataCompletionService
                 'incomplete_contacts' => count($scan['rows']),
                 'missing_email_count' => $scan['missing_email_count'],
                 'missing_phone_count' => $scan['missing_phone_count'],
+                'missing_salutation_count' => $scan['missing_salutation_count'],
+                'missing_first_name_count' => $scan['missing_first_name_count'],
+                'missing_last_name_count' => $scan['missing_last_name_count'],
                 'user_mail_sent_count' => $creatorReport['sent'],
                 'user_mail_failed_count' => $creatorReport['failed'],
                 'superadmin_mail_sent_count' => $superadminReport['sent'],
                 'superadmin_mail_failed_count' => $superadminReport['failed'],
             ];
         } catch (Throwable $e) {
-            $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET status="failed",error_message=:error,finished_at=NOW(),updated_at=NOW() WHERE id=:id');
-            $stmt->execute([':error' => $e->getMessage(), ':id' => $runId]);
+            try {
+                $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET status="failed",error_message=:error,finished_at=NOW(),updated_at=NOW() WHERE id=:id');
+                $stmt->execute([':error' => $e->getMessage(), ':id' => $runId]);
+            } catch (Throwable $updateError) {
+                error_log('Contact data completion failed and run status update failed: '.$updateError->getMessage());
+            }
             throw $e;
         }
     }
@@ -118,6 +114,9 @@ final class ContactDataCompletionService
             '{incomplete.contacts}' => '3',
             '{missing.email}' => '1',
             '{missing.phone}' => '0',
+            '{missing.salutation}' => '1',
+            '{missing.first_name}' => '1',
+            '{missing.last_name}' => '1',
             '{user.count}' => '2',
         ]);
         $body = self::applyTemplate(self::emailOnlyBodyTemplate($settings['superadmin_body']), [
@@ -126,9 +125,12 @@ final class ContactDataCompletionService
             '{incomplete.contacts}' => '3',
             '{missing.email}' => '1',
             '{missing.phone}' => '0',
+            '{missing.salutation}' => '1',
+            '{missing.first_name}' => '1',
+            '{missing.last_name}' => '1',
             '{user.count}' => '2',
             '{summary.list}' => "- Max Mustermann: 2 offene Kontakte\n- Erika Beispiel: 1 offener Kontakt",
-            '{contact.list}' => "- Muster GmbH · Mustermann, Max · E-Mail fehlt/ungültig · ".self::appUrl()."/admin/customer-contact/edit?customer_id=1&id=10\n- Beispiel AG · Beispiel, Erika · E-Mail fehlt/ungültig · ".self::appUrl()."/admin/customer-contact/edit?customer_id=2&id=11",
+            '{contact.list}' => "**Max Mustermann**\n[Mustermann, Max](".self::appUrl()."/admin/customer-contact/edit?customer_id=1&id=10) · Anrede fehlt, E-Mail fehlt/ungültig\nUnternehmen: Muster GmbH\n---\n[Beispiel, Erika](".self::appUrl()."/admin/customer-contact/edit?customer_id=2&id=11) · Vorname fehlt, Nachname fehlt\nUnternehmen: Beispiel AG",
             '{app.url}' => self::appUrl(),
         ]);
 
@@ -157,6 +159,9 @@ final class ContactDataCompletionService
             '{incomplete.contacts}' => (string)count($scan['rows']),
             '{missing.email}' => (string)$scan['missing_email_count'],
             '{missing.phone}' => (string)$scan['missing_phone_count'],
+            '{missing.salutation}' => (string)$scan['missing_salutation_count'],
+            '{missing.first_name}' => (string)$scan['missing_first_name_count'],
+            '{missing.last_name}' => (string)$scan['missing_last_name_count'],
             '{user.count}' => (string)count($scan['by_user']),
             '{summary.list}' => self::summaryListText($pdo, $scan),
             '{contact.list}' => self::contactListGroupedText($pdo, $scan),
@@ -186,6 +191,7 @@ final class ContactDataCompletionService
         if (!self::isReady($pdo)) {
             return [];
         }
+        self::markStaleRunsFailed($pdo);
         $stmt = $pdo->prepare('SELECT * FROM contact_data_completion_runs ORDER BY started_at DESC, id DESC LIMIT '.max(1, min(200, $limit)));
         $stmt->execute();
         return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -215,9 +221,58 @@ final class ContactDataCompletionService
         return (bool)$stmt->fetchColumn();
     }
 
+    private static function updateRunScan(PDO $pdo, int $runId, array $scan): void
+    {
+        $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET total_contacts=:total,incomplete_contacts=:incomplete,missing_email_count=:missing_email,missing_phone_count=:missing_phone,missing_salutation_count=:missing_salutation,missing_first_name_count=:missing_first_name,missing_last_name_count=:missing_last_name,created_user_count=:users,updated_at=NOW() WHERE id=:id');
+        $stmt->execute([
+            ':total' => $scan['total_contacts'],
+            ':incomplete' => count($scan['rows']),
+            ':missing_email' => $scan['missing_email_count'],
+            ':missing_phone' => $scan['missing_phone_count'],
+            ':missing_salutation' => $scan['missing_salutation_count'],
+            ':missing_first_name' => $scan['missing_first_name_count'],
+            ':missing_last_name' => $scan['missing_last_name_count'],
+            ':users' => count($scan['by_user']),
+            ':id' => $runId,
+        ]);
+    }
+
+    private static function finishRun(PDO $pdo, int $runId, array $scan, array $creatorReport, array $superadminReport, string $status): void
+    {
+        $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET status=:status,total_contacts=:total,incomplete_contacts=:incomplete,missing_email_count=:missing_email,missing_phone_count=:missing_phone,missing_salutation_count=:missing_salutation,missing_first_name_count=:missing_first_name,missing_last_name_count=:missing_last_name,created_user_count=:users,user_mail_status=:user_status,user_mail_sent_count=:sent,user_mail_failed_count=:failed,superadmin_mail_status=:super_status,superadmin_mail_recipients=:super_recipients,superadmin_mail_sent_at=:super_sent,finished_at=NOW(),updated_at=NOW() WHERE id=:id');
+        $stmt->execute([
+            ':status' => $status,
+            ':total' => $scan['total_contacts'],
+            ':incomplete' => count($scan['rows']),
+            ':missing_email' => $scan['missing_email_count'],
+            ':missing_phone' => $scan['missing_phone_count'],
+            ':missing_salutation' => $scan['missing_salutation_count'],
+            ':missing_first_name' => $scan['missing_first_name_count'],
+            ':missing_last_name' => $scan['missing_last_name_count'],
+            ':users' => count($scan['by_user']),
+            ':user_status' => $creatorReport['status'],
+            ':sent' => $creatorReport['sent'],
+            ':failed' => $creatorReport['failed'],
+            ':super_status' => $superadminReport['status'],
+            ':super_recipients' => implode(', ', $superadminReport['recipients']),
+            ':super_sent' => $superadminReport['sent'] > 0 ? date('Y-m-d H:i:s') : null,
+            ':id' => $runId,
+        ]);
+    }
+
+    private static function markStaleRunsFailed(PDO $pdo): void
+    {
+        try {
+            $stmt = $pdo->prepare('UPDATE contact_data_completion_runs SET status="failed",error_message=COALESCE(NULLIF(error_message,""),"Lauf wurde nicht abgeschlossen. Bitte Mailversand/Server-Log prüfen."),finished_at=NOW(),updated_at=NOW() WHERE status="running" AND started_at < DATE_SUB(NOW(), INTERVAL 15 MINUTE)');
+            $stmt->execute();
+        } catch (Throwable $e) {
+            error_log('Contact data completion stale run cleanup failed: '.$e->getMessage());
+        }
+    }
+
     private static function collectIncompleteContacts(PDO $pdo): array
     {
-        $sql = "SELECT cc.id,cc.customer_id,cc.created_by,cc.title,cc.first_name,cc.last_name,cc.email,cc.phone,cc.mobile,c.name AS customer_name,u.name AS creator_name,u.email AS creator_email
+        $sql = "SELECT cc.id,cc.customer_id,cc.created_by,cc.salutation,cc.title,cc.first_name,cc.last_name,cc.email,cc.phone,cc.mobile,c.name AS customer_name,u.name AS creator_name,u.email AS creator_email
             FROM customer_contacts cc
             LEFT JOIN customers c ON c.id=cc.customer_id
             LEFT JOIN users u ON u.id=cc.created_by
@@ -229,18 +284,33 @@ final class ContactDataCompletionService
         $byUser = [];
         $missingEmail = 0;
         $missingPhone = 0;
+        $missingSalutation = 0;
+        $missingFirstName = 0;
+        $missingLastName = 0;
 
         foreach ($items as $row) {
+            $salutation = trim((string)($row['salutation'] ?? ''));
+            $firstName = trim((string)($row['first_name'] ?? ''));
+            $lastName = trim((string)($row['last_name'] ?? ''));
             $email = trim((string)($row['email'] ?? ''));
+            $salutationMissing = $salutation === '';
+            $firstNameMissing = $firstName === '';
+            $lastNameMissing = $lastName === '';
             $emailMissing = $email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL);
-            if (!$emailMissing) {
+            if (!$salutationMissing && !$firstNameMissing && !$lastNameMissing && !$emailMissing) {
                 continue;
             }
+            if ($salutationMissing) { $missingSalutation++; }
+            if ($firstNameMissing) { $missingFirstName++; }
+            if ($lastNameMissing) { $missingLastName++; }
             if ($emailMissing) { $missingEmail++; }
             $row['contact_name'] = self::contactName($row);
-            $row['missing_email'] = 1;
+            $row['missing_salutation'] = $salutationMissing ? 1 : 0;
+            $row['missing_first_name'] = $firstNameMissing ? 1 : 0;
+            $row['missing_last_name'] = $lastNameMissing ? 1 : 0;
+            $row['missing_email'] = $emailMissing ? 1 : 0;
             $row['missing_phone'] = 0;
-            $row['message'] = 'E-Mail fehlt oder ist ungültig';
+            $row['message'] = implode(', ', self::missingLabels($row));
             $rows[] = $row;
             $createdBy = (int)($row['created_by'] ?? 0);
             if ($createdBy > 0) {
@@ -254,6 +324,9 @@ final class ContactDataCompletionService
             'by_user' => $byUser,
             'missing_email_count' => $missingEmail,
             'missing_phone_count' => $missingPhone,
+            'missing_salutation_count' => $missingSalutation,
+            'missing_first_name_count' => $missingFirstName,
+            'missing_last_name_count' => $missingLastName,
         ];
     }
 
@@ -262,7 +335,7 @@ final class ContactDataCompletionService
         if (!$rows) {
             return;
         }
-        $stmt = $pdo->prepare('INSERT INTO contact_data_completion_rows (run_id,contact_id,customer_id,created_by,customer_name,contact_name,email,phone,mobile,missing_email,missing_phone,completion_status,message,created_at) VALUES (:run_id,:contact_id,:customer_id,:created_by,:customer_name,:contact_name,:email,:phone,:mobile,:missing_email,:missing_phone,"incomplete",:message,NOW())');
+        $stmt = $pdo->prepare('INSERT INTO contact_data_completion_rows (run_id,contact_id,customer_id,created_by,customer_name,contact_name,email,phone,mobile,missing_email,missing_phone,missing_salutation,missing_first_name,missing_last_name,completion_status,message,created_at) VALUES (:run_id,:contact_id,:customer_id,:created_by,:customer_name,:contact_name,:email,:phone,:mobile,:missing_email,:missing_phone,:missing_salutation,:missing_first_name,:missing_last_name,"incomplete",:message,NOW())');
         foreach ($rows as $row) {
             $stmt->execute([
                 ':run_id' => $runId,
@@ -276,6 +349,9 @@ final class ContactDataCompletionService
                 ':mobile' => (string)($row['mobile'] ?? ''),
                 ':missing_email' => (int)$row['missing_email'],
                 ':missing_phone' => (int)$row['missing_phone'],
+                ':missing_salutation' => (int)$row['missing_salutation'],
+                ':missing_first_name' => (int)$row['missing_first_name'],
+                ':missing_last_name' => (int)$row['missing_last_name'],
                 ':message' => (string)$row['message'],
             ]);
         }
@@ -308,6 +384,9 @@ final class ContactDataCompletionService
                 '{contact.count}' => (string)count($userRows),
                 '{missing.email}' => (string)$missingEmail,
                 '{missing.phone}' => '0',
+                '{missing.salutation}' => (string)self::countFlag($userRows, 'missing_salutation'),
+                '{missing.first_name}' => (string)self::countFlag($userRows, 'missing_first_name'),
+                '{missing.last_name}' => (string)self::countFlag($userRows, 'missing_last_name'),
                 '{contact.list}' => self::contactListText($userRows),
                 '{app.url}' => self::appUrl(),
             ];
@@ -340,6 +419,9 @@ final class ContactDataCompletionService
             '{incomplete.contacts}' => (string)count($scan['rows']),
             '{missing.email}' => (string)$scan['missing_email_count'],
             '{missing.phone}' => (string)$scan['missing_phone_count'],
+            '{missing.salutation}' => (string)$scan['missing_salutation_count'],
+            '{missing.first_name}' => (string)$scan['missing_first_name_count'],
+            '{missing.last_name}' => (string)$scan['missing_last_name_count'],
             '{user.count}' => (string)count($scan['by_user']),
             '{summary.list}' => self::summaryListText($pdo, $scan),
             '{contact.list}' => self::contactListGroupedText($pdo, $scan),
@@ -473,8 +555,7 @@ final class ContactDataCompletionService
     {
         $entries = [];
         foreach ($rows as $row) {
-            $parts = [];
-            if ((int)($row['missing_email'] ?? 0) === 1) { $parts[] = 'E-Mail fehlt/ungültig'; }
+            $parts = self::missingLabels($row);
             $url = self::appUrl().'/admin/customer-contact/edit?customer_id='.(int)($row['customer_id'] ?? 0).'&id='.(int)($row['id'] ?? 0);
             $contact = '['.(string)($row['contact_name'] ?? 'Ohne Namen').']('.$url.')';
             $status = $parts ? ' · '.implode(', ', $parts) : '';
@@ -524,9 +605,45 @@ final class ContactDataCompletionService
     {
         $template = str_replace(' Telefon ist optional, aber empfehlenswert.', '', $template);
         $template = str_replace('Telefon ist optional, aber empfehlenswert.', '', $template);
+        $template = str_replace('E-Mail ist Pflicht.', 'Anrede, Vorname, Nachname und E-Mail sind Pflicht.', $template);
+        $template = str_replace('monatlichen E-Mail-Prüfung', 'monatlichen Pflichtfeld-Prüfung', $template);
         $template = (string)preg_replace('/^.*\{missing\.phone\}.*(?:\R|$)/mi', '', $template);
         $template = (string)preg_replace('/^.*Telefon\/Mobil fehlt.*(?:\R|$)/mi', '', $template);
         return trim($template);
+    }
+
+    private static function ensureSchema(PDO $pdo): void
+    {
+        $runColumns = self::tableColumns($pdo, 'contact_data_completion_runs');
+        $runDefinitions = [
+            'missing_salutation_count' => 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER missing_phone_count',
+            'missing_first_name_count' => 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER missing_salutation_count',
+            'missing_last_name_count' => 'INT UNSIGNED NOT NULL DEFAULT 0 AFTER missing_first_name_count',
+        ];
+        self::addMissingColumns($pdo, 'contact_data_completion_runs', $runColumns, $runDefinitions);
+
+        $rowColumns = self::tableColumns($pdo, 'contact_data_completion_rows');
+        $rowDefinitions = [
+            'missing_salutation' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER missing_phone',
+            'missing_first_name' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER missing_salutation',
+            'missing_last_name' => 'TINYINT(1) NOT NULL DEFAULT 0 AFTER missing_first_name',
+        ];
+        self::addMissingColumns($pdo, 'contact_data_completion_rows', $rowColumns, $rowDefinitions);
+    }
+
+    private static function addMissingColumns(PDO $pdo, string $table, array $columns, array $definitions): void
+    {
+        foreach ($definitions as $column => $definition) {
+            if (isset($columns[$column])) {
+                continue;
+            }
+            try {
+                $pdo->exec('ALTER TABLE `'.str_replace('`', '``', $table).'` ADD COLUMN `'.str_replace('`', '``', $column).'` '.$definition);
+                $columns[$column] = true;
+            } catch (Throwable $e) {
+                error_log('Contact data completion schema ensure failed for '.$table.'.'.$column.': '.$e->getMessage());
+            }
+        }
     }
 
     private static function mailTextToHtml(string $text): string
@@ -564,7 +681,7 @@ final class ContactDataCompletionService
         $summaryRows = [];
         foreach (($scan['by_user'] ?? []) as $userId => $rows) {
             $user = self::userById($pdo, (int)$userId);
-            $summaryRows[] = '- '.((string)($user['name'] ?? 'Benutzer #'.$userId)).': '.count($rows).' offene Kontakte, E-Mail fehlt/ungültig '.self::countFlag($rows, 'missing_email');
+            $summaryRows[] = '- '.((string)($user['name'] ?? 'Benutzer #'.$userId)).': '.count($rows).' offene Kontakte, Anrede '.self::countFlag($rows, 'missing_salutation').', Vorname '.self::countFlag($rows, 'missing_first_name').', Nachname '.self::countFlag($rows, 'missing_last_name').', E-Mail '.self::countFlag($rows, 'missing_email');
         }
         if (!$summaryRows && !empty($scan['rows'])) {
             $summaryRows[] = '- Kontakte ohne gültigen Ersteller: '.count($scan['rows']).' offene Kontakte';
@@ -573,6 +690,16 @@ final class ContactDataCompletionService
             $summaryRows[] = '- Keine offenen Kontakte.';
         }
         return implode("\n", $summaryRows);
+    }
+
+    private static function missingLabels(array $row): array
+    {
+        $labels = [];
+        if ((int)($row['missing_salutation'] ?? 0) === 1) { $labels[] = 'Anrede fehlt'; }
+        if ((int)($row['missing_first_name'] ?? 0) === 1) { $labels[] = 'Vorname fehlt'; }
+        if ((int)($row['missing_last_name'] ?? 0) === 1) { $labels[] = 'Nachname fehlt'; }
+        if ((int)($row['missing_email'] ?? 0) === 1) { $labels[] = 'E-Mail fehlt/ungültig'; }
+        return $labels;
     }
 
     private static function countFlag(array $rows, string $flag): int
@@ -609,5 +736,23 @@ final class ContactDataCompletionService
         } catch (Throwable) {
             return false;
         }
+    }
+
+    private static function tableColumns(PDO $pdo, string $table): array
+    {
+        try {
+            $stmt = $pdo->query('SHOW COLUMNS FROM `'.str_replace('`', '``', $table).'`');
+            $rows = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        } catch (Throwable) {
+            return [];
+        }
+        $columns = [];
+        foreach ($rows as $row) {
+            $name = (string)($row['Field'] ?? '');
+            if ($name !== '') {
+                $columns[$name] = true;
+            }
+        }
+        return $columns;
     }
 }
