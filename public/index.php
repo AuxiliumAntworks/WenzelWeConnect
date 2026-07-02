@@ -75,11 +75,28 @@ if (!function_exists('wenzel_truncated_tooltip_html')) {
     }
 }
 
+if (!function_exists('wenzel_last_response_headers')) {
+    function wenzel_last_response_headers(): array
+    {
+        if (function_exists('http_get_last_response_headers')) {
+            $headers = http_get_last_response_headers();
+            return is_array($headers) ? $headers : [];
+        }
+
+        return [];
+    }
+}
+
 // WENZEL_BUILD:v1414_hmrc_uk_vat_checks
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 // v1433: Admin-Routen werden intern ohne abschließenden Slash verarbeitet.
 // Dadurch funktionieren z. B. /admin/offers/pdf/?id=41 und /admin/offers/pdf?id=41 identisch.
 if ($path !== '/') { $path = rtrim($path, '/'); }
+if (in_array($path, ['/index.php', '/public/index.php'], true)) {
+    $path = '/';
+} elseif (in_array($path, ['/admin/index.php', '/public/admin/index.php'], true)) {
+    $path = '/admin';
+}
 
 // v1228: eindeutiger Deploy-/Build-Marker fuer Fehleranalyse auf Plesk/fcgid.
 if (!defined('WENZEL_BUILD_ID')) {
@@ -145,6 +162,10 @@ if ($path === '/robots.txt') {
     header('Content-Type: text/plain; charset=utf-8');
     echo $seoNoindexNofollow ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n";
     exit;
+}
+
+if ($path === '/') {
+    redirect('/admin');
 }
 
 if (str_starts_with($path, '/storage/fonts/')) {
@@ -3878,10 +3899,8 @@ if ($path === '/anfrage/uid-check' || $path === '/request/uid-check') {
         } else {
             $context = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $soap, 'timeout' => 18]]);
             $response = @file_get_contents($endpoint, false, $context);
-            if (isset($http_response_header) && is_array($http_response_header)) {
-                foreach ($http_response_header as $line) {
-                    if (preg_match('/HTTP\/\S+\s+(\d+)/', (string)$line, $m)) { $httpCode = (int)$m[1]; break; }
-                }
+            foreach (wenzel_last_response_headers() as $line) {
+                if (preg_match('/HTTP\/\S+\s+(\d+)/', (string)$line, $m)) { $httpCode = (int)$m[1]; break; }
             }
             if ($response === false) { $transportError = 'Keine Antwort vom VIES-Service erhalten.'; }
         }
@@ -6111,10 +6130,8 @@ function wenzel_hmrc_vat_http(string $method, string $url, array $headers = [], 
             ],
         ]);
         $response = @file_get_contents($url, false, $context);
-        if (isset($http_response_header) && is_array($http_response_header)) {
-            foreach ($http_response_header as $line) {
-                if (preg_match('/HTTP\/\S+\s+(\d+)/', (string)$line, $m)) { $httpCode = (int)$m[1]; break; }
-            }
+        foreach (wenzel_last_response_headers() as $line) {
+            if (preg_match('/HTTP\/\S+\s+(\d+)/', (string)$line, $m)) { $httpCode = (int)$m[1]; break; }
         }
         if ($response === false) { $error = 'Keine Antwort vom HMRC-Service erhalten.'; }
     }
@@ -6376,10 +6393,8 @@ function customer_vies_check(string $uid, string $fallbackCountry = ''): array {
             ],
         ]);
         $response = @file_get_contents($endpoint, false, $context);
-        if (isset($http_response_header) && is_array($http_response_header)) {
-            foreach ($http_response_header as $line) {
-                if (preg_match('/HTTP\/\S+\s+(\d+)/', $line, $m)) { $httpCode = (int)$m[1]; break; }
-            }
+        foreach (wenzel_last_response_headers() as $line) {
+            if (preg_match('/HTTP\/\S+\s+(\d+)/', (string)$line, $m)) { $httpCode = (int)$m[1]; break; }
         }
         if ($response === false) { $error = 'Keine Antwort vom VIES-Service erhalten.'; }
     }

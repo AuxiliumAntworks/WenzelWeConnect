@@ -14,7 +14,6 @@ final class RevenueController extends AbstractController
             return '';
         }
 
-        http_response_code(404);
-        return 'Not found';
+        return '';
     }
 }
