@@ -178,6 +178,22 @@ Monolithen liegt, entsteht neue Logik bereits in der Zielstruktur.
 Neue Funktionen werden nicht mehr direkt als grosse Bloecke in
 `public/index.php` ergaenzt.
 
+### Umsetzungsstand
+
+Phase 2 ist als Arbeitsvertrag im Repository verankert:
+
+- `app/Http/Controller/AbstractController.php` ist der Basistyp fuer neue
+  Controller.
+- `app/Views/ViewRenderer.php` rendert neue PHP-Views aus `app/Views`.
+- `app/Http/Controller/README.md` und `app/Views/README.md` beschreiben, wo neue
+  Einstiegspunkte und HTML-Ausgaben hingehoeren.
+- `tools/phase2-structure-check.php` prueft die Zielstruktur und erinnert daran,
+  dass `public/index.php` nur noch delegieren soll.
+
+Wichtig: Phase 2 fuehrt noch keinen Router ein. Bestehende Routen duerfen bis
+Phase 3 weiter im Monolithen enden, sollen neue Fachlogik aber an Controller,
+Services und Views uebergeben.
+
 ## Phase 3: Minimalen Router einfuehren
 
 ### Ziel
@@ -215,6 +231,20 @@ sofort:
 
 Neue Routen koennen ohne zusaetzlichen `if ($path === ...)`-Block registriert
 werden.
+
+### Umsetzungsstand
+
+Phase 3 ist minimal aktiv:
+
+- `app/Http/Router.php` stellt `get()`, `post()` und `dispatch()` bereit.
+- `app/Http/routes.php` ist die zentrale Routemap fuer neue Routen.
+- `public/index.php` laedt diese Routemap frueh und faellt bei keinem Treffer in
+  die bestehende Legacy-Logik zurueck.
+- `/admin/tools/structure-check` ist die erste risikoarme Controller-Route und
+  zeigt, ob die neue Struktur vorhanden ist.
+
+Wichtig: Der Router ersetzt den Monolithen noch nicht. Er ist ein
+Einstiegspunkt fuer neue und spaeter gezielt migrierte Routen.
 
 ## Phase 4: Erste Modul-Extraktion mit geringem Risiko
 
@@ -264,6 +294,19 @@ Angebotsfunktionen umzubauen.
 
 RouteDistance funktioniert unveraendert, aber die Route besteht aus Controller,
 Service, View und Asset-Dateien.
+
+### Umsetzungsstand
+
+Phase 4 ist fuer die Entfernungsberechnung aktiv:
+
+- `app/Http/Controller/RouteDistanceController.php` bedient die Tool-Seite und
+  die bisherigen JSON-/POST-Endpunkte.
+- `app/Views/tools/route-distance.php` enthaelt das Markup der
+  Entfernungsberechnung.
+- `public/assets/admin/route-distance.css` und
+  `public/assets/admin/route-distance.js` enthalten Styling und Browserlogik.
+- `app/Http/routes.php` registriert die RouteDistance-Routen zentral; die alten
+  Monolith-Pfade bleiben als Fallback erhalten.
 
 ## Phase 5: Offer-Bereich fachlich schneiden
 

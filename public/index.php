@@ -13,6 +13,7 @@ use App\External\MssqlContacts;
 use App\Services\RouteDistanceService;
 use App\Services\RevenueService;
 use App\Services\MonthlyVatCheckService;
+use App\Http\Router;
 
 require __DIR__ . '/../app/bootstrap.php';
 Env::load(__DIR__ . '/../.env');
@@ -144,6 +145,16 @@ if ($path === '/robots.txt') {
     header('Content-Type: text/plain; charset=utf-8');
     echo $seoNoindexNofollow ? "User-agent: *\nDisallow: /\n" : "User-agent: *\nAllow: /\n";
     exit;
+}
+
+// Phase 3: Neue Routen koennen zentral in app/Http/routes.php registriert
+// werden. Nicht gematchte Pfade laufen weiter durch die Legacy-Logik darunter.
+$phase3RoutesFile = dirname(__DIR__).'/app/Http/routes.php';
+if (is_file($phase3RoutesFile)) {
+    $phase3Router = require $phase3RoutesFile;
+    if ($phase3Router instanceof Router && $phase3Router->dispatch((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), $path)) {
+        exit;
+    }
 }
 
 
@@ -409,7 +420,7 @@ function wenzel_lead_entry_result_label(?string $code): string
 
 function wenzel_public_request_schema_ensure(PDO $pdo): void
 {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_requests (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, token VARCHAR(80) NOT NULL UNIQUE, lead_id BIGINT UNSIGNED NULL, request_kind VARCHAR(20) NOT NULL DEFAULT 'request', company_name VARCHAR(255) NOT NULL, contact_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, phone VARCHAR(120) NOT NULL, street VARCHAR(255) NULL, zip VARCHAR(30) NULL, city VARCHAR(120) NULL, country_code VARCHAR(5) NULL, uid_number VARCHAR(60) NULL, service_type VARCHAR(80) NOT NULL, pickup_company VARCHAR(255) NULL, pickup_street VARCHAR(255) NULL, pickup_zip VARCHAR(30) NOT NULL, pickup_city VARCHAR(120) NOT NULL, pickup_country VARCHAR(5) NOT NULL, pickup_equipment VARCHAR(80) NULL, pickup_date DATE NULL, pickup_time_window VARCHAR(120) NULL, delivery_customer_type VARCHAR(20) NOT NULL DEFAULT 'company', delivery_company VARCHAR(255) NULL, delivery_phone VARCHAR(120) NULL, delivery_street VARCHAR(255) NULL, delivery_zip VARCHAR(30) NOT NULL, delivery_city VARCHAR(120) NOT NULL, delivery_country VARCHAR(5) NOT NULL, delivery_equipment VARCHAR(80) NULL, delivery_date DATE NULL, delivery_time_window VARCHAR(120) NULL, package_count INT UNSIGNED NOT NULL DEFAULT 1, package_type VARCHAR(80) NOT NULL, weight_kg DECIMAL(12,2) NOT NULL DEFAULT 0, stackable VARCHAR(20) NOT NULL DEFAULT 'unknown', dangerous_goods TINYINT(1) NOT NULL DEFAULT 0, length_cm DECIMAL(12,2) NULL, width_cm DECIMAL(12,2) NULL, height_cm DECIMAL(12,2) NULL, loading_meter DECIMAL(12,3) NULL, volume_m3 DECIMAL(12,3) NULL, goods_value DECIMAL(12,2) NULL, goods_description TEXT NULL, frequency VARCHAR(80) NULL, target_price VARCHAR(120) NULL, current_forwarder VARCHAR(255) NULL, notes LONGTEXT NULL, privacy_accepted TINYINT(1) NOT NULL DEFAULT 0, phone_contact_requested TINYINT(1) NOT NULL DEFAULT 0, remote_ip VARCHAR(64) NULL, user_agent VARCHAR(255) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX idx_public_lead_requests_lead (lead_id), INDEX idx_public_lead_requests_kind_created (request_kind, created_at), INDEX idx_public_lead_requests_created (created_at), INDEX idx_public_lead_requests_email (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_requests (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, token VARCHAR(80) NOT NULL UNIQUE, lead_id BIGINT UNSIGNED NULL, request_kind VARCHAR(20) NOT NULL DEFAULT 'request', company_name VARCHAR(255) NOT NULL, contact_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, phone VARCHAR(120) NOT NULL, street VARCHAR(255) NULL, zip VARCHAR(30) NULL, city VARCHAR(120) NULL, country_code VARCHAR(5) NULL, uid_number VARCHAR(60) NULL, service_type VARCHAR(80) NOT NULL, pickup_company VARCHAR(255) NULL, pickup_street VARCHAR(255) NULL, pickup_zip VARCHAR(30) NOT NULL, pickup_city VARCHAR(120) NOT NULL, pickup_country VARCHAR(5) NOT NULL, pickup_equipment VARCHAR(80) NULL, pickup_date DATE NULL, pickup_time_window VARCHAR(120) NULL, delivery_customer_type VARCHAR(20) NOT NULL DEFAULT 'company', delivery_company VARCHAR(255) NULL, delivery_phone VARCHAR(120) NULL, delivery_aviso_requested TINYINT(1) NOT NULL DEFAULT 0, delivery_street VARCHAR(255) NULL, delivery_zip VARCHAR(30) NOT NULL, delivery_city VARCHAR(120) NOT NULL, delivery_country VARCHAR(5) NOT NULL, delivery_equipment VARCHAR(80) NULL, delivery_date DATE NULL, delivery_time_window VARCHAR(120) NULL, package_count INT UNSIGNED NOT NULL DEFAULT 1, package_type VARCHAR(80) NOT NULL, weight_kg DECIMAL(12,2) NOT NULL DEFAULT 0, stackable VARCHAR(20) NOT NULL DEFAULT 'unknown', dangerous_goods TINYINT(1) NOT NULL DEFAULT 0, length_cm DECIMAL(12,2) NULL, width_cm DECIMAL(12,2) NULL, height_cm DECIMAL(12,2) NULL, loading_meter DECIMAL(12,3) NULL, volume_m3 DECIMAL(12,3) NULL, goods_value DECIMAL(12,2) NULL, goods_description TEXT NULL, frequency VARCHAR(80) NULL, target_price VARCHAR(120) NULL, current_forwarder VARCHAR(255) NULL, notes LONGTEXT NULL, privacy_accepted TINYINT(1) NOT NULL DEFAULT 0, phone_contact_requested TINYINT(1) NOT NULL DEFAULT 0, remote_ip VARCHAR(64) NULL, user_agent VARCHAR(255) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX idx_public_lead_requests_lead (lead_id), INDEX idx_public_lead_requests_kind_created (request_kind, created_at), INDEX idx_public_lead_requests_created (created_at), INDEX idx_public_lead_requests_email (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_request_files (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, request_id BIGINT UNSIGNED NOT NULL, lead_id BIGINT UNSIGNED NULL, original_name VARCHAR(255) NOT NULL, stored_name VARCHAR(255) NOT NULL, mime_type VARCHAR(150) NOT NULL, file_size BIGINT UNSIGNED NOT NULL DEFAULT 0, storage_path VARCHAR(500) NOT NULL, created_at DATETIME NOT NULL, INDEX idx_public_lead_request_files_request (request_id, created_at, id), INDEX idx_public_lead_request_files_lead (lead_id), CONSTRAINT fk_public_request_files_request FOREIGN KEY (request_id) REFERENCES public_lead_requests(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $cols = db_table_columns($pdo, 'public_lead_requests', true);
     $adds = [
@@ -419,6 +430,7 @@ function wenzel_public_request_schema_ensure(PDO $pdo): void
         'pickup_equipment' => 'VARCHAR(80) NULL',
         'delivery_customer_type' => "VARCHAR(20) NOT NULL DEFAULT 'company'",
         'delivery_phone' => 'VARCHAR(120) NULL',
+        'delivery_aviso_requested' => 'TINYINT(1) NOT NULL DEFAULT 0',
         'delivery_equipment' => 'VARCHAR(80) NULL',
         'volume_m3' => 'DECIMAL(12,3) NULL',
         'goods_value' => 'DECIMAL(12,2) NULL',
@@ -789,7 +801,7 @@ function wenzel_public_request_datetime_lines(mixed $date, mixed $window): strin
 function wenzel_public_request_summary(array $r): string { $lines=[];$yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'];$fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
 $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));$lines[]='Externe '.$requestKind.' über öffentliches Formular';$lines[]='';$lines[]='Kontakt';$lines[]='Firma: '.(string)($r['company_name']??'');$lines[]='Ansprechpartner: '.(string)($r['contact_name']??'');$lines[]='E-Mail: '.(string)($r['email']??'');$lines[]='Telefon: '.(string)($r['phone']??'');if(!empty($r['uid_number']))$lines[]='UID: '.(string)$r['uid_number'];$lines[]='';$lines[]='Art: '.$requestKind;$lines[]='Leistung: '.wenzel_public_request_service_label((string)($r['service_type']??''));$lines[]='';
 $lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.wenzel_public_request_equipment_label((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin:'."\n".wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??'');
-$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');
+$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; $lines[]='Telefonisches Aviso: '.(!empty($r['delivery_aviso_requested'])?'Ja':'Nein'); if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');
 $lines[]='';$lines[]='Sendung: '.(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')).', '.$fmt($r['weight_kg']??0).' kg';$lines[]='Stapelbar: '.($yn[(string)($r['stackable']??'unknown')]??'Unbekannt');$lines[]='Gefahrgut: '.(!empty($r['dangerous_goods'])?'Ja':'Nein');$dims=[];foreach(['length_cm'=>'Länge','width_cm'=>'Breite','height_cm'=>'Höhe'] as $k=>$label){if(($r[$k]??null)!==null&&$r[$k]!=='')$dims[]=$label.' '.$fmt($r[$k]).' cm';}if($dims)$lines[]='Maße: '.implode(' · ',$dims);if(($r['loading_meter']??null)!==null&&$r['loading_meter']!=='')$lines[]='Lademeter: '.$fmt($r['loading_meter'],3);if(($r['volume_m3']??null)!==null&&$r['volume_m3']!=='')$lines[]='Volumen: '.$fmt($r['volume_m3'],3).' m³';if(($r['goods_value']??null)!==null&&$r['goods_value']!=='')$lines[]='Warenwert: '.$fmt($r['goods_value']).' EUR';if(!empty($r['goods_description']))$lines[]='Ware: '.(string)$r['goods_description'];$lines[]='';if(!empty($r['frequency']))$lines[]='Regelmäßigkeit: '.wenzel_public_request_frequency_label((string)$r['frequency']);if(!empty($r['target_price']))$lines[]='Zielpreis/Budget: '.(string)$r['target_price'];if(!empty($r['current_forwarder']))$lines[]='Aktueller Dienstleister: '.(string)$r['current_forwarder'];if(!empty($r['notes']))$lines[]='Bemerkung: '.(string)$r['notes'];return implode("\n",array_values(array_filter($lines,static fn($line)=>$line!==null))); }
 function wenzel_public_request_files_store(PDO $pdo,int $requestId,int $leadId,?array $files): array { if(!$files||empty($files['name']))return []; $names=is_array($files['name'])?$files['name']:[$files['name']];$tmp=is_array($files['tmp_name'])?$files['tmp_name']:[$files['tmp_name']];$errs=is_array($files['error'])?$files['error']:[$files['error']];$sizes=is_array($files['size'])?$files['size']:[$files['size']];$types=is_array($files['type'])?$files['type']:[$files['type']];$allowed=['pdf','xls','xlsx','csv','jpg','jpeg','png'];$root=wenzel_public_request_storage_root().'/'.$requestId;if(!is_dir($root))@mkdir($root,0775,true);$stored=[];foreach($names as $i=>$name){if(($errs[$i]??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)continue;$original=basename((string)$name);$ext=strtolower(pathinfo($original,PATHINFO_EXTENSION));if(!in_array($ext,$allowed,true))continue;$size=(int)($sizes[$i]??0);if($size<=0||$size>12*1024*1024)continue;$storedName=date('YmdHis').'_'.bin2hex(random_bytes(5)).'.'.$ext;$target=$root.'/'.$storedName;if(!@move_uploaded_file((string)$tmp[$i],$target))continue;$rel=$requestId.'/'.$storedName;$mime=(string)($types[$i]??'application/octet-stream');$pdo->prepare('INSERT INTO public_lead_request_files (request_id,lead_id,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:request_id,:lead_id,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())')->execute([':request_id'=>$requestId,':lead_id'=>$leadId,':original_name'=>$original,':stored_name'=>$storedName,':mime_type'=>$mime,':file_size'=>$size,':storage_path'=>$rel]);$stored[]=$original;} return $stored; }
 function wenzel_public_request_detail(PDO $pdo,int $leadId): ?array { try{ if(!db_table_exists($pdo,'public_lead_requests'))return null; $st=$pdo->prepare('SELECT * FROM public_lead_requests WHERE lead_id=:lead_id ORDER BY id DESC LIMIT 1');$st->execute([':lead_id'=>$leadId]);$r=$st->fetch(); return $r?:null;}catch(Throwable){return null;} }
@@ -801,7 +813,7 @@ function wenzel_public_request_detail_html(PDO $pdo,int $leadId): string { $r=we
     $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));
     $html='<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h3 class="uk-margin-remove">Formular-Daten</h3><div class="w-small w-muted">Extern eingegangene Kundendaten. Noch keine geprüften Kundenstammdaten.</div></div><span class="uk-label w-badge-inactive">Öffentliche '.e($requestKind).'</span></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
     $html.=$block('Kontakt',['Art'=>$requestKind,'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'','UID'=>$r['uid_number']??'']);
-    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')]);
+    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Telefonisches Aviso'=>!empty($r['delivery_aviso_requested'])?'Ja':'Nein','Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')]);
     $html.=$block('Sendung',['Lademittel'=>(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')),'Gewicht kg'=>$fmt($r['weight_kg']??0),'Stapelbar'=>$yn[(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>$dimensions,'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen m³'=>$fmt($r['volume_m3']??'',3),'Warenwert EUR'=>$fmt($r['goods_value']??''),'Ware'=>$r['goods_description']??'']);
     $html.=$block('Zusatzinfos',['Frequenz'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis/Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']);
     return $html.'</div></div>'; }
@@ -834,7 +846,7 @@ function wenzel_public_request_customer_mail_summary_html(array $r): string {
     $boxes=[
         $box('Kontakt', ['Art'=>wenzel_public_request_kind_label((string)($r['request_kind']??'request')),'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'']),
         $box('Absender', ['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Firma / Standort'=>$r['pickup_company']??'','Adresse'=>$pickupAddress,'Termin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??''))]),
-        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Adresse'=>$deliveryAddress,'Termin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
+        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Telefonisches Aviso'=>!empty($r['delivery_aviso_requested'])?'Ja':'Nein','Adresse'=>$deliveryAddress,'Termin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
         $box('Sendung', ['Lademittel'=>trim((string)($r['package_count']??'').' '.wenzel_public_request_package_label((string)($r['package_type']??''))),'Gewicht'=>$fmt($r['weight_kg']??'').' kg','Stapelbar'=>['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'][(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>implode(' · ',$dimensions),'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen'=>($r['volume_m3']??'')!==''?$fmt($r['volume_m3'],3).' m³':'','Warenwert'=>($r['goods_value']??'')!==''?$fmt($r['goods_value']).' EUR':'','Ware'=>$r['goods_description']??'']),
         $box('Zusatzinfos', ['Regelmäßigkeit'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis / Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']),
     ];
@@ -2050,6 +2062,42 @@ function wenzel_customer_addresses_schema_ensure(PDO $pdo): void {
     }
 }
 
+function wenzel_customer_industry_options(): array {
+    return [
+        '' => 'Bitte wählen',
+        'Automotive' => 'Automotive',
+        'Bau / Baustoffe' => 'Bau / Baustoffe',
+        'Chemie / Pharma' => 'Chemie / Pharma',
+        'E-Commerce / Handel' => 'E-Commerce / Handel',
+        'Elektronik / Technik' => 'Elektronik / Technik',
+        'Industrie / Produktion' => 'Industrie / Produktion',
+        'Lebensmittel' => 'Lebensmittel',
+        'Maschinenbau' => 'Maschinenbau',
+        'Metall / Stahl' => 'Metall / Stahl',
+        'Papier / Verpackung' => 'Papier / Verpackung',
+        'Textil' => 'Textil',
+        'Transport / Logistik' => 'Transport / Logistik',
+        'Sonstige' => 'Sonstige',
+    ];
+}
+
+function wenzel_customer_profile_plain_text(mixed $value): string {
+    $value = trim((string)$value);
+    if ($value === '') { return ''; }
+    if (function_exists('editorjs_is_json') && editorjs_is_json($value) && function_exists('editorjs_plain_text')) {
+        return trim((string)editorjs_plain_text($value));
+    }
+    return $value;
+}
+
+function wenzel_company_register_number_normalize(mixed $value): string {
+    $value = trim((string)$value);
+    if ($value === '') { return ''; }
+    $value = preg_replace('/^fn[\s\.\-:]*/i', '', $value) ?? $value;
+    $value = preg_replace('/\s+/', '', $value) ?? $value;
+    return trim($value);
+}
+
 
 /**
  * Shipping.net-Nummern werden je konkreter interner Adresse gespeichert.
@@ -2132,14 +2180,35 @@ function wenzel_customer_default_offer_contacts_schema_ensure(PDO $pdo): void {
     if (!db_table_exists($pdo, 'customers')) { return; }
     $columns = db_table_columns($pdo, 'customers');
     $alter = [];
+    if (!isset($columns['industry'])) {
+        $alter[] = 'ADD COLUMN industry VARCHAR(120) NULL AFTER website';
+    }
+    if (!isset($columns['company_register_number'])) {
+        $alter[] = 'ADD COLUMN company_register_number VARCHAR(80) NULL AFTER industry';
+    }
+    if (!isset($columns['invoice_cycle'])) {
+        $alter[] = 'ADD COLUMN invoice_cycle VARCHAR(120) NULL AFTER payment_terms_days';
+    }
+    if (!isset($columns['general_info'])) {
+        $alter[] = 'ADD COLUMN general_info TEXT NULL AFTER internal_note';
+    }
+    if (!isset($columns['financial_data'])) {
+        $alter[] = 'ADD COLUMN financial_data TEXT NULL AFTER general_info';
+    }
+    if (!isset($columns['financial_data_source'])) {
+        $alter[] = 'ADD COLUMN financial_data_source VARCHAR(120) NULL AFTER financial_data';
+    }
+    if (!isset($columns['financial_data_updated_at'])) {
+        $alter[] = 'ADD COLUMN financial_data_updated_at DATETIME NULL AFTER financial_data_source';
+    }
     if (!isset($columns['default_processor_contact_id'])) {
-        $alter[] = 'ADD COLUMN default_processor_contact_id INT UNSIGNED NULL AFTER internal_note';
+        $alter[] = 'ADD COLUMN default_processor_contact_id INT UNSIGNED NULL AFTER financial_data_updated_at';
     }
     if (!isset($columns['default_sales_contact_id'])) {
         $alter[] = 'ADD COLUMN default_sales_contact_id INT UNSIGNED NULL AFTER default_processor_contact_id';
     }
     if ($alter) {
-        try { $pdo->exec('ALTER TABLE customers ' . implode(', ', $alter)); }
+        try { $pdo->exec('ALTER TABLE customers ' . implode(', ', $alter)); db_table_columns($pdo, 'customers', true); }
         catch (Throwable $e) { error_log('Customer default offer contacts schema failed: '.$e->getMessage()); }
     }
     try {
@@ -3940,16 +4009,24 @@ if ($path === '/anfrage' || $path === '/request') {
             'customer_contact_id'=>$accessSelectedContactId > 0 ? $accessSelectedContactId : null,
             'company_name'=>$v('company_name'),'contact_name'=>$v('contact_name'),'email'=>$v('email'),'phone'=>$v('phone'),'street'=>$v('street'),'zip'=>$v('zip'),'city'=>$v('city'),'country_code'=>$v('country_code','AT'),'uid_number'=>$v('uid_number'),
             'service_type'=>$v('service_type'),'pickup_company'=>$v('pickup_company'),'pickup_street'=>$v('pickup_street'),'pickup_zip'=>$v('pickup_zip'),'pickup_city'=>$v('pickup_city'),'pickup_country'=>$v('pickup_country','AT'),'pickup_equipment'=>$v('pickup_equipment'),'pickup_date'=>$v('pickup_date')?:null,'pickup_time_window'=>$timeWindow('pickup'),
-            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$timeWindow('delivery'),
+            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_aviso_requested'=>!empty($_POST['delivery_aviso_requested'])?1:0,'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$timeWindow('delivery'),
             'package_count'=>max(1,(int)($_POST['package_count'] ?? 1)),'package_type'=>$v('package_type'),'weight_kg'=>(float)str_replace(',','.',$v('weight_kg','0')),'stackable'=>$v('stackable','unknown'),'dangerous_goods'=>!empty($_POST['dangerous_goods'])?1:0,
             'length_cm'=>$v('length_cm')!==''?(float)str_replace(',','.',$v('length_cm')):null,'width_cm'=>$v('width_cm')!==''?(float)str_replace(',','.',$v('width_cm')):null,'height_cm'=>$v('height_cm')!==''?(float)str_replace(',','.',$v('height_cm')):null,'loading_meter'=>$v('loading_meter')!==''?(float)str_replace(',','.',$v('loading_meter')):null,'volume_m3'=>$v('volume_m3')!==''?(float)str_replace(',','.',$v('volume_m3')):null,'goods_value'=>$v('goods_value')!==''?(float)str_replace(',','.',$v('goods_value')):null,
             'goods_description'=>$v('goods_description'),'frequency'=>$v('frequency'),'target_price'=>$v('target_price'),'current_forwarder'=>$v('current_forwarder'),'notes'=>$v('notes'),'privacy_accepted'=>!empty($_POST['privacy_accepted'])?1:0,'phone_contact_requested'=>!empty($_POST['phone_contact_requested'])?1:0,
             'remote_ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''),'user_agent'=>substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''),0,255),
         ];
         $publicRequestColumns = db_table_columns($pdo, 'public_lead_requests');
+        $isNextDayWithAvisoConflict = false;
+        if(!empty($data['pickup_date']) && !empty($data['delivery_date'])){
+            $pickupDate = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$data['pickup_date']);
+            $deliveryDate = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$data['delivery_date']);
+            $isNextDayWithAvisoConflict = (bool)($pickupDate && $deliveryDate && (int)$pickupDate->diff($deliveryDate)->format('%r%a') === 1 && (!empty($data['delivery_aviso_requested']) || ($data['delivery_customer_type'] ?? 'company') === 'private'));
+        }
         foreach(['company_name'=>'Firma','contact_name'=>'Ansprechpartner','phone'=>'Telefon','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land','package_type'=>'Lademittel'] as $k=>$label){ if(trim((string)$data[$k])==='') $errors[]=$label.' ist erforderlich.'; }
         foreach(['pickup'=>'Abholung','delivery'=>'Lieferung'] as $prefix=>$label){ if($v($prefix.'_time_from')==='') $errors[]='Zeitfenster von '.$label.' ist erforderlich.'; if($v($prefix.'_time_to')==='') $errors[]='Zeitfenster bis '.$label.' ist erforderlich.'; }
         if(($data['delivery_customer_type'] ?? 'company') === 'private' && trim((string)($data['delivery_phone'] ?? '')) === '') $errors[]='Telefon Empfänger ist bei Privatkunden erforderlich.';
+        if($isNextDayWithAvisoConflict) $errors[]='NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig.';
+        elseif(($data['delivery_customer_type'] ?? 'company') === 'private' && empty($data['delivery_aviso_requested'])) $errors[]='Telefonisches Aviso ist bei Privatkunden erforderlich.';
         if(!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[]='Bitte eine gültige E-Mail-Adresse angeben.';
         if($data['weight_kg']<=0) $errors[]='Bitte das Gesamtgewicht angeben.';
         if(empty($data['privacy_accepted'])) $errors[]='Bitte die Datenschutzzustimmung bestätigen.';
@@ -4106,6 +4183,7 @@ if ($path === '/anfrage' || $path === '/request') {
     $select('delivery_customer_type','Empfänger',['company'=>'Firmenkunde','private'=>'Privatkunde'],true,'w-col-12');
     $field('delivery_company','Lieferfirma / Standort',false,'text','w-col-6');
     $field('delivery_phone','Telefon Empfänger',false,'text','w-col-6','autocomplete="tel" data-private-required="1" data-label="Telefon Empfänger"');
+    echo '<div class="w-col-12"><label class="w-checkbox-option" id="deliveryAvisoLabel"><input class="uk-checkbox" type="checkbox" name="delivery_aviso_requested" id="req_delivery_aviso_requested" value="1" data-label="Telefonisches Aviso"'.checked(!empty($old['delivery_aviso_requested'])).'> <span>Telefonisches Aviso</span></label><div class="w-request-note" id="deliveryAvisoHint" aria-live="polite"></div></div>';
     $field('delivery_street','Straße',false,'text','w-col-6');
     $field('delivery_zip','PLZ',true,'text','w-col-3');
     $field('delivery_city','Ort',true,'text','w-col-6');
@@ -4198,9 +4276,51 @@ if ($path === '/anfrage' || $path === '/request') {
     var lab=form.querySelector('label[for="'+cssEscape(phone.id)+'"]');
     if(lab){lab.classList.toggle('w-required',required);}
   }
+  function isNextDayWithDates(){
+    var pickup=form.querySelector('[name="pickup_date"]');
+    var delivery=form.querySelector('[name="delivery_date"]');
+    if(!pickup||!delivery||!pickup.value||!delivery.value){return false;}
+    var pickupDate=new Date(pickup.value+'T00:00:00');
+    var deliveryDate=new Date(delivery.value+'T00:00:00');
+    if(isNaN(pickupDate.getTime())||isNaN(deliveryDate.getTime())){return false;}
+    return Math.round((deliveryDate.getTime()-pickupDate.getTime())/86400000)===1;
+  }
+  function isPrivateDelivery(){
+    var type=form.querySelector('[name="delivery_customer_type"]');
+    return !!(type&&type.value==='private');
+  }
+  function updateDeliveryAvisoRules(){
+    var type=form.querySelector('[name="delivery_customer_type"]');
+    var aviso=form.querySelector('[name="delivery_aviso_requested"]');
+    var hint=document.getElementById('deliveryAvisoHint');
+    var label=document.getElementById('deliveryAvisoLabel');
+    if(!aviso){return;}
+    var privateCustomer=isPrivateDelivery();
+    var nextDay=isNextDayWithDates();
+    if(privateCustomer&&!nextDay){aviso.checked=true;}
+    if(nextDay){
+      aviso.checked=false;
+      aviso.disabled=true;
+      aviso.removeAttribute('data-required');
+      if(hint){hint.textContent='NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig';}
+    }else{
+      aviso.disabled=false;
+      if(privateCustomer){aviso.setAttribute('data-required','1');}
+      else{aviso.removeAttribute('data-required');}
+      if(hint){hint.textContent=privateCustomer?'Bei Privatkunden ist telefonisches Aviso Pflicht.':'';}
+    }
+    if(label){label.classList.toggle('w-required',privateCustomer&&!nextDay);}
+  }
   function validatePage(index){
     clearError();
     updateDeliveryPhoneRequired();
+    updateDeliveryAvisoRules();
+    var aviso=form.querySelector('[name="delivery_aviso_requested"]');
+    if(aviso&&isNextDayWithDates()&&(aviso.checked||isPrivateDelivery())){
+      showError('NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig');
+      try{aviso.focus();}catch(e){}
+      return false;
+    }
     var page=pages[index];
     var required=[].slice.call(page.querySelectorAll('[data-required="1"]'));
     for(var i=0;i<required.length;i++){
@@ -4217,6 +4337,8 @@ if ($path === '/anfrage' || $path === '/request') {
     return true;
   }
   function render(){
+    updateDeliveryPhoneRequired();
+    updateDeliveryAvisoRules();
     pages.forEach(function(p,i){p.classList.toggle('is-active',i===current);});
     steps.forEach(function(s,i){s.classList.toggle('is-active',i===current);s.classList.toggle('is-done',i<current);});
     if(progress){progress.style.width=((current+1)/pages.length*100)+'%';}
@@ -4336,6 +4458,7 @@ if ($path === '/anfrage' || $path === '/request') {
       ['Empfängerart',selectText('delivery_customer_type')],
       ['Firma / Standort',fieldValue('delivery_company')],
       ['Telefon',fieldValue('delivery_phone')],
+      ['Telefonisches Aviso',fieldValue('delivery_aviso_requested')],
       ['Adresse',address('delivery_street','delivery_zip','delivery_city','delivery_country')],
       ['Termin',dateTime('delivery_date','delivery')],
       ['Ausstattung',selectText('delivery_equipment')]
@@ -4411,6 +4534,7 @@ if ($path === '/anfrage' || $path === '/request') {
   if(deliveryCustomerType){
     deliveryCustomerType.addEventListener('change',function(){
       updateDeliveryPhoneRequired();
+      updateDeliveryAvisoRules();
       var deliveryEquipment=form.querySelector('[name="delivery_equipment"]');
       if(deliveryCustomerType.value==='private'&&deliveryEquipment){
         deliveryEquipment.value='tail_lift';
@@ -4423,7 +4547,16 @@ if ($path === '/anfrage' || $path === '/request') {
       if(initialDeliveryEquipment&&!initialDeliveryEquipment.value){initialDeliveryEquipment.value='tail_lift';}
     }
     updateDeliveryPhoneRequired();
+    updateDeliveryAvisoRules();
   }
+  ['pickup_date','delivery_date','delivery_aviso_requested'].forEach(function(name){
+    var el=form.querySelector('[name="'+name+'"]');
+    if(!el){return;}
+    el.addEventListener('change',function(){
+      updateDeliveryAvisoRules();
+      if(current===pages.length-1){renderSummary();}
+    });
+  });
   function initCountryLive(){
     [].slice.call(form.querySelectorAll('.w-country-live-input')).forEach(function(input){
       var hidden=document.getElementById(input.getAttribute('data-country-for')||'');
@@ -11610,7 +11743,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','payment_terms_days'=>'','status'=>'active','internal_note'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     if ($id) {
         $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $customer=$stmt->fetch() ?: $customer;
@@ -11657,8 +11790,14 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             'email'=>trim((string)($_POST['email'] ?? '')),
             'phone'=>trim((string)($_POST['phone'] ?? '')),
             'website'=>trim((string)($_POST['website'] ?? '')),
+            'industry'=>trim((string)($_POST['industry'] ?? '')),
+            'company_register_number'=>wenzel_company_register_number_normalize($_POST['company_register_number'] ?? ''),
             'payment_terms_days'=>((string)($_POST['payment_terms_days'] ?? '') !== '' ? (int)$_POST['payment_terms_days'] : null),
+            'invoice_cycle'=>trim((string)($_POST['invoice_cycle'] ?? '')),
             'status'=>(string)($_POST['status'] ?? 'active'),
+            'general_info'=>trim((string)($_POST['general_info'] ?? '')),
+            'financial_data'=>trim((string)($_POST['financial_data'] ?? '')),
+            'financial_data_source'=>trim((string)($_POST['financial_data_source'] ?? '')),
             'internal_note'=>trim((string)($_POST['internal_note'] ?? '')),
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
             'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
@@ -11667,6 +11806,12 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             'created_by'=>current_user_id(),
             'updated_by'=>current_user_id(),
         ];
+        if (($customerData['financial_data'] ?? '') !== '' && ($customerData['financial_data_source'] ?? '') === '') {
+            $customerData['financial_data_source'] = 'Manuell';
+        }
+        if (($customerData['financial_data'] ?? '') !== '' && (string)($customerData['financial_data'] ?? '') !== (string)($customer['financial_data'] ?? '')) {
+            $customerData['financial_data_updated_at'] = date('Y-m-d H:i:s');
+        }
         try { $uploadedLogo = !empty($_FILES['customer_logo_file']) ? save_customer_logo_upload($_FILES['customer_logo_file']) : null; } catch (Throwable $uploadException) { $_SESSION['customer_upload_error'] = $uploadException->getMessage(); redirect($id ? '/admin/customers/edit?id='.$id.'&error=upload' : '/admin/customers/create?error=upload'); }
         $removeLogo = !empty($_POST['remove_customer_logo']);
         if ($uploadedLogo !== null && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = $uploadedLogo; }
@@ -11817,7 +11962,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     }
     if(!empty($_SESSION['customer_upload_error'])){ echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['customer_upload_error']).'</div>'; unset($_SESSION['customer_upload_error']); }
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field().'<div class="uk-grid-small" uk-grid>';
-    $fields=['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','uid_number'=>'UID','system_TL'=>'TL - Translogica','street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website','payment_terms_days'=>'Zahlungsziel Tage'];
+    $fields=['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','system_TL'=>'TL - Translogica','street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website'];
     foreach($fields as $name=>$label){
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
         echo '<div class="uk-width-1-2@m"><label>'.e($label).'</label>';
@@ -11825,9 +11970,6 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             echo country_select_html('country_code', (string)$value, true);
         } elseif($name==='region_id'){
             echo wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
-        } elseif($name==='uid_number') {
-            echo '<div class="uk-flex uk-flex-middle uk-flex-nowrap w-vies-inline" style="gap:8px"><input class="uk-input uk-flex-1" id="customerUidNumber" name="uid_number" value="'.e((string)$value).'" placeholder="z. B. ATU12345678" style="min-width:0"><button class="uk-button w-primary w-nowrap" type="button" id="customerVatCheckBtn" style="white-space:nowrap; flex:0 0 auto"><span uk-icon="cloud-download"></span> Firmendaten übernehmen</button></div>';
-            echo '<div id="customerVatCheckResult" class="w-small w-muted uk-margin-small-top">UID eingeben und Firmendaten aus EU-VIES übernehmen.</div>';
         } else {
             $required = ($name==='name') ? 'required' : '';
             $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
@@ -11836,6 +11978,24 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
         }
         echo '</div>';
     }
+    $companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
+    echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div></div>';
+    echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
+    echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
+    echo '</div></div>';
+    $industryOptions = wenzel_customer_industry_options();
+    $selectedIndustry = trim((string)($customer['industry'] ?? ''));
+    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Unternehmensprofil</h3><div class="w-small w-muted uk-margin-small-bottom">Branche, allgemeine Informationen und Finanzdaten zum Unternehmen. Finanzdaten können vorerst aus OpenFirmenbuch.at recherchiert und hier dokumentiert werden.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>Branche</label><input class="uk-input" name="industry" id="customerIndustrySelect" list="customerIndustryOptions" value="'.e($selectedIndustry).'" placeholder="Branche auswählen oder eintragen"><datalist id="customerIndustryOptions">';
+    foreach ($industryOptions as $industryValue=>$industryLabel) { if ($industryValue !== '') { echo '<option value="'.e($industryValue).'">'.e($industryLabel).'</option>'; } }
+    echo '</datalist><div class="w-small w-muted uk-margin-small-top">Vorschlagsliste mit freier Eingabe für zusätzliche Branchen.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>Finanzdaten Quelle</label><input class="uk-input" name="financial_data_source" value="'.e((string)($customer['financial_data_source'] ?? '')).'" placeholder="z. B. OpenFirmenbuch.at, Jahresabschluss, manuell"><div class="w-small w-muted uk-margin-small-top">Letzte Aktualisierung: '.(!empty($customer['financial_data_updated_at']) ? e(date('d.m.Y H:i', strtotime((string)$customer['financial_data_updated_at']))) : 'noch nicht dokumentiert').'</div></div>';
+    echo '<div class="uk-width-1-4@m"><label>Zahlungsziel Tage</label><input class="uk-input" type="number" min="0" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 14"></div>';
+    echo '<div class="uk-width-1-4@m"><label>Fakturenlauf</label><input class="uk-input" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. monatlich"></div>';
+    echo '<div class="uk-width-1-1"><label>Allgemeine Infos</label><textarea class="uk-textarea" name="general_info" rows="4" placeholder="Geschäftsmodell, Standorte, Besonderheiten, Ansprechpartner-Hinweise">'.e(wenzel_customer_profile_plain_text($customer['general_info'] ?? '')).'</textarea></div>';
+    $openFirmenbuchUrl = $companyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($companyRegisterNumber) : '';
+    echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" name="financial_data" rows="5" placeholder="Umsatz, Bilanzsumme, Mitarbeiter, Eigenkapital, Bonitätshinweise, Quelle und Jahr">'.e(wenzel_customer_profile_plain_text($customer['financial_data'] ?? '')).'</textarea><div class="uk-margin-small-top">'.($openFirmenbuchUrl !== '' ? '<a class="uk-button uk-button-default uk-button-small" href="'.e($openFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="search"></span> OpenFirmenbuch öffnen</a> ' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled><span uk-icon="search"></span> OpenFirmenbuch öffnen</button> ').'<span class="w-small w-muted">Für den Link muss die Firmenbuchnummer gespeichert sein. Automatischer Import ist vorbereitet, aber noch nicht an eine externe Schnittstelle angebunden.</span></div></div>';
     echo wenzel_region_select_script();
     echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Shipping.net · Hauptadresse</h3><div class="w-small w-muted uk-margin-small-bottom">Die SN-Kundennummer ist der Primärschlüssel für Umsatzimporte. Die SN-Adressnummer wird nur informativ gespeichert.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
@@ -12680,6 +12840,9 @@ if ($path === '/admin/customers/show') {
             echo '<div class="uk-alert-warning" uk-alert><strong>UID-/Stammdatenprüfung beachten:</strong> Die letzte Prüfung ergab '.e(customer_vat_compare_status_label((string)($latestVatCheck['name_match_status'] ?? ''))).' beim Firmennamen und '.e(customer_vat_compare_status_label((string)($latestVatCheck['address_match_status'] ?? ''))).' bei der Adresse.</div>';
         }
     }
+    $customerHeaderLogoHtml = !empty($c['customer_logo_path']) ? '<img src="'.e(customer_logo_url((int)$c['id'])).'" alt="Kundenlogo">' : '<span uk-icon="icon: home; ratio: 1.5"></span>';
+    $customerHeaderRequestAccessHtml = $customerRequestAccess ? (!empty($customerRequestAccess['is_active']) ? '<span class="uk-label uk-label-success">Anfragezugang aktiv</span>' : '<span class="uk-label w-badge-inactive">Anfragezugang deaktiviert</span>') : '<span class="uk-label w-badge-inactive">Kein Anfragezugang</span>';
+    echo '<div class="w-customer-overview-hero w-customer-page-header"><div class="w-customer-overview-logo">'.$customerHeaderLogoHtml.'</div><div class="w-customer-overview-main"><div class="w-customer-overview-meta">'.e((string)(($c['main_customer_number'] ?? '') ?: 'Keine Hauptnummer')).' · '.e((string)(($c['industry'] ?? '') ?: 'Branche offen')).'</div><h2>'.e((string)($c['name'] ?? 'Unternehmen')).'</h2><div class="w-customer-overview-sub">'.e((string)(($c['legal_name'] ?? '') ?: ($c['city'] ?? ''))).'</div></div><div class="w-customer-overview-status"><div>'.status_label($c['status'] ?? 'active').'</div><div>'.$customerHeaderRequestAccessHtml.'</div>'.(Auth::can('customers.edit') ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.(int)$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>' : '').'</div></div>';
     echo '<div class="uk-margin uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/customers/edit?id='.$id.'">Kundendaten bearbeiten</a> <a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span> Angebot anlegen</a> <a class="uk-button w-primary" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span> Lead erfassen</a> <a class="uk-button uk-button-default" href="/admin/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span> Entfernung</a> <a class="uk-button uk-button-default" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span> Leads</a> <button class="uk-button uk-button-default" type="button" id="customerShowVatCheckBtn"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button> <a class="uk-button uk-button-default" href="/admin/customers">Zur Liste</a></div><div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
     echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
     $customerTabs = [
@@ -12689,23 +12852,86 @@ if ($path === '/admin/customers/show') {
         ...($customerRevenueReady ? [['revenue','Umsätze','database',$customerRevenueCount,'customer-tab-panel-revenue']] : []),
         ['contacts','Ansprechpartner','users',count($contacts),'customer-tab-panel-contacts'],
         ['addresses','Adressen','location',count($addresses),'customer-tab-panel-addresses'],
-        ['vat','UID','search',count($vatChecks),'vat-check-log'],
+        ['financial','Finanzdaten','database',null,'customer-tab-panel-financial'],
         ['relationships','Beziehungen','link',$companyRelationshipCount,'w-customer-company-relationships'],
         ['routes','Routen','world',$customerRouteCount,'customer-routes'],
     ];
     foreach ($customerTabs as $tabIndex=>$tab) {
         [$tabKey,$tabLabel,$tabIcon,$tabCount,$tabPanelId] = $tab;
         $isActive = $tabIndex === 0;
-        echo '<button class="w-tab-button" type="button" id="customer-tab-button-'.e($tabKey).'" role="tab" aria-selected="'.($isActive?'true':'false').'" aria-controls="'.e($tabPanelId).'" tabindex="'.($isActive?'0':'-1').'" data-customer-tab="'.e($tabKey).'"><span uk-icon="icon: '.e($tabIcon).'; ratio: .85"></span><span>'.e($tabLabel).'</span>'.($tabCount !== null ? '<span class="w-tab-count">'.(int)$tabCount.'</span>' : '').'</button>';
+        $showTabCount = $tabCount !== null && ((int)$tabCount > 0 || $tabKey === 'addresses');
+        $tabCountHtml = $showTabCount ? '<span class="w-tab-count">'.(int)$tabCount.'</span>' : '';
+        echo '<button class="w-tab-button" type="button" id="customer-tab-button-'.e($tabKey).'" role="tab" aria-selected="'.($isActive?'true':'false').'" aria-controls="'.e($tabPanelId).'" tabindex="'.($isActive?'0':'-1').'" data-customer-tab="'.e($tabKey).'"><span uk-icon="icon: '.e($tabIcon).'; ratio: .85"></span><span>'.e($tabLabel).'</span>'.$tabCountHtml.'</button>';
     }
     echo '</div></nav>';
-    echo '<div id="customer-tab-panel-overview" class="uk-grid-small w-tab-panel is-active" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview" uk-grid><div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h3>Stammdaten</h3><dl class="uk-description-list"><dt>Hauptnummer</dt><dd>'.e($c['main_customer_number'] ?? '').'</dd><dt>Status</dt><dd>'.status_label($c['status'] ?? 'active').'</dd><dt>UID</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Kontakt</dt><dd>'.e(($c['email'] ?? '') ?: '—').'<br>'.e($c['phone'] ?? '').'</dd><dt>Adresse</dt><dd>'.e($c['street'] ?? '').'<br>'.e(trim(($c['zip'] ?? '').' '.($c['city'] ?? ''))).'</dd><dt>Anfragezugang</dt><dd>'.($customerRequestAccess ? (!empty($customerRequestAccess['is_active']) ? '<span class="uk-label uk-label-success">Aktiv</span>' : '<span class="uk-label w-badge-inactive">Deaktiviert</span>') : '<span class="w-muted">Nicht eingerichtet</span>').(Auth::can('customers.edit') ? '<br><a class="w-small" href="/admin/customers/edit?id='.(int)$id.'#customer-request-access">Basiseinstellungen öffnen</a>' : '').'</dd>' . (!empty($c['customer_logo_path']) ? '<dt>Kundenlogo</dt><dd><img src="'.e(customer_logo_url((int)$c['id'])).'" alt="Kundenlogo" style="max-width:180px;max-height:75px;object-fit:contain;border:1px solid #e5e5e5;background:#fff;padding:6px;border-radius:8px"></dd>' : '') . '</dl></div></div>';
-    echo '<div class="uk-width-2-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h3>Weitere Systemnummern</h3><div class="w-small w-muted uk-margin-small-bottom">Shipping.net-Nummern werden je Adresse im Register Adressen gepflegt.</div><table class="uk-table uk-table-small"><tbody>'; foreach($numbers as $n) echo '<tr><td>'.e($n['system_code']).'</td><td><strong>'.e($n['customer_number']).'</strong></td></tr>'; if(!$numbers) echo '<tr><td class="w-muted">Keine Nummern hinterlegt.</td></tr>'; echo '</tbody></table><h3>Interne Notiz</h3><p>'.nl2br(e(editorjs_plain_text(($c['internal_note'] ?? '') ?: '—'))).'</p></div></div></div>';
+    $customerCompanyRegisterNumber = wenzel_company_register_number_normalize($c['company_register_number'] ?? '');
+    $customerOpenFirmenbuchUrl = $customerCompanyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($customerCompanyRegisterNumber) : '';
+    $customerGeneralInfoText = wenzel_customer_profile_plain_text($c['general_info'] ?? '');
+    $customerFinancialDataText = wenzel_customer_profile_plain_text($c['financial_data'] ?? '');
+    $customerOverviewAddress = trim((string)($c['street'] ?? ''));
+    $customerOverviewPlace = trim(trim((string)($c['zip'] ?? '')).' '.trim((string)($c['city'] ?? '')));
+    $customerOverviewAddressHtml = ($customerOverviewAddress !== '' || $customerOverviewPlace !== '') ? e($customerOverviewAddress).($customerOverviewAddress !== '' && $customerOverviewPlace !== '' ? '<br>' : '').e($customerOverviewPlace) : '—';
+    $customerOverviewRevenue = $customerRevenueReady ? number_format((float)($customerRevenueTotals['revenue'] ?? 0), 0, ',', '.').' EUR' : '—';
+    $customerOverviewBookings = $customerRevenueReady ? (int)($customerRevenueTotals['booking_count'] ?? 0).' Buchungen' : 'Umsatzmodul nicht geladen';
+    $customerOverviewRevenueHref = $customerRevenueReady ? '#customer-tab-revenue' : '#customer-tab-overview';
+    $customerOverviewTiles = [
+        ['Leads', (string)$customerLeadCount, 'Einträge', 'comments', '#customer-tab-leads'],
+        ['Angebote', (string)$customerOfferCount, 'Angebote', 'file-text', '#customer-tab-offers'],
+        ['Umsatz', $customerOverviewRevenue, $customerOverviewBookings, 'database', $customerOverviewRevenueHref],
+        ['Ansprechpartner', (string)count($contacts), 'Kontakte', 'users', '#customer-tab-contacts'],
+        ['Adressen', (string)count($addresses), 'Adressen', 'location', '#customer-tab-addresses'],
+        ['Routen', (string)$customerRouteCount, 'Routen', 'world', '#customer-tab-routes'],
+    ];
+    $customerOverviewSystemNumbers = [];
+    foreach ($numbers as $n) {
+        $systemCode = trim((string)($n['system_code'] ?? ''));
+        $customerNumber = trim((string)($n['customer_number'] ?? ''));
+        if ($systemCode !== '' && $customerNumber !== '') {
+            $customerOverviewSystemNumbers[] = ['label'=>$systemCode, 'value'=>$customerNumber, 'hint'=>'Kundenstamm'];
+        }
+    }
+    $shippingnetMainOverview = wenzel_shippingnet_address_numbers($pdo, $id, null);
+    $mainShippingnetCustomerNumber = trim((string)($shippingnetMainOverview['source_customer_number'] ?? ''));
+    $mainShippingnetAddressNumber = trim((string)($shippingnetMainOverview['external_address_id'] ?? ''));
+    if ($mainShippingnetCustomerNumber !== '') {
+        $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$mainShippingnetCustomerNumber, 'hint'=>'Hauptadresse'];
+    }
+    if ($mainShippingnetAddressNumber !== '') {
+        $customerOverviewSystemNumbers[] = ['label'=>'SN Adressnummer', 'value'=>$mainShippingnetAddressNumber, 'hint'=>'Hauptadresse'];
+    }
+    foreach ($addresses as $addressRow) {
+        $addressLabel = trim((string)($addressRow['label'] ?? ''));
+        if ($addressLabel === '') { $addressLabel = trim((string)($addressRow['name'] ?? '')); }
+        if ($addressLabel === '') { $addressLabel = trim((string)(($addressRow['zip'] ?? '').' '.($addressRow['city'] ?? ''))); }
+        if ($addressLabel === '') { $addressLabel = 'Adresse #'.(int)($addressRow['id'] ?? 0); }
+        $shippingnetCustomerNumber = trim((string)($addressRow['shippingnet_customer_number'] ?? ''));
+        $shippingnetAddressNumber = trim((string)($addressRow['shippingnet_address_number'] ?? ''));
+        if ($shippingnetCustomerNumber !== '') {
+            $customerOverviewSystemNumbers[] = ['label'=>'SN Kundennummer', 'value'=>$shippingnetCustomerNumber, 'hint'=>$addressLabel];
+        }
+        if ($shippingnetAddressNumber !== '') {
+            $customerOverviewSystemNumbers[] = ['label'=>'SN Adressnummer', 'value'=>$shippingnetAddressNumber, 'hint'=>$addressLabel];
+        }
+    }
+    echo '<div id="customer-tab-panel-overview" class="w-tab-panel is-active w-customer-overview" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview">';
+    echo '<div class="w-customer-overview-kpis">';
+    foreach ($customerOverviewTiles as $tile) {
+        [$tileLabel, $tileValue, $tileHint, $tileIcon, $tileHref] = $tile;
+        echo '<a class="w-customer-overview-kpi" href="'.e($tileHref).'"><span class="w-customer-overview-kpi-icon" uk-icon="icon: '.e($tileIcon).'"></span><span><small>'.e($tileLabel).'</small><strong>'.e($tileValue).'</strong><em>'.e($tileHint).'</em></span></a>';
+    }
+    echo '</div>';
+    echo '<div class="w-customer-overview-grid">';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Stammdaten</h3><div class="w-customer-fact-grid"><div class="w-customer-fact-address"><span>Adresse</span><strong>'.$customerOverviewAddressHtml.'</strong></div><div class="w-customer-fact-contact"><span>Kontaktdaten</span><strong>'.e(($c['email'] ?? '') ?: '—').'<br>'.e(($c['phone'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-uid"><span>UID</span><strong>'.e(($c['uid_number'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-register"><span>Firmenbuch</span><strong>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener">OpenFirmenbuch öffnen</a>' : '—').'</strong></div></div></section>';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Unternehmensprofil</h3><div class="w-customer-overview-text"><h4>Allgemeine Infos</h4><p>'.nl2br(e($customerGeneralInfoText !== '' ? $customerGeneralInfoText : '—')).'</p><h4>Finanzdaten</h4><p>'.nl2br(e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—')).'</p><div class="w-small w-muted">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div></section>';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Systemnummern</h3><div class="w-dashboard-list w-customer-system-list">'; foreach($customerOverviewSystemNumbers as $systemNumber) echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e((string)$systemNumber['label']).'</strong><div class="w-small w-muted">'.e((string)$systemNumber['hint']).'</div></div><div class="w-dashboard-list-status"><code>'.e((string)$systemNumber['value']).'</code></div></div>'; if(!$customerOverviewSystemNumbers) echo '<div class="w-empty">Keine Nummern hinterlegt.</div>'; echo '</div></section>';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Interne Notiz</h3><div class="w-customer-overview-note">'.nl2br(e(editorjs_plain_text(($c['internal_note'] ?? '') ?: '—'))).'</div></section>';
+    echo '</div></div>';
 
     $companyAncestors = $companyHierarchy['ancestors'] ?? [];
     $companySiblings = $companyHierarchy['siblings'] ?? [];
     $companyDescendants = $companyHierarchy['descendants'] ?? [];
     $companyGroup = $companyHierarchy['group'] ?? [];
+    $companyCurrent = $companyHierarchy['current'] ?? $c;
     $companyRoot = $companyHierarchy['root'] ?? [];
     $companyRelationshipCount = max(0, count($companyGroup) - 1);
     $knownCompanyIds = [$id => true];
@@ -12714,57 +12940,47 @@ if ($path === '/admin/customers/show') {
         if ($knownCompanyId > 0) { $knownCompanyIds[$knownCompanyId] = true; }
     }
     $companyOtherRelated = array_values(array_filter($companyGroup, static fn(array $row): bool => !isset($knownCompanyIds[(int)($row['id'] ?? 0)])));
-    $companyRelationRow = static function (array $row, string $relationship, string $icon): string {
+    $companyRelationRow = static function (array $row, string $relationship, string $icon, bool $isCurrent = false): string {
         $meta = wenzel_customer_company_meta($row);
-        return '<a class="w-company-relation-row" href="/admin/customers/show?id='.(int)($row['id'] ?? 0).'"><span class="w-company-relation-icon" uk-icon="icon: '.e($icon).'"></span><span class="w-company-relation-content"><strong>'.e((string)($row['name'] ?? 'Unternehmen')).'</strong><span class="w-company-relation-type">'.e($relationship).'</span>'.($meta !== '' ? '<span class="w-small w-muted">'.e($meta).'</span>' : '').'</span><span uk-icon="icon: chevron-right; ratio: .8"></span></a>';
+        return '<a class="w-company-relation-row'.($isCurrent ? ' is-current' : '').'" href="/admin/customers/show?id='.(int)($row['id'] ?? 0).'"><span class="w-company-relation-icon" uk-icon="icon: '.e($icon).'"></span><span class="w-company-relation-content"><strong>'.e((string)($row['name'] ?? 'Unternehmen')).'</strong><span class="w-company-relation-type">'.e($relationship).'</span>'.($isCurrent ? '<span class="uk-label w-company-current-label">Aktuelles Unternehmen</span>' : '').($meta !== '' ? '<span class="w-small w-muted">'.e($meta).'</span>' : '').'</span><span uk-icon="icon: chevron-right; ratio: .8"></span></a>';
     };
     echo '<style id="w-company-relationships-css-v1332">
-#w-customer-company-relationships .w-company-relation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.w-company-relation-column{border:1px solid #e8eaee;border-radius:10px;padding:14px;background:#fafbfc}.w-company-relation-column h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.035em;color:#111429}.w-company-relation-row{display:grid;grid-template-columns:30px minmax(0,1fr) 18px;gap:8px;align-items:center;padding:10px 6px;border-top:1px solid #eceef1;color:#111429;text-decoration:none}.w-company-relation-row:first-of-type{border-top:0}.w-company-relation-row:hover{color:#5f8f10;text-decoration:none}.w-company-relation-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef5e5;color:#5f8f10}.w-company-relation-content{display:flex;flex-direction:column;min-width:0}.w-company-relation-type{font-size:12px;font-weight:700;color:#5f8f10}.w-company-tree{list-style:none;margin:0;padding:0}.w-company-tree ul{list-style:none;margin:4px 0 0 18px;padding:0 0 0 18px;border-left:1px solid #dfe3e8}.w-company-tree-item{position:relative;margin:5px 0}.w-company-tree-node{display:flex;align-items:flex-start;gap:9px;padding:8px 10px;border-radius:8px}.w-company-tree-item.is-current>.w-company-tree-node{background:#f0f7e8;border:1px solid #d6e8c2}.w-company-tree-marker{width:10px;height:10px;border-radius:50%;background:#82bc21;display:block;flex:0 0 10px;margin-top:5px}.w-company-current-label{margin-left:6px;background:#111429;color:#fff}.w-company-empty{padding:18px;border:1px dashed #d9dde3;border-radius:10px;background:#fafbfc;text-align:center;color:#6b7280}@media(max-width:960px){#w-customer-company-relationships .w-company-relation-grid{grid-template-columns:1fr}}
+#w-customer-company-relationships .w-company-relation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.w-company-relation-column{border:1px solid #e8eaee;border-radius:10px;padding:14px;background:#fafbfc}.w-company-relation-column h4{margin:0 0 10px;font-size:14px;text-transform:uppercase;letter-spacing:.035em;color:#111429}.w-company-relation-row{display:grid;grid-template-columns:30px minmax(0,1fr) 18px;gap:8px;align-items:center;padding:10px 6px;border-top:1px solid #eceef1;color:#111429;text-decoration:none}.w-company-relation-row:first-of-type{border-top:0}.w-company-relation-row:hover{color:#5f8f10;text-decoration:none}.w-company-relation-row.is-current{background:#f0f7e8;border:1px solid #d6e8c2;border-radius:8px;margin:6px 0}.w-company-relation-icon{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef5e5;color:#5f8f10}.w-company-relation-row.is-current .w-company-relation-icon{background:#111429;color:#fff}.w-company-relation-content{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}.w-company-relation-type{font-size:12px;font-weight:700;color:#5f8f10}.w-company-current-label{background:#111429;color:#fff}.w-company-empty{padding:18px;border:1px dashed #d9dde3;border-radius:10px;background:#fafbfc;text-align:center;color:#6b7280}@media(max-width:960px){#w-customer-company-relationships .w-company-relation-grid{grid-template-columns:1fr}}
 </style>';
     echo '<div id="w-customer-company-relationships" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="relationships" role="tabpanel" aria-labelledby="customer-tab-button-relationships" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Unternehmensbeziehungen</h3><div class="w-small w-muted">Mutter- und Tochterzuordnungen werden gespeichert; alle weiteren Beziehungen werden automatisch abgeleitet.</div></div><div class="uk-flex uk-flex-middle uk-flex-wrap" style="gap:8px"><span class="uk-label w-badge-inactive">'.$companyRelationshipCount.' verbundene Gesellschaft'.($companyRelationshipCount===1?'':'en').'</span>'.(Auth::can('customers.edit')?'<a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'#customer-company-hierarchy"><span uk-icon="pencil"></span> Beziehungen bearbeiten</a>':'').'</div></div>';
-    if ($companyRelationshipCount === 0) {
-        echo '<div class="w-company-empty uk-margin-top">Für dieses Unternehmen ist noch keine Mutter- oder Tochtergesellschaft zugeordnet.</div>';
+    echo '<div class="w-company-relation-grid uk-margin-top">';
+    echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: arrow-up; ratio: .8"></span> Übergeordnete Gesellschaften</h4>';
+    if ($companyAncestors) {
+        $ancestorCount = count($companyAncestors);
+        foreach ($companyAncestors as $index=>$row) {
+            $depth = (int)($row['relation_depth'] ?? ($index+1));
+            $label = $depth === 1 ? 'Muttergesellschaft' : ($index === $ancestorCount-1 ? 'Konzernobergesellschaft' : 'Übergeordnete Gesellschaft · '.$depth.'. Ebene');
+            echo $companyRelationRow($row, $label, 'arrow-up');
+        }
     } else {
-        echo '<div class="w-company-relation-grid uk-margin-top">';
-        echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: arrow-up; ratio: .8"></span> Übergeordnete Gesellschaften</h4>';
-        if ($companyAncestors) {
-            $ancestorCount = count($companyAncestors);
-            foreach ($companyAncestors as $index=>$row) {
-                $depth = (int)($row['relation_depth'] ?? ($index+1));
-                $label = $depth === 1 ? 'Muttergesellschaft' : ($index === $ancestorCount-1 ? 'Konzernobergesellschaft' : 'Übergeordnete Gesellschaft · '.$depth.'. Ebene');
-                echo $companyRelationRow($row, $label, 'arrow-up');
-            }
-        } else {
-            echo '<div class="w-small w-muted">Keine Muttergesellschaft – dieses Unternehmen ist die Konzernspitze oder eigenständig.</div>';
+        echo '<div class="w-small w-muted">Keine Muttergesellschaft – dieses Unternehmen ist die Konzernspitze oder eigenständig.</div>';
+    }
+    echo '</div>';
+    echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: users; ratio: .8"></span> Gleiche Ebene</h4>';
+    $currentRelationLabel = ((int)($companyCurrent['parent_customer_id'] ?? 0) > 0) ? 'Aktuelle Ebene' : (!empty($companyDescendants) ? 'Konzernspitze' : 'Eigenständiges Unternehmen');
+    echo $companyRelationRow($companyCurrent ?: $c, $currentRelationLabel, 'home', true);
+    foreach ($companySiblings as $row) { echo $companyRelationRow($row, 'Schwestergesellschaft', 'users'); }
+    echo '</div>';
+    echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: arrow-down; ratio: .8"></span> Untergeordnete Gesellschaften</h4>';
+    if ($companyDescendants) {
+        foreach ($companyDescendants as $row) {
+            $depth = (int)($row['relation_depth'] ?? 1);
+            $label = $depth === 1 ? 'Tochtergesellschaft' : ($depth === 2 ? 'Enkelgesellschaft' : 'Untergesellschaft · '.$depth.'. Ebene');
+            echo $companyRelationRow($row, $label, 'arrow-down');
         }
-        echo '</div>';
-        echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: users; ratio: .8"></span> Gleiche Ebene</h4>';
-        if ($companySiblings) {
-            foreach ($companySiblings as $row) { echo $companyRelationRow($row, 'Schwestergesellschaft', 'users'); }
-        } else {
-            echo '<div class="w-small w-muted">Keine Schwestergesellschaften vorhanden.</div>';
-        }
-        echo '</div>';
-        echo '<div class="w-company-relation-column"><h4><span uk-icon="icon: arrow-down; ratio: .8"></span> Untergeordnete Gesellschaften</h4>';
-        if ($companyDescendants) {
-            foreach ($companyDescendants as $row) {
-                $depth = (int)($row['relation_depth'] ?? 1);
-                $label = $depth === 1 ? 'Tochtergesellschaft' : ($depth === 2 ? 'Enkelgesellschaft' : 'Untergesellschaft · '.$depth.'. Ebene');
-                echo $companyRelationRow($row, $label, 'arrow-down');
-            }
-        } else {
-            echo '<div class="w-small w-muted">Keine Tochtergesellschaften vorhanden.</div>';
-        }
+    } else {
+        echo '<div class="w-small w-muted">Keine Tochtergesellschaften vorhanden.</div>';
+    }
+    echo '</div></div>';
+    if ($companyOtherRelated) {
+        echo '<div class="w-company-relation-column uk-margin-top"><h4><span uk-icon="icon: link; ratio: .8"></span> Weitere Konzerngesellschaften</h4><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
+        foreach ($companyOtherRelated as $row) { echo '<div>'.$companyRelationRow($row, 'Weitere Konzerngesellschaft', 'link').'</div>'; }
         echo '</div></div>';
-        if ($companyOtherRelated) {
-            echo '<div class="w-company-relation-column uk-margin-top"><h4><span uk-icon="icon: link; ratio: .8"></span> Weitere Konzerngesellschaften</h4><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
-            foreach ($companyOtherRelated as $row) { echo '<div>'.$companyRelationRow($row, 'Weitere Konzerngesellschaft', 'link').'</div>'; }
-            echo '</div></div>';
-        }
-        $companyTree = wenzel_customer_company_tree_html($companyGroup, (int)($companyRoot['id'] ?? $id), $id);
-        if ($companyTree !== '') {
-            echo '<div class="uk-margin-large-top"><h4 class="uk-margin-small-bottom">Gesamte Konzernstruktur</h4><div class="w-small w-muted uk-margin-small-bottom">Das aktuelle Unternehmen ist hervorgehoben. Jede Gesellschaft kann direkt geöffnet werden.</div>'.$companyTree.'</div>';
-        }
     }
     echo '</div>';
     $customerDefaultProcessorOptions = wenzel_contact_options_for_offer_role($pdo, 'processor');
@@ -12780,12 +12996,20 @@ if ($path === '/admin/customers/show') {
         echo '</select></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
     }
     echo '</div>';
-    echo '<div id="vat-check-log" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="vat" role="tabpanel" aria-labelledby="customer-tab-button-vat" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">UID-Prüfprotokoll</h3><div class="w-small w-muted">Chronologische Liste aller VIES-Prüfungen zu diesem Kunden.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> Jetzt prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'">Daten bearbeiten</a></div></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum/Uhrzeit</th><th>UID</th><th>UID</th><th>Firmenname</th><th>Adresse</th><th>VIES-Daten</th><th>Meldung</th></tr></thead><tbody>';
+    $customerPaymentTermsDisplay = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'].' Tage' : '—';
+    $customerInvoiceCycleDisplay = trim((string)($c['invoice_cycle'] ?? '')) !== '' ? trim((string)$c['invoice_cycle']) : '—';
+    echo '<div id="customer-tab-panel-financial" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="financial" role="tabpanel" aria-labelledby="customer-tab-button-financial" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Finanzdaten</h3><div class="w-small w-muted">UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Daten bearbeiten</a></div></div>';
+    echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Registerdaten</h4><dl class="uk-description-list uk-margin-remove"><dt>UID-Nummer</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Firmenbuchnummer</dt><dd>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> OpenFirmenbuch öffnen</a>' : '—').'</dd></dl></div></div>';
+    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>Zahlungsziel</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
+    echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" rows="5" readonly>'.e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—').'</textarea><div class="w-small w-muted uk-margin-small-top">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div>';
+    echo '</div>';
+    echo '<div id="vat-check-log" class="uk-margin-top"><h4 class="uk-margin-small-bottom">UID-Prüfprotokoll</h4><div class="w-small w-muted uk-margin-small-bottom">Chronologische Liste aller VIES-Prüfungen zu diesem Kunden.</div><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum/Uhrzeit</th><th>UID</th><th>UID</th><th>Firmenname</th><th>Adresse</th><th>VIES-Daten</th><th>Meldung</th></tr></thead><tbody>';
     foreach($vatChecks as $vc){
         echo '<tr><td>'.e(date('d.m.Y H:i', strtotime((string)$vc['checked_at']))).'</td><td><code>'.e($vc['uid_checked'] ?: $vc['uid_input']).'</code><div class="w-small w-muted">Eingabe: '.e($vc['uid_input']).'</div></td><td>'.customer_vat_check_badge((bool)$vc['check_ok'], (bool)$vc['is_valid']).'</td><td>'.customer_vat_compare_status_badge((string)($vc['name_match_status'] ?? '')).'<div class="w-small w-muted">'.(isset($vc['name_match_score']) ? (int)$vc['name_match_score'].'%' : '—').'</div></td><td>'.customer_vat_compare_status_badge((string)($vc['address_match_status'] ?? '')).'<div class="w-small w-muted">'.(isset($vc['address_match_score']) ? (int)$vc['address_match_score'].'%' : '—').'</div></td><td><strong>'.e($vc['vies_name'] ?: '—').'</strong><div class="w-small w-muted">'.nl2br(e($vc['vies_address'] ?: '—')).'</div><div class="w-small">'.e($vc['comparison_summary'] ?: '').'</div></td><td>'.customer_vat_comparison_overall_badge((string)($vc['comparison_status'] ?? '')).'<div class="w-small w-muted">'.e($vc['message'] ?: '—').'</div></td></tr>';
     }
     if(!$vatChecks){ echo '<tr><td colspan="7" class="w-muted">Noch keine UID-Prüfung gespeichert.</td></tr>'; }
-    echo '</tbody></table></div></div>';
+    echo '</tbody></table></div></div></div>';
     echo '<script id="wenzel-vies-show-check-v548">
 (function(){
   var csrf = "'.e(csrf_token()).'";
@@ -13193,7 +13417,8 @@ if ($path === '/admin/customers/show') {
     var panels=[].slice.call(document.querySelectorAll("[data-customer-tab-panel]"));
     if(!buttons.length||!panels.length){return;}
     var aliases={
-      "vat-check-log":"vat",
+      "vat-check-log":"financial",
+      "customer-tab-panel-financial":"financial",
       "customer-routes":"routes",
       "customer-leads-activities":"leads",
       "customer-tab-panel-offers":"offers",
@@ -33139,12 +33364,11 @@ function offer_structure_sort_blocks(array $blocks): array {
 }
 
 function offer_structure_child_requires_explicit_parent(array $block): bool {
-    // Tagespreis-/Spot-Bausteine duerfen nicht durch die automatische
-    // Strukturreparatur als Logistik-Subbaustein "nachgeladen" werden.
-    // Sie werden nur unter Logistik-Leistungen eingeordnet, wenn diese
-    // Zuordnung explizit gespeichert wurde.
-    return function_exists('offer_validation_is_daily_price_block')
-        && offer_validation_is_daily_price_block($block);
+    // Hook fuer Bausteine, die nie per Positionslogik einem Ueberbaustein
+    // zugeordnet werden duerfen. Tagespreis-Bausteine zaehlen nicht dazu:
+    // vorhandene Instanzen werden automatisch unter Logistik eingeordnet,
+    // fehlende Instanzen werden durch diese Strukturreparatur nicht erzeugt.
+    return false;
 }
 
 function offer_structure_fetch_blocks(PDO $pdo, int $offerId): array {

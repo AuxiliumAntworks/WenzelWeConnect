@@ -1,0 +1,16 @@
+<?php
+
+use App\Http\Controller\StructureCheckController;
+use App\Http\Controller\RouteDistanceController;
+use App\Http\Router;
+
+$router = new Router();
+
+$router->get('/admin/tools/structure-check', [StructureCheckController::class, 'show']);
+$router->get('/admin/tools/route-distance', [RouteDistanceController::class, 'show']);
+$router->get('/admin/tools/route-distance/address-search', [RouteDistanceController::class, 'addressSearch']);
+$router->post('/admin/tools/route-distance/calculate', [RouteDistanceController::class, 'calculate']);
+$router->post('/admin/tools/route-distance/save', [RouteDistanceController::class, 'save']);
+$router->post('/admin/tools/route-distance/delete', [RouteDistanceController::class, 'delete']);
+
+return $router;

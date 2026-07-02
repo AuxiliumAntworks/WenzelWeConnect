@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$required = [
+    'app/Http/Router.php',
+    'app/Http/routes.php',
+    'app/Http/Controller/AbstractController.php',
+    'app/Http/Controller/RouteDistanceController.php',
+    'app/Views/ViewRenderer.php',
+    'app/Views/tools/route-distance.php',
+    'app/Services',
+    'public/assets/admin',
+    'public/assets/admin/route-distance.css',
+    'public/assets/admin/route-distance.js',
+];
+
+$failed = false;
+foreach ($required as $relativePath) {
+    $path = $root.'/'.$relativePath;
+    if (!file_exists($path)) {
+        fwrite(STDERR, "[FAIL] Fehlt: {$relativePath}\n");
+        $failed = true;
+        continue;
+    }
+    fwrite(STDOUT, "[OK] {$relativePath}\n");
+}
+
+$index = $root.'/public/index.php';
+if (is_file($index)) {
+    $lineCount = count(file($index) ?: []);
+    fwrite(STDOUT, "[INFO] public/index.php: {$lineCount} Zeilen\n");
+    fwrite(STDOUT, "[INFO] Phase 2/3/4: Neue Fachlogik in Controller/Services/Views anlegen; RouteDistance ist als erstes Modul extrahiert.\n");
+}
+
+exit($failed ? 1 : 0);

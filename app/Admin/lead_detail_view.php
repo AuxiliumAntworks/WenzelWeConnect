@@ -189,6 +189,7 @@ if ($leadIsDeleted) {
                 <?php endif; ?>
                 <?php if ($primaryPhone !== ''): ?><a class="uk-button uk-button-default" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
                 <?php if ($primaryEmail !== ''): ?><a class="uk-button uk-button-default" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
+                <a class="uk-button uk-button-default" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
                 <?php if (!$leadIsDeleted): ?><a class="uk-button w-primary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
                 <div class="uk-inline">
                     <button class="uk-button uk-button-default" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
