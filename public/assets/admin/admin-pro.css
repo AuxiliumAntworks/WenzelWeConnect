@@ -4109,6 +4109,14 @@ body.w-tabs-size-compact .w-tab-count{
 .w-offer-action-button.is-primary:hover{background:linear-gradient(135deg,#91ca2d,#b0dd62);color:#111429}
 .w-offer-action-button.is-disabled{opacity:.43;cursor:not-allowed;pointer-events:none}
 .w-offer-action-button b{margin-left:auto;min-width:19px;height:19px;padding:0 5px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;font-size:9px;line-height:1}
+.w-offer-rejection-fact{min-width:0;width:100%;padding:9px 10px;border-radius:12px;background:var(--w-color-danger,#B42318);border:1px solid transparent;display:block;text-align:left;font:inherit;color:#fff;cursor:pointer;box-shadow:0 8px 18px color-mix(in srgb,var(--w-color-danger,#B42318) 30%,transparent)}
+.w-offer-rejection-fact:hover,.w-offer-rejection-fact:focus{background:color-mix(in srgb,var(--w-color-danger,#B42318) 88%,#fff 12%);outline:none}
+.w-offer-rejection-fact span,.w-offer-rejection-fact strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-offer-rejection-fact span{color:rgba(255,255,255,.85);font-size:8px;font-weight:950;letter-spacing:.075em;text-transform:uppercase}
+.w-offer-rejection-fact strong{margin-top:3px;color:#fff;font-size:10.5px;font-weight:900}
+.w-offer-action-button.is-danger{background:var(--w-color-danger,#B42318);border-color:transparent;color:#fff;box-shadow:0 8px 18px color-mix(in srgb,var(--w-color-danger,#B42318) 30%,transparent)}
+.w-offer-action-button.is-danger>span:first-child{color:#fff}
+.w-offer-action-button.is-danger:hover,.w-offer-action-button.is-danger:focus{background:color-mix(in srgb,var(--w-color-danger,#B42318) 88%,#fff 12%);color:#fff}
 .w-offer-action-surface__footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:11px;padding-top:10px;border-top:1px solid rgba(255,255,255,.10)}
 .w-offer-action-hint{display:flex;align-items:flex-start;gap:7px;min-width:0;color:rgba(255,255,255,.56);font-size:9.5px;line-height:1.35;font-weight:650}
 .w-offer-admin-more{position:relative;flex:0 0 auto}

@@ -14,6 +14,7 @@ use App\Services\RouteDistanceService;
 use App\Services\RevenueService;
 use App\Services\MonthlyVatCheckService;
 use App\Services\ContactDataCompletionService;
+use App\Services\PublicRequestTransitTimeService;
 use App\Http\Router;
 use App\Views\ViewRenderer;
 
@@ -472,7 +473,7 @@ function wenzel_lead_entry_result_label(?string $code): string
 
 function wenzel_public_request_schema_ensure(PDO $pdo): void
 {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_requests (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, token VARCHAR(80) NOT NULL UNIQUE, lead_id BIGINT UNSIGNED NULL, request_kind VARCHAR(20) NOT NULL DEFAULT 'request', company_name VARCHAR(255) NOT NULL, contact_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, phone VARCHAR(120) NOT NULL, street VARCHAR(255) NULL, zip VARCHAR(30) NULL, city VARCHAR(120) NULL, country_code VARCHAR(5) NULL, uid_number VARCHAR(60) NULL, service_type VARCHAR(80) NOT NULL, pickup_company VARCHAR(255) NULL, pickup_street VARCHAR(255) NULL, pickup_zip VARCHAR(30) NOT NULL, pickup_city VARCHAR(120) NOT NULL, pickup_country VARCHAR(5) NOT NULL, pickup_equipment VARCHAR(80) NULL, pickup_date DATE NULL, pickup_time_window VARCHAR(120) NULL, delivery_customer_type VARCHAR(20) NOT NULL DEFAULT 'company', delivery_company VARCHAR(255) NULL, delivery_phone VARCHAR(120) NULL, delivery_aviso_requested TINYINT(1) NOT NULL DEFAULT 0, delivery_street VARCHAR(255) NULL, delivery_zip VARCHAR(30) NOT NULL, delivery_city VARCHAR(120) NOT NULL, delivery_country VARCHAR(5) NOT NULL, delivery_equipment VARCHAR(80) NULL, delivery_date DATE NULL, delivery_time_window VARCHAR(120) NULL, package_count INT UNSIGNED NOT NULL DEFAULT 1, package_type VARCHAR(80) NOT NULL, weight_kg DECIMAL(12,2) NOT NULL DEFAULT 0, stackable VARCHAR(20) NOT NULL DEFAULT 'unknown', dangerous_goods TINYINT(1) NOT NULL DEFAULT 0, length_cm DECIMAL(12,2) NULL, width_cm DECIMAL(12,2) NULL, height_cm DECIMAL(12,2) NULL, loading_meter DECIMAL(12,3) NULL, volume_m3 DECIMAL(12,3) NULL, goods_value DECIMAL(12,2) NULL, goods_description TEXT NULL, frequency VARCHAR(80) NULL, target_price VARCHAR(120) NULL, current_forwarder VARCHAR(255) NULL, notes LONGTEXT NULL, privacy_accepted TINYINT(1) NOT NULL DEFAULT 0, phone_contact_requested TINYINT(1) NOT NULL DEFAULT 0, remote_ip VARCHAR(64) NULL, user_agent VARCHAR(255) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX idx_public_lead_requests_lead (lead_id), INDEX idx_public_lead_requests_kind_created (request_kind, created_at), INDEX idx_public_lead_requests_created (created_at), INDEX idx_public_lead_requests_email (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_requests (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, token VARCHAR(80) NOT NULL UNIQUE, lead_id BIGINT UNSIGNED NULL, request_kind VARCHAR(20) NOT NULL DEFAULT 'request', company_name VARCHAR(255) NOT NULL, contact_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, phone VARCHAR(120) NOT NULL, street VARCHAR(255) NULL, zip VARCHAR(30) NULL, city VARCHAR(120) NULL, country_code VARCHAR(5) NULL, uid_number VARCHAR(60) NULL, service_type VARCHAR(80) NOT NULL, pickup_company VARCHAR(255) NULL, pickup_street VARCHAR(255) NULL, pickup_zip VARCHAR(30) NOT NULL, pickup_city VARCHAR(120) NOT NULL, pickup_country VARCHAR(5) NOT NULL, pickup_equipment VARCHAR(80) NULL, pickup_date DATE NULL, pickup_time_window VARCHAR(120) NULL, delivery_customer_type VARCHAR(20) NOT NULL DEFAULT 'company', delivery_company VARCHAR(255) NULL, delivery_phone VARCHAR(120) NULL, delivery_aviso_requested TINYINT(1) NOT NULL DEFAULT 0, delivery_aviso_type VARCHAR(20) NOT NULL DEFAULT 'none', delivery_street VARCHAR(255) NULL, delivery_zip VARCHAR(30) NOT NULL, delivery_city VARCHAR(120) NOT NULL, delivery_country VARCHAR(5) NOT NULL, delivery_equipment VARCHAR(80) NULL, delivery_date DATE NULL, delivery_time_window VARCHAR(120) NULL, package_count INT UNSIGNED NOT NULL DEFAULT 1, package_type VARCHAR(80) NOT NULL, weight_kg DECIMAL(12,2) NOT NULL DEFAULT 0, stackable VARCHAR(20) NOT NULL DEFAULT 'unknown', dangerous_goods TINYINT(1) NOT NULL DEFAULT 0, length_cm DECIMAL(12,2) NULL, width_cm DECIMAL(12,2) NULL, height_cm DECIMAL(12,2) NULL, loading_meter DECIMAL(12,3) NULL, volume_m3 DECIMAL(12,3) NULL, goods_value DECIMAL(12,2) NULL, goods_description TEXT NULL, frequency VARCHAR(80) NULL, target_price VARCHAR(120) NULL, current_forwarder VARCHAR(255) NULL, notes LONGTEXT NULL, privacy_accepted TINYINT(1) NOT NULL DEFAULT 0, phone_contact_requested TINYINT(1) NOT NULL DEFAULT 0, remote_ip VARCHAR(64) NULL, user_agent VARCHAR(255) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX idx_public_lead_requests_lead (lead_id), INDEX idx_public_lead_requests_kind_created (request_kind, created_at), INDEX idx_public_lead_requests_created (created_at), INDEX idx_public_lead_requests_email (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_request_files (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, request_id BIGINT UNSIGNED NOT NULL, lead_id BIGINT UNSIGNED NULL, original_name VARCHAR(255) NOT NULL, stored_name VARCHAR(255) NOT NULL, mime_type VARCHAR(150) NOT NULL, file_size BIGINT UNSIGNED NOT NULL DEFAULT 0, storage_path VARCHAR(500) NOT NULL, created_at DATETIME NOT NULL, INDEX idx_public_lead_request_files_request (request_id, created_at, id), INDEX idx_public_lead_request_files_lead (lead_id), CONSTRAINT fk_public_request_files_request FOREIGN KEY (request_id) REFERENCES public_lead_requests(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     $cols = db_table_columns($pdo, 'public_lead_requests', true);
     $adds = [
@@ -483,6 +484,7 @@ function wenzel_public_request_schema_ensure(PDO $pdo): void
         'delivery_customer_type' => "VARCHAR(20) NOT NULL DEFAULT 'company'",
         'delivery_phone' => 'VARCHAR(120) NULL',
         'delivery_aviso_requested' => 'TINYINT(1) NOT NULL DEFAULT 0',
+        'delivery_aviso_type' => "VARCHAR(20) NOT NULL DEFAULT 'none'",
         'delivery_equipment' => 'VARCHAR(80) NULL',
         'volume_m3' => 'DECIMAL(12,3) NULL',
         'goods_value' => 'DECIMAL(12,2) NULL',
@@ -850,10 +852,11 @@ function wenzel_customer_request_access_public_url(string $code): string
 function wenzel_public_request_default_user_id(PDO $pdo): int { $configured=(int)offer_setting_value('public_request_default_user_id','0'); if($configured>0){return $configured;} try{$st=$pdo->query("SELECT id FROM users WHERE COALESCE(status,'active')='active' ORDER BY id ASC LIMIT 1"); return (int)($st?($st->fetchColumn()?:0):0);}catch(Throwable){return 0;} }
 function wenzel_public_request_inbox_customer_id(PDO $pdo): int { $cols=db_table_columns($pdo,'customers'); if(isset($cols['main_customer_number'])){try{$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){}} try{$st=$pdo->prepare('SELECT id FROM customers WHERE name=:n LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){} $data=[];foreach(['name'=>'Öffentliche Anfragen','legal_name'=>'Öffentliche Anfragen','main_customer_number'=>'PUBLIC-REQ','status'=>'active','country_code'=>'AT','internal_note'=>'Sammelkunde für externe Anfrageformulare. Nicht als echter Kundenstamm verwenden.'] as $k=>$v){if(isset($cols[$k]))$data[$k]=$v;} if(isset($cols['created_at']))$data['created_at']=date('Y-m-d H:i:s'); if(isset($cols['updated_at']))$data['updated_at']=date('Y-m-d H:i:s'); if(!isset($data['name']))throw new RuntimeException('Kundentabelle nicht bereit.'); $fields=array_keys($data); $sql='INSERT INTO customers (`'.implode('`,`',$fields).'`) VALUES (:'.implode(',:',$fields).')'; $params=[]; foreach($data as $k=>$v){$params[':'.$k]=$v;} $pdo->prepare($sql)->execute($params); if(isset($cols['main_customer_number'])){$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;} $st=$pdo->prepare('SELECT id FROM customers WHERE name=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id; throw new RuntimeException('Sammelkunde für öffentliche Anfragen konnte nicht ermittelt werden.'); }
 function wenzel_public_request_datetime_lines(mixed $date, mixed $window): string { $lines=[];$date=trim((string)$date);$window=trim((string)$window);if($date!=='')$lines[]=$date;if($window!==''){foreach(preg_split('/\s*·\s*|\R/u',$window) ?: [] as $part){$part=trim((string)$part);if($part!=='')$lines[]=$part;}} return implode("\n",$lines); }
+function wenzel_public_request_aviso_label(array $r): string { $type=PublicRequestTransitTimeService::normalizeAvisoType((string)($r['delivery_aviso_type'] ?? ''), !empty($r['delivery_aviso_requested'])); return PublicRequestTransitTimeService::avisoLabel($type); }
 function wenzel_public_request_summary(array $r): string { $lines=[];$yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'];$fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
 $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));$lines[]='Externe '.$requestKind.' über öffentliches Formular';$lines[]='';$lines[]='Kontakt';$lines[]='Firma: '.(string)($r['company_name']??'');$lines[]='Ansprechpartner: '.(string)($r['contact_name']??'');$lines[]='E-Mail: '.(string)($r['email']??'');$lines[]='Telefon: '.(string)($r['phone']??'');if(!empty($r['uid_number']))$lines[]='UID: '.(string)$r['uid_number'];$lines[]='';$lines[]='Art: '.$requestKind;$lines[]='Leistung: '.wenzel_public_request_service_label((string)($r['service_type']??''));$lines[]='';
 $lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.wenzel_public_request_equipment_label((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin:'."\n".wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??'');
-$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; $lines[]='Telefonisches Aviso: '.(!empty($r['delivery_aviso_requested'])?'Ja':'Nein'); if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');
+$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; $lines[]='Aviso: '.wenzel_public_request_aviso_label($r); if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(!empty($r['delivery_date'])||!empty($r['delivery_time_window']))$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');
 $lines[]='';$lines[]='Sendung: '.(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')).', '.$fmt($r['weight_kg']??0).' kg';$lines[]='Stapelbar: '.($yn[(string)($r['stackable']??'unknown')]??'Unbekannt');$lines[]='Gefahrgut: '.(!empty($r['dangerous_goods'])?'Ja':'Nein');$dims=[];foreach(['length_cm'=>'Länge','width_cm'=>'Breite','height_cm'=>'Höhe'] as $k=>$label){if(($r[$k]??null)!==null&&$r[$k]!=='')$dims[]=$label.' '.$fmt($r[$k]).' cm';}if($dims)$lines[]='Maße: '.implode(' · ',$dims);if(($r['loading_meter']??null)!==null&&$r['loading_meter']!=='')$lines[]='Lademeter: '.$fmt($r['loading_meter'],3);if(($r['volume_m3']??null)!==null&&$r['volume_m3']!=='')$lines[]='Volumen: '.$fmt($r['volume_m3'],3).' m³';if(($r['goods_value']??null)!==null&&$r['goods_value']!=='')$lines[]='Warenwert: '.$fmt($r['goods_value']).' EUR';if(!empty($r['goods_description']))$lines[]='Ware: '.(string)$r['goods_description'];$lines[]='';if(!empty($r['frequency']))$lines[]='Regelmäßigkeit: '.wenzel_public_request_frequency_label((string)$r['frequency']);if(!empty($r['target_price']))$lines[]='Zielpreis/Budget: '.(string)$r['target_price'];if(!empty($r['current_forwarder']))$lines[]='Aktueller Dienstleister: '.(string)$r['current_forwarder'];if(!empty($r['notes']))$lines[]='Bemerkung: '.(string)$r['notes'];return implode("\n",array_values(array_filter($lines,static fn($line)=>$line!==null))); }
 function wenzel_public_request_files_store(PDO $pdo,int $requestId,int $leadId,?array $files): array { if(!$files||empty($files['name']))return []; $names=is_array($files['name'])?$files['name']:[$files['name']];$tmp=is_array($files['tmp_name'])?$files['tmp_name']:[$files['tmp_name']];$errs=is_array($files['error'])?$files['error']:[$files['error']];$sizes=is_array($files['size'])?$files['size']:[$files['size']];$types=is_array($files['type'])?$files['type']:[$files['type']];$allowed=['pdf','xls','xlsx','csv','jpg','jpeg','png'];$root=wenzel_public_request_storage_root().'/'.$requestId;if(!is_dir($root))@mkdir($root,0775,true);$stored=[];foreach($names as $i=>$name){if(($errs[$i]??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)continue;$original=basename((string)$name);$ext=strtolower(pathinfo($original,PATHINFO_EXTENSION));if(!in_array($ext,$allowed,true))continue;$size=(int)($sizes[$i]??0);if($size<=0||$size>12*1024*1024)continue;$storedName=date('YmdHis').'_'.bin2hex(random_bytes(5)).'.'.$ext;$target=$root.'/'.$storedName;if(!@move_uploaded_file((string)$tmp[$i],$target))continue;$rel=$requestId.'/'.$storedName;$mime=(string)($types[$i]??'application/octet-stream');$pdo->prepare('INSERT INTO public_lead_request_files (request_id,lead_id,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:request_id,:lead_id,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())')->execute([':request_id'=>$requestId,':lead_id'=>$leadId,':original_name'=>$original,':stored_name'=>$storedName,':mime_type'=>$mime,':file_size'=>$size,':storage_path'=>$rel]);$stored[]=$original;} return $stored; }
 function wenzel_public_request_detail(PDO $pdo,int $leadId): ?array { try{ if(!db_table_exists($pdo,'public_lead_requests'))return null; $st=$pdo->prepare('SELECT * FROM public_lead_requests WHERE lead_id=:lead_id ORDER BY id DESC LIMIT 1');$st->execute([':lead_id'=>$leadId]);$r=$st->fetch(); return $r?:null;}catch(Throwable){return null;} }
@@ -865,7 +868,7 @@ function wenzel_public_request_detail_html(PDO $pdo,int $leadId): string { $r=we
     $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));
     $html='<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h3 class="uk-margin-remove">Formular-Daten</h3><div class="w-small w-muted">Extern eingegangene Kundendaten. Noch keine geprüften Kundenstammdaten.</div></div><span class="uk-label w-badge-inactive">Öffentliche '.e($requestKind).'</span></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
     $html.=$block('Kontakt',['Art'=>$requestKind,'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'','UID'=>$r['uid_number']??'']);
-    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Telefonisches Aviso'=>!empty($r['delivery_aviso_requested'])?'Ja':'Nein','Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')]);
+    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Aviso'=>wenzel_public_request_aviso_label($r),'Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')]);
     $html.=$block('Sendung',['Lademittel'=>(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')),'Gewicht kg'=>$fmt($r['weight_kg']??0),'Stapelbar'=>$yn[(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>$dimensions,'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen m³'=>$fmt($r['volume_m3']??'',3),'Warenwert EUR'=>$fmt($r['goods_value']??''),'Ware'=>$r['goods_description']??'']);
     $html.=$block('Zusatzinfos',['Frequenz'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis/Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']);
     return $html.'</div></div>'; }
@@ -898,7 +901,7 @@ function wenzel_public_request_customer_mail_summary_html(array $r): string {
     $boxes=[
         $box('Kontakt', ['Art'=>wenzel_public_request_kind_label((string)($r['request_kind']??'request')),'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'']),
         $box('Absender', ['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Firma / Standort'=>$r['pickup_company']??'','Adresse'=>$pickupAddress,'Termin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??''))]),
-        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Telefonisches Aviso'=>!empty($r['delivery_aviso_requested'])?'Ja':'Nein','Adresse'=>$deliveryAddress,'Termin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
+        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Aviso'=>wenzel_public_request_aviso_label($r),'Adresse'=>$deliveryAddress,'Termin'=>wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
         $box('Sendung', ['Lademittel'=>trim((string)($r['package_count']??'').' '.wenzel_public_request_package_label((string)($r['package_type']??''))),'Gewicht'=>$fmt($r['weight_kg']??'').' kg','Stapelbar'=>['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'][(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>implode(' · ',$dimensions),'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen'=>($r['volume_m3']??'')!==''?$fmt($r['volume_m3'],3).' m³':'','Warenwert'=>($r['goods_value']??'')!==''?$fmt($r['goods_value']).' EUR':'','Ware'=>$r['goods_description']??'']),
         $box('Zusatzinfos', ['Regelmäßigkeit'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis / Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']),
     ];
@@ -4056,33 +4059,29 @@ if ($path === '/anfrage' || $path === '/request') {
             $range=($from !== '' && $to !== '') ? $from.'-'.$to : ($from !== '' ? 'ab '.$from : ($to !== '' ? 'bis '.$to : ''));
             return trim($range.($range !== '' && $details !== '' ? ' · ' : '').$details);
         };
+        $deliveryAvisoType = PublicRequestTransitTimeService::normalizeAvisoType($v('delivery_aviso_type'), !empty($_POST['delivery_aviso_requested']));
         $data=[
             'request_kind'=>$requestKind,
             'customer_id'=>$accessCustomerId > 0 ? $accessCustomerId : null,
             'customer_contact_id'=>$accessSelectedContactId > 0 ? $accessSelectedContactId : null,
             'company_name'=>$v('company_name'),'contact_name'=>$v('contact_name'),'email'=>$v('email'),'phone'=>$v('phone'),'street'=>$v('street'),'zip'=>$v('zip'),'city'=>$v('city'),'country_code'=>$v('country_code','AT'),'uid_number'=>$v('uid_number'),
             'service_type'=>$v('service_type'),'pickup_company'=>$v('pickup_company'),'pickup_street'=>$v('pickup_street'),'pickup_zip'=>$v('pickup_zip'),'pickup_city'=>$v('pickup_city'),'pickup_country'=>$v('pickup_country','AT'),'pickup_equipment'=>$v('pickup_equipment'),'pickup_date'=>$v('pickup_date')?:null,'pickup_time_window'=>$timeWindow('pickup'),
-            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_aviso_requested'=>!empty($_POST['delivery_aviso_requested'])?1:0,'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$timeWindow('delivery'),
+            'delivery_customer_type'=>in_array($v('delivery_customer_type','company'), ['company','private'], true) ? $v('delivery_customer_type','company') : 'company','delivery_company'=>$v('delivery_company'),'delivery_phone'=>$v('delivery_phone'),'delivery_aviso_requested'=>$deliveryAvisoType !== PublicRequestTransitTimeService::AVISO_NONE ? 1 : 0,'delivery_aviso_type'=>$deliveryAvisoType,'delivery_street'=>$v('delivery_street'),'delivery_zip'=>$v('delivery_zip'),'delivery_city'=>$v('delivery_city'),'delivery_country'=>$v('delivery_country','AT'),'delivery_equipment'=>$v('delivery_equipment'),'delivery_date'=>$v('delivery_date')?:null,'delivery_time_window'=>$timeWindow('delivery'),
             'package_count'=>max(1,(int)($_POST['package_count'] ?? 1)),'package_type'=>$v('package_type'),'weight_kg'=>(float)str_replace(',','.',$v('weight_kg','0')),'stackable'=>$v('stackable','unknown'),'dangerous_goods'=>!empty($_POST['dangerous_goods'])?1:0,
             'length_cm'=>$v('length_cm')!==''?(float)str_replace(',','.',$v('length_cm')):null,'width_cm'=>$v('width_cm')!==''?(float)str_replace(',','.',$v('width_cm')):null,'height_cm'=>$v('height_cm')!==''?(float)str_replace(',','.',$v('height_cm')):null,'loading_meter'=>$v('loading_meter')!==''?(float)str_replace(',','.',$v('loading_meter')):null,'volume_m3'=>$v('volume_m3')!==''?(float)str_replace(',','.',$v('volume_m3')):null,'goods_value'=>$v('goods_value')!==''?(float)str_replace(',','.',$v('goods_value')):null,
-            'goods_description'=>$v('goods_description'),'frequency'=>$v('frequency'),'target_price'=>$v('target_price'),'current_forwarder'=>$v('current_forwarder'),'notes'=>$v('notes'),'privacy_accepted'=>!empty($_POST['privacy_accepted'])?1:0,'phone_contact_requested'=>!empty($_POST['phone_contact_requested'])?1:0,
+            'goods_description'=>$v('goods_description'),'frequency'=>$v('frequency'),'target_price'=>$v('target_price'),'current_forwarder'=>$v('current_forwarder'),'notes'=>$v('notes'),'privacy_accepted'=>!empty($_POST['privacy_accepted'])?1:0,'phone_contact_requested'=>$requestKind === 'order' ? 0 : (!empty($_POST['phone_contact_requested'])?1:0),
             'remote_ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''),'user_agent'=>substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''),0,255),
         ];
         $publicRequestColumns = db_table_columns($pdo, 'public_lead_requests');
-        $isNextDayWithAvisoConflict = false;
-        if(!empty($data['pickup_date']) && !empty($data['delivery_date'])){
-            $pickupDate = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$data['pickup_date']);
-            $deliveryDate = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$data['delivery_date']);
-            $isNextDayWithAvisoConflict = (bool)($pickupDate && $deliveryDate && (int)$pickupDate->diff($deliveryDate)->format('%r%a') === 1 && (!empty($data['delivery_aviso_requested']) || ($data['delivery_customer_type'] ?? 'company') === 'private'));
-        }
         foreach(['company_name'=>'Firma','contact_name'=>'Ansprechpartner','phone'=>'Telefon','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land','package_type'=>'Lademittel'] as $k=>$label){ if(trim((string)$data[$k])==='') $errors[]=$label.' ist erforderlich.'; }
         foreach(['pickup'=>'Abholung','delivery'=>'Lieferung'] as $prefix=>$label){ if($v($prefix.'_time_from')==='') $errors[]='Zeitfenster von '.$label.' ist erforderlich.'; if($v($prefix.'_time_to')==='') $errors[]='Zeitfenster bis '.$label.' ist erforderlich.'; }
         if(($data['delivery_customer_type'] ?? 'company') === 'private' && trim((string)($data['delivery_phone'] ?? '')) === '') $errors[]='Telefon Empfänger ist bei Privatkunden erforderlich.';
-        if($isNextDayWithAvisoConflict) $errors[]='NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig.';
-        elseif(($data['delivery_customer_type'] ?? 'company') === 'private' && empty($data['delivery_aviso_requested'])) $errors[]='Telefonisches Aviso ist bei Privatkunden erforderlich.';
+        foreach (PublicRequestTransitTimeService::validate($data['pickup_date'] ?? null, $data['delivery_date'] ?? null, $data['delivery_aviso_type'] ?? null) as $transitError) { $errors[] = $transitError; }
+        if(($data['delivery_customer_type'] ?? 'company') === 'private' && ($data['delivery_aviso_type'] ?? PublicRequestTransitTimeService::AVISO_NONE) === PublicRequestTransitTimeService::AVISO_NONE) $errors[]='Aviso ist bei B2C erforderlich.';
         if(!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) $errors[]='Bitte eine gültige E-Mail-Adresse angeben.';
         if($data['weight_kg']<=0) $errors[]='Bitte das Gesamtgewicht angeben.';
         if(empty($data['privacy_accepted'])) $errors[]='Bitte die Datenschutzzustimmung bestätigen.';
+        if($requestKind === 'order' && empty($_POST['order_dispatch_confirmation'])) $errors[]='Bitte bestätigen, dass die beauftragte Durchführung erst nach Rückbestätigung durch die Disposition gilt.';
         if(!$errors){
             $token=($requestKind === 'order' ? 'ORD-' : 'REQ-').date('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
             $pdo->beginTransaction();
@@ -4236,7 +4235,8 @@ if ($path === '/anfrage' || $path === '/request') {
     $select('delivery_customer_type','Empfänger',['company'=>'Firmenkunde','private'=>'Privatkunde'],true,'w-col-12');
     $field('delivery_company','Lieferfirma / Standort',false,'text','w-col-6');
     $field('delivery_phone','Telefon Empfänger',false,'text','w-col-6','autocomplete="tel" data-private-required="1" data-label="Telefon Empfänger"');
-    echo '<div class="w-col-12"><label class="w-checkbox-option" id="deliveryAvisoLabel"><input class="uk-checkbox" type="checkbox" name="delivery_aviso_requested" id="req_delivery_aviso_requested" value="1" data-label="Telefonisches Aviso"'.checked(!empty($old['delivery_aviso_requested'])).'> <span>Telefonisches Aviso</span></label><div class="w-request-note" id="deliveryAvisoHint" aria-live="polite"></div></div>';
+    $oldDeliveryAvisoType = PublicRequestTransitTimeService::normalizeAvisoType((string)($old['delivery_aviso_type'] ?? ''), !empty($old['delivery_aviso_requested']));
+    echo '<div class="w-col-12"><label for="req_delivery_aviso_type" id="deliveryAvisoLabel">Aviso</label><select class="uk-select" name="delivery_aviso_type" id="req_delivery_aviso_type" data-label="Aviso"><option value="none"'.selected($oldDeliveryAvisoType,'none').'>Kein Aviso</option><option value="depot"'.selected($oldDeliveryAvisoType,'depot').'>Depotaviso</option><option value="driver"'.selected($oldDeliveryAvisoType,'driver').'>Fahreraviso</option></select><div class="w-request-note" id="deliveryAvisoHint" aria-live="polite"></div></div>';
     $field('delivery_street','Straße',false,'text','w-col-6');
     $field('delivery_zip','PLZ',true,'text','w-col-3');
     $field('delivery_city','Ort',true,'text','w-col-6');
@@ -4260,7 +4260,8 @@ if ($path === '/anfrage' || $path === '/request') {
     $select('frequency','Regelmäßigkeit',[''=>'Bitte wählen','once'=>'Einmalige Anfrage','daily'=>'Täglich','weekly'=>'Wöchentlich','monthly'=>'Monatlich','irregular'=>'Unregelmäßig','open'=>'Noch offen'],false,'w-col-4');$field('target_price','Zielpreis / Budget',false,'text','w-col-4');$field('current_forwarder','Aktueller Dienstleister',false,'text','w-col-4');
     echo '<div class="w-col-12"><label for="req_notes">Bemerkung</label><textarea class="uk-textarea" id="req_notes" name="notes" rows="4">'.e((string)($old['notes']??'')).'</textarea></div><div class="w-col-12"><label>Dateien hochladen</label><input class="uk-input" type="file" name="attachments[]" multiple accept=".pdf,.xls,.xlsx,.csv,.jpg,.jpeg,.png"><div class="w-request-note">Erlaubt: PDF, XLS/XLSX, CSV, JPG/PNG bis ca. 12 MB je Datei.</div></div>';
     echo '<div class="w-col-12"><div class="w-public-summary" id="publicRequestSummary"><div class="w-public-summary-head"><div><h3>Zusammenfassung</h3><p>Bitte prüfen Sie die Angaben vor dem Absenden.</p></div><span class="w-request-note">Korrekturen über Zurück oder die Schritte oben.</span></div><div class="w-summary-grid" id="publicRequestSummaryGrid"></div></div></div>';
-    echo '<div class="w-col-12"><div class="w-final-consent"><label class="w-checkline"><input class="uk-checkbox" type="checkbox" name="privacy_accepted" value="1" data-required="1"'.checked(!empty($old['privacy_accepted'])).'> Ich stimme zu, dass meine Angaben zur Bearbeitung dieses Vorgangs verarbeitet werden.</label><label class="w-checkline uk-margin-small-top uk-display-block"><input class="uk-checkbox" type="checkbox" name="phone_contact_requested" value="1"'.checked(!empty($old['phone_contact_requested'])).'> Ich möchte telefonisch kontaktiert werden.</label></div></div>';
+    $isOrderForm = (string)($old['request_kind'] ?? 'request') === 'order';
+    echo '<div class="w-col-12"><div class="w-final-consent"><label class="w-checkline"><input class="uk-checkbox" type="checkbox" name="privacy_accepted" value="1" data-required="1"'.checked(!empty($old['privacy_accepted'])).'> Ich stimme zu, dass meine Angaben zur Bearbeitung dieses Vorgangs verarbeitet werden.</label><label class="w-checkline uk-margin-small-top uk-display-block" id="phoneContactRequestedLine"'.($isOrderForm?' style="display:none"':'').'><input class="uk-checkbox" type="checkbox" name="phone_contact_requested" value="1"'.checked(!$isOrderForm && !empty($old['phone_contact_requested'])).'> Ich möchte telefonisch kontaktiert werden.</label><label class="w-checkline uk-margin-small-top uk-display-block" id="orderDispatchConfirmationLine"'.($isOrderForm?'':' style="display:none"').'><input class="uk-checkbox" type="checkbox" name="order_dispatch_confirmation" value="1" data-label="Dispositionsbestätigung"'.checked(!empty($old['order_dispatch_confirmation'])).'> Ob die beauftragte Durchführung der Logistikdienstleistung tatsächlich durchgeführt werden kann, wird von der Disposition geprüft und gilt erst als beauftragt, wenn diese rückbestätigt wurde.</label></div></div>';
     echo '</div></section>';
 
     echo '<div class="w-request-actions"><button class="uk-button uk-button-default w-button-secondary" type="button" id="requestWizardPrev">Zurück</button><div class="w-request-note" id="requestWizardHint">Schritt 1 von 5</div><button class="uk-button w-request-submit" type="button" id="requestWizardNext">Weiter</button><button class="uk-button w-request-submit" type="submit" id="requestWizardSubmit" style="display:none" data-request-label="Anfrage senden" data-order-label="Bestellung senden">Anfrage senden</button></div></form>';
@@ -4329,48 +4330,93 @@ if ($path === '/anfrage' || $path === '/request') {
     var lab=form.querySelector('label[for="'+cssEscape(phone.id)+'"]');
     if(lab){lab.classList.toggle('w-required',required);}
   }
-  function isNextDayWithDates(){
+  function workingDaysInclusive(){
     var pickup=form.querySelector('[name="pickup_date"]');
     var delivery=form.querySelector('[name="delivery_date"]');
-    if(!pickup||!delivery||!pickup.value||!delivery.value){return false;}
-    var pickupDate=new Date(pickup.value+'T00:00:00');
-    var deliveryDate=new Date(delivery.value+'T00:00:00');
-    if(isNaN(pickupDate.getTime())||isNaN(deliveryDate.getTime())){return false;}
-    return Math.round((deliveryDate.getTime()-pickupDate.getTime())/86400000)===1;
+    if(!pickup||!delivery||!pickup.value||!delivery.value){return null;}
+    function parseDateParts(value){
+      var match=String(value||'').match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if(!match){return null;}
+      var year=parseInt(match[1],10), month=parseInt(match[2],10), day=parseInt(match[3],10);
+      if(!year||month<1||month>12||day<1||day>31){return null;}
+      var utc=Date.UTC(year,month-1,day);
+      var check=new Date(utc);
+      if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day){return null;}
+      return {year:year,month:month,day:day,utc:utc};
+    }
+    var pickupDate=parseDateParts(pickup.value);
+    var deliveryDate=parseDateParts(delivery.value);
+    if(!pickupDate||!deliveryDate){return null;}
+    var diffDays=Math.round((deliveryDate.utc-pickupDate.utc)/86400000);
+    if(diffDays<0){return 0;}
+    var days=0;
+    for(var i=0;i<=diffDays;i++){
+      var current=new Date(pickupDate.utc+(i*86400000));
+      var weekday=current.getUTCDay();
+      if(weekday>=1&&weekday<=5){days++;}
+    }
+    return days;
   }
   function isPrivateDelivery(){
     var type=form.querySelector('[name="delivery_customer_type"]');
     return !!(type&&type.value==='private');
   }
+  function isOrderRequest(){
+    var kind=form.querySelector('[name="request_kind"]');
+    return !!(kind&&kind.value==='order');
+  }
+  function updateRequestKindSpecificFields(){
+    var isOrder=isOrderRequest();
+    var phoneLine=document.getElementById('phoneContactRequestedLine');
+    var phone=form.querySelector('[name="phone_contact_requested"]');
+    var orderLine=document.getElementById('orderDispatchConfirmationLine');
+    var orderConfirm=form.querySelector('[name="order_dispatch_confirmation"]');
+    if(phoneLine){phoneLine.style.display=isOrder?'none':'';}
+    if(phone&&isOrder){phone.checked=false;}
+    if(orderLine){orderLine.style.display=isOrder?'':'none';}
+    if(orderConfirm){
+      if(isOrder){orderConfirm.setAttribute('data-required','1');}
+      else{orderConfirm.removeAttribute('data-required');orderConfirm.checked=false;}
+    }
+  }
+  function avisoTransitError(){
+    var aviso=form.querySelector('[name="delivery_aviso_type"]');
+    if(!aviso||aviso.value==='none'){return '';}
+    var workingDays=workingDaysInclusive();
+    if(workingDays===null){return '';}
+    var minimum=aviso.value==='depot'?3:2;
+    if(workingDays>=minimum){return '';}
+    if(aviso.value==='depot'&&workingDays===2){
+      return 'Bei 2 Tagen Laufzeit ist kein Depotaviso möglich. Bitte Fahreraviso wählen.';
+    }
+    return (aviso.value==='depot'?'Depotaviso':'Fahreraviso')+' benötigt mindestens '+minimum+' Werktage Laufzeit zwischen Abholung und Zustellung.';
+  }
   function updateDeliveryAvisoRules(){
     var type=form.querySelector('[name="delivery_customer_type"]');
-    var aviso=form.querySelector('[name="delivery_aviso_requested"]');
+    var aviso=form.querySelector('[name="delivery_aviso_type"]');
     var hint=document.getElementById('deliveryAvisoHint');
     var label=document.getElementById('deliveryAvisoLabel');
     if(!aviso){return;}
     var privateCustomer=isPrivateDelivery();
-    var nextDay=isNextDayWithDates();
-    if(privateCustomer&&!nextDay){aviso.checked=true;}
-    if(nextDay){
-      aviso.checked=false;
-      aviso.disabled=true;
-      aviso.removeAttribute('data-required');
-      if(hint){hint.textContent='NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig';}
-    }else{
-      aviso.disabled=false;
-      if(privateCustomer){aviso.setAttribute('data-required','1');}
-      else{aviso.removeAttribute('data-required');}
-      if(hint){hint.textContent=privateCustomer?'Bei Privatkunden ist telefonisches Aviso Pflicht.':'';}
+    var noneOption=aviso.querySelector('option[value="none"]');
+    if(noneOption){noneOption.textContent=privateCustomer?'Bitte Aviso wählen':'Kein Aviso';}
+    if(privateCustomer){aviso.setAttribute('data-required','1');}
+    else{aviso.removeAttribute('data-required');}
+    var transitError=avisoTransitError();
+    if(hint){
+      hint.textContent=transitError||(privateCustomer?'Bei B2C ist ein Aviso Pflicht. Bei Fahreraviso beträgt die kürzeste Regellaufzeit 2 Werktage, bei Depotaviso 3 Werktage. Abhängig von Produkt und Destination. Ob die gewünschte Laufzeit durchführbar ist, kann erst durch die Disposition geklärt werden.':'Bei Fahreraviso beträgt die kürzeste Regellaufzeit 2 Werktage, bei Depotaviso 3 Werktage. Abhängig von Produkt und Destination. Ob die gewünschte Laufzeit durchführbar ist, kann erst durch die Disposition geklärt werden.');
     }
-    if(label){label.classList.toggle('w-required',privateCustomer&&!nextDay);}
+    if(label){label.classList.toggle('w-required',privateCustomer);}
   }
   function validatePage(index){
     clearError();
     updateDeliveryPhoneRequired();
     updateDeliveryAvisoRules();
-    var aviso=form.querySelector('[name="delivery_aviso_requested"]');
-    if(aviso&&isNextDayWithDates()&&(aviso.checked||isPrivateDelivery())){
-      showError('NextDay mit Aviso nicht möglich, mindestens 2 Tage Laufzeit notwendig');
+    updateRequestKindSpecificFields();
+    var aviso=form.querySelector('[name="delivery_aviso_type"]');
+    var transitError=avisoTransitError();
+    if(aviso&&transitError){
+      showError(transitError);
       try{aviso.focus();}catch(e){}
       return false;
     }
@@ -4379,7 +4425,7 @@ if ($path === '/anfrage' || $path === '/request') {
     for(var i=0;i<required.length;i++){
       var el=required[i];
       var ok=true;
-      if(el.type==='checkbox'){ok=el.checked;} else {ok=String(el.value||'').trim()!=='';}
+      if(el.type==='checkbox'){ok=el.checked;} else if(el.name==='delivery_aviso_type'&&isPrivateDelivery()){ok=String(el.value||'')!=='none';} else {ok=String(el.value||'').trim()!=='';}
       if(ok&&el.type==='email'){ok=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(el.value||''));}
       if(!ok){
         showError('Bitte ausfüllen: '+labelFor(el));
@@ -4392,6 +4438,7 @@ if ($path === '/anfrage' || $path === '/request') {
   function render(){
     updateDeliveryPhoneRequired();
     updateDeliveryAvisoRules();
+    updateRequestKindSpecificFields();
     pages.forEach(function(p,i){p.classList.toggle('is-active',i===current);});
     steps.forEach(function(s,i){s.classList.toggle('is-active',i===current);s.classList.toggle('is-done',i<current);});
     if(progress){progress.style.width=((current+1)/pages.length*100)+'%';}
@@ -4408,7 +4455,7 @@ if ($path === '/anfrage' || $path === '/request') {
     submit.textContent=(kind&&kind.value==='order')?(submit.getAttribute('data-order-label')||'Bestellung senden'):(submit.getAttribute('data-request-label')||'Anfrage senden');
   }
   var requestKindSelect=form.querySelector('[name="request_kind"]');
-  if(requestKindSelect){requestKindSelect.addEventListener('change',updateSubmitLabel);}
+  if(requestKindSelect){requestKindSelect.addEventListener('change',function(){updateSubmitLabel();updateRequestKindSpecificFields();if(current===pages.length-1){renderSummary();}});}
   function fieldValue(name){
     var el=form.querySelector('[name="'+String(name).replace(/"/g,'\\"')+'"]');
     if(!el){return '';}
@@ -4511,7 +4558,7 @@ if ($path === '/anfrage' || $path === '/request') {
       ['Empfängerart',selectText('delivery_customer_type')],
       ['Firma / Standort',fieldValue('delivery_company')],
       ['Telefon',fieldValue('delivery_phone')],
-      ['Telefonisches Aviso',fieldValue('delivery_aviso_requested')],
+      ['Aviso',selectText('delivery_aviso_type')],
       ['Adresse',address('delivery_street','delivery_zip','delivery_city','delivery_country')],
       ['Termin',dateTime('delivery_date','delivery')],
       ['Ausstattung',selectText('delivery_equipment')]
@@ -4527,14 +4574,19 @@ if ($path === '/anfrage' || $path === '/request') {
       ['Warenwert',fieldValue('goods_value')?fieldValue('goods_value')+' EUR':''],
       ['Ware',fieldValue('goods_description')]
     ]);
-    addSummaryBox(grid,'Zusatzinfos',[
+    var extraRows=[
       ['Regelmäßigkeit',selectText('frequency')],
       ['Zielpreis / Budget',fieldValue('target_price')],
       ['Aktueller Dienstleister',fieldValue('current_forwarder')],
       ['Bemerkung',fieldValue('notes')],
-      ['Dateien',fileSummary()],
-      ['Telefonkontakt gewünscht',fieldValue('phone_contact_requested')]
-    ]);
+      ['Dateien',fileSummary()]
+    ];
+    if(isOrderRequest()){
+      extraRows.push(['Dispositionsbestätigung',fieldValue('order_dispatch_confirmation')]);
+    }else{
+      extraRows.push(['Telefonkontakt gewünscht',fieldValue('phone_contact_requested')]);
+    }
+    addSummaryBox(grid,'Zusatzinfos',extraRows);
   }
   steps.forEach(function(s){
     s.addEventListener('click',function(){
@@ -4602,11 +4654,15 @@ if ($path === '/anfrage' || $path === '/request') {
     updateDeliveryPhoneRequired();
     updateDeliveryAvisoRules();
   }
-  ['pickup_date','delivery_date','delivery_aviso_requested'].forEach(function(name){
+  ['pickup_date','delivery_date','delivery_aviso_type'].forEach(function(name){
     var el=form.querySelector('[name="'+name+'"]');
     if(!el){return;}
     el.addEventListener('change',function(){
       updateDeliveryAvisoRules();
+      if(name==='delivery_aviso_type'&&el.value==='depot'){
+        var transitError=avisoTransitError();
+        if(transitError){showError(transitError);}
+      }
       if(current===pages.length-1){renderSummary();}
     });
   });
@@ -13983,55 +14039,11 @@ if ($path === '/admin/customer-addresses') {
 
     page_start('Adressen', 'Zentrale Suche und Verwaltung von Kundenadressen');
     alert_saved();
-    echo '<div class="uk-grid-large" uk-grid>';
-    echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><h2 class="uk-margin-remove">Adressen suchen</h2><div class="w-small w-muted">Livesuche über Unternehmen, Kundennummer, SN-Kundennummer, SN-Adressnummer, Bezeichnung, Straße, PLZ, Ort und Land.</div></div><span id="customerAddressCount" class="uk-label w-badge-inactive">'.count($addresses).' Adressen</span></div>';
-    echo '<input id="customerAddressLiveSearch" class="uk-input uk-margin-small-bottom" type="search" placeholder="Adresse suchen …" autocomplete="off">';
-    echo '<div id="customerAddressEmpty" class="uk-alert-primary" uk-alert style="display:none">Keine Adressen zur aktuellen Suche gefunden.</div>';
-    echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle" id="customerAddressesTable"><thead><tr><th>Adresse</th><th>Unternehmen</th><th>Typ</th><th>SN-Kundennummer</th><th>SN-Adressnummer</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    foreach ($addresses as $a) {
-        $type = (string)($a['address_type'] ?? 'main');
-        $label = trim((string)($a['label'] ?? ''));
-        $name = trim((string)($a['name'] ?? ''));
-        $addrTitle = $label !== '' ? $label : ($name !== '' ? $name : ($typeLabels[$type] ?? $type));
-        $line = trim((string)($a['street'] ?? ''));
-        $place = trim(trim((string)($a['zip'] ?? '')).' '.trim((string)($a['city'] ?? '')));
-        $country = strtoupper(trim((string)($a['country_code'] ?? '')));
-        $search = mb_strtolower(trim(implode(' ', [
-            $addrTitle, $name, $line, $place, $country,
-            (string)($a['customer_name'] ?? ''), (string)($a['main_customer_number'] ?? ''),
-            (string)($a['shippingnet_customer_number'] ?? ''), (string)($a['shippingnet_address_number'] ?? ''),
-            $typeLabels[$type] ?? $type, (string)($a['note'] ?? '')
-        ])), 'UTF-8');
-        echo '<tr data-address-search="'.e($search).'">';
-        echo '<td><strong>'.e($addrTitle).'</strong><div class="w-small w-muted">'.e($line !== '' ? $line : '—').'<br>'.e(trim($place.($country !== '' ? ' · '.$country : ''))).'</div></td>';
-        echo '<td>'.e((string)($a['customer_name'] ?? '')).'<div class="w-small w-muted">'.e((string)($a['main_customer_number'] ?? '')).'</div></td>';
-        echo '<td>'.e($typeLabels[$type] ?? $type).'</td>';
-        echo '<td>'.(trim((string)($a['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$a['shippingnet_customer_number']).'</code>' : '—').'</td>';
-        echo '<td>'.(trim((string)($a['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$a['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td>';
-        echo '<td>'.(!empty($a['is_default']) ? '<span class="uk-label w-badge-active">Standard</span>' : '<span class="uk-label w-badge-inactive">—</span>').'</td>';
-        echo '<td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-address/edit?customer_id='.(int)$a['customer_id'].'&id='.(int)$a['id'].'"><span uk-icon="pencil"></span></a></td>';
-        echo '</tr>';
-    }
-    if (!$addresses) { echo '<tr><td colspan="7"><div class="w-empty">Noch keine Adressen angelegt.</div></td></tr>'; }
-    echo '</tbody></table></div></div></div>';
-
-    echo '<div class="uk-width-1-3@m"><form method="get" action="/admin/customer-address/edit" class="uk-card uk-card-default uk-card-body w-card" id="customerAddressCreateForm">';
-    echo '<h2 class="uk-margin-remove">Adresse anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Unternehmen per Livesuche auswählen und Adresse anlegen.</div>';
-    echo '<label class="uk-form-label" for="customerAddressCustomerSearch">Unternehmen</label><div class="w-linked-select w-customer-address-customer-select">';
-    echo '<input class="uk-input" id="customerAddressCustomerSearch" type="search" autocomplete="off" placeholder="Unternehmen suchen …" required>';
-    echo '<div class="w-lead-live-results" id="customerAddressCustomerResults"></div><div class="w-lead-selected-value" id="customerAddressCustomerSelected">Kein Unternehmen ausgewählt</div>';
-    echo '<select class="w-lead-hidden-select" name="customer_id" id="customerAddressCustomerId"><option value="">Bitte wählen</option>';
-    foreach ($customers as $c) {
-        $label = trim((string)($c['name'] ?? '').(((string)($c['main_customer_number'] ?? '')) !== '' ? ' · '.(string)$c['main_customer_number'] : '').(((string)($c['city'] ?? '')) !== '' ? ' · '.(string)$c['city'] : ''));
-        $search = mb_strtolower(trim((string)($c['name'] ?? '').' '.(string)($c['main_customer_number'] ?? '').' '.(string)($c['city'] ?? '')), 'UTF-8');
-        echo '<option value="'.(int)$c['id'].'" data-search="'.e($search).'">'.e($label).'</option>';
-    }
-    echo '</select><div class="w-small w-muted uk-margin-small-top">Nach Unternehmensname, Kundennummer oder Ort suchen.</div></div>';
-    echo '<div class="uk-margin"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Adresse anlegen</button></div></form></div>';
-    echo '</div>';
-
-    echo '<script>(function(){function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}var input=document.getElementById("customerAddressLiveSearch"),table=document.getElementById("customerAddressesTable"),count=document.getElementById("customerAddressCount"),empty=document.getElementById("customerAddressEmpty");if(input&&table){function run(){var q=norm(input.value),rows=Array.prototype.slice.call(table.querySelectorAll("tbody tr[data-address-search]")),visible=0;rows.forEach(function(row){var ok=!q||norm(row.getAttribute("data-address-search")).indexOf(q)!==-1;row.style.display=ok?"":"none";if(ok)visible++;});if(count)count.textContent=visible+" von "+rows.length+" Adressen";if(empty)empty.style.display=(rows.length&&visible===0)?"":"none";}input.addEventListener("input",run);run();}var cInput=document.getElementById("customerAddressCustomerSearch"),cSelect=document.getElementById("customerAddressCustomerId"),cResults=document.getElementById("customerAddressCustomerResults"),cSelected=document.getElementById("customerAddressCustomerSelected");if(cInput&&cSelect&&cResults){function renderCustomers(){var q=norm(cInput.value),opts=Array.prototype.slice.call(cSelect.options).filter(function(o){return o.value;}),shown=0;cResults.innerHTML="";cResults.classList.add("is-open");opts.forEach(function(o){var hay=norm((o.dataset.search||"")+" "+o.text);if(q&&hay.indexOf(q)===-1)return;if(shown>=12)return;var btn=document.createElement("button");btn.type="button";btn.className="w-lead-live-result";btn.textContent=o.text;btn.addEventListener("click",function(){cSelect.value=o.value;cInput.value=o.text;if(cSelected)cSelected.textContent=o.text;cInput.setCustomValidity("");cResults.innerHTML="";cResults.classList.remove("is-open");});cResults.appendChild(btn);shown++;});if(q&&shown===0){var div=document.createElement("div");div.className="w-live-result-empty";div.textContent="Kein passendes Unternehmen gefunden";cResults.appendChild(div);}}cInput.addEventListener("input",function(){cSelect.value="";if(cSelected)cSelected.textContent="Kein Unternehmen ausgewählt";cInput.setCustomValidity("");renderCustomers();});cInput.addEventListener("focus",renderCustomers);document.addEventListener("click",function(ev){var box=cInput.closest(".w-customer-address-customer-select");if(box&&!box.contains(ev.target)){cResults.innerHTML="";cResults.classList.remove("is-open");}});var form=cInput.closest("form");if(form){form.addEventListener("submit",function(ev){if(!cSelect.value){ev.preventDefault();cInput.setCustomValidity("Bitte ein Unternehmen aus der Livesuche auswählen.");cInput.reportValidity();}});}}})();</script>';
+    echo (new ViewRenderer())->render('customer-addresses/index', [
+        'addresses' => $addresses,
+        'customers' => $customers,
+        'typeLabels' => $typeLabels,
+    ]);
     page_end();
     exit;
 }
@@ -37709,6 +37721,13 @@ if ($path === '/admin/offers/show') {
     wenzel_offer_rejection_schema_ensure($pdo);
     $offerRejectionReasons=wenzel_offer_rejection_reasons($pdo,true);
     $offerCustomerSendAllowed = wenzel_offer_customer_send_allowed($o);
+    $offerRejectionReasonLabel = trim((string)($o['rejection_reason_label'] ?? ''));
+    $offerRejectionNoteText = trim((string)($o['rejection_note'] ?? ''));
+    $offerRejectionAt = trim((string)($o['rejected_at'] ?? ''));
+    $offerRejectionVisible = ($currentStatusKey === 'rejected' && $offerRejectionReasonLabel !== '');
+    $offerCustomerRejectionReason = trim((string)($o['customer_response_reason'] ?? ''));
+    $offerCustomerRejectionAt = trim((string)($o['customer_response_at'] ?? ''));
+    $offerCustomerRejectionVisible = ((string)($o['customer_response_status'] ?? '') === 'rejected' && $offerCustomerRejectionReason !== '');
     $offerCommentCount = count($offerNotes) + count($offerCommentLeads);
     $offerCommentsShouldOpen = isset($_GET['offer_comment_saved']) || isset($_GET['offer_comment_error']) || isset($_GET['offer_note_saved']) || isset($_GET['offer_note_error']);
 
@@ -37739,8 +37758,8 @@ if ($path === '/admin/offers/show') {
     echo '<div><span>Zustellung</span><strong>'.e($deliveryStatus).'</strong><small>'.e($fmtDateTime($deliveredAt)).'</small></div>';
     echo '<div><span>Letzter Download</span><strong>'.e($fmtDateTime($downloadedAt)).'</strong></div>';
     echo '<div><span>Reminder</span><strong>'.e($reminderStatus).'</strong></div>';
-    if ($currentStatusKey === 'rejected' && trim((string)($o['rejection_reason_label'] ?? '')) !== '') {
-        echo '<div><span>Ablehnungsgrund</span><strong>'.e((string)$o['rejection_reason_label']).'</strong>'.(trim((string)($o['rejection_note'] ?? ''))!==''?'<small>'.nl2br(e((string)$o['rejection_note'])).'</small>':'').'</div>';
+    if ($offerRejectionVisible) {
+        echo '<button type="button" class="w-offer-rejection-fact" uk-toggle="target: #offer-rejection-reason-modal"><span>Ablehnungsgrund</span><strong>'.e($offerRejectionReasonLabel).'</strong></button>';
     }
     echo '</div>';
 
@@ -37777,6 +37796,9 @@ if ($path === '/admin/offers/show') {
     echo '</div></div>';
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="comment"></span><span>Kommunikation</span></div><div class="w-offer-action-cluster__buttons">';
+    if ($offerCustomerRejectionVisible) {
+        echo '<button class="w-offer-action-button is-danger" type="button" uk-toggle="target: #offer-customer-rejection-modal"><span uk-icon="warning"></span><span>Kunden-Ablehnungsgrund</span></button>';
+    }
     echo '<button class="w-offer-action-button" type="button" uk-toggle="target: #offer-comments"><span uk-icon="comment"></span><span>Kommentare</span>'.($offerCommentCount>0?'<b>'.(int)$offerCommentCount.'</b>':'').'</button>';
     echo '<a class="w-offer-action-button" href="/admin/offers/send-internal-mail?id='.(int)$o['id'].'"><span uk-icon="mail"></span><span>Intern senden</span></a>';
     echo '</div></div>';
@@ -37803,6 +37825,14 @@ if ($path === '/admin/offers/show') {
     foreach ($offerRejectionReasons as $reason) { echo '<option value="'.(int)$reason['id'].'">'.e((string)$reason['label']).'</option>'; }
     echo '</select></div><div class="uk-margin"><label class="uk-form-label" for="offerRejectionNote">Zusatzinformation <span class="w-muted">(optional)</span></label><textarea class="uk-textarea" id="offerRejectionNote" name="rejection_note" rows="4" maxlength="4000" data-editorjs="off" placeholder="Weitere Information zur Ablehnung …"></textarea></div><div class="uk-flex uk-flex-right uk-flex-middle" style="gap:10px"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button uk-button-danger" type="submit"><span uk-icon="ban"></span> Als abgelehnt speichern</button></div></form></div></div>';
     echo '<script>(function(){var form=document.getElementById("offerStatusForm"),select=document.getElementById("offerStatusSelect"),modal=document.getElementById("offer-rejection-modal");if(!form||!select||!modal)return;form.addEventListener("submit",function(ev){if(select.value!=="rejected")return;ev.preventDefault();if(window.UIkit&&UIkit.modal){UIkit.modal(modal).show();}});if(new URLSearchParams(window.location.search).get("status_error")==="rejection_reason"&&window.UIkit&&UIkit.modal){UIkit.modal(modal).show();}})();</script>';
+
+    if ($offerRejectionVisible) {
+        echo '<div id="offer-rejection-reason-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:560px;border-radius:18px"><button class="uk-modal-close-default" type="button" uk-close></button><div class="w-page-kicker">Angebot abgelehnt</div><h2 class="uk-modal-title">'.e($offerRejectionReasonLabel).'</h2>'.($offerRejectionNoteText !== '' ? '<p>'.nl2br(e($offerRejectionNoteText)).'</p>' : '').($offerRejectionAt !== '' ? '<p class="w-muted" style="margin-top:10px;font-size:11px">Abgelehnt am '.e($fmtDateTime($offerRejectionAt)).'</p>' : '').'</div></div>';
+    }
+
+    if ($offerCustomerRejectionVisible) {
+        echo '<div id="offer-customer-rejection-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-modal-body uk-margin-auto-vertical" style="max-width:560px;border-radius:18px"><button class="uk-modal-close-default" type="button" uk-close></button><div class="w-page-kicker">Kundenrückmeldung</div><h2 class="uk-modal-title">Kunden-Ablehnungsgrund</h2><p>'.nl2br(e($offerCustomerRejectionReason)).'</p>'.($offerCustomerRejectionAt !== '' ? '<p class="w-muted" style="margin-top:10px;font-size:11px">Abgelehnt am '.e($fmtDateTime($offerCustomerRejectionAt)).'</p>' : '').'</div></div>';
+    }
 
     echo '<div id="offer-comments" class="w-offer-comments-offcanvas" class="w-offer-comments-offcanvas" uk-offcanvas="flip: true; overlay: true"><div class="uk-offcanvas-bar"><button class="uk-offcanvas-close" type="button" uk-close aria-label="Kommentare schließen"></button>'.$offerCommentsHtml.'</div></div>';
     echo '<script>(function(){function openOfferComments(){if(!window.UIkit)return;var el=document.getElementById("offer-comments");if(el){UIkit.offcanvas(el).show();}}var autoOpen='.(($offerCommentsShouldOpen)?'true':'false').';if(window.location.hash==="#offer-comments"){autoOpen=true;}if(autoOpen){if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){window.setTimeout(openOfferComments,80);});}else{window.setTimeout(openOfferComments,80);}}})();</script>';

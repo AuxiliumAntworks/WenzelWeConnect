@@ -13,6 +13,7 @@ $required = [
     'app/Http/Controller/RouteDistanceController.php',
     'app/Views/ViewRenderer.php',
     'app/Views/settings/design-patterns.php',
+    'app/Views/customer-addresses/index.php',
     'app/Views/customer-contacts/index.php',
     'app/Views/customers/index.php',
     'app/Views/revenue/kpi-card.php',
