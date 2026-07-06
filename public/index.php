@@ -361,7 +361,7 @@ function wenzel_leads_schema_ensure(\PDO $pdo): bool
                 ('completed','Erledigt',30,1,1,NOW(),NOW()),
                 ('cancelled','Abgesagt',40,1,1,NOW(),NOW()),
                 ('no_response','Keine Rückmeldung',50,0,1,NOW(),NOW())
-                ON DUPLICATE KEY UPDATE name=VALUES(name),sort_order=VALUES(sort_order),is_closed=VALUES(is_closed),is_active=1,updated_at=NOW()");
+                ON DUPLICATE KEY UPDATE code=code");
         }
     } catch (Throwable $e) { $errors[] = $e->getMessage(); }
 
@@ -439,7 +439,7 @@ function wenzel_lead_type_label(string $code): string
 {
     return wenzel_lead_type_options(true)[$code] ?? ucfirst($code);
 }
-function wenzel_lead_status_options(): array
+function wenzel_lead_status_defaults(): array
 {
     return [
         'open' => 'Offen',
@@ -450,9 +450,51 @@ function wenzel_lead_status_options(): array
         'no_response' => 'Keine Rückmeldung',
     ];
 }
+function wenzel_lead_status_key(string $value): string
+{
+    $key = strtolower(trim($value));
+    $key = strtr($key, ['ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss']);
+    $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? '';
+    $key = preg_replace('/_+/', '_', $key) ?? $key;
+    return trim($key, '_');
+}
+function wenzel_lead_status_options(bool $activeOnly = true): array
+{
+    $fallback = wenzel_lead_status_defaults();
+    try {
+        $pdo = Database::pdo();
+        if (!db_table_exists($pdo, 'lead_statuses')) { return $fallback; }
+        $where = $activeOnly ? ' WHERE is_active=1' : '';
+        $rows = $pdo->query('SELECT code,name FROM lead_statuses'.$where.' ORDER BY sort_order,name')->fetchAll();
+        $options = [];
+        foreach ($rows ?: [] as $row) {
+            $code = trim((string)($row['code'] ?? ''));
+            $name = trim((string)($row['name'] ?? ''));
+            if ($code !== '' && $name !== '') { $options[$code] = $name; }
+        }
+        return $options ?: $fallback;
+    } catch (Throwable) {
+        return $fallback;
+    }
+}
 function wenzel_lead_status_label(string $code): string
 {
-    return wenzel_lead_status_options()[$code] ?? ucfirst(str_replace('_', ' ', $code));
+    return wenzel_lead_status_options(false)[$code] ?? ucfirst(str_replace('_', ' ', $code));
+}
+function wenzel_lead_status_is_closed(string $code): bool
+{
+    $code = trim($code);
+    if ($code === '') { return false; }
+    try {
+        $pdo = Database::pdo();
+        if (db_table_exists($pdo, 'lead_statuses')) {
+            $stmt = $pdo->prepare('SELECT is_closed FROM lead_statuses WHERE code=:code LIMIT 1');
+            $stmt->execute([':code'=>$code]);
+            $value = $stmt->fetchColumn();
+            if ($value !== false) { return (int)$value === 1; }
+        }
+    } catch (Throwable) {}
+    return in_array($code, ['completed','cancelled'], true);
 }
 function wenzel_lead_entry_result_options(): array
 {
@@ -10080,7 +10122,7 @@ if($path==='/admin/leads/mail-inbox' || $path==='/admin/leads/mail-inbox/create'
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
                 csrf_check();$customerId=(int)($_POST['customer_id']??0);$contactId=(int)($_POST['customer_contact_id']??0);$responsibleUserId=(int)($_POST['responsible_user_id']??0)?:$currentUserId;$subject=trim((string)($_POST['subject']??''));$status=trim((string)($_POST['status_code']??'open'));if(!array_key_exists($status,wenzel_lead_status_options()))$status='open';$followUpRaw=trim((string)($_POST['follow_up_at']??''));$followUp=$followUpRaw!==''?str_replace('T',' ',$followUpRaw).(strlen($followUpRaw)===16?':00':''):null;$withAttachments=!empty($_POST['with_attachments']);if($customerId<1||$subject==='')redirect('/admin/leads/mail-inbox/create?message_id='.rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'&error=validation');if($contactId>0){$contactCheck=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:contact_id LIMIT 1');$contactCheck->execute([':contact_id'=>$contactId]);if((int)($contactCheck->fetchColumn()?:0)!==$customerId)$contactId=0;}
                 $metadata=['origin'=>'outlook_mail','source_connection_id'=>$connectionId,'source_mailbox_id'=>$mailboxId,'source_mailbox_address'=>(string)$mailbox['mailbox_address'],'source_folder_id'=>$folderId,'graph_message_id'=>(string)($message['id']??$messageId),'internet_message_id'=>(string)($message['internetMessageId']??''),'conversation_id'=>(string)($message['conversationId']??''),'sender_name'=>(string)$sender['name'],'sender_email'=>(string)$sender['email'],'datetime_schema_version'=>2,'datetime_timezone'=>defined('WENZEL_APP_TIMEZONE')?WENZEL_APP_TIMEZONE:'Europe/Vienna'];
-                $insert=$pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:responsible_user_id,:created_by,:updated_by,"mail",:status_code,:subject,:description,NULL,:start_at,NULL,:follow_up_at,:completed_at,"outlook_mail",:source_reference,:metadata_json,NOW(),NOW())');$insert->execute([':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':responsible_user_id'=>$responsibleUserId,':created_by'=>$currentUserId?:null,':updated_by'=>$currentUserId?:null,':status_code'=>$status,':subject'=>$subject,':description'=>$bodyText,':start_at'=>$mailDate,':follow_up_at'=>$followUp,':completed_at'=>$status==='completed'?date('Y-m-d H:i:s'):null,':source_reference'=>$sourceReference,':metadata_json'=>json_encode($metadata,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);$resolve=$pdo->prepare('SELECT id FROM leads WHERE source="outlook_mail" AND source_reference=:resolve_reference LIMIT 1');$resolve->execute([':resolve_reference'=>$sourceReference]);$leadId=(int)($resolve->fetchColumn()?:0);if($leadId<1)throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');$warning='';try{$importResult=wenzel_lead_import_outlook_message($pdo,$leadId,$messageId,$withAttachments,$connectionId,$mailboxId,$folderId);if(!empty($importResult['errors']))$warning=implode(' | ',$importResult['errors']);}catch(Throwable $importError){$warning='Lead wurde angelegt, die vollständige E-Mail konnte jedoch nicht als Verlauf importiert werden: '.$importError->getMessage();error_log('Lead mail inbox import '.$leadId.': '.$importError->getMessage());}Audit::log('lead.created_from_outlook_mail',$currentUserId?:null,'lead',(string)$leadId,['message_id'=>$messageId,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox'=>(string)$mailbox['mailbox_address'],'sender_email'=>$sender['email'],'customer_id'=>$customerId,'contact_id'=>$contactId]);redirect('/admin/leads/show?id='.$leadId.'&created_from_mail=1'.($warning!==''?'&mail_warning='.urlencode($warning):''));
+                $insert=$pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:responsible_user_id,:created_by,:updated_by,"mail",:status_code,:subject,:description,NULL,:start_at,NULL,:follow_up_at,:completed_at,"outlook_mail",:source_reference,:metadata_json,NOW(),NOW())');$insert->execute([':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':responsible_user_id'=>$responsibleUserId,':created_by'=>$currentUserId?:null,':updated_by'=>$currentUserId?:null,':status_code'=>$status,':subject'=>$subject,':description'=>$bodyText,':start_at'=>$mailDate,':follow_up_at'=>$followUp,':completed_at'=>wenzel_lead_status_is_closed($status)?date('Y-m-d H:i:s'):null,':source_reference'=>$sourceReference,':metadata_json'=>json_encode($metadata,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);$resolve=$pdo->prepare('SELECT id FROM leads WHERE source="outlook_mail" AND source_reference=:resolve_reference LIMIT 1');$resolve->execute([':resolve_reference'=>$sourceReference]);$leadId=(int)($resolve->fetchColumn()?:0);if($leadId<1)throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');$warning='';try{$importResult=wenzel_lead_import_outlook_message($pdo,$leadId,$messageId,$withAttachments,$connectionId,$mailboxId,$folderId);if(!empty($importResult['errors']))$warning=implode(' | ',$importResult['errors']);}catch(Throwable $importError){$warning='Lead wurde angelegt, die vollständige E-Mail konnte jedoch nicht als Verlauf importiert werden: '.$importError->getMessage();error_log('Lead mail inbox import '.$leadId.': '.$importError->getMessage());}Audit::log('lead.created_from_outlook_mail',$currentUserId?:null,'lead',(string)$leadId,['message_id'=>$messageId,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox'=>(string)$mailbox['mailbox_address'],'sender_email'=>$sender['email'],'customer_id'=>$customerId,'contact_id'=>$contactId]);redirect('/admin/leads/show?id='.$leadId.'&created_from_mail=1'.($warning!==''?'&mail_warning='.urlencode($warning):''));
             }
             page_start('E-Mail als Lead übernehmen','Outlook-Mail prüfen, Unternehmen zuordnen und als Lead anlegen.');if(isset($_GET['error']))echo '<div class="uk-alert-danger" uk-alert>Bitte Unternehmen und Betreff vollständig auswählen.</div>';echo '<div class="w-actionbar"><div><h2 class="w-card-title">E-Mail als neuen Lead übernehmen</h2><p class="w-card-subtitle">'.e((string)$mailbox['mailbox_address']).' · '.e((string)($message['subject']??'(ohne Betreff)')).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox?connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'"><span uk-icon="arrow-left"></span> Zurück</a></div></div>';
             $selectedCustomer=(int)($_POST['customer_id']??$match['customer_id']);$selectedContact=(int)($_POST['customer_contact_id']??$match['contact_id']);echo '<div class="uk-alert-primary" uk-alert><strong>Quelle:</strong> '.e((string)$mailbox['mailbox_address']).' · '.e((string)$sender['email']).'<br>'.e((string)$match['label']).'</div><form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<input type="hidden" name="message_id" value="'.e($messageId).'"><input type="hidden" name="connection_id" value="'.$connectionId.'"><input type="hidden" name="mailbox_id" value="'.$mailboxId.'"><input type="hidden" name="folder_id" value="'.e($folderId).'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Unternehmen *</label><select class="uk-select" name="customer_id" id="mailLeadCustomer" required><option value="">Bitte wählen</option>';foreach($customers as $c)echo '<option value="'.(int)$c['id'].'"'.selected($selectedCustomer,(int)$c['id']).'>'.e((string)$c['name']).'</option>';echo '</select></div><div class="uk-width-1-2@m"><label>Ansprechpartner</label><select class="uk-select" name="customer_contact_id" id="mailLeadContact"><option value="">Kein Ansprechpartner</option>';foreach($contacts as $c)echo '<option value="'.(int)$c['id'].'" data-customer="'.(int)$c['customer_id'].'"'.selected($selectedContact,(int)$c['id']).'>'.e(trim((string)$c['first_name'].' '.(string)$c['last_name']).' · '.(string)$c['customer_name']).'</option>';echo '</select></div><div class="uk-width-1-2@m"><label>Verantwortlich</label><select class="uk-select" name="responsible_user_id">';foreach($users as $u)echo '<option value="'.(int)$u['id'].'"'.selected($currentUserId,(int)$u['id']).'>'.e((string)$u['name']).'</option>';echo '</select></div><div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status_code">';foreach(wenzel_lead_status_options() as $statusCode=>$statusLabel)echo '<option value="'.e($statusCode).'">'.e($statusLabel).'</option>';echo '</select></div><div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" required value="'.e((string)($message['subject']??'')).'"></div><div class="uk-width-1-3@m"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div><div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="with_attachments" value="1" checked> E-Mail-Anhänge als Lead-Dokumente übernehmen</label></div></div><div class="uk-margin-top uk-flex uk-flex-between uk-flex-middle"><div class="w-small w-muted">Konto, Postfach, Ordner, Message-ID und Conversation-ID werden protokolliert.</div><button class="uk-button w-primary"><span uk-icon="download"></span> Lead aus E-Mail anlegen</button></div></form><div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Mailinhalt</h3><div class="w-mail-body">'.e($bodyText!==''?$bodyText:(string)($message['bodyPreview']??'')).'</div></div><script>(function(){var customer=document.getElementById("mailLeadCustomer"),contact=document.getElementById("mailLeadContact");function filter(){if(!customer||!contact)return;Array.from(contact.options).forEach(function(o,i){if(i===0)return;var show=!customer.value||o.dataset.customer===customer.value;o.hidden=!show;o.disabled=!show;});if(contact.selectedOptions[0]&&contact.selectedOptions[0].disabled)contact.value="";}customer&&customer.addEventListener("change",filter);filter();})();</script>';page_end();exit;
@@ -10623,7 +10665,7 @@ Grund: ".$deleteReason:'');
         if($type==='appointment'&&!$isTeamsMeeting&&$location==='')$failMaster('Bitte für den Termin einen Ort auswählen oder Microsoft Teams aktivieren.');
         if($startAt!==null&&$endAt!==null&&strtotime($endAt)<strtotime($startAt))$failMaster('Das Terminende darf nicht vor dem Beginn liegen.');
         if($resultText==='Neuen Termin vereinbaren'&&$followUpAt===null)$failMaster('Bei „Neuen Termin vereinbaren“ ist eine Wiedervorlage erforderlich.');
-        if(in_array($status,['completed','cancelled'],true))$followUpAt=null;
+        if(wenzel_lead_status_is_closed($status))$followUpAt=null;
         $customerCheck=$pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');$customerCheck->execute([':id'=>$customerId]);if(!$customerCheck->fetchColumn())$failMaster('Das ausgewählte Unternehmen wurde nicht gefunden.');
         $oldCustomerId=(int)($lead['customer_id']??0);
         if($customerId!==$oldCustomerId&&db_column_exists('leads','parent_lead_id')){
@@ -10637,7 +10679,7 @@ Grund: ".$deleteReason:'');
         $currentUid=(int)(current_user_id()?:0);$snapshotBefore=wenzel_lead_appointment_snapshot($pdo,$leadId);
         $before=['customer_id'=>$oldCustomerId,'contact_id'=>(int)($lead['customer_contact_id']??0),'offer_id'=>(int)($lead['offer_id']??0),'responsible_user_id'=>(int)($lead['responsible_user_id']??0),'lead_type_code'=>(string)($lead['lead_type_code']??''),'status_code'=>(string)($lead['status_code']??''),'subject'=>(string)($lead['subject']??''),'start_at'=>$lead['start_at']??null,'end_at'=>$lead['end_at']??null,'follow_up_at'=>$lead['follow_up_at']??null,'location'=>(string)($lead['location']??'')];
         $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([
-            ':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':offer_id'=>$offerId?:null,':responsible_user_id'=>$responsibleUserId?:null,':lead_type_code'=>$type,':status_code'=>$status,':subject'=>$subject,':description'=>$description,':result_text'=>$resultText,':start_at'=>$startAt,':end_at'=>$endAt,':follow_up_at'=>$followUpAt,':completed_at'=>$status==='completed'?date('Y-m-d H:i:s'):null,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':keep_teams_url'=>$isTeamsMeeting,':keep_teams_id'=>$isTeamsMeeting,':updated_by'=>$currentUid?:null,':id'=>$leadId,
+            ':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':offer_id'=>$offerId?:null,':responsible_user_id'=>$responsibleUserId?:null,':lead_type_code'=>$type,':status_code'=>$status,':subject'=>$subject,':description'=>$description,':result_text'=>$resultText,':start_at'=>$startAt,':end_at'=>$endAt,':follow_up_at'=>$followUpAt,':completed_at'=>wenzel_lead_status_is_closed($status)?date('Y-m-d H:i:s'):null,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':keep_teams_url'=>$isTeamsMeeting,':keep_teams_id'=>$isTeamsMeeting,':updated_by'=>$currentUid?:null,':id'=>$leadId,
         ]);
         $after=['customer_id'=>$customerId,'contact_id'=>$contactId,'offer_id'=>$offerId,'responsible_user_id'=>$responsibleUserId,'lead_type_code'=>$type,'status_code'=>$status,'subject'=>$subject,'start_at'=>$startAt,'end_at'=>$endAt,'follow_up_at'=>$followUpAt,'location'=>$location];
         Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after]);
@@ -10660,8 +10702,8 @@ Grund: ".$deleteReason:'');
         if(!array_key_exists($newStatus,wenzel_lead_status_options())){$newStatus='open';}
         $followUpRaw=trim((string)($_POST['follow_up_at'] ?? ''));
         $newFollowUp=$followUpRaw!==''?str_replace('T',' ',$followUpRaw).(strlen($followUpRaw)===16?':00':''):null;
-        if(in_array($newStatus,['completed','cancelled'],true)){$newFollowUp=null;}
-        $completedAt=$newStatus==='completed'?date('Y-m-d H:i:s'):null;
+        if(wenzel_lead_status_is_closed($newStatus)){$newFollowUp=null;}
+        $completedAt=wenzel_lead_status_is_closed($newStatus)?date('Y-m-d H:i:s'):null;
         $oldStatus=(string)($lead['status_code']??'open');
         $oldFollowUp=$lead['follow_up_at']??null;
         $currentUid=(int)(current_user_id()?:0);
@@ -11179,7 +11221,8 @@ Grund: ".$deleteReason:'');
         $isTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting'])) ? 1 : 0;
         $location=trim((string)($_POST['location']??''));
         if($isTeamsMeeting){ $location='Microsoft Teams'; }
-        $data=[':customer_id'=>$customer,':contact_id'=>$contactId?:null,':offer_id'=>(int)($_POST['offer_id']??0)?:null,':user_id'=>(int)($_POST['responsible_user_id']??0)?:current_user_id(),':type'=>$type,':status'=>$statusCode,':subject'=>$subject,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':description'=>trim((string)($_POST['description']??'')),':result'=>trim((string)($_POST['result_text']??'')),':start_at'=>$dt($_POST['start_at']??''),':end_at'=>$dt($_POST['end_at']??''),':follow_up_at'=>$dt($_POST['follow_up_at']??''),':completed_at'=>$statusCode==='completed'?date('Y-m-d H:i:s'):null];
+        $data=[':customer_id'=>$customer,':contact_id'=>$contactId?:null,':offer_id'=>(int)($_POST['offer_id']??0)?:null,':user_id'=>(int)($_POST['responsible_user_id']??0)?:current_user_id(),':type'=>$type,':status'=>$statusCode,':subject'=>$subject,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':description'=>trim((string)($_POST['description']??'')),':result'=>trim((string)($_POST['result_text']??'')),':start_at'=>$dt($_POST['start_at']??''),':end_at'=>$dt($_POST['end_at']??''),':follow_up_at'=>$dt($_POST['follow_up_at']??''),':completed_at'=>wenzel_lead_status_is_closed($statusCode)?date('Y-m-d H:i:s'):null];
+        if(wenzel_lead_status_is_closed($statusCode)){$data[':follow_up_at']=null;}
         // v618: Ergebnis ist ein definiertes Auswahlfeld. Bei 'Neuen Termin vereinbaren'
         // ist eine Wiedervorlage fachlich erforderlich, damit der nächste Schritt nicht verloren geht.
         if($data[':result']==='Neuen Termin vereinbaren' && empty($data[':follow_up_at'])){
@@ -14584,6 +14627,218 @@ function reserve_offer_number(PDO $pdo): string {
     }
 }
 
+function wenzel_cooperation_schema_ensure(PDO $pdo): void {
+    $pdo->exec("CREATE TABLE IF NOT EXISTS cooperation_agreements (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        agreement_number VARCHAR(60) NOT NULL UNIQUE,
+        offer_id INT UNSIGNED NOT NULL,
+        original_offer_number VARCHAR(60) NOT NULL,
+        intro_text LONGTEXT NULL,
+        customer_contact_id INT UNSIGNED NULL,
+        customer_signatory_name VARCHAR(255) NOT NULL,
+        wenzel_contact_id INT UNSIGNED NULL,
+        wenzel_signatory_name VARCHAR(255) NOT NULL,
+        created_by INT UNSIGNED NULL,
+        updated_by INT UNSIGNED NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        INDEX idx_cooperation_offer (offer_id),
+        INDEX idx_cooperation_created (created_at),
+        CONSTRAINT fk_cooperation_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE RESTRICT
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    if (db_table_exists($pdo, 'offer_settings')) {
+        upsert_offer_setting_compat($pdo, 'cooperation_number_format', 'KV{yy}-{number:5}', 'text', 'Format Kooperationsvereinbarung', 'Eigener Nummernkreis für Kooperationsvereinbarungen. Variablen: {yy}, {yyyy}, {number}, {number:5}.');
+        upsert_offer_setting_compat($pdo, 'cooperation_number_next', '1', 'number', 'Nächste Kooperationsvereinbarung', 'Nächste laufende Nummer für Kooperationsvereinbarungen.');
+        upsert_offer_setting_compat($pdo, 'cooperation_intro_template', wenzel_cooperation_intro_template_default(), 'textarea', 'Einleitung Kooperationsvereinbarung', 'Standard-Einleitung für aus Angeboten erzeugte Kooperationsvereinbarungen.');
+    }
+    wenzel_cooperation_intro_template_ensure_block($pdo);
+}
+
+function wenzel_cooperation_number_format(string $format, int $next, ?DateTimeInterface $date = null): string {
+    $date = $date ?: new DateTimeImmutable('now');
+    $format = trim($format) !== '' ? $format : 'KV{yy}-{number:5}';
+    $format = preg_replace_callback('/\{number:(\d+)\}/', static function(array $m) use ($next): string {
+        return str_pad((string)$next, max(1, min(10, (int)$m[1])), '0', STR_PAD_LEFT);
+    }, $format) ?? $format;
+    $out = strtr($format, [
+        '{yyyy}' => $date->format('Y'),
+        '{yy}' => $date->format('y'),
+        '{yymm}' => $date->format('ym'),
+        '{mm}' => $date->format('m'),
+        '{number}' => str_pad((string)$next, 5, '0', STR_PAD_LEFT),
+    ]);
+    $out = preg_replace('/\{[^}]+\}/', '', $out) ?? $out;
+    $out = preg_replace('/[^A-Za-z0-9_.\-\/]+/', '-', trim($out)) ?? '';
+    $out = preg_replace('/-+/', '-', $out) ?? $out;
+    return trim($out, '-_.') ?: ('KV' . $date->format('y') . '-' . str_pad((string)$next, 5, '0', STR_PAD_LEFT));
+}
+
+function wenzel_reserve_cooperation_number(PDO $pdo): string {
+    wenzel_cooperation_schema_ensure($pdo);
+    $startedTransaction = false;
+    if (!$pdo->inTransaction()) { $pdo->beginTransaction(); $startedTransaction = true; }
+    try {
+        $rowStmt = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key="cooperation_number_next" LIMIT 1 FOR UPDATE');
+        $rowStmt->execute();
+        $next = max(1, (int)($rowStmt->fetchColumn() ?: 1));
+        $format = offer_setting('cooperation_number_format', 'KV{yy}-{number:5}');
+        $existsStmt = $pdo->prepare('SELECT COUNT(*) FROM cooperation_agreements WHERE agreement_number=:number');
+        do {
+            $candidate = wenzel_cooperation_number_format($format, $next);
+            $existsStmt->execute([':number' => $candidate]);
+            $exists = (int)$existsStmt->fetchColumn() > 0;
+            if ($exists) { $next++; }
+        } while ($exists);
+        $pdo->prepare('UPDATE offer_settings SET setting_value=:next_value, updated_at=NOW() WHERE setting_key="cooperation_number_next"')->execute([':next_value' => (string)($next + 1)]);
+        if ($startedTransaction) { $pdo->commit(); }
+        return $candidate;
+    } catch (Throwable $e) {
+        if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
+        throw $e;
+    }
+}
+
+function wenzel_cooperation_intro_template_default(): string {
+    return "Sehr geehrte Damen und Herren,\n\nauf Basis des angenommenen Angebots {offer_number} halten wir die nachfolgende Kooperationsvereinbarung fest. Die Leistungen, Konditionen und Rahmenbedingungen ergeben sich aus den folgenden Vereinbarungsbestandteilen.";
+}
+
+function wenzel_cooperation_intro_template_ensure_block(PDO $pdo): void {
+    if (!db_table_exists($pdo, 'offer_blocks') || !db_column_exists('offer_blocks', 'default_data_json')) {
+        return;
+    }
+    $stmt = $pdo->prepare("SELECT id, default_data_json FROM offer_blocks WHERE code='intro.signature' LIMIT 1");
+    $stmt->execute();
+    $row = $stmt->fetch();
+    if (!$row) {
+        return;
+    }
+    $data = [];
+    if (!empty($row['default_data_json'])) {
+        $decoded = json_decode((string)$row['default_data_json'], true);
+        if (is_array($decoded)) {
+            $data = $decoded;
+        }
+    }
+    if (trim((string)($data['cooperation_intro_template'] ?? '')) !== '') {
+        return;
+    }
+    $data['cooperation_intro_template'] = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
+    $pdo->prepare('UPDATE offer_blocks SET default_data_json=:default_data_json, updated_at=NOW() WHERE id=:id')->execute([
+        ':default_data_json' => json_encode($data, JSON_UNESCAPED_UNICODE),
+        ':id' => (int)$row['id'],
+    ]);
+}
+
+function wenzel_cooperation_intro_template_from_block(): string {
+    $fallback = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
+    try {
+        $pdo = Database::pdo();
+        if (!db_table_exists($pdo, 'offer_blocks') || !db_column_exists('offer_blocks', 'default_data_json')) {
+            return $fallback;
+        }
+        $deletedFilter = db_column_exists('offer_blocks', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
+        $stmt = $pdo->query("SELECT default_data_json FROM offer_blocks WHERE (code='intro.signature' OR group_code='intro' OR block_type='intro_text')" . $deletedFilter . " ORDER BY CASE WHEN code='intro.signature' THEN 0 WHEN group_code='intro' THEN 1 ELSE 2 END, sort_order, id LIMIT 1");
+        $raw = $stmt ? (string)($stmt->fetchColumn() ?: '') : '';
+        if ($raw !== '') {
+            $decoded = json_decode($raw, true);
+            if (is_array($decoded) && trim((string)($decoded['cooperation_intro_template'] ?? '')) !== '') {
+                return (string)$decoded['cooperation_intro_template'];
+            }
+        }
+    } catch (Throwable $e) {
+        return $fallback;
+    }
+    return $fallback;
+}
+
+function wenzel_cooperation_default_intro(array $offer): string {
+    $tpl = wenzel_cooperation_intro_template_from_block();
+    return strtr($tpl, [
+        '{offer_number}' => (string)($offer['offer_number'] ?? ''),
+        '{customer_name}' => (string)($offer['customer_name'] ?? ''),
+        '{offer_title}' => (string)($offer['title'] ?? ''),
+    ]);
+}
+
+function wenzel_contact_display_name(array $row): string {
+    return trim((string)($row['name'] ?? '')) ?: trim((string)($row['title'] ?? '').' '.(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
+}
+
+function wenzel_cooperation_signature_html(array $agreement): string {
+    $customer = trim((string)($agreement['customer_signatory_name'] ?? ''));
+    $wenzel = trim((string)($agreement['wenzel_signatory_name'] ?? ''));
+    $html = '<pagebreak /><h3>Unterschriften</h3>';
+    $html .= '<table style="width:100%;border-collapse:collapse;margin-top:14mm;table-layout:fixed;">';
+    $html .= '<tr><td style="width:50%;padding-right:12mm;">Datum, Ort</td><td style="width:50%;padding-left:12mm;">Datum, Ort</td></tr>';
+    $html .= '<tr><td style="height:28mm;border-bottom:0.25mm solid #111;"></td><td style="height:28mm;border-bottom:0.25mm solid #111;"></td></tr>';
+    $html .= '<tr><td style="padding-top:3mm;"><strong>Kunde</strong><br>'.htmlspecialchars($customer !== '' ? $customer : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td><td style="padding-top:3mm;"><strong>Wenzel Logistics</strong><br>'.htmlspecialchars($wenzel !== '' ? $wenzel : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
+    $html .= '</table>';
+    return $html;
+}
+
+function wenzel_cooperation_offer(PDO $pdo, int $offerId): ?array {
+    if ($offerId <= 0) { return null; }
+    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
+        cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
+        FROM offers o
+        JOIN customers c ON c.id=o.customer_id
+        LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id
+        WHERE o.id=:id
+        LIMIT 1');
+    $stmt->execute([':id' => $offerId]);
+    $row = $stmt->fetch();
+    return $row ?: null;
+}
+
+function wenzel_cooperation_offer_is_accepted(array $offer): bool {
+    $statusKey = wenzel_offer_status_key((string)($offer['status'] ?? ''));
+    return $statusKey === 'accepted' || (string)($offer['customer_response_status'] ?? '') === 'accepted';
+}
+
+function wenzel_cooperation_customer_contacts(PDO $pdo, int $customerId): array {
+    if ($customerId <= 0 || !db_table_exists($pdo, 'customer_contacts')) { return []; }
+    $statusSql = db_column_exists('customer_contacts', 'status') ? ' AND COALESCE(status,"active") IN ("active","invited","")' : '';
+    $order = (db_column_exists('customer_contacts', 'is_primary') ? 'is_primary DESC, ' : '')
+        . (db_column_exists('customer_contacts', 'is_offer_contact') ? 'is_offer_contact DESC, ' : '')
+        . 'last_name, first_name, id';
+    $stmt = $pdo->prepare('SELECT id, title, first_name, last_name, position, department, email FROM customer_contacts WHERE customer_id=:customer_id'.$statusSql.' ORDER BY '.$order);
+    $stmt->execute([':customer_id' => $customerId]);
+    return $stmt->fetchAll() ?: [];
+}
+
+function wenzel_cooperation_wenzel_contacts(PDO $pdo): array {
+    if (!db_table_exists($pdo, 'wenzel_contacts')) { return []; }
+    $order = db_column_exists('wenzel_contacts', 'sort_order') ? 'sort_order, name' : 'name';
+    $stmt = $pdo->query('SELECT id, name, role_title, email FROM wenzel_contacts WHERE is_active=1 ORDER BY '.$order);
+    return $stmt ? ($stmt->fetchAll() ?: []) : [];
+}
+
+function wenzel_cooperation_selected_name(array $rows, int $id): string {
+    if ($id <= 0) { return ''; }
+    foreach ($rows as $row) {
+        if ((int)($row['id'] ?? 0) === $id) {
+            return wenzel_contact_display_name($row);
+        }
+    }
+    return '';
+}
+
+function wenzel_cooperation_pdf_settings(array $agreement): array {
+    return [
+        'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
+        'margin_right'=>(float)offer_setting_value('pdf_margin_right_mm', '15'),
+        'margin_top'=>(float)offer_setting_value('pdf_margin_top_mm', '20'),
+        'margin_bottom'=>(float)offer_setting_value('pdf_margin_bottom_mm', '20'),
+        'font_family'=>offer_setting_value('pdf_font_family', 'Helvetica'),
+        'font_size_base'=>(float)offer_setting_value('pdf_font_size_base', '10'),
+        'font_size_heading'=>(float)offer_setting_value('pdf_font_size_heading', '16'),
+        'document_label'=>'Kooperationsvereinbarung',
+        'document_number'=>(string)($agreement['agreement_number'] ?? ''),
+        'reference_offer_number'=>(string)($agreement['original_offer_number'] ?? ''),
+        'append_signature_html'=>wenzel_cooperation_signature_html($agreement),
+    ];
+}
+
 function offer_status_label(string $status): string {
     $statusKey = function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($status) : trim($status);
     $labels = [];
@@ -17397,28 +17652,14 @@ function wenzel_freight_basis_meta_from_block_data(array $blockData, array $grou
 }
 
 function wenzel_freight_pdf_meta_lines(array $meta): array {
-    // v1157: PDF-Metadaten optisch trennen. Zonenmodell bleibt in der ersten
-    // Zeile; ab "Lademittel:" beginnt eine zweite Zeile mit Lademittel, Gewicht
-    // und Palettenhöhe. Dadurch entstehen keine überladenen Meta-Zeilen im PDF.
-    $line1 = [];
-    $line2 = [];
-    $secondLineStarted = false;
+    // v1158: Jede Basisangabe bekommt eine eigene Zeile. Das bleibt auch bei
+    // langen Zonenmodell- oder Lademittelbezeichnungen im PDF gut lesbar.
     foreach ($meta as $item) {
         $text = trim((string)$item);
         if ($text === '') { continue; }
-        if (!$secondLineStarted && preg_match('/^Lademittel\s*:/u', $text)) {
-            $secondLineStarted = true;
-        }
-        if ($secondLineStarted) {
-            $line2[] = $text;
-        } else {
-            $line1[] = $text;
-        }
+        $lines[] = $text;
     }
-    $lines = [];
-    if ($line1) { $lines[] = implode(' · ', $line1); }
-    if ($line2) { $lines[] = implode(' · ', $line2); }
-    return $lines;
+    return $lines ?? [];
 }
 
 function wenzel_freight_pdf_meta_html(array $meta): string {
@@ -17724,6 +17965,12 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     $fontFamily = (string)($settings['font_family'] ?? 'Helvetica');
     $fontSizeBase = (float)($settings['font_size_base'] ?? 10);
     $signatureTextFontSize = offer_pdf_signature_text_font_size();
+    $documentLabel = trim((string)($settings['document_label'] ?? 'Angebot')) ?: 'Angebot';
+    $documentNumber = trim((string)($settings['document_number'] ?? ($offer['offer_number'] ?? '')));
+    $referenceOfferNumber = trim((string)($settings['reference_offer_number'] ?? ''));
+    $introOverrideHtml = trim((string)($settings['intro_override_html'] ?? ''));
+    $introOverrideUsed = false;
+    $appendSignatureHtml = trim((string)($settings['append_signature_html'] ?? ''));
 
     // Komplexe Angebote mit vielen Bausteinen/Tabellen duerfen nicht an der Standard-30s-Grenze abbrechen.
     // Die HTML-Segmentierung unten reduziert die Last; das erweiterte Limit ist ein zusaetzlicher Schutz.
@@ -17856,7 +18103,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     }
     $html .= '<div class="cover-bottom">';
     $html .= '<div class="cover-heading-block">';
-    $html .= '<div class="cover-title">Angebot '.htmlspecialchars((string)$offer['offer_number']).'</div>';
+    $html .= '<div class="cover-title">'.htmlspecialchars($documentLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' '.htmlspecialchars($documentNumber !== '' ? $documentNumber : (string)$offer['offer_number'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
     if (trim((string)$offer['title']) !== '') {
         $html .= '<div class="cover-subtitle">'.htmlspecialchars((string)$offer['title']).'</div>';
     }
@@ -17877,6 +18124,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     if ($coverAddress !== '') $html .= '<tr><th>Adresse:</th><td>'.htmlspecialchars($coverAddress, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
     if (!empty($offer['contact_email'])) $html .= '<tr><th>E-Mail:</th><td>'.htmlspecialchars((string)$offer['contact_email'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
     if (!empty($offer['project_name'])) $html .= '<tr><th>Projekt:</th><td>'.htmlspecialchars((string)$offer['project_name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
+    if ($referenceOfferNumber !== '') $html .= '<tr><th>Referenz-Angebot:</th><td>'.htmlspecialchars($referenceOfferNumber, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
     $html .= '<tr><th>Angebotsdatum:</th><td>'.htmlspecialchars((string)($offer['offer_date'] ?: date('Y-m-d')), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
     $html .= '<tr><th>Gültig bis:</th><td>'.htmlspecialchars((string)($offer['valid_until'] ?: '-'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
     if ($processorContact) {
@@ -17900,10 +18148,16 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     $freightMatrixRendered = false;
     $hasLogisticsGroupBlock = false;
     $hasContactGroupBlock = false;
+    $hasIntroPdfBlock = false;
     foreach (($rows['blocks'] ?? []) as $candidateBlock) {
+        if (offer_is_intro_pdf_block($candidateBlock)) { $hasIntroPdfBlock = true; }
         if (offer_is_logistics_group_block($candidateBlock)) { $hasLogisticsGroupBlock = true; }
         if (offer_is_contact_group_block($candidateBlock)) { $hasContactGroupBlock = true; }
-        if ($hasLogisticsGroupBlock && $hasContactGroupBlock) { break; }
+        if ($hasIntroPdfBlock && $hasLogisticsGroupBlock && $hasContactGroupBlock) { break; }
+    }
+    if ($introOverrideHtml !== '' && !$hasIntroPdfBlock) {
+        $html .= offer_pdf_wrap_html_block($introOverrideHtml, 'offer-intro-content', offer_text_align_style('left'));
+        $introOverrideUsed = true;
     }
     /*
      * v576: Nur tatsaechlich in einer konkreten Structure-Unit gerenderte Children
@@ -17987,6 +18241,10 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         $structuredHtml = offer_block_structured_html($b, $blockData);
         if (offer_is_intro_pdf_block($b)) {
             $introHtml = $contentHtml . $structuredHtml;
+            if ($introOverrideHtml !== '' && !$introOverrideUsed) {
+                $introHtml = $introOverrideHtml;
+                $introOverrideUsed = true;
+            }
             if ($introHtml !== '') {
                 // Seite 2 / Einleitung: kein zusätzlicher linker Innenabstand.
                 // Der Text beginnt exakt am über die PDF-Einstellungen definierten Seitenrand.
@@ -18031,6 +18289,10 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     // v557: Keine automatisch erzeugten Hinweise oder Bedingungen am PDF-Ende.
     // Angebotsgültigkeit wird über das konkrete Feld "Gültig bis" ausgegeben.
     // Bedingungen erscheinen ausschließlich über die im Angebot eingefügten Bausteine.
+
+    if ($appendSignatureHtml !== '') {
+        $html .= $appendSignatureHtml;
+    }
 
     $html .= '</body></html>';
     $html = offer_pdf_normalize_pagebreak_html($html);
@@ -20416,6 +20678,136 @@ if ($path === '/admin/offers/pdf-download') {
         page_start('PDF-Download fehlgeschlagen', 'Das Angebot konnte nicht als PDF heruntergeladen werden.');
         echo '<div class="uk-alert-danger" uk-alert><strong>PDF-Download fehlgeschlagen.</strong><br>'.e($e->getMessage()).'</div>';
         echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+        page_end(); exit;
+    }
+}
+
+if ($path === '/admin/offers/cooperation-create') {
+    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    wenzel_cooperation_schema_ensure($pdo);
+    $offerId = (int)($_POST['offer_id'] ?? ($_GET['offer_id'] ?? 0));
+    $offer = wenzel_cooperation_offer($pdo, $offerId);
+    if (!$offer) { http_response_code(404); exit('Angebot nicht gefunden'); }
+    if (!wenzel_cooperation_offer_is_accepted($offer)) {
+        page_start('Kooperationsvereinbarung nicht möglich', 'Nur angenommene Angebote können umgewandelt werden.');
+        echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist noch nicht angenommen. Eine Kooperationsvereinbarung kann erst nach Annahme erstellt werden.</div>';
+        echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'">Zurück zum Angebot</a></p>';
+        page_end(); exit;
+    }
+
+    $customerContacts = wenzel_cooperation_customer_contacts($pdo, (int)($offer['customer_id'] ?? 0));
+    $wenzelContacts = wenzel_cooperation_wenzel_contacts($pdo);
+    $existingAgreements = [];
+    try {
+        $existingStmt = $pdo->prepare('SELECT id, agreement_number, created_at FROM cooperation_agreements WHERE offer_id=:offer_id ORDER BY created_at DESC, id DESC');
+        $existingStmt->execute([':offer_id'=>$offerId]);
+        $existingAgreements = $existingStmt->fetchAll() ?: [];
+    } catch (Throwable $e) {
+        $existingAgreements = [];
+    }
+    $currentUser = Auth::user() ?: [];
+    $defaultCustomerContactId = (int)($offer['customer_contact_id'] ?? 0);
+    $defaultWenzelContactId = (int)($currentUser['wenzel_contact_id'] ?? 0);
+    if ($defaultWenzelContactId <= 0 && $wenzelContacts) { $defaultWenzelContactId = (int)($wenzelContacts[0]['id'] ?? 0); }
+    $introText = (string)($_POST['intro_text'] ?? wenzel_cooperation_default_intro($offer));
+    $customerContactId = (int)($_POST['customer_contact_id'] ?? $defaultCustomerContactId);
+    $wenzelContactId = (int)($_POST['wenzel_contact_id'] ?? $defaultWenzelContactId);
+    $customerManualName = trim((string)($_POST['customer_signatory_manual'] ?? ''));
+    $wenzelManualName = trim((string)($_POST['wenzel_signatory_manual'] ?? ''));
+    $errors = [];
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $customerSelectedName = wenzel_cooperation_selected_name($customerContacts, $customerContactId);
+        $wenzelSelectedName = wenzel_cooperation_selected_name($wenzelContacts, $wenzelContactId);
+        $customerName = $customerManualName !== '' ? $customerManualName : $customerSelectedName;
+        $wenzelName = $wenzelManualName !== '' ? $wenzelManualName : $wenzelSelectedName;
+        if (trim($introText) === '') { $errors[] = 'Bitte eine Einleitung für die Kooperationsvereinbarung angeben.'; }
+        if (trim($customerName) === '') { $errors[] = 'Bitte einen Namen für die Kundenseite auswählen oder manuell eintragen.'; }
+        if (trim($wenzelName) === '') { $errors[] = 'Bitte einen Namen für Wenzel auswählen oder manuell eintragen.'; }
+        if (!$errors) {
+            $agreementNumber = wenzel_reserve_cooperation_number($pdo);
+            $stmt = $pdo->prepare('INSERT INTO cooperation_agreements (agreement_number, offer_id, original_offer_number, intro_text, customer_contact_id, customer_signatory_name, wenzel_contact_id, wenzel_signatory_name, created_by, updated_by, created_at, updated_at) VALUES (:agreement_number,:offer_id,:original_offer_number,:intro_text,:customer_contact_id,:customer_signatory_name,:wenzel_contact_id,:wenzel_signatory_name,:created_by,:updated_by,NOW(),NOW())');
+            $stmt->execute([
+                ':agreement_number'=>$agreementNumber,
+                ':offer_id'=>$offerId,
+                ':original_offer_number'=>(string)($offer['offer_number'] ?? ''),
+                ':intro_text'=>$introText,
+                ':customer_contact_id'=>$customerContactId > 0 ? $customerContactId : null,
+                ':customer_signatory_name'=>$customerName,
+                ':wenzel_contact_id'=>$wenzelContactId > 0 ? $wenzelContactId : null,
+                ':wenzel_signatory_name'=>$wenzelName,
+                ':created_by'=>current_user_id(),
+                ':updated_by'=>current_user_id(),
+            ]);
+            $agreementId = (int)$pdo->lastInsertId();
+            Audit::log('offer.cooperation.created', current_user_id(), 'offer', (string)$offerId, ['agreement_id'=>$agreementId,'agreement_number'=>$agreementNumber]);
+            redirect('/admin/offers/cooperation-pdf?id='.$agreementId);
+        }
+    }
+
+    page_start('Kooperationsvereinbarung erstellen', 'Angenommenes Angebot in eine eigene Vereinbarung überführen.');
+    if ($errors) {
+        echo '<div class="uk-alert-danger" uk-alert><ul>';
+        foreach ($errors as $err) { echo '<li>'.e($err).'</li>'; }
+        echo '</ul></div>';
+    }
+    echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'">';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarung aus '.e((string)$offer['offer_number']).'</h2><p class="w-card-subtitle">Das ursprüngliche Angebot bleibt unverändert erhalten. Die neue Vereinbarung erhält einen eigenen KV-Nummernkreis.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück</a><button class="uk-button w-primary"><span uk-icon="check"></span> Erstellen</button></div></div>';
+    if ($existingAgreements) {
+        echo '<div class="uk-alert-primary" uk-alert><strong>Bereits erstellt:</strong> ';
+        $existingLinks = [];
+        foreach ($existingAgreements as $agreementRow) {
+            $existingLinks[] = '<a href="/admin/offers/cooperation-pdf?id='.(int)$agreementRow['id'].'" target="_blank" rel="noopener noreferrer">'.e((string)$agreementRow['agreement_number']).'</a>';
+        }
+        echo implode(' · ', $existingLinks).'</div>';
+    }
+    echo '<div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-1"><label>Einleitung Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="intro_text" rows="7" data-editorjs="on">'.e($introText).'</textarea></div>';
+    echo '<div class="uk-width-1-2@m"><label>Kunde / Unterschrift</label><select class="uk-select" name="customer_contact_id"><option value="0">Manuell eintragen</option>';
+    foreach ($customerContacts as $contact) {
+        $name = wenzel_contact_display_name($contact);
+        $meta = trim((string)($contact['position'] ?? '') . ' ' . (string)($contact['email'] ?? ''));
+        echo '<option value="'.(int)$contact['id'].'"'.selected($customerContactId, (int)$contact['id']).'>'.e($name.($meta !== '' ? ' - '.$meta : '')).'</option>';
+    }
+    echo '</select><input class="uk-input uk-margin-small-top" name="customer_signatory_manual" placeholder="Manueller Name, falls nicht in den Stammdaten" value="'.e($customerManualName).'"></div>';
+    echo '<div class="uk-width-1-2@m"><label>Wenzel / Unterschrift</label><select class="uk-select" name="wenzel_contact_id"><option value="0">Manuell eintragen</option>';
+    foreach ($wenzelContacts as $contact) {
+        $name = wenzel_contact_display_name($contact);
+        $meta = trim((string)($contact['role_title'] ?? '') . ' ' . (string)($contact['email'] ?? ''));
+        echo '<option value="'.(int)$contact['id'].'"'.selected($wenzelContactId, (int)$contact['id']).'>'.e($name.($meta !== '' ? ' - '.$meta : '')).'</option>';
+    }
+    echo '</select><input class="uk-input uk-margin-small-top" name="wenzel_signatory_manual" placeholder="Manueller Name, falls nicht in den Stammdaten" value="'.e($wenzelManualName).'"></div>';
+    echo '</div></form>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/offers/cooperation-pdf') {
+    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    wenzel_cooperation_schema_ensure($pdo);
+    $id = (int)($_GET['id'] ?? 0);
+    try {
+        $stmt = $pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');
+        $stmt->execute([':id'=>$id]);
+        $agreement = $stmt->fetch();
+        if (!$agreement) { throw new RuntimeException('Kooperationsvereinbarung nicht gefunden.'); }
+        $offer = wenzel_cooperation_offer($pdo, (int)$agreement['offer_id']);
+        if (!$offer) { throw new RuntimeException('Referenziertes Angebot nicht gefunden.'); }
+        $rows = offer_pdf_rows((int)$offer['id']);
+        $settings = wenzel_cooperation_pdf_settings($agreement);
+        $settings['intro_override_html'] = offer_content_html_for_pdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id']);
+        $letterheadPath = branding_asset_path('cooperation_letterhead_pdf') ?: branding_asset_path('offer_letterhead_pdf');
+        if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
+        $pdf = render_offer_pdf_mpdf($offer, $rows, $settings, $letterheadPath);
+        $filename = 'kooperationsvereinbarung-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$agreement['agreement_number']) . '.pdf';
+        header('Content-Type: application/pdf');
+        header('Content-Disposition: inline; filename="'.addslashes($filename).'"');
+        header('Content-Length: '.strlen($pdf));
+        echo $pdf; exit;
+    } catch (Throwable $e) {
+        page_start('Kooperationsvereinbarung nicht verfügbar', 'Das PDF konnte nicht erzeugt werden.');
+        echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div>';
+        echo '<p><a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></p>';
         page_end(); exit;
     }
 }
@@ -37730,6 +38122,16 @@ if ($path === '/admin/offers/show') {
     $offerCustomerRejectionVisible = ((string)($o['customer_response_status'] ?? '') === 'rejected' && $offerCustomerRejectionReason !== '');
     $offerCommentCount = count($offerNotes) + count($offerCommentLeads);
     $offerCommentsShouldOpen = isset($_GET['offer_comment_saved']) || isset($_GET['offer_comment_error']) || isset($_GET['offer_note_saved']) || isset($_GET['offer_note_error']);
+    $offerCanCreateCooperation = wenzel_cooperation_offer_is_accepted($o);
+    $cooperationAgreementCount = 0;
+    try {
+        wenzel_cooperation_schema_ensure($pdo);
+        $kvStmt = $pdo->prepare('SELECT COUNT(*) FROM cooperation_agreements WHERE offer_id=:offer_id');
+        $kvStmt->execute([':offer_id'=>(int)$o['id']]);
+        $cooperationAgreementCount = (int)$kvStmt->fetchColumn();
+    } catch (Throwable $e) {
+        $cooperationAgreementCount = 0;
+    }
 
     echo "\n<!-- WENZEL_BUILD:v1418_offer_rejection_modal -->\n";
     if (!empty($o['hidden_at'])) {
@@ -37787,6 +38189,11 @@ if ($path === '/admin/offers/show') {
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="folder"></span><span>Dokumente &amp; Portal</span></div><div class="w-offer-action-cluster__buttons">';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
+    if ($offerCanCreateCooperation) {
+        echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-create?offer_id='.(int)$o['id'].'"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span>'.($cooperationAgreementCount>0?'<b>'.(int)$cooperationAgreementCount.'</b>':'').'</a>';
+    } else {
+        echo '<span class="w-offer-action-button is-disabled" title="Erst möglich, wenn das Angebot angenommen wurde"><span uk-icon="lock"></span><span>Kooperationsvereinbarung</span></span>';
+    }
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-archives?id='.(int)$o['id'].'"><span uk-icon="album"></span><span>Originalstände</span><b>'.(int)$offerPdfArchiveCount.'</b></a>';
     if ($offerPortalReady) {
         echo '<a class="w-offer-action-button" href="'.e($offerPortalUrl).'" target="_blank" rel="noopener noreferrer"><span uk-icon="world"></span><span>Kundenlink</span></a>';
@@ -40169,6 +40576,7 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/country-regions', 'Bundesländer & Regionen', 'Regionen je europäischem Land verwalten und optional in Kundendaten verwenden.', 'location'],
             ['/admin/settings/global-variables', 'Variablen', 'Zentrale Variablen für Textbausteine, PDF und spätere Mailvorlagen verwalten.', 'code'],
             ['/admin/settings/offer-statuses', 'Angebotsstati', 'Statuswerte zentral pflegen und Reminder-Freigaben je Status steuern.', 'tag'],
+            ['/admin/settings/lead-statuses', 'Leadstati', 'Statuswerte für Leads zentral pflegen und als abgeschlossen markieren.', 'tag'],
         ],
         'Design' => [
             ['/admin/settings/design-patterns', 'Design-Musterseite', 'Benannte UI-Bereiche, Musterkomponenten und SOLL-Referenz für neue Oberflächen.', 'thumbnails'],
@@ -40230,6 +40638,67 @@ if ($path === '/admin/settings/offers') {
     page_end(); exit;
 }
 
+
+
+if ($path === '/admin/settings/lead-statuses') {
+    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    $pdo = Database::pdo();
+    wenzel_leads_schema_ensure($pdo);
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $codes = (array)($_POST['code'] ?? []);
+        $names = (array)($_POST['name'] ?? []);
+        $sorts = (array)($_POST['sort_order'] ?? []);
+        $closed = (array)($_POST['is_closed'] ?? []);
+        $active = (array)($_POST['is_active'] ?? []);
+        $max = max(count($codes), count($names));
+        $stmt = $pdo->prepare('INSERT INTO lead_statuses (code,name,sort_order,is_closed,is_active,created_at,updated_at)
+            VALUES (:code,:name,:sort_order,:is_closed,:is_active,NOW(),NOW())
+            ON DUPLICATE KEY UPDATE name=VALUES(name), sort_order=VALUES(sort_order), is_closed=VALUES(is_closed), is_active=VALUES(is_active), updated_at=NOW()');
+        for ($i=0; $i<$max; $i++) {
+            $name = trim((string)($names[$i] ?? ''));
+            $code = wenzel_lead_status_key((string)($codes[$i] ?? ''));
+            if ($code === '' && $name !== '') { $code = wenzel_lead_status_key($name); }
+            if ($code === '' || $name === '') { continue; }
+            $stmt->execute([
+                ':code'=>$code,
+                ':name'=>$name,
+                ':sort_order'=>max(0, (int)($sorts[$i] ?? (($i + 1) * 10))),
+                ':is_closed'=>isset($closed[$i]) ? 1 : 0,
+                ':is_active'=>isset($active[$i]) ? 1 : 0,
+            ]);
+        }
+        Audit::log('lead_statuses.updated', current_user_id(), 'settings', 'lead_statuses', ['rows'=>$max]);
+        redirect('/admin/settings/lead-statuses?saved=1');
+    }
+
+    $rows = [];
+    try { $rows = $pdo->query('SELECT * FROM lead_statuses ORDER BY sort_order,name')->fetchAll() ?: []; } catch (Throwable $e) {}
+    page_start('Leadstati', 'Statuswerte für Leads zentral verwalten.');
+    alert_saved();
+    echo '<form method="post" class="w-form-panel">'.csrf_field();
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Leadstati</h2><p class="w-card-subtitle">Diese Werte erscheinen in Lead-Liste, Kalender, Leadformular und Statuswechsel. Deaktivierte Stati bleiben bei bestehenden Leads lesbar.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/leads">Leads</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Hinweis:</strong> „Abgeschlossen“ steuert, ob ein Lead als fachlich beendet gilt. Für bestehende historische Leads wird die Bezeichnung weiterhin angezeigt, auch wenn ein Status deaktiviert wird.</div>';
+    echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small w-admin-table"><thead><tr><th style="width:90px">Sort.</th><th>Technischer Schlüssel</th><th>Bezeichnung</th><th>Aktiv</th><th>Abgeschlossen</th></tr></thead><tbody>';
+    $i = 0;
+    foreach ($rows as $row) {
+        echo '<tr>';
+        echo '<td><input class="uk-input" type="number" min="0" name="sort_order[]" value="'.e((string)($row['sort_order'] ?? 100)).'"></td>';
+        echo '<td><input class="uk-input" name="code[]" value="'.e((string)($row['code'] ?? '')).'" placeholder="waiting_customer"></td>';
+        echo '<td><input class="uk-input" name="name[]" value="'.e((string)($row['name'] ?? '')).'" placeholder="Warte auf Kunde"></td>';
+        echo '<td><input class="uk-checkbox" type="checkbox" name="is_active['.$i.']"'.checked((int)($row['is_active'] ?? 1) === 1).'></td>';
+        echo '<td><input class="uk-checkbox" type="checkbox" name="is_closed['.$i.']"'.checked((int)($row['is_closed'] ?? 0) === 1).'></td>';
+        echo '</tr>';
+        $i++;
+    }
+    for ($j=0; $j<3; $j++, $i++) {
+        echo '<tr class="w-muted-row"><td><input class="uk-input" type="number" min="0" name="sort_order[]" value="'.(100 + $j * 10).'"></td><td><input class="uk-input" name="code[]" placeholder="neuer_status"></td><td><input class="uk-input" name="name[]" placeholder="Neuer Status"></td><td><input class="uk-checkbox" type="checkbox" name="is_active['.$i.']" checked></td><td><input class="uk-checkbox" type="checkbox" name="is_closed['.$i.']"></td></tr>';
+    }
+    echo '</tbody></table></div>';
+    echo '<div class="uk-alert-warning" uk-alert><strong>Technischer Schlüssel:</strong> Bitte nach dem ersten Einsatz eines Status nicht mehr umbenennen. Die Leads speichern diesen Schlüssel in <code>leads.status_code</code>.</div>';
+    echo '</form>';
+    page_end(); exit;
+}
 
 
 if ($path === '/admin/settings/offer-statuses') {
@@ -42145,7 +42614,7 @@ if ($path === '/admin/settings/global-variables') {
 if ($path === '/admin/offers/settings' || $path === '/admin/settings/offer-numbering') {
     require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD']==='POST') {
-        foreach(['offer_number_prefix','offer_number_format','offer_number_digits','offer_number_next','customer_number_prefix','customer_number_format','customer_number_digits','customer_number_next','default_validity_days','default_currency','default_wenzel_contact_id'] as $key) {
+        foreach(['offer_number_prefix','offer_number_format','offer_number_digits','offer_number_next','cooperation_number_format','cooperation_number_next','customer_number_prefix','customer_number_format','customer_number_digits','customer_number_next','default_validity_days','default_currency','default_wenzel_contact_id'] as $key) {
             $value = trim((string)($_POST[$key] ?? ''));
             $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at)
                 VALUES (:k, :v, "text", :label, "", 1, NOW(), NOW())
@@ -42157,22 +42626,30 @@ if ($path === '/admin/offers/settings' || $path === '/admin/settings/offer-numbe
     $settings=[]; foreach($pdo->query('SELECT * FROM offer_settings') as $r) $settings[$r['setting_key']]=$r;
     offer_numbering_ensure_defaults($pdo);
     customer_numbering_ensure_defaults($pdo);
+    wenzel_cooperation_schema_ensure($pdo);
     $settings=[]; foreach($pdo->query('SELECT * FROM offer_settings') as $r) $settings[$r['setting_key']]=$r;
     $wenzelContacts=[];
     try { $wenzelContacts=$pdo->query('SELECT wc.*, d.name AS department_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id WHERE wc.is_active=1 ORDER BY COALESCE(d.sort_order,999), wc.sort_order, wc.name')->fetchAll(); } catch(Throwable) {}
     page_start('Nummernkreise & Angebots-Grundwerte','KAL-018: Angebotsnummern zentral steuern. Im Angebot selbst bleibt die Angebotsnummer gesperrt.'); alert_saved();
     $numberFormat = $settings['offer_number_format']['setting_value'] ?? 'ANG-{yyyy}-{number}';
     $numberPreview = offer_number_preview((string)$numberFormat, (int)($settings['offer_number_next']['setting_value'] ?? 1));
+    $cooperationNumberFormat = $settings['cooperation_number_format']['setting_value'] ?? 'KV{yy}-{number:5}';
+    $cooperationNumberPreview = wenzel_cooperation_number_format((string)$cooperationNumberFormat, (int)($settings['cooperation_number_next']['setting_value'] ?? 1));
     $customerNumberFormat = $settings['customer_number_format']['setting_value'] ?? 'K{number:5}';
     $customerNumberPreview = customer_number_preview((string)$customerNumberFormat, (int)($settings['customer_number_next']['setting_value'] ?? 1));
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Nummernkreise & Grundwerte</h2><p class="w-card-subtitle">Die Angebotsnummer wird automatisch vergeben. Unterstützte Variablen: <code>{yy}</code>, <code>{yyyy}</code>, <code>{yymm}</code>, <code>{number}</code>, <code>{prefix}</code>.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/settings/contacts">Ansprechpartner</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
-    echo '<div class="uk-alert-primary" uk-alert><strong>Vorschau nächste Angebotsnummer:</strong> '.e($numberPreview).'<br><strong>Vorschau nächste Kundennummer:</strong> '.e($customerNumberPreview).'<br><span class="w-small">Beispiel-Formate: <code>AN{yy}-{number}</code>, <code>K{number:5}</code>, <code>{prefix}{number}</code>.</span></div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Vorschau nächste Angebotsnummer:</strong> '.e($numberPreview).'<br><strong>Vorschau nächste Kooperationsvereinbarung:</strong> '.e($cooperationNumberPreview).'<br><strong>Vorschau nächste Kundennummer:</strong> '.e($customerNumberPreview).'<br><span class="w-small">Beispiel-Formate: <code>AN{yy}-{number}</code>, <code>KV{yy}-{number:5}</code>, <code>K{number:5}</code>.</span></div>';
     echo '<div class="w-form-section"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input" name="offer_number_prefix" value="'.e($settings['offer_number_prefix']['setting_value'] ?? 'ANG').'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Format der Angebotsnummer</label><input class="uk-input" name="offer_number_format" value="'.e($numberFormat).'"><div class="w-small w-muted uk-margin-small-top">Die Jahreslogik liegt im Format, nicht mehr als Ja/Nein-Schalter.</div></div>';
     echo '<div class="uk-width-1-6@m"><label>Stellen</label><input class="uk-input" type="number" min="1" max="10" name="offer_number_digits" value="'.e($settings['offer_number_digits']['setting_value'] ?? '5').'"></div>';
     echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="offer_number_next" value="'.e($settings['offer_number_next']['setting_value'] ?? '1').'"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Kooperationsvereinbarungen</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label>Format der KV-Nummer</label><input class="uk-input" name="cooperation_number_format" value="'.e($cooperationNumberFormat).'"><div class="w-small w-muted uk-margin-small-top">Eigener Nummernkreis für Kooperationsvereinbarungen. Beispiel: <code>KV{yy}-{number:5}</code>.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="cooperation_number_next" value="'.e($settings['cooperation_number_next']['setting_value'] ?? '1').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Vorschau</label><input class="uk-input" value="'.e($cooperationNumberPreview).'" readonly aria-readonly="true"></div>';
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Kundennummern</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input" name="customer_number_prefix" value="'.e($settings['customer_number_prefix']['setting_value'] ?? 'K').'"></div>';
@@ -43656,6 +44133,7 @@ if ($path === '/admin/offers/blocks' || $path === '/admin/settings/blocks') {
             redirect('/admin/offers/blocks/?error=notfound');
         }
 
+        $existingDefaultData = offer_block_default_data($editBlock);
         $defaultPageBreakMode = offer_normalize_page_break_mode($_POST['default_page_break_mode'] ?? 'none');
         $defaultPageBreakBefore = in_array($defaultPageBreakMode, ['before','before_after'], true) ? 1 : 0;
         $defaultPageBreakAfter = in_array($defaultPageBreakMode, ['after','before_after'], true) ? 1 : 0;
@@ -43716,6 +44194,14 @@ if ($path === '/admin/offers/blocks' || $path === '/admin/settings/blocks') {
             $requiredGroupCode = offer_block_required_group_code($postedEditorKind, $postedBlockCode);
             $postedGroupCode = offer_block_normalize_group_code($pdo, $postedGroupCode, $postedEditorKind, $postedBlockCode);
             $postedBlockType = offer_block_derive_fachtyp($postedGroupCode, $postedEditorKind, $postedBlockCode);
+            if (offer_is_intro_pdf_block(array_merge($editBlock, [
+                'code' => $postedBlockCode,
+                'block_code' => $postedBlockCode,
+                'group_code' => $postedGroupCode,
+                'block_type' => $postedBlockType,
+            ]))) {
+                $defaultData['cooperation_intro_template'] = trim((string)($_POST['cooperation_intro_template'] ?? ($existingDefaultData['cooperation_intro_template'] ?? wenzel_cooperation_intro_template_default())));
+            }
             $postedStructureAreaKey = trim((string)($_POST['structure_area_key'] ?? ''));
             $validStructureRules = offer_structure_rules(true);
             if ($postedStructureAreaKey !== '' && !isset($validStructureRules[$postedStructureAreaKey])) {
@@ -44092,6 +44578,13 @@ if ($path === '/admin/offers/blocks' || $path === '/admin/settings/blocks') {
         echo '</select><div class="w-small w-muted">Gilt automatisch für neu eingefügte Angebotsbausteine.</div></div>';
         echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="apply_default_text_align_existing" value="1"> Diese Textausrichtung auch auf bereits vorhandene Angebotsbausteine dieses Stammdaten-Bausteins anwenden</label><div class="w-small w-muted">Bestehende Inhalte bleiben unverändert; aktualisiert wird nur die PDF-Ausrichtung.</div></div>';
         echo '<div class="uk-width-1-1"><label>Einleitender Standardtext / Inhalt vor der Struktur</label><textarea class="uk-textarea" rows="7" name="default_content">'.e($editBlock['default_content']).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein vor Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Variablen: <code>{customer.name}</code>, <code>{offer.number}</code>, <code>{offer.valid_until}</code>, <code>{{wenzel_signatur_innendienst}}</code>, <code>{{wenzel_signatur_aussendienst}}</code>, weiterhin kompatibel: <code>{wenzel.signatur.innendienst}</code>, <code>{wenzel.signatur.aussendienst}</code>, <code>{{customer_salutation}}</code>, <code>{{customer_salutation_formal}}</code>, <code>{{wenzel_signature}}</code>. <code>{{pdf_pagebreak}}</code> erzeugt einen manuellen PDF-Seitenumbruch.</div></div>';
+        if (offer_is_intro_pdf_block($editBlock)) {
+            $cooperationIntroTemplateForEdit = trim((string)($defaults['cooperation_intro_template'] ?? ''));
+            if ($cooperationIntroTemplateForEdit === '') {
+                $cooperationIntroTemplateForEdit = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
+            }
+            echo '<div class="uk-width-1-1"><label>Textvorschlag Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="7" name="cooperation_intro_template" data-editorjs="on">'.e($cooperationIntroTemplateForEdit).'</textarea><div class="w-small w-muted">Dieser Text wird im Dialog „Kooperationsvereinbarung erstellen“ als Vorschlag für die Einleitung geladen. Variablen: <code>{offer_number}</code>, <code>{customer_name}</code>, <code>{offer_title}</code>.</div></div>';
+        }
         echo '<div class="uk-width-1-1"><label>Ausleitender Standardtext / Inhalt nach der Struktur</label><textarea class="uk-textarea" rows="5" name="default_post_content">'.e((string)($defaults['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein nach Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Damit passt die Bausteinvorlage zur Angebotsmaske mit einleitendem und ausleitendem Text.</div></div>';
         $defaultEditorKind = offer_block_editor_kind($editBlock);
         if (offer_is_freight_matrix_block($editBlock) && function_exists('freight_tariff_ready') && freight_tariff_ready()) {
@@ -48870,6 +49363,29 @@ if ($path === '/admin/settings/design') {
                 }
             }
 
+            if(isset($_FILES['cooperation_letterhead_pdf']) && ($_FILES['cooperation_letterhead_pdf']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE){
+                if(($_FILES['cooperation_letterhead_pdf']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK){
+                    $errors[] = 'KV-Briefpapier-PDF: '.$uploadErrorText((int)$_FILES['cooperation_letterhead_pdf']['error']);
+                } elseif((int)($_FILES['cooperation_letterhead_pdf']['size'] ?? 0) > 20 * 1024 * 1024) {
+                    $errors[] = 'KV-Briefpapier-PDF: maximal 20 MB erlaubt.';
+                } elseif(!empty($_FILES['cooperation_letterhead_pdf']['tmp_name']) && is_uploaded_file($_FILES['cooperation_letterhead_pdf']['tmp_name'])){
+                    $ext=strtolower(pathinfo($_FILES['cooperation_letterhead_pdf']['name'], PATHINFO_EXTENSION));
+                    if($ext === 'pdf'){
+                        $dir=__DIR__.'/../storage/branding/cooperation-letterhead';
+                        if(!is_dir($dir)) mkdir($dir,0775,true);
+                        $filename='cooperation-letterhead-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.pdf';
+                        if(move_uploaded_file($_FILES['cooperation_letterhead_pdf']['tmp_name'],$dir.'/'.$filename)){
+                            $pdo->prepare('INSERT INTO branding_assets (asset_key, asset_type, name, file_path, mime_type, is_svg, is_active, created_at, updated_at) VALUES (:k,:t,:n,:p,:m,0,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE asset_type=VALUES(asset_type), name=VALUES(name), file_path=VALUES(file_path), mime_type=VALUES(mime_type), is_svg=0, is_active=1, updated_at=NOW()')
+                                ->execute([':k'=>'cooperation_letterhead_pdf',':t'=>'cooperation_letterhead',':n'=>'Briefpapier PDF für Kooperationsvereinbarungen',':p'=>'storage/branding/cooperation-letterhead/'.$filename,':m'=>'application/pdf']);
+                        } else {
+                            $errors[] = 'KV-Briefpapier-PDF: Datei konnte nicht gespeichert werden.';
+                        }
+                    } else {
+                        $errors[] = 'KV-Briefpapier-PDF: Nur PDF-Dateien erlaubt.';
+                    }
+                }
+            }
+
             if(isset($_FILES['report_letterhead_pdf']) && ($_FILES['report_letterhead_pdf']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE){
                 if(($_FILES['report_letterhead_pdf']['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK){
                     $errors[] = 'Berichts-Briefpapier-PDF: '.$uploadErrorText((int)$_FILES['report_letterhead_pdf']['error']);
@@ -48917,7 +49433,7 @@ if ($path === '/admin/settings/design') {
         }
     } catch (Throwable) { $offerSettings=[]; }
     $assets=[];
-    foreach($pdo->query('SELECT asset_key, file_path, mime_type, updated_at FROM branding_assets WHERE asset_key IN ("main_logo","main_logo_dark","main_icon","site_favicon","login_background_image","offer_letterhead_pdf","report_letterhead_pdf","pdf_destination_pickup_icon_asset","pdf_destination_delivery_icon_asset") AND is_active=1') as $r) {
+    foreach($pdo->query('SELECT asset_key, file_path, mime_type, updated_at FROM branding_assets WHERE asset_key IN ("main_logo","main_logo_dark","main_icon","site_favicon","login_background_image","offer_letterhead_pdf","cooperation_letterhead_pdf","report_letterhead_pdf","pdf_destination_pickup_icon_asset","pdf_destination_delivery_icon_asset") AND is_active=1') as $r) {
         $assets[$r['asset_key']]=$r;
     }
     page_start('Design / Branding','Globale Gestaltung, Navbar-Logo, Farben und visuelle Standards des Systems.'); alert_saved();
@@ -49013,6 +49529,11 @@ if ($path === '/admin/settings/design') {
     echo '<div class="w-form-section"><h3 class="w-section-title">Angebotsdokumente</h3><p class="w-card-subtitle">Hier wird das Briefpapier für spätere Angebots-PDFs hinterlegt. Empfohlen: PDF im finalen A4-Layout.</p><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-2-3@m"><label>Briefpapier-PDF für Angebote</label><input class="uk-input" type="file" name="offer_letterhead_pdf" accept="application/pdf,.pdf"><div class="w-small w-muted uk-margin-small-top">Aktuell: '.e($assets['offer_letterhead_pdf']['file_path'] ?? 'Noch kein Briefpapier hinterlegt').'</div><div class="w-small w-muted">Maximal 20 MB. Große PDFs bitte vorher optimieren.</div></div>';
     echo '<div class="uk-width-1-3@m"><div class="w-logo-preview"><div class="uk-text-center"><span uk-icon="file-pdf; ratio:2"></span><div class="w-small w-muted uk-margin-small-top">PDF-Briefpapier</div>'.(!empty($assets['offer_letterhead_pdf']['file_path'])?'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/asset?key=offer_letterhead_pdf" target="_blank">PDF öffnen</a></div>':'').'</div></div></div>';
+    echo '</div></div>';
+
+    echo '<div class="w-form-section"><h3 class="w-section-title">Kooperationsvereinbarungen</h3><p class="w-card-subtitle">Eigenes Briefpapier für aus Angeboten erzeugte Kooperationsvereinbarungen. Wenn kein KV-Briefpapier hinterlegt ist, wird das Angebotsbriefpapier verwendet.</p><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-2-3@m"><label>Briefpapier-PDF für Kooperationsvereinbarungen</label><input class="uk-input" type="file" name="cooperation_letterhead_pdf" accept="application/pdf,.pdf"><div class="w-small w-muted uk-margin-small-top">Aktuell: '.e($assets['cooperation_letterhead_pdf']['file_path'] ?? 'Noch kein eigenes KV-Briefpapier hinterlegt').'</div><div class="w-small w-muted">Empfohlen: finales A4-PDF, maximal 20 MB.</div></div>';
+    echo '<div class="uk-width-1-3@m"><div class="w-logo-preview"><div class="uk-text-center"><span uk-icon="file-pdf; ratio:2"></span><div class="w-small w-muted uk-margin-small-top">KV-Briefpapier</div>'.(!empty($assets['cooperation_letterhead_pdf']['file_path'])?'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/asset?key=cooperation_letterhead_pdf" target="_blank">PDF öffnen</a></div>':'').'</div></div></div>';
     echo '</div></div>';
 
     echo '<div class="w-form-section"><h3 class="w-section-title">Berichtsdokumente</h3><p class="w-card-subtitle">Eigenes Briefpapier für Leadberichte und weitere interne Berichts-PDFs. Dieses Briefpapier ist vollständig vom Angebotsbriefpapier getrennt.</p><div class="uk-grid-small" uk-grid>';

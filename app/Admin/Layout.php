@@ -323,6 +323,7 @@ final class Layout
                 ['/admin/settings/weight-classes', 'Gewichte', 'database'],
                 ['/admin/settings/global-variables', 'Variablen', 'code'],
                 ['/admin/settings/offer-statuses', 'Angebotsstati', 'tag'],
+                ['/admin/settings/lead-statuses', 'Leadstati', 'tag'],
             ],
             'Bausteine & Kalkulation' => [
                 ['/admin/settings/blocks', 'Bausteine', 'grid'],
