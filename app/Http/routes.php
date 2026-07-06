@@ -3,6 +3,7 @@
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\RouteDistanceController;
 use App\Http\Controller\DesignPatternController;
+use App\Http\Controller\LeadLookupController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Router;
@@ -18,6 +19,9 @@ $router->get('/admin/tools/route-distance/address-search', [RouteDistanceControl
 $router->post('/admin/tools/route-distance/calculate', [RouteDistanceController::class, 'calculate']);
 $router->post('/admin/tools/route-distance/save', [RouteDistanceController::class, 'save']);
 $router->post('/admin/tools/route-distance/delete', [RouteDistanceController::class, 'delete']);
+$router->get('/admin/leads/customer-search', [LeadLookupController::class, 'customerSearch']);
+$router->get('/admin/leads/contact-search', [LeadLookupController::class, 'contactSearch']);
+$router->get('/admin/leads/customer-context', [LeadLookupController::class, 'customerContext']);
 
 $revenueGetRoutes = [
     '/admin/revenue',
