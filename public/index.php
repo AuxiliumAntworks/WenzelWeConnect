@@ -3670,6 +3670,7 @@ function wenzel_admin_filter_memory_routes(): array
         '/admin/leads/mail-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','page'],
         '/admin/leads/outlook-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','status','page'],
         '/admin/offers' => ['q','status','scope','page','per_page','sort','direction'],
+        '/admin/offers/cooperations' => ['q','customer_id','page','per_page'],
         '/admin/offers/trash' => ['q','status','page','per_page','sort','direction'],
         '/admin/offers/price-requests' => ['q','status','type','scope','customer_id','offer_id','page','per_page'],
         '/admin/tenders' => ['q','status','priority','owner_user_id','customer_id','page','per_page','sort','direction'],
@@ -14642,10 +14643,18 @@ function wenzel_cooperation_schema_ensure(PDO $pdo): void {
         updated_by INT UNSIGNED NULL,
         created_at DATETIME NOT NULL,
         updated_at DATETIME NOT NULL,
-        INDEX idx_cooperation_offer (offer_id),
+        UNIQUE KEY uq_cooperation_offer (offer_id),
         INDEX idx_cooperation_created (created_at),
         CONSTRAINT fk_cooperation_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE RESTRICT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    try {
+        $idx = $pdo->query("SHOW INDEX FROM cooperation_agreements WHERE Key_name='uq_cooperation_offer'");
+        if (!$idx || !$idx->fetch()) {
+            $pdo->exec('ALTER TABLE cooperation_agreements ADD UNIQUE KEY uq_cooperation_offer (offer_id)');
+        }
+    } catch (Throwable $e) {
+        error_log('Cooperation agreement unique offer index ensure failed: '.$e->getMessage());
+    }
     if (db_table_exists($pdo, 'offer_settings')) {
         upsert_offer_setting_compat($pdo, 'cooperation_number_format', 'KV{yy}-{number:5}', 'text', 'Format Kooperationsvereinbarung', 'Eigener Nummernkreis für Kooperationsvereinbarungen. Variablen: {yy}, {yyyy}, {number}, {number:5}.');
         upsert_offer_setting_compat($pdo, 'cooperation_number_next', '1', 'number', 'Nächste Kooperationsvereinbarung', 'Nächste laufende Nummer für Kooperationsvereinbarungen.');
@@ -14764,14 +14773,26 @@ function wenzel_contact_display_name(array $row): string {
     return trim((string)($row['name'] ?? '')) ?: trim((string)($row['title'] ?? '').' '.(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
 }
 
-function wenzel_cooperation_signature_html(array $agreement): string {
+function wenzel_cooperation_signature_html(array $agreement, array $offer = []): string {
     $customer = trim((string)($agreement['customer_signatory_name'] ?? ''));
     $wenzel = trim((string)($agreement['wenzel_signatory_name'] ?? ''));
+    $customerCompany = trim((string)($offer['customer_name'] ?? '')) ?: 'Kunde';
+    $wenzelCompany = 'Wenzel Logistics GmbH';
+    $esc = static fn(string $value): string => htmlspecialchars($value !== '' ? $value : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $html = '<pagebreak /><h3>Unterschriften</h3>';
-    $html .= '<table style="width:100%;border-collapse:collapse;margin-top:14mm;table-layout:fixed;">';
-    $html .= '<tr><td style="width:50%;padding-right:12mm;">Datum, Ort</td><td style="width:50%;padding-left:12mm;">Datum, Ort</td></tr>';
-    $html .= '<tr><td style="height:28mm;border-bottom:0.25mm solid #111;"></td><td style="height:28mm;border-bottom:0.25mm solid #111;"></td></tr>';
-    $html .= '<tr><td style="padding-top:3mm;"><strong>Kunde</strong><br>'.htmlspecialchars($customer !== '' ? $customer : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td><td style="padding-top:3mm;"><strong>Wenzel Logistics</strong><br>'.htmlspecialchars($wenzel !== '' ? $wenzel : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
+    $cellBase = 'width:50%;vertical-align:top;';
+    $line = '<div style="border-top:0.25mm solid #111;height:0;margin:0 0 3mm 0;"></div>';
+    $label = 'font-size:9pt;color:#111429;line-height:1.35;';
+    $html .= '<table style="width:100%;border-collapse:collapse;margin-top:18mm;table-layout:fixed;">';
+    $html .= '<tr>';
+    $html .= '<td style="'.$cellBase.'padding-right:10mm;">'.$line.'<div style="'.$label.'">Datum, Ort</div></td>';
+    $html .= '<td style="'.$cellBase.'padding-left:10mm;">'.$line.'<div style="'.$label.'">Datum, Ort</div></td>';
+    $html .= '</tr>';
+    $html .= '<tr><td style="height:26mm;"></td><td style="height:26mm;"></td></tr>';
+    $html .= '<tr>';
+    $html .= '<td style="'.$cellBase.'padding-right:10mm;">'.$line.'<div style="'.$label.'"><strong>'.$esc($customerCompany).'</strong><br>'.$esc($customer).'</div></td>';
+    $html .= '<td style="'.$cellBase.'padding-left:10mm;">'.$line.'<div style="'.$label.'"><strong>'.$esc($wenzelCompany).'</strong><br>'.$esc($wenzel).'</div></td>';
+    $html .= '</tr>';
     $html .= '</table>';
     return $html;
 }
@@ -14823,7 +14844,7 @@ function wenzel_cooperation_selected_name(array $rows, int $id): string {
     return '';
 }
 
-function wenzel_cooperation_pdf_settings(array $agreement): array {
+function wenzel_cooperation_pdf_settings(array $agreement, array $offer = []): array {
     return [
         'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
         'margin_right'=>(float)offer_setting_value('pdf_margin_right_mm', '15'),
@@ -14835,7 +14856,7 @@ function wenzel_cooperation_pdf_settings(array $agreement): array {
         'document_label'=>'Kooperationsvereinbarung',
         'document_number'=>(string)($agreement['agreement_number'] ?? ''),
         'reference_offer_number'=>(string)($agreement['original_offer_number'] ?? ''),
-        'append_signature_html'=>wenzel_cooperation_signature_html($agreement),
+        'append_signature_html'=>wenzel_cooperation_signature_html($agreement, $offer),
     ];
 }
 
@@ -20705,6 +20726,13 @@ if ($path === '/admin/offers/cooperation-create') {
     } catch (Throwable $e) {
         $existingAgreements = [];
     }
+    if ($existingAgreements) {
+        $existingAgreement = $existingAgreements[0];
+        page_start('Kooperationsvereinbarung bereits vorhanden', 'Aus einem Angebot kann nur eine Kooperationsvereinbarung entstehen.');
+        echo '<div class="uk-alert-primary" uk-alert><strong>Für dieses Angebot wurde bereits eine Kooperationsvereinbarung erstellt.</strong><br>Bitte die vorhandene Vereinbarung '.e((string)$existingAgreement['agreement_number']).' verwenden.</div>';
+        echo '<p class="w-actions"><a class="uk-button w-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode((string)$existingAgreement['agreement_number']).'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> PDF öffnen</a><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück zum Angebot</a></p>';
+        page_end(); exit;
+    }
     $currentUser = Auth::user() ?: [];
     $defaultCustomerContactId = (int)($offer['customer_contact_id'] ?? 0);
     $defaultWenzelContactId = (int)($currentUser['wenzel_contact_id'] ?? 0);
@@ -20726,23 +20754,48 @@ if ($path === '/admin/offers/cooperation-create') {
         if (trim($customerName) === '') { $errors[] = 'Bitte einen Namen für die Kundenseite auswählen oder manuell eintragen.'; }
         if (trim($wenzelName) === '') { $errors[] = 'Bitte einen Namen für Wenzel auswählen oder manuell eintragen.'; }
         if (!$errors) {
+            $duplicateStmt = $pdo->prepare('SELECT agreement_number FROM cooperation_agreements WHERE offer_id=:offer_id LIMIT 1');
+            $duplicateStmt->execute([':offer_id'=>$offerId]);
+            $duplicateAgreementNumber = (string)($duplicateStmt->fetchColumn() ?: '');
+            if ($duplicateAgreementNumber !== '') {
+                Audit::log('offer.cooperation.duplicate_blocked', current_user_id(), 'offer', (string)$offerId, ['agreement_number'=>$duplicateAgreementNumber]);
+                redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber));
+            }
             $agreementNumber = wenzel_reserve_cooperation_number($pdo);
             $stmt = $pdo->prepare('INSERT INTO cooperation_agreements (agreement_number, offer_id, original_offer_number, intro_text, customer_contact_id, customer_signatory_name, wenzel_contact_id, wenzel_signatory_name, created_by, updated_by, created_at, updated_at) VALUES (:agreement_number,:offer_id,:original_offer_number,:intro_text,:customer_contact_id,:customer_signatory_name,:wenzel_contact_id,:wenzel_signatory_name,:created_by,:updated_by,NOW(),NOW())');
-            $stmt->execute([
-                ':agreement_number'=>$agreementNumber,
-                ':offer_id'=>$offerId,
-                ':original_offer_number'=>(string)($offer['offer_number'] ?? ''),
-                ':intro_text'=>$introText,
-                ':customer_contact_id'=>$customerContactId > 0 ? $customerContactId : null,
-                ':customer_signatory_name'=>$customerName,
-                ':wenzel_contact_id'=>$wenzelContactId > 0 ? $wenzelContactId : null,
-                ':wenzel_signatory_name'=>$wenzelName,
-                ':created_by'=>current_user_id(),
-                ':updated_by'=>current_user_id(),
-            ]);
-            $agreementId = (int)$pdo->lastInsertId();
+            try {
+                $stmt->execute([
+                    ':agreement_number'=>$agreementNumber,
+                    ':offer_id'=>$offerId,
+                    ':original_offer_number'=>(string)($offer['offer_number'] ?? ''),
+                    ':intro_text'=>$introText,
+                    ':customer_contact_id'=>$customerContactId > 0 ? $customerContactId : null,
+                    ':customer_signatory_name'=>$customerName,
+                    ':wenzel_contact_id'=>$wenzelContactId > 0 ? $wenzelContactId : null,
+                    ':wenzel_signatory_name'=>$wenzelName,
+                    ':created_by'=>current_user_id(),
+                    ':updated_by'=>current_user_id(),
+                ]);
+            } catch (Throwable $e) {
+                $duplicateStmt = $pdo->prepare('SELECT agreement_number FROM cooperation_agreements WHERE offer_id=:offer_id LIMIT 1');
+                $duplicateStmt->execute([':offer_id'=>$offerId]);
+                $duplicateAgreementNumber = (string)($duplicateStmt->fetchColumn() ?: '');
+                if ($duplicateAgreementNumber !== '') {
+                    Audit::log('offer.cooperation.duplicate_blocked', current_user_id(), 'offer', (string)$offerId, ['agreement_number'=>$duplicateAgreementNumber]);
+                    redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber));
+                }
+                throw $e;
+            }
+            // Der Audit-PDO-Wrapper kann nach dem INSERT eigene Datensätze schreiben.
+            // lastInsertId() ist deshalb hier nicht zuverlässig; die KV-Nummer ist eindeutig.
+            $resolveAgreement = $pdo->prepare('SELECT id FROM cooperation_agreements WHERE agreement_number=:agreement_number LIMIT 1');
+            $resolveAgreement->execute([':agreement_number'=>$agreementNumber]);
+            $agreementId = (int)($resolveAgreement->fetchColumn() ?: 0);
+            if ($agreementId <= 0) {
+                throw new RuntimeException('Die Kooperationsvereinbarung wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');
+            }
             Audit::log('offer.cooperation.created', current_user_id(), 'offer', (string)$offerId, ['agreement_id'=>$agreementId,'agreement_number'=>$agreementNumber]);
-            redirect('/admin/offers/cooperation-pdf?id='.$agreementId);
+            redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber));
         }
     }
 
@@ -20754,14 +20807,6 @@ if ($path === '/admin/offers/cooperation-create') {
     }
     echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'">';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarung aus '.e((string)$offer['offer_number']).'</h2><p class="w-card-subtitle">Das ursprüngliche Angebot bleibt unverändert erhalten. Die neue Vereinbarung erhält einen eigenen KV-Nummernkreis.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück</a><button class="uk-button w-primary"><span uk-icon="check"></span> Erstellen</button></div></div>';
-    if ($existingAgreements) {
-        echo '<div class="uk-alert-primary" uk-alert><strong>Bereits erstellt:</strong> ';
-        $existingLinks = [];
-        foreach ($existingAgreements as $agreementRow) {
-            $existingLinks[] = '<a href="/admin/offers/cooperation-pdf?id='.(int)$agreementRow['id'].'" target="_blank" rel="noopener noreferrer">'.e((string)$agreementRow['agreement_number']).'</a>';
-        }
-        echo implode(' · ', $existingLinks).'</div>';
-    }
     echo '<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-1"><label>Einleitung Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="intro_text" rows="7" data-editorjs="on">'.e($introText).'</textarea></div>';
     echo '<div class="uk-width-1-2@m"><label>Kunde / Unterschrift</label><select class="uk-select" name="customer_contact_id"><option value="0">Manuell eintragen</option>';
@@ -20786,30 +20831,151 @@ if ($path === '/admin/offers/cooperation-pdf') {
     require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     wenzel_cooperation_schema_ensure($pdo);
     $id = (int)($_GET['id'] ?? 0);
+    $number = trim((string)($_GET['number'] ?? ''));
     try {
-        $stmt = $pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');
-        $stmt->execute([':id'=>$id]);
+        if ($number !== '') {
+            $stmt = $pdo->prepare('SELECT * FROM cooperation_agreements WHERE agreement_number=:number LIMIT 1');
+            $stmt->execute([':number'=>$number]);
+        } else {
+            $stmt = $pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');
+            $stmt->execute([':id'=>$id]);
+        }
         $agreement = $stmt->fetch();
         if (!$agreement) { throw new RuntimeException('Kooperationsvereinbarung nicht gefunden.'); }
         $offer = wenzel_cooperation_offer($pdo, (int)$agreement['offer_id']);
         if (!$offer) { throw new RuntimeException('Referenziertes Angebot nicht gefunden.'); }
+        ob_start();
         $rows = offer_pdf_rows((int)$offer['id']);
-        $settings = wenzel_cooperation_pdf_settings($agreement);
+        $settings = wenzel_cooperation_pdf_settings($agreement, $offer);
         $settings['intro_override_html'] = offer_content_html_for_pdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id']);
         $letterheadPath = branding_asset_path('cooperation_letterhead_pdf') ?: branding_asset_path('offer_letterhead_pdf');
         if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar.'); }
         $pdf = render_offer_pdf_mpdf($offer, $rows, $settings, $letterheadPath);
+        $noise = ob_get_clean();
+        if (trim((string)$noise) !== '') {
+            error_log('Cooperation PDF pre-output agreement '.$id.': '.substr((string)$noise, 0, 1200));
+        }
         $filename = 'kooperationsvereinbarung-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$agreement['agreement_number']) . '.pdf';
-        header('Content-Type: application/pdf');
-        header('Content-Disposition: inline; filename="'.addslashes($filename).'"');
-        header('Content-Length: '.strlen($pdf));
-        echo $pdf; exit;
+        wenzel_pdf_stream_clean($pdf, $filename, true);
     } catch (Throwable $e) {
+        if (ob_get_level() > 0) { @ob_end_clean(); }
+        $reference = 'KV-PDF-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)), 0, 8);
+        error_log($reference.' cooperation pdf failed agreement '.$id.': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
+        http_response_code(500);
         page_start('Kooperationsvereinbarung nicht verfügbar', 'Das PDF konnte nicht erzeugt werden.');
-        echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div>';
-        echo '<p><a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></p>';
+        echo '<div class="uk-alert-danger" uk-alert><strong>Kooperationsvereinbarung konnte nicht erzeugt werden.</strong><br>'.e($e->getMessage()).'<br><span class="w-small">Fehlerreferenz: '.e($reference).'</span></div>';
+        $offerBackId = isset($agreement['offer_id']) ? (int)$agreement['offer_id'] : 0;
+        echo '<p>'.($offerBackId > 0 ? '<a class="uk-button uk-button-default" href="/admin/offers/show?id='.$offerBackId.'">Zurück zum Angebot</a> ' : '').'<a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></p>';
         page_end(); exit;
     }
+}
+
+if ($path === '/admin/offers/cooperation-delete') {
+    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    csrf_check();
+    wenzel_cooperation_schema_ensure($pdo);
+    $agreementId = (int)($_POST['agreement_id'] ?? 0);
+    $agreementNumber = trim((string)($_POST['agreement_number'] ?? ''));
+    $returnTo = (string)($_POST['return_to'] ?? 'cooperations');
+    try {
+        if ($agreementId > 0) {
+            $stmt = $pdo->prepare('SELECT ca.*, o.offer_number FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id WHERE ca.id=:id LIMIT 1');
+            $stmt->execute([':id'=>$agreementId]);
+        } elseif ($agreementNumber !== '') {
+            $stmt = $pdo->prepare('SELECT ca.*, o.offer_number FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id WHERE ca.agreement_number=:number LIMIT 1');
+            $stmt->execute([':number'=>$agreementNumber]);
+        } else {
+            throw new RuntimeException('Keine Kooperationsvereinbarung übergeben.');
+        }
+        $agreement = $stmt->fetch();
+        if (!$agreement) { throw new RuntimeException('Kooperationsvereinbarung nicht gefunden.'); }
+        $offerId = (int)$agreement['offer_id'];
+        $deletedNumber = (string)$agreement['agreement_number'];
+        $delete = $pdo->prepare('DELETE FROM cooperation_agreements WHERE id=:id LIMIT 1');
+        $delete->execute([':id'=>(int)$agreement['id']]);
+        if ((int)$delete->rowCount() !== 1) {
+            throw new RuntimeException('Kooperationsvereinbarung konnte nicht gelöscht werden.');
+        }
+        Audit::log('offer.cooperation.deleted', current_user_id(), 'offer', (string)$offerId, [
+            'agreement_id'=>(int)$agreement['id'],
+            'agreement_number'=>$deletedNumber,
+            'offer_number'=>(string)($agreement['offer_number'] ?? ''),
+        ]);
+        if ($returnTo === 'offer') {
+            redirect('/admin/offers/show?id='.$offerId.'&cooperation_deleted=1&cooperation_number='.rawurlencode($deletedNumber));
+        }
+        redirect('/admin/offers/cooperations?deleted=1&cooperation_number='.rawurlencode($deletedNumber));
+    } catch (Throwable $e) {
+        $reference = 'KV-DELETE-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)), 0, 8);
+        error_log($reference.' cooperation delete failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
+        page_start('Kooperationsvereinbarung löschen', 'Die Kooperationsvereinbarung konnte nicht gelöscht werden.');
+        echo '<div class="uk-alert-danger" uk-alert><strong>Kooperationsvereinbarung konnte nicht gelöscht werden.</strong><br>'.e($e->getMessage()).'<br><span class="w-small">Fehlerreferenz: '.e($reference).'</span></div>';
+        echo '<p><a class="uk-button uk-button-default" href="/admin/offers/cooperations">Zur Übersicht</a></p>';
+        page_end(); exit;
+    }
+}
+
+if ($path === '/admin/offers/cooperations') {
+    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    wenzel_cooperation_schema_ensure($pdo);
+    $canDeleteCooperations = Auth::can('offers.edit');
+    $q = trim((string)($_GET['q'] ?? ''));
+    $where = [];
+    $params = [];
+    if ($q !== '') {
+        $like = '%'.$q.'%';
+        $where[] = '(ca.agreement_number LIKE :q_agreement OR ca.original_offer_number LIKE :q_offer OR o.offer_number LIKE :q_offer_current OR o.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_customer_number)';
+        $params[':q_agreement'] = $like;
+        $params[':q_offer'] = $like;
+        $params[':q_offer_current'] = $like;
+        $params[':q_title'] = $like;
+        $params[':q_customer'] = $like;
+        $params[':q_customer_number'] = $like;
+    }
+    $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
+    $fromSql = ' FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id JOIN customers c ON c.id=o.customer_id LEFT JOIN users u ON u.id=ca.created_by';
+    $countStmt = $pdo->prepare('SELECT COUNT(*)'.$fromSql.$whereSql);
+    $countStmt->execute($params);
+    $total = (int)($countStmt->fetchColumn() ?: 0);
+    $pagination = wenzel_admin_pagination_state($total, 25);
+    $sql = 'SELECT ca.*, o.offer_number, o.title AS offer_title, o.status AS offer_status, c.name AS customer_name, c.main_customer_number, u.name AS created_by_name'
+        .$fromSql.$whereSql.' ORDER BY ca.created_at DESC, ca.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $agreements = $stmt->fetchAll() ?: [];
+
+    page_start('Kooperationsvereinbarungen', 'Aus angenommenen Angeboten erzeugte Kooperationsvereinbarungen mit eigenem Nummernkreis.');
+    if (isset($_GET['deleted'])) {
+        echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>';
+    }
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarungen</h2><p class="w-card-subtitle">'.(int)$total.' Vereinbarung(en) im System.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers"><span uk-icon="list"></span> Angebote</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering"><span uk-icon="settings"></span> Nummernkreis</a></div></div>';
+    echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="KV-Nummer, Angebot, Kunde"></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Suchen</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="/admin/offers/cooperations?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
+    echo wenzel_admin_pagination_controls($pagination);
+    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Kooperationsvereinbarung</th><th>Kunde</th><th>Referenzangebot</th><th>Unterschriften</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    foreach ($agreements as $row) {
+        $agreementNumber = (string)($row['agreement_number'] ?? '');
+        $pdfUrl = '/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber);
+        $offerIdForRow = (int)($row['offer_id'] ?? 0);
+        $customerLine = trim((string)($row['main_customer_number'] ?? ''));
+        echo '<tr>';
+        echo '<td><strong>'.e($agreementNumber).'</strong><div class="w-small w-muted">Referenz: '.e((string)($row['original_offer_number'] ?? '')).'</div></td>';
+        echo '<td>'.e((string)($row['customer_name'] ?? '')).($customerLine !== '' ? '<div class="w-small w-muted">'.e($customerLine).'</div>' : '').'</td>';
+        echo '<td><a href="/admin/offers/show?id='.$offerIdForRow.'">'.e((string)($row['offer_number'] ?? $row['original_offer_number'] ?? '')).'</a><div class="w-small w-muted">'.e((string)($row['offer_title'] ?? '')).'</div></td>';
+        echo '<td><div class="w-small"><strong>Kunde:</strong> '.e((string)($row['customer_signatory_name'] ?? '')).'</div><div class="w-small"><strong>Wenzel:</strong> '.e((string)($row['wenzel_signatory_name'] ?? '')).'</div></td>';
+        echo '<td>'.(!empty($row['created_at']) ? e(date('d.m.Y H:i', strtotime((string)$row['created_at']))) : '—').'<div class="w-small w-muted">'.e((string)($row['created_by_name'] ?? '')).'</div></td>';
+        echo '<td class="uk-text-right"><div class="w-table-actions"><a class="uk-button w-primary uk-button-small" href="'.e($pdfUrl).'" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.$offerIdForRow.'"><span uk-icon="file-text"></span> Angebot</a>';
+        if ($canDeleteCooperations) {
+            echo '<form method="post" action="/admin/offers/cooperation-delete" class="uk-display-inline" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($agreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)($row['id'] ?? 0).'"><input type="hidden" name="return_to" value="cooperations"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Kooperationsvereinbarung löschen"><span uk-icon="trash"></span></button></form>';
+        }
+        echo '</div></td>';
+        echo '</tr>';
+    }
+    if (!$agreements) {
+        echo '<tr><td colspan="6"><div class="w-empty">Noch keine Kooperationsvereinbarungen gefunden.</div></td></tr>';
+    }
+    echo '</tbody></table></div>';
+    echo wenzel_admin_pagination_controls($pagination);
+    page_end(); exit;
 }
 
 if ($path === '/admin/offers/pdf') {
@@ -37901,6 +38067,7 @@ if ($path === '/admin/offers/show') {
     page_start('Angebot '.$o['offer_number'], (string)$o['title']); alert_saved();
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }
+    if (isset($_GET['cooperation_deleted'])) { echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>'; }
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
     if (isset($_GET['pdf_archive_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>'; }
@@ -38123,14 +38290,19 @@ if ($path === '/admin/offers/show') {
     $offerCommentCount = count($offerNotes) + count($offerCommentLeads);
     $offerCommentsShouldOpen = isset($_GET['offer_comment_saved']) || isset($_GET['offer_comment_error']) || isset($_GET['offer_note_saved']) || isset($_GET['offer_note_error']);
     $offerCanCreateCooperation = wenzel_cooperation_offer_is_accepted($o);
-    $cooperationAgreementCount = 0;
+    $offerCanDeleteCooperation = Auth::can('offers.edit');
+    $cooperationAgreementId = 0;
+    $cooperationAgreementNumber = '';
     try {
         wenzel_cooperation_schema_ensure($pdo);
-        $kvStmt = $pdo->prepare('SELECT COUNT(*) FROM cooperation_agreements WHERE offer_id=:offer_id');
+        $kvStmt = $pdo->prepare('SELECT id, agreement_number FROM cooperation_agreements WHERE offer_id=:offer_id ORDER BY created_at DESC, id DESC LIMIT 1');
         $kvStmt->execute([':offer_id'=>(int)$o['id']]);
-        $cooperationAgreementCount = (int)$kvStmt->fetchColumn();
+        $cooperationAgreementRow = $kvStmt->fetch() ?: [];
+        $cooperationAgreementId = (int)($cooperationAgreementRow['id'] ?? 0);
+        $cooperationAgreementNumber = (string)($cooperationAgreementRow['agreement_number'] ?? '');
     } catch (Throwable $e) {
-        $cooperationAgreementCount = 0;
+        $cooperationAgreementId = 0;
+        $cooperationAgreementNumber = '';
     }
 
     echo "\n<!-- WENZEL_BUILD:v1418_offer_rejection_modal -->\n";
@@ -38190,7 +38362,14 @@ if ($path === '/admin/offers/show') {
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
     if ($offerCanCreateCooperation) {
-        echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-create?offer_id='.(int)$o['id'].'"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span>'.($cooperationAgreementCount>0?'<b>'.(int)$cooperationAgreementCount.'</b>':'').'</a>';
+        if ($cooperationAgreementNumber !== '') {
+            echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
+            if ($offerCanDeleteCooperation) {
+                echo '<form method="post" action="/admin/offers/cooperation-delete" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($cooperationAgreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)$cooperationAgreementId.'"><input type="hidden" name="return_to" value="offer"><button class="w-offer-action-button is-danger" type="submit"><span uk-icon="trash"></span><span>KV löschen</span></button></form>';
+            }
+        } else {
+            echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-create?offer_id='.(int)$o['id'].'"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span></a>';
+        }
     } else {
         echo '<span class="w-offer-action-button is-disabled" title="Erst möglich, wenn das Angebot angenommen wurde"><span uk-icon="lock"></span><span>Kooperationsvereinbarung</span></span>';
     }

@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS cooperation_agreements (
     updated_by INT UNSIGNED NULL,
     created_at DATETIME NOT NULL,
     updated_at DATETIME NOT NULL,
-    INDEX idx_cooperation_offer (offer_id),
+    UNIQUE KEY uq_cooperation_offer (offer_id),
     INDEX idx_cooperation_created (created_at),
     CONSTRAINT fk_cooperation_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

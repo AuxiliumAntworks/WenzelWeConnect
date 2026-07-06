@@ -295,6 +295,7 @@ final class Layout
         $offerSections = [
             'Angebote' => [
                 ['/admin/offers', 'Alle Angebote', 'list'],
+                ['/admin/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
                 ['/admin/offers?scope=mine', 'Meine Angebote', 'user'],
                 ['/admin/offers?scope=approvals', 'Meine Freigaben', 'check'],
                 ['/admin/offers/create', 'Neues Angebot', 'plus-circle'],
