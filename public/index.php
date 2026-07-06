@@ -5883,31 +5883,26 @@ if ($path === '/cron/contact-data-completion') {
 
 if (RevenueModule::handle($path)) { exit; }
 
-if ($path === '/admin/tools/fuel-table') {
-    require_admin();
-    $pdo = Database::pdo();
-    $canRefresh = current_user_is_superadmin();
-    $fuelData = wenzel_dashboard_fuel_prices($pdo, isset($_GET['refresh']) && $canRefresh);
-    page_start('Treibstofftabelle', 'Aktuelle österreichische Treibstoffpreise aus der zentralen BMWET-Datenquelle.');
-    echo '<div class="uk-alert-primary" uk-alert><strong>Zentrale Datengrundlage:</strong> Diese Seite verwendet dieselben gecachten Werte wie das Dashboard. Eine Aktualisierung wirkt daher systemweit.</div>';
-    wenzel_render_dashboard_fuel_price_table($fuelData, $canRefresh, '/admin/tools/fuel-table?refresh=1#treibstoffpreise', 0, false);
-    page_end(); exit;
-}
-
-if ($path === '/admin/tools/exchange-rates') {
-    require_admin();
-    $pdo = Database::pdo();
-    $canRefresh = current_user_is_superadmin();
-    $rateData = wenzel_tools_exchange_rates($pdo, isset($_GET['refresh']) && $canRefresh);
-    page_start('Währungs-Wechselkurse', 'Aktuelle EZB-Referenzkurse mit Umrechnung zwischen allen verfügbaren Währungen.');
-    wenzel_render_exchange_rate_tools($rateData, $canRefresh);
-    page_end(); exit;
-}
-
 if ($path === '/' || $path === '/admin') {
     require_admin();
     $pdo = Database::pdo();
     $currentUserId = (int)(current_user_id() ?? 0);
+
+    if ($currentUserId > 0 && Auth::can('customers.edit')) {
+        wenzel_m365_mail_schema_ensure($pdo);
+        $hasMailPermission = false;
+        foreach (wenzel_m365_mail_connections($pdo, $currentUserId) as $mailConnection) {
+            if ((string)($mailConnection['connection_status'] ?? '') !== 'connected') { continue; }
+            $grantedScopes = (string)($mailConnection['granted_scopes'] ?? '');
+            if (wenzel_m365_scope_has($grantedScopes, 'Mail.Read') || wenzel_m365_scope_has($grantedScopes, 'Mail.Send') || wenzel_m365_scope_has($grantedScopes, 'Mail.Read.Shared') || wenzel_m365_scope_has($grantedScopes, 'Mail.Send.Shared')) {
+                $hasMailPermission = true;
+                break;
+            }
+        }
+        if (!$hasMailPermission) {
+            redirect('/admin/leads/mail-accounts?connect_required=1');
+        }
+    }
 
     $stats = [
         'my_offers' => 0,
@@ -9918,7 +9913,7 @@ if(in_array($path,['/admin/leads/mail-accounts','/admin/leads/mail-accounts/add-
     }
     $connections=wenzel_m365_mail_connections($pdo,$userId);$mailboxes=wenzel_m365_mailboxes($pdo,$userId);$pref=wenzel_m365_mail_preferences($pdo,$userId);$byConnection=[];foreach($mailboxes as $mb)$byConnection[(int)$mb['connection_id']][]=$mb;
     page_start('Microsoft-Mailkonten','Mehrere Microsoft-Konten sowie Lese- und Versandpostfächer je Benutzer verwalten.');
-    if(isset($_GET['error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>';if(isset($_GET['connected']))echo '<div class="uk-alert-success" uk-alert>Microsoft-Konto verbunden.</div>';if(isset($_GET['mailbox_added']))echo '<div class="uk-alert-success" uk-alert>Shared Mailbox hinzugefügt.</div>';if(isset($_GET['mailbox_updated']))echo '<div class="uk-alert-success" uk-alert>Postfachberechtigungen aktualisiert.</div>';if(isset($_GET['default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardkonto und Standardpostfach für den E-Mail-Eingang gespeichert.</div>';if(isset($_GET['sender_default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardabsender gespeichert.</div>';
+    if(isset($_GET['connect_required']))echo '<div class="uk-alert-warning" uk-alert>Bitte verbinden Sie Ihr Microsoft-Konto und erteilen Sie die Mail-Berechtigungen, um die E-Mail-Funktionen nutzen zu können.</div>';if(isset($_GET['error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>';if(isset($_GET['connected']))echo '<div class="uk-alert-success" uk-alert>Microsoft-Konto verbunden.</div>';if(isset($_GET['mailbox_added']))echo '<div class="uk-alert-success" uk-alert>Shared Mailbox hinzugefügt.</div>';if(isset($_GET['mailbox_updated']))echo '<div class="uk-alert-success" uk-alert>Postfachberechtigungen aktualisiert.</div>';if(isset($_GET['default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardkonto und Standardpostfach für den E-Mail-Eingang gespeichert.</div>';if(isset($_GET['sender_default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardabsender gespeichert.</div>';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Microsoft-Konten und Postfächer</h2><p class="w-card-subtitle">Lesepostfach und Versandabsender werden getrennt konfiguriert und können unabhängig gewählt werden.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox"><span uk-icon="mail"></span> E-Mail einlesen</a><a class="uk-button w-primary" href="/admin/leads/microsoft/connect?mode=personal_mail&return='.rawurlencode('/admin/leads/mail-accounts?connected=1').'"><span uk-icon="plus"></span> Zusätzliches Mailkonto verbinden</a></div></div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Berechtigungen nach Bedarf:</strong> Die bestehende Standard-Verbindung bleibt unverändert. Zusätzliche Mail- oder Shared-Mailbox-Rechte werden nur über die jeweilige bewusste Aktion angefordert.</div>';
     if(!$connections)echo '<div class="w-empty">Noch kein Microsoft-Konto verbunden.</div>';
@@ -12586,209 +12581,6 @@ function wenzel_route_distance_customer_section(PDO $pdo, int $customerId): void
     echo '</tbody></table></div></div>';
 }
 
-if ($path === '/admin/tools/route-distance/address-search') {
-    require_admin();
-    Auth::requirePermission('customers.view');
-    header('Content-Type: application/json; charset=utf-8');
-    try {
-        $items = wenzel_route_distance_address_search(Database::pdo(), (string)($_GET['q'] ?? ''), (int)($_GET['customer_id'] ?? 0), 40);
-        echo json_encode(['ok'=>true,'items'=>$items], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    } catch (Throwable $e) {
-        error_log('Route address search endpoint failed: '.$e->getMessage());
-        http_response_code(500);
-        echo json_encode(['ok'=>false,'items'=>[],'message'=>'Adresssuche konnte nicht geladen werden.'], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    }
-    exit;
-}
-
-if ($path === '/admin/tools/route-distance/calculate') {
-    require_admin();
-    Auth::requirePermission('customers.view');
-    header('Content-Type: application/json; charset=utf-8');
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-        http_response_code(405);
-        echo json_encode(['ok'=>false,'message'=>'Methode nicht erlaubt.'], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        exit;
-    }
-    try {
-        $result = RouteDistanceService::calculate(Database::pdo(), wenzel_route_distance_post_address('sender'), wenzel_route_distance_post_address('recipient'), wenzel_route_distance_osrm_base_url());
-        echo json_encode($result, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    } catch (Throwable $e) {
-        error_log('Route calculation failed: '.$e->getMessage());
-        http_response_code(422);
-        echo json_encode(['ok'=>false,'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    }
-    exit;
-}
-
-if ($path === '/admin/tools/route-distance/save') {
-    require_admin();
-    Auth::requirePermission('customers.edit');
-    header('Content-Type: application/json; charset=utf-8');
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-        http_response_code(405);
-        echo json_encode(['ok'=>false,'message'=>'Methode nicht erlaubt.'], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        exit;
-    }
-    try {
-        $pdo = Database::pdo();
-        $sender = wenzel_route_distance_post_address('sender');
-        $recipient = wenzel_route_distance_post_address('recipient');
-        $customerId = (int)($sender['customer_id'] ?? 0);
-        $calculation = RouteDistanceService::calculate($pdo, $sender, $recipient, wenzel_route_distance_osrm_base_url());
-        $saved = RouteDistanceService::saveForCustomer($pdo, $customerId, (string)($_POST['route_name'] ?? ''), $calculation, current_user_id());
-        try { Audit::log('customer.route.saved', current_user_id(), 'customer_route', (string)($saved['id'] ?? 0), ['customer_id'=>$customerId,'updated'=>(bool)($saved['updated'] ?? false),'distance_m'=>(int)($calculation['distance_m'] ?? 0)]); } catch (Throwable) {}
-        echo json_encode(['ok'=>true,'message'=>!empty($saved['updated'])?'Bestehende Route wurde aktualisiert.':'Route wurde beim Kunden gespeichert.','saved'=>$saved,'customer_id'=>$customerId], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    } catch (Throwable $e) {
-        error_log('Customer route save failed: '.$e->getMessage());
-        http_response_code(422);
-        echo json_encode(['ok'=>false,'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    }
-    exit;
-}
-
-if ($path === '/admin/tools/route-distance/delete') {
-    require_admin();
-    Auth::requirePermission('customers.edit');
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { redirect('/admin/customers'); }
-    $pdo = Database::pdo();
-    RouteDistanceService::ensureSchema($pdo);
-    $id = max(0, (int)($_POST['id'] ?? 0));
-    $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
-    if ($id > 0 && $customerId > 0) {
-        $stmt = $pdo->prepare('DELETE FROM customer_routes WHERE id=:id AND customer_id=:customer_id');
-        $stmt->execute([':id'=>$id,':customer_id'=>$customerId]);
-        try { Audit::log('customer.route.deleted', current_user_id(), 'customer_route', (string)$id, ['customer_id'=>$customerId]); } catch (Throwable) {}
-    }
-    redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-routes');
-}
-
-if ($path === '/admin/tools/route-distance') {
-    require_admin();
-    Auth::requirePermission('customers.view');
-    $pdo = Database::pdo();
-    RouteDistanceService::ensureSchema($pdo);
-    $routeId = max(0, (int)($_GET['route_id'] ?? 0));
-    $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
-    $initialRelations = [];
-    if ($routeId > 0) {
-        $savedRoute = RouteDistanceService::findSavedRoute($pdo, $routeId);
-        if ($savedRoute) {
-            $customerId = (int)($savedRoute['customer_id'] ?? 0);
-            $initialRelations[] = [
-                'route_name'=>(string)($savedRoute['route_name'] ?? ''),
-                'sender'=>[
-                    'customer_id'=>(int)($savedRoute['customer_id'] ?? 0),
-                    'customer_address_id'=>(int)($savedRoute['sender_customer_address_id'] ?? 0),
-                    'company'=>(string)($savedRoute['sender_company'] ?? ''),
-                    'address_label'=>(string)($savedRoute['sender_address_label'] ?? ''),
-                    'street'=>(string)($savedRoute['sender_street'] ?? ''),
-                    'zip'=>(string)($savedRoute['sender_zip'] ?? ''),
-                    'city'=>(string)($savedRoute['sender_city'] ?? ''),
-                    'country_code'=>(string)($savedRoute['sender_country_code'] ?? 'AT'),
-                ],
-                'recipient'=>[
-                    'customer_id'=>(int)($savedRoute['recipient_customer_id'] ?? 0),
-                    'customer_address_id'=>(int)($savedRoute['recipient_customer_address_id'] ?? 0),
-                    'company'=>(string)($savedRoute['recipient_company'] ?? ''),
-                    'address_label'=>(string)($savedRoute['recipient_address_label'] ?? ''),
-                    'street'=>(string)($savedRoute['recipient_street'] ?? ''),
-                    'zip'=>(string)($savedRoute['recipient_zip'] ?? ''),
-                    'city'=>(string)($savedRoute['recipient_city'] ?? ''),
-                    'country_code'=>(string)($savedRoute['recipient_country_code'] ?? 'AT'),
-                ],
-                'calculation'=>[
-                    'ok'=>true,
-                    'distance_m'=>(int)($savedRoute['distance_m'] ?? 0),
-                    'distance_km'=>round(((int)($savedRoute['distance_m'] ?? 0))/1000,1),
-                    'duration_s'=>(int)($savedRoute['duration_s'] ?? 0),
-                    'provider'=>(string)($savedRoute['route_provider'] ?? RouteDistanceService::PROVIDER),
-                    'route_cache_key'=>(string)($savedRoute['route_cache_key'] ?? ''),
-                    'calculated_at'=>(string)($savedRoute['calculated_at'] ?? ''),
-                    'warnings'=>[],
-                ],
-            ];
-        }
-    }
-    if (!$initialRelations && $customerId > 0) {
-        $customerAddresses = wenzel_route_distance_address_search($pdo, '', $customerId, 30);
-        $first = $customerAddresses[0] ?? null;
-        if ($first) {
-            $initialRelations[] = [
-                'route_name'=>'',
-                'sender'=>[
-                    'customer_id'=>(int)$first['customer_id'],
-                    'customer_address_id'=>(int)$first['customer_address_id'],
-                    'company'=>(string)$first['company'],
-                    'address_label'=>(string)$first['address_label'],
-                    'street'=>(string)$first['street'],
-                    'zip'=>(string)$first['zip'],
-                    'city'=>(string)$first['city'],
-                    'country_code'=>(string)$first['country_code'],
-                ],
-                'recipient'=>['customer_id'=>0,'customer_address_id'=>0,'company'=>'','address_label'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT'],
-            ];
-        }
-    }
-    if (!$initialRelations) {
-        $initialRelations[] = [
-            'route_name'=>'',
-            'sender'=>['customer_id'=>0,'customer_address_id'=>0,'company'=>'','address_label'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT'],
-            'recipient'=>['customer_id'=>0,'customer_address_id'=>0,'company'=>'','address_label'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT'],
-        ];
-    }
-    $countryOptions = wenzel_route_distance_country_options();
-    $countryOptionHtml = '';
-    foreach ($countryOptions as $code=>$label) {
-        $displayLabel = trim((string)$label);
-        if (!preg_match('/\('.preg_quote((string)$code, '/').'\)$/i', $displayLabel)) { $displayLabel .= ' ('.(string)$code.')'; }
-        $countryOptionHtml .= '<option value="'.e((string)$code).'">'.e($displayLabel).'</option>';
-    }
-    $canSaveRoutes = Auth::can('customers.edit');
-    page_start('Entfernungsberechnung', 'Europaweite Straßenentfernung anhand vollständiger Absender- und Empfängeradressen. Haupt- und Subadressen der Kunden sind per Livesuche verfügbar.');
-    echo '<style>
-.w-route-shell{max-width:1380px;margin:0 auto}.w-route-hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#111429 0%,#1e2442 68%,#82bc21 150%);color:#fff;border-radius:24px;padding:30px 32px;margin-bottom:20px;box-shadow:0 18px 50px rgba(17,20,41,.16)}.w-route-hero:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-80px;top:-110px;background:rgba(130,188,33,.18)}.w-route-hero h2{margin:4px 0 8px;color:#fff;font-size:clamp(1.55rem,2.2vw,2.3rem);font-weight:900}.w-route-hero p{margin:0;max-width:820px;color:rgba(255,255,255,.78);line-height:1.55}.w-route-kicker{display:inline-flex;align-items:center;gap:8px;font-size:.76rem;font-weight:900;text-transform:uppercase;letter-spacing:.1em;color:#bde88d}.w-route-process{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px;max-width:780px}.w-route-process span{display:flex;align-items:center;gap:9px;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;font-size:.82rem;font-weight:800}.w-route-process b{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#82bc21;color:#111429}.w-route-summary{display:none;align-items:center;justify-content:space-between;gap:18px;background:#eef8e5;border:1px solid rgba(130,188,33,.35);border-radius:18px;padding:16px 18px;margin-bottom:18px}.w-route-summary.is-visible{display:flex}.w-route-summary strong{display:block;font-size:1.45rem;color:#111429}.w-route-summary span{color:#52623f}.w-route-relation{background:#fff;border:1px solid rgba(17,20,41,.09);border-radius:22px;box-shadow:0 10px 34px rgba(17,20,41,.075);margin-bottom:18px;overflow:visible}.w-route-relation-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px;border-bottom:1px solid #edf0f4;background:linear-gradient(180deg,#fff,#fbfcfd);border-radius:22px 22px 0 0}.w-route-relation-title{display:flex;align-items:center;gap:12px}.w-route-relation-number{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:13px;background:#111429;color:#fff;font-weight:900}.w-route-relation-title strong{display:block;color:#111429}.w-route-relation-title span{font-size:.8rem;color:#6b7280}.w-route-relation-body{padding:20px}.w-route-address-grid{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:16px;align-items:stretch}.w-route-address-card{position:relative;background:#f8fafc;border:1px solid #e7ebef;border-radius:18px;padding:16px}.w-route-address-card h3{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:1rem;font-weight:900;color:#111429}.w-route-arrow{display:flex;align-items:center;justify-content:center;color:#82bc21}.w-route-arrow span{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef8e5}.w-route-live{position:relative;margin-bottom:12px}.w-route-live input{padding-right:40px}.w-route-live-icon{position:absolute;right:12px;top:11px;color:#77808e;pointer-events:none}.w-route-live-results{display:none;position:absolute;z-index:120;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid #dde3ea;border-radius:15px;box-shadow:0 20px 48px rgba(17,20,41,.18);padding:6px;max-height:330px;overflow:auto}.w-route-live-results.is-open{display:block}.w-route-live-item{display:block;width:100%;border:0;background:transparent;text-align:left;border-radius:11px;padding:10px 11px;cursor:pointer}.w-route-live-item:hover,.w-route-live-item:focus{background:#f0f7e9;outline:none}.w-route-live-item strong{display:block;color:#111429;font-size:.87rem}.w-route-live-item span{display:block;color:#667085;font-size:.76rem;line-height:1.35;margin-top:2px}.w-route-selected{display:none;align-items:center;gap:8px;background:#eef8e5;border:1px solid rgba(130,188,33,.28);border-radius:11px;padding:8px 10px;margin-bottom:12px;font-size:.78rem;color:#355119}.w-route-selected.is-visible{display:flex}.w-route-field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.w-route-field-grid .is-wide{grid-column:1/-1}.w-route-field-grid label{display:block;font-size:.7rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:#667085;margin-bottom:4px}.w-route-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid #edf0f4}.w-route-actions-main{display:flex;gap:8px;flex-wrap:wrap}.w-route-result{display:none;margin-top:16px;border-radius:18px;background:#111429;color:#fff;padding:18px}.w-route-result.is-visible{display:block}.w-route-result-grid{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:18px;align-items:center}.w-route-result h4{margin:0 0 4px;color:#fff;font-size:1rem}.w-route-result-route{color:rgba(255,255,255,.7);font-size:.84rem}.w-route-kpi{text-align:right}.w-route-kpi strong{display:block;color:#fff;font-size:1.55rem;font-weight:900;white-space:nowrap}.w-route-kpi span{font-size:.72rem;color:rgba(255,255,255,.58);text-transform:uppercase;letter-spacing:.06em}.w-route-save-row{display:grid;grid-template-columns:minmax(240px,1fr) auto;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}.w-route-save-row .uk-input{background:#fff;color:#111429;border:0}.w-route-warning{margin-top:10px;border-radius:10px;background:rgba(255,193,7,.13);color:#ffe6a3;padding:9px 11px;font-size:.78rem}.w-route-add{display:flex;justify-content:center;margin:20px 0}.w-route-add .uk-button{border-radius:999px;font-weight:900}.w-route-status{min-height:20px;font-size:.8rem;color:#6b7280}.w-route-status.is-error{color:#a42626}.w-route-status.is-success{color:#3c7118}@media(max-width:960px){.w-route-address-grid{grid-template-columns:1fr}.w-route-arrow{transform:rotate(90deg)}.w-route-result-grid{grid-template-columns:1fr 1fr}.w-route-result-grid>div:first-child{grid-column:1/-1}.w-route-save-row{grid-template-columns:1fr}.w-route-process{grid-template-columns:1fr}}@media(max-width:640px){.w-route-hero{padding:24px 20px;border-radius:18px}.w-route-relation-body{padding:14px}.w-route-field-grid{grid-template-columns:1fr}.w-route-field-grid .is-wide{grid-column:auto}.w-route-result-grid{grid-template-columns:1fr}.w-route-kpi{text-align:left}.w-route-relation-head{align-items:flex-start}}
-</style>';
-    echo '<div class="w-route-shell"><section class="w-route-hero"><div class="w-route-kicker"><span uk-icon="world"></span> Europaweites Routing</div><h2>Straßenentfernung präzise berechnen</h2><p>Absender aus der Kundendatenbank übernehmen, Zieladresse erfassen und die tatsächlich fahrbare Straßenroute berechnen. Jede Relation kann anschließend direkt beim ausgewählten Kunden gespeichert werden.</p><div class="w-route-process"><span><b>1</b> Absender wählen</span><span><b>2</b> Empfänger erfassen</span><span><b>3</b> Route berechnen</span></div></section><div class="w-route-summary" id="routeDistanceSummary"><div><span>Gesamtsumme aller berechneten Relationen</span><strong id="routeDistanceTotal">0,0 km</strong></div><span id="routeDistanceCount">0 Relationen</span></div><div id="routeRelations"></div><div class="w-route-add"><button type="button" class="uk-button uk-button-default" id="routeAddRelation"><span uk-icon="plus-circle"></span> Weitere Relation hinzufügen</button></div></div>';
-    echo '<template id="routeRelationTemplate"><article class="w-route-relation" data-route-relation><header class="w-route-relation-head"><div class="w-route-relation-title"><div class="w-route-relation-number" data-route-number>1</div><div><strong>Relation</strong><span>Absender → Empfänger</span></div></div><button type="button" class="uk-button uk-button-text" data-route-remove><span uk-icon="trash"></span> Entfernen</button></header><div class="w-route-relation-body"><div class="w-route-address-grid">';
-    foreach (['sender'=>'Absender','recipient'=>'Empfänger'] as $side=>$label) {
-        if ($side === 'recipient') { echo '<div class="w-route-arrow"><span uk-icon="arrow-right"></span></div>'; }
-        echo '<section class="w-route-address-card" data-route-side="'.e($side).'"><h3><span uk-icon="'.($side==='sender'?'location':'home').'"></span> '.e($label).'</h3><div class="w-route-live"><input class="uk-input" type="search" data-route-search placeholder="Kunde, Kundennummer, Adresse, PLZ oder Ort suchen …" autocomplete="off"><span class="w-route-live-icon" uk-icon="search"></span><div class="w-route-live-results" data-route-results></div></div><div class="w-route-selected" data-route-selected><span uk-icon="check"></span><span data-route-selected-text></span></div><input type="hidden" data-field="customer_id" value="0"><input type="hidden" data-field="customer_address_id" value="0"><input type="hidden" data-field="address_label" value=""><div class="w-route-field-grid"><div class="is-wide"><label>Unternehmen / Bezeichnung</label><input class="uk-input" data-field="company"></div><div class="is-wide"><label>Straße und Hausnummer</label><input class="uk-input" data-field="street" required></div><div><label>PLZ</label><input class="uk-input" data-field="zip" required></div><div><label>Ort</label><input class="uk-input" data-field="city" required></div><div class="is-wide"><label>Land</label><select class="uk-select" data-field="country_code" required>'.$countryOptionHtml.'</select></div></div></section>';
-    }
-    echo '</div><div class="w-route-actions"><div class="w-route-actions-main"><button type="button" class="uk-button w-primary" data-route-calculate><span uk-icon="world"></span> Straßenentfernung berechnen</button><button type="button" class="uk-button uk-button-default" data-route-swap><span uk-icon="refresh"></span> Absender und Empfänger tauschen</button></div><div class="w-route-status" data-route-status></div></div><div class="w-route-result" data-route-result><div class="w-route-result-grid"><div><h4 data-result-title>Route berechnet</h4><div class="w-route-result-route" data-result-route></div></div><div class="w-route-kpi"><strong data-result-distance>—</strong><span>Straßenentfernung</span></div><div class="w-route-kpi"><strong data-result-duration>—</strong><span>Richtwert Fahrzeit</span></div></div><div data-result-warnings></div><div class="w-route-save-row"><input class="uk-input" data-route-name placeholder="Routenbezeichnung, z. B. Standardroute Hamburg"><button type="button" class="uk-button w-primary" data-route-save'.($canSaveRoutes?'':' disabled').'><span uk-icon="database"></span> Beim Kunden speichern</button></div><div class="w-small" data-save-hint style="color:rgba(255,255,255,.65);margin-top:8px"></div></div></div></article></template>';
-    echo '<script>(function(){
-var csrf='.json_encode(csrf_token(), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';
-var initialRelations='.json_encode($initialRelations, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';
-var canSave=' . ($canSaveRoutes ? 'true' : 'false') . ';
-var relations=document.getElementById("routeRelations"),tpl=document.getElementById("routeRelationTemplate"),addBtn=document.getElementById("routeAddRelation");
-function esc(v){return String(v||"").replace(/[&<>\"]/g,function(c){return c==="&"?"&amp;":c==="<"?"&lt;":c===">"?"&gt;":"&quot;";});}
-function notify(message,status){if(window.UIkit&&UIkit.notification){UIkit.notification({message:message,status:status||"primary",timeout:5000});}else{alert(message);}}
-function parseJson(response){return response.text().then(function(text){try{return JSON.parse(text);}catch(e){throw new Error("Keine gültige Serverantwort. HTTP "+response.status+": "+text.substring(0,180));}});}
-function durationLabel(seconds){seconds=Number(seconds||0);if(!seconds)return "—";var mins=Math.round(seconds/60),h=Math.floor(mins/60),m=mins%60;return h? h+" Std. "+String(m).padStart(2,"0")+" Min.":m+" Min.";}
-function numberKm(value){return Number(value||0).toLocaleString("de-AT",{minimumFractionDigits:1,maximumFractionDigits:1})+" km";}
-function side(card,name){return card.querySelector("[data-route-side=\""+name+"\"]");}
-function field(box,name){return box.querySelector("[data-field=\""+name+"\"]");}
-function getSide(card,name){var box=side(card,name),out={};["customer_id","customer_address_id","company","address_label","street","zip","city","country_code"].forEach(function(n){out[n]=field(box,n)?field(box,n).value:"";});out.customer_id=Number(out.customer_id||0);out.customer_address_id=Number(out.customer_address_id||0);return out;}
-function setSelected(box,text){var badge=box.querySelector("[data-route-selected]"),target=box.querySelector("[data-route-selected-text]");if(text){target.textContent=text;badge.classList.add("is-visible");}else{target.textContent="";badge.classList.remove("is-visible");}}
-function setSide(card,name,data,selectedText){var box=side(card,name);data=data||{};["customer_id","customer_address_id","company","address_label","street","zip","city","country_code"].forEach(function(n){var el=field(box,n);if(el&&data[n]!==undefined&&data[n]!==null){el.value=String(data[n]);}});if(field(box,"country_code")&&!field(box,"country_code").value){field(box,"country_code").value="AT";}var text=selectedText||((Number(data.customer_id||0)>0)?((data.company||"Kundenadresse")+(data.address_label?" · "+data.address_label:"")):"");setSelected(box,text);}
-function markManual(box){if(Number(field(box,"customer_id").value||0)>0){field(box,"customer_address_id").value="0";field(box,"address_label").value="Manuell angepasst";setSelected(box,(field(box,"company").value||"Kundenadresse")+" · manuell angepasst");}}
-function renderResults(box,items){var resultBox=box.querySelector("[data-route-results]");resultBox.innerHTML="";if(!items.length){resultBox.innerHTML="<div class=\"w-small w-muted\" style=\"padding:10px\">Keine passende Kundenadresse gefunden.</div>";resultBox.classList.add("is-open");return;}items.forEach(function(item){var b=document.createElement("button");b.type="button";b.className="w-route-live-item";b.innerHTML="<strong>"+esc(item.display)+"</strong><span>"+esc(item.subline)+"</span>";b.addEventListener("click",function(){setSide(box.closest("[data-route-relation]"),box.getAttribute("data-route-side"),item,item.display);box.querySelector("[data-route-search]").value=item.display;resultBox.classList.remove("is-open");resultBox.innerHTML="";});resultBox.appendChild(b);});resultBox.classList.add("is-open");}
-function bindSearch(card,name){var box=side(card,name),input=box.querySelector("[data-route-search]"),timer=null,results=box.querySelector("[data-route-results]");input.addEventListener("input",function(){clearTimeout(timer);var q=input.value.trim();if(q.length<2){results.classList.remove("is-open");results.innerHTML="";return;}timer=setTimeout(function(){fetch("/admin/tools/route-distance/address-search?"+new URLSearchParams({q:q}),{credentials:"same-origin",headers:{Accept:"application/json"}}).then(parseJson).then(function(data){if(!data.ok)throw new Error(data.message||"Adresssuche fehlgeschlagen.");renderResults(box,data.items||[]);}).catch(function(e){results.innerHTML="<div class=\"w-small\" style=\"padding:10px;color:#a42626\">"+esc(e.message)+"</div>";results.classList.add("is-open");});},260);});input.addEventListener("focus",function(){if(results.children.length)results.classList.add("is-open");});box.querySelectorAll("[data-field]").forEach(function(el){if(["customer_id","customer_address_id","address_label"].indexOf(el.getAttribute("data-field"))===-1){el.addEventListener("change",function(){markManual(box);card._calculation=null;card.querySelector("[data-route-result]").classList.remove("is-visible");updateSummary();});}});}
-function appendAddress(fd,prefix,data){Object.keys(data).forEach(function(k){fd.append(prefix+"_"+k,data[k]===null?"":String(data[k]));});}
-function status(card,text,type){var el=card.querySelector("[data-route-status]");el.textContent=text||"";el.className="w-route-status"+(type?" is-"+type:"");}
-function renderCalculation(card,data){card._calculation=data;var sender=getSide(card,"sender"),recipient=getSide(card,"recipient"),result=card.querySelector("[data-route-result]");result.classList.add("is-visible");card.querySelector("[data-result-route]").textContent=[sender.zip+" "+sender.city,sender.country_code].filter(Boolean).join(" · ")+" → "+[recipient.zip+" "+recipient.city,recipient.country_code].filter(Boolean).join(" · ");card.querySelector("[data-result-distance]").textContent=numberKm(data.distance_km);card.querySelector("[data-result-duration]").textContent=durationLabel(data.duration_s);var name=card.querySelector("[data-route-name]");if(!name.value.trim()){name.value=(sender.city||"Absender")+" → "+(recipient.city||"Empfänger");}var warn=card.querySelector("[data-result-warnings]");warn.innerHTML=(data.warnings||[]).map(function(w){return "<div class=\"w-route-warning\">"+esc(w)+"</div>";}).join("");var save=card.querySelector("[data-route-save]"),hint=card.querySelector("[data-save-hint]");if(!canSave){save.disabled=true;hint.textContent="Keine Berechtigung zum Speichern von Kundenrouten.";}else if(Number(sender.customer_id||0)<=0){save.disabled=true;hint.textContent="Zum Speichern bitte den Absender über die Kunden-Livesuche auswählen.";}else{save.disabled=false;hint.textContent="Die Route wird beim ausgewählten Absender-Kunden gespeichert.";}status(card,"Berechnet mit "+(data.provider||"Routendienst")+(data.cached?" · aus Cache":""),"success");updateSummary();}
-function calculate(card){var btn=card.querySelector("[data-route-calculate]"),old=btn.innerHTML,fd=new FormData();fd.append("_csrf",csrf);appendAddress(fd,"sender",getSide(card,"sender"));appendAddress(fd,"recipient",getSide(card,"recipient"));btn.disabled=true;btn.innerHTML="<span uk-spinner=\"ratio: .7\"></span> Route wird berechnet …";status(card,"Adressen werden geprüft und geokodiert …","");fetch("/admin/tools/route-distance/calculate",{method:"POST",body:fd,credentials:"same-origin",headers:{Accept:"application/json"}}).then(parseJson).then(function(data){if(!data.ok)throw new Error(data.message||"Route konnte nicht berechnet werden.");renderCalculation(card,data);}).catch(function(e){card._calculation=null;card.querySelector("[data-route-result]").classList.remove("is-visible");status(card,e.message,"error");notify(e.message,"danger");updateSummary();}).finally(function(){btn.disabled=false;btn.innerHTML=old;});}
-function save(card){var btn=card.querySelector("[data-route-save]"),sender=getSide(card,"sender");if(!sender.customer_id){notify("Bitte den Absender aus der Kundendatenbank auswählen.","warning");return;}var old=btn.innerHTML,fd=new FormData();fd.append("_csrf",csrf);fd.append("route_name",card.querySelector("[data-route-name]").value);appendAddress(fd,"sender",sender);appendAddress(fd,"recipient",getSide(card,"recipient"));btn.disabled=true;btn.innerHTML="<span uk-spinner=\"ratio: .7\"></span> Speichern …";fetch("/admin/tools/route-distance/save",{method:"POST",body:fd,credentials:"same-origin",headers:{Accept:"application/json"}}).then(parseJson).then(function(data){if(!data.ok)throw new Error(data.message||"Route konnte nicht gespeichert werden.");notify(data.message||"Route gespeichert.","success");card.querySelector("[data-save-hint]").innerHTML="Gespeichert. <a href=\"/admin/customers/show?id="+encodeURIComponent(data.customer_id)+"#customer-routes\" style=\"color:#bde88d\">Beim Kunden öffnen</a>";}).catch(function(e){notify(e.message,"danger");card.querySelector("[data-save-hint]").textContent=e.message;}).finally(function(){btn.disabled=false;btn.innerHTML=old;});}
-function swap(card){var a=getSide(card,"sender"),b=getSide(card,"recipient");setSide(card,"sender",b);setSide(card,"recipient",a);card._calculation=null;card.querySelector("[data-route-result]").classList.remove("is-visible");status(card,"Absender und Empfänger wurden getauscht. Route bitte neu berechnen.","");updateSummary();}
-function renumber(){relations.querySelectorAll("[data-route-relation]").forEach(function(card,i){card.querySelector("[data-route-number]").textContent=String(i+1);card.querySelector("[data-route-remove]").style.visibility=relations.children.length>1?"visible":"hidden";});}
-function updateSummary(){var cards=Array.from(relations.querySelectorAll("[data-route-relation]")),done=cards.filter(function(c){return c._calculation&&c._calculation.ok;}),sum=done.reduce(function(v,c){return v+Number(c._calculation.distance_km||0);},0),box=document.getElementById("routeDistanceSummary");document.getElementById("routeDistanceTotal").textContent=numberKm(sum);document.getElementById("routeDistanceCount").textContent=done.length+" von "+cards.length+" Relationen berechnet";box.classList.toggle("is-visible",done.length>0);}
-function addRelation(data){var card=tpl.content.firstElementChild.cloneNode(true);relations.appendChild(card);bindSearch(card,"sender");bindSearch(card,"recipient");setSide(card,"sender",data&&data.sender?data.sender:{country_code:"AT"});setSide(card,"recipient",data&&data.recipient?data.recipient:{country_code:"AT"});if(data&&data.route_name)card.querySelector("[data-route-name]").value=data.route_name;card.querySelector("[data-route-calculate]").addEventListener("click",function(){calculate(card);});card.querySelector("[data-route-save]").addEventListener("click",function(){save(card);});card.querySelector("[data-route-swap]").addEventListener("click",function(){swap(card);});card.querySelector("[data-route-remove]").addEventListener("click",function(){if(relations.children.length<=1)return;card.remove();renumber();updateSummary();});if(data&&data.calculation){renderCalculation(card,data.calculation);}renumber();return card;}
-initialRelations.forEach(function(data){addRelation(data);});addBtn.addEventListener("click",function(){addRelation({sender:{country_code:"AT"},recipient:{country_code:"AT"}});});document.addEventListener("click",function(ev){relations.querySelectorAll("[data-route-results].is-open").forEach(function(box){if(!box.parentElement.contains(ev.target))box.classList.remove("is-open");});});updateSummary();
-})();</script>';
-    page_end();
-    exit;
-}
-
 if ($path === '/admin/customers/request-access/generate') {
     require_admin(); Auth::requirePermission('customers.edit'); csrf_check();
     $customerId=(int)($_POST['customer_id'] ?? 0);
@@ -14780,19 +14572,17 @@ function wenzel_cooperation_signature_html(array $agreement, array $offer = []):
     $wenzelCompany = 'Wenzel Logistics GmbH';
     $esc = static fn(string $value): string => htmlspecialchars($value !== '' ? $value : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $html = '<pagebreak /><h3>Unterschriften</h3>';
-    $cellBase = 'width:50%;vertical-align:top;';
-    $line = '<div style="border-top:0.25mm solid #111;height:0;margin:0 0 3mm 0;"></div>';
-    $label = 'font-size:9pt;color:#111429;line-height:1.35;';
-    $html .= '<table style="width:100%;border-collapse:collapse;margin-top:18mm;table-layout:fixed;">';
-    $html .= '<tr>';
-    $html .= '<td style="'.$cellBase.'padding-right:10mm;">'.$line.'<div style="'.$label.'">Datum, Ort</div></td>';
-    $html .= '<td style="'.$cellBase.'padding-left:10mm;">'.$line.'<div style="'.$label.'">Datum, Ort</div></td>';
-    $html .= '</tr>';
-    $html .= '<tr><td style="height:26mm;"></td><td style="height:26mm;"></td></tr>';
-    $html .= '<tr>';
-    $html .= '<td style="'.$cellBase.'padding-right:10mm;">'.$line.'<div style="'.$label.'"><strong>'.$esc($customerCompany).'</strong><br>'.$esc($customer).'</div></td>';
-    $html .= '<td style="'.$cellBase.'padding-left:10mm;">'.$line.'<div style="'.$label.'"><strong>'.$esc($wenzelCompany).'</strong><br>'.$esc($wenzel).'</div></td>';
-    $html .= '</tr>';
+    $leftCell = 'width:50%;vertical-align:top;padding:0 10mm 0 0;';
+    $rightCell = 'width:50%;vertical-align:top;padding:0 0 0 10mm;';
+    $lineCell = 'background-color:#111;height:0.25mm;line-height:0.25mm;font-size:1px;padding:0;';
+    $labelCell = 'font-size:9pt;color:#111429;line-height:1.35;padding:1.8mm 0 0 0;vertical-align:top;';
+    $spacerCell = 'height:25mm;line-height:25mm;font-size:1px;padding:0;';
+    $topSpacerCell = 'height:20mm;line-height:20mm;font-size:1px;padding:0;';
+    $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">';
+    $html .= '<tr><td style="'.$topSpacerCell.'" colspan="2">&nbsp;</td></tr>';
+    $html .= '<tr><td style="'.$leftCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'">Datum, Ort</td></tr></table></td><td style="'.$rightCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'">Datum, Ort</td></tr></table></td></tr>';
+    $html .= '<tr><td style="'.$leftCell.$spacerCell.'">&nbsp;</td><td style="'.$rightCell.$spacerCell.'">&nbsp;</td></tr>';
+    $html .= '<tr><td style="'.$leftCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'"><strong>'.$esc($customerCompany).'</strong><br>'.$esc($customer).'</td></tr></table></td><td style="'.$rightCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'"><strong>'.$esc($wenzelCompany).'</strong><br>'.$esc($wenzel).'</td></tr></table></td></tr>';
     $html .= '</table>';
     return $html;
 }
@@ -20600,6 +20390,10 @@ function wenzel_pdf_stream_clean(string $binary, string $filename, bool $inline 
     header_remove();
     header('Content-Type: application/pdf');
     header('Content-Disposition: '.($inline ? 'inline' : 'attachment').'; filename="'.addslashes($filename).'"');
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    header('X-Content-Type-Options: nosniff');
     header('Content-Length: '.strlen($binary));
     echo $binary;
     exit;
@@ -20730,7 +20524,7 @@ if ($path === '/admin/offers/cooperation-create') {
         $existingAgreement = $existingAgreements[0];
         page_start('Kooperationsvereinbarung bereits vorhanden', 'Aus einem Angebot kann nur eine Kooperationsvereinbarung entstehen.');
         echo '<div class="uk-alert-primary" uk-alert><strong>Für dieses Angebot wurde bereits eine Kooperationsvereinbarung erstellt.</strong><br>Bitte die vorhandene Vereinbarung '.e((string)$existingAgreement['agreement_number']).' verwenden.</div>';
-        echo '<p class="w-actions"><a class="uk-button w-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode((string)$existingAgreement['agreement_number']).'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> PDF öffnen</a><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück zum Angebot</a></p>';
+        echo '<p class="w-actions"><a class="uk-button w-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode((string)$existingAgreement['agreement_number']).'&v='.time().'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span> PDF öffnen</a><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="arrow-left"></span> Zurück zum Angebot</a></p>';
         page_end(); exit;
     }
     $currentUser = Auth::user() ?: [];
@@ -20759,7 +20553,7 @@ if ($path === '/admin/offers/cooperation-create') {
             $duplicateAgreementNumber = (string)($duplicateStmt->fetchColumn() ?: '');
             if ($duplicateAgreementNumber !== '') {
                 Audit::log('offer.cooperation.duplicate_blocked', current_user_id(), 'offer', (string)$offerId, ['agreement_number'=>$duplicateAgreementNumber]);
-                redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber));
+                redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber).'&v='.time());
             }
             $agreementNumber = wenzel_reserve_cooperation_number($pdo);
             $stmt = $pdo->prepare('INSERT INTO cooperation_agreements (agreement_number, offer_id, original_offer_number, intro_text, customer_contact_id, customer_signatory_name, wenzel_contact_id, wenzel_signatory_name, created_by, updated_by, created_at, updated_at) VALUES (:agreement_number,:offer_id,:original_offer_number,:intro_text,:customer_contact_id,:customer_signatory_name,:wenzel_contact_id,:wenzel_signatory_name,:created_by,:updated_by,NOW(),NOW())');
@@ -20782,7 +20576,7 @@ if ($path === '/admin/offers/cooperation-create') {
                 $duplicateAgreementNumber = (string)($duplicateStmt->fetchColumn() ?: '');
                 if ($duplicateAgreementNumber !== '') {
                     Audit::log('offer.cooperation.duplicate_blocked', current_user_id(), 'offer', (string)$offerId, ['agreement_number'=>$duplicateAgreementNumber]);
-                    redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber));
+                    redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($duplicateAgreementNumber).'&v='.time());
                 }
                 throw $e;
             }
@@ -20795,7 +20589,7 @@ if ($path === '/admin/offers/cooperation-create') {
                 throw new RuntimeException('Die Kooperationsvereinbarung wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');
             }
             Audit::log('offer.cooperation.created', current_user_id(), 'offer', (string)$offerId, ['agreement_id'=>$agreementId,'agreement_number'=>$agreementNumber]);
-            redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber));
+            redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber).'&v='.time());
         }
     }
 
@@ -20954,7 +20748,7 @@ if ($path === '/admin/offers/cooperations') {
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Kooperationsvereinbarung</th><th>Kunde</th><th>Referenzangebot</th><th>Unterschriften</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($agreements as $row) {
         $agreementNumber = (string)($row['agreement_number'] ?? '');
-        $pdfUrl = '/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber);
+        $pdfUrl = '/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber).'&v='.time();
         $offerIdForRow = (int)($row['offer_id'] ?? 0);
         $customerLine = trim((string)($row['main_customer_number'] ?? ''));
         echo '<tr>';
@@ -38363,7 +38157,7 @@ if ($path === '/admin/offers/show') {
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
     if ($offerCanCreateCooperation) {
         if ($cooperationAgreementNumber !== '') {
-            echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
+            echo '<a class="w-offer-action-button is-primary" href="/admin/offers/cooperation-pdf?number='.rawurlencode($cooperationAgreementNumber).'&v='.time().'" target="_blank" rel="noopener noreferrer" title="Kooperationsvereinbarung '.e($cooperationAgreementNumber).' öffnen"><span uk-icon="file-text"></span><span>Kooperationsvereinbarung</span><b>'.e($cooperationAgreementNumber).'</b></a>';
             if ($offerCanDeleteCooperation) {
                 echo '<form method="post" action="/admin/offers/cooperation-delete" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($cooperationAgreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)$cooperationAgreementId.'"><input type="hidden" name="return_to" value="offer"><button class="w-offer-action-button is-danger" type="submit"><span uk-icon="trash"></span><span>KV löschen</span></button></form>';
             }
