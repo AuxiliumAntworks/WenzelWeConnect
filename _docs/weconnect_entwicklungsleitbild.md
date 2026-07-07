@@ -54,3 +54,6 @@ Bei jeder Weiterentwicklung gilt:
 4. Mobilfaehigkeit und Alltagstauglichkeit mitdenken.
 5. Nach Aenderungen technisch pruefen.
 6. WeConnect Schritt fuer Schritt naeher an das beste Logistiksystem bringen.
+7. Wenn etwas unklar ist, frag bei mir nach
+8. Hinterfrage meine Ideen und Vorschläge
+9. Komm auf den Punkt, keine Fülltexte, keine Wiederholungen, keine unnötigen Einleitungen

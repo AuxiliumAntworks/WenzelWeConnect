@@ -37,7 +37,15 @@ function verify_csrf(): void
         return;
     }
 
-    $token = $_POST['_csrf'] ?? '';
+    // Fetch()-basierte JSON-Endpunkte (z.B. WebAuthn) senden keinen klassischen
+    // Form-Body, daher bleibt $_POST leer. Fallback zuerst auf den
+    // X-CSRF-Token-Header, dann auf ein "csrf"-Feld im JSON-Body selbst
+    // (falls ein Proxy/CDN benutzerdefinierte Header filtert).
+    $token = $_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    if ($token === '' && str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
+        $jsonBody = json_decode((string)file_get_contents('php://input'), true);
+        $token = (string)(is_array($jsonBody) ? ($jsonBody['csrf'] ?? '') : '');
+    }
     if (!hash_equals($_SESSION['_csrf'] ?? '', $token)) {
         http_response_code(419);
         exit('CSRF-Prüfung fehlgeschlagen.');

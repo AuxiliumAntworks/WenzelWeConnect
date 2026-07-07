@@ -101,8 +101,8 @@ if (empty($error)) {
     echo '<div id="device-verify-error" class="uk-alert-danger" uk-alert hidden></div>';
     echo '<button id="device-verify-start" class="uk-button w-primary uk-width-1-1" type="button">Gerät bestätigen</button>';
     echo '<script id="device-verify-options" type="application/json">' . (string)($optionsJson ?? '') . '</script>';
-    echo '<script src="/assets/admin/webauthn.js?v=1"></script>';
-    echo '<script>document.getElementById("device-verify-start").addEventListener("click", function(){ wenzelDeviceVerifyStart(document.getElementById("device-verify-options").textContent, window.location.href); });</script>';
+    echo '<script src="/assets/admin/webauthn.js?v=4"></script>';
+    echo '<script>document.getElementById("device-verify-start").addEventListener("click", function(){ wenzelDeviceVerifyStart(document.getElementById("device-verify-options").textContent, window.location.href, '.json_encode(direct_csrf_token()).'); });</script>';
 }
 echo '<p class="uk-margin-top"><a href="/admin/login/">Zurück zum Login</a></p>';
 echo '</div></main>';

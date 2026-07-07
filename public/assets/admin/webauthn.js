@@ -40,10 +40,11 @@
     return true;
   }
 
-  async function postJson(url, payload) {
+  async function postJson(url, payload, csrfToken) {
+    payload = Object.assign({ csrf: csrfToken || '' }, payload);
     var response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken || '' },
       credentials: 'same-origin',
       body: JSON.stringify(payload),
     });
@@ -51,11 +52,11 @@
     try {
       return JSON.parse(text);
     } catch (e) {
-      return { ok: false, error: 'Unerwartete Antwort vom Server (Sitzung eventuell abgelaufen). Bitte Seite neu laden.' };
+      return { ok: false, error: 'Unerwartete Antwort vom Server (HTTP ' + response.status + '). Sitzung eventuell abgelaufen. Bitte Seite neu laden. Details: ' + text.slice(0, 200) };
     }
   }
 
-  window.wenzelDevicePairingStart = async function (optionsJson, currentUrl) {
+  window.wenzelDevicePairingStart = async function (optionsJson, currentUrl, csrfToken) {
     if (!checkSupport('device-pairing-error')) return;
     try {
       var options = JSON.parse(optionsJson);
@@ -64,19 +65,22 @@
       (options.excludeCredentials || []).forEach(function (c) { c.id = base64urlToBuffer(c.id); });
 
       var credential = await navigator.credentials.create({ publicKey: options });
+      var transports = (credential.response.getTransports && credential.response.getTransports()) || [];
       var payload = {
         credential: {
           id: credential.id,
           rawId: bufferToBase64url(credential.rawId),
           type: credential.type,
+          authenticatorAttachment: credential.authenticatorAttachment || null,
           response: {
             clientDataJSON: bufferToBase64url(credential.response.clientDataJSON),
             attestationObject: bufferToBase64url(credential.response.attestationObject),
+            transports: transports,
           },
         },
       };
 
-      var result = await postJson(currentUrl, payload);
+      var result = await postJson(currentUrl, payload, csrfToken);
       if (result.ok) {
         window.location.href = result.redirect || '/admin/login/';
       } else {
@@ -87,7 +91,7 @@
     }
   };
 
-  window.wenzelDeviceVerifyStart = async function (optionsJson, currentUrl) {
+  window.wenzelDeviceVerifyStart = async function (optionsJson, currentUrl, csrfToken) {
     if (!checkSupport('device-verify-error')) return;
     try {
       var options = JSON.parse(optionsJson);
@@ -108,7 +112,7 @@
         },
       };
 
-      var result = await postJson(currentUrl, payload);
+      var result = await postJson(currentUrl, payload, csrfToken);
       if (result.ok) {
         window.location.href = result.redirect || '/admin/';
       } else {

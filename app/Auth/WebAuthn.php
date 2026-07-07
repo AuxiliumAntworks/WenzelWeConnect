@@ -72,7 +72,7 @@ final class WebAuthn
     }
 
     /**
-     * @return array{credentialId:string,publicKeyPem:string,signCount:int}
+     * @return array{credentialId:string,publicKeyPem:string,signCount:int,aaguid:?string}
      */
     public static function verifyRegistration(array $credential, string $expectedChallenge): array
     {
@@ -111,6 +111,7 @@ final class WebAuthn
             'credentialId' => $parsed['credentialId'],
             'publicKeyPem' => $parsed['publicKeyPem'],
             'signCount' => $parsed['signCount'],
+            'aaguid' => $parsed['aaguid'],
         ];
     }
 
@@ -189,9 +190,13 @@ final class WebAuthn
 
         $credentialId = null;
         $publicKeyPem = null;
+        $aaguid = null;
 
         if ($attestedDataIncluded) {
-            $offset = 37 + 16; // 37 Basisbytes + 16 Byte AAGUID
+            $offset = 37;
+            $aaguidBytes = substr($authData, $offset, 16);
+            $aaguid = self::formatAaguid($aaguidBytes);
+            $offset += 16;
             if (strlen($authData) < $offset + 2) {
                 throw new \RuntimeException('Authenticator-Daten unvollständig (Credential-Länge).');
             }
@@ -220,7 +225,27 @@ final class WebAuthn
             'signCount' => (int)$signCount,
             'credentialId' => $credentialId,
             'publicKeyPem' => $publicKeyPem,
+            'aaguid' => $aaguid,
         ];
+    }
+
+    /**
+     * Formatiert die 16 rohen AAGUID-Bytes als Standard-UUID-String.
+     * Die AAGUID identifiziert das Authenticator-Modell (z.B. eine bestimmte
+     * Plattform-/Betriebssystem-Version), aber ohne signierte FIDO-Metadaten
+     * (Metadata Service) lässt sich daraus kein verlässlicher Klartextname
+     * ableiten - deshalb wird hier bewusst nur der rohe Wert bereitgestellt.
+     */
+    private static function formatAaguid(string $bytes): ?string
+    {
+        if (strlen($bytes) !== 16) {
+            return null;
+        }
+        if ($bytes === str_repeat("\x00", 16)) {
+            return null;
+        }
+        $hex = bin2hex($bytes);
+        return substr($hex, 0, 8) . '-' . substr($hex, 8, 4) . '-' . substr($hex, 12, 4) . '-' . substr($hex, 16, 4) . '-' . substr($hex, 20, 12);
     }
 
     private static function coseKeyToPem(array $coseKey): string

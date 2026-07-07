@@ -5595,11 +5595,7 @@ function wenzel_auth_m365_find_user_by_email(string $email): ?array {
     return $user ?: null;
 }
 
-function wenzel_auth_m365_complete_login(array $user, string $email, array $graphUser = []): void {
-    if (session_status() === PHP_SESSION_ACTIVE) { @session_regenerate_id(true); }
-    unset($_SESSION['pre_2fa_user_id']);
-    $_SESSION['user_id'] = (int)$user['id'];
-    $_SESSION['2fa_passed'] = true;
+function wenzel_auth_m365_record_login(array $user, string $email, array $graphUser = []): void {
     $pdo = Database::pdo();
     $cols = db_table_columns($pdo, 'users');
     $sets = ['last_login_at=NOW()', 'last_login_ip=:ip', 'failed_login_count=0', 'updated_at=NOW()'];
@@ -5608,6 +5604,36 @@ function wenzel_auth_m365_complete_login(array $user, string $email, array $grap
     if (isset($cols['m365_last_login_at'])) { $sets[]='m365_last_login_at=NOW()'; }
     if (isset($cols['m365_display_name'])) { $sets[]='m365_display_name=:m365_display_name'; $params[':m365_display_name']=(string)($graphUser['displayName'] ?? ''); }
     $pdo->prepare('UPDATE users SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
+}
+
+/**
+ * Prueft, ob fuer diesen Nutzer Geraete-Authentifizierung erforderlich ist,
+ * BEVOR eine Session vergeben wird. Muss von JEDEM Login-Weg aufgerufen werden
+ * (Passwort, 2FA, Microsoft 365 OAuth) - sonst laesst sich die Pruefung durch
+ * Wahl eines anderen Login-Wegs umgehen. Gibt einen Redirect-Pfad zurueck,
+ * wenn der Login-Vorgang unterbrochen werden muss, sonst null.
+ */
+function wenzel_device_pairing_required_redirect(array $user): ?string {
+    $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
+    if (!$deviceRequired) { return null; }
+
+    $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
+    $stmt->execute([':uid' => (int)$user['id']]);
+    if (!$stmt->fetchColumn()) {
+        Audit::log('login.device_required_blocked', (int)$user['id']);
+        return '/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.');
+    }
+
+    unset($_SESSION['pre_2fa_user_id']);
+    $_SESSION['pre_device_user_id'] = (int)$user['id'];
+    return '/admin/device-verify/';
+}
+
+function wenzel_auth_m365_complete_login(array $user, string $email, array $graphUser = []): void {
+    if (session_status() === PHP_SESSION_ACTIVE) { @session_regenerate_id(true); }
+    unset($_SESSION['pre_2fa_user_id']);
+    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['2fa_passed'] = true;
     Audit::log('login.microsoft_success', (int)$user['id'], 'users', (string)$user['id'], ['email'=>$email]);
 }
 
@@ -5665,6 +5691,13 @@ if ($path === '/admin/login/microsoft/callback') {
         if (!wenzel_auth_m365_allowed_domain($email)) { throw new RuntimeException('Diese Microsoft-Domain ist für den Login nicht freigegeben.'); }
         $user = wenzel_auth_m365_find_user_by_email($email);
         if (!$user) { throw new RuntimeException('Für '.$email.' existiert kein aktiver Benutzer im System.'); }
+        wenzel_auth_m365_record_login($user, $email, $me);
+
+        $deviceRedirect = wenzel_device_pairing_required_redirect($user);
+        if ($deviceRedirect !== null) {
+            redirect($deviceRedirect);
+        }
+
         wenzel_auth_m365_complete_login($user, $email, $me);
         redirect(wenzel_after_login_redirect_path('/admin'));
     } catch (Throwable $e) {
@@ -5674,21 +5707,7 @@ if ($path === '/admin/login/microsoft/callback') {
 }
 
 if ($path === '/admin/2fa') {
-    $uid = $_SESSION['pre_2fa_user_id'] ?? null; if (!$uid) redirect('/admin/login');
-    $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id LIMIT 1'); $stmt->execute([':id' => $uid]); $user = $stmt->fetch(); if (!$user) redirect('/admin/login');
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $code = preg_replace('/\D+/', '', $_POST['code'] ?? '');
-        if (empty($user['two_factor_enabled']) || (string)$user['two_factor_enabled'] === '0' || (!empty($user['two_factor_secret_encrypted']) && Totp::verify($user['two_factor_secret_encrypted'], $code))) {
-            unset($_SESSION['pre_2fa_user_id']); $_SESSION['user_id'] = (int)$user['id']; $_SESSION['2fa_passed'] = true;
-            Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')->execute([':ip'=>$_SERVER['REMOTE_ADDR'] ?? null, ':id'=>$user['id']]);
-            Audit::log('login.2fa_success', (int)$user['id']); redirect(wenzel_after_login_redirect_path('/admin'));
-        }
-        Audit::log('login.2fa_failed', (int)$user['id']); $error = '2FA-Code ungültig.';
-    }
-    view_header('2FA');
-    echo '<main class="uk-section uk-flex uk-flex-center uk-flex-middle w-auth-shell"><div class="uk-card uk-card-default uk-card-body w-card w-auth-card"><div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.login_logo_style().'"><div><strong class="w-auth-brand-title">'.e(admin_brand_title()).'</strong><span class="w-auth-brand-subtitle">'.e(login_brand_subtitle()).'</span></div></div><h2>2FA-Code</h2><p class="w-muted">Code aus der Authenticator-App eingeben.</p>';
-    if (!empty($error)) echo '<div class="uk-alert-danger" uk-alert>'.e($error).'</div>';
-    echo '<form method="post">'.csrf_field().'<div class="uk-margin"><input class="uk-input uk-form-large" name="code" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required></div><button class="uk-button w-primary uk-width-1-1">Anmelden</button></form></div></main>'; view_footer(); exit;
+    redirect('/admin/login');
 }
 
 if ($path === '/admin/logout') { Audit::log('logout', current_user_id()); session_destroy(); redirect('/admin/login'); }
@@ -20556,6 +20575,37 @@ function wenzel_send_user_invitation(PDO $pdo, int $userId): void {
     Audit::log('user.invitation.sent', current_user_id(), 'user', (string)$userId, ['email'=>$email, 'expires_at'=>$expiresAt]);
 }
 
+/**
+ * Best-effort OS/Browser-Erkennung aus dem User-Agent-String fuer die
+ * Geraete-Uebersicht. Rein heuristisch (Substring-Matching auf bekannte
+ * Muster) - der User-Agent kann grundsaetzlich gefaelscht sein, dient hier
+ * nur als zusaetzlicher Kontext fuer die Admin-Einschaetzung, nicht als
+ * Sicherheitsmerkmal.
+ */
+function wenzel_user_agent_label(?string $ua): string {
+    $ua = (string)$ua;
+    if ($ua === '') { return 'Unbekannt'; }
+
+    if (preg_match('/iPhone/i', $ua)) { $os = 'iOS'; }
+    elseif (preg_match('/iPad/i', $ua)) { $os = 'iPadOS'; }
+    elseif (preg_match('/Android/i', $ua)) { $os = 'Android'; }
+    elseif (preg_match('/Windows NT/i', $ua)) { $os = 'Windows'; }
+    elseif (preg_match('/Macintosh|Mac OS X/i', $ua)) { $os = 'macOS'; }
+    elseif (preg_match('/Linux/i', $ua)) { $os = 'Linux'; }
+    else { $os = 'Unbekanntes OS'; }
+
+    if (preg_match('/EdgA?\//i', $ua)) { $browser = 'Edge'; }
+    elseif (preg_match('/OPR\/|Opera/i', $ua)) { $browser = 'Opera'; }
+    elseif (preg_match('/CriOS\//i', $ua)) { $browser = 'Chrome'; }
+    elseif (preg_match('/FxiOS\//i', $ua)) { $browser = 'Firefox'; }
+    elseif (preg_match('/Chrome\//i', $ua)) { $browser = 'Chrome'; }
+    elseif (preg_match('/Firefox\//i', $ua)) { $browser = 'Firefox'; }
+    elseif (preg_match('/Version\/.*Safari\//i', $ua)) { $browser = 'Safari'; }
+    else { $browser = 'unbekannter Browser'; }
+
+    return $os . ' · ' . $browser;
+}
+
 function wenzel_device_pairing_schema_ensure(PDO $pdo): void {
     if (!db_column_exists('users', 'device_pairing_required')) {
         try { $pdo->exec('ALTER TABLE users ADD COLUMN device_pairing_required TINYINT(1) NOT NULL DEFAULT 0 AFTER force_two_factor_setup'); } catch (Throwable) {}
@@ -20575,6 +20625,18 @@ function wenzel_device_pairing_schema_ensure(PDO $pdo): void {
         UNIQUE KEY uq_device_pairing_invites_hash (token_hash),
         KEY idx_device_pairing_invites_user (user_id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    $extraColumns = [
+        'aaguid' => "ALTER TABLE user_webauthn_credentials ADD COLUMN aaguid CHAR(36) NULL AFTER device_type",
+        'authenticator_attachment' => "ALTER TABLE user_webauthn_credentials ADD COLUMN authenticator_attachment VARCHAR(20) NULL AFTER aaguid",
+        'user_agent' => "ALTER TABLE user_webauthn_credentials ADD COLUMN user_agent TEXT NULL AFTER transports",
+        'registered_ip' => "ALTER TABLE user_webauthn_credentials ADD COLUMN registered_ip VARCHAR(45) NULL AFTER user_agent",
+    ];
+    foreach ($extraColumns as $column => $ddl) {
+        if (!db_column_exists('user_webauthn_credentials', $column)) {
+            try { $pdo->exec($ddl); } catch (Throwable) {}
+        }
+    }
 }
 
 function wenzel_create_device_pairing_invite(PDO $pdo, int $userId, string $deviceLabel = ''): string {
@@ -50045,8 +50107,12 @@ if ($path === '/admin/device-pairing') {
             elseif (preg_match('/iPhone|Android.*Mobile|Mobile/i', $ua)) { $deviceType = 'mobile'; }
             elseif (preg_match('/Macintosh|Windows|Linux/i', $ua)) { $deviceType = 'laptop'; }
 
+            $attachment = (string)($credential['authenticatorAttachment'] ?? '');
+            $attachment = in_array($attachment, ['platform', 'cross-platform'], true) ? $attachment : null;
+            $transports = is_array($credential['response']['transports'] ?? null) ? array_values(array_filter(array_map('strval', $credential['response']['transports']))) : [];
+
             $pdo->beginTransaction();
-            $pdo->prepare('INSERT INTO user_webauthn_credentials (user_id, credential_id, public_key, sign_count, name, device_type, created_at, updated_at) VALUES (:uid,:cid,:pk,:sc,:name,:dtype,NOW(),NOW())')
+            $pdo->prepare('INSERT INTO user_webauthn_credentials (user_id, credential_id, public_key, sign_count, name, device_type, aaguid, authenticator_attachment, transports, user_agent, registered_ip, created_at, updated_at) VALUES (:uid,:cid,:pk,:sc,:name,:dtype,:aaguid,:attachment,:transports,:ua,:ip,NOW(),NOW())')
                 ->execute([
                     ':uid' => (int)$invite['user_id'],
                     ':cid' => $result['credentialId'],
@@ -50054,6 +50120,11 @@ if ($path === '/admin/device-pairing') {
                     ':sc' => $result['signCount'],
                     ':name' => (string)($invite['device_label'] ?: ('Gerät vom ' . date('d.m.Y'))),
                     ':dtype' => $deviceType,
+                    ':aaguid' => $result['aaguid'],
+                    ':attachment' => $attachment,
+                    ':transports' => $transports ? json_encode($transports) : null,
+                    ':ua' => $ua !== '' ? $ua : null,
+                    ':ip' => $_SERVER['REMOTE_ADDR'] ?? null,
                 ]);
             $pdo->prepare('UPDATE device_pairing_invites SET used_at=NOW(), updated_at=NOW() WHERE id=:id')
                 ->execute([':id' => (int)$invite['id']]);
@@ -50101,8 +50172,8 @@ if ($path === '/admin/device-pairing') {
         echo '<div id="device-pairing-error" class="uk-alert-danger" uk-alert hidden></div>';
         echo '<button id="device-pairing-start" class="uk-button w-primary uk-width-1-1" type="button">Dieses Gerät jetzt registrieren</button>';
         echo '<script id="device-pairing-options" type="application/json">' . $optionsJson . '</script>';
-        echo '<script src="/assets/admin/webauthn.js?v=1"></script>';
-        echo '<script>document.getElementById("device-pairing-start").addEventListener("click", function(){ wenzelDevicePairingStart(document.getElementById("device-pairing-options").textContent, window.location.href); });</script>';
+        echo '<script src="/assets/admin/webauthn.js?v=4"></script>';
+        echo '<script>document.getElementById("device-pairing-start").addEventListener("click", function(){ wenzelDevicePairingStart(document.getElementById("device-pairing-options").textContent, window.location.href, '.json_encode(csrf_token()).'); });</script>';
     }
     echo '<div class="uk-text-center uk-margin-top"><a href="/admin/login/">Zum Login</a></div>';
     echo '</div></main>';
@@ -50816,16 +50887,26 @@ if ($path === '/admin/users/edit') {
         $deviceStmt->execute([':uid'=>$id]);
         $devices = $deviceStmt->fetchAll() ?: [];
         if ($devices) {
-            echo '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Name</th><th>Typ</th><th>Registriert</th><th>Zuletzt genutzt</th><th>Status</th><th></th></tr></thead><tbody>';
+            echo '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Name</th><th>Typ</th><th>Betriebssystem / Browser</th><th>Anbindung</th><th>Registriert</th><th>Zuletzt genutzt</th><th>Status</th><th></th></tr></thead><tbody>';
             foreach ($devices as $device) {
                 $isRevoked = !empty($device['revoked_at']);
-                echo '<tr><td>'.e((string)($device['name'] ?: 'Unbenannt')).'</td><td>'.e((string)($device['device_type'] ?? 'unknown')).'</td><td>'.e((string)($device['created_at'] ?? '—')).'</td><td>'.e((string)($device['last_used_at'] ?? '—')).'</td><td>'.($isRevoked ? '<span class="uk-label w-badge-disabled">widerrufen</span>' : '<span class="uk-label w-badge-active">aktiv</span>').'</td><td>';
+                $transports = json_decode((string)($device['transports'] ?? ''), true);
+                $transportsLabel = is_array($transports) && $transports ? implode(', ', array_map('strval', $transports)) : '—';
+                $attachmentLabel = match ((string)($device['authenticator_attachment'] ?? '')) {
+                    'platform' => 'Geräteintern',
+                    'cross-platform' => 'Extern (Security Key)',
+                    default => '—',
+                };
+                $details = 'IP bei Registrierung: '.((string)($device['registered_ip'] ?? '') !== '' ? (string)$device['registered_ip'] : '—')."\n";
+                $details .= 'AAGUID: '.((string)($device['aaguid'] ?? '') !== '' ? (string)$device['aaguid'] : 'unbekannt')."\n";
+                $details .= 'User-Agent: '.((string)($device['user_agent'] ?? '') !== '' ? (string)$device['user_agent'] : '—');
+                echo '<tr><td>'.e((string)($device['name'] ?: 'Unbenannt')).'</td><td>'.e((string)($device['device_type'] ?? 'unknown')).'</td><td title="'.e($details).'" style="cursor:help;text-decoration:underline dotted;">'.e(wenzel_user_agent_label((string)($device['user_agent'] ?? ''))).'</td><td>'.e($attachmentLabel).' <span class="w-small w-muted">('.e($transportsLabel).')</span></td><td>'.e((string)($device['created_at'] ?? '—')).'</td><td>'.e((string)($device['last_used_at'] ?? '—')).'</td><td>'.($isRevoked ? '<span class="uk-label w-badge-disabled">widerrufen</span>' : '<span class="uk-label w-badge-active">aktiv</span>').'</td><td>';
                 if (!$isRevoked) {
                     echo '<form method="post" class="uk-display-inline" onsubmit="return confirm(\'Dieses Gerät wirklich widerrufen? Der Zugriff von diesem Gerät wird sofort gesperrt.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_device"><input type="hidden" name="device_id" value="'.(int)$device['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit">Widerrufen</button></form>';
                 }
                 echo '</td></tr>';
             }
-            echo '</tbody></table>';
+            echo '</tbody></table><p class="w-small w-muted uk-margin-small-top">Betriebssystem/Browser-Erkennung basiert auf dem übermittelten User-Agent (kann grundsätzlich gefälscht sein, dient nur als Zusatzinfo). Details zu IP-Adresse, AAGUID und vollständigem User-Agent beim Überfahren mit der Maus.</p>';
         } else {
             echo '<div class="w-empty">Noch kein Gerät registriert.</div>';
         }
