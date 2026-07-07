@@ -68,7 +68,6 @@ echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class
 echo '<div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required autocomplete="current-password"></div>';
 echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';
 echo '</form>';
-echo '<div class="uk-text-center uk-margin-top"><a class="w-muted" href="/admin/login/" style="text-decoration:underline;text-underline-offset:3px;">Zurück zum Microsoft-Login</a></div>';
 echo '<hr><div class="w-muted" style="font-size:12px">Direkte Passwort-Login-Route v1 · PHP ' . e(PHP_VERSION) . '</div>';
 echo '</div></main>';
 direct_admin_html_end();

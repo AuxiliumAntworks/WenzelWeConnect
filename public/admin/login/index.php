@@ -82,7 +82,6 @@ if ($debugMessage !== '') {
 }
 if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
     echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/admin/login/microsoft/start">Mit Microsoft 365 anmelden</a></p>';
-    echo '<div class="uk-text-center uk-margin-small-top"><a class="w-muted" href="/admin/login/password/" style="text-decoration:underline;text-underline-offset:3px;">Mit Benutzername und Passwort anmelden</a></div>';
 } else {
     echo '<form method="post" action="/admin/login/">' . direct_csrf_field();
     echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div>';

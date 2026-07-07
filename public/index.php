@@ -2762,6 +2762,42 @@ function wenzel_contact_area_role_save(PDO $pdo, int $areaId, array $areaLeadIds
     }
 }
 
+function wenzel_contact_responsibilities_save(PDO $pdo, int $contactId, array $areaLeadAreaIds, array $dispatcherAreaIds): void {
+    if ($contactId <= 0 || !db_table_exists($pdo, 'wenzel_contacts') || !db_table_exists($pdo, 'wenzel_contact_areas')) { return; }
+    wenzel_contact_area_roles_schema_ensure($pdo);
+    if (!wenzel_contact_area_roles_ready($pdo)) { return; }
+    $normalize = static function(array $ids): array {
+        return array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
+    };
+    $roles = [
+        'area_lead' => $normalize($areaLeadAreaIds),
+        'dispatcher' => $normalize($dispatcherAreaIds),
+    ];
+    try {
+        $contactStmt = $pdo->prepare('SELECT id FROM wenzel_contacts WHERE id=:id AND is_active=1 LIMIT 1');
+        $contactStmt->execute([':id'=>$contactId]);
+        if (!$contactStmt->fetchColumn()) { return; }
+        foreach ($roles as $role => $areaIds) {
+            $pdo->prepare('UPDATE wenzel_contact_area_roles SET is_active=0, updated_at=NOW() WHERE contact_id=:contact_id AND role_code=:role')->execute([':contact_id'=>$contactId, ':role'=>$role]);
+            if (!$areaIds) { continue; }
+            $placeholders = implode(',', array_fill(0, count($areaIds), '?'));
+            $activeStmt = $pdo->prepare('SELECT id FROM wenzel_contact_areas WHERE is_active=1 AND id IN ('.$placeholders.')');
+            $activeStmt->execute($areaIds);
+            $activeAreaIds = array_values(array_unique(array_filter(array_map('intval', $activeStmt->fetchAll(PDO::FETCH_COLUMN) ?: []))));
+            $sort = 10;
+            $insert = $pdo->prepare('INSERT INTO wenzel_contact_area_roles (area_id, contact_id, role_code, source, sort_order, is_active, created_at, updated_at)
+                VALUES (:area_id,:contact_id,:role,"contact",:sort_order,1,NOW(),NOW())
+                ON DUPLICATE KEY UPDATE source="contact", sort_order=VALUES(sort_order), is_active=1, updated_at=NOW()');
+            foreach ($activeAreaIds as $areaId) {
+                $insert->execute([':area_id'=>(int)$areaId, ':contact_id'=>$contactId, ':role'=>$role, ':sort_order'=>$sort]);
+                $sort += 10;
+            }
+        }
+    } catch (Throwable $e) {
+        error_log('Wenzel contact responsibilities save failed: '.$e->getMessage());
+    }
+}
+
 function wenzel_contact_is_valid_for_offer_role(PDO $pdo, int $contactId, string $role): bool {
     if ($contactId <= 0 || !db_table_exists($pdo, 'wenzel_contacts')) { return false; }
     if (wenzel_contact_has_area_role($pdo, $contactId, $role)) { return true; }
@@ -5634,45 +5670,6 @@ if ($path === '/admin/login/microsoft/callback') {
         Audit::log('login.microsoft_failed', null, 'users', null, ['error'=>$e->getMessage()]);
         redirect('/admin/login?oauth_error='.urlencode($e->getMessage()));
     }
-}
-
-if ($path === '/admin/login') {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $login = trim($_POST['login'] ?? ''); $password = (string)($_POST['password'] ?? '');
-        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE (username = :username OR email = :email) LIMIT 1');
-        $stmt->execute([':username' => $login, ':email' => $login]); $user = $stmt->fetch();
-        if ($user && $user['status'] === 'active' && password_verify($password, $user['password_hash'])) {
-            session_regenerate_id(true); $_SESSION['pre_2fa_user_id'] = (int)$user['id']; Audit::log('login.password_success', (int)$user['id']); redirect('/admin/2fa');
-        }
-        Audit::log('login.failed', null, null, null, ['login' => $login]); $error = 'Login fehlgeschlagen.';
-    }
-    view_header('Login');
-    echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(/asset/login-background);background-size:cover;background-position:center;background-repeat:no-repeat;"><div class="uk-card uk-card-default uk-card-body w-card w-auth-card"><div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.login_logo_style().'"><div><strong class="w-auth-brand-title">'.e(admin_brand_title()).'</strong><span class="w-auth-brand-subtitle">'.e(login_brand_subtitle()).'</span></div></div><h2>Backend Login</h2>';
-    if (!empty($_GET['oauth_error'])) echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['oauth_error']).'</div>';
-    if (!empty($error)) echo '<div class="uk-alert-danger" uk-alert>'.e($error).'</div>';
-    if (wenzel_auth_m365_is_enabled()) {
-        echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/admin/login/microsoft/start"><span uk-icon="microsoft"></span> Mit Microsoft 365 anmelden</a></p>';
-        echo '<div class="uk-text-center uk-margin-small-top"><a class="w-muted" href="/admin/login/password" style="text-decoration:underline;text-underline-offset:3px;">Mit Benutzername und Passwort anmelden</a></div>';
-    } else {
-        echo '<form method="post">'.csrf_field().'<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus></div><div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required></div><button class="uk-button w-primary uk-width-1-1">Weiter</button></form>';
-    }
-    echo '</div></main>'; view_footer(); exit;
-}
-
-if ($path === '/admin/login/password') {
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $login = trim($_POST['login'] ?? ''); $password = (string)($_POST['password'] ?? '');
-        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE (username = :username OR email = :email) LIMIT 1');
-        $stmt->execute([':username' => $login, ':email' => $login]); $user = $stmt->fetch();
-        if ($user && $user['status'] === 'active' && password_verify($password, $user['password_hash'])) {
-            session_regenerate_id(true); $_SESSION['pre_2fa_user_id'] = (int)$user['id']; Audit::log('login.password_success', (int)$user['id']); redirect('/admin/2fa');
-        }
-        Audit::log('login.failed', null, null, null, ['login' => $login]); $error = 'Login fehlgeschlagen.';
-    }
-    view_header('Login mit Benutzername');
-    echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(/asset/login-background);background-size:cover;background-position:center;background-repeat:no-repeat;"><div class="uk-card uk-card-default uk-card-body w-card w-auth-card"><div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.login_logo_style().'"><div><strong class="w-auth-brand-title">'.e(admin_brand_title()).'</strong><span class="w-auth-brand-subtitle">'.e(login_brand_subtitle()).'</span></div></div><h2>Login mit Benutzername</h2><p class="w-muted">Klassischer Zugang mit Benutzername/E-Mail und Passwort.</p>';
-    if (!empty($error)) echo '<div class="uk-alert-danger" uk-alert>'.e($error).'</div>';
-    echo '<form method="post">'.csrf_field().'<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div><div class="uk-margin"><label>Passwort</label><input class="uk-input" type="password" name="password" required autocomplete="current-password"></div><button class="uk-button w-primary uk-width-1-1">Einloggen</button></form><div class="uk-text-center uk-margin-top"><a class="w-muted" href="/admin/login" style="text-decoration:underline;text-underline-offset:3px;">Zurück zum Microsoft-Login</a></div></div></main>'; view_footer(); exit;
 }
 
 if ($path === '/admin/2fa') {
@@ -24331,8 +24328,76 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
                     return wenzel_contact_is_valid_for_offer_role($pdo, (int)($row['id'] ?? 0), $assignmentRole);
                 }));
             }
-        } catch (Throwable) {
-            $rows = [];
+            if ($hasArea) {
+                $dispatcherAreaStmt = $pdo->prepare('SELECT DISTINCT wc.area_id
+                    FROM offer_contact_assignments oca
+                    JOIN wenzel_contacts wc ON wc.id=oca.contact_id
+                    WHERE oca.offer_id=:offer_id
+                      AND oca.assignment_role="dispatcher"
+                      AND wc.is_active=1
+                      AND wc.area_id IS NOT NULL
+                      AND '.$pdfExpr.'=1');
+                $dispatcherAreaStmt->execute([':offer_id'=>(int)$offerId]);
+                $dispatcherAreaIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherAreaStmt->fetchAll(PDO::FETCH_COLUMN) ?: []), static fn(int $id): bool => $id > 0)));
+                if ($dispatcherAreaIds) {
+                    $existingAreaLeadKeys = [];
+                    foreach ($rows as $existingRow) {
+                        if ((string)($existingRow['assignment_role'] ?? '') !== 'area_lead') { continue; }
+                        $existingAreaLeadKeys[(int)($existingRow['id'] ?? 0).'|'.(string)($existingRow['area_name'] ?? '')] = true;
+                    }
+                    $autoOrderParts = [];
+                    $autoOrderParts[] = $hasArea ? 'COALESCE(ca.sort_order, d.sort_order, 999)' : 'COALESCE(d.sort_order, 999)';
+                    $autoOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
+                    if (db_column_exists('wenzel_contacts', 'sort_order')) { $autoOrderParts[] = 'COALESCE(wc.sort_order,100)'; }
+                    $autoOrderParts[] = 'wc.name';
+                    $autoOrderParts[] = 'wc.id';
+                    $placeholders = implode(',', array_fill(0, count($dispatcherAreaIds), '?'));
+                    if (function_exists('wenzel_contact_area_roles_schema_ensure')) {
+                        wenzel_contact_area_roles_schema_ensure($pdo);
+                    }
+                    if (function_exists('wenzel_contact_area_roles_ready') && wenzel_contact_area_roles_ready($pdo)) {
+                        $autoSql = 'SELECT wc.*, "area_lead" AS assignment_role, COALESCE(d.name, "Allgemein") AS department_name, COALESCE(d.sort_order, 999) AS department_sort'
+                            . $areaSelect . $roleSelect . $functionSelect . ', 1 AS assignment_show_on_pdf
+                            FROM wenzel_contact_area_roles car
+                            JOIN wenzel_contacts wc ON wc.id=car.contact_id
+                            LEFT JOIN wenzel_contact_departments d ON d.id = wc.department_id
+                            LEFT JOIN wenzel_contact_areas ca ON ca.id = car.area_id'
+                            . ($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id = wc.role_id' : '') . '
+                            WHERE car.is_active=1
+                              AND car.role_code="area_lead"
+                              AND car.area_id IN ('.$placeholders.')
+                              AND wc.is_active=1
+                            ORDER BY '.implode(', ', $autoOrderParts);
+                        $autoStmt = $pdo->prepare($autoSql);
+                        $autoStmt->execute($dispatcherAreaIds);
+                    } else {
+                        $roleCheck = wenzel_contact_role_conditions($pdo, 'area_lead', 'wc');
+                        $autoSql = 'SELECT wc.*, "area_lead" AS assignment_role, COALESCE(d.name, "Allgemein") AS department_name, COALESCE(d.sort_order, 999) AS department_sort'
+                            . $areaSelect . $roleSelect . $functionSelect . ', 1 AS assignment_show_on_pdf
+                            FROM wenzel_contacts wc
+                            LEFT JOIN wenzel_contact_departments d ON d.id = wc.department_id
+                            LEFT JOIN wenzel_contact_areas ca ON ca.id = wc.area_id'
+                            . ($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id = wc.role_id' : '')
+                            . $roleCheck['joins'] . '
+                            WHERE wc.is_active=1
+                              AND wc.area_id IN ('.$placeholders.')
+                              AND '.$roleCheck['where'].'
+                            ORDER BY '.implode(', ', $autoOrderParts);
+                        $autoStmt = $pdo->prepare($autoSql);
+                        $autoStmt->execute($dispatcherAreaIds);
+                    }
+                    foreach (($autoStmt->fetchAll() ?: []) as $autoRow) {
+                        $autoContactId = (int)($autoRow['id'] ?? 0);
+                        if ($autoContactId <= 0 || !wenzel_contact_is_valid_for_offer_role($pdo, $autoContactId, 'area_lead')) { continue; }
+                        $autoKey = $autoContactId.'|'.(string)($autoRow['area_name'] ?? '');
+                        if (isset($existingAreaLeadKeys[$autoKey])) { continue; }
+                        $existingAreaLeadKeys[$autoKey] = true;
+                        $rows[] = $autoRow;
+                    }
+                }
+            }
+        } catch (Throwable $contactAssignmentError) {
+            error_log('Offer contact persons assignment rows failed: '.$contactAssignmentError->getMessage());
         }
     }
     try {
@@ -24512,15 +24577,12 @@ function wenzel_booking_contacts_save(array $rows): void {
 
 
 function wenzel_booking_contact_qr_value(array $row): string {
-    $qr = trim((string)($row['qr_value'] ?? ''));
-    if ($qr !== '') { return $qr; }
     $email = trim((string)($row['email'] ?? ''));
-    $areaTitleBlob = mb_strtolower(trim((string)($row['area_name'] ?? '').' '.(string)($row['title'] ?? '')), 'UTF-8');
-    $subject = (str_contains($areaTitleBlob, 'tagespreis') || str_contains($areaTitleBlob, 'spot')) ? 'Auftragsbuchung Tagespreise' : 'Auftragsbuchung';
-    if ($email !== '') { return 'mailto:' . $email . '?subject=' . rawurlencode($subject); }
-    $phone = trim((string)($row['phone'] ?? ''));
-    if ($phone !== '') { return 'tel:' . preg_replace('/[^0-9+]/', '', $phone); }
-    return '';
+    return $email !== '' ? 'mailto:' . $email : '';
+}
+
+function wenzel_booking_contact_pdf_qr_value(array $row): string {
+    return wenzel_booking_contact_qr_value($row);
 }
 
 function wenzel_qr_svg_data_uri(string $value, int $size = 116): string {
@@ -24602,8 +24664,6 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
             $email = trim((string)($contact['email'] ?? ''));
             $phone = trim((string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? '')));
             $area = trim((string)($contact['area_name'] ?? ''));
-            $role = trim((string)(($contact['contact_role_name'] ?? '') ?: ($contact['function_title'] ?? ($contact['role_title'] ?? ''))));
-            $noteParts = array_values(array_filter([$area, $role], static fn(string $v): bool => $v !== ''));
             if ($email === '' && $phone === '') { return; }
             $key = mb_strtolower(($email !== '' ? $email : $phone).'|'.$name, 'UTF-8');
             if (isset($seen[$key])) { return; }
@@ -24611,11 +24671,11 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
             $rows[] = [
                 'area_id' => 0,
                 'area_name' => $area !== '' ? $area : 'Auftragsmail',
-                'title' => $name,
+                'title' => 'Beauftragung',
                 'phone' => $phone,
                 'email' => $email,
-                'note' => implode(' · ', $noteParts),
-                'qr_value' => $email !== '' ? ('mailto:'.$email.'?subject='.rawurlencode('Auftragsbuchung')) : '',
+                'note' => '',
+                'qr_value' => $email !== '' ? 'mailto:'.$email : '',
                 'is_active' => 1,
                 'sort_order' => 10 + count($rows),
             ];
@@ -24682,16 +24742,14 @@ function wenzel_offer_warehouse_booking_contacts(int $offerId): array {
             $key = mb_strtolower($location.'|'.$email, 'UTF-8');
             if (isset($seen[$key])) { continue; }
             $seen[$key] = true;
-            $title = trim((string)($warehouse['warehouse_order_email_name'] ?? ''));
-            if ($title === '') { $title = $location !== '' ? 'Auftragsbuchung '.$location : 'Auftragsbuchung Lagerlogistik'; }
             $rows[] = [
                 'area_id' => -80,
                 'area_name' => 'Lagerlogistik',
-                'title' => $title,
+                'title' => 'Beauftragung',
                 'phone' => '',
                 'email' => $email,
-                'note' => $location !== '' ? 'Lagerstandort: '.$location : 'Aus Lagerlogistik-Baustein übernommen.',
-                'qr_value' => 'mailto:'.$email.'?subject='.rawurlencode('Auftragsbuchung Lagerlogistik'.($location !== '' ? ' '.$location : '')),
+                'note' => '',
+                'qr_value' => 'mailto:'.$email,
                 'is_active' => 1,
                 'sort_order' => 5,
             ];
@@ -24741,6 +24799,8 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
     $labelFontSizeCss = number_format(max(6.6, $baseFontSize - 2.4), 2, '.', '').'pt';
     $smallFontSizeCss = number_format(max(7.4, $baseFontSize - 1.4), 2, '.', '').'pt';
     $qrBoxSize = '17mm';
+    $qrColumnWidth = '20mm';
+    $qrSvgPixelSize = 160;
 
     $html = '<div class="wenzel-booking-editorial-v484" style="page-break-inside:avoid;margin:0 0 10mm 0;">';
 
@@ -24762,16 +24822,16 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
         $phone = trim((string)($row['phone'] ?? ''));
         $email = trim((string)($row['email'] ?? ''));
         $note = trim((string)($row['note'] ?? ''));
-        $qrUri = wenzel_qr_svg_data_uri(wenzel_booking_contact_qr_value($row), 108);
+        $qrUri = wenzel_qr_svg_data_uri(wenzel_booking_contact_pdf_qr_value($row), $qrSvgPixelSize);
         $space = $index > 0 ? 'margin-top:5mm;padding-top:4mm;border-top:0.18mm solid #e7ebf2;' : '';
 
         $html .= '<div style="'.$space.'page-break-inside:avoid;">';
         $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><tr>';
         $html .= '<td style="width:32%;vertical-align:top;padding:0 6mm 0 0;">';
-        if ($area !== '' && $area !== $title) {
-            $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#98a2b3;font-weight:bold;margin:0 0 1.6mm 0;">'.htmlspecialchars($area, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
-        }
         $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#111429;font-weight:bold;margin:0;">'.htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+        if ($area !== '' && $area !== $title) {
+            $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#98a2b3;font-weight:bold;margin:1.1mm 0 0 0;">'.htmlspecialchars($area, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+        }
         if (wenzel_booking_contact_text_plain($note) !== '') {
             $html .= '<div style="font-size:'.$smallFontSizeCss.';line-height:1.32;color:#667085;margin:2.2mm 0 0 0;">'.wenzel_booking_contact_text_html($note).'</div>';
         }
@@ -24785,12 +24845,12 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
             $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#475467;margin:0;"><span style="color:#98a2b3;letter-spacing:.08em;text-transform:uppercase;font-size:'.$labelFontSizeCss.';font-weight:bold;">Tel</span>&nbsp;&nbsp;<span style="font-weight:600;color:#111429;">'.htmlspecialchars($phone, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</span></div>';
         }
         $html .= '</td>';
-        $html .= '<td style="width:16%;vertical-align:top;text-align:right;padding:0 0 0 0;">';
-        $html .= '<div style="display:inline-block;width:'.$qrBoxSize.';text-align:center;opacity:.82;">';
+        $html .= '<td style="width:'.$qrColumnWidth.';vertical-align:top;text-align:right;padding:0;">';
+        $html .= '<div style="display:inline-block;width:'.$qrBoxSize.';min-width:'.$qrBoxSize.';max-width:'.$qrBoxSize.';text-align:center;opacity:.82;">';
         if ($qrUri !== '') {
-            $html .= '<img src="'.$qrUri.'" width="64" height="64" style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';display:block;margin:0 auto;" alt="QR-Code">';
+            $html .= '<img src="'.$qrUri.'" style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';display:block;margin:0 auto;" alt="QR-Code">';
         } else {
-            $html .= '<div style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:'.$labelFontSizeCss.';line-height:'.$qrBoxSize.';">QR</div>';
+            $html .= '<div style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';min-width:'.$qrBoxSize.';min-height:'.$qrBoxSize.';max-width:'.$qrBoxSize.';max-height:'.$qrBoxSize.';box-sizing:border-box;border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:'.$labelFontSizeCss.';line-height:'.$qrBoxSize.';">QR</div>';
         }
         $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.1;color:#b0b8c4;margin-top:.8mm;text-align:center;letter-spacing:.08em;text-transform:uppercase;">QR</div>';
         $html .= '</div>';
@@ -46374,6 +46434,19 @@ if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') 
             redirect('/admin/settings/contacts?saved=1#areas');
         }
 
+        if ($action === 'save_contact_responsibilities') {
+            $contactId = (int)($_POST['contact_id'] ?? 0);
+            if ($contactId > 0) {
+                wenzel_contact_responsibilities_save(
+                    $pdo,
+                    $contactId,
+                    is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [],
+                    is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []
+                );
+            }
+            redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#areas');
+        }
+
         if ($action === 'save_role' && db_table_exists($pdo, 'wenzel_contact_roles')) {
             $id = (int)($_POST['id'] ?? 0);
             $name = trim((string)($_POST['name'] ?? ''));
@@ -46385,29 +46458,6 @@ if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') 
                 else { $pdo->prepare('INSERT INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:sort_order,:is_active,NOW(),NOW())')->execute($data); }
             }
             redirect('/admin/settings/contacts?saved=1#roles');
-        }
-
-        if ($action === 'save_booking_contacts') {
-            $posted = $_POST['booking_contacts'] ?? [];
-            $rows = [];
-            if (is_array($posted)) {
-                foreach ($posted as $row) {
-                    if (!is_array($row)) { continue; }
-                    $rows[] = [
-                        'area_id' => (int)($row['area_id'] ?? 0),
-                        'area_name' => trim((string)($row['area_name'] ?? '')),
-                        'title' => trim((string)($row['title'] ?? '')),
-                        'phone' => trim((string)($row['phone'] ?? '')),
-                        'email' => trim((string)($row['email'] ?? '')),
-                        'note' => trim((string)($row['note'] ?? '')),
-                        'qr_value' => trim((string)($row['qr_value'] ?? '')),
-                        'is_active' => isset($row['is_active']) ? 1 : 0,
-                        'sort_order' => (int)($row['sort_order'] ?? 100),
-                    ];
-                }
-            }
-            wenzel_booking_contacts_save($rows);
-            redirect('/admin/settings/contacts?saved=1#booking-contacts');
         }
 
         if ($action === 'save_contact') {
@@ -46655,10 +46705,10 @@ if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') 
 
     page_start('Wenzel-Ansprechpartner','Wenzel-Ansprechpartner, Bereiche, Rollen und Signaturtexte zentral administrieren.'); alert_saved(); if(!empty($_SESSION['contact_save_error'])){ echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>'.e((string)$_SESSION['contact_save_error']).'</div>'; unset($_SESSION['contact_save_error']); } if(!empty($_SESSION['contact_upload_error'])){ echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['contact_upload_error']).'</div>'; unset($_SESSION['contact_upload_error']); }
 
-	    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Ansprechpartnerverwaltung</h2><p class="w-card-subtitle">Mitarbeiter sind die Stammdaten. Bereiche, Verantwortlichkeiten und Buchungskontakte sind darauf aufbauende Strukturen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/blocks">Bausteine</a><a class="uk-button uk-button-default" href="/admin/offers">Angebote</a></div></div>';
-	    echo '<style>.w-contact-page-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0 18px}.w-contact-page-nav a{display:flex;align-items:center;gap:10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:11px 13px;color:#1f2937;font-weight:800;text-decoration:none}.w-contact-page-nav a:hover{border-color:#b8c3d2;background:#f8fafc;text-decoration:none}.w-contact-page-nav span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#eef4e8;color:#365314;font-size:.82rem}.w-contact-model-note{border:1px solid #dce8d2;border-radius:8px;background:#f7fbf3;padding:12px 14px;color:#314023;margin-bottom:14px}.w-contact-model-note strong{display:block;color:#233118;margin-bottom:2px}.w-contact-sections{display:flex;flex-direction:column;gap:18px}.w-contact-sections>#contacts{order:1;margin-top:0!important}.w-contact-sections>#structure{order:2}.w-contact-sections>#booking-contacts{order:3}</style>';
-	    echo '<div class="w-contact-model-note"><strong>Datenmodell</strong>Der Ansprechpartner bleibt die Person. Ein Standardbereich kann direkt am Ansprechpartner gepflegt werden; Verantwortlichkeiten wie Bereichsleitung oder Disposition können zusätzlich je Bereich mehrfach zugeordnet werden.</div>';
-	    echo '<nav class="w-contact-page-nav" aria-label="Ansprechpartnerverwaltung"><a href="#contacts"><span>1</span>Mitarbeiter</a><a href="#areas"><span>2</span>Bereiche & Verantwortliche</a><a href="#booking-contacts"><span>3</span>Auftragskontakte</a><a href="#roles"><span>4</span>Rollen</a></nav>';
+	    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Ansprechpartnerverwaltung</h2><p class="w-card-subtitle">Personen, fachliche Verantwortlichkeiten und Rollen sind getrennte Ebenen. Auftragsmail-Adressen werden als Ansprechpartner bzw. Lagerstandort gepflegt.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers/blocks">Bausteine</a><a class="uk-button uk-button-default" href="/admin/offers">Angebote</a></div></div>';
+	    echo '<style>.w-contact-page-nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:14px 0 18px}.w-contact-page-nav a{display:flex;align-items:center;gap:10px;border:1px solid #e2e8f0;border-radius:8px;background:#fff;padding:11px 13px;color:#1f2937;font-weight:800;text-decoration:none}.w-contact-page-nav a:hover{border-color:#b8c3d2;background:#f8fafc;text-decoration:none}.w-contact-page-nav span{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:#eef4e8;color:#365314;font-size:.82rem}.w-contact-model-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:0 0 14px}.w-contact-model-card{border:1px solid #dfe7ef;border-radius:8px;background:#fff;padding:12px 13px}.w-contact-model-card strong{display:block;color:#111827;font-size:.92rem;margin-bottom:4px}.w-contact-model-card span{display:block;color:#64748b;font-size:.82rem;line-height:1.35}.w-contact-model-card.is-primary{border-color:#d7e4cf;background:#f7fbf3}.w-contact-sections{display:flex;flex-direction:column;gap:18px}.w-contact-sections>#contacts{order:1;margin-top:0!important}.w-contact-sections>#structure{order:2}</style>';
+	    echo '<div class="w-contact-model-grid"><div class="w-contact-model-card is-primary"><strong>Personen</strong><span>Stammdaten, Standardbereich, Funktion, Kontaktwege, Foto und Signatur.</span></div><div class="w-contact-model-card"><strong>Verantwortlichkeiten</strong><span>Matrix aus Bereich, Bereichsleitung und Disposition. Diese Ebene steuert den Angebotsandruck.</span></div><div class="w-contact-model-card"><strong>Rollen</strong><span>Technische Klassifikation wie Innendienst, Außendienst, Disposition, Bereichsleitung oder Auftragsmail.</span></div></div>';
+	    echo '<nav class="w-contact-page-nav" aria-label="Ansprechpartnerverwaltung"><a href="#contacts"><span>1</span>Personen</a><a href="#areas"><span>2</span>Verantwortlichkeiten</a><a href="#roles"><span>3</span>Rollen</a></nav>';
 
 	    $areaForm = $editArea ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
 	    $roleForm = $editRole ?: ['id'=>0,'code'=>'','name'=>'','sort_order'=>100,'is_active'=>1];
@@ -46671,6 +46721,45 @@ if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') 
 	    $areaRoleCandidates = array_values(array_filter($contacts, static fn(array $row): bool => !empty($row['is_active'])));
 	    $selectedAreaLeadIds = array_values(array_unique(array_map(static fn(array $row): int => (int)($row['contact_id'] ?? 0), ((int)($areaForm['id'] ?? 0) > 0 ? wenzel_contact_area_role_rows($pdo, 'area_lead', (int)$areaForm['id']) : []))));
 	    $selectedAreaDispatcherIds = array_values(array_unique(array_map(static fn(array $row): int => (int)($row['contact_id'] ?? 0), ((int)($areaForm['id'] ?? 0) > 0 ? wenzel_contact_area_role_rows($pdo, 'dispatcher', (int)$areaForm['id']) : []))));
+	    $areaNamesById = [];
+	    foreach ($contactAreas as $areaRow) { $areaNamesById[(int)($areaRow['id'] ?? 0)] = (string)($areaRow['name'] ?? ''); }
+	    $contactAreaResponsibilities = ['area_lead'=>[], 'dispatcher'=>[]];
+	    $contactResponsibilityAreaIds = ['area_lead'=>[], 'dispatcher'=>[]];
+	    $currentContactIdForAreas = (int)($contactForm['id'] ?? 0);
+	    if ($currentContactIdForAreas > 0) {
+	        foreach ($areaRolesByArea as $areaId => $rolesForArea) {
+	            foreach (['area_lead','dispatcher'] as $roleCode) {
+	                foreach (($rolesForArea[$roleCode] ?? []) as $roleRow) {
+	                    if ((int)($roleRow['contact_id'] ?? 0) === $currentContactIdForAreas) {
+	                        $areaName = trim((string)($areaNamesById[(int)$areaId] ?? ''));
+	                        if ($areaName !== '') { $contactAreaResponsibilities[$roleCode][] = $areaName; }
+	                        $contactResponsibilityAreaIds[$roleCode][] = (int)$areaId;
+	                    }
+	                }
+	            }
+	        }
+	        $contactAreaResponsibilities['area_lead'] = array_values(array_unique($contactAreaResponsibilities['area_lead']));
+	        $contactAreaResponsibilities['dispatcher'] = array_values(array_unique($contactAreaResponsibilities['dispatcher']));
+	        $contactResponsibilityAreaIds['area_lead'] = array_values(array_unique(array_filter(array_map('intval', $contactResponsibilityAreaIds['area_lead']))));
+	        $contactResponsibilityAreaIds['dispatcher'] = array_values(array_unique(array_filter(array_map('intval', $contactResponsibilityAreaIds['dispatcher']))));
+	    }
+	    $responsibilityPills = static function(array $values): string {
+	        if (!$values) { return '<span class="w-muted">keine Zuordnung</span>'; }
+	        $html = '';
+	        foreach ($values as $value) { $html .= '<span class="w-area-pill">'.e((string)$value).'</span>'; }
+	        return $html;
+	    };
+	    $renderResponsibilityAreaChoices = static function(string $inputName, array $areas, array $selectedAreaIds): string {
+	        if (!$areas) { return '<div class="w-empty">Noch keine Bereiche vorhanden.</div>'; }
+	        $selectedAreaIds = array_map('intval', $selectedAreaIds);
+	        $html = '<div class="w-area-responsibility-choices">';
+	        foreach ($areas as $area) {
+	            $areaId = (int)($area['id'] ?? 0);
+	            if ($areaId <= 0) { continue; }
+	            $html .= '<label><input class="uk-checkbox" type="checkbox" name="'.e($inputName).'[]" value="'.$areaId.'"'.(in_array($areaId, $selectedAreaIds, true) ? ' checked' : '').'> <span>'.e((string)($area['name'] ?? '')).'</span></label>';
+	        }
+	        return $html.'</div>';
+	    };
 	    $formatAreaRoles = static function(array $rows): string {
 	        if (!$rows) { return '<span class="w-muted">—</span>'; }
 	        $items = [];
@@ -46701,48 +46790,44 @@ if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') 
 	    };
 	    echo '<div class="w-contact-sections">';
 	    echo '<div id="structure" class="uk-grid-small uk-margin w-contact-structure" uk-grid>';
-	    echo '<div id="areas" class="uk-width-1-1"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_area"><input type="hidden" name="id" value="'.(int)$areaForm['id'].'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Bereiche & Verantwortliche</h3><p class="w-card-subtitle">Standardbereich bleibt am Ansprechpartner, Mehrfach-Verantwortungen werden je Bereich gepflegt.</p></div><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Speichern</button></div><style>.w-contact-structure{align-items:flex-start}.w-area-admin-shell{display:grid;grid-template-columns:minmax(280px,.75fr) minmax(520px,1.25fr);gap:16px;margin-top:14px}.w-area-editor-fields{display:grid;grid-template-columns:1fr 120px;gap:10px}.w-area-editor-status{display:flex;align-items:center}.w-area-assignment-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:12px}.w-area-assignment-choices{display:grid;gap:7px;max-height:280px;overflow:auto;border:1px solid #e8edf3;border-radius:8px;padding:8px;background:#fafbfc}.w-area-assignment-choice{display:flex;gap:8px;align-items:flex-start;border:1px solid #edf0f4;border-radius:8px;background:#fff;padding:8px;cursor:pointer}.w-area-assignment-choice input{margin-top:3px}.w-area-assignment-choice strong{display:block;font-size:.9rem;line-height:1.2}.w-area-assignment-choice small{display:block;color:#6b7280;line-height:1.25;margin-top:2px}.w-area-link-table td{vertical-align:top}.w-area-link-table td>div+div{margin-top:6px}.w-area-overview{min-width:0}.w-area-overview .uk-overflow-auto{max-width:100%}@media(max-width:960px){.w-area-admin-shell{grid-template-columns:1fr}.w-area-editor-fields{grid-template-columns:1fr}}</style><div class="w-area-admin-shell"><div><h4 class="uk-margin-small-bottom">'.($editArea ? 'Bereich bearbeiten' : 'Bereich anlegen').'</h4><div class="w-area-editor-fields"><div><label>Name</label><input class="uk-input" name="name" value="'.e($areaForm['name']).'" placeholder="z.B. Stückgut" required></div><div><label>Sort.</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$areaForm['sort_order']).'"></div><div class="w-area-editor-status"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$areaForm['is_active']).'> aktiv</label></div></div>';
-	    if ((int)($areaForm['id'] ?? 0) > 0) {
-	        echo '<div class="w-area-assignment-grid"><div><label>Bereichsleitung</label>'.$renderAreaRoleChoices('area_leads', $areaRoleCandidates, $selectedAreaLeadIds).'</div><div><label>Disponenten</label>'.$renderAreaRoleChoices('area_dispatchers', $areaRoleCandidates, $selectedAreaDispatcherIds).'</div></div>';
-	    } else {
-	        echo '<div class="w-small w-muted uk-margin-top">Nach dem Speichern können Verantwortliche zugeordnet werden.</div>';
+	    echo '<div id="areas" class="uk-width-1-1"><style>.w-contact-structure{align-items:flex-start}.w-area-context{border:1px solid #dbe6f1;border-radius:8px;background:#f8fafc;padding:14px;margin:0 0 12px}.w-area-context-grid{display:grid;grid-template-columns:minmax(220px,.8fr) 1fr 1fr;gap:12px;align-items:stretch}.w-area-context-box{border:1px solid #e3e8ef;border-radius:8px;background:#fff;padding:11px}.w-area-context-box span{display:block;color:#64748b;font-size:.78rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-bottom:7px}.w-area-pill{display:inline-block;border:1px solid #d7e4cf;border-radius:999px;background:#f3f8ef;color:#24351c;font-size:.82rem;font-weight:700;line-height:1.2;padding:5px 9px;margin:0 5px 5px 0}.w-area-contact-form{border-top:1px solid #dfe7ef;margin-top:12px;padding-top:12px}.w-area-responsibility-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:7px}.w-area-responsibility-choices label{border:1px solid #e3e8ef;border-radius:8px;background:#fff;padding:8px 9px;font-weight:700;color:#1f2937}.w-area-admin-shell{display:flex;flex-direction:column;gap:14px;margin-top:14px}.w-area-editor-card{order:2;border:1px solid #e3e8ef;border-radius:8px;background:#fff;padding:14px}.w-area-overview{order:1;min-width:0}.w-area-editor-fields{display:grid;grid-template-columns:minmax(220px,1fr) 96px 120px;gap:10px;align-items:end}.w-area-editor-status{display:flex;align-items:center}.w-area-assignment-grid{display:grid;grid-template-columns:repeat(2,minmax(260px,1fr));gap:12px;margin-top:12px}.w-area-role-box{border:1px solid #e3e8ef;border-radius:8px;background:#f9fafb;padding:10px}.w-area-role-box>label{display:block;font-weight:800;margin-bottom:7px}.w-area-assignment-choices{display:grid;gap:7px;max-height:220px;overflow:auto;border:1px solid #e8edf3;border-radius:8px;padding:8px;background:#fff}.w-area-assignment-choice{display:flex;gap:8px;align-items:flex-start;border:1px solid #edf0f4;border-radius:8px;background:#fff;padding:8px;cursor:pointer}.w-area-assignment-choice input{margin-top:3px}.w-area-assignment-choice strong{display:block;font-size:.9rem;line-height:1.2}.w-area-assignment-choice small{display:block;color:#6b7280;line-height:1.25;margin-top:2px}.w-area-matrix-list{display:grid;gap:10px}.w-area-matrix-card{border:1px solid #e2e8f0;border-radius:8px;background:#fff;display:grid;grid-template-columns:minmax(150px,.48fr) minmax(190px,1fr) minmax(190px,1fr) 118px;gap:0;align-items:stretch;overflow:hidden}.w-area-matrix-head{background:#f8fafc;border-right:1px solid #e2e8f0;padding:12px}.w-area-matrix-head strong{display:block;color:#111827;font-size:.95rem;line-height:1.2}.w-area-matrix-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.w-area-matrix-meta span{border:1px solid #e2e8f0;border-radius:999px;background:#fff;color:#64748b;font-size:.72rem;font-weight:800;padding:3px 7px}.w-area-matrix-role{padding:12px;border-right:1px solid #eef2f7}.w-area-matrix-role h5{margin:0 0 7px;font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:#64748b}.w-area-person-list{display:grid;gap:6px}.w-area-person{border:1px solid #edf2f7;border-radius:8px;background:#fbfdff;padding:7px 8px}.w-area-person strong{display:block;font-size:.85rem;color:#111827;line-height:1.2}.w-area-person small{display:block;color:#64748b;line-height:1.25;margin-top:2px}.w-area-missing{border:1px dashed #e5b8b8;border-radius:8px;background:#fff8f8;color:#9f1239;font-size:.82rem;font-weight:800;padding:8px}.w-area-matrix-action{display:flex;align-items:center;justify-content:center;padding:10px;background:#fbfcfe}.w-area-overview .uk-overflow-auto{max-width:100%}@media(max-width:1180px){.w-area-matrix-card{grid-template-columns:1fr}.w-area-matrix-head,.w-area-matrix-role{border-right:0;border-bottom:1px solid #e2e8f0}.w-area-matrix-action{justify-content:flex-start}}@media(max-width:960px){.w-area-context-grid,.w-area-assignment-grid,.w-area-editor-fields{grid-template-columns:1fr}}</style>';
+	    if ($currentContactIdForAreas > 0) {
+	        $currentContactNameForAreas = wenzel_person_admin_name($contactForm) ?: (string)($contactForm['name'] ?? 'Ansprechpartner');
+	        $currentContactStandardArea = trim((string)($contactForm['area_name'] ?? ''));
+	        if ($currentContactStandardArea === '') { $currentContactStandardArea = trim((string)($areaNamesById[(int)($contactForm['area_id'] ?? 0)] ?? '')); }
+	        echo '<div class="w-area-context"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Verantwortlichkeiten von '.e($currentContactNameForAreas).'</h3><p class="w-card-subtitle">Direkt am Ansprechpartner pflegen oder unten je Bereich bearbeiten. Beide Wege schreiben in dieselbe Matrix.</p></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts?edit=contact&id='.$currentContactIdForAreas.'#contact-editor"><span uk-icon="user"></span> Mitarbeiterdaten</a></div><div class="w-area-context-grid uk-margin-small-top"><div class="w-area-context-box"><span>Standardbereich</span>'.e($currentContactStandardArea !== '' ? $currentContactStandardArea : 'nicht gesetzt').'</div><div class="w-area-context-box"><span>Bereichsleitung in</span>'.$responsibilityPills($contactAreaResponsibilities['area_lead']).'</div><div class="w-area-context-box"><span>Disposition in</span>'.$responsibilityPills($contactAreaResponsibilities['dispatcher']).'</div></div><form method="post" class="w-area-contact-form">'.csrf_field().'<input type="hidden" name="action" value="save_contact_responsibilities"><input type="hidden" name="contact_id" value="'.$currentContactIdForAreas.'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label class="uk-form-label">Bereichsleitung</label>'.$renderResponsibilityAreaChoices('responsibility_area_leads', $contactAreas, $contactResponsibilityAreaIds['area_lead']).'</div><div class="uk-width-1-2@m"><label class="uk-form-label">Disposition</label>'.$renderResponsibilityAreaChoices('responsibility_dispatchers', $contactAreas, $contactResponsibilityAreaIds['dispatcher']).'</div><div class="uk-width-1-1 uk-text-right"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Verantwortlichkeiten speichern</button></div></div></form></div>';
 	    }
-	    echo '<div class="uk-margin-top">'.($editArea ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts#areas">Neuer Bereich</a>' : '').'</div></div>';
-	    echo '<div class="w-area-overview"><h4 class="uk-margin-small-bottom">Bereichsübersicht</h4><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle w-area-link-table"><thead><tr><th>Bereich</th><th>Bereichsleitung</th><th>Disponenten</th><th>Sort.</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+	    echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_area"><input type="hidden" name="id" value="'.(int)$areaForm['id'].'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Verantwortungsmatrix pflegen</h3><p class="w-card-subtitle">Ein Bereich definiert die fachliche Leistung; Bereichsleitung und Disponenten definieren die Verantwortung im Angebot.</p></div><div class="w-actions">'.($editArea ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts#areas"><span uk-icon="plus"></span> Neuer Bereich</a>' : '').'<button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Zuordnung speichern</button></div></div><div class="w-area-admin-shell"><div class="w-area-editor-card"><h4 class="uk-margin-small-bottom">'.($editArea ? 'Bereich und Zuordnung bearbeiten' : 'Bereich anlegen').'</h4><div class="w-area-editor-fields"><div><label>Bereich</label><input class="uk-input" name="name" value="'.e($areaForm['name']).'" placeholder="z.B. Stückgut" required></div><div><label>Sort.</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$areaForm['sort_order']).'"></div><div class="w-area-editor-status"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$areaForm['is_active']).'> aktiv</label></div></div>';
+	    if ((int)($areaForm['id'] ?? 0) > 0) {
+	        echo '<div class="w-area-assignment-grid"><div class="w-area-role-box"><label>Bereichsleitung</label>'.$renderAreaRoleChoices('area_leads', $areaRoleCandidates, $selectedAreaLeadIds).'</div><div class="w-area-role-box"><label>Disponenten</label>'.$renderAreaRoleChoices('area_dispatchers', $areaRoleCandidates, $selectedAreaDispatcherIds).'</div></div>';
+	    } else {
+	        echo '<div class="w-small w-muted uk-margin-top">Bereich zuerst anlegen; danach können Bereichsleitung und Disponenten zugeordnet werden.</div>';
+	    }
+	    echo '</div>';
+	    echo '<div class="w-area-overview"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Matrixübersicht</h4><p class="w-card-subtitle uk-margin-small-top">Je Bereich muss sichtbar sein, wer leitet und wer disponiert. Fehlende Zuordnungen sind bewusst markiert.</p></div></div><div class="w-area-matrix-list uk-margin-small-top">';
 	    foreach($contactAreas as $a) {
 	        $areaRoles = $areaRolesByArea[(int)$a['id']] ?? [];
-	        echo '<tr><td><strong>'.e($a['name']).'</strong></td><td>'.$formatAreaRoles($areaRoles['area_lead'] ?? []).'</td><td>'.$formatAreaRoles($areaRoles['dispatcher'] ?? []).'</td><td>'.(int)$a['sort_order'].'</td><td><span class="uk-label w-badge-active">aktiv</span></td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts?edit=area&id='.(int)$a['id'].'#areas"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+	        $leadRows = $areaRoles['area_lead'] ?? [];
+	        $dispatcherRows = $areaRoles['dispatcher'] ?? [];
+	        $renderMatrixPeople = static function(array $people): string {
+	            if (!$people) { return '<div class="w-area-missing">nicht zugeordnet</div>'; }
+	            $html = '<div class="w-area-person-list">';
+	            foreach ($people as $person) {
+	                $name = wenzel_person_admin_name($person);
+	                $email = trim((string)($person['email'] ?? ''));
+	                $html .= '<div class="w-area-person"><strong>'.e($name !== '' ? $name : ('Kontakt #'.(int)($person['contact_id'] ?? 0))).'</strong>'.($email !== '' ? '<small>'.e($email).'</small>' : '').'</div>';
+	            }
+	            return $html.'</div>';
+	        };
+	        echo '<div class="w-area-matrix-card"><div class="w-area-matrix-head"><strong>'.e($a['name']).'</strong><div class="w-area-matrix-meta"><span>Sort. '.(int)$a['sort_order'].'</span><span>aktiv</span></div></div><div class="w-area-matrix-role"><h5>Bereichsleitung</h5>'.$renderMatrixPeople($leadRows).'</div><div class="w-area-matrix-role"><h5>Disposition</h5>'.$renderMatrixPeople($dispatcherRows).'</div><div class="w-area-matrix-action"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts?edit=area&id='.(int)$a['id'].'#areas"><span uk-icon="pencil"></span> Zuordnung</a></div></div>';
 	    }
-	    if(!$contactAreas) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Bereiche erfasst.</div></td></tr>';
-	    echo '</tbody></table></div></div></div></form></div>';
+	    if(!$contactAreas) echo '<div class="w-empty">Noch keine Bereiche erfasst.</div>';
+	    echo '</div></div></div></form></div>';
     echo '<div id="roles" class="uk-width-1-1"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_role"><input type="hidden" name="id" value="'.(int)$roleForm['id'].'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">'.($editRole ? 'Rolle bearbeiten' : 'Rollen').'</h3><p class="w-card-subtitle">Rollen definieren die fachliche Funktion eines Ansprechpartners.</p></div><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Rolle speichern</button></div><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-3@m"><label>Name</label><input class="uk-input" name="name" value="'.e($roleForm['name']).'" placeholder="z.B. Innendienst" required></div><div class="uk-width-1-3@m"><label>Code</label><input class="uk-input" name="code" value="'.e($roleForm['code']).'" placeholder="z.B. processor"></div><div class="uk-width-1-6@m"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$roleForm['sort_order']).'"></div><div class="uk-width-1-6@m uk-flex uk-flex-middle"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$roleForm['is_active']).'> aktiv</label></div></div><div class="uk-margin-top">'.($editRole ? ' <a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts#roles">Neu</a>' : '').'</div>';
     echo '<div class="uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Rolle</th><th>Code</th><th>Sort.</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach($contactRoles as $r) { echo '<tr><td><strong>'.e($r['name']).'</strong></td><td><code>'.e($r['code']).'</code></td><td>'.(int)$r['sort_order'].'</td><td><span class="uk-label w-badge-active">aktiv</span></td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts?edit=role&id='.(int)$r['id'].'#roles"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>'; }
     if(!$contactRoles) echo '<tr><td colspan="5"><div class="w-empty">Noch keine aktiven Rollen erfasst.</div></td></tr>';
     echo '</tbody></table></div></form></div></div>';
-
-    $bookingContacts = wenzel_booking_contacts_data();
-    $bookingByArea = [];
-    foreach ($bookingContacts as $bc) { $bookingByArea[(int)($bc['area_id'] ?? 0)] = $bc; }
-    $bookingRows = [];
-    $bookingRows[] = ['id'=>0, 'name'=>'Allgemein', 'sort_order'=>10];
-    $bookingRows[] = ['id'=>-50, 'name'=>'Tagespreise', 'sort_order'=>20, 'default_title'=>'Auftragsbuchungen Tagespreise'];
-    foreach ($contactAreas as $a) { $bookingRows[] = ['id'=>(int)$a['id'], 'name'=>(string)$a['name'], 'sort_order'=>(int)$a['sort_order']]; }
-    echo '<div id="booking-contacts" class="uk-card uk-card-default uk-card-body w-card uk-margin"><form method="post">'.csrf_field().'<input type="hidden" name="action" value="save_booking_contacts"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Kontaktadresse für Auftragsbuchungen</h3><p class="w-card-subtitle">Telefon und E-Mail je Bereich. Zusätzlich kann eine eigene Adresse für Auftragsbuchungen Tagespreise gepflegt werden. Dieser Inhalt wird über den Baustein „Auftragsbuchung Kontakt“ im Angebot/PDF ausgegeben.</p></div><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Buchungskontakte speichern</button></div>';
-    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bereich</th><th>Titel im PDF</th><th>Telefon</th><th>E-Mail</th><th>Hinweis</th><th>QR-Ziel</th><th>Aktiv</th></tr></thead><tbody>';
-    foreach ($bookingRows as $idx => $areaRow) {
-        $areaId = (int)$areaRow['id'];
-        $saved = $bookingByArea[$areaId] ?? [];
-        $title = (string)($saved['title'] ?? ($areaRow['default_title'] ?? ($areaId === 0 ? 'Allgemeine Auftragsbuchung' : $areaRow['name'])));
-        echo '<tr><td><strong>'.e((string)$areaRow['name']).'</strong><input type="hidden" name="booking_contacts['.$idx.'][area_id]" value="'.$areaId.'"><input type="hidden" name="booking_contacts['.$idx.'][area_name]" value="'.e((string)$areaRow['name']).'"><input type="hidden" name="booking_contacts['.$idx.'][sort_order]" value="'.(int)($areaRow['sort_order'] ?? 100).'"></td>';
-        echo '<td><input class="uk-input uk-form-small" name="booking_contacts['.$idx.'][title]" value="'.e($title).'" placeholder="z.B. Auftragsbuchung Stückgut"></td>';
-        echo '<td><input class="uk-input uk-form-small" name="booking_contacts['.$idx.'][phone]" value="'.e((string)($saved['phone'] ?? '')).'" placeholder="+43 ..."></td>';
-        echo '<td><input class="uk-input uk-form-small" type="email" name="booking_contacts['.$idx.'][email]" value="'.e((string)($saved['email'] ?? '')).'" placeholder="buchung@..."></td>';
-        echo '<td><input class="uk-input uk-form-small" name="booking_contacts['.$idx.'][note]" value="'.e((string)($saved['note'] ?? '')).'" placeholder="optional"></td>';
-        echo '<td><input class="uk-input uk-form-small" name="booking_contacts['.$idx.'][qr_value]" value="'.e((string)($saved['qr_value'] ?? '')).'" placeholder="optional, sonst Mail/Telefon"></td>';
-        echo '<td><label><input class="uk-checkbox" type="checkbox" name="booking_contacts['.$idx.'][is_active]"'.checked(!empty($saved) ? !empty($saved['is_active']) : false).'> aktiv</label></td></tr>';
-    }
-    echo '</tbody></table></div><div class="w-small w-muted">Leere Zeilen werden nicht gespeichert. Für die PDF-Ausgabe muss der Baustein „Auftragsbuchung Kontakt“ im Angebot geladen sein.</div></form></div>';
 
     echo '<div id="contacts" class="w-contact-workspace uk-margin-large-top">';
 
