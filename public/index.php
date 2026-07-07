@@ -50802,7 +50802,14 @@ if ($path === '/admin/users/edit') {
         if (!empty($_GET['device_invite']) && !empty($_SESSION['device_pairing_link_' . $id])) {
             $pairingLink = (string)$_SESSION['device_pairing_link_' . $id];
             unset($_SESSION['device_pairing_link_' . $id]);
-            echo '<div class="uk-alert-success" uk-alert><strong>Registrierungslink erzeugt (24h gültig, einmalig verwendbar):</strong><br><code style="word-break:break-all">'.e($pairingLink).'</code><br><span class="w-small">Diesen Link sicher an den Mitarbeiter übermitteln (z. B. verschlüsselte Nachricht). Auf dem Zielgerät öffnen und Face ID/Fingerabdruck/PIN bestätigen.</span></div>';
+            echo '<div class="uk-alert-success" uk-alert><strong>Registrierungslink erzeugt (24h gültig, einmalig verwendbar):</strong><br><code style="word-break:break-all">'.e($pairingLink).'</code><br><span class="w-small">Diesen Link sicher an den Mitarbeiter übermitteln (z. B. verschlüsselte Nachricht) und <strong>nicht erneut erzeugen</strong>, solange dieser Link noch offen ist – ein neu erzeugter Link entwertet diesen hier sofort. Auf dem Zielgerät öffnen und Face ID/Fingerabdruck/PIN bestätigen.</span></div>';
+        }
+
+        $pendingInviteStmt = $pdo->prepare('SELECT * FROM device_pairing_invites WHERE user_id=:uid AND used_at IS NULL AND revoked_at IS NULL AND expires_at >= NOW() ORDER BY created_at DESC LIMIT 1');
+        $pendingInviteStmt->execute([':uid'=>$id]);
+        $pendingInvite = $pendingInviteStmt->fetch();
+        if ($pendingInvite) {
+            echo '<div class="uk-alert-warning" uk-alert>Es gibt bereits einen offenen, noch nicht eingelösten Registrierungslink (erzeugt '.e((string)$pendingInvite['created_at']).', gültig bis '.e((string)$pendingInvite['expires_at']).'). Falls der Link verloren ging: unten einen neuen erzeugen – der alte wird dabei automatisch entwertet.</div>';
         }
 
         $deviceStmt = $pdo->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid ORDER BY revoked_at IS NULL DESC, created_at DESC');
@@ -50823,9 +50830,10 @@ if ($path === '/admin/users/edit') {
             echo '<div class="w-empty">Noch kein Gerät registriert.</div>';
         }
 
-        echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
-        echo '<div class="uk-width-expand"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150"></div>';
-        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">Einladungslink erzeugen</button></div>';
+        $createInviteConfirm = $pendingInvite ? ' onsubmit="return confirm(\'Es existiert bereits ein offener Registrierungslink. Wirklich einen neuen erzeugen? Der bisherige Link wird dabei sofort ungültig.\');"' : '';
+        echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid'.$createInviteConfirm.'>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
+        echo '<div class="uk-width-expand"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"></div>';
+        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">'.($pendingInvite ? 'Neuen Link erzeugen (alten ersetzen)' : 'Einladungslink erzeugen').'</button></div>';
         echo '</form></div>';
     }
 
