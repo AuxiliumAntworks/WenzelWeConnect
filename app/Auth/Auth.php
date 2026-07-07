@@ -17,15 +17,43 @@ final class Auth
 
     public static function check(): bool
     {
-        return self::user() !== null && !empty($_SESSION['2fa_passed']);
+        return self::user() !== null && !empty($_SESSION['2fa_passed']) && self::deviceCredentialStillValid();
+    }
+
+    /**
+     * Prueft bei JEDEM Seitenaufruf erneut, ob das Geraet, ueber das diese
+     * Session urspruenglich per Geraete-Authentifizierung freigegeben wurde,
+     * noch aktiv ist. Ohne diese Pruefung wuerde das Widerrufen eines Geraets
+     * in den Benutzereinstellungen eine bereits laufende Session nicht
+     * beenden - der Zugriff wuerde trotz Widerruf weiterlaufen, bis die
+     * Session natuerlich ablaeuft oder sich der Benutzer ausloggt.
+     */
+    private static function deviceCredentialStillValid(): bool
+    {
+        $credentialId = $_SESSION['device_credential_id'] ?? null;
+        if ($credentialId === null) {
+            return true;
+        }
+        $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE id = :id AND user_id = :uid AND revoked_at IS NULL LIMIT 1');
+        $stmt->execute([':id' => (int)$credentialId, ':uid' => (int)($_SESSION['user_id'] ?? 0)]);
+        return (bool)$stmt->fetchColumn();
     }
 
     public static function requireLogin(): void
     {
-        if (!self::check()) {
-            header('Location: /admin/login');
-            exit;
+        if (self::check()) {
+            return;
         }
+
+        $deviceRevoked = !empty($_SESSION['user_id']) && !empty($_SESSION['2fa_passed']) && !self::deviceCredentialStillValid();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
+        $target = $deviceRevoked
+            ? '/admin/login/?device_error=' . rawurlencode('Dieses Gerät wurde von einem Administrator gesperrt. Bitte erneut anmelden.')
+            : '/admin/login';
+        header('Location: ' . $target);
+        exit;
     }
 
     public static function isSuperadmin(?int $userId = null): bool

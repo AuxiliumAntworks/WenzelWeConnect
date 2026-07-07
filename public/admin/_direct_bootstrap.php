@@ -176,11 +176,19 @@ function direct_finalize_login(array $user): void
  * $redirect=false wird von JSON/fetch-Endpunkten genutzt, die die
  * Weiterleitung selbst im Response-Body kommunizieren (ein serverseitiger
  * 302 wuerde von fetch() transparent gefolgt und liefert dann HTML statt JSON).
+ * $deviceCredentialId wird von Auth::check() bei jedem Seitenaufruf erneut
+ * geprueft - wird das Geraet spaeter widerrufen, wird die laufende Session
+ * dadurch sofort ungueltig (siehe app/Auth/Auth.php).
  */
-function direct_grant_session(array $user, bool $redirect = true): void
+function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCredentialId = null): void
 {
     $userId = (int)$user['id'];
     unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
+    if ($deviceCredentialId !== null) {
+        $_SESSION['device_credential_id'] = $deviceCredentialId;
+    } else {
+        unset($_SESSION['device_credential_id']);
+    }
     $_SESSION['user_id'] = $userId;
     $_SESSION['2fa_passed'] = true;
 

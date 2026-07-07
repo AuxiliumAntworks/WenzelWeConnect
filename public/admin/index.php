@@ -2,23 +2,13 @@
 use App\Core\Database;
 use App\Core\Env;
 use App\Admin\SuperadminDataDashboard;
+use App\Auth\Auth;
 
 require __DIR__ . '/_direct_bootstrap.php';
 
-function direct_is_logged_in(): bool
-{
-    return !empty($_SESSION['user_id']) && !empty($_SESSION['2fa_passed']);
-}
-
 function direct_current_user(): ?array
 {
-    if (empty($_SESSION['user_id'])) {
-        return null;
-    }
-    $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE id = :id AND status = "active" LIMIT 1');
-    $stmt->execute([':id' => (int)$_SESSION['user_id']]);
-    $user = $stmt->fetch();
-    return $user ?: null;
+    return Auth::user();
 }
 
 
@@ -360,9 +350,7 @@ function direct_render_dashboard_fuel_price_table(array $fuelData, bool $canRefr
 }
 
 
-if (!direct_is_logged_in()) {
-    direct_redirect('/admin/login/');
-}
+Auth::requireLogin();
 
 try {
     $user = direct_current_user();

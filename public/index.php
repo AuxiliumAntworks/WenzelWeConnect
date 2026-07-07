@@ -5631,7 +5631,7 @@ function wenzel_device_pairing_required_redirect(array $user): ?string {
 
 function wenzel_auth_m365_complete_login(array $user, string $email, array $graphUser = []): void {
     if (session_status() === PHP_SESSION_ACTIVE) { @session_regenerate_id(true); }
-    unset($_SESSION['pre_2fa_user_id']);
+    unset($_SESSION['pre_2fa_user_id'], $_SESSION['device_credential_id']);
     $_SESSION['user_id'] = (int)$user['id'];
     $_SESSION['2fa_passed'] = true;
     Audit::log('login.microsoft_success', (int)$user['id'], 'users', (string)$user['id'], ['email'=>$email]);
