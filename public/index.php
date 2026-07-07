@@ -16636,26 +16636,33 @@ function offer_normalize_plz_range_label(?string $label, ?string $from = '', ?st
 
 
 function offer_plz_label_pdf_lines(string $label, int $maxChars = 15): array {
-    $label = trim(preg_replace('/\s+/u', ' ', $label) ?? $label);
+    $label = str_replace(["\r\n", "\r"], "\n", $label);
+    $label = preg_replace('~<br\s*/?>~i', "\n", $label) ?? $label;
+    $label = trim($label);
     if ($label === '') { return ['']; }
 
-    $parts = array_values(array_filter(array_map('trim', explode(',', $label)), static fn($v) => $v !== ''));
-    if (!$parts) { return [$label]; }
-
     $lines = [];
-    $line = '';
-    $lastIndex = count($parts) - 1;
-    foreach ($parts as $idx => $part) {
-        $token = $part . ($idx < $lastIndex ? ',' : '');
-        $candidate = $line === '' ? $token : $line . ' ' . $token;
-        if ($line !== '' && mb_strlen($candidate) > $maxChars) {
-            $lines[] = $line;
-            $line = $token;
-        } else {
-            $line = $candidate;
+    $sourceLines = preg_split('/\n+/u', $label) ?: [$label];
+    foreach ($sourceLines as $sourceLine) {
+        $sourceLine = trim(preg_replace('/[ \t]+/u', ' ', (string)$sourceLine) ?? (string)$sourceLine);
+        $sourceLine = trim($sourceLine, " \t,;:");
+        if ($sourceLine === '') { continue; }
+        $parts = array_values(array_filter(array_map(static function($part): string {
+            return trim((string)$part, " \t,;:");
+        }, explode(',', $sourceLine)), static fn($v) => $v !== ''));
+        if (!$parts) { $parts = [$sourceLine]; }
+        $line = '';
+        foreach ($parts as $part) {
+            $candidate = $line === '' ? $part : $line . ', ' . $part;
+            if ($line !== '' && mb_strlen($candidate) > $maxChars) {
+                $lines[] = $line;
+                $line = $part;
+            } else {
+                $line = $candidate;
+            }
         }
+        if ($line !== '') { $lines[] = $line; }
     }
-    if ($line !== '') { $lines[] = $line; }
     return $lines ?: [$label];
 }
 
@@ -16863,6 +16870,15 @@ function offer_pdf_freight_rows_for_block(array $allFreightRows, array $block, a
         ?? $blockData['matrix_id']
         ?? 0);
 
+    $pdo = Database::pdo();
+    $customerMatrixRows = wenzel_freight_pdf_customer_matrix_rows($pdo, $offerId, $blockInstanceId, $targetSetId);
+    if ($customerMatrixRows) { return $customerMatrixRows; }
+    if ($targetSetId > 0 && function_exists('wenzel_freight_offer_matrix_snapshot_sync')) {
+        wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $targetSetId, $blockInstanceId);
+        $customerMatrixRows = wenzel_freight_pdf_customer_matrix_rows($pdo, $offerId, $blockInstanceId, $targetSetId);
+        if ($customerMatrixRows) { return $customerMatrixRows; }
+    }
+
     // 1) Idealfall: Frachtzeilen sind direkt dem Baustein zugeordnet.
     $linked = [];
     foreach ($allFreightRows as $line) {
@@ -16871,7 +16887,7 @@ function offer_pdf_freight_rows_for_block(array $allFreightRows, array $block, a
             $linked[] = $line;
         }
     }
-    if ($linked) { return $linked; }
+    if ($linked) { return wenzel_freight_pdf_apply_offer_matrix_row_labels(Database::pdo(), $offerId, $blockInstanceId, $targetSetId, $linked); }
 
     // 2) Altbestand/Import: Zeilen haben block_instance_id NULL/0, aber dieselbe Matrix-ID.
     if ($targetSetId > 0) {
@@ -16884,14 +16900,14 @@ function offer_pdf_freight_rows_for_block(array $allFreightRows, array $block, a
                 $byMatrix[] = $line;
             }
         }
-        if ($byMatrix) { return $byMatrix; }
+        if ($byMatrix) { return wenzel_freight_pdf_apply_offer_matrix_row_labels(Database::pdo(), $offerId, $blockInstanceId, $targetSetId, $byMatrix); }
 
         // 3) Matrix ist im Baustein gespeichert, Angebotszeilen sind aber nicht auflösbar.
         // Dann direkt aus der Tarifmatrix laden. Das ist kein globaler Blind-Fallback,
         // sondern die explizit im Baustein gewählte Matrix.
         if (function_exists('offer_freight_rows_from_tariff_set')) {
             $fromSet = offer_freight_rows_from_tariff_set($targetSetId, $blockInstanceId);
-            if ($fromSet) { return $fromSet; }
+            if ($fromSet) { return wenzel_freight_pdf_apply_offer_matrix_row_labels(Database::pdo(), $offerId, $blockInstanceId, $targetSetId, $fromSet); }
         }
     }
 
@@ -16904,7 +16920,7 @@ function offer_pdf_freight_rows_for_block(array $allFreightRows, array $block, a
             $globalRows[] = $line;
         }
     }
-    return $globalRows;
+    return wenzel_freight_pdf_apply_offer_matrix_row_labels(Database::pdo(), $offerId, $blockInstanceId, $targetSetId, $globalRows);
 }
 
 
@@ -17420,6 +17436,172 @@ function wenzel_freight_pdf_offer_basis_data(PDO $pdo, int $offerId, int $blockI
     return $blockData;
 }
 
+function wenzel_freight_pdf_customer_matrix_id(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId): int {
+    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_freight_matrices')) { return 0; }
+    if ($blockInstanceId > 0) {
+        $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
+        $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
+        $id = (int)($stmt->fetchColumn() ?: 0);
+        if ($id > 0) { return $id; }
+    }
+    if ($tariffSetId > 0) {
+        $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND source_tariff_set_id=:set_id AND (block_instance_id IS NULL OR block_instance_id=0 OR block_instance_id=:block_instance_id) ORDER BY block_instance_id DESC, updated_at DESC, id DESC LIMIT 1');
+        $stmt->execute([':offer_id'=>$offerId, ':set_id'=>$tariffSetId, ':block_instance_id'=>$blockInstanceId]);
+        return (int)($stmt->fetchColumn() ?: 0);
+    }
+    return 0;
+}
+
+function wenzel_freight_pdf_customer_matrix_rows(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId): array {
+    if ($offerId <= 0) { return []; }
+    try {
+        wenzel_freight_offer_matrix_tables_ensure($pdo);
+        if (!db_table_exists($pdo, 'offer_freight_matrices') || !db_table_exists($pdo, 'offer_freight_matrix_rows') || !db_table_exists($pdo, 'offer_freight_matrix_cells')) {
+            return [];
+        }
+        $matrixId = wenzel_freight_pdf_customer_matrix_id($pdo, $offerId, $blockInstanceId, $tariffSetId);
+        if ($matrixId <= 0) { return []; }
+
+        $stmt = $pdo->prepare('SELECT
+                m.*,
+                r.id AS offer_matrix_row_id,
+                r.source_price_row_id,
+                r.row_label AS customer_row_label,
+                r.pallet_count AS customer_pallet_count,
+                r.sort_order AS customer_row_sort_order,
+                c.source_zone_id,
+                c.source_offer_line_id,
+                c.zone_no,
+                c.zone_label AS customer_zone_label,
+                c.price,
+                c.currency AS cell_currency,
+                z.zone_name AS source_zone_name,
+                z.zone_number AS source_zone_number,
+                z.description AS source_zone_description,
+                z.sort_order AS source_zone_sort_order,
+                s.name AS source_tariff_name,
+                s.country_code AS source_country_code,
+                s.country_scope AS source_country_scope,
+                s.tariff_basis AS source_tariff_basis,
+                s.pallet_type_code AS source_pallet_type_code,
+                s.pallet_type_name AS source_pallet_type_name,
+                s.loading_equipment_code AS source_loading_equipment_code,
+                s.loading_equipment_name AS source_loading_equipment_name,
+                s.pallet_height_cm AS source_pallet_height_cm,
+                s.max_weight_from_kg AS source_max_weight_from_kg,
+                s.max_weight_to_kg AS source_max_weight_to_kg,
+                s.max_weight_kg AS source_max_weight_kg
+            FROM offer_freight_matrices m
+            JOIN offer_freight_matrix_rows r ON r.offer_matrix_id=m.id
+            JOIN offer_freight_matrix_cells c ON c.offer_matrix_id=m.id AND c.offer_matrix_row_id=r.id
+            LEFT JOIN freight_tariff_zones z ON z.id=c.source_zone_id
+            LEFT JOIN freight_tariff_sets s ON s.id=m.source_tariff_set_id
+            WHERE m.id=:matrix_id
+            ORDER BY COALESCE(z.sort_order,c.zone_no,1000), c.zone_no, r.sort_order, r.id');
+        $stmt->execute([':matrix_id'=>$matrixId]);
+        $rows = [];
+        foreach ($stmt->fetchAll() ?: [] as $row) {
+            $sourceSetId = (int)($row['source_tariff_set_id'] ?? 0);
+            $sourceZoneId = (int)($row['source_zone_id'] ?? 0);
+            $zoneNumber = (int)(($row['source_zone_number'] ?? 0) ?: ($row['zone_no'] ?? 0));
+            $zoneName = trim((string)(($row['customer_zone_label'] ?? '') ?: ($row['source_zone_name'] ?? '')));
+            if ($zoneName === '' && $zoneNumber > 0) { $zoneName = 'Zone '.$zoneNumber; }
+            $customerRowLabel = trim((string)($row['customer_row_label'] ?? ''));
+            $offerMatrixRowId = (int)($row['offer_matrix_row_id'] ?? 0);
+            $sourcePriceRowId = (int)($row['source_price_row_id'] ?? 0);
+            $rows[] = [
+                'id' => (int)($row['source_offer_line_id'] ?? 0),
+                'offer_id' => $offerId,
+                'block_instance_id' => $blockInstanceId ?: (int)($row['block_instance_id'] ?? 0),
+                'tariff_set_id' => $sourceSetId,
+                'zone_id' => $sourceZoneId,
+                'price_row_id' => $sourcePriceRowId > 0 ? $sourcePriceRowId : $offerMatrixRowId,
+                'pallet_count' => (int)($row['customer_pallet_count'] ?? 0),
+                'tariff_name' => trim((string)(($row['name'] ?? '') ?: ($row['source_tariff_name'] ?? 'Frachtkosten'))),
+                'country_code' => trim((string)(($row['source_country_code'] ?? '') ?: ($row['origin_label'] ?? ''))),
+                'country_scope' => trim((string)(($row['destination_label'] ?? '') ?: ($row['source_country_scope'] ?? ''))),
+                'tariff_basis' => trim((string)(($row['price_basis'] ?? '') ?: ($row['source_tariff_basis'] ?? 'PAL'))),
+                'pallet_type_code' => trim((string)(($row['load_unit_code'] ?? '') ?: ($row['source_pallet_type_code'] ?? ''))),
+                'pallet_type_name' => trim((string)(($row['load_unit_name'] ?? '') ?: ($row['source_pallet_type_name'] ?? ''))),
+                'loading_equipment_code' => trim((string)($row['source_loading_equipment_code'] ?? '')),
+                'loading_equipment_name' => trim((string)($row['source_loading_equipment_name'] ?? '')),
+                'pallet_height_cm' => trim((string)(($row['height_cm'] ?? '') ?: ($row['source_pallet_height_cm'] ?? ''))),
+                'max_weight_from_kg' => trim((string)(($row['weight_from_kg'] ?? '') ?: ($row['source_max_weight_from_kg'] ?? ''))),
+                'max_weight_to_kg' => trim((string)(($row['weight_to_kg'] ?? '') ?: ($row['source_max_weight_to_kg'] ?? ''))),
+                'max_weight_kg' => trim((string)($row['source_max_weight_kg'] ?? '')),
+                'zone_name' => $zoneName,
+                'zone_number' => $zoneNumber,
+                'zone_description' => (string)($row['source_zone_description'] ?? ''),
+                'zone_sort_order' => (int)(($row['source_zone_sort_order'] ?? 0) ?: ($row['zone_no'] ?? 100)),
+                'row_label' => $customerRowLabel,
+                'customer_matrix_row_label' => $customerRowLabel,
+                'from_text' => $customerRowLabel,
+                'row_sort_order' => (int)($row['customer_row_sort_order'] ?? 100),
+                'route_label' => trim((string)(($row['name'] ?? '') ?: 'Frachtkosten')),
+                'net_price' => (float)($row['price'] ?? 0),
+                'quantity' => 1.0,
+                'net_total' => (float)($row['price'] ?? 0),
+                'currency' => (string)(($row['cell_currency'] ?? '') ?: ($row['currency'] ?? 'EUR')),
+                'sort_order' => ((int)(($row['source_zone_sort_order'] ?? 0) ?: ($row['zone_no'] ?? 100)) * 1000) + (int)($row['customer_row_sort_order'] ?? 100),
+            ];
+        }
+        return $rows;
+    } catch (Throwable $e) {
+        error_log('freight pdf customer matrix rows failed: '.$e->getMessage());
+        return [];
+    }
+}
+
+function wenzel_freight_pdf_apply_offer_matrix_row_labels(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId, array $freightRows): array {
+    if ($offerId <= 0 || !$freightRows) { return $freightRows; }
+    try {
+        if (!function_exists('db_table_exists') || !db_table_exists($pdo, 'offer_freight_matrices') || !db_table_exists($pdo, 'offer_freight_matrix_rows')) {
+            return $freightRows;
+        }
+        $matrix = null;
+        if ($blockInstanceId > 0) {
+            $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id ORDER BY updated_at DESC, id DESC LIMIT 1');
+            $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
+            $matrix = (int)($stmt->fetchColumn() ?: 0);
+        }
+        if ($matrix <= 0 && $tariffSetId > 0) {
+            $stmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND source_tariff_set_id=:set_id AND (block_instance_id IS NULL OR block_instance_id=0 OR block_instance_id=:block_instance_id) ORDER BY block_instance_id DESC, updated_at DESC, id DESC LIMIT 1');
+            $stmt->execute([':offer_id'=>$offerId, ':set_id'=>$tariffSetId, ':block_instance_id'=>$blockInstanceId]);
+            $matrix = (int)($stmt->fetchColumn() ?: 0);
+        }
+        if ($matrix <= 0) { return $freightRows; }
+
+        $rowStmt = $pdo->prepare('SELECT source_price_row_id,row_label,pallet_count,sort_order FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id ORDER BY sort_order,id');
+        $rowStmt->execute([':matrix_id'=>$matrix]);
+        $bySource = [];
+        $byPallet = [];
+        foreach ($rowStmt->fetchAll() ?: [] as $row) {
+            $label = trim((string)($row['row_label'] ?? ''));
+            if ($label === '') { continue; }
+            $sourceId = (int)($row['source_price_row_id'] ?? 0);
+            if ($sourceId > 0) { $bySource[$sourceId] = $label; }
+            $palletCount = (int)($row['pallet_count'] ?? 0);
+            if ($palletCount > 0 && !isset($byPallet[$palletCount])) { $byPallet[$palletCount] = $label; }
+        }
+        if (!$bySource && !$byPallet) { return $freightRows; }
+
+        foreach ($freightRows as &$line) {
+            $sourceId = (int)($line['price_row_id'] ?? 0);
+            $palletCount = (int)($line['pallet_count'] ?? 0);
+            $label = $sourceId > 0 ? ($bySource[$sourceId] ?? '') : '';
+            if ($label === '' && $palletCount > 0) { $label = $byPallet[$palletCount] ?? ''; }
+            if ($label !== '') {
+                $line['customer_matrix_row_label'] = $label;
+                $line['row_label'] = $label;
+            }
+        }
+        unset($line);
+    } catch (Throwable $e) {
+        error_log('freight pdf offer matrix row labels failed: '.$e->getMessage());
+    }
+    return $freightRows;
+}
+
 function offer_freight_matrix_groups(array $freightRows, ?int $blockInstanceId = null): array {
     $groups = [];
     foreach ($freightRows as $line) {
@@ -17476,8 +17658,13 @@ function offer_freight_matrix_groups(array $freightRows, ?int $blockInstanceId =
             ];
         }
         if ($rowId > 0) {
-            $rawRowLabel = (string)(($line['row_label'] ?? '') ?: ((int)($line['pallet_count'] ?? 0).' PAL'));
-            $cleanRowLabel = wenzel_freight_pdf_clean_row_label($rawRowLabel, $line['pallet_count'] ?? null, (string)($groups[$key]['tariff_basis'] ?? ''));
+            $customerRowLabel = trim((string)(($line['customer_matrix_row_label'] ?? '') ?: ($line['from_text'] ?? '')));
+            $rawRowLabel = (string)($customerRowLabel !== ''
+                ? $customerRowLabel
+                : (($line['row_label'] ?? '') ?: ((int)($line['pallet_count'] ?? 0).' PAL')));
+            $cleanRowLabel = $customerRowLabel !== ''
+                ? $customerRowLabel
+                : wenzel_freight_pdf_clean_row_label($rawRowLabel, $line['pallet_count'] ?? null, (string)($groups[$key]['tariff_basis'] ?? ''));
             $rowMode = wenzel_freight_pdf_row_mode($rawRowLabel);
             $groups[$key]['rows'][$rowId] = [
                 'id' => $rowId,
@@ -17629,9 +17816,9 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
         }
         $html .= '</tr>';
         if ($hasPlzRow) {
-            $html .= '<tr><th style="'.$firstColStyle.'font-weight:bold;color:#555;">PLZs</th>';
+            $html .= '<tr><th style="'.$firstColStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
             foreach ($group['zones'] as $zone) {
-                $html .= '<th style="'.$zoneColStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;">'.offer_plz_label_pdf_html((string)($zone['plz'] ?? '')).'</th>';
+                $html .= '<th style="'.$zoneColStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.offer_plz_label_pdf_html((string)($zone['plz'] ?? '')).'</th>';
             }
             $html .= '</tr>';
         }
