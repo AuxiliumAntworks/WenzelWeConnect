@@ -122,7 +122,7 @@ final class SignatureSettingsController extends AbstractController
         echo '<div class="uk-width-1-1"><label>Standard-Profilbild-URL</label><input class="uk-input" name="default_photo_url" value="'.\e(\offer_setting_value('signature_default_photo_url', '')).'" placeholder="https://..."><div class="w-small w-muted uk-margin-small-top">Optionaler Platzhalter: <code>{photo_url}</code>.</div></div>';
         echo '</div></div></div></div>';
 
-        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Feldrechte und AD-Writeback</h3><div class="w-small w-muted uk-margin-small-bottom">Bearbeiten und AD-Schreiben sind getrennt. Der Writeback nutzt die Microsoft-Verbindung des jeweiligen Users und benoetigt User.ReadWrite.</div>';
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Feldrechte und AD-Writeback</h3><div class="w-small w-muted uk-margin-small-bottom">Bearbeiten und AD-Schreiben sind getrennt. Der Writeback laeuft ueber die System-App per Client-Credentials und benoetigt Application Permissions mit Admin Consent.</div>';
         echo '<table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Feld</th><th>Quelle</th><th>AD-Attribut</th><th>User darf bearbeiten</th><th>Ins AD schreiben</th><th>Freigabe noetig</th></tr></thead><tbody>';
         foreach ($rules as $key => $rule) {
             echo '<tr><td><strong>'.\e((string)$rule['label']).'</strong><div class="w-small w-muted"><code>{'.\e($key).'}</code></div></td>';

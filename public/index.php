@@ -7385,7 +7385,7 @@ function wenzel_lead_m365_scope_shared_mail(): string {
 }
 function wenzel_lead_m365_scope_for_mode(string $mode): string {
     return match($mode) {
-        'profile' => 'openid profile email offline_access User.Read User.ReadWrite',
+        'profile' => 'openid profile email offline_access User.Read',
         'mail', 'personal_mail' => wenzel_lead_m365_scope_personal_mail(),
         'shared_mail' => wenzel_lead_m365_scope_shared_mail(),
         default => wenzel_lead_m365_scope_standard(),
@@ -7404,7 +7404,7 @@ function wenzel_m365_scope_join(array $scopes): string {
 function wenzel_m365_reconnect_profile(PDO $pdo,int $userId,int $connectionId): array {
     $connection=wenzel_m365_mail_connection($pdo,$userId,$connectionId);
     if(!$connection)throw new RuntimeException('Die ausgewählte Microsoft-Verbindung wurde nicht gefunden.');
-    $scopes=['openid profile email offline_access User.Read User.ReadWrite'];
+    $scopes=['openid profile email offline_access User.Read'];
     $needsCalendar=!empty($connection['is_default_calendar']);
     if($needsCalendar)$scopes[]='Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite';
     $st=$pdo->prepare('SELECT mailbox_type,can_read,can_send,is_enabled FROM user_m365_mailboxes WHERE connection_id=:connection_id');
@@ -19020,10 +19020,10 @@ function wenzel_signature_import_m365_profile(PDO $pdo, int $userId, array $prof
 
 function wenzel_signature_ad_writeback_attributes(): array {
     return [
-        'jobTitle' => 'string',
-        'businessPhones' => 'string_array',
-        'mobilePhone' => 'string',
-        'officeLocation' => 'string',
+        'jobTitle' => ['type' => 'string', 'roles' => ['User.ReadWrite.All','User.ReadUpdate.All','Directory.ReadWrite.All']],
+        'businessPhones' => ['type' => 'string_array', 'roles' => ['User-Phone.ReadWrite.All','Directory.ReadWrite.All']],
+        'mobilePhone' => ['type' => 'string', 'roles' => ['User-Phone.ReadWrite.All','Directory.ReadWrite.All']],
+        'officeLocation' => ['type' => 'string', 'roles' => ['User.ReadWrite.All','User.ReadUpdate.All','Directory.ReadWrite.All']],
     ];
 }
 
@@ -19033,10 +19033,71 @@ function wenzel_signature_ad_writeback_payload(string $attribute, string $value)
         throw new RuntimeException('Das AD-Attribut '.$attribute.' ist fuer den Signatur-Writeback nicht freigegeben.');
     }
     $value = trim($value);
-    if ($attributes[$attribute] === 'string_array') {
+    if (($attributes[$attribute]['type'] ?? 'string') === 'string_array') {
         return [$attribute => $value !== '' ? [$value] : []];
     }
     return [$attribute => $value];
+}
+
+function wenzel_signature_graph_system_access_token(bool $forceRefresh = false): string {
+    $token = (string)offer_setting_value('signature_graph_system_access_token', '');
+    $expires = (int)offer_setting_value('signature_graph_system_token_expires_at', '0');
+    if (!$forceRefresh && $token !== '' && $expires > time() + 60) { return $token; }
+    $clientId = wenzel_lead_m365_client_id();
+    $clientSecret = wenzel_lead_m365_client_secret();
+    $tenant = trim(rawurldecode(wenzel_lead_m365_tenant()));
+    if ($clientId === '' || $clientSecret === '') {
+        throw new RuntimeException('Microsoft Client ID oder Client Secret fehlt.');
+    }
+    if ($tenant === '' || strcasecmp($tenant, 'common') === 0 || strcasecmp($tenant, 'organizations') === 0) {
+        throw new RuntimeException('Fuer Client-Credentials muss eine konkrete Microsoft Tenant-ID konfiguriert sein.');
+    }
+    $response = wenzel_http_post_form('https://login.microsoftonline.com/'.rawurlencode($tenant).'/oauth2/v2.0/token', [
+        'client_id' => $clientId,
+        'client_secret' => $clientSecret,
+        'grant_type' => 'client_credentials',
+        'scope' => 'https://graph.microsoft.com/.default',
+    ]);
+    $access = (string)($response['access_token'] ?? '');
+    if ($access === '') { throw new RuntimeException('Microsoft hat kein System-Access-Token geliefert.'); }
+    wenzel_offer_setting_save('signature_graph_system_access_token', $access, 'text', 'Signatur Graph System Token', 'Kurzlebiges Application-Access-Token fuer Signatur-Writeback.');
+    wenzel_offer_setting_save('signature_graph_system_token_expires_at', (string)(time() + (int)($response['expires_in'] ?? 3600) - 120), 'number', 'Signatur Graph System Token Ablauf', 'Unix timestamp.');
+    return $access;
+}
+
+function wenzel_signature_graph_system_roles(string $accessToken): array {
+    $claims = wenzel_m365_token_claims($accessToken);
+    $roles = $claims['roles'] ?? [];
+    if (!is_array($roles)) { return []; }
+    return array_values(array_filter(array_map('strval', $roles), static fn(string $role): bool => $role !== ''));
+}
+
+function wenzel_signature_graph_system_has_role(array $roles, array $allowed): bool {
+    $lookup = array_fill_keys(array_map(static fn(string $role): string => mb_strtolower($role, 'UTF-8'), $roles), true);
+    foreach ($allowed as $role) {
+        if (isset($lookup[mb_strtolower((string)$role, 'UTF-8')])) { return true; }
+    }
+    return false;
+}
+
+function wenzel_signature_graph_user_identifier(PDO $pdo, int $userId): string {
+    $connection = wenzel_m365_profile_connection($pdo, $userId);
+    if ($connection) {
+        $microsoftId = trim((string)($connection['microsoft_user_id'] ?? ''));
+        if ($microsoftId !== '' && !str_starts_with($microsoftId, 'legacy:') && !str_starts_with($microsoftId, 'email:')) {
+            return $microsoftId;
+        }
+        $mail = mb_strtolower(trim((string)($connection['microsoft_email'] ?? '')), 'UTF-8');
+        if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) { return $mail; }
+    }
+    $cols = db_table_columns($pdo, 'users');
+    if (isset($cols['email'])) {
+        $stmt = $pdo->prepare('SELECT email FROM users WHERE id=:id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $mail = mb_strtolower(trim((string)($stmt->fetchColumn() ?: '')), 'UTF-8');
+        if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) { return $mail; }
+    }
+    throw new RuntimeException('Fuer diesen Benutzer wurde keine Microsoft-ID oder E-Mail-Adresse gefunden.');
 }
 
 function wenzel_signature_writeback_to_ad(PDO $pdo, int $userId, string $fieldKey, string $value, array $rule): array {
@@ -19046,22 +19107,22 @@ function wenzel_signature_writeback_to_ad(PDO $pdo, int $userId, string $fieldKe
     $attribute = trim((string)($rule['ad_attribute'] ?? ''));
     if ($attribute === '') { throw new RuntimeException('Fuer dieses Feld ist kein AD-Attribut hinterlegt.'); }
     $payload = wenzel_signature_ad_writeback_payload($attribute, $value);
-    $connection = wenzel_m365_profile_connection($pdo, $userId);
-    if (!$connection) { throw new RuntimeException('Fuer diesen Benutzer ist kein Microsoft-365-Konto verbunden.'); }
-    if ((string)($connection['connection_status'] ?? '') !== 'connected') {
-        throw new RuntimeException('Die Microsoft-365-Verbindung des Benutzers ist nicht aktiv und muss erneuert werden.');
+    $access = wenzel_signature_graph_system_access_token();
+    $roles = wenzel_signature_graph_system_roles($access);
+    $attributeInfo = wenzel_signature_ad_writeback_attributes()[$attribute] ?? [];
+    $requiredRoles = is_array($attributeInfo['roles'] ?? null) ? $attributeInfo['roles'] : [];
+    if ($roles && $requiredRoles && !wenzel_signature_graph_system_has_role($roles, $requiredRoles)) {
+        $access = wenzel_signature_graph_system_access_token(true);
+        $roles = wenzel_signature_graph_system_roles($access);
+        if ($roles && !wenzel_signature_graph_system_has_role($roles, $requiredRoles)) {
+            throw new RuntimeException('Dem Microsoft-Systemtoken fehlt eine passende Application Permission fuer '.$attribute.'. Erwartet: '.implode(', ', $requiredRoles).'.');
+        }
     }
-    $scopes = (string)($connection['granted_scopes'] ?? '');
-    $canWrite = wenzel_m365_scope_has($scopes, 'User.ReadWrite')
-        || wenzel_m365_scope_has($scopes, 'User.ReadWrite.All')
-        || wenzel_m365_scope_has($scopes, 'Directory.AccessAsUser.All');
-    if (!$canWrite) {
-        throw new RuntimeException('Der Microsoft-Verbindung fehlt User.ReadWrite fuer Profil-Writeback.');
-    }
-    $access = wenzel_m365_mail_access_token($pdo, $userId, (int)$connection['id']);
-    wenzel_graph_request('PATCH', 'https://graph.microsoft.com/v1.0/me', $access, $payload);
+    $identifier = wenzel_signature_graph_user_identifier($pdo, $userId);
+    wenzel_graph_request('PATCH', 'https://graph.microsoft.com/v1.0/users/'.rawurlencode($identifier), $access, $payload);
     return [
-        'connection_id' => (int)$connection['id'],
+        'mode' => 'client_credentials',
+        'target' => $identifier,
         'field_key' => $fieldKey,
         'attribute' => $attribute,
     ];
@@ -48678,11 +48739,10 @@ if ($path === '/admin/profile') {
     if(isset($_GET['m365_error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['m365_error']).'</div>';
     if($m365Connections){echo '<form method="get" action="/admin/profile" class="uk-margin-small-bottom"><label>Microsoft-Konto</label><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select" name="m365_connection_id">';foreach($m365Connections as $connection){$label=trim((string)($connection['display_name']??''))?:((string)($connection['microsoft_email']??'Microsoft-Konto'));$status=(string)($connection['connection_status']??'');echo '<option value="'.(int)$connection['id'].'"'.selected($m365SelectedConnectionId,(int)$connection['id']).'>'.e($label.' · '.$connection['microsoft_email'].' · '.$status).'</option>';}echo '</select></div><div class="uk-width-auto"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> Profil laden</button></div></div></form>';}
     if($m365Error!==''){$retryUrl=$m365SelectedConnectionId>0?'/admin/leads/microsoft/connect?mode=renew&connection_id='.$m365SelectedConnectionId.'&return='.rawurlencode('/admin/profile?m365_connected=1'):'/admin/leads/microsoft/connect?mode=profile&return='.rawurlencode('/admin/profile?m365_connected=1');echo '<div class="uk-alert-warning" uk-alert><strong>Microsoft-Profil konnte nicht geladen werden.</strong><br>'.e($m365Error).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="'.e($retryUrl).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div>';}
-    elseif(!$m365Result){echo '<div class="uk-alert-primary" uk-alert>Noch kein Microsoft-Konto für die Profilprüfung verbunden. Die Verbindung benötigt <code>User.Read</code> und für Signatur-Writeback <code>User.ReadWrite</code>.</div>';}
+    elseif(!$m365Result){echo '<div class="uk-alert-primary" uk-alert>Noch kein Microsoft-Konto für die Profilprüfung verbunden. Die Verbindung benötigt <code>User.Read</code>. Der Signatur-Writeback läuft über die System-App.</div>';}
     else{
         $graph=is_array($m365Result['profile']??null)?$m365Result['profile']:[];$connection=is_array($m365Result['connection']??null)?$m365Result['connection']:[];$businessPhone=wenzel_m365_profile_text($graph['businessPhones']??[]);$address=wenzel_m365_profile_address($graph);$email=wenzel_m365_profile_text($graph['mail']??'')?:wenzel_m365_profile_text($graph['userPrincipalName']??'');
-        $graphScopes = (string)($connection['granted_scopes'] ?? '');
-        echo '<div class="uk-grid-small uk-flex-middle uk-margin-small-bottom" uk-grid><div class="uk-width-auto">';if(!empty($m365Result['photo_available']))echo '<img src="/admin/profile/microsoft-photo?connection_id='.(int)$connection['id'].'" alt="Microsoft-Profilfoto" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:50%;border:1px solid rgba(17,20,41,.12)">';else echo '<div class="uk-flex uk-flex-middle uk-flex-center" style="width:96px;height:96px;border-radius:50%;background:#f4f5f7"><span uk-icon="icon: user; ratio: 2"></span></div>';echo '</div><div class="uk-width-expand"><h3 class="uk-margin-remove">'.e(wenzel_m365_profile_text($graph['displayName']??'')?:'Microsoft-Benutzer').'</h3><div class="w-muted">'.e($email?:'Keine E-Mail geliefert').'</div><div class="w-small uk-margin-small-top"><span class="uk-label uk-label-success">Graph erreichbar</span> <span class="uk-label">User.Read</span>'.(wenzel_m365_scope_has($graphScopes,'User.ReadWrite')?' <span class="uk-label uk-label-success">User.ReadWrite</span>':' <span class="uk-label uk-label-warning">User.ReadWrite fehlt</span>').' <span class="w-muted">Live geladen: '.e((string)$m365Result['loaded_at']).'</span></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/microsoft/connect?mode=renew&amp;connection_id='.(int)$connection['id'].'&amp;return='.rawurlencode('/admin/profile?m365_connected=1').'&amp;login_hint='.rawurlencode((string)($connection['microsoft_email']??'')).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div></div>';
+        echo '<div class="uk-grid-small uk-flex-middle uk-margin-small-bottom" uk-grid><div class="uk-width-auto">';if(!empty($m365Result['photo_available']))echo '<img src="/admin/profile/microsoft-photo?connection_id='.(int)$connection['id'].'" alt="Microsoft-Profilfoto" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:50%;border:1px solid rgba(17,20,41,.12)">';else echo '<div class="uk-flex uk-flex-middle uk-flex-center" style="width:96px;height:96px;border-radius:50%;background:#f4f5f7"><span uk-icon="icon: user; ratio: 2"></span></div>';echo '</div><div class="uk-width-expand"><h3 class="uk-margin-remove">'.e(wenzel_m365_profile_text($graph['displayName']??'')?:'Microsoft-Benutzer').'</h3><div class="w-muted">'.e($email?:'Keine E-Mail geliefert').'</div><div class="w-small uk-margin-small-top"><span class="uk-label uk-label-success">Graph erreichbar</span> <span class="uk-label">User.Read</span> <span class="w-muted">Live geladen: '.e((string)$m365Result['loaded_at']).'</span></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/microsoft/connect?mode=renew&amp;connection_id='.(int)$connection['id'].'&amp;return='.rawurlencode('/admin/profile?m365_connected=1').'&amp;login_hint='.rawurlencode((string)($connection['microsoft_email']??'')).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div></div>';
         $profileRows=[['Anzeigename','displayName',$graph['displayName']??''],['Vorname','givenName',$graph['givenName']??''],['Nachname','surname',$graph['surname']??''],['Funktion','jobTitle',$graph['jobTitle']??''],['Abteilung','department',$graph['department']??''],['Unternehmen','companyName',$graph['companyName']??''],['E-Mail','mail',$graph['mail']??''],['Benutzerprinzipalname','userPrincipalName',$graph['userPrincipalName']??''],['Telefon geschäftlich','businessPhones',$businessPhone],['Mobiltelefon','mobilePhone',$graph['mobilePhone']??''],['Fax','faxNumber',$graph['faxNumber']??''],['Büro/Standort','officeLocation',$graph['officeLocation']??''],['Adresse','streetAddress/postalCode/city/country',$address],['Sprache','preferredLanguage',$graph['preferredLanguage']??''],['Website','mySite',$graph['mySite']??''],['Mitarbeiter-ID','employeeId',$graph['employeeId']??''],['Mitarbeitertyp','employeeType',$graph['employeeType']??''],['Über mich / Profiltext','aboutMe',$graph['aboutMe']??'']];
         echo '<div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Benutzerdatum</th><th>Graph-Feld</th><th>Gelieferter Wert</th></tr></thead><tbody>';foreach($profileRows as $row){$value=wenzel_m365_profile_text($row[2]);echo '<tr><td><strong>'.e($row[0]).'</strong></td><td><code>'.e($row[1]).'</code></td><td>'.($value!==''?nl2br(e($value)):'<span class="w-muted">nicht gepflegt / nicht geliefert</span>').'</td></tr>';}echo '<tr><td><strong>Profilfoto</strong></td><td><code>/me/photo/$value</code></td><td>'.(!empty($m365Result['photo_available'])?'<span class="uk-label uk-label-success">verfügbar</span>':'<span class="uk-label w-badge-inactive">nicht vorhanden</span>').'</td></tr></tbody></table></div>';
         echo '<details class="uk-margin-small-top"><summary class="w-small">Technische Verbindung anzeigen</summary><dl class="uk-description-list uk-description-list-divider uk-margin-small-top"><dt>Microsoft-Konto</dt><dd>'.e((string)($connection['microsoft_email']??'—')).'</dd><dt>Tenant-ID</dt><dd><code>'.e((string)($connection['tenant_id']??'—')).'</code></dd><dt>Microsoft-Benutzer-ID</dt><dd><code>'.e((string)($connection['microsoft_user_id']??'—')).'</code></dd><dt>Gewährte Scopes</dt><dd><code>'.e((string)($connection['granted_scopes']??'—')).'</code></dd></dl></details>';
