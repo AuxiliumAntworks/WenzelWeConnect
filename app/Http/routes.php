@@ -4,6 +4,8 @@ use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\RouteDistanceController;
 use App\Http\Controller\DesignPatternController;
 use App\Http\Controller\LeadLookupController;
+use App\Http\Controller\LeadMailInboxController;
+use App\Http\Controller\LeadOutlookInboxController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Router;
@@ -22,6 +24,14 @@ $router->post('/admin/tools/route-distance/delete', [RouteDistanceController::cl
 $router->get('/admin/leads/customer-search', [LeadLookupController::class, 'customerSearch']);
 $router->get('/admin/leads/contact-search', [LeadLookupController::class, 'contactSearch']);
 $router->get('/admin/leads/customer-context', [LeadLookupController::class, 'customerContext']);
+$router->get('/admin/leads/mail-inbox', [LeadMailInboxController::class, 'index']);
+$router->get('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create']);
+$router->post('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create']);
+$router->get('/admin/leads/outlook-inbox', [LeadOutlookInboxController::class, 'index']);
+$router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit']);
+$router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit']);
+$router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore']);
+$router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh']);
 
 $revenueGetRoutes = [
     '/admin/revenue',
