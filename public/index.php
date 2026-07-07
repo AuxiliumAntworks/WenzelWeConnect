@@ -5077,6 +5077,22 @@ function wenzel_auth_m365_complete_login(array $user, string $email, array $grap
     Audit::log('login.microsoft_success', (int)$user['id'], 'users', (string)$user['id'], ['email'=>$email]);
 }
 
+function wenzel_after_login_redirect_path(string $default = '/admin'): string {
+    $userId = (int)($_SESSION['user_id'] ?? 0);
+    if ($userId <= 0 || !Auth::can('customers.edit')) {
+        return $default;
+    }
+    try {
+        $mailStatus = wenzel_m365_mail_status(Database::pdo(), $userId, true);
+        if (empty($mailStatus['ok'])) {
+            return '/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required'));
+        }
+    } catch (Throwable $e) {
+        return '/admin/leads/mail-accounts?mail_status=reconnect';
+    }
+    return $default;
+}
+
 
 
 if ($path === '/admin/login/microsoft/start') {
@@ -5116,7 +5132,7 @@ if ($path === '/admin/login/microsoft/callback') {
         $user = wenzel_auth_m365_find_user_by_email($email);
         if (!$user) { throw new RuntimeException('Für '.$email.' existiert kein aktiver Benutzer im System.'); }
         wenzel_auth_m365_complete_login($user, $email, $me);
-        redirect('/admin');
+        redirect(wenzel_after_login_redirect_path('/admin'));
     } catch (Throwable $e) {
         Audit::log('login.microsoft_failed', null, 'users', null, ['error'=>$e->getMessage()]);
         redirect('/admin/login?oauth_error='.urlencode($e->getMessage()));
@@ -5170,7 +5186,7 @@ if ($path === '/admin/2fa') {
         if (empty($user['two_factor_enabled']) || (string)$user['two_factor_enabled'] === '0' || (!empty($user['two_factor_secret_encrypted']) && Totp::verify($user['two_factor_secret_encrypted'], $code))) {
             unset($_SESSION['pre_2fa_user_id']); $_SESSION['user_id'] = (int)$user['id']; $_SESSION['2fa_passed'] = true;
             Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')->execute([':ip'=>$_SERVER['REMOTE_ADDR'] ?? null, ':id'=>$user['id']]);
-            Audit::log('login.2fa_success', (int)$user['id']); redirect('/admin');
+            Audit::log('login.2fa_success', (int)$user['id']); redirect(wenzel_after_login_redirect_path('/admin'));
         }
         Audit::log('login.2fa_failed', (int)$user['id']); $error = '2FA-Code ungültig.';
     }
@@ -5889,18 +5905,9 @@ if ($path === '/' || $path === '/admin') {
     $currentUserId = (int)(current_user_id() ?? 0);
 
     if ($currentUserId > 0 && Auth::can('customers.edit')) {
-        wenzel_m365_mail_schema_ensure($pdo);
-        $hasMailPermission = false;
-        foreach (wenzel_m365_mail_connections($pdo, $currentUserId) as $mailConnection) {
-            if ((string)($mailConnection['connection_status'] ?? '') !== 'connected') { continue; }
-            $grantedScopes = (string)($mailConnection['granted_scopes'] ?? '');
-            if (wenzel_m365_scope_has($grantedScopes, 'Mail.Read') || wenzel_m365_scope_has($grantedScopes, 'Mail.Send') || wenzel_m365_scope_has($grantedScopes, 'Mail.Read.Shared') || wenzel_m365_scope_has($grantedScopes, 'Mail.Send.Shared')) {
-                $hasMailPermission = true;
-                break;
-            }
-        }
-        if (!$hasMailPermission) {
-            redirect('/admin/leads/mail-accounts?connect_required=1');
+        $mailStatus = wenzel_m365_mail_status($pdo, $currentUserId, true);
+        if (empty($mailStatus['ok'])) {
+            redirect('/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required')));
         }
     }
 
@@ -7761,6 +7768,37 @@ function wenzel_m365_mail_selection(PDO $pdo,int $userId,int $connectionId=0,int
     if($folderId==='')$folderId=(string)(($pref['remember_last_selection']??1)?($pref['last_folder_id']??''):($pref['default_folder_id']??''));
     if($folderId==='')$folderId='inbox';
     return ['connections'=>$connections,'mailboxes'=>$mailboxes,'preferences'=>$pref,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'folder_id'=>$folderId,'mailbox'=>$selectedMailbox];
+}
+function wenzel_m365_mail_status(PDO $pdo,int $userId,bool $verifyToken=false): array {
+    wenzel_m365_mail_schema_ensure($pdo);wenzel_m365_mail_migrate_legacy($pdo,$userId);
+    $connections=wenzel_m365_mail_connections($pdo,$userId);
+    if(!$connections)return ['ok'=>false,'reason'=>'missing','message'=>'Für Ihr Benutzerkonto ist noch kein Microsoft-Mailkonto verbunden. Bitte verbinden Sie Ihr Microsoft-Konto, damit E-Mail-Eingang und Versand funktionieren.'];
+    $connected=[];$errorConnections=[];
+    foreach($connections as $connection){if((string)($connection['connection_status']??'')==='connected')$connected[]=$connection;else $errorConnections[]=$connection;}
+    if(!$connected){
+        $lastError='';foreach($errorConnections as $connection){$lastError=trim((string)($connection['last_error']??''));if($lastError!=='')break;}
+        return ['ok'=>false,'reason'=>'reconnect','message'=>'Ihre Microsoft-Mailverbindung ist nicht aktiv und muss erneuert werden.'.($lastError!==''?' Letzter Fehler: '.$lastError:'')];
+    }
+    $hasMailScope=false;
+    foreach($connected as $connection){
+        $scopes=(string)($connection['granted_scopes']??'');
+        if(wenzel_m365_scope_has($scopes,'Mail.Read')||wenzel_m365_scope_has($scopes,'Mail.Send')||wenzel_m365_scope_has($scopes,'Mail.Read.Shared')||wenzel_m365_scope_has($scopes,'Mail.Send.Shared')){$hasMailScope=true;break;}
+    }
+    if(!$hasMailScope)return ['ok'=>false,'reason'=>'permissions','message'=>'Die Microsoft-Verbindung ist vorhanden, aber die Mail-Berechtigungen fehlen. Bitte geben Sie das Mailkonto erneut frei.'];
+    $mailboxes=wenzel_m365_mailboxes($pdo,$userId);$readableMailbox=null;
+    foreach($mailboxes as $mailbox){
+        if((string)($mailbox['connection_status']??'')!=='connected'||empty($mailbox['is_enabled'])||empty($mailbox['can_read']))continue;
+        $scopes=(string)($mailbox['granted_scopes']??'');$type=(string)($mailbox['mailbox_type']??'personal');
+        if($type==='shared'&&!wenzel_m365_scope_has($scopes,'Mail.Read.Shared'))continue;
+        if($type!=='shared'&&!wenzel_m365_scope_has($scopes,'Mail.Read'))continue;
+        $readableMailbox=$mailbox;break;
+    }
+    if(!$readableMailbox)return ['ok'=>false,'reason'=>'mailbox','message'=>'Die Verbindung ist vorhanden, aber es ist kein lesbares Postfach eingerichtet. Bitte verbinden oder aktivieren Sie ein Postfach für den E-Mail-Eingang.'];
+    if($verifyToken){
+        try{wenzel_m365_mail_access_token($pdo,$userId,(int)$readableMailbox['connection_id']);}
+        catch(Throwable $e){return ['ok'=>false,'reason'=>'reconnect','message'=>'Ihre Microsoft-Mailverbindung muss erneuert werden. '.$e->getMessage()];}
+    }
+    return ['ok'=>true,'reason'=>'ok','message'=>'Microsoft-Mailverbindung ist aktiv.'];
 }
 function wenzel_m365_mail_save_last_selection(PDO $pdo,int $userId,int $connectionId,int $mailboxId,string $folderId,string $folderName): void {
     $st=$pdo->prepare('INSERT INTO user_m365_mail_preferences (user_id,remember_last_selection,last_connection_id,last_mailbox_id,last_folder_id,last_folder_name,created_at,updated_at) VALUES (:user_id,1,:connection_id,:mailbox_id,:folder_id,:folder_name,NOW(),NOW()) ON DUPLICATE KEY UPDATE last_connection_id=VALUES(last_connection_id),last_mailbox_id=VALUES(last_mailbox_id),last_folder_id=VALUES(last_folder_id),last_folder_name=VALUES(last_folder_name),updated_at=NOW()');
@@ -9911,9 +9949,20 @@ if(in_array($path,['/admin/leads/mail-accounts','/admin/leads/mail-accounts/add-
     if($path==='/admin/leads/mail-accounts/disconnect'&&($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         csrf_check();$connectionId=(int)($_POST['connection_id']??0);$c=wenzel_m365_mail_connection($pdo,$userId,$connectionId);if($c){$pdo->prepare('DELETE FROM user_m365_mailboxes WHERE connection_id=:id')->execute([':id'=>$connectionId]);$pdo->prepare('DELETE FROM user_m365_connections WHERE id=:id AND user_id=:user_id')->execute([':id'=>$connectionId,':user_id'=>$userId]);Audit::log('m365.mail_connection.disconnected',$userId,'user',(string)$userId,['connection_id'=>$connectionId,'email'=>(string)$c['microsoft_email']]);}redirect('/admin/leads/mail-accounts?disconnected=1');
     }
-    $connections=wenzel_m365_mail_connections($pdo,$userId);$mailboxes=wenzel_m365_mailboxes($pdo,$userId);$pref=wenzel_m365_mail_preferences($pdo,$userId);$byConnection=[];foreach($mailboxes as $mb)$byConnection[(int)$mb['connection_id']][]=$mb;
+    $connections=wenzel_m365_mail_connections($pdo,$userId);$mailboxes=wenzel_m365_mailboxes($pdo,$userId);$pref=wenzel_m365_mail_preferences($pdo,$userId);$mailStatus=wenzel_m365_mail_status($pdo,$userId,false);$byConnection=[];foreach($mailboxes as $mb)$byConnection[(int)$mb['connection_id']][]=$mb;
     page_start('Microsoft-Mailkonten','Mehrere Microsoft-Konten sowie Lese- und Versandpostfächer je Benutzer verwalten.');
-    if(isset($_GET['connect_required']))echo '<div class="uk-alert-warning" uk-alert>Bitte verbinden Sie Ihr Microsoft-Konto und erteilen Sie die Mail-Berechtigungen, um die E-Mail-Funktionen nutzen zu können.</div>';if(isset($_GET['error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>';if(isset($_GET['connected']))echo '<div class="uk-alert-success" uk-alert>Microsoft-Konto verbunden.</div>';if(isset($_GET['mailbox_added']))echo '<div class="uk-alert-success" uk-alert>Shared Mailbox hinzugefügt.</div>';if(isset($_GET['mailbox_updated']))echo '<div class="uk-alert-success" uk-alert>Postfachberechtigungen aktualisiert.</div>';if(isset($_GET['default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardkonto und Standardpostfach für den E-Mail-Eingang gespeichert.</div>';if(isset($_GET['sender_default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardabsender gespeichert.</div>';
+    if(empty($mailStatus['ok'])){
+        $retryConnection=null;foreach($connections as $connection){if((string)($connection['connection_status']??'')!=='connected'){$retryConnection=$connection;break;}}
+        if(!$retryConnection&&$connections)$retryConnection=$connections[0];
+        $connectMode=((string)($mailStatus['reason']??'')==='reconnect'&&$retryConnection)?'renew':'personal_mail';
+        $retryUrl='/admin/leads/microsoft/connect?mode='.$connectMode.'&return='.rawurlencode('/admin/leads/mail-accounts?connected=1');
+        if($connectMode==='renew'&&$retryConnection){$retryUrl.='&connection_id='.(int)$retryConnection['id'].'&login_hint='.rawurlencode((string)($retryConnection['microsoft_email']??''));}
+        $buttonLabel=$connectMode==='renew'?'Verbindung wiederherstellen':'Mailkonto verbinden';
+        echo '<div class="uk-alert-warning" uk-alert><strong>Microsoft-Mailkonto prüfen.</strong><br>'.e((string)($mailStatus['message']??'Bitte verbinden Sie Ihr Microsoft-Konto und erteilen Sie die Mail-Berechtigungen.')).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="'.e($retryUrl).'"><span uk-icon="refresh"></span> '.e($buttonLabel).'</a></div></div>';
+    }elseif(isset($_GET['connect_required'])){
+        echo '<div class="uk-alert-warning" uk-alert>Bitte verbinden Sie Ihr Microsoft-Konto und erteilen Sie die Mail-Berechtigungen, um die E-Mail-Funktionen nutzen zu können.</div>';
+    }
+    if(isset($_GET['error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>';if(isset($_GET['connected']))echo '<div class="uk-alert-success" uk-alert>Microsoft-Konto verbunden.</div>';if(isset($_GET['mailbox_added']))echo '<div class="uk-alert-success" uk-alert>Shared Mailbox hinzugefügt.</div>';if(isset($_GET['mailbox_updated']))echo '<div class="uk-alert-success" uk-alert>Postfachberechtigungen aktualisiert.</div>';if(isset($_GET['default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardkonto und Standardpostfach für den E-Mail-Eingang gespeichert.</div>';if(isset($_GET['sender_default_saved']))echo '<div class="uk-alert-success" uk-alert>Standardabsender gespeichert.</div>';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Microsoft-Konten und Postfächer</h2><p class="w-card-subtitle">Lesepostfach und Versandabsender werden getrennt konfiguriert und können unabhängig gewählt werden.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox"><span uk-icon="mail"></span> E-Mail einlesen</a><a class="uk-button w-primary" href="/admin/leads/microsoft/connect?mode=personal_mail&return='.rawurlencode('/admin/leads/mail-accounts?connected=1').'"><span uk-icon="plus"></span> Zusätzliches Mailkonto verbinden</a></div></div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Berechtigungen nach Bedarf:</strong> Die bestehende Standard-Verbindung bleibt unverändert. Zusätzliche Mail- oder Shared-Mailbox-Rechte werden nur über die jeweilige bewusste Aktion angefordert.</div>';
     if(!$connections)echo '<div class="w-empty">Noch kein Microsoft-Konto verbunden.</div>';
