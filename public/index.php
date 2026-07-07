@@ -7385,7 +7385,7 @@ function wenzel_lead_m365_scope_shared_mail(): string {
 }
 function wenzel_lead_m365_scope_for_mode(string $mode): string {
     return match($mode) {
-        'profile' => 'openid profile email offline_access User.Read',
+        'profile' => 'openid profile email offline_access User.Read User.ReadWrite',
         'mail', 'personal_mail' => wenzel_lead_m365_scope_personal_mail(),
         'shared_mail' => wenzel_lead_m365_scope_shared_mail(),
         default => wenzel_lead_m365_scope_standard(),
@@ -7404,7 +7404,7 @@ function wenzel_m365_scope_join(array $scopes): string {
 function wenzel_m365_reconnect_profile(PDO $pdo,int $userId,int $connectionId): array {
     $connection=wenzel_m365_mail_connection($pdo,$userId,$connectionId);
     if(!$connection)throw new RuntimeException('Die ausgewählte Microsoft-Verbindung wurde nicht gefunden.');
-    $scopes=['openid profile email offline_access User.Read'];
+    $scopes=['openid profile email offline_access User.Read User.ReadWrite'];
     $needsCalendar=!empty($connection['is_default_calendar']);
     if($needsCalendar)$scopes[]='Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite';
     $st=$pdo->prepare('SELECT mailbox_type,can_read,can_send,is_enabled FROM user_m365_mailboxes WHERE connection_id=:connection_id');
@@ -18710,6 +18710,7 @@ function wenzel_signature_schema_ensure(PDO $pdo): void {
             value_text TEXT NULL,
             pending_ad_value TEXT NULL,
             ad_status VARCHAR(40) NOT NULL DEFAULT 'local',
+            ad_error_text TEXT NULL,
             updated_by INT NULL,
             updated_at DATETIME NOT NULL,
             created_at DATETIME NOT NULL,
@@ -18717,6 +18718,11 @@ function wenzel_signature_schema_ensure(PDO $pdo): void {
             KEY idx_user_signature_status (ad_status),
             KEY idx_user_signature_user (user_id)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    } catch (Throwable) {}
+    try {
+        if (db_table_exists($pdo, 'user_signature_values') && !db_column_exists('user_signature_values', 'ad_error_text')) {
+            $pdo->exec("ALTER TABLE user_signature_values ADD COLUMN ad_error_text TEXT NULL AFTER ad_status");
+        }
     } catch (Throwable) {}
 }
 
@@ -18872,6 +18878,13 @@ function wenzel_signature_normalize_text(string $text): string {
 function wenzel_signature_normalize_template_html(string $template): string {
     $template = trim($template);
     if ($template === '') { return wenzel_signature_default_template_html(); }
+    $plainProbe = trim(strip_tags(str_replace(['&nbsp;', "\xc2\xa0"], ' ', $template)));
+    preg_match_all('/\{([a-z0-9_]+)\}/i', $template, $placeholderMatches);
+    $placeholders = array_unique($placeholderMatches[1] ?? []);
+    $contentPlaceholders = array_diff($placeholders, ['logo_url', 'photo_url']);
+    if ($plainProbe === '' && !$contentPlaceholders) {
+        return wenzel_signature_default_template_html();
+    }
     if (function_exists('editorjs_is_json') && editorjs_is_json($template)) {
         $plain = wenzel_signature_normalize_text(wenzel_editorjs_to_plain_text($template));
         return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
@@ -18879,14 +18892,6 @@ function wenzel_signature_normalize_template_html(string $template): string {
     if ($template === strip_tags($template)) {
         $plain = wenzel_signature_normalize_text($template);
         return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
-    }
-    if (strpos($template, '{logo_url}') === false) {
-        $logo = '<div style="margin:0 0 12px 0;"><img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;"></div>';
-        if (stripos($template, '<td') !== false) {
-            $template = preg_replace('~(<td\b[^>]*>)~i', '$1'.$logo, $template, 1) ?? ($logo.$template);
-        } else {
-            $template = $logo.$template;
-        }
     }
     return wenzel_signature_prepare_outlook_html($template);
 }
@@ -18920,7 +18925,7 @@ function wenzel_signature_user_defaults(PDO $pdo, int $userId): array {
 function wenzel_signature_user_values(PDO $pdo, int $userId): array {
     wenzel_signature_schema_ensure($pdo);
     if ($userId < 1 || !db_table_exists($pdo, 'user_signature_values')) { return []; }
-    $stmt = $pdo->prepare('SELECT field_key,value_text,pending_ad_value,ad_status FROM user_signature_values WHERE user_id=:user_id');
+    $stmt = $pdo->prepare('SELECT field_key,value_text,pending_ad_value,ad_status,ad_error_text FROM user_signature_values WHERE user_id=:user_id');
     $stmt->execute([':user_id'=>$userId]);
     $rows = [];
     foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
@@ -18941,9 +18946,9 @@ function wenzel_signature_effective_values(PDO $pdo, int $userId): array {
 function wenzel_signature_save_user_values(PDO $pdo, int $userId, array $values, array $adRequests, int $actorId): void {
     wenzel_signature_schema_ensure($pdo);
     $rules = wenzel_signature_field_rules();
-    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,updated_by,created_at,updated_at)
-        VALUES (:user_id,:field_key,:value_text,:pending_ad_value,:ad_status,:updated_by,NOW(),NOW())
-        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), pending_ad_value=VALUES(pending_ad_value), ad_status=VALUES(ad_status), updated_by=VALUES(updated_by), updated_at=NOW()');
+    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,ad_error_text,updated_by,created_at,updated_at)
+        VALUES (:user_id,:field_key,:value_text,:pending_ad_value,:ad_status,NULL,:updated_by,NOW(),NOW())
+        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), pending_ad_value=VALUES(pending_ad_value), ad_status=VALUES(ad_status), ad_error_text=NULL, updated_by=VALUES(updated_by), updated_at=NOW()');
     foreach ($rules as $key => $rule) {
         if (empty($rule['editable'])) { continue; }
         $value = trim((string)($values[$key] ?? ''));
@@ -18989,9 +18994,9 @@ function wenzel_signature_import_m365_profile(PDO $pdo, int $userId, array $prof
     wenzel_signature_schema_ensure($pdo);
     $rules = wenzel_signature_field_rules();
     $values = wenzel_signature_values_from_m365_profile($profile);
-    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,updated_by,created_at,updated_at)
-        VALUES (:user_id,:field_key,:value_text,NULL,:ad_status,:updated_by,NOW(),NOW())
-        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), ad_status=VALUES(ad_status), updated_by=VALUES(updated_by), updated_at=NOW()');
+    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,ad_error_text,updated_by,created_at,updated_at)
+        VALUES (:user_id,:field_key,:value_text,NULL,:ad_status,NULL,:updated_by,NOW(),NOW())
+        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), ad_status=VALUES(ad_status), ad_error_text=NULL, updated_by=VALUES(updated_by), updated_at=NOW()');
     $count = 0;
     foreach ($values as $key => $value) {
         if ($value === '') { continue; }
@@ -19011,6 +19016,55 @@ function wenzel_signature_import_m365_profile(PDO $pdo, int $userId, array $prof
         $pdo->prepare('UPDATE users SET signature_text=:signature_text WHERE id=:id')->execute([':signature_text'=>$plain, ':id'=>$userId]);
     } catch (Throwable) {}
     return $count;
+}
+
+function wenzel_signature_ad_writeback_attributes(): array {
+    return [
+        'jobTitle' => 'string',
+        'businessPhones' => 'string_array',
+        'mobilePhone' => 'string',
+        'officeLocation' => 'string',
+    ];
+}
+
+function wenzel_signature_ad_writeback_payload(string $attribute, string $value): array {
+    $attributes = wenzel_signature_ad_writeback_attributes();
+    if (!isset($attributes[$attribute])) {
+        throw new RuntimeException('Das AD-Attribut '.$attribute.' ist fuer den Signatur-Writeback nicht freigegeben.');
+    }
+    $value = trim($value);
+    if ($attributes[$attribute] === 'string_array') {
+        return [$attribute => $value !== '' ? [$value] : []];
+    }
+    return [$attribute => $value];
+}
+
+function wenzel_signature_writeback_to_ad(PDO $pdo, int $userId, string $fieldKey, string $value, array $rule): array {
+    wenzel_signature_schema_ensure($pdo);
+    if ($userId < 1) { throw new RuntimeException('Ungueltiger Benutzer fuer AD-Writeback.'); }
+    if (empty($rule['writeback'])) { throw new RuntimeException('AD-Writeback ist fuer dieses Feld nicht aktiviert.'); }
+    $attribute = trim((string)($rule['ad_attribute'] ?? ''));
+    if ($attribute === '') { throw new RuntimeException('Fuer dieses Feld ist kein AD-Attribut hinterlegt.'); }
+    $payload = wenzel_signature_ad_writeback_payload($attribute, $value);
+    $connection = wenzel_m365_profile_connection($pdo, $userId);
+    if (!$connection) { throw new RuntimeException('Fuer diesen Benutzer ist kein Microsoft-365-Konto verbunden.'); }
+    if ((string)($connection['connection_status'] ?? '') !== 'connected') {
+        throw new RuntimeException('Die Microsoft-365-Verbindung des Benutzers ist nicht aktiv und muss erneuert werden.');
+    }
+    $scopes = (string)($connection['granted_scopes'] ?? '');
+    $canWrite = wenzel_m365_scope_has($scopes, 'User.ReadWrite')
+        || wenzel_m365_scope_has($scopes, 'User.ReadWrite.All')
+        || wenzel_m365_scope_has($scopes, 'Directory.AccessAsUser.All');
+    if (!$canWrite) {
+        throw new RuntimeException('Der Microsoft-Verbindung fehlt User.ReadWrite fuer Profil-Writeback.');
+    }
+    $access = wenzel_m365_mail_access_token($pdo, $userId, (int)$connection['id']);
+    wenzel_graph_request('PATCH', 'https://graph.microsoft.com/v1.0/me', $access, $payload);
+    return [
+        'connection_id' => (int)$connection['id'],
+        'field_key' => $fieldKey,
+        'attribute' => $attribute,
+    ];
 }
 
 function wenzel_signature_render_html(array $values, ?string $template = null): string {
@@ -48624,10 +48678,11 @@ if ($path === '/admin/profile') {
     if(isset($_GET['m365_error']))echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['m365_error']).'</div>';
     if($m365Connections){echo '<form method="get" action="/admin/profile" class="uk-margin-small-bottom"><label>Microsoft-Konto</label><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select" name="m365_connection_id">';foreach($m365Connections as $connection){$label=trim((string)($connection['display_name']??''))?:((string)($connection['microsoft_email']??'Microsoft-Konto'));$status=(string)($connection['connection_status']??'');echo '<option value="'.(int)$connection['id'].'"'.selected($m365SelectedConnectionId,(int)$connection['id']).'>'.e($label.' · '.$connection['microsoft_email'].' · '.$status).'</option>';}echo '</select></div><div class="uk-width-auto"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> Profil laden</button></div></div></form>';}
     if($m365Error!==''){$retryUrl=$m365SelectedConnectionId>0?'/admin/leads/microsoft/connect?mode=renew&connection_id='.$m365SelectedConnectionId.'&return='.rawurlencode('/admin/profile?m365_connected=1'):'/admin/leads/microsoft/connect?mode=profile&return='.rawurlencode('/admin/profile?m365_connected=1');echo '<div class="uk-alert-warning" uk-alert><strong>Microsoft-Profil konnte nicht geladen werden.</strong><br>'.e($m365Error).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="'.e($retryUrl).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div>';}
-    elseif(!$m365Result){echo '<div class="uk-alert-primary" uk-alert>Noch kein Microsoft-Konto für die Profilprüfung verbunden. Die Verbindung benötigt ausschließlich <code>User.Read</code> und verändert bestehende Mail- oder Kalenderverbindungen nicht.</div>';}
+    elseif(!$m365Result){echo '<div class="uk-alert-primary" uk-alert>Noch kein Microsoft-Konto für die Profilprüfung verbunden. Die Verbindung benötigt <code>User.Read</code> und für Signatur-Writeback <code>User.ReadWrite</code>.</div>';}
     else{
         $graph=is_array($m365Result['profile']??null)?$m365Result['profile']:[];$connection=is_array($m365Result['connection']??null)?$m365Result['connection']:[];$businessPhone=wenzel_m365_profile_text($graph['businessPhones']??[]);$address=wenzel_m365_profile_address($graph);$email=wenzel_m365_profile_text($graph['mail']??'')?:wenzel_m365_profile_text($graph['userPrincipalName']??'');
-        echo '<div class="uk-grid-small uk-flex-middle uk-margin-small-bottom" uk-grid><div class="uk-width-auto">';if(!empty($m365Result['photo_available']))echo '<img src="/admin/profile/microsoft-photo?connection_id='.(int)$connection['id'].'" alt="Microsoft-Profilfoto" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:50%;border:1px solid rgba(17,20,41,.12)">';else echo '<div class="uk-flex uk-flex-middle uk-flex-center" style="width:96px;height:96px;border-radius:50%;background:#f4f5f7"><span uk-icon="icon: user; ratio: 2"></span></div>';echo '</div><div class="uk-width-expand"><h3 class="uk-margin-remove">'.e(wenzel_m365_profile_text($graph['displayName']??'')?:'Microsoft-Benutzer').'</h3><div class="w-muted">'.e($email?:'Keine E-Mail geliefert').'</div><div class="w-small uk-margin-small-top"><span class="uk-label uk-label-success">Graph erreichbar</span> <span class="uk-label">User.Read</span> <span class="w-muted">Live geladen: '.e((string)$m365Result['loaded_at']).'</span></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/microsoft/connect?mode=renew&amp;connection_id='.(int)$connection['id'].'&amp;return='.rawurlencode('/admin/profile?m365_connected=1').'&amp;login_hint='.rawurlencode((string)($connection['microsoft_email']??'')).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div></div>';
+        $graphScopes = (string)($connection['granted_scopes'] ?? '');
+        echo '<div class="uk-grid-small uk-flex-middle uk-margin-small-bottom" uk-grid><div class="uk-width-auto">';if(!empty($m365Result['photo_available']))echo '<img src="/admin/profile/microsoft-photo?connection_id='.(int)$connection['id'].'" alt="Microsoft-Profilfoto" width="96" height="96" style="width:96px;height:96px;object-fit:cover;border-radius:50%;border:1px solid rgba(17,20,41,.12)">';else echo '<div class="uk-flex uk-flex-middle uk-flex-center" style="width:96px;height:96px;border-radius:50%;background:#f4f5f7"><span uk-icon="icon: user; ratio: 2"></span></div>';echo '</div><div class="uk-width-expand"><h3 class="uk-margin-remove">'.e(wenzel_m365_profile_text($graph['displayName']??'')?:'Microsoft-Benutzer').'</h3><div class="w-muted">'.e($email?:'Keine E-Mail geliefert').'</div><div class="w-small uk-margin-small-top"><span class="uk-label uk-label-success">Graph erreichbar</span> <span class="uk-label">User.Read</span>'.(wenzel_m365_scope_has($graphScopes,'User.ReadWrite')?' <span class="uk-label uk-label-success">User.ReadWrite</span>':' <span class="uk-label uk-label-warning">User.ReadWrite fehlt</span>').' <span class="w-muted">Live geladen: '.e((string)$m365Result['loaded_at']).'</span></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/microsoft/connect?mode=renew&amp;connection_id='.(int)$connection['id'].'&amp;return='.rawurlencode('/admin/profile?m365_connected=1').'&amp;login_hint='.rawurlencode((string)($connection['microsoft_email']??'')).'"><span uk-icon="refresh"></span> Verbindung erneuern</a></div></div></div>';
         $profileRows=[['Anzeigename','displayName',$graph['displayName']??''],['Vorname','givenName',$graph['givenName']??''],['Nachname','surname',$graph['surname']??''],['Funktion','jobTitle',$graph['jobTitle']??''],['Abteilung','department',$graph['department']??''],['Unternehmen','companyName',$graph['companyName']??''],['E-Mail','mail',$graph['mail']??''],['Benutzerprinzipalname','userPrincipalName',$graph['userPrincipalName']??''],['Telefon geschäftlich','businessPhones',$businessPhone],['Mobiltelefon','mobilePhone',$graph['mobilePhone']??''],['Fax','faxNumber',$graph['faxNumber']??''],['Büro/Standort','officeLocation',$graph['officeLocation']??''],['Adresse','streetAddress/postalCode/city/country',$address],['Sprache','preferredLanguage',$graph['preferredLanguage']??''],['Website','mySite',$graph['mySite']??''],['Mitarbeiter-ID','employeeId',$graph['employeeId']??''],['Mitarbeitertyp','employeeType',$graph['employeeType']??''],['Über mich / Profiltext','aboutMe',$graph['aboutMe']??'']];
         echo '<div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Benutzerdatum</th><th>Graph-Feld</th><th>Gelieferter Wert</th></tr></thead><tbody>';foreach($profileRows as $row){$value=wenzel_m365_profile_text($row[2]);echo '<tr><td><strong>'.e($row[0]).'</strong></td><td><code>'.e($row[1]).'</code></td><td>'.($value!==''?nl2br(e($value)):'<span class="w-muted">nicht gepflegt / nicht geliefert</span>').'</td></tr>';}echo '<tr><td><strong>Profilfoto</strong></td><td><code>/me/photo/$value</code></td><td>'.(!empty($m365Result['photo_available'])?'<span class="uk-label uk-label-success">verfügbar</span>':'<span class="uk-label w-badge-inactive">nicht vorhanden</span>').'</td></tr></tbody></table></div>';
         echo '<details class="uk-margin-small-top"><summary class="w-small">Technische Verbindung anzeigen</summary><dl class="uk-description-list uk-description-list-divider uk-margin-small-top"><dt>Microsoft-Konto</dt><dd>'.e((string)($connection['microsoft_email']??'—')).'</dd><dt>Tenant-ID</dt><dd><code>'.e((string)($connection['tenant_id']??'—')).'</code></dd><dt>Microsoft-Benutzer-ID</dt><dd><code>'.e((string)($connection['microsoft_user_id']??'—')).'</code></dd><dt>Gewährte Scopes</dt><dd><code>'.e((string)($connection['granted_scopes']??'—')).'</code></dd></dl></details>';

@@ -21,7 +21,29 @@ final class SignatureSettingsController extends AbstractController
                 $id = max(0, (int)($_POST['id'] ?? 0));
                 $status = (string)($_POST['status'] ?? 'local');
                 if ($id > 0 && in_array($status, ['pending_sync','local','synced','failed'], true)) {
-                    $stmt = $pdo->prepare('UPDATE user_signature_values SET ad_status=:status, updated_by=:updated_by, updated_at=NOW() WHERE id=:id');
+                    $rowStmt = $pdo->prepare('SELECT * FROM user_signature_values WHERE id=:id LIMIT 1');
+                    $rowStmt->execute([':id'=>$id]);
+                    $row = $rowStmt->fetch() ?: null;
+                    if ($row && $status === 'pending_sync') {
+                        try {
+                            $rules = \wenzel_signature_field_rules();
+                            $fieldKey = (string)($row['field_key'] ?? '');
+                            $rule = is_array($rules[$fieldKey] ?? null) ? $rules[$fieldKey] : [];
+                            $value = trim((string)($row['pending_ad_value'] ?? ''));
+                            if ($value === '') { $value = trim((string)($row['value_text'] ?? '')); }
+                            $result = \wenzel_signature_writeback_to_ad($pdo, (int)$row['user_id'], $fieldKey, $value, $rule);
+                            $stmt = $pdo->prepare('UPDATE user_signature_values SET pending_ad_value=NULL, ad_status="synced", ad_error_text=NULL, updated_by=:updated_by, updated_at=NOW() WHERE id=:id');
+                            $stmt->execute([':updated_by'=>\current_user_id(), ':id'=>$id]);
+                            Audit::log('signature.ad_writeback.synced', \current_user_id(), 'user_signature_values', (string)$id, $result);
+                            $this->redirect('/admin/settings/signatures?ad_synced=1#ad-writeback');
+                        } catch (Throwable $e) {
+                            $stmt = $pdo->prepare('UPDATE user_signature_values SET ad_status="failed", ad_error_text=:error, updated_by=:updated_by, updated_at=NOW() WHERE id=:id');
+                            $stmt->execute([':error'=>mb_substr($e->getMessage(), 0, 2000), ':updated_by'=>\current_user_id(), ':id'=>$id]);
+                            Audit::log('signature.ad_writeback.failed', \current_user_id(), 'user_signature_values', (string)$id, ['error'=>$e->getMessage()]);
+                            $this->redirect('/admin/settings/signatures?ad_sync_error='.\urlencode($e->getMessage()).'#ad-writeback');
+                        }
+                    }
+                    $stmt = $pdo->prepare('UPDATE user_signature_values SET pending_ad_value=NULL, ad_status=:status, ad_error_text=NULL, updated_by=:updated_by, updated_at=NOW() WHERE id=:id');
                     $stmt->execute([':status'=>$status, ':updated_by'=>\current_user_id(), ':id'=>$id]);
                     Audit::log('signature.ad_status.updated', \current_user_id(), 'user_signature_values', (string)$id, ['status'=>$status]);
                 }
@@ -33,7 +55,7 @@ final class SignatureSettingsController extends AbstractController
             $logoChoice = trim((string)($_POST['logo_choice'] ?? ''));
             $logoCustom = trim((string)($_POST['logo_url_custom'] ?? ''));
             $logoOptions = \wenzel_signature_logo_options();
-            $logoUrl = $logoChoice === '__custom__' ? $logoCustom : ($logoOptions[$logoChoice] ?? $logoChoice);
+            $logoUrl = $logoChoice === '__custom__' ? $logoCustom : (array_key_exists($logoChoice, $logoOptions) ? $logoChoice : '');
             \wenzel_offer_setting_save('signature_logo_url', trim($logoUrl), 'text', 'Signatur Logo', 'Oeffentliche Logo-URL fuer Outlook-Signaturen.');
             \wenzel_offer_setting_save('signature_default_photo_url', trim((string)($_POST['default_photo_url'] ?? '')), 'text', 'Signatur Standardbild', 'Oeffentliche HTTPS-Bild-URL.');
             \wenzel_signature_save_field_rules(is_array($_POST['fields'] ?? null) ? $_POST['fields'] : []);
@@ -49,7 +71,7 @@ final class SignatureSettingsController extends AbstractController
         $selectedLogoChoice = array_key_exists($selectedLogoUrl, $logoOptions) ? $selectedLogoUrl : '__custom__';
         $pending = [];
         try {
-            $pendingStmt = $pdo->query("SELECT v.id,v.user_id,v.field_key,v.value_text,v.pending_ad_value,v.ad_status,u.name,u.email FROM user_signature_values v LEFT JOIN users u ON u.id=v.user_id WHERE v.ad_status IN ('pending_approval','pending_sync','failed') ORDER BY v.updated_at DESC LIMIT 100");
+            $pendingStmt = $pdo->query("SELECT v.id,v.user_id,v.field_key,v.value_text,v.pending_ad_value,v.ad_status,v.ad_error_text,u.name,u.email FROM user_signature_values v LEFT JOIN users u ON u.id=v.user_id WHERE v.ad_status IN ('pending_approval','pending_sync','failed') ORDER BY v.updated_at DESC LIMIT 100");
             $pending = $pendingStmt ? ($pendingStmt->fetchAll() ?: []) : [];
         } catch (Throwable) {}
         $preview = \wenzel_signature_render_html([
@@ -69,12 +91,23 @@ final class SignatureSettingsController extends AbstractController
         ob_start();
         \page_start('Signatur-Einstellungen', 'Layout, Feldrechte und AD-Writeback fuer den Signaturgenerator definieren.');
         \alert_saved();
-        echo '<form method="post" class="w-form-panel">'.\csrf_field();
+        if (isset($_GET['ad_synced'])) {
+            echo '<div class="uk-alert-success" uk-alert>AD/Microsoft-365-Wert wurde erfolgreich geschrieben.</div>';
+        }
+        if (isset($_GET['ad_sync_error'])) {
+            echo '<div class="uk-alert-danger" uk-alert><strong>AD/Microsoft-365-Writeback fehlgeschlagen.</strong><br>'.\e((string)$_GET['ad_sync_error']).'</div>';
+        }
+        echo '<form method="post" action="/admin/settings/signatures" class="w-form-panel">'.\csrf_field();
         echo '<div class="w-actionbar"><div><h2 class="w-card-title">Signaturgenerator konfigurieren</h2><p class="w-card-subtitle">Das Layout ist zentral, Benutzer pflegen nur erlaubte Felder.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/signature"><span uk-icon="eye"></span> User-Ansicht</a><button class="uk-button w-primary"><span uk-icon="check"></span> Einstellungen speichern</button></div></div>';
 
         echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@l">';
-        echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Outlook-HTML-Template</h3><textarea class="uk-textarea js-signature-jodit" id="signatureTemplateHtml" rows="22" name="template_html" spellcheck="false">'.\e($template).'</textarea><div class="w-small w-muted uk-margin-small-top">Platzhalter: ';
-        foreach (array_keys($defs) as $key) { echo '<button class="uk-button uk-button-default uk-button-small js-signature-token" type="button" data-token="{'.\e($key).'}"><code>{'.\e($key).'}</code></button> '; }
+        echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Outlook-HTML-Template</h3><textarea class="uk-textarea js-signature-jodit" id="signatureTemplateHtml" rows="22" name="template_html" spellcheck="false" data-editorjs="off" data-signature-source="1">'.\e($template).'</textarea><div class="w-small w-muted uk-margin-small-top">Platzhalter: ';
+        foreach (array_keys($defs) as $key) {
+            $tokenHtml = $key === 'logo_url'
+                ? '<div style="margin:0 0 12px 0;"><img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;"></div>'
+                : '{'.$key.'}';
+            echo '<button class="uk-button uk-button-default uk-button-small js-signature-token" type="button" data-token="'.\e($tokenHtml).'"><code>{'.\e($key).'}</code></button> ';
+        }
         echo '</div><div class="w-small w-muted uk-margin-small-top">Fuer Outlook bitte Tabellenlayout, Inline-CSS und oeffentliche HTTPS-Bild-URLs verwenden. Jodit bearbeitet das HTML komfortabel; die Textarea bleibt als Fallback erhalten.</div></div>';
         echo '</div><div class="uk-width-1-2@l">';
         echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Vorschau</h3><div style="padding:18px;border:1px solid #dfe5ec;background:#fff;overflow:auto;">'.$preview.'</div></div>';
@@ -89,7 +122,7 @@ final class SignatureSettingsController extends AbstractController
         echo '<div class="uk-width-1-1"><label>Standard-Profilbild-URL</label><input class="uk-input" name="default_photo_url" value="'.\e(\offer_setting_value('signature_default_photo_url', '')).'" placeholder="https://..."><div class="w-small w-muted uk-margin-small-top">Optionaler Platzhalter: <code>{photo_url}</code>.</div></div>';
         echo '</div></div></div></div>';
 
-        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Feldrechte und AD-Writeback</h3><div class="w-small w-muted uk-margin-small-bottom">Bearbeiten und AD-Schreiben sind getrennt. AD-Writeback erzeugt im Userbereich zunaechst einen vorgemerkten Status; der technische Sync kann spaeter mit Freigabeprozess angebunden werden.</div>';
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Feldrechte und AD-Writeback</h3><div class="w-small w-muted uk-margin-small-bottom">Bearbeiten und AD-Schreiben sind getrennt. Der Writeback nutzt die Microsoft-Verbindung des jeweiligen Users und benoetigt User.ReadWrite.</div>';
         echo '<table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Feld</th><th>Quelle</th><th>AD-Attribut</th><th>User darf bearbeiten</th><th>Ins AD schreiben</th><th>Freigabe noetig</th></tr></thead><tbody>';
         foreach ($rules as $key => $rule) {
             echo '<tr><td><strong>'.\e((string)$rule['label']).'</strong><div class="w-small w-muted"><code>{'.\e($key).'}</code></div></td>';
@@ -117,18 +150,22 @@ final class SignatureSettingsController extends AbstractController
                 echo '<tr><td><strong>'.\e((string)($row['name'] ?: 'User #'.$row['user_id'])).'</strong><div class="w-small w-muted">'.\e((string)($row['email'] ?? '')).'</div></td>';
                 echo '<td>'.\e($fieldLabel).'<div class="w-small w-muted"><code>'.\e((string)($rules[$fieldKey]['ad_attribute'] ?? '')).'</code></div></td>';
                 echo '<td>'.\e((string)($row['pending_ad_value'] ?? $row['value_text'] ?? '')).'</td>';
-                echo '<td>'.\e(\wenzel_signature_ad_status_label((string)$row['ad_status'])).'</td><td class="uk-text-right">';
-                foreach (['pending_sync'=>'Freigeben','local'=>'Ablehnen','synced'=>'Als synchronisiert markieren'] as $status => $label) {
+                echo '<td>'.\e(\wenzel_signature_ad_status_label((string)$row['ad_status']));
+                if ((string)($row['ad_error_text'] ?? '') !== '') {
+                    echo '<div class="w-small uk-text-danger">'.\e((string)$row['ad_error_text']).'</div>';
+                }
+                echo '</td><td class="uk-text-right">';
+                foreach (['pending_sync'=>'Ins AD schreiben','local'=>'Ablehnen','synced'=>'Als synchronisiert markieren'] as $status => $label) {
                     echo '<form method="post" style="display:inline-block;margin-left:6px">'.\csrf_field().'<input type="hidden" name="action" value="ad_status"><input type="hidden" name="id" value="'.(int)$row['id'].'"><input type="hidden" name="status" value="'.\e($status).'"><button class="uk-button uk-button-default uk-button-small">'.\e($label).'</button></form>';
                 }
                 echo '</td></tr>';
             }
-            echo '</tbody></table><div class="w-small w-muted">Hinweis: Diese Queue steuert Freigabe und Sync-Status. Der echte Microsoft-Graph-Writeback benoetigt danach noch die passende Tenant-/App-Berechtigung.</div>';
+            echo '</tbody></table><div class="w-small w-muted">Hinweis: Microsoft kann einzelne Profilfelder trotz Berechtigung tenantseitig ablehnen. Fehler bleiben hier sichtbar.</div>';
         }
         echo '</div>';
         echo '<link rel="stylesheet" href="/vendor/jodit/jodit.min.css">';
         echo '<script src="/vendor/jodit/jodit.min.js"></script>';
-        echo '<script>(function(){function initLogo(){var select=document.getElementById("signatureLogoChoice"),custom=document.getElementById("signatureLogoCustom"),preview=document.getElementById("signatureLogoPreview");if(!select||!custom||!preview)return;function update(){var customMode=select.value==="__custom__";custom.closest("div").style.display=customMode?"block":"none";preview.src=customMode?custom.value:select.value;}select.addEventListener("change",update);custom.addEventListener("input",update);update();}function paragraphAttrs(attrs){attrs=String(attrs||"");if(/style\\s*=/.test(attrs)){return attrs.replace(/style\\s*=\\s*"([^"]*)"/i,function(match,style){return "style=\\""+style.replace(/;\\s*$/,"")+"; margin:0 0 8px 0; line-height:1.45;\\"";}).replace(/style\\s*=\\s*\\x27([^\\x27]*)\\x27/i,function(match,style){return "style=\\""+style.replace(/;\\s*$/,"")+"; margin:0 0 8px 0; line-height:1.45;\\"";});}return attrs+" style=\\"margin:0 0 8px 0; line-height:1.45;\\"";}function normalizeBreaks(html){return String(html||"").replace(/<p([^>]*)>\\s*(<br\\s*\\/?\\s*>)?\\s*<\\/p>/gi,"<div style=\\"height:8px;line-height:8px;\\">&nbsp;</div>").replace(/<p([^>]*)>/gi,function(match,attrs){return "<p"+paragraphAttrs(attrs)+">";}).replace(/(<br\\s*\\/?\\s*>\\s*){3,}/gi,"<br><br>");}function initJodit(){var textarea=document.getElementById("signatureTemplateHtml");if(!textarea||typeof Jodit==="undefined")return;var editor=Jodit.make(textarea,{height:520,language:"de",toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:"insert_as_html",beautifyHTML:true,enter:"P",buttons:["source","|","bold","italic","underline","strikethrough","|","ul","ol","|","font","fontsize","brush","paragraph","|","table","link","image","hr","|","left","center","right","|","eraser","undo","redo","fullsize"],uploader:{insertImageAsBase64URI:false},placeholder:"Outlook-kompatibles Signatur-HTML gestalten..."});document.querySelectorAll(".js-signature-token").forEach(function(button){button.addEventListener("click",function(){editor.selection.insertHTML(button.getAttribute("data-token")||"");editor.synchronizeValues();});});var form=textarea.closest("form");if(form){form.addEventListener("submit",function(){editor.value=normalizeBreaks(editor.value);editor.synchronizeValues();});}}function init(){initLogo();initJodit();}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}})();</script>';
+        echo '<script>(function(){function initLogo(){var select=document.getElementById("signatureLogoChoice"),custom=document.getElementById("signatureLogoCustom"),preview=document.getElementById("signatureLogoPreview");if(!select||!custom||!preview)return;function update(){var customMode=select.value==="__custom__";var wrap=custom.closest("div");if(wrap)wrap.style.display=customMode?"block":"none";preview.src=customMode?custom.value:select.value;}select.addEventListener("change",update);custom.addEventListener("input",update);update();}function initJodit(){var textarea=document.getElementById("signatureTemplateHtml");if(!textarea||typeof Jodit==="undefined")return;var editor=Jodit.make(textarea,{height:520,language:"de",toolbarAdaptive:false,askBeforePasteHTML:false,askBeforePasteFromWord:false,defaultActionOnPaste:"insert_as_html",beautifyHTML:true,enter:"P",buttons:["source","|","bold","italic","underline","strikethrough","|","ul","ol","|","font","fontsize","brush","paragraph","|","table","link","image","hr","|","left","center","right","|","eraser","undo","redo","fullsize"],uploader:{insertImageAsBase64URI:false},placeholder:"Outlook-kompatibles Signatur-HTML gestalten..."});document.querySelectorAll(".js-signature-token").forEach(function(button){button.addEventListener("click",function(){editor.selection.insertHTML(button.getAttribute("data-token")||"");editor.synchronizeValues();});});var form=textarea.closest("form");if(form){form.addEventListener("submit",function(){editor.synchronizeValues();});}}function init(){initLogo();initJodit();}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}})();</script>';
         \page_end();
         return (string)ob_get_clean();
     }

@@ -46,6 +46,16 @@ final class UserSignatureController extends AbstractController
         $values = \wenzel_signature_effective_values($pdo, $userId);
         $html = \wenzel_signature_render_html($values);
         $plain = \wenzel_signature_render_plain($values);
+        $adValues = [];
+        $adLoadedAt = '';
+        $adError = '';
+        try {
+            $adResult = \wenzel_m365_profile_read($pdo, $userId);
+            $adValues = \wenzel_signature_values_from_m365_profile(is_array($adResult['profile'] ?? null) ? $adResult['profile'] : []);
+            $adLoadedAt = (string)($adResult['loaded_at'] ?? '');
+        } catch (\Throwable $e) {
+            $adError = $e->getMessage();
+        }
 
         ob_start();
         \page_start('Signaturgenerator', 'Persoenliche Signatur fuer WeConnect und Outlook pflegen.');
@@ -79,6 +89,30 @@ final class UserSignatureController extends AbstractController
             echo '</div>';
         }
         echo '</div><div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Signatur speichern</button></div></form>';
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>AD/Microsoft 365 Kontrolle</h3>';
+        if ($adError !== '') {
+            echo '<div class="uk-alert-warning" uk-alert><strong>Microsoft-Werte koennen aktuell nicht geladen werden.</strong><br>'.\e($adError).'</div>';
+        } else {
+            echo '<div class="w-small w-muted uk-margin-small-bottom">Live aus Microsoft Graph geladen'.($adLoadedAt !== '' ? ': '.\e($adLoadedAt) : '').'.</div>';
+            echo '<table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Feld</th><th>Microsoft 365</th><th>Signatur lokal</th><th>Status</th></tr></thead><tbody>';
+            foreach ($defs as $key => $def) {
+                $rule = $rules[$key] ?? [];
+                if ((string)($rule['source'] ?? $def['source']) !== 'ad' && empty($rule['writeback'])) { continue; }
+                $localValue = (string)($values[$key] ?? '');
+                $remoteValue = (string)($adValues[$key] ?? '');
+                $status = (string)($stored[$key]['ad_status'] ?? 'local');
+                echo '<tr><td><strong>'.\e((string)$def['label']).'</strong>';
+                if (!empty($rule['ad_attribute'])) { echo '<div class="w-small w-muted"><code>'.\e((string)$rule['ad_attribute']).'</code></div>'; }
+                echo '</td><td>'.($remoteValue !== '' ? nl2br(\e($remoteValue)) : '<span class="w-muted">nicht gepflegt / nicht geliefert</span>').'</td>';
+                echo '<td>'.($localValue !== '' ? nl2br(\e($localValue)) : '<span class="w-muted">leer</span>').'</td><td>'.\e(\wenzel_signature_ad_status_label($status));
+                if ((string)($stored[$key]['ad_error_text'] ?? '') !== '') {
+                    echo '<div class="w-small uk-text-danger">'.\e((string)$stored[$key]['ad_error_text']).'</div>';
+                }
+                echo '</td></tr>';
+            }
+            echo '</tbody></table>';
+        }
+        echo '</div>';
         echo '</div><div class="uk-width-1-2@l">';
         echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Outlook-Vorschau</h3><div style="padding:18px;border:1px solid #dfe5ec;background:#fff;overflow:auto;">'.$html.'</div><div class="uk-margin-top uk-flex uk-flex-wrap uk-flex-middle" style="gap:8px;"><button class="uk-button uk-button-default uk-button-small" type="button" data-copy-target="signatureHtml"><span uk-icon="copy"></span> HTML kopieren</button><button class="uk-button uk-button-default uk-button-small" type="button" data-copy-target="signaturePlain"><span uk-icon="copy"></span> Text kopieren</button></div></div>';
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>HTML fuer Outlook</h3><textarea id="signatureHtml" class="uk-textarea" rows="9" readonly>'.\e($html).'</textarea></div>';
