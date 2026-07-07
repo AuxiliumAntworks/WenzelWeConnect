@@ -49,6 +49,24 @@ $primaryPhone = $contactPhone !== '' ? $contactPhone : $customerPhone;
 $primaryEmail = $contactEmail !== '' ? $contactEmail : $customerEmail;
 
 $detailAttendees = wenzel_lead_attendees_load($pdo, (int)$leadId);
+$leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
+$selectedAttendeeUsers = [];
+$selectedAttendeeContacts = [];
+$externalAttendeeLines = [];
+foreach ($detailAttendees as $attendeeRow) {
+    $attendeeType = (string)($attendeeRow['attendee_type'] ?? 'external');
+    if ($attendeeType === 'internal_user' && !empty($attendeeRow['reference_id'])) {
+        $selectedAttendeeUsers[] = (int)$attendeeRow['reference_id'];
+    } elseif ($attendeeType === 'customer_contact' && !empty($attendeeRow['reference_id'])) {
+        $selectedAttendeeContacts[] = (int)$attendeeRow['reference_id'];
+    } else {
+        $lineName = trim((string)($attendeeRow['display_name'] ?? ''));
+        $lineEmail = trim((string)($attendeeRow['email'] ?? ''));
+        if ($lineEmail !== '') {
+            $externalAttendeeLines[] = $lineName !== '' ? $lineName.' <'.$lineEmail.'>' : $lineEmail;
+        }
+    }
+}
 $lastActivityAt = !empty($leadEntries[0]['created_at']) ? (string)$leadEntries[0]['created_at'] : (string)($lead['updated_at'] ?? $lead['created_at'] ?? '');
 $createdAt = (string)($lead['created_at'] ?? '');
 $followUpAt = !empty($lead['follow_up_at']) ? (string)$lead['follow_up_at'] : '';
@@ -158,7 +176,7 @@ if ($leadIsDeleted) {
     $renderAlert('uk-alert-warning', '<strong>Dieser Lead ist gelöscht.</strong><br>Gelöscht am '.e(date('d.m.Y H:i', strtotime((string)$lead['deleted_at']))).(!empty($lead['delete_reason']) ? '<br>Grund: '.e((string)$lead['delete_reason']) : ''));
 }
 ?>
-<link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1442">
+<link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1443">
 
 <div class="w-lead-workspace">
     <section class="w-lead-hero">
@@ -475,6 +493,9 @@ if ($leadIsDeleted) {
                 <div class="uk-width-1-2@m"><label>Kundenadresse</label><select class="uk-select" id="leadFollowupAddressPicker"><option value="">Freitext verwenden</option><?php foreach ($followupAddressOptions as $addressOption): ?><option value="<?= e((string)$addressOption['value']) ?>"><?= e((string)$addressOption['label']) ?> · <?= e((string)$addressOption['value']) ?></option><?php endforeach; ?></select></div>
                 <div class="uk-width-1-2@m"><label>Ort *</label><input class="uk-input" name="appointment_location" id="leadFollowupLocation" required placeholder="Adresse oder freier Ort"></div>
                 <div class="uk-width-1-2@m"><label>Verantwortlich</label><select class="uk-select" name="appointment_responsible_user_id"><?php foreach ($followupUsers as $userRow): ?><option value="<?= (int)$userRow['id'] ?>"<?= (int)$userRow['id'] === (int)($lead['responsible_user_id'] ?? 0) ? ' selected' : '' ?>><?= e((string)$userRow['name']) ?></option><?php endforeach; ?></select></div>
+                <div class="uk-width-1-2@m"><label>Interne Teilnehmer</label><select class="uk-select" name="attendee_user_ids[]" multiple size="5"><?php foreach ($followupUsers as $userRow): ?><?php $userEmail = trim((string)($userRow['email'] ?? '')); if ($userEmail === '') { continue; } ?><option value="<?= (int)$userRow['id'] ?>"<?= in_array((int)$userRow['id'], $selectedAttendeeUsers, true) ? ' selected' : '' ?>><?= e((string)$userRow['name'].' · '.$userEmail) ?></option><?php endforeach; ?></select><div class="w-small w-muted">Mehrfachauswahl mit Strg bzw. Cmd.</div></div>
+                <div class="uk-width-1-2@m"><label>Kundenkontakte</label><select class="uk-select" name="attendee_contact_ids[]" multiple size="5"><?php foreach ($leadEditContacts as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = trim((string)($contactRow['first_name'] ?? '').' '.(string)($contactRow['last_name'] ?? '')); ?><option value="<?= (int)$contactRow['id'] ?>"<?= in_array((int)$contactRow['id'], $selectedAttendeeContacts, true) ? ' selected' : '' ?>><?= e(($contactLabel !== '' ? $contactLabel : 'Kontakt #'.(int)$contactRow['id']).' · '.$contactEmail) ?></option><?php endforeach; ?></select><div class="w-small w-muted">Wird in den neuen Folgetermin übernommen.</div></div>
+                <div class="uk-width-1-1"><label>Externe Teilnehmer</label><textarea class="uk-textarea" name="external_attendees" rows="3" data-editorjs="off" data-plain-text="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="name@firma.at oder Name &lt;name@firma.at&gt; - eine Adresse pro Zeile"><?= e(implode("\n", $externalAttendeeLines)) ?></textarea></div>
                 <div class="uk-width-1-1"><label>Notiz <span class="w-muted">optional</span></label><textarea class="uk-textarea" name="appointment_note" rows="3" data-editorjs="off" placeholder="Besprechungsziel oder Vorbereitung"></textarea></div>
             </div>
             <div class="uk-margin-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button></div><div><button class="uk-button w-primary" type="submit"><span uk-icon="calendar"></span> Termin anlegen</button></div></div>
@@ -532,4 +553,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1442" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1443" defer></script>

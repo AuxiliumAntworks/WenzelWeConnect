@@ -7,8 +7,12 @@
  */
 $canEditLeadMaster = !$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit');
 $leadEditUsers = isset($leadEditUsers) && is_array($leadEditUsers) ? $leadEditUsers : [];
+$leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
 $leadEditOffers = isset($leadEditOffers) && is_array($leadEditOffers) ? $leadEditOffers : [];
 $leadEditAddresses = isset($leadEditAddresses) && is_array($leadEditAddresses) ? $leadEditAddresses : [];
+$selectedAttendeeUsers = isset($selectedAttendeeUsers) && is_array($selectedAttendeeUsers) ? $selectedAttendeeUsers : [];
+$selectedAttendeeContacts = isset($selectedAttendeeContacts) && is_array($selectedAttendeeContacts) ? $selectedAttendeeContacts : [];
+$externalAttendeeLines = isset($externalAttendeeLines) && is_array($externalAttendeeLines) ? $externalAttendeeLines : [];
 $leadChainLocked = !empty($leadChainLocked);
 $currentCustomerId = (int)($lead['customer_id'] ?? 0);
 $currentContactId = (int)($lead['customer_contact_id'] ?? $lead['contact_id'] ?? 0);
@@ -143,6 +147,35 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                         <label for="leadMasterLocation">Terminort / Adresse</label>
                         <div class="w-lead-master-location-grid"><select class="uk-select" id="leadMasterAddressPicker"><option value="">Freitext verwenden</option><?php foreach ($leadEditAddresses as $address): ?><option value="<?= e((string)$address['value']) ?>"><?= e((string)$address['label'].' · '.(string)$address['value']) ?></option><?php endforeach; ?></select><input class="uk-input" name="location" id="leadMasterLocation" value="<?= e((string)($lead['location'] ?? '')) ?>" placeholder="Adresse auswählen oder freien Ort eingeben"></div>
                         <label class="w-lead-master-check"><input class="uk-checkbox" type="checkbox" name="is_teams_meeting" id="leadMasterTeams" value="1"<?= !empty($lead['is_teams_meeting']) ? ' checked' : '' ?>> Microsoft-Teams-Besprechung</label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="w-lead-master-section" data-lead-master-attendees>
+                <div class="w-lead-master-section-head"><span uk-icon="users"></span><div><h3>Teilnehmer</h3><p>Interne, Kundenkontakte und externe E-Mail-Adressen für Outlook-Termine.</p></div></div>
+                <div class="w-lead-master-grid">
+                    <div class="w-lead-master-field">
+                        <label>Interne Teilnehmer</label>
+                        <select class="uk-select" name="attendee_user_ids[]" multiple size="6">
+                            <?php foreach ($leadEditUsers as $userRow): ?><?php $userEmail = trim((string)($userRow['email'] ?? '')); if ($userEmail === '') { continue; } ?>
+                                <option value="<?= (int)$userRow['id'] ?>"<?= in_array((int)$userRow['id'], $selectedAttendeeUsers, true) ? ' selected' : '' ?>><?= e((string)$userRow['name'].' · '.$userEmail) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="w-lead-master-help">Mehrfachauswahl mit Strg bzw. Cmd.</div>
+                    </div>
+                    <div class="w-lead-master-field">
+                        <label>Kundenkontakte</label>
+                        <select class="uk-select" name="attendee_contact_ids[]" multiple size="6">
+                            <?php foreach ($leadEditContacts as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = trim((string)($contactRow['first_name'] ?? '').' '.(string)($contactRow['last_name'] ?? '')); ?>
+                                <option value="<?= (int)$contactRow['id'] ?>"<?= in_array((int)$contactRow['id'], $selectedAttendeeContacts, true) ? ' selected' : '' ?>><?= e(($contactLabel !== '' ? $contactLabel : 'Kontakt #'.(int)$contactRow['id']).' · '.$contactEmail) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <div class="w-lead-master-help">Kontakte anderer Unternehmen können bewusst eingeladen werden.</div>
+                    </div>
+                    <div class="w-lead-master-field w-lead-master-field--full">
+                        <label>Externe Teilnehmer</label>
+                        <textarea class="uk-textarea" name="external_attendees" rows="3" data-editorjs="off" data-plain-text="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="name@firma.at oder Name &lt;name@firma.at&gt; - eine Adresse pro Zeile"><?= e(implode("\n", $externalAttendeeLines)) ?></textarea>
+                        <div class="w-lead-master-help">Semikolon wird ebenfalls als Trennzeichen akzeptiert.</div>
                     </div>
                 </div>
             </section>
