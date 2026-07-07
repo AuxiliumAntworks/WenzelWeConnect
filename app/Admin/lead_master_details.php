@@ -156,7 +156,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                 <div class="w-lead-master-grid">
                     <div class="w-lead-master-field">
                         <label>Interne Teilnehmer</label>
-                        <select class="uk-select" name="attendee_user_ids[]" multiple size="6">
+                        <select class="uk-select w-lead-attendee-native" name="attendee_user_ids[]" multiple size="6" data-attendee-user-select>
                             <?php foreach ($leadEditUsers as $userRow): ?><?php $userEmail = trim((string)($userRow['email'] ?? '')); if ($userEmail === '') { continue; } ?>
                                 <option value="<?= (int)$userRow['id'] ?>"<?= in_array((int)$userRow['id'], $selectedAttendeeUsers, true) ? ' selected' : '' ?>><?= e((string)$userRow['name'].' · '.$userEmail) ?></option>
                             <?php endforeach; ?>
@@ -165,12 +165,12 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                     </div>
                     <div class="w-lead-master-field">
                         <label>Kundenkontakte</label>
-                        <select class="uk-select" name="attendee_contact_ids[]" multiple size="6">
-                            <?php foreach ($leadEditContacts as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = trim((string)($contactRow['first_name'] ?? '').' '.(string)($contactRow['last_name'] ?? '')); ?>
-                                <option value="<?= (int)$contactRow['id'] ?>"<?= in_array((int)$contactRow['id'], $selectedAttendeeContacts, true) ? ' selected' : '' ?>><?= e(($contactLabel !== '' ? $contactLabel : 'Kontakt #'.(int)$contactRow['id']).' · '.$contactEmail) ?></option>
+                        <select class="uk-select w-lead-attendee-native" name="attendee_contact_ids[]" multiple size="6" data-attendee-contact-select data-customer-input="leadMasterCustomerId">
+                            <?php foreach ($leadEditContacts as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = trim((string)($contactRow['first_name'] ?? '').' '.(string)($contactRow['last_name'] ?? '')); $contactCustomerId = (int)($contactRow['customer_id'] ?? 0); ?>
+                                <option data-customer="<?= $contactCustomerId ?>" value="<?= (int)$contactRow['id'] ?>"<?= in_array((int)$contactRow['id'], $selectedAttendeeContacts, true) ? ' selected' : '' ?>><?= e(($contactLabel !== '' ? $contactLabel : 'Kontakt #'.(int)$contactRow['id']).' · '.$contactEmail) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <div class="w-lead-master-help">Kontakte anderer Unternehmen können bewusst eingeladen werden.</div>
+                        <div class="w-lead-master-help">Es werden nur Kontakte des gewählten Kunden angezeigt.</div>
                     </div>
                     <div class="w-lead-master-field w-lead-master-field--full">
                         <label>Externe Teilnehmer</label>

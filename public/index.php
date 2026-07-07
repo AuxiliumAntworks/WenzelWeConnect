@@ -2875,7 +2875,58 @@ function wenzel_offer_contact_assignment_visible_sql(PDO $pdo, string $alias = '
     return '1';
 }
 
+function wenzel_offer_contact_assignments_schema_ensure(PDO $pdo): void {
+    if (!db_table_exists($pdo, 'offer_contact_assignments')) { return; }
+    try {
+        $stmt = $pdo->query("SHOW COLUMNS FROM offer_contact_assignments LIKE 'assignment_role'");
+        $row = $stmt ? $stmt->fetch() : null;
+        $type = strtolower((string)($row['Type'] ?? ''));
+        $requiredRoles = ['processor','sales','contact','signature','dispatcher','area_lead','mailbox'];
+        $missing = false;
+        foreach ($requiredRoles as $role) {
+            if (!str_contains($type, "'".$role."'")) { $missing = true; break; }
+        }
+        if ($missing) {
+            $pdo->exec("ALTER TABLE offer_contact_assignments MODIFY COLUMN assignment_role ENUM('processor','sales','contact','signature','dispatcher','area_lead','mailbox') NOT NULL DEFAULT 'contact'");
+        }
+        if (!db_column_exists('offer_contact_assignments', 'sort_order')) {
+            $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN sort_order INT NOT NULL DEFAULT 100 AFTER show_on_offer');
+            db_table_columns($pdo, 'offer_contact_assignments', true);
+        }
+        if (!db_column_exists('offer_contact_assignments', 'show_on_pdf')) {
+            $afterColumn = db_column_exists('offer_contact_assignments', 'sort_order') ? 'sort_order' : 'show_on_offer';
+            $pdo->exec('ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER '.$afterColumn);
+            $pdo->exec('UPDATE offer_contact_assignments SET show_on_pdf = show_on_offer WHERE show_on_offer IS NOT NULL');
+            db_table_columns($pdo, 'offer_contact_assignments', true);
+        }
+    } catch (Throwable $e) {
+        error_log('Offer contact assignment schema ensure failed: '.$e->getMessage());
+    }
+}
+
+function wenzel_offer_contact_assignment_supported_roles(PDO $pdo): array {
+    $fallback = ['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true];
+    if (!db_table_exists($pdo, 'offer_contact_assignments')) { return $fallback; }
+    try {
+        $stmt = $pdo->query("SHOW COLUMNS FROM offer_contact_assignments LIKE 'assignment_role'");
+        $row = $stmt ? $stmt->fetch() : null;
+        $type = strtolower((string)($row['Type'] ?? ''));
+        if ($type === '' || !str_starts_with($type, 'enum(')) {
+            return ['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true,'dispatcher'=>true,'area_lead'=>true,'mailbox'=>true];
+        }
+        $supported = [];
+        foreach (['processor','sales','contact','signature','dispatcher','area_lead','mailbox'] as $role) {
+            if (str_contains($type, "'".$role."'")) { $supported[$role] = true; }
+        }
+        return $supported ?: $fallback;
+    } catch (Throwable $e) {
+        error_log('Offer contact assignment role support check failed: '.$e->getMessage());
+        return $fallback;
+    }
+}
+
 function wenzel_offer_contact_assignment_state(PDO $pdo, int $offerId, array $offer = []): array {
+    wenzel_offer_contact_assignments_schema_ensure($pdo);
     $contacts = ['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[]];
     $pdf = ['processor'=>1,'sales'=>1,'dispatcher'=>1,'area_lead'=>1,'mailbox'=>1];
     if ($offerId > 0 && db_table_exists($pdo, 'offer_contact_assignments')) {
@@ -2975,6 +3026,8 @@ function wenzel_offer_contact_assignments_from_post(PDO $pdo): array {
 
 function wenzel_offer_contact_assignments_save(PDO $pdo, int $offerId, array $assignments): void {
     if ($offerId <= 0 || !db_table_exists($pdo, 'offer_contact_assignments')) { return; }
+    wenzel_offer_contact_assignments_schema_ensure($pdo);
+    $supportedRoles = wenzel_offer_contact_assignment_supported_roles($pdo);
     $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")')->execute([':offer_id'=>$offerId]);
     $columns = ['offer_id','contact_id','assignment_role'];
     $values = [':offer_id',':contact_id',':assignment_role'];
@@ -2989,6 +3042,7 @@ function wenzel_offer_contact_assignments_save(PDO $pdo, int $offerId, array $as
     $stmt = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $columns).') VALUES ('.implode(',', $values).')');
     $sort = 10;
     foreach ($assignments as $row) {
+        if (empty($supportedRoles[(string)$row['role']])) { continue; }
         $params = [':offer_id'=>$offerId, ':contact_id'=>(int)$row['contact_id'], ':assignment_role'=>(string)$row['role']];
         if ($hasSortOrder) { $params[':sort_order'] = $sort; }
         if ($hasShowOnOffer) { $params[':show_on_offer'] = (int)$row['show_on_pdf']; }
@@ -18441,11 +18495,14 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
 
     $processorContact = offer_wenzel_contact_by_role((int)$offer['id'], 'processor');
     $salesContact = offer_wenzel_contact_by_role((int)$offer['id'], 'sales');
+    $offerPortalUrl = wenzel_offer_portal_url((int)($offer['id'] ?? 0));
+    $offerPortalQrUri = $offerPortalUrl !== '' ? wenzel_qr_svg_data_uri($offerPortalUrl, 132) : '';
 
     $html = '<html><head><style>'.$css.'
         .cover-customer-logo{position:absolute;top:100mm;right:'.number_format($marginRight, 2, '.', '').'mm;width:62mm;text-align:right;}
         .cover-customer-logo img{max-width:62mm;max-height:34mm;width:auto;height:auto;}
         .cover-bottom{position:absolute;left:'.number_format($marginLeft, 2, '.', '').'mm;right:'.number_format($marginRight, 2, '.', '').'mm;bottom:24mm;box-sizing:border-box;}
+        .cover-bottom-has-qr{padding-right:31mm;}
         .cover-title{font-size:'.((float)($settings['font_size_heading'] ?? 16) + 4).'pt;line-height:1.1;font-weight:bold;color:#111429;margin:0;}
         .cover-subtitle{font-size:'.((float)($settings['font_size_heading'] ?? 16)).'pt;line-height:1.15;font-weight:bold;color:#111429;margin:2.5mm 0 0 0;}
         .cover-heading-block{margin:0;}
@@ -18454,13 +18511,16 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         .cover-meta{width:100%;border-collapse:collapse;margin:0;table-layout:fixed;}
         .cover-meta th{width:34mm;text-align:left;vertical-align:top;padding:0 3mm 1.35mm 0;font-size:8.2pt;line-height:1.18;color:#555;font-weight:bold;}
         .cover-meta td{vertical-align:top;padding:0 0 1.35mm 0;font-size:9pt;line-height:1.18;color:#111429;}
+        .cover-portal-qr{position:absolute;right:0;bottom:0;width:24mm;text-align:center;color:#687385;}
+        .cover-portal-qr img{width:22mm;height:22mm;display:block;margin:0 auto 1mm auto;}
+        .cover-portal-qr-label{font-size:7pt;line-height:1.1;text-transform:uppercase;letter-spacing:.08em;color:#687385;}
         .cover-contact-sep{height:1.2mm;}
     </style></head><body>';
     $customerLogoPath = customer_logo_path(['customer_logo_path' => (string)($offer['customer_logo_path'] ?? '')]);
     if ($customerLogoPath) {
         $html .= '<div class="cover-customer-logo"><img src="'.htmlspecialchars($customerLogoPath, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Kundenlogo"></div>';
     }
-    $html .= '<div class="cover-bottom">';
+    $html .= '<div class="cover-bottom'.($offerPortalQrUri !== '' ? ' cover-bottom-has-qr' : '').'">';
     $html .= '<div class="cover-heading-block">';
     $html .= '<div class="cover-title">'.htmlspecialchars($documentLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').' '.htmlspecialchars($documentNumber !== '' ? $documentNumber : (string)$offer['offer_number'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
     if (trim((string)$offer['title']) !== '') {
@@ -18495,6 +18555,10 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         if ($lines) { $html .= '<tr><th>Außendienst:</th><td>'.implode('<br>', array_map(static fn($v) => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines)).'</td></tr>'; }
     }
     $html .= '</table>';
+    if ($offerPortalQrUri !== '') {
+        $portalUrlEsc = htmlspecialchars($offerPortalUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html .= '<div class="cover-portal-qr"><a href="'.$portalUrlEsc.'"><img src="'.htmlspecialchars($offerPortalQrUri, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Angebot online öffnen"></a><div class="cover-portal-qr-label">Online öffnen</div></div>';
+    }
     $html .= '</div>';
 
     $html .= offer_pdf_pagebreak_html();
@@ -23661,30 +23725,7 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
         // Spaltenabweichung nicht mehr zu einem HTTP 500 und einem halbfertigen Datensatz führen.
         if (db_table_exists($pdo, 'offer_contact_assignments')) {
             try {
-                $pdo->beginTransaction();
-                $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")')->execute([':offer_id'=>$id]);
-
-                $assignmentColumns = ['offer_id','contact_id','assignment_role'];
-                $assignmentValues = [':offer_id',':contact_id',':assignment_role'];
-                $hasShowOnOffer = db_column_exists('offer_contact_assignments', 'show_on_offer');
-                $hasShowOnPdf = db_column_exists('offer_contact_assignments', 'show_on_pdf');
-                $hasCreatedAt = db_column_exists('offer_contact_assignments', 'created_at');
-                if ($hasShowOnOffer) { $assignmentColumns[]='show_on_offer'; $assignmentValues[]=':show_on_offer'; }
-                if ($hasShowOnPdf) { $assignmentColumns[]='show_on_pdf'; $assignmentValues[]=':show_on_pdf'; }
-                if ($hasCreatedAt) { $assignmentColumns[]='created_at'; $assignmentValues[]='NOW()'; }
-
-                $assignmentStmt = $pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',', $assignmentColumns).') VALUES ('.implode(',', $assignmentValues).')');
-                $saveAssignment = static function(int $contactId, string $role, int $showOnPdf) use ($assignmentStmt, $id, $hasShowOnOffer, $hasShowOnPdf): void {
-                    if ($contactId <= 0) { return; }
-                    $params=[':offer_id'=>$id, ':contact_id'=>$contactId, ':assignment_role'=>$role];
-                    if ($hasShowOnOffer) { $params[':show_on_offer']=$showOnPdf; }
-                    if ($hasShowOnPdf) { $params[':show_on_pdf']=$showOnPdf; }
-                    $assignmentStmt->execute($params);
-                };
-                foreach ($wenzelAssignmentsToSave as $assignmentRow) {
-                    $saveAssignment((int)$assignmentRow['contact_id'], (string)$assignmentRow['role'], (int)$assignmentRow['show_on_pdf']);
-                }
-                $pdo->commit();
+                wenzel_offer_contact_assignments_save($pdo, (int)$id, $wenzelAssignmentsToSave);
             } catch (Throwable $contactAssignmentError) {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
                 error_log('Offer contact assignment failed for offer '.$id.': '.$contactAssignmentError->getMessage());
@@ -24217,22 +24258,19 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
         return '';
     }
 
-    /*
-     * v477: Der Ansprechpartner-Baustein ist ein globaler Kontaktbaustein.
-     * Er darf NICHT nur die im Angebot zugeordneten Innen-/Außendienstkontakte laden.
-     * Diese Angebotszuordnung dient für Signatur/Deckblatt/Reminder, nicht für die
-     * vollständige Ansprechpartner-Liste im PDF.
-     *
-     * Datenquelle daher:
-     * - alle aktiven Wenzel-Ansprechpartner
-     * - bevorzugt nur show_on_pdf_default=1, wenn diese Spalte vorhanden und gepflegt ist
-     * - falls dadurch keine Zeile gefunden wird: Fallback auf alle aktiven Kontakte,
-     *   damit ältere Datenstände nicht leer oder unvollständig ausgeben.
-     */
+    // Ansprechpartner im Angebot kommen aus der expliziten Baustein-Auswahl.
+    // Der globale Fallback auf alle Stammdaten ist nur noch fuer kontextlose
+    // Vorschau-/Altdarstellungen ohne Angebots-ID erlaubt.
     $hasPdfDefaultFlag = db_column_exists('wenzel_contacts', 'show_on_pdf_default');
     $hasArea = db_table_exists($pdo, 'wenzel_contact_areas') && db_column_exists('wenzel_contacts', 'area_id');
     $hasRole = db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'role_id');
     $hasFunctionTitle = db_column_exists('wenzel_contacts', 'function_title');
+    $assignmentRoleLabels = [
+        'sales' => ['label' => 'Außendienst', 'sort' => 10],
+        'processor' => ['label' => 'Innendienst', 'sort' => 20],
+        'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 30],
+        'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
+    ];
 
     $areaSelect = $hasArea ? ', ca.name AS area_name, COALESCE(ca.sort_order, 999) AS area_sort' : ', NULL AS area_name, 999 AS area_sort';
     $roleSelect = $hasRole ? ', cr.name AS contact_role_name, COALESCE(cr.sort_order, 999) AS contact_role_sort, cr.code AS contact_role_code' : ', NULL AS contact_role_name, 999 AS contact_role_sort, NULL AS contact_role_code';
@@ -24256,10 +24294,16 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
     $assignmentRowsLoaded = false;
     if ($offerId !== null && $offerId > 0 && db_table_exists($pdo, 'offer_contact_assignments')) {
         try {
+            if (function_exists('wenzel_offer_contact_assignments_schema_ensure')) {
+                wenzel_offer_contact_assignments_schema_ensure($pdo);
+            }
             $pdfExpr = db_column_exists('offer_contact_assignments', 'show_on_pdf')
                 ? 'COALESCE(oca.show_on_pdf,1)'
                 : (db_column_exists('offer_contact_assignments', 'show_on_offer') ? 'COALESCE(oca.show_on_offer,1)' : '1');
-            $assignmentOrderParts = ['FIELD(oca.assignment_role,"sales","processor","dispatcher","area_lead","mailbox","contact","signature")'];
+            $assignmentCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")');
+            $assignmentCountStmt->execute([':offer_id'=>(int)$offerId]);
+            $assignmentRowsLoaded = (int)$assignmentCountStmt->fetchColumn() > 0;
+            $assignmentOrderParts = ['FIELD(oca.assignment_role,"sales","processor","area_lead","dispatcher")'];
             if (db_column_exists('offer_contact_assignments', 'sort_order')) { $assignmentOrderParts[] = 'oca.sort_order'; }
             $assignmentOrderParts[] = $hasArea ? 'COALESCE(ca.sort_order, d.sort_order, 999)' : 'COALESCE(d.sort_order, 999)';
             $assignmentOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
@@ -24272,16 +24316,18 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
                 LEFT JOIN wenzel_contact_departments d ON d.id = wc.department_id'
                 . ($hasArea ? ' LEFT JOIN wenzel_contact_areas ca ON ca.id = wc.area_id' : '')
                 . ($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id = wc.role_id' : '') . '
-                WHERE oca.offer_id=:offer_id AND wc.is_active=1 AND '.$pdfExpr.'=1
+                WHERE oca.offer_id=:offer_id
+                  AND oca.assignment_role IN ("processor","sales","dispatcher","area_lead")
+                  AND wc.is_active=1
+                  AND '.$pdfExpr.'=1
                 ORDER BY '.implode(', ', $assignmentOrderParts);
             $stmt = $pdo->prepare($sql);
             $stmt->execute([':offer_id'=>(int)$offerId]);
             $rows = $stmt->fetchAll() ?: [];
-            $assignmentRowsLoaded = !empty($rows);
             if ($rows) {
                 $rows = array_values(array_filter($rows, static function(array $row) use ($pdo): bool {
                     $assignmentRole = (string)($row['assignment_role'] ?? '');
-                    if (!in_array($assignmentRole, ['processor','sales','dispatcher','area_lead','mailbox'], true)) { return true; }
+                    if (!in_array($assignmentRole, ['processor','sales','dispatcher','area_lead'], true)) { return true; }
                     return wenzel_contact_is_valid_for_offer_role($pdo, (int)($row['id'] ?? 0), $assignmentRole);
                 }));
             }
@@ -24290,10 +24336,10 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
         }
     }
     try {
-        if (!$rows && !$assignmentRowsLoaded) {
+        if (!$rows && !$assignmentRowsLoaded && ($offerId === null || $offerId <= 0)) {
             $rows = $loadRows($hasPdfDefaultFlag);
         }
-        if (!$rows && !$assignmentRowsLoaded) {
+        if (!$rows && !$assignmentRowsLoaded && ($offerId === null || $offerId <= 0)) {
             $rows = $loadRows(false);
         }
     } catch (Throwable) {
@@ -24330,12 +24376,18 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
         $departmentTitle = $area !== '' ? $area : ($dept !== '' && !in_array($deptNorm, $roleLikeDepartments, true) ? $dept : 'Allgemein');
         $departmentSort = $area !== '' ? (int)($row['area_sort'] ?? 999) : (int)($row['department_sort'] ?? 999);
 
-        $roleTitle = trim((string)($row['contact_role_name'] ?? ''));
-        if ($roleTitle === '') {
-            $roleTitle = trim((string)($row['role_title'] ?? ''));
+        $assignmentRole = (string)($row['assignment_role'] ?? '');
+        if (isset($assignmentRoleLabels[$assignmentRole])) {
+            $roleTitle = $assignmentRoleLabels[$assignmentRole]['label'];
+            $roleSort = (int)$assignmentRoleLabels[$assignmentRole]['sort'];
+        } else {
+            $roleTitle = trim((string)($row['contact_role_name'] ?? ''));
+            if ($roleTitle === '') {
+                $roleTitle = trim((string)($row['role_title'] ?? ''));
+            }
+            if ($roleTitle === '') { $roleTitle = 'Ansprechpartner'; }
+            $roleSort = (int)($row['contact_role_sort'] ?? 999);
         }
-        if ($roleTitle === '') { $roleTitle = 'Ansprechpartner'; }
-        $roleSort = (int)($row['contact_role_sort'] ?? 999);
 
         $departmentKey = sprintf('%06d|%s', $departmentSort, mb_strtolower($departmentTitle));
         $roleKey = sprintf('%06d|%s', $roleSort, mb_strtolower($roleTitle));
@@ -24528,13 +24580,13 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
         $orderParts[] = $hasRole ? 'COALESCE(cr.sort_order,999)' : '999';
         if (db_column_exists('wenzel_contacts', 'sort_order')) { $orderParts[] = 'COALESCE(wc.sort_order,100)'; }
         $orderParts[] = 'wc.name';
-        $sql = 'SELECT wc.*'.$areaSelect.$roleSelect.'
+        $sql = 'SELECT wc.*, oca.assignment_role'.$areaSelect.$roleSelect.'
             FROM offer_contact_assignments oca
             JOIN wenzel_contacts wc ON wc.id=oca.contact_id'
             .($hasArea ? ' LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id' : '')
             .($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id' : '').'
             WHERE oca.offer_id=:offer_id
-              AND oca.assignment_role="dispatcher"
+              AND oca.assignment_role="mailbox"
               AND wc.is_active=1
               AND '.$visibleSql.'=1
             ORDER BY '.implode(', ', $orderParts);
@@ -24542,23 +24594,23 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
         $stmt->execute([':offer_id'=>$offerId]);
         $rows = [];
         $seen = [];
-        foreach ($stmt->fetchAll() ?: [] as $contact) {
+        $appendBookingContact = static function(array $contact) use ($pdo, &$rows, &$seen): void {
             $contactId = (int)($contact['id'] ?? 0);
-            if ($contactId <= 0 || !wenzel_contact_is_valid_for_offer_role($pdo, $contactId, 'dispatcher')) { continue; }
+            if ($contactId <= 0 || !wenzel_contact_is_valid_for_offer_role($pdo, $contactId, 'mailbox')) { return; }
             $name = wenzel_person_display_name((string)($contact['first_name'] ?? ''), (string)($contact['last_name'] ?? ''), (string)($contact['name'] ?? ''));
-            if ($name === '') { $name = 'Disposition'; }
+            if ($name === '') { $name = 'Auftragsmail'; }
             $email = trim((string)($contact['email'] ?? ''));
             $phone = trim((string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? '')));
             $area = trim((string)($contact['area_name'] ?? ''));
             $role = trim((string)(($contact['contact_role_name'] ?? '') ?: ($contact['function_title'] ?? ($contact['role_title'] ?? ''))));
             $noteParts = array_values(array_filter([$area, $role], static fn(string $v): bool => $v !== ''));
-            if ($email === '' && $phone === '') { continue; }
+            if ($email === '' && $phone === '') { return; }
             $key = mb_strtolower(($email !== '' ? $email : $phone).'|'.$name, 'UTF-8');
-            if (isset($seen[$key])) { continue; }
+            if (isset($seen[$key])) { return; }
             $seen[$key] = true;
             $rows[] = [
                 'area_id' => 0,
-                'area_name' => $area !== '' ? $area : 'Disposition',
+                'area_name' => $area !== '' ? $area : 'Auftragsmail',
                 'title' => $name,
                 'phone' => $phone,
                 'email' => $email,
@@ -24567,6 +24619,39 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
                 'is_active' => 1,
                 'sort_order' => 10 + count($rows),
             ];
+        };
+        foreach ($stmt->fetchAll() ?: [] as $contact) {
+            $appendBookingContact($contact);
+        }
+
+        if ($hasArea) {
+            $areaStmt = $pdo->prepare('SELECT DISTINCT wc.area_id
+                FROM offer_contact_assignments oca
+                JOIN wenzel_contacts wc ON wc.id=oca.contact_id
+                WHERE oca.offer_id=:offer_id
+                  AND oca.assignment_role="dispatcher"
+                  AND wc.is_active=1
+                  AND wc.area_id IS NOT NULL');
+            $areaStmt->execute([':offer_id'=>$offerId]);
+            $areaIds = array_values(array_unique(array_filter(array_map('intval', $areaStmt->fetchAll(PDO::FETCH_COLUMN) ?: []), static fn(int $id): bool => $id > 0)));
+            if ($areaIds) {
+                $roleCheck = wenzel_contact_role_conditions($pdo, 'mailbox', 'wc');
+                $placeholders = implode(',', array_fill(0, count($areaIds), '?'));
+                $mailboxSql = 'SELECT wc.*, "mailbox" AS assignment_role'.$areaSelect.$roleSelect.'
+                    FROM wenzel_contacts wc'
+                    .($hasArea ? ' LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id' : '')
+                    .($hasRole ? ' LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id' : '')
+                    .$roleCheck['joins'].'
+                    WHERE wc.is_active=1
+                      AND wc.area_id IN ('.$placeholders.')
+                      AND '.$roleCheck['where'].'
+                    ORDER BY '.implode(', ', $orderParts);
+                $mailboxStmt = $pdo->prepare($mailboxSql);
+                $mailboxStmt->execute($areaIds);
+                foreach ($mailboxStmt->fetchAll() ?: [] as $contact) {
+                    $appendBookingContact($contact);
+                }
+            }
         }
         return $rows;
     } catch (Throwable $e) {
@@ -24651,18 +24736,22 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
     $intro = trim((string)($blockData['booking_intro_text'] ?? ''));
     $footer = trim((string)($blockData['booking_footer_text'] ?? ''));
     if ($headline === '') { $headline = 'Auftragsabwicklung'; }
+    $baseFontSize = offer_pdf_base_font_size();
+    $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
+    $labelFontSizeCss = number_format(max(6.6, $baseFontSize - 2.4), 2, '.', '').'pt';
+    $smallFontSizeCss = number_format(max(7.4, $baseFontSize - 1.4), 2, '.', '').'pt';
+    $qrBoxSize = '17mm';
 
     $html = '<div class="wenzel-booking-editorial-v484" style="page-break-inside:avoid;margin:0 0 10mm 0;">';
 
-    // Editorial opener: viel Weissraum, starke Typografie, minimale Hairline.
-    $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 8mm 0;"><tr>';
-    $html .= '<td style="width:36%;vertical-align:top;padding:0 8mm 0 0;">';
-    $html .= '<div style="font-size:6.8pt;line-height:1.05;letter-spacing:.18em;text-transform:uppercase;color:#82BC21;font-weight:bold;margin:0 0 2.8mm 0;">Operations</div>';
-    $html .= '<div style="font-size:18.2pt;line-height:1.02;font-weight:bold;color:#111429;letter-spacing:-.02em;margin:0;">'.htmlspecialchars($headline, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+    $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin:0 0 5mm 0;"><tr>';
+    $html .= '<td style="width:30%;vertical-align:top;padding:0 7mm 0 0;">';
+    $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.12em;text-transform:uppercase;color:#82BC21;font-weight:bold;margin:0 0 1.5mm 0;">Operations</div>';
+    $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;font-weight:bold;color:#111429;margin:0;">'.htmlspecialchars($headline, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
     $html .= '</td>';
-    $html .= '<td style="width:64%;vertical-align:bottom;padding:0 0 0 0;">';
+    $html .= '<td style="width:70%;vertical-align:bottom;padding:0;">';
     if (wenzel_booking_contact_text_plain($intro) !== '') {
-        $html .= '<div style="font-size:9.4pt;line-height:1.55;color:#344054;margin:0 0 3.2mm 0;">'.wenzel_booking_contact_text_html($intro).'</div>';
+        $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.35;color:#344054;margin:0 0 2.4mm 0;">'.wenzel_booking_contact_text_html($intro).'</div>';
     }
     $html .= '<div style="height:0;border-top:0.2mm solid #d9dee8;margin:0;"></div>';
     $html .= '</td></tr></table>';
@@ -24674,45 +24763,44 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
         $email = trim((string)($row['email'] ?? ''));
         $note = trim((string)($row['note'] ?? ''));
         $qrUri = wenzel_qr_svg_data_uri(wenzel_booking_contact_qr_value($row), 108);
-        $space = $index > 0 ? 'margin-top:7mm;padding-top:5mm;border-top:0.18mm solid #e7ebf2;' : '';
+        $space = $index > 0 ? 'margin-top:5mm;padding-top:4mm;border-top:0.18mm solid #e7ebf2;' : '';
 
-        // Asymmetrische Zeile: links Abteilung/Context, rechts dominanter Mail-Kanal, QR nur Utility.
         $html .= '<div style="'.$space.'page-break-inside:avoid;">';
         $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;"><tr>';
-        $html .= '<td style="width:28%;vertical-align:top;padding:0 7mm 0 0;">';
+        $html .= '<td style="width:32%;vertical-align:top;padding:0 6mm 0 0;">';
         if ($area !== '' && $area !== $title) {
-            $html .= '<div style="font-size:7.1pt;line-height:1.1;letter-spacing:.12em;text-transform:uppercase;color:#98a2b3;font-weight:bold;margin:0 0 2.2mm 0;">'.htmlspecialchars($area, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+            $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#98a2b3;font-weight:bold;margin:0 0 1.6mm 0;">'.htmlspecialchars($area, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
         }
-        $html .= '<div style="font-size:10.6pt;line-height:1.22;color:#111429;font-weight:bold;margin:0;">'.htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+        $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#111429;font-weight:bold;margin:0;">'.htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
         if (wenzel_booking_contact_text_plain($note) !== '') {
-            $html .= '<div style="font-size:7.4pt;line-height:1.42;color:#667085;margin:3mm 0 0 0;">'.wenzel_booking_contact_text_html($note).'</div>';
+            $html .= '<div style="font-size:'.$smallFontSizeCss.';line-height:1.32;color:#667085;margin:2.2mm 0 0 0;">'.wenzel_booking_contact_text_html($note).'</div>';
         }
         $html .= '</td>';
-        $html .= '<td style="width:56%;vertical-align:top;padding:0 6mm 0 0;">';
+        $html .= '<td style="width:52%;vertical-align:top;padding:0 5mm 0 0;">';
         if ($email !== '') {
-            $html .= '<div style="font-size:6.9pt;line-height:1.05;letter-spacing:.16em;text-transform:uppercase;color:#82BC21;font-weight:bold;margin:0 0 1.5mm 0;">E-Mail</div>';
-            $html .= '<div style="font-size:16.4pt;line-height:1.08;color:#111429;font-weight:bold;letter-spacing:-.015em;margin:0 0 3.1mm 0;">'.htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
+            $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.15;letter-spacing:.10em;text-transform:uppercase;color:#82BC21;font-weight:bold;margin:0 0 1.2mm 0;">E-Mail</div>';
+            $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#111429;font-weight:bold;margin:0 0 2.4mm 0;overflow-wrap:anywhere;word-break:break-all;">'.htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
         }
         if ($phone !== '') {
-            $html .= '<div style="font-size:8.8pt;line-height:1.24;color:#475467;margin:0;"><span style="color:#98a2b3;letter-spacing:.08em;text-transform:uppercase;font-size:6.5pt;font-weight:bold;">Tel</span>&nbsp;&nbsp;<span style="font-weight:600;color:#111429;">'.htmlspecialchars($phone, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</span></div>';
+            $html .= '<div style="font-size:'.$baseFontSizeCss.';line-height:1.25;color:#475467;margin:0;"><span style="color:#98a2b3;letter-spacing:.08em;text-transform:uppercase;font-size:'.$labelFontSizeCss.';font-weight:bold;">Tel</span>&nbsp;&nbsp;<span style="font-weight:600;color:#111429;">'.htmlspecialchars($phone, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</span></div>';
         }
         $html .= '</td>';
         $html .= '<td style="width:16%;vertical-align:top;text-align:right;padding:0 0 0 0;">';
+        $html .= '<div style="display:inline-block;width:'.$qrBoxSize.';text-align:center;opacity:.82;">';
         if ($qrUri !== '') {
-            $html .= '<div style="display:inline-block;text-align:center;opacity:.82;">';
-            $html .= '<img src="'.$qrUri.'" style="width:17mm;height:17mm;display:block;margin:0 auto;" alt="QR-Code">';
-            $html .= '<div style="font-size:5.4pt;line-height:1.1;color:#b0b8c4;margin-top:.8mm;text-align:center;letter-spacing:.08em;text-transform:uppercase;">QR</div>';
-            $html .= '</div>';
+            $html .= '<img src="'.$qrUri.'" width="64" height="64" style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';display:block;margin:0 auto;" alt="QR-Code">';
         } else {
-            $html .= '<div style="display:inline-block;width:17mm;height:17mm;border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:5.4pt;line-height:17mm;">QR</div>';
+            $html .= '<div style="width:'.$qrBoxSize.';height:'.$qrBoxSize.';border:0.16mm solid #edf0f5;color:#c6ccd6;text-align:center;font-size:'.$labelFontSizeCss.';line-height:'.$qrBoxSize.';">QR</div>';
         }
+        $html .= '<div style="font-size:'.$labelFontSizeCss.';line-height:1.1;color:#b0b8c4;margin-top:.8mm;text-align:center;letter-spacing:.08em;text-transform:uppercase;">QR</div>';
+        $html .= '</div>';
         $html .= '</td>';
         $html .= '</tr></table>';
         $html .= '</div>';
     }
 
     if (wenzel_booking_contact_text_plain($footer) !== '') {
-        $html .= '<div style="margin:8mm 0 0 36%;padding:3mm 0 0 0;border-top:0.18mm solid #e7ebf2;font-size:7.8pt;line-height:1.42;color:#667085;">'.wenzel_booking_contact_text_html($footer).'</div>';
+        $html .= '<div style="margin:6mm 0 0 30%;padding:3mm 0 0 0;border-top:0.18mm solid #e7ebf2;font-size:'.$smallFontSizeCss.';line-height:1.35;color:#667085;">'.wenzel_booking_contact_text_html($footer).'</div>';
     }
     $html .= '</div>';
     return $html;

@@ -122,9 +122,10 @@
     function state(box,message){box.innerHTML='';var row=document.createElement('div');row.className='w-lead-master-result-state';row.textContent=message;box.appendChild(row);box.classList.add('is-open');}
     function showValidation(message,focus){if(!validation)return;validation.hidden=!message;validation.textContent=message||'';if(message&&focus){focus.focus();focus.setAttribute('aria-invalid','true');}}
     function clearValidation(){showValidation('');form.querySelectorAll('[aria-invalid="true"]').forEach(function(el){el.removeAttribute('aria-invalid');});}
+    function announceCustomerChange(){try{document.dispatchEvent(new CustomEvent('lead:customer-changed',{detail:{customerId:customerId.value}}));}catch(error){}}
     function showDetailsTab(){var tab=document.querySelector('[data-lead-tab="details"]');if(tab)tab.click();}
     function openEditor(){showDetailsTab();view.hidden=true;form.hidden=false;card.classList.add('is-editing');setTimeout(function(){(subject||customerInput).focus();card.scrollIntoView({behavior:'smooth',block:'start'});},40);}
-    function restoreInitial(){form.reset();customerId.value=initial.customerId;customerInput.value=initial.customerName;customerSelected.innerHTML=initial.customerSelected;contactId.value=initial.contactId;contactInput.value=initial.contactName;contactSelected.innerHTML=initial.contactSelected;contactSelected.hidden=initial.contactHidden;closeResults(customerResults);closeResults(contactResults);loadContext(initial.customerId,initial.offerId);clearValidation();syncPlanning();}
+    function restoreInitial(){form.reset();customerId.value=initial.customerId;customerInput.value=initial.customerName;customerSelected.innerHTML=initial.customerSelected;contactId.value=initial.contactId;contactInput.value=initial.contactName;contactSelected.innerHTML=initial.contactSelected;contactSelected.hidden=initial.contactHidden;closeResults(customerResults);closeResults(contactResults);loadContext(initial.customerId,initial.offerId);announceCustomerChange();clearValidation();syncPlanning();}
     function closeEditor(){restoreInitial();form.hidden=true;view.hidden=false;card.classList.remove('is-editing');}
     editButtons.forEach(function(button){button.addEventListener('click',function(event){event.preventDefault();openEditor();});});
     if(cancel)cancel.addEventListener('click',closeEditor);
@@ -132,7 +133,7 @@
     function selectedBox(box,title,meta){box.innerHTML='';var strong=document.createElement('strong');strong.textContent=title||'';var span=document.createElement('span');span.textContent=meta||'';box.appendChild(strong);box.appendChild(span);box.hidden=!title;}
     function renderItems(box,items,kind,choose){box.innerHTML='';if(!items.length){state(box,kind==='customer'?'Kein passendes Unternehmen gefunden.':'Kein passender Ansprechpartner gefunden.');return;}items.forEach(function(item){var button=document.createElement('button');button.type='button';button.className='w-lead-master-result';var icon=document.createElement('span');icon.className='w-lead-master-result-icon';icon.setAttribute('uk-icon',kind==='customer'?'database':'user');var copy=document.createElement('span');copy.className='w-lead-master-result-copy';var title=document.createElement('strong');title.textContent=text(item.name);var meta=document.createElement('span');meta.textContent=text(item.subline||(kind==='contact'?item.customer_name:''));copy.appendChild(title);copy.appendChild(meta);button.appendChild(icon);button.appendChild(copy);button.addEventListener('mousedown',function(event){event.preventDefault();});button.addEventListener('click',function(){choose(item);});box.appendChild(button);});box.classList.add('is-open');}
     function fetchJson(url,controllerSetter){var controller=new AbortController();controllerSetter(controller);return fetch(url,{headers:{'Accept':'application/json'},signal:controller.signal,credentials:'same-origin'}).then(function(response){return response.text().then(function(raw){var payload={};try{payload=raw?JSON.parse(raw):{};}catch(parseError){throw new Error(response.status===403?'Keine Berechtigung für diese Suche.':'Die Suche liefert aktuell keine gültige Antwort.');}if(!response.ok||payload.ok===false)throw new Error(payload.error||('HTTP '+response.status));return payload;});});}
-    function chooseCustomer(item,preserveContact){if(!item||!item.id)return;customerId.value=String(item.id);customerInput.value=text(item.name);selectedBox(customerSelected,text(item.name),text(item.subline||item.number||item.place));closeResults(customerResults);if(!preserveContact){contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';}loadContext(String(item.id),'');clearValidation();}
+    function chooseCustomer(item,preserveContact){if(!item||!item.id)return;customerId.value=String(item.id);customerInput.value=text(item.name);selectedBox(customerSelected,text(item.name),text(item.subline||item.number||item.place));closeResults(customerResults);if(!preserveContact){contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';}loadContext(String(item.id),'');announceCustomerChange();clearValidation();}
     function chooseContact(item){if(!item||!item.id)return;var itemCustomerId=String(item.customer_id||'');if(itemCustomerId&&itemCustomerId!==customerId.value&&!chainLocked){chooseCustomer({id:item.customer_id,name:item.customer_name||('Unternehmen #'+item.customer_id),subline:[item.customer_number,item.customer_place].filter(Boolean).join(' · ')},true);}contactId.value=String(item.id);contactInput.value=text(item.name);selectedBox(contactSelected,text(item.name),text(item.subline));closeResults(contactResults);clearValidation();}
     function searchCustomers(){if(chainLocked)return;var q=customerInput.value.trim();if(customerController)customerController.abort();state(customerResults,'Suche läuft …');fetchJson(card.dataset.customerSearchUrl+'?q='+encodeURIComponent(q),function(c){customerController=c;}).then(function(payload){renderItems(customerResults,payload.items||[],'customer',function(item){chooseCustomer(item,false);});}).catch(function(error){if(error.name!=='AbortError')state(customerResults,error&&error.message?error.message:'Unternehmenssuche derzeit nicht verfügbar.');});}
     function searchContacts(){var q=contactInput.value.trim(),cid=customerId.value;if(!cid&&q.length<2){state(contactResults,'Für die globale Suche mindestens zwei Zeichen eingeben.');return;}if(contactController)contactController.abort();state(contactResults,'Suche läuft …');fetchJson(card.dataset.contactSearchUrl+'?customer_id='+encodeURIComponent(cid)+'&q='+encodeURIComponent(q),function(c){contactController=c;}).then(function(payload){renderItems(contactResults,payload.items||[],'contact',chooseContact);}).catch(function(error){if(error.name!=='AbortError')state(contactResults,error&&error.message?error.message:'Kontaktsuche derzeit nicht verfügbar.');});}
@@ -142,7 +143,7 @@
 
     if(customerInput&&!chainLocked){customerInput.addEventListener('input',function(){if(customerId.value&&customerInput.value.trim()!==initial.customerName){customerId.value='';customerSelected.hidden=true;customerSelected.innerHTML='';contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';}clearTimeout(customerTimer);customerTimer=setTimeout(searchCustomers,220);});customerInput.addEventListener('focus',searchCustomers);}
     if(contactInput){contactInput.addEventListener('input',function(){if(contactId.value){contactId.value='';contactSelected.hidden=true;contactSelected.innerHTML='';}clearTimeout(contactTimer);contactTimer=setTimeout(searchContacts,220);});contactInput.addEventListener('focus',searchContacts);}
-    var customerClear=form.querySelector('[data-lead-master-customer-clear]');if(customerClear)customerClear.addEventListener('click',function(){customerId.value='';customerInput.value='';customerSelected.hidden=true;customerSelected.innerHTML='';contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';loadContext('','');customerInput.focus();});
+    var customerClear=form.querySelector('[data-lead-master-customer-clear]');if(customerClear)customerClear.addEventListener('click',function(){customerId.value='';customerInput.value='';customerSelected.hidden=true;customerSelected.innerHTML='';contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';loadContext('','');announceCustomerChange();customerInput.focus();});
     var contactClear=form.querySelector('[data-lead-master-contact-clear]');if(contactClear)contactClear.addEventListener('click',function(){contactId.value='';contactInput.value='';contactSelected.hidden=true;contactSelected.innerHTML='';contactInput.focus();});
     document.addEventListener('click',function(event){if(customerResults&&!customerResults.contains(event.target)&&event.target!==customerInput)closeResults(customerResults);if(contactResults&&!contactResults.contains(event.target)&&event.target!==contactInput)closeResults(contactResults);});
     if(addressPicker)addressPicker.addEventListener('change',function(){if(this.value){location.value=this.value;location.focus();}});
@@ -151,4 +152,59 @@
     if(type)type.addEventListener('change',syncPlanning);if(status)status.addEventListener('change',syncPlanning);if(teams)teams.addEventListener('change',syncPlanning);syncPlanning();
     form.addEventListener('submit',function(event){clearValidation();if(!customerId.value){event.preventDefault();showValidation('Bitte ein Unternehmen über die Livesuche auswählen.',customerInput);return;}if(!subject.value.trim()){event.preventDefault();showValidation('Bitte einen aussagekräftigen Betreff eintragen.',subject);return;}if(type.value==='appointment'&&!teams.checked&&!location.value.trim()){event.preventDefault();showValidation('Bitte einen Terminort eintragen oder Microsoft Teams aktivieren.',location);return;}var start=document.getElementById('leadMasterStart'),end=document.getElementById('leadMasterEnd');if(start.value&&end.value&&new Date(end.value)<new Date(start.value)){event.preventDefault();showValidation('Das Terminende darf nicht vor dem Beginn liegen.',end);return;}if(result&&result.value==='Neuen Termin vereinbaren'&&!followup.value){event.preventDefault();showValidation('Bitte eine Wiedervorlage festlegen.',followup);return;}var submit=form.querySelector('button[type="submit"]');if(submit){submit.disabled=true;submit.innerHTML='<span uk-spinner="ratio: .7"></span> Speichert …';}});
     if(new URLSearchParams(window.location.search).has('master_error'))openEditor();
+})();
+
+(function(){
+    'use strict';
+    var selects=Array.prototype.slice.call(document.querySelectorAll('[data-attendee-user-select],[data-attendee-contact-select]'));
+    if(!selects.length)return;
+    function norm(value){return String(value||'').toLocaleLowerCase('de-DE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
+    function getCustomerId(select){var inputId=select.getAttribute('data-customer-input')||'',input=inputId?document.getElementById(inputId):null;return String(input?input.value:(select.getAttribute('data-customer-value')||''));}
+    function setup(select){
+        if(select.dataset.attendeeEnhanced==='1')return;
+        select.dataset.attendeeEnhanced='1';
+        select.classList.add('w-lead-attendee-native');
+        var isContact=select.hasAttribute('data-attendee-contact-select');
+        var options=Array.prototype.slice.call(select.options).filter(function(option){return option.value!=='';});
+        options.sort(function(a,b){return a.textContent.localeCompare(b.textContent,'de',{numeric:true,sensitivity:'base'});});
+        options.forEach(function(option){select.appendChild(option);});
+        var picker=document.createElement('div');picker.className='w-lead-attendee-picker';
+        var search=document.createElement('input');search.type='search';search.className='uk-input w-lead-attendee-search';search.autocomplete='off';search.placeholder=isContact?'Kundenkontakt suchen ...':'Internen Teilnehmer suchen ...';
+        var chips=document.createElement('div');chips.className='w-lead-attendee-chips';
+        var results=document.createElement('div');results.className='w-lead-attendee-results';results.setAttribute('role','listbox');
+        picker.appendChild(search);picker.appendChild(chips);picker.appendChild(results);select.parentNode.insertBefore(picker,select);
+        function allowed(option){return !isContact||!getCustomerId(select)||String(option.dataset.customer||'')===getCustomerId(select);}
+        function deselectDisallowed(){if(!isContact)return;options.forEach(function(option){if(option.selected&&!allowed(option))option.selected=false;});}
+        function close(){results.classList.remove('is-open');results.innerHTML='';}
+        function renderChips(){
+            chips.innerHTML='';
+            options.filter(function(option){return option.selected&&allowed(option);}).forEach(function(option){
+                var chip=document.createElement('button');chip.type='button';chip.className='w-lead-attendee-chip';chip.textContent=option.textContent;
+                var x=document.createElement('span');x.textContent='×';x.setAttribute('aria-hidden','true');chip.appendChild(x);
+                chip.addEventListener('click',function(){option.selected=false;select.dispatchEvent(new Event('change',{bubbles:true}));render();search.focus();});
+                chips.appendChild(chip);
+            });
+            if(!chips.children.length){var empty=document.createElement('span');empty.className='w-lead-attendee-empty';empty.textContent=isContact?'Kein Kundenkontakt ausgewählt.':'Kein interner Teilnehmer ausgewählt.';chips.appendChild(empty);}
+        }
+        function renderResults(){
+            var q=norm(search.value),rows=options.filter(function(option){return allowed(option)&&!option.selected&&(!q||norm(option.textContent).indexOf(q)!==-1);}).slice(0,12);
+            results.innerHTML='';
+            if(!rows.length){var empty=document.createElement('div');empty.className='w-lead-attendee-result-empty';empty.textContent=isContact?(getCustomerId(select)?'Keine passenden Kontakte dieses Kunden.':'Bitte zuerst ein Unternehmen auswählen.'):'Keine passenden internen Teilnehmer.';results.appendChild(empty);results.classList.add('is-open');return;}
+            rows.forEach(function(option){
+                var btn=document.createElement('button');btn.type='button';btn.className='w-lead-attendee-result';btn.textContent=option.textContent;
+                btn.addEventListener('mousedown',function(event){event.preventDefault();});
+                btn.addEventListener('click',function(){option.selected=true;select.dispatchEvent(new Event('change',{bubbles:true}));search.value='';render();search.focus();});
+                results.appendChild(btn);
+            });
+            results.classList.add('is-open');
+        }
+        function render(){deselectDisallowed();renderChips();renderResults();}
+        search.addEventListener('input',renderResults);
+        search.addEventListener('focus',renderResults);
+        select.addEventListener('change',renderChips);
+        document.addEventListener('click',function(event){if(!picker.contains(event.target))close();});
+        document.addEventListener('lead:customer-changed',function(){if(isContact){render();}});
+        renderChips();
+    }
+    selects.forEach(setup);
 })();
