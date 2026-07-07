@@ -4,6 +4,7 @@ use App\Core\Database;
 use App\Core\Audit;
 use App\Auth\Auth;
 use App\Auth\Totp;
+use App\Auth\WebAuthn;
 use App\Admin\Layout;
 use App\Admin\Ui;
 use App\Admin\RevenueModule;
@@ -20553,6 +20554,40 @@ function wenzel_send_user_invitation(PDO $pdo, int $userId): void {
     if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Technische Absenderadresse ist nicht korrekt gesetzt.'); }
     if (!wenzel_send_mail_text($email, $subject, $body, $fromEmail, $fromName, $replyTo)) { throw new RuntimeException('Mailversand wurde nicht bestätigt.'); }
     Audit::log('user.invitation.sent', current_user_id(), 'user', (string)$userId, ['email'=>$email, 'expires_at'=>$expiresAt]);
+}
+
+function wenzel_device_pairing_schema_ensure(PDO $pdo): void {
+    if (!db_column_exists('users', 'device_pairing_required')) {
+        try { $pdo->exec('ALTER TABLE users ADD COLUMN device_pairing_required TINYINT(1) NOT NULL DEFAULT 0 AFTER force_two_factor_setup'); } catch (Throwable) {}
+    }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS device_pairing_invites (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id INT UNSIGNED NOT NULL,
+        token_hash CHAR(64) NOT NULL,
+        device_label VARCHAR(150) NULL,
+        created_by INT UNSIGNED NULL,
+        expires_at DATETIME NOT NULL,
+        used_at DATETIME NULL,
+        revoked_at DATETIME NULL,
+        revoked_by INT UNSIGNED NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        UNIQUE KEY uq_device_pairing_invites_hash (token_hash),
+        KEY idx_device_pairing_invites_user (user_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+function wenzel_create_device_pairing_invite(PDO $pdo, int $userId, string $deviceLabel = ''): string {
+    wenzel_device_pairing_schema_ensure($pdo);
+    $rawToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+    $tokenHash = hash('sha256', $rawToken);
+    $expiresAt = (new DateTimeImmutable('+24 hours'))->format('Y-m-d H:i:s');
+    $pdo->prepare('UPDATE device_pairing_invites SET revoked_at=COALESCE(revoked_at, NOW()), updated_at=NOW() WHERE user_id=:uid AND used_at IS NULL AND revoked_at IS NULL')
+        ->execute([':uid' => $userId]);
+    $pdo->prepare('INSERT INTO device_pairing_invites (user_id, token_hash, device_label, created_by, expires_at, created_at, updated_at) VALUES (:uid,:hash,:label,:created_by,:expires_at,NOW(),NOW())')
+        ->execute([':uid' => $userId, ':hash' => $tokenHash, ':label' => $deviceLabel !== '' ? $deviceLabel : null, ':created_by' => current_user_id(), ':expires_at' => $expiresAt]);
+    Audit::log('device.pairing_invite_created', current_user_id(), 'user', (string)$userId, ['expires_at' => $expiresAt, 'device_label' => $deviceLabel]);
+    return wenzel_absolute_admin_url('/admin/device-pairing?token=' . rawurlencode($rawToken));
 }
 
 function wenzel_offer_portal_ready(PDO $pdo): bool {
@@ -49970,6 +50005,112 @@ if ($path === '/admin/login/invite') {
 }
 
 
+if ($path === '/admin/device-pairing') {
+    $pdo = Database::pdo();
+    wenzel_device_pairing_schema_ensure($pdo);
+    $token = trim((string)($_GET['token'] ?? ''));
+    $tokenHash = $token !== '' ? hash('sha256', $token) : '';
+    $invite = null;
+    if ($tokenHash !== '') {
+        $stmt = $pdo->prepare('SELECT t.*, u.id AS user_id, u.username, u.email, u.name FROM device_pairing_invites t JOIN users u ON u.id=t.user_id WHERE t.token_hash=:hash LIMIT 1');
+        $stmt->execute([':hash' => $tokenHash]);
+        $invite = $stmt->fetch();
+    }
+    $validInvite = $invite && empty($invite['used_at']) && empty($invite['revoked_at']) && strtotime((string)$invite['expires_at']) >= time();
+
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        header('Content-Type: application/json; charset=utf-8');
+        if (!$validInvite) {
+            http_response_code(410);
+            echo json_encode(['ok' => false, 'error' => 'Der Registrierungslink ist ungültig, bereits verwendet oder abgelaufen.']);
+            exit;
+        }
+        if (empty($_SESSION['device_pairing_challenge']) || ($_SESSION['device_pairing_token_hash'] ?? '') !== $tokenHash) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Die Sitzung ist abgelaufen. Bitte die Seite neu laden.']);
+            exit;
+        }
+        $body = json_decode((string)file_get_contents('php://input'), true);
+        $credential = is_array($body['credential'] ?? null) ? $body['credential'] : null;
+        if (!$credential) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Keine Anmeldedaten empfangen.']);
+            exit;
+        }
+        try {
+            $result = WebAuthn::verifyRegistration($credential, (string)$_SESSION['device_pairing_challenge']);
+            $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+            $deviceType = 'unknown';
+            if (preg_match('/iPad|Tablet/i', $ua)) { $deviceType = 'tablet'; }
+            elseif (preg_match('/iPhone|Android.*Mobile|Mobile/i', $ua)) { $deviceType = 'mobile'; }
+            elseif (preg_match('/Macintosh|Windows|Linux/i', $ua)) { $deviceType = 'laptop'; }
+
+            $pdo->beginTransaction();
+            $pdo->prepare('INSERT INTO user_webauthn_credentials (user_id, credential_id, public_key, sign_count, name, device_type, created_at, updated_at) VALUES (:uid,:cid,:pk,:sc,:name,:dtype,NOW(),NOW())')
+                ->execute([
+                    ':uid' => (int)$invite['user_id'],
+                    ':cid' => $result['credentialId'],
+                    ':pk' => $result['publicKeyPem'],
+                    ':sc' => $result['signCount'],
+                    ':name' => (string)($invite['device_label'] ?: ('Gerät vom ' . date('d.m.Y'))),
+                    ':dtype' => $deviceType,
+                ]);
+            $pdo->prepare('UPDATE device_pairing_invites SET used_at=NOW(), updated_at=NOW() WHERE id=:id')
+                ->execute([':id' => (int)$invite['id']]);
+            $pdo->commit();
+            unset($_SESSION['device_pairing_challenge'], $_SESSION['device_pairing_token_hash']);
+            Audit::log('device.paired', (int)$invite['user_id'], 'user', (string)$invite['user_id'], ['device_type' => $deviceType]);
+            echo json_encode(['ok' => true, 'redirect' => '/admin/login/?device_paired=1']);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            Audit::log('device.pairing_failed', null, 'user', (string)($invite['user_id'] ?? ''), ['error' => $e->getMessage()]);
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Registrierung fehlgeschlagen: ' . $e->getMessage()]);
+        }
+        exit;
+    }
+
+    $optionsJson = '';
+    if ($validInvite) {
+        $existingIds = [];
+        $existingStmt = $pdo->prepare('SELECT credential_id FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL');
+        $existingStmt->execute([':uid' => (int)$invite['user_id']]);
+        foreach ($existingStmt->fetchAll(PDO::FETCH_COLUMN) as $cid) { $existingIds[] = $cid; }
+
+        $challenge = WebAuthn::newChallenge();
+        $_SESSION['device_pairing_challenge'] = $challenge;
+        $_SESSION['device_pairing_token_hash'] = $tokenHash;
+        $options = WebAuthn::buildRegistrationOptions([
+            'id' => (int)$invite['user_id'],
+            'username' => $invite['username'],
+            'email' => $invite['email'],
+            'name' => $invite['name'],
+        ], $existingIds, $challenge);
+        $optionsJson = json_encode($options);
+    }
+
+    view_header('Gerät registrieren');
+    echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-middle w-auth-shell w-auth-shell-image" style="background-image:linear-gradient(rgba(17,20,41,.46),rgba(17,20,41,.38)),url(/asset/login-background);background-size:cover;background-position:center;background-repeat:no-repeat;min-height:100vh">';
+    echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card" style="max-width:520px;width:100%">';
+    echo '<div class="w-auth-brand"><img src="/asset/login-logo?v=337" alt="Wenzel" class="w-login-logo" style="'.login_logo_style().'"><div><strong class="w-auth-brand-title">'.e(admin_brand_title()).'</strong><span class="w-auth-brand-subtitle">'.e(login_brand_subtitle()).'</span></div></div>';
+    echo '<h2 class="uk-margin-remove-bottom">Gerät registrieren</h2>';
+    if (!$validInvite) {
+        echo '<div class="uk-alert-danger" uk-alert>Dieser Registrierungslink ist ungültig, bereits verwendet oder abgelaufen. Bitte einen Administrator um einen neuen Link bitten.</div>';
+    } else {
+        echo '<p class="w-muted uk-margin-small-top">Für: <strong>'.e((string)$invite['name']).'</strong><br>Dieses Gerät wird über Face ID, Fingerabdruck oder Geräte-PIN als vertrauenswürdig registriert.</p>';
+        echo '<div id="device-pairing-error" class="uk-alert-danger" uk-alert hidden></div>';
+        echo '<button id="device-pairing-start" class="uk-button w-primary uk-width-1-1" type="button">Dieses Gerät jetzt registrieren</button>';
+        echo '<script id="device-pairing-options" type="application/json">' . $optionsJson . '</script>';
+        echo '<script src="/assets/admin/webauthn.js?v=1"></script>';
+        echo '<script>document.getElementById("device-pairing-start").addEventListener("click", function(){ wenzelDevicePairingStart(document.getElementById("device-pairing-options").textContent, window.location.href); });</script>';
+    }
+    echo '<div class="uk-text-center uk-margin-top"><a href="/admin/login/">Zum Login</a></div>';
+    echo '</div></main>';
+    view_footer();
+    exit;
+}
+
+
 if ($path === '/admin/profile/microsoft-photo') {
     require_admin();$pdo=Database::pdo();$userId=(int)(current_user_id()??0);$connectionId=(int)($_GET['connection_id']??0);
     try{$connection=wenzel_m365_profile_connection($pdo,$userId,$connectionId);if(!$connection||(int)$connection['id']!==$connectionId)throw new RuntimeException('Microsoft-Verbindung nicht gefunden.');$access=wenzel_m365_mail_access_token($pdo,$userId,$connectionId);$photo=wenzel_graph_binary_request('https://graph.microsoft.com/v1.0/me/photo/%24value',$access);$mime=strtolower(trim(explode(';',(string)$photo['content_type'])[0]));if(!in_array($mime,['image/jpeg','image/png','image/gif','image/webp'],true))$mime='image/jpeg';header('Content-Type: '.$mime);header('Cache-Control: private, max-age=300');header('X-Content-Type-Options: nosniff');echo $photo['body'];exit;}
@@ -50258,6 +50399,22 @@ if ($path === '/admin/users/edit') {
     $formErrors = [];
     $loadWarnings = [];
 
+    wenzel_device_pairing_schema_ensure($pdo);
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($_POST['action'] ?? '') === 'create_device_invite') {
+        $link = wenzel_create_device_pairing_invite($pdo, $id, trim((string)($_POST['device_label'] ?? '')));
+        $_SESSION['device_pairing_link_' . $id] = $link;
+        redirect('/admin/users/edit?id=' . $id . '&device_invite=1');
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($_POST['action'] ?? '') === 'revoke_device') {
+        $deviceId = (int)($_POST['device_id'] ?? 0);
+        if ($deviceId > 0) {
+            $pdo->prepare('UPDATE user_webauthn_credentials SET revoked_at=NOW(), revoked_by=:by, updated_at=NOW() WHERE id=:did AND user_id=:uid')
+                ->execute([':by' => current_user_id(), ':did' => $deviceId, ':uid' => $id]);
+            Audit::log('device.revoked', current_user_id(), 'user', (string)$id, ['device_id' => $deviceId]);
+        }
+        redirect('/admin/users/edit?id=' . $id);
+    }
+
     // v1323: Das Benutzerformular darf bei einem historisch abweichenden
     // Produktivschema nicht mit HTTP 500 abbrechen. Optionale Spalten werden
     // best-effort ergänzt und danach frisch aus der DB gelesen.
@@ -50313,7 +50470,7 @@ if ($path === '/admin/users/edit') {
     $u = [
         'username'=>'', 'email'=>'', 'reply_to_email'=>'', 'send_as_email'=>'',
         'send_as_name'=>'', 'name'=>'', 'first_name'=>'', 'last_name'=>'', 'signature_text'=>'', 'status'=>'active',
-        'two_factor_enabled'=>1, 'external_access_allowed'=>0,
+        'two_factor_enabled'=>1, 'external_access_allowed'=>0, 'device_pairing_required'=>0,
         'two_factor_secret_encrypted'=>null, 'wenzel_contact_id'=>null,
     ];
     $userRoles = [];
@@ -50409,6 +50566,7 @@ if ($path === '/admin/users/edit') {
             'status'=>$status,
             'two_factor_enabled'=>isset($_POST['two_factor_enabled']) ? 1 : 0,
             'external_access_allowed'=>isset($_POST['external_access_allowed']) ? 1 : 0,
+            'device_pairing_required'=>isset($_POST['device_pairing_required']) ? 1 : 0,
             'wenzel_contact_id'=>($hasContactLink && (int)($_POST['wenzel_contact_id'] ?? 0) > 0) ? (int)$_POST['wenzel_contact_id'] : null,
         ]);
         $userRoles = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['roles'] ?? [])))));
@@ -50455,6 +50613,7 @@ if ($path === '/admin/users/edit') {
                     $setValue('status', $status);
                     $setValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
                     $setValue('external_access_allowed', isset($_POST['external_access_allowed']) ? 1 : 0);
+                    $setValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
                     $setValue('two_factor_secret_encrypted', $secret);
                     $setValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
                     $setValue('send_as_email', wenzel_valid_email_or_empty((string)$u['send_as_email']) ?: null);
@@ -50486,6 +50645,7 @@ if ($path === '/admin/users/edit') {
                     $addValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
                     $addValue('two_factor_secret_encrypted', $secret);
                     $addValue('external_access_allowed', isset($_POST['external_access_allowed']) ? 1 : 0);
+                    $addValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
                     $addValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
                     $addValue('send_as_email', wenzel_valid_email_or_empty((string)$u['send_as_email']) ?: null);
                     $addValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
@@ -50614,7 +50774,16 @@ if ($path === '/admin/users/edit') {
     if (isset($userColumns['external_access_allowed'])) {
         echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="external_access_allowed"'.checked(!empty($u['external_access_allowed'])).'> Zugriff außerhalb vertrauenswürdiger IPs erlauben</label>';
     }
-    echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> 2FA zurücksetzen</label><div class="w-small w-muted uk-margin-small-top">2FA eingerichtet: '.($totpConfigured ? 'ja' : 'nein').'. Beim Zurücksetzen wird ein neuer Secret erzeugt und nur einmalig nach dem Speichern angezeigt.</div></div>';
+    echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> 2FA zurücksetzen</label><div class="w-small w-muted uk-margin-small-top">2FA eingerichtet: '.($totpConfigured ? 'ja' : 'nein').'. Beim Zurücksetzen wird ein neuer Secret erzeugt und nur einmalig nach dem Speichern angezeigt.</div>';
+    echo '<label class="uk-margin-small-top uk-display-block"><input class="uk-checkbox" type="checkbox" name="device_pairing_required"'.checked(!empty($u['device_pairing_required'])).'> Geräte-Authentifizierung erforderlich (zusätzlich zum Login muss ein registriertes Gerät bestätigt werden)</label>';
+    if (!empty($u['device_pairing_required']) && $id > 0) {
+        $checkStmt = $pdo->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
+        $checkStmt->execute([':uid'=>$id]);
+        if (!$checkStmt->fetchColumn()) {
+            echo '<div class="w-small" style="color:#d63638">Achtung: Für diesen Benutzer ist noch kein Gerät registriert. Der Login ist erst nach einer Geräte-Registrierung (siehe unten) wieder möglich.</div>';
+        }
+    }
+    echo '</div>';
 
     echo '<div class="uk-width-1-1"><h3>Rollen</h3>';
     if ($roles) {
@@ -50626,6 +50795,40 @@ if ($path === '/admin/users/edit') {
         echo '<div class="w-small w-muted">Keine Rollen verfügbar.</div>';
     }
     echo '</div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/users">Abbrechen</a></div></form>';
+
+    if ($id > 0) {
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="uk-margin-remove-bottom">Geräte</h3><p class="w-small w-muted uk-margin-small-top">Registrierte Geräte (Passkeys) für die Geräte-Authentifizierung. Neue Geräte können nur über einen hier erzeugten Einladungslink registriert werden, niemals durch den Benutzer selbst.</p>';
+
+        if (!empty($_GET['device_invite']) && !empty($_SESSION['device_pairing_link_' . $id])) {
+            $pairingLink = (string)$_SESSION['device_pairing_link_' . $id];
+            unset($_SESSION['device_pairing_link_' . $id]);
+            echo '<div class="uk-alert-success" uk-alert><strong>Registrierungslink erzeugt (24h gültig, einmalig verwendbar):</strong><br><code style="word-break:break-all">'.e($pairingLink).'</code><br><span class="w-small">Diesen Link sicher an den Mitarbeiter übermitteln (z. B. verschlüsselte Nachricht). Auf dem Zielgerät öffnen und Face ID/Fingerabdruck/PIN bestätigen.</span></div>';
+        }
+
+        $deviceStmt = $pdo->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid ORDER BY revoked_at IS NULL DESC, created_at DESC');
+        $deviceStmt->execute([':uid'=>$id]);
+        $devices = $deviceStmt->fetchAll() ?: [];
+        if ($devices) {
+            echo '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Name</th><th>Typ</th><th>Registriert</th><th>Zuletzt genutzt</th><th>Status</th><th></th></tr></thead><tbody>';
+            foreach ($devices as $device) {
+                $isRevoked = !empty($device['revoked_at']);
+                echo '<tr><td>'.e((string)($device['name'] ?: 'Unbenannt')).'</td><td>'.e((string)($device['device_type'] ?? 'unknown')).'</td><td>'.e((string)($device['created_at'] ?? '—')).'</td><td>'.e((string)($device['last_used_at'] ?? '—')).'</td><td>'.($isRevoked ? '<span class="uk-label w-badge-disabled">widerrufen</span>' : '<span class="uk-label w-badge-active">aktiv</span>').'</td><td>';
+                if (!$isRevoked) {
+                    echo '<form method="post" class="uk-display-inline" onsubmit="return confirm(\'Dieses Gerät wirklich widerrufen? Der Zugriff von diesem Gerät wird sofort gesperrt.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_device"><input type="hidden" name="device_id" value="'.(int)$device['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit">Widerrufen</button></form>';
+                }
+                echo '</td></tr>';
+            }
+            echo '</tbody></table>';
+        } else {
+            echo '<div class="w-empty">Noch kein Gerät registriert.</div>';
+        }
+
+        echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
+        echo '<div class="uk-width-expand"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150"></div>';
+        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">Einladungslink erzeugen</button></div>';
+        echo '</form></div>';
+    }
+
     page_end();
     exit;
 }

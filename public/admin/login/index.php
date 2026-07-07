@@ -44,17 +44,7 @@ try {
                 direct_redirect('/admin/2fa/');
             }
 
-            $_SESSION['user_id'] = (int)$user['id'];
-            $_SESSION['2fa_passed'] = true;
-
-            try {
-                Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')
-                    ->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => (int)$user['id']]);
-            } catch (Throwable $ignored) {
-                // Login darf nicht an einer optionalen Statistik scheitern.
-            }
-
-            direct_redirect('/admin/');
+            direct_finalize_login($user);
         }
 
         $error = 'Login fehlgeschlagen. Bitte Benutzername/E-Mail und Passwort prüfen.';
@@ -73,6 +63,12 @@ direct_auth_brand();
 echo '<h2 class="uk-margin-remove-bottom">Backend Login</h2><p class="w-muted uk-margin-small-top">Wenzel Angebots- und Kalkulationstool</p>';
 if (!empty($_GET['oauth_error'])) {
     echo '<div class="uk-alert-danger" uk-alert>' . e((string)$_GET['oauth_error']) . '</div>';
+}
+if (!empty($_GET['device_error'])) {
+    echo '<div class="uk-alert-danger" uk-alert>' . e((string)$_GET['device_error']) . '</div>';
+}
+if (!empty($_GET['device_paired'])) {
+    echo '<div class="uk-alert-success" uk-alert>Gerät wurde erfolgreich registriert. Sie können sich jetzt anmelden.</div>';
 }
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';

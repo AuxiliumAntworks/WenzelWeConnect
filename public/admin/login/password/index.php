@@ -32,15 +32,7 @@ try {
                 direct_redirect('/admin/2fa/');
             }
 
-            $_SESSION['user_id'] = (int)$user['id'];
-            $_SESSION['2fa_passed'] = true;
-
-            try {
-                Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')
-                    ->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => (int)$user['id']]);
-            } catch (Throwable $ignored) {}
-
-            direct_redirect('/admin/');
+            direct_finalize_login($user);
         }
 
         $error = 'Login fehlgeschlagen. Bitte Benutzername/E-Mail und Passwort prüfen.';

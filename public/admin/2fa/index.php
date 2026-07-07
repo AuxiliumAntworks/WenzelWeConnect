@@ -30,13 +30,8 @@ try {
 
         if (!$twoFactorEnabled || ($secret !== '' && Totp::verify($secret, $code))) {
             unset($_SESSION['pre_2fa_user_id']);
-            $_SESSION['user_id'] = (int)$user['id'];
-            $_SESSION['2fa_passed'] = true;
-            try {
-                Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => (int)$user['id']]);
-            } catch (Throwable $ignored) {}
             Audit::log('login.2fa_success', (int)$user['id']);
-            direct_redirect('/admin/');
+            direct_finalize_login($user);
         }
 
         Audit::log('login.2fa_failed', (int)$user['id']);

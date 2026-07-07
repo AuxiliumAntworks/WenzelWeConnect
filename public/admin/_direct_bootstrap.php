@@ -9,6 +9,8 @@ ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 
 use App\Core\Env;
+use App\Core\Database;
+use App\Core\Audit;
 use App\Admin\Layout;
 
 register_shutdown_function(static function (): void {
@@ -128,4 +130,61 @@ function direct_auth_brand(): void
 function direct_admin_html_end(): void
 {
     Layout::htmlEnd();
+}
+
+/**
+ * Schliesst den Login ab: falls fuer den Benutzer Geraete-Authentifizierung
+ * erforderlich ist, wird zur WebAuthn-Pruefung umgeleitet statt die Session
+ * sofort zu vergeben. Ersetzt den zuvor dreifach duplizierten
+ * "Session setzen + Redirect"-Block in login/, login/password/ und 2fa/.
+ */
+function direct_finalize_login(array $user): void
+{
+    $userId = (int)$user['id'];
+    $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
+
+    if ($deviceRequired) {
+        $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
+        $stmt->execute([':uid' => $userId]);
+        $hasCredential = (bool)$stmt->fetchColumn();
+
+        if (!$hasCredential) {
+            unset($_SESSION['pre_2fa_user_id']);
+            Audit::log('login.device_required_blocked', $userId);
+            direct_redirect('/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.'));
+        }
+
+        unset($_SESSION['pre_2fa_user_id']);
+        $_SESSION['pre_device_user_id'] = $userId;
+        direct_redirect('/admin/device-verify/');
+    }
+
+    direct_grant_session($user);
+}
+
+/**
+ * Vergibt die finale, authentifizierte Session. Wird sowohl direkt (kein
+ * Geraet erforderlich) als auch nach erfolgreicher WebAuthn-Pruefung genutzt.
+ * $redirect=false wird von JSON/fetch-Endpunkten genutzt, die die
+ * Weiterleitung selbst im Response-Body kommunizieren (ein serverseitiger
+ * 302 wuerde von fetch() transparent gefolgt und liefert dann HTML statt JSON).
+ */
+function direct_grant_session(array $user, bool $redirect = true): void
+{
+    $userId = (int)$user['id'];
+    unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
+    $_SESSION['user_id'] = $userId;
+    $_SESSION['2fa_passed'] = true;
+
+    try {
+        Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')
+            ->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => $userId]);
+    } catch (Throwable $ignored) {
+        // Login darf nicht an einer optionalen Statistik scheitern.
+    }
+
+    Audit::log('login.session_granted', $userId);
+    if ($redirect) {
+        direct_redirect('/admin/');
+    }
 }
