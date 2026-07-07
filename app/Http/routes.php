@@ -8,12 +8,18 @@ use App\Http\Controller\LeadMailInboxController;
 use App\Http\Controller\LeadOutlookInboxController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
+use App\Http\Controller\SignatureSettingsController;
+use App\Http\Controller\UserSignatureController;
 use App\Http\Router;
 
 $router = new Router();
 
 $router->get('/admin/tools/structure-check', [StructureCheckController::class, 'show']);
 $router->get('/admin/settings/design-patterns', [DesignPatternController::class, 'show']);
+$router->get('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
+$router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
+$router->get('/admin/signature', [UserSignatureController::class, 'index']);
+$router->post('/admin/signature', [UserSignatureController::class, 'index']);
 $router->get('/admin/tools/fuel-table', [ReferenceDataToolsController::class, 'fuelTable']);
 $router->get('/admin/tools/exchange-rates', [ReferenceDataToolsController::class, 'exchangeRates']);
 $router->get('/admin/tools/route-distance', [RouteDistanceController::class, 'show']);

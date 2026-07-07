@@ -350,6 +350,7 @@ final class Layout
                 ['/admin/settings/contacts', 'Ansprechpartner', 'user'],
                 ['/admin/settings/mail', 'Mailversand', 'mail'],
                 ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
+                ['/admin/settings/signatures', 'Signaturen', 'pencil'],
                 ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
             ],
@@ -524,6 +525,7 @@ final class Layout
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
             echo '<ul class="uk-nav uk-dropdown-nav">';
             echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
+            echo '<li' . ($isActive('/admin/signature') ? ' class="uk-active"' : '') . '><a href="/admin/signature"><span uk-icon="pencil"></span><span>Signaturgenerator</span></a></li>';
             echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
@@ -537,7 +539,7 @@ final class Layout
         echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
-            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div></div>';
+            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/signature"><span uk-icon="pencil"></span> Signaturgenerator</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div></div>';
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
         foreach ($mainItems as [$href, $label, $icon]) {

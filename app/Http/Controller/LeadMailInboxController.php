@@ -30,6 +30,7 @@ final class LeadMailInboxController extends AbstractController
         $folders = [];
         $folderName = 'Posteingang';
         $hasNextPage = false;
+        $folderTotal = null;
 
         try {
             if (!$mailbox) {
@@ -42,14 +43,24 @@ final class LeadMailInboxController extends AbstractController
                 if ((string)$folder['id'] === $folderId) {
                     $folderValid = true;
                     $folderName = (string)($folder['displayName'] ?? $folderName);
+                    $folderTotal = isset($folder['totalItemCount']) ? max(0, (int)$folder['totalItemCount']) : null;
                     break;
                 }
             }
             if (!$folderValid && $folders) {
                 $folderId = (string)$folders[0]['id'];
                 $folderName = (string)($folders[0]['displayName'] ?? 'Posteingang');
+                $folderTotal = isset($folders[0]['totalItemCount']) ? max(0, (int)$folders[0]['totalItemCount']) : null;
             }
             $connected = true;
+            if ($q === '' && !$onlyAttachments && $folderTotal !== null) {
+                $pagination['total'] = $folderTotal;
+                $pagination['pages'] = max(1, (int)ceil($folderTotal / (int)$pagination['per_page']));
+                if ((int)$pagination['page'] > (int)$pagination['pages']) {
+                    $pagination['page'] = (int)$pagination['pages'];
+                    $pagination['offset'] = ((int)$pagination['page'] - 1) * (int)$pagination['per_page'];
+                }
+            }
             $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,receivedDateTime,bodyPreview,hasAttachments,isRead';
             $base = \wenzel_m365_mailbox_graph_base($mailbox);
             $top = (int)$pagination['per_page'] + 1;
@@ -67,7 +78,12 @@ final class LeadMailInboxController extends AbstractController
                 }
                 $rows[] = $message;
             }
-            if (count($rows) > (int)$pagination['per_page']) {
+            if (isset($pagination['total'], $pagination['pages'])) {
+                $hasNextPage = (int)$pagination['page'] < (int)$pagination['pages'];
+                if (count($rows) > (int)$pagination['per_page']) {
+                    $rows = array_slice($rows, 0, (int)$pagination['per_page']);
+                }
+            } elseif (count($rows) > (int)$pagination['per_page']) {
                 $hasNextPage = true;
                 $rows = array_slice($rows, 0, (int)$pagination['per_page']);
             } elseif (!empty($result['@odata.nextLink'])) {
@@ -93,17 +109,18 @@ final class LeadMailInboxController extends AbstractController
         echo \wenzel_m365_mail_render_selection($selection, $folders, $q, $onlyAttachments, '/admin/leads/mail-inbox', '<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'">');
         if ($connected) {
             echo $this->paginationControls($pagination, $hasNextPage);
+            echo '<style>.w-mail-inbox-table{table-layout:fixed}.w-mail-inbox-table th:nth-child(1){width:58%}.w-mail-inbox-table th:nth-child(2){width:150px}.w-mail-inbox-table th:nth-child(3){width:92px}.w-mail-inbox-table th:nth-child(4){width:170px}.w-mail-inbox-from{font-weight:800;color:#111429;margin-bottom:3px}.w-mail-inbox-subject{font-weight:650;color:#273044;line-height:1.35}.w-mail-inbox-preview{color:#687080;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.w-mail-inbox-date{font-weight:700;color:#273044}.w-mail-inbox-attachment{white-space:nowrap}.w-mail-inbox-actions{white-space:nowrap}</style>';
             echo '<div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-middle"><h3 class="uk-margin-remove">'.\e((string)$mailbox['mailbox_address']).' · '.\e($folderName).'</h3><span class="uk-label">'.count($rows).' Treffer auf dieser Seite</span></div>';
             if (!$rows) {
                 echo '<div class="w-empty uk-margin-top">Keine passenden E-Mails gefunden.</div>';
             } else {
-                echo '<table class="uk-table uk-table-divider uk-table-middle uk-table-small"><thead><tr><th>E-Mail</th><th>Empfangen</th><th>Anhang</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+                echo '<table class="uk-table uk-table-divider uk-table-middle uk-table-small w-mail-inbox-table"><thead><tr><th>Absender und E-Mail</th><th>Empfangen</th><th>Anhang</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
                 foreach ($rows as $message) {
                     $ref = \wenzel_lead_mail_source_reference($currentUserId, $message, $mailboxId, (string)$mailbox['mailbox_address']);
                     $leadId = (int)($existing[$ref] ?? 0);
                     $from = \wenzel_graph_mail_address_text(is_array($message['from'] ?? null) ? $message['from'] : null);
                     $dt = \wenzel_graph_mail_date_to_db((string)($message['receivedDateTime'] ?? ''));
-                    echo '<tr><td><strong>'.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</strong><div class="w-small w-muted">'.\e($from).'</div><div class="w-small">'.\e((string)($message['bodyPreview'] ?? '')).'</div></td><td>'.\e($dt ? date('d.m.Y H:i', strtotime($dt)) : '—').(!empty($message['isRead']) ? '' : '<div><span class="uk-label">Neu</span></div>').'</td><td>'.(!empty($message['hasAttachments']) ? '<span uk-icon="paperclip"></span> Ja' : '<span class="w-muted">Nein</span>').'</td><td class="uk-text-right">';
+                    echo '<tr><td><div class="w-mail-inbox-from">'.\e($from !== '' ? $from : 'Unbekannter Absender').'</div><div class="w-mail-inbox-subject">'.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</div><div class="w-mail-inbox-preview">'.\e((string)($message['bodyPreview'] ?? '')).'</div></td><td><div class="w-mail-inbox-date">'.\e($dt ? date('d.m.Y H:i', strtotime($dt)) : '—').'</div>'.(!empty($message['isRead']) ? '' : '<div class="uk-margin-small-top"><span class="uk-label">Neu</span></div>').'</td><td><span class="w-mail-inbox-attachment">'.(!empty($message['hasAttachments']) ? '<span uk-icon="paperclip"></span> Ja' : '<span class="w-muted">Nein</span>').'</span></td><td class="uk-text-right w-mail-inbox-actions">';
                     if ($leadId > 0) {
                         echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/leads/show?id='.$leadId.'"><span uk-icon="check"></span> Bereits übernommen</a>';
                     } else {
@@ -320,6 +337,8 @@ final class LeadMailInboxController extends AbstractController
             'per_page' => $perPage,
             'offset' => ($page - 1) * $perPage,
             'allowed' => $allowed,
+            'total' => null,
+            'pages' => null,
         ];
     }
 
@@ -327,8 +346,11 @@ final class LeadMailInboxController extends AbstractController
     {
         $page = (int)$state['page'];
         $perPage = (int)$state['per_page'];
-        $from = (int)$state['offset'] + 1;
-        $to = (int)$state['offset'] + $perPage;
+        $hasTotal = isset($state['total'], $state['pages']) && $state['total'] !== null && $state['pages'] !== null;
+        $total = $hasTotal ? max(0, (int)$state['total']) : null;
+        $pages = $hasTotal ? max(1, (int)$state['pages']) : null;
+        $from = $hasTotal ? ($total > 0 ? (int)$state['offset'] + 1 : 0) : (int)$state['offset'] + 1;
+        $to = $hasTotal ? min($total, (int)$state['offset'] + $perPage) : (int)$state['offset'] + $perPage;
         $query = $_GET;
         unset($query['_filter_reset']);
 
@@ -352,11 +374,42 @@ final class LeadMailInboxController extends AbstractController
         $prev = $page > 1
             ? '<a class="wc-pagination__link wc-pagination__link--direction" href="'.\e($this->pageUrl($page - 1, $perPage)).'" rel="prev"><span aria-hidden="true">‹</span><span>Zurück</span></a>'
             : '<span class="wc-pagination__link wc-pagination__link--direction is-disabled" aria-disabled="true"><span aria-hidden="true">‹</span><span>Zurück</span></span>';
-        $next = $hasNextPage
+        $nextEnabled = $hasTotal ? $page < (int)$pages : $hasNextPage;
+        $next = $nextEnabled
             ? '<a class="wc-pagination__link wc-pagination__link--direction" href="'.\e($this->pageUrl($page + 1, $perPage)).'" rel="next"><span>Weiter</span><span aria-hidden="true">›</span></a>'
             : '<span class="wc-pagination__link wc-pagination__link--direction is-disabled" aria-disabled="true"><span>Weiter</span><span aria-hidden="true">›</span></span>';
 
-        return '<div class="w-paginationbar wc-pagination"><div class="w-pagination-meta wc-pagination__meta" aria-live="polite">Seite '.(int)$page.' · Einträge '.(int)$from.'–'.(int)$to.'</div>'.$size.'<nav class="w-pagination-links wc-pagination__links" aria-label="Seitennavigation">'.$prev.'<span class="wc-pagination__link is-active" aria-current="page">'.(int)$page.'</span>'.$next.'</nav></div>';
+        $links = $prev;
+        if ($hasTotal) {
+            $window = [];
+            for ($i = max(1, $page - 2); $i <= min((int)$pages, $page + 2); $i++) {
+                $window[$i] = true;
+            }
+            $window[1] = true;
+            $window[(int)$pages] = true;
+            ksort($window);
+            $last = 0;
+            foreach (array_keys($window) as $number) {
+                if ($last > 0 && $number > $last + 1) {
+                    $links .= '<span class="wc-pagination__ellipsis" aria-hidden="true">…</span>';
+                }
+                if ($number === $page) {
+                    $links .= '<span class="wc-pagination__link is-active" aria-current="page">'.(int)$number.'</span>';
+                } else {
+                    $links .= '<a class="wc-pagination__link" href="'.\e($this->pageUrl((int)$number, $perPage)).'">'.(int)$number.'</a>';
+                }
+                $last = (int)$number;
+            }
+        } else {
+            $links .= '<span class="wc-pagination__link is-active" aria-current="page">'.(int)$page.'</span>';
+        }
+        $links .= $next;
+
+        $meta = $hasTotal
+            ? 'Seite '.(int)$page.' von '.(int)$pages.' · Einträge '.(int)$from.'–'.(int)$to.' von '.(int)$total
+            : 'Seite '.(int)$page.' · Einträge '.(int)$from.'–'.(int)$to;
+
+        return '<div class="w-paginationbar wc-pagination"><div class="w-pagination-meta wc-pagination__meta" aria-live="polite">'.$meta.'</div>'.$size.'<nav class="w-pagination-links wc-pagination__links" aria-label="Seitennavigation">'.$links.'</nav></div>';
     }
 
     private function pageUrl(int $page, int $perPage): string

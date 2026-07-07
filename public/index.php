@@ -16211,7 +16211,8 @@ function wenzel_signature_text_preserve_lines(string $signature): string {
                 $txt = wenzel_signature_text_preserve_lines($txt);
                 if ($txt !== '') { $parts[] = $txt; }
             }
-            return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $parts)) ?? implode("\n", $parts));
+            $text = trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $parts)) ?? implode("\n", $parts));
+            return function_exists('wenzel_signature_normalize_text') ? wenzel_signature_normalize_text($text) : $text;
         }
     }
 
@@ -16227,6 +16228,9 @@ function wenzel_signature_text_preserve_lines(string $signature): string {
     }, explode("\n", $text));
     $text = implode("\n", $lines);
     $text = preg_replace('/\n{3,}/', "\n\n", $text) ?? $text;
+    if (function_exists('wenzel_signature_normalize_text')) {
+        $text = wenzel_signature_normalize_text($text);
+    }
     return trim($text);
 }
 
@@ -18689,6 +18693,353 @@ function wenzel_user_mail_schema_ensure(PDO $pdo): void {
             $pdo->exec("ALTER TABLE users ADD COLUMN send_as_name VARCHAR(190) NULL AFTER send_as_email");
         }
     } catch (Throwable) {}
+}
+
+function wenzel_signature_schema_ensure(PDO $pdo): void {
+    if (!db_table_exists($pdo, 'users')) { return; }
+    try {
+        if (!db_column_exists('users', 'signature_text')) {
+            $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name");
+        }
+    } catch (Throwable) {}
+    try {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS user_signature_values (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            field_key VARCHAR(80) NOT NULL,
+            value_text TEXT NULL,
+            pending_ad_value TEXT NULL,
+            ad_status VARCHAR(40) NOT NULL DEFAULT 'local',
+            updated_by INT NULL,
+            updated_at DATETIME NOT NULL,
+            created_at DATETIME NOT NULL,
+            UNIQUE KEY uniq_user_signature_field (user_id, field_key),
+            KEY idx_user_signature_status (ad_status),
+            KEY idx_user_signature_user (user_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    } catch (Throwable) {}
+}
+
+function wenzel_signature_field_definitions(): array {
+    return [
+        'name' => ['label'=>'Name', 'source'=>'ad', 'ad_attribute'=>'displayName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'position' => ['label'=>'Position', 'source'=>'ad', 'ad_attribute'=>'jobTitle', 'editable'=>true, 'writeback'=>true, 'approval'=>true],
+        'email' => ['label'=>'E-Mail', 'source'=>'ad', 'ad_attribute'=>'mail', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'phone' => ['label'=>'Telefon', 'source'=>'ad', 'ad_attribute'=>'businessPhones', 'editable'=>true, 'writeback'=>true, 'approval'=>false],
+        'mobile' => ['label'=>'Mobil', 'source'=>'ad', 'ad_attribute'=>'mobilePhone', 'editable'=>true, 'writeback'=>true, 'approval'=>false],
+        'office' => ['label'=>'Standort', 'source'=>'ad', 'ad_attribute'=>'officeLocation', 'editable'=>true, 'writeback'=>true, 'approval'=>true],
+        'company' => ['label'=>'Firma', 'source'=>'system', 'ad_attribute'=>'companyName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'website' => ['label'=>'Website', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'logo_url' => ['label'=>'Logo-URL', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'extra' => ['label'=>'Zusatzzeile', 'source'=>'weconnect', 'ad_attribute'=>'', 'editable'=>true, 'writeback'=>false, 'approval'=>false],
+        'photo_url' => ['label'=>'Profilbild-URL', 'source'=>'weconnect', 'ad_attribute'=>'photo', 'editable'=>true, 'writeback'=>false, 'approval'=>true],
+    ];
+}
+
+function wenzel_signature_default_template_html(): string {
+    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#111429;">
+  <tr>
+    <td style="padding:0;vertical-align:top;">
+      <img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;margin:0 0 12px 0;">
+      <div style="font-size:15px;font-weight:bold;color:#111429;">{name}</div>
+      <div style="color:#657080;">{position}</div>
+      <div style="margin-top:8px;color:#111429;">{company}</div>
+      <div style="margin-top:8px;">
+        <span style="color:#657080;">T</span> {phone}<br>
+        <span style="color:#657080;">M</span> {mobile}<br>
+        <span style="color:#657080;">E</span> <a href="mailto:{email}" style="color:#111429;text-decoration:none;">{email}</a><br>
+        <span style="color:#657080;">W</span> <a href="{website}" style="color:#111429;text-decoration:none;">{website}</a>
+      </div>
+      <div style="margin-top:8px;color:#657080;">{office}</div>
+      <div style="margin-top:8px;color:#657080;">{extra}</div>
+    </td>
+  </tr>
+</table>';
+}
+
+function wenzel_signature_field_rules(): array {
+    $defs = wenzel_signature_field_definitions();
+    $stored = json_decode(offer_setting_value('signature_field_rules_json', ''), true);
+    if (!is_array($stored)) { $stored = []; }
+    $rules = [];
+    foreach ($defs as $key => $def) {
+        $row = is_array($stored[$key] ?? null) ? $stored[$key] : [];
+        $rules[$key] = [
+            'label' => (string)$def['label'],
+            'source' => (string)($row['source'] ?? $def['source']),
+            'ad_attribute' => (string)($row['ad_attribute'] ?? $def['ad_attribute']),
+            'editable' => !empty($row) ? !empty($row['editable']) : !empty($def['editable']),
+            'writeback' => !empty($row) ? !empty($row['writeback']) : !empty($def['writeback']),
+            'approval' => !empty($row) ? !empty($row['approval']) : !empty($def['approval']),
+        ];
+    }
+    return $rules;
+}
+
+function wenzel_signature_save_field_rules(array $input): void {
+    $defs = wenzel_signature_field_definitions();
+    $rules = [];
+    foreach ($defs as $key => $def) {
+        $row = is_array($input[$key] ?? null) ? $input[$key] : [];
+        $rules[$key] = [
+            'source' => in_array((string)($row['source'] ?? $def['source']), ['ad','weconnect','system','manual'], true) ? (string)($row['source'] ?? $def['source']) : (string)$def['source'],
+            'ad_attribute' => trim((string)($row['ad_attribute'] ?? $def['ad_attribute'])),
+            'editable' => !empty($row['editable']),
+            'writeback' => !empty($row['writeback']),
+            'approval' => !empty($row['approval']),
+        ];
+    }
+    wenzel_offer_setting_save('signature_field_rules_json', json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'json', 'Signatur Feldrechte', 'Bearbeitbarkeit und AD-Writeback je Signaturfeld.');
+}
+
+function wenzel_signature_logo_options(): array {
+    $options = [
+        '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo' => 'Design: Logo Standard',
+        '/admin/asset?key=main_logo_dark&fallback=%2Fasset%2Fpublic-logo-dark' => 'Design: Logo dunkle Navbar',
+        '/asset/portal-logo' => 'Design: Kundenportal-Logo',
+        '/asset/public-logo' => 'Fallback: Public Logo',
+        '/asset/public-logo-dark' => 'Fallback: Public Logo dunkel',
+    ];
+    $mailLogo = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
+    if ($mailLogo !== '') {
+        $options[$mailLogo] = 'Maileinstellungen: Signaturlogo';
+    }
+    return $options;
+}
+
+function wenzel_signature_template_html(): string {
+    return wenzel_signature_normalize_template_html(offer_setting_value('signature_template_html', wenzel_signature_default_template_html()));
+}
+
+function wenzel_signature_save_template_html(string $html): void {
+    $html = trim($html);
+    if ($html === '') { $html = wenzel_signature_default_template_html(); }
+    wenzel_offer_setting_save('signature_template_html', wenzel_signature_normalize_template_html($html), 'text', 'Signatur HTML-Template', 'Outlook-kompatibles HTML-Template mit Platzhaltern.');
+}
+
+function wenzel_signature_style_attribute(string $attrs, string $appendStyle): string {
+    if (preg_match('/\sstyle\s*=\s*"([^"]*)"/i', $attrs, $match)) {
+        $style = rtrim(trim((string)$match[1]), ';');
+        if (stripos($style, 'margin:0 0 8px 0') !== false || stripos($style, 'margin: 0 0 8px 0') !== false) {
+            return $attrs;
+        }
+        return preg_replace('/\sstyle\s*=\s*"[^"]*"/i', ' style="'.$style.'; '.$appendStyle.'"', $attrs, 1) ?? $attrs;
+    }
+    if (preg_match("/\sstyle\s*=\s*'([^']*)'/i", $attrs, $match)) {
+        $style = rtrim(trim((string)$match[1]), ';');
+        if (stripos($style, 'margin:0 0 8px 0') !== false || stripos($style, 'margin: 0 0 8px 0') !== false) {
+            return $attrs;
+        }
+        return preg_replace("/\sstyle\s*=\s*'[^']*'/i", ' style="'.$style.'; '.$appendStyle.'"', $attrs, 1) ?? $attrs;
+    }
+    return $attrs.' style="'.$appendStyle.'"';
+}
+
+function wenzel_signature_prepare_outlook_html(string $html): string {
+    $html = trim($html);
+    if ($html === '') { return ''; }
+    $html = str_replace(["\r\n", "\r"], "\n", $html);
+    $html = preg_replace('~<p\b([^>]*)>\s*(?:<br\s*/?>)?\s*</p>~i', '<div style="height:8px;line-height:8px;">&nbsp;</div>', $html) ?? $html;
+    $html = preg_replace_callback('~<p\b([^>]*)>~i', static function(array $m): string {
+        $attrs = wenzel_signature_style_attribute((string)$m[1], 'margin:0 0 8px 0; line-height:1.45;');
+        return '<p'.$attrs.'>';
+    }, $html) ?? $html;
+    $html = preg_replace('~<hr\b[^>]*>~i', '<div style="height:1px;line-height:1px;border-top:1px solid #dfe5ec;margin:10px 0;">&nbsp;</div>', $html) ?? $html;
+    $html = preg_replace('~(<br\s*/?>\s*){3,}~i', '<br><br>', $html) ?? $html;
+    return trim($html);
+}
+
+function wenzel_signature_normalize_text(string $text): string {
+    $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $text = preg_replace_callback('/\[([^\]]+)\]\(([^)]+)\)/', static function(array $match): string {
+        $label = trim((string)$match[1]);
+        $url = trim((string)$match[2], " \t\n\r\0\x0B\"");
+        if (preg_match('~^https?://[^/]+/"(mailto:[^"]+)/"?$~i', $url, $mailMatch)) {
+            $url = $mailMatch[1];
+        } elseif (preg_match('~^https?://[^/]+/"(https?://[^"]+)/"?$~i', $url, $urlMatch)) {
+            $url = $urlMatch[1];
+        }
+        if (stripos($url, 'mailto:') === 0) {
+            return substr($url, 7) ?: $label;
+        }
+        return $label !== '' ? $label : $url;
+    }, $text) ?? $text;
+    $text = str_replace(["\r\n", "\r"], "\n", $text);
+    $lines = array_map(static fn(string $line): string => rtrim($line), explode("\n", $text));
+    return trim(preg_replace("/\n{3,}/", "\n\n", implode("\n", $lines)) ?? implode("\n", $lines));
+}
+
+function wenzel_signature_normalize_template_html(string $template): string {
+    $template = trim($template);
+    if ($template === '') { return wenzel_signature_default_template_html(); }
+    if (function_exists('editorjs_is_json') && editorjs_is_json($template)) {
+        $plain = wenzel_signature_normalize_text(wenzel_editorjs_to_plain_text($template));
+        return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
+    }
+    if ($template === strip_tags($template)) {
+        $plain = wenzel_signature_normalize_text($template);
+        return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
+    }
+    if (strpos($template, '{logo_url}') === false) {
+        $logo = '<div style="margin:0 0 12px 0;"><img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;"></div>';
+        if (stripos($template, '<td') !== false) {
+            $template = preg_replace('~(<td\b[^>]*>)~i', '$1'.$logo, $template, 1) ?? ($logo.$template);
+        } else {
+            $template = $logo.$template;
+        }
+    }
+    return wenzel_signature_prepare_outlook_html($template);
+}
+
+function wenzel_signature_user_defaults(PDO $pdo, int $userId): array {
+    $cols = db_table_columns($pdo, 'users');
+    $select = ['id'];
+    foreach (['name','email','m365_display_name'] as $col) {
+        if (isset($cols[$col])) { $select[] = $col; }
+    }
+    $stmt = $pdo->prepare('SELECT '.implode(',', $select).' FROM users WHERE id=:id LIMIT 1');
+    $stmt->execute([':id'=>$userId]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    $name = trim((string)($user['m365_display_name'] ?? '')) ?: trim((string)($user['name'] ?? ''));
+    $email = trim((string)($user['email'] ?? ''));
+    return [
+        'name' => $name,
+        'position' => '',
+        'email' => $email,
+        'phone' => '',
+        'mobile' => '',
+        'office' => '',
+        'company' => offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
+        'website' => offer_setting_value('signature_website_url', 'https://www.wenzel-logistics.com'),
+        'logo_url' => offer_setting_value('signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo'),
+        'extra' => '',
+        'photo_url' => offer_setting_value('signature_default_photo_url', ''),
+    ];
+}
+
+function wenzel_signature_user_values(PDO $pdo, int $userId): array {
+    wenzel_signature_schema_ensure($pdo);
+    if ($userId < 1 || !db_table_exists($pdo, 'user_signature_values')) { return []; }
+    $stmt = $pdo->prepare('SELECT field_key,value_text,pending_ad_value,ad_status FROM user_signature_values WHERE user_id=:user_id');
+    $stmt->execute([':user_id'=>$userId]);
+    $rows = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+        $rows[(string)$row['field_key']] = $row;
+    }
+    return $rows;
+}
+
+function wenzel_signature_effective_values(PDO $pdo, int $userId): array {
+    $values = wenzel_signature_user_defaults($pdo, $userId);
+    foreach (wenzel_signature_user_values($pdo, $userId) as $key => $row) {
+        $value = (string)($row['value_text'] ?? '');
+        if ($value !== '') { $values[$key] = $value; }
+    }
+    return $values;
+}
+
+function wenzel_signature_save_user_values(PDO $pdo, int $userId, array $values, array $adRequests, int $actorId): void {
+    wenzel_signature_schema_ensure($pdo);
+    $rules = wenzel_signature_field_rules();
+    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,updated_by,created_at,updated_at)
+        VALUES (:user_id,:field_key,:value_text,:pending_ad_value,:ad_status,:updated_by,NOW(),NOW())
+        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), pending_ad_value=VALUES(pending_ad_value), ad_status=VALUES(ad_status), updated_by=VALUES(updated_by), updated_at=NOW()');
+    foreach ($rules as $key => $rule) {
+        if (empty($rule['editable'])) { continue; }
+        $value = trim((string)($values[$key] ?? ''));
+        $adRequested = !empty($adRequests[$key]) && !empty($rule['writeback']) && (string)($rule['ad_attribute'] ?? '') !== '';
+        $stmt->execute([
+            ':user_id'=>$userId,
+            ':field_key'=>$key,
+            ':value_text'=>$value,
+            ':pending_ad_value'=>$adRequested ? $value : null,
+            ':ad_status'=>$adRequested ? (!empty($rule['approval']) ? 'pending_approval' : 'pending_sync') : 'local',
+            ':updated_by'=>$actorId ?: null,
+        ]);
+    }
+    $plain = wenzel_signature_render_plain(wenzel_signature_effective_values($pdo, $userId));
+    try {
+        $pdo->prepare('UPDATE users SET signature_text=:signature_text WHERE id=:id')->execute([':signature_text'=>$plain, ':id'=>$userId]);
+    } catch (Throwable) {}
+}
+
+function wenzel_signature_values_from_m365_profile(array $profile): array {
+    $businessPhones = $profile['businessPhones'] ?? [];
+    $phone = '';
+    if (is_array($businessPhones)) {
+        foreach ($businessPhones as $candidate) {
+            $candidate = trim((string)$candidate);
+            if ($candidate !== '') { $phone = $candidate; break; }
+        }
+    } else {
+        $phone = trim((string)$businessPhones);
+    }
+    return [
+        'name' => trim((string)($profile['displayName'] ?? '')),
+        'position' => trim((string)($profile['jobTitle'] ?? '')),
+        'email' => trim((string)($profile['mail'] ?? $profile['userPrincipalName'] ?? '')),
+        'phone' => $phone,
+        'mobile' => trim((string)($profile['mobilePhone'] ?? '')),
+        'office' => trim((string)($profile['officeLocation'] ?? '')),
+        'company' => trim((string)($profile['companyName'] ?? '')),
+    ];
+}
+
+function wenzel_signature_import_m365_profile(PDO $pdo, int $userId, array $profile, int $actorId): int {
+    wenzel_signature_schema_ensure($pdo);
+    $rules = wenzel_signature_field_rules();
+    $values = wenzel_signature_values_from_m365_profile($profile);
+    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,updated_by,created_at,updated_at)
+        VALUES (:user_id,:field_key,:value_text,NULL,:ad_status,:updated_by,NOW(),NOW())
+        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), ad_status=VALUES(ad_status), updated_by=VALUES(updated_by), updated_at=NOW()');
+    $count = 0;
+    foreach ($values as $key => $value) {
+        if ($value === '') { continue; }
+        $rule = $rules[$key] ?? null;
+        if (!$rule || (string)($rule['source'] ?? '') !== 'ad') { continue; }
+        $stmt->execute([
+            ':user_id'=>$userId,
+            ':field_key'=>$key,
+            ':value_text'=>$value,
+            ':ad_status'=>'ad_imported',
+            ':updated_by'=>$actorId ?: null,
+        ]);
+        $count++;
+    }
+    $plain = wenzel_signature_render_plain(wenzel_signature_effective_values($pdo, $userId));
+    try {
+        $pdo->prepare('UPDATE users SET signature_text=:signature_text WHERE id=:id')->execute([':signature_text'=>$plain, ':id'=>$userId]);
+    } catch (Throwable) {}
+    return $count;
+}
+
+function wenzel_signature_render_html(array $values, ?string $template = null): string {
+    $template = $template ?? wenzel_signature_template_html();
+    $replace = [];
+    foreach (wenzel_signature_field_definitions() as $key => $_def) {
+        $replace['{'.$key.'}'] = e((string)($values[$key] ?? ''));
+    }
+    return strtr($template, $replace);
+}
+
+function wenzel_signature_render_plain(array $values): string {
+    $lines = [];
+    foreach (['name','position','company','phone','mobile','email','website','office','extra'] as $key) {
+        $value = trim((string)($values[$key] ?? ''));
+        if ($value !== '') { $lines[] = $value; }
+    }
+    return wenzel_signature_normalize_text(trim(implode("\n", $lines)));
+}
+
+function wenzel_signature_ad_status_label(string $status): string {
+    return [
+        'local'=>'Nur lokale Signatur',
+        'pending_approval'=>'AD-Änderung wartet auf Freigabe',
+        'pending_sync'=>'AD-Sync vorgemerkt',
+        'ad_imported'=>'Aus AD eingelesen',
+        'synced'=>'Ins AD geschrieben',
+        'failed'=>'AD-Sync fehlgeschlagen',
+    ][$status] ?? $status;
 }
 
 function wenzel_valid_email_or_empty(string $email): string {
