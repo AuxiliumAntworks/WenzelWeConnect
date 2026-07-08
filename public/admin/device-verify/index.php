@@ -97,12 +97,16 @@ echo '<p class="w-muted uk-margin-small-top">Benutzer: ' . e((string)($user['use
 if ($error !== '') echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 if ($debugMessage !== '') echo '<div class="w-debug">' . e($debugMessage) . '</div>';
 if (empty($error)) {
-    echo '<p class="w-muted">Bitte dieses Gerät über Face ID, Fingerabdruck oder Geräte-PIN bestätigen.</p>';
+    echo '<p class="w-muted">Die Geräte-Abfrage (Face ID, Fingerabdruck oder Geräte-PIN) wird automatisch angefragt. Falls sich nichts öffnet oder die Abfrage abgebrochen wurde, erneut versuchen:</p>';
     echo '<div id="device-verify-error" class="uk-alert-danger" uk-alert hidden></div>';
     echo '<button id="device-verify-start" class="uk-button w-primary uk-width-1-1" type="button">Gerät bestätigen</button>';
     echo '<script id="device-verify-options" type="application/json">' . (string)($optionsJson ?? '') . '</script>';
     echo '<script src="/assets/admin/webauthn.js?v=4"></script>';
-    echo '<script>document.getElementById("device-verify-start").addEventListener("click", function(){ wenzelDeviceVerifyStart(document.getElementById("device-verify-options").textContent, window.location.href, '.json_encode(direct_csrf_token()).'); });</script>';
+    echo '<script>
+        function wenzelStartDeviceVerify(){ wenzelDeviceVerifyStart(document.getElementById("device-verify-options").textContent, window.location.href, ' . json_encode(direct_csrf_token()) . '); }
+        document.getElementById("device-verify-start").addEventListener("click", wenzelStartDeviceVerify);
+        wenzelStartDeviceVerify();
+    </script>';
 }
 echo '<p class="uk-margin-top"><a href="/admin/login/">Zurück zum Login</a></p>';
 echo '</div></main>';

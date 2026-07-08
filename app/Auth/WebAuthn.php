@@ -51,6 +51,16 @@ final class WebAuthn
                 'userVerification' => 'required',
                 'residentKey' => 'preferred',
             ],
+            // "hints" (WebAuthn Level 3) signalisiert dem Browser eine Praeferenz
+            // fuer den plattformeigenen Authenticator (z.B. Touch ID/iCloud-
+            // Schluesselbund unter macOS/iOS) statt eines vom Browser selbst
+            // mitgebrachten Passkey-Managers (z.B. Chromes "Google Passwort-
+            // manager"). Unbekannte Felder werden von aelteren Browsern laut
+            // Spezifikation ignoriert, daher gefahrlos zusaetzlich setzbar.
+            // Verhindert nicht zwingend die Auswahl eines anderen Anbieters -
+            // der Browser zeigt weiterhin eine Auswahl, in der Nutzer bewusst
+            // "iCloud-Schluesselbund" waehlen muessen, wenn Chrome sie anbietet.
+            'hints' => ['client-device'],
             'attestation' => 'none',
         ];
     }

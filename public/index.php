@@ -925,6 +925,60 @@ function wenzel_public_request_customer_mail_logo_url(): string {
     return $base.'/asset/portal-logo';
 }
 
+function wenzel_system_mail_template_logo_url(): string {
+    $configured = trim((string)offer_setting_value('system_mail_template_logo_url', ''));
+    if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
+    return wenzel_public_request_customer_mail_logo_url();
+}
+
+function wenzel_system_mail_template_primary(): string {
+    $primary = trim((string)offer_setting_value('system_mail_template_primary', ''));
+    if ($primary === '') { $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21')); }
+    return preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#82BC21';
+}
+
+function wenzel_system_mail_plain_to_html(string $body): string {
+    $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+    if ($body === '') { return ''; }
+    $paragraphs = preg_split('/\n{2,}/', $body) ?: [];
+    $html = [];
+    foreach ($paragraphs as $paragraph) {
+        $lines = array_values(array_filter(array_map('trim', explode("\n", trim($paragraph))), static fn($line) => $line !== ''));
+        if (!$lines) { continue; }
+        $lineHtml = [];
+        foreach ($lines as $line) {
+            if (preg_match('~^https?://[^\s]+$~i', $line)) {
+                $lineHtml[] = '<a href="'.e($line).'" style="color:#111429;font-weight:800;text-decoration:underline;">'.e($line).'</a>';
+            } else {
+                $lineHtml[] = e($line);
+            }
+        }
+        $html[] = '<p style="'.wenzel_mail_base_style('1.65').';margin:0 0 14px;color:#273044;">'.implode('<br>', $lineHtml).'</p>';
+    }
+    return implode('', $html);
+}
+
+function wenzel_system_mail_template_html(string $subject, string $bodyHtml): string {
+    $primary = wenzel_system_mail_template_primary();
+    $logoUrl = wenzel_system_mail_template_logo_url();
+    $logoHeight = max(28, min(140, (int)offer_setting_value('system_mail_template_logo_height', offer_setting_value('public_request_customer_mail_logo_height', '64'))));
+    $eyebrow = trim((string)offer_setting_value('system_mail_template_eyebrow', 'Wenzel Logistics'));
+    $footer = trim((string)offer_setting_value('system_mail_template_footer', 'Diese Nachricht wurde automatisch über Wenzel WeConnect versendet.'));
+    $logoHtml = $logoUrl !== ''
+        ? '<img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
+        : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
+    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;">'.$logoHtml.'</td></tr><tr><td style="padding:26px 28px 24px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 16px;color:#111429;">'.e($subject).'</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$bodyHtml.'</div></td></tr>'.($footer !== '' ? '<tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">'.wenzel_editorjs_to_html_mail($footer).'</td></tr>' : '').'</table></td></tr></table></div>';
+}
+
+function wenzel_prepare_system_mail_body(string $subject, string $body, bool $html): array {
+    if (offer_setting_value('system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
+    if (str_contains($body, '<html') || str_contains($body, 'max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px')) {
+        return [$body, true];
+    }
+    $bodyHtml = $html || $body !== strip_tags($body) ? $body : wenzel_system_mail_plain_to_html($body);
+    return [wenzel_system_mail_template_html($subject, $bodyHtml), true];
+}
+
 function wenzel_public_request_customer_mail_summary_html(array $r): string {
     $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
     $row=static function(string $label, mixed $value): string {
@@ -1605,6 +1659,7 @@ function wenzel_mail_build_multi_mime(string $to,string $subject,string $body,st
 
 function wenzel_send_mail_with_attachments(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $html=true,?array $m365Sender=null): bool
 {
+    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
     $transport=offer_setting_value('offer_mail_transport','php_mail');
     if($m365Sender!==null||$transport==='microsoft_graph_system'||$transport==='microsoft_graph_delegated'){
         $message=['subject'=>$subject,'body'=>['contentType'=>$html?'HTML':'Text','content'=>$body],'toRecipients'=>wenzel_graph_recipients($to),'ccRecipients'=>wenzel_graph_recipients($cc),'bccRecipients'=>wenzel_graph_recipients($bcc),'attachments'=>[]];
@@ -20395,6 +20450,7 @@ function wenzel_send_mail_graph_pdf(string $to, string $subject, string $body, s
 }
 
 function wenzel_send_mail_with_pdf(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $filename, string $pdfBinary, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
+    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
     $transport = offer_setting_value('offer_mail_transport', 'php_mail');
     if ($m365Sender !== null || $transport === 'microsoft_graph_system' || $transport === 'microsoft_graph_delegated') {
         return wenzel_send_mail_graph_pdf($to, $subject, $body, $fromEmail, $fromName, $replyTo, $filename, $pdfBinary, $cc, $bcc, $html, $m365Sender);
@@ -20481,6 +20537,7 @@ function wenzel_send_mail_smtp_text(string $to, string $subject, string $body, s
 }
 
 function wenzel_send_mail_text(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
+    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
     $transport = offer_setting_value('offer_mail_transport', 'php_mail');
     if ($m365Sender !== null || $transport === 'microsoft_graph_system' || $transport === 'microsoft_graph_delegated') {
         return wenzel_send_mail_graph_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, $cc, $bcc, $html, $m365Sender);
@@ -20527,16 +20584,24 @@ function wenzel_user_invitation_subject(array $user): string {
         '{user.name}' => (string)($user['name'] ?? ''),
         '{user.email}' => (string)($user['email'] ?? ''),
         '{user.username}' => (string)($user['username'] ?? ''),
+        '{invite.expires_days}' => (string)wenzel_user_invitation_expires_days(),
     ]);
 }
 
+function wenzel_user_invitation_expires_days(): int {
+    return max(1, min(30, (int)offer_setting_value('user_invitation_expires_days', '3')));
+}
+
 function wenzel_user_invitation_body(array $user, string $link): string {
-    $template = (string)offer_setting_value('user_invitation_mail_body', "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist 7 Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics");
+    $expiresDays = wenzel_user_invitation_expires_days();
+    $template = (string)offer_setting_value('user_invitation_mail_body', "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics");
+    $template = str_replace('Der Link ist 7 Tage gültig.', 'Der Link ist {invite.expires_days} Tage gültig.', $template);
     return strtr($template, [
         '{user.name}' => (string)($user['name'] ?? ''),
         '{user.email}' => (string)($user['email'] ?? ''),
         '{user.username}' => (string)($user['username'] ?? ''),
         '{invite.link}' => $link,
+        '{invite.expires_days}' => (string)$expiresDays,
         '{system.name}' => 'Wenzel Angebots- und Kalkulationstool',
     ]);
 }
@@ -20552,7 +20617,8 @@ function wenzel_send_user_invitation(PDO $pdo, int $userId): void {
 
     $rawToken = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
     $tokenHash = hash('sha256', $rawToken);
-    $expiresAt = (new DateTimeImmutable('+7 days'))->format('Y-m-d H:i:s');
+    $expiresDays = wenzel_user_invitation_expires_days();
+    $expiresAt = (new DateTimeImmutable('+'.$expiresDays.' days'))->format('Y-m-d H:i:s');
     $pdo->prepare('UPDATE user_invitation_tokens SET used_at=COALESCE(used_at, NOW()), updated_at=NOW() WHERE user_id=:uid AND used_at IS NULL')
         ->execute([':uid'=>$userId]);
     $pdo->prepare('INSERT INTO user_invitation_tokens (user_id, token_hash, created_by, expires_at, sent_at, created_at, updated_at) VALUES (:uid,:hash,:created_by,:expires_at,NOW(),NOW(),NOW())')
@@ -43919,6 +43985,17 @@ if ($path === '/admin/settings/mail') {
         $postedMailFontSize = str_replace(',', '.', trim((string)($_POST['offer_mail_font_size_pt'] ?? '10.5')));
         $mailFontSize = is_numeric($postedMailFontSize) ? max(8.0, min(14.0, (float)$postedMailFontSize)) : 10.5;
         $save('offer_mail_font_size_pt', number_format($mailFontSize, 1, '.', ''), 'number', 'E-Mail Standardschriftgröße', 'Globale Standardschriftgröße für HTML-Mails in Punkt.');
+        $save('user_invitation_mail_subject', trim((string)($_POST['user_invitation_mail_subject'] ?? '')), 'text', 'Betreff Benutzer-Einladung', 'Variablen: {user.name}, {user.email}, {user.username}, {invite.expires_days}.');
+        $save('user_invitation_mail_body', trim((string)($_POST['user_invitation_mail_body'] ?? '')), 'textarea', 'Text Benutzer-Einladung', 'Variablen: {user.name}, {user.email}, {user.username}, {invite.link}, {invite.expires_days}, {system.name}.');
+        $save('user_invitation_expires_days', (string)max(1, min(30, (int)($_POST['user_invitation_expires_days'] ?? 3))), 'number', 'Benutzer-Einladung gültig Tage', 'Anzahl Tage, die ein Einladungslink gültig bleibt.');
+        $systemMailPrimary = trim((string)($_POST['system_mail_template_primary'] ?? '#82BC21'));
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $systemMailPrimary)) { $systemMailPrimary = '#82BC21'; }
+        $save('system_mail_template_enabled', isset($_POST['system_mail_template_enabled']) ? '1' : '0', 'boolean', 'Allgemeine Mailvorlage aktiv', 'Formatiert Systemmails automatisch im zentralen HTML-Rahmen.');
+        $save('system_mail_template_logo_url', trim((string)($_POST['system_mail_template_logo_url'] ?? '')), 'text', 'Allgemeine Mailvorlage Logo-URL', 'Öffentlich erreichbare absolute Logo-URL für den Mailkopf.');
+        $save('system_mail_template_logo_height', (string)max(28, min(140, (int)($_POST['system_mail_template_logo_height'] ?? 64))), 'number', 'Allgemeine Mailvorlage Logo-Höhe', 'Logo-Höhe im Mailkopf in Pixel.');
+        $save('system_mail_template_primary', $systemMailPrimary, 'text', 'Allgemeine Mailvorlage Akzentfarbe', 'HEX-Farbe für Badge und Akzente.');
+        $save('system_mail_template_eyebrow', trim((string)($_POST['system_mail_template_eyebrow'] ?? 'Wenzel Logistics')), 'text', 'Allgemeine Mailvorlage Kopfzeile', 'Kurzer Badge-Text im Mailkopf.');
+        $save('system_mail_template_footer', wenzel_mail_template_textarea_value((string)($_POST['system_mail_template_footer'] ?? '')), 'textarea', 'Allgemeine Mailvorlage Fußzeile', 'Fußzeile im globalen Mailrahmen.');
         $save('offer_mail_reply_to_mode', (string)($_POST['offer_mail_reply_to_mode'] ?? 'user'), 'select', 'Reply-To-Vorbelegung', 'user, fixed oder empty.');
         $save('offer_mail_reply_to_email', trim((string)($_POST['offer_mail_reply_to_email'] ?? '')), 'email', 'Fixe Reply-To-Adresse', 'Wird verwendet, wenn Reply-To-Modus fixed ist.');
         $save('offer_mail_archive_bcc', trim((string)($_POST['offer_mail_archive_bcc'] ?? '')), 'email', 'Archiv-BCC-Adresse', 'Wird jeder Angebotsmail automatisch als BCC ergänzt.');
@@ -44025,6 +44102,20 @@ if ($path === '/admin/settings/mail') {
     echo '<div class="uk-width-1-3@m"><label>Standardschriftgröße pt</label><input class="uk-input" type="number" min="8" max="14" step="0.1" name="offer_mail_font_size_pt" value="'.e($get('offer_mail_font_size_pt','10.5')).'"><div class="w-small w-muted">Standard: 10,5 pt. Gilt für zentrale HTML-Mailvorlagen und Systemberichte.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Reply-To-Vorbelegung</label><select class="uk-select" name="offer_mail_reply_to_mode">'; foreach(['user'=>'User-Mailadresse','fixed'=>'Fixe Adresse','empty'=>'leer / manuell'] as $k=>$v){ echo '<option value="'.e($k).'"'.selected($get('offer_mail_reply_to_mode','user'),$k).'>'.e($v).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Fixe Reply-To-Adresse</label><input class="uk-input" type="email" name="offer_mail_reply_to_email" value="'.e($get('offer_mail_reply_to_email','')).'"></div><div class="uk-width-1-3@m"><label>Archiv-BCC-Adresse</label><input class="uk-input" type="email" name="offer_mail_archive_bcc" value="'.e($get('offer_mail_archive_bcc','')).'"></div>';
     echo '<div class="uk-width-1-3@m"><label><input class="uk-checkbox" type="checkbox" name="offer_mail_user_copy_enabled"'.checked($get('offer_mail_user_copy_enabled','1')==='1').'> User-Kopie senden</label></div><div class="uk-width-2-3@m"><label>Betreffpräfix User-Kopie</label><input class="uk-input" name="offer_mail_user_copy_subject_prefix" value="'.e($get('offer_mail_user_copy_subject_prefix','Kundenmail: ')).'"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Allgemeine Mailvorlage</h3><div class="uk-alert-primary" uk-alert>Diese Vorlage ist der zentrale HTML-Rahmen für Systemmails. Bereits vollständig gestaltete HTML-Mails werden nicht doppelt eingerahmt. Logo bitte als öffentlich erreichbare URL hinterlegen; für Outlook ist PNG/JPG am zuverlässigsten, SVG als URL kann je nach Client funktionieren.</div><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="system_mail_template_enabled"'.checked($get('system_mail_template_enabled','1')==='1').'> Allgemeine Mailvorlage aktiv</label></div>';
+    echo '<div class="uk-width-1-2@m"><label>Logo-URL Mailkopf</label><input class="uk-input" name="system_mail_template_logo_url" value="'.e($get('system_mail_template_logo_url','')).'" placeholder="https://.../logo.png"><div class="w-small w-muted uk-margin-small-top">Kein Inline-SVG einfügen. Outlook und Sicherheitsfilter behandeln eingebettetes SVG unzuverlässig.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Logo-Höhe px</label><input class="uk-input" type="number" min="28" max="140" name="system_mail_template_logo_height" value="'.e($get('system_mail_template_logo_height','64')).'"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Akzentfarbe</label><input class="uk-input" name="system_mail_template_primary" value="'.e($get('system_mail_template_primary','#82BC21')).'" placeholder="#82BC21"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Kopfzeile</label><input class="uk-input" name="system_mail_template_eyebrow" value="'.e($get('system_mail_template_eyebrow','Wenzel Logistics')).'"></div>';
+    echo '<div class="uk-width-1-1"><label>Fußzeile</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="3" name="system_mail_template_footer" data-editorjs="on" data-editor-type="mail">'.e($get('system_mail_template_footer','Diese Nachricht wurde automatisch über Wenzel WeConnect versendet.')).'</textarea></div>';
+    echo '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><strong>Vorschau</strong><div style="margin-top:8px;">'.wenzel_system_mail_template_html('Beispielmail aus WeConnect', '<p style="'.wenzel_mail_base_style('1.65').';margin:0;color:#273044;">So werden allgemeine Systemmails künftig formatiert.</p>').'</div></div></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Benutzer-Einladungen</h3><div class="uk-alert-primary" uk-alert>Diese Textvorlage wird verwendet, wenn für einen Benutzer ein Anmeldelink erzeugt und per E-Mail versendet wird. Die Gültigkeitsdauer wird technisch über das Feld „Gültig Tage“ gesteuert und im Text über <code>{invite.expires_days}</code> ausgegeben.</div><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-2-3@m"><label>Betreff</label><input class="uk-input" name="user_invitation_mail_subject" value="'.e($get('user_invitation_mail_subject','Ihr Zugang zum Wenzel Angebots- und Kalkulationstool')).'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Gültig Tage</label><input class="uk-input" type="number" min="1" max="30" name="user_invitation_expires_days" value="'.e($get('user_invitation_expires_days','3')).'"><div class="w-small w-muted uk-margin-small-top">Wird als <code>{invite.expires_days}</code> in Betreff und Text ersetzt.</div></div>';
+    echo '<div class="uk-width-1-1"><label>Textvorlage</label><textarea class="uk-textarea" rows="9" name="user_invitation_mail_body">'.e($get('user_invitation_mail_body',"Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics")).'</textarea><div class="w-small w-muted uk-margin-small-top">Variablen: <code>{user.name}</code> <code>{user.email}</code> <code>{user.username}</code> <code>{invite.link}</code> <code>{invite.expires_days}</code> <code>{system.name}</code>.</div></div>';
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Allgemeine E-Mail-Signatur</h3><div class="uk-alert-primary" uk-alert>Diese Signatur wird automatisch an alle HTML-Mails angehängt: PDF-Versand, Linkversand, interne Mails, User-Kopien und Testmails. Logo bitte als öffentlich erreichbare absolute URL hinterlegen.</div><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="offer_mail_signature_enabled"'.checked($get('offer_mail_signature_enabled','1')==='1').'> Allgemeine Signatur aktiv</label></div>';
@@ -50894,13 +50985,6 @@ if ($path === '/admin/users/edit') {
             echo '<div class="uk-alert-success" uk-alert><strong>Registrierungslink erzeugt (24h gültig, einmalig verwendbar):</strong><br><code style="word-break:break-all">'.e($pairingLink).'</code><br><span class="w-small">Diesen Link sicher an den Mitarbeiter übermitteln (z. B. verschlüsselte Nachricht) und <strong>nicht erneut erzeugen</strong>, solange dieser Link noch offen ist – ein neu erzeugter Link entwertet diesen hier sofort. Auf dem Zielgerät öffnen und Face ID/Fingerabdruck/PIN bestätigen.</span></div>';
         }
 
-        $pendingInviteStmt = $pdo->prepare('SELECT * FROM device_pairing_invites WHERE user_id=:uid AND used_at IS NULL AND revoked_at IS NULL AND expires_at >= NOW() ORDER BY created_at DESC LIMIT 1');
-        $pendingInviteStmt->execute([':uid'=>$id]);
-        $pendingInvite = $pendingInviteStmt->fetch();
-        if ($pendingInvite) {
-            echo '<div class="uk-alert-warning" uk-alert>Es gibt bereits einen offenen, noch nicht eingelösten Registrierungslink (erzeugt '.e((string)$pendingInvite['created_at']).', gültig bis '.e((string)$pendingInvite['expires_at']).'). Falls der Link verloren ging: unten einen neuen erzeugen – der alte wird dabei automatisch entwertet.</div>';
-        }
-
         $deviceStmt = $pdo->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid ORDER BY revoked_at IS NULL DESC, created_at DESC');
         $deviceStmt->execute([':uid'=>$id]);
         $devices = $deviceStmt->fetchAll() ?: [];
@@ -50933,10 +51017,9 @@ if ($path === '/admin/users/edit') {
             echo '<div class="w-empty">Noch kein Gerät registriert.</div>';
         }
 
-        $createInviteConfirm = $pendingInvite ? ' onsubmit="return confirm(\'Es existiert bereits ein offener Registrierungslink. Wirklich einen neuen erzeugen? Der bisherige Link wird dabei sofort ungültig.\');"' : '';
-        echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid'.$createInviteConfirm.'>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
+        echo '<form method="post" class="uk-margin-top uk-grid-small uk-flex-bottom" uk-grid>'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="create_device_invite">';
         echo '<div class="uk-width-expand"><label>Bezeichnung (optional, z. B. "iPhone Werner")</label><input class="uk-input" name="device_label" maxlength="150" onkeydown="if(event.key===\'Enter\'){event.preventDefault();}"></div>';
-        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">'.($pendingInvite ? 'Neuen Link erzeugen (alten ersetzen)' : 'Einladungslink erzeugen').'</button></div>';
+        echo '<div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">Einladungslink erzeugen</button></div>';
         echo '</form></div>';
     }
 
