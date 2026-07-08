@@ -50485,6 +50485,17 @@ if ($path === '/admin/users/edit') {
         }
         redirect('/admin/users/edit?id=' . $id);
     }
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $id > 0 && ($_POST['action'] ?? '') === 'revoke_all_devices') {
+        $revokeStmt = $pdo->prepare('SELECT id FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL');
+        $revokeStmt->execute([':uid' => $id]);
+        $revokedIds = array_map('intval', $revokeStmt->fetchAll(PDO::FETCH_COLUMN));
+        if ($revokedIds) {
+            $pdo->prepare('UPDATE user_webauthn_credentials SET revoked_at=NOW(), revoked_by=:by, updated_at=NOW() WHERE user_id=:uid AND revoked_at IS NULL')
+                ->execute([':by' => current_user_id(), ':uid' => $id]);
+            Audit::log('device.revoked_all', current_user_id(), 'user', (string)$id, ['device_ids' => $revokedIds]);
+        }
+        redirect('/admin/users/edit?id=' . $id . '&devices_revoked=' . count($revokedIds));
+    }
 
     // v1323: Das Benutzerformular darf bei einem historisch abweichenden
     // Produktivschema nicht mit HTTP 500 abbrechen. Optionale Spalten werden
@@ -50870,6 +50881,13 @@ if ($path === '/admin/users/edit') {
     if ($id > 0) {
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="uk-margin-remove-bottom">Geräte</h3><p class="w-small w-muted uk-margin-small-top">Registrierte Geräte (Passkeys) für die Geräte-Authentifizierung. Neue Geräte können nur über einen hier erzeugten Einladungslink registriert werden, niemals durch den Benutzer selbst.</p>';
 
+        if (isset($_GET['devices_revoked'])) {
+            $revokedCount = (int)$_GET['devices_revoked'];
+            echo $revokedCount > 0
+                ? '<div class="uk-alert-success" uk-alert>'.$revokedCount.' Gerät(e) widerrufen. Laufende Sessions dieses Benutzers, die über eines dieser Geräte freigegeben wurden, werden beim nächsten Klick automatisch beendet.</div>'
+                : '<div class="uk-alert-primary" uk-alert>Es gab keine aktiven Geräte zum Widerrufen.</div>';
+        }
+
         if (!empty($_GET['device_invite']) && !empty($_SESSION['device_pairing_link_' . $id])) {
             $pairingLink = (string)$_SESSION['device_pairing_link_' . $id];
             unset($_SESSION['device_pairing_link_' . $id]);
@@ -50886,6 +50904,10 @@ if ($path === '/admin/users/edit') {
         $deviceStmt = $pdo->prepare('SELECT * FROM user_webauthn_credentials WHERE user_id=:uid ORDER BY revoked_at IS NULL DESC, created_at DESC');
         $deviceStmt->execute([':uid'=>$id]);
         $devices = $deviceStmt->fetchAll() ?: [];
+        $activeDeviceCount = count(array_filter($devices, static fn(array $d): bool => empty($d['revoked_at'])));
+        if ($activeDeviceCount > 0) {
+            echo '<form method="post" class="uk-margin-small-bottom" onsubmit="return confirm(\'Wirklich ALLE '.$activeDeviceCount.' aktiven Geräte dieses Benutzers widerrufen? Der Zugriff wird für alle diese Geräte sofort gesperrt, inklusive laufender Sessions.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$id.'"><input type="hidden" name="action" value="revoke_all_devices"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="ban"></span> Alle Geräte sofort widerrufen ('.$activeDeviceCount.' aktiv)</button></form>';
+        }
         if ($devices) {
             echo '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Name</th><th>Typ</th><th>Betriebssystem / Browser</th><th>Anbindung</th><th>Registriert</th><th>Zuletzt genutzt</th><th>Status</th><th></th></tr></thead><tbody>';
             foreach ($devices as $device) {
@@ -51873,7 +51895,19 @@ if ($path === '/admin/system') {
     }
 
     $pdfDebugEnabled = offer_setting_value('pdf_debug_logging_enabled', '0') === '1';
-    $logs = $pdo->query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30')->fetchAll();
+    $auditFilter = trim((string)($_GET['audit_filter'] ?? ''));
+    if ($auditFilter !== '') {
+        // Praefix-Suche (ohne fuehrendes %) statt Volltextsuche, damit der
+        // vorhandene Index idx_audit_event genutzt wird - eine Suche mit
+        // fuehrendem % erzwingt einen Full-Table-Scan und war bei der
+        // Ereignisanzahl durch die haeufigen Outlook-Syncs spuerbar langsam.
+        // Passt auch zur Namenskonvention der Events (z.B. "login.", "device.").
+        $logsStmt = $pdo->prepare('SELECT * FROM audit_logs WHERE event_type LIKE :filter ORDER BY created_at DESC LIMIT 50');
+        $logsStmt->execute([':filter' => $auditFilter.'%']);
+        $logs = $logsStmt->fetchAll();
+    } else {
+        $logs = $pdo->query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30')->fetchAll();
+    }
     page_start('Systemstatus','Technische Prüfung, Laufzeitumgebung und letzte Audit-Ereignisse.');
     if (!empty($_GET['pdf_debug_saved'])) {
         echo '<div class="uk-alert-success" uk-alert>PDF-Diagnoseeinstellung gespeichert.</div>';
@@ -51890,7 +51924,8 @@ if ($path === '/admin/system') {
     echo '<div class="uk-alert-warning uk-margin-top uk-margin-remove-bottom" uk-alert><strong>Nur zur Fehlersuche aktivieren.</strong> Nach Abschluss der Diagnose wieder deaktivieren, damit das Serverprotokoll übersichtlich bleibt.</div>';
     echo '</form>';
 
-    echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Audit-Ereignisse</h2><p class="w-card-subtitle">Die letzten 30 protokollierten Systemereignisse.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/oauth-login">Microsoft Login</a></div></div>';
+    echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Audit-Ereignisse</h2><p class="w-card-subtitle">'.($auditFilter !== '' ? ('Bis zu 50 Ereignisse, gefiltert auf „'.e($auditFilter).'".') : 'Die letzten 30 protokollierten Systemereignisse.').'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/oauth-login">Microsoft Login</a></div></div>';
+    echo '<form method="get" action="/admin/system" class="uk-grid-small uk-flex-bottom uk-margin-small-bottom" uk-grid><div class="uk-width-expand@m"><label>Event-Typ filtern (Anfang des Namens, z. B. "login." oder "device.")</label><input class="uk-input" type="text" name="audit_filter" value="'.e($auditFilter).'"></div><div class="uk-width-auto"><button class="uk-button uk-button-default" type="submit">Filtern</button></div><div class="uk-width-auto"><a class="uk-button uk-button-default" href="/admin/system">Zurücksetzen</a></div></form>';
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-small"><thead><tr><th>Zeit</th><th>Event</th><th>User</th><th>Entity</th><th>IP</th></tr></thead><tbody>';
     foreach($logs as $l) echo '<tr><td>'.e($l['created_at']).'</td><td><strong>'.e($l['event_type']).'</strong></td><td>'.e((string)$l['user_id']).'</td><td>'.e(trim(($l['entity_type'] ?? '').' '.($l['entity_id'] ?? '')) ?: '—').'</td><td><code>'.e($l['ip_address']).'</code></td></tr>';
     if (!$logs) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Audit-Ereignisse vorhanden.</div></td></tr>';
