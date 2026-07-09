@@ -90,6 +90,7 @@ echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" nam
 echo '</div></div>';
 echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactStatus">Status</label><select class="uk-select" id="customerContactStatus" name="status"><option value="active">Aktiv</option><option value="inactive">Inaktiv</option><option value="archived">Archiviert</option></select></div>';
 echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactNote">Notiz</label><textarea class="uk-textarea" id="customerContactNote" name="note" rows="3"></textarea></div>';
+echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactCasNotes">Notizen CAS</label><textarea class="uk-textarea" id="customerContactCasNotes" name="cas_notes" rows="3"></textarea></div>';
 echo '</div><div class="uk-margin"><button class="uk-button w-primary">Ansprechpartner speichern</button></div></form></div></div>';
 
 echo <<<'HTML'

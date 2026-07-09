@@ -2301,6 +2301,27 @@ function wenzel_company_register_number_normalize(mixed $value): string {
     return trim($value);
 }
 
+function wenzel_zvr_number_normalize(mixed $value): string {
+    $value = trim((string)$value);
+    if ($value === '') { return ''; }
+    $value = preg_replace('/^(zvr|zvr-zahl|vereinsregisternummer)[\s\.\-:]*/i', '', $value) ?? $value;
+    $value = preg_replace('/\D+/', '', $value) ?? $value;
+    return trim($value);
+}
+
+function wenzel_cas_notes_plain(mixed $value): string {
+    $text = trim((string)($value ?? ''));
+    if ($text === '') { return ''; }
+    if (function_exists('editorjs_is_json') && editorjs_is_json($text) && function_exists('editorjs_plain_text')) {
+        return trim((string)editorjs_plain_text($text));
+    }
+    $decoded = json_decode($text, true);
+    if (json_last_error() === JSON_ERROR_NONE && is_array($decoded) && array_key_exists('blocks', $decoded) && empty($decoded['blocks'])) {
+        return '';
+    }
+    return $text;
+}
+
 
 /**
  * Shipping.net-Nummern werden je konkreter interner Adresse gespeichert.
@@ -2347,6 +2368,7 @@ function wenzel_customer_contacts_schema_ensure(PDO $pdo): void {
         'is_invoice_contact' => 'TINYINT(1) NOT NULL DEFAULT 0',
         'is_operations_contact' => 'TINYINT(1) NOT NULL DEFAULT 0',
         'note' => 'TEXT NULL',
+        'cas_notes' => 'TEXT NULL',
         'status' => "VARCHAR(20) NOT NULL DEFAULT 'active'",
         'created_by' => 'INT UNSIGNED NULL',
         'updated_by' => 'INT UNSIGNED NULL',
@@ -2389,11 +2411,17 @@ function wenzel_customer_default_offer_contacts_schema_ensure(PDO $pdo): void {
     if (!isset($columns['company_register_number'])) {
         $alter[] = 'ADD COLUMN company_register_number VARCHAR(80) NULL AFTER industry';
     }
+    if (!isset($columns['zvr_number'])) {
+        $alter[] = 'ADD COLUMN zvr_number VARCHAR(20) NULL AFTER company_register_number';
+    }
     if (!isset($columns['invoice_cycle'])) {
         $alter[] = 'ADD COLUMN invoice_cycle VARCHAR(120) NULL AFTER payment_terms_days';
     }
     if (!isset($columns['general_info'])) {
         $alter[] = 'ADD COLUMN general_info TEXT NULL AFTER internal_note';
+    }
+    if (!isset($columns['cas_notes'])) {
+        $alter[] = 'ADD COLUMN cas_notes TEXT NULL AFTER internal_note';
     }
     if (!isset($columns['financial_data'])) {
         $alter[] = 'ADD COLUMN financial_data TEXT NULL AFTER general_info';
@@ -12717,7 +12745,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     if ($id) {
         $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $customer=$stmt->fetch() ?: $customer;
@@ -12766,6 +12794,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             'website'=>trim((string)($_POST['website'] ?? '')),
             'industry'=>trim((string)($_POST['industry'] ?? '')),
             'company_register_number'=>wenzel_company_register_number_normalize($_POST['company_register_number'] ?? ''),
+            'zvr_number'=>wenzel_zvr_number_normalize($_POST['zvr_number'] ?? ''),
             'payment_terms_days'=>((string)($_POST['payment_terms_days'] ?? '') !== '' ? (int)$_POST['payment_terms_days'] : null),
             'invoice_cycle'=>trim((string)($_POST['invoice_cycle'] ?? '')),
             'status'=>(string)($_POST['status'] ?? 'active'),
@@ -12773,6 +12802,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             'financial_data'=>trim((string)($_POST['financial_data'] ?? '')),
             'financial_data_source'=>trim((string)($_POST['financial_data_source'] ?? '')),
             'internal_note'=>trim((string)($_POST['internal_note'] ?? '')),
+            'cas_notes'=>wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
             'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
             'default_sales_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
@@ -12953,9 +12983,12 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
         echo '</div>';
     }
     $companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
+    $zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
+    $zvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
     echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div></div>';
     echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>ZVR-Zahl / Vereinsregisternummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" name="zvr_number" value="'.e($zvrNumber).'" placeholder="z. B. 123456789"><button class="uk-button uk-button-default" type="button" id="customerZvrSearchBtn" data-zvr-url="'.e($zvrSearchUrl).'"><span uk-icon="search"></span> Verein suchen</button></div><div class="w-small w-muted uk-margin-small-top">Für Vereine verpflichtend. Der Button kopiert Name und Ort als Suchtext und öffnet die offizielle ZVR-Abfrage.</div></div>';
     echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
     echo '</div></div>';
     $industryOptions = wenzel_customer_industry_options();
@@ -12996,6 +13029,32 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
   document.addEventListener("click",function(ev){if(!results.contains(ev.target)&&ev.target!==input){close();}});
   var form=input.closest("form");
   if(form){form.addEventListener("submit",function(ev){if(input.value.trim()!==""&&!hidden.value){ev.preventDefault();input.setCustomValidity("Bitte die Muttergesellschaft aus dem Suchergebnis auswählen oder das Feld vollständig leeren.");input.reportValidity();input.focus();}else{input.setCustomValidity("");}});}
+})();
+</script>';
+    
+        echo '<script id="wenzel-zvr-search-v1347">
+(function(){
+  var btn=document.getElementById("customerZvrSearchBtn");
+  if(!btn){return;}
+  function field(name){return document.getElementsByName(name)[0]||null;}
+  function value(name){var el=field(name);return el?String(el.value||"").trim():"";}
+  function copyText(text){
+    if(!text){return;}
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).catch(function(){});}
+    else {
+      var ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.left="-9999px";
+      document.body.appendChild(ta);ta.focus();ta.select();
+      try{document.execCommand("copy");}catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+  btn.addEventListener("click",function(){
+    var searchText=[value("name"), value("city")].filter(Boolean).join(" ");
+    copyText(searchText);
+    if(window.UIkit&&UIkit.notification){UIkit.notification({message:"Vereinsname/Ort in die Zwischenablage kopiert.",status:"primary",timeout:2200});}
+    window.open(btn.getAttribute("data-zvr-url"),"_blank","noopener");
+  });
 })();
 </script>';
     
@@ -13157,7 +13216,7 @@ window.wenzelCustomerVatCheck = function(){
     echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label><select class="uk-select" name="default_sales_contact_id"><option value="0">Kein Standard-Außendienst</option>';
     foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(wenzel_contact_option_label($wc)).'</option>'; }
     echo '</select></div>';
-    echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a></div></form>';
+    echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a></div></form>';
 
     // v1343: Anfragezugang gehört zu den Basiseinstellungen des Unternehmens und nicht in die Registerleiste der Kundenakte.
     if ($id > 0) {
@@ -13691,6 +13750,8 @@ if ($path === '/admin/customers/show') {
     echo '</div></nav>';
     $customerCompanyRegisterNumber = wenzel_company_register_number_normalize($c['company_register_number'] ?? '');
     $customerOpenFirmenbuchUrl = $customerCompanyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($customerCompanyRegisterNumber) : '';
+    $customerZvrNumber = wenzel_zvr_number_normalize($c['zvr_number'] ?? '');
+    $customerZvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
     $customerGeneralInfoText = wenzel_customer_profile_plain_text($c['general_info'] ?? '');
     $customerFinancialDataText = wenzel_customer_profile_plain_text($c['financial_data'] ?? '');
     $customerOverviewAddress = trim((string)($c['street'] ?? ''));
@@ -13746,10 +13807,12 @@ if ($path === '/admin/customers/show') {
     }
     echo '</div>';
     echo '<div class="w-customer-overview-grid">';
-    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Stammdaten</h3><div class="w-customer-fact-grid"><div class="w-customer-fact-address"><span>Adresse</span><strong>'.$customerOverviewAddressHtml.'</strong></div><div class="w-customer-fact-contact"><span>Kontaktdaten</span><strong>'.e(($c['email'] ?? '') ?: '—').'<br>'.e(($c['phone'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-uid"><span>UID</span><strong>'.e(($c['uid_number'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-register"><span>Firmenbuch</span><strong>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener">OpenFirmenbuch öffnen</a>' : '—').'</strong></div></div></section>';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Stammdaten</h3><div class="w-customer-fact-grid"><div class="w-customer-fact-address"><span>Adresse</span><strong>'.$customerOverviewAddressHtml.'</strong></div><div class="w-customer-fact-contact"><span>Kontaktdaten</span><strong>'.e(($c['email'] ?? '') ?: '—').'<br>'.e(($c['phone'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-uid"><span>UID</span><strong>'.e(($c['uid_number'] ?? '') ?: '—').'</strong></div><div class="w-customer-fact-register"><span>Register</span><strong>'.($customerCompanyRegisterNumber !== '' ? 'FB: '.e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener">OpenFirmenbuch öffnen</a><br>' : '').($customerZvrNumber !== '' ? 'ZVR: '.e($customerZvrNumber).'<br>' : '').($customerCompanyRegisterNumber === '' && $customerZvrNumber === '' ? '—<br>' : '').'<a class="w-small" href="'.e($customerZvrSearchUrl).'" target="_blank" rel="noopener">Vereinsregister öffnen</a></strong></div></div></section>';
     echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Unternehmensprofil</h3><div class="w-customer-overview-text"><h4>Allgemeine Infos</h4><p>'.nl2br(e($customerGeneralInfoText !== '' ? $customerGeneralInfoText : '—')).'</p><h4>Finanzdaten</h4><p>'.nl2br(e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—')).'</p><div class="w-small w-muted">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div></section>';
     echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Systemnummern</h3><div class="w-dashboard-list w-customer-system-list">'; foreach($customerOverviewSystemNumbers as $systemNumber) echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e((string)$systemNumber['label']).'</strong><div class="w-small w-muted">'.e((string)$systemNumber['hint']).'</div></div><div class="w-dashboard-list-status"><code>'.e((string)$systemNumber['value']).'</code></div></div>'; if(!$customerOverviewSystemNumbers) echo '<div class="w-empty">Keine Nummern hinterlegt.</div>'; echo '</div></section>';
     echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Interne Notiz</h3><div class="w-customer-overview-note">'.nl2br(e(editorjs_plain_text(($c['internal_note'] ?? '') ?: '—'))).'</div></section>';
+    $customerCasNotes = wenzel_cas_notes_plain($c['cas_notes'] ?? '');
+    echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Notizen CAS</h3><div class="w-customer-overview-note">'.nl2br(e($customerCasNotes !== '' ? $customerCasNotes : '—')).'</div></section>';
     echo '</div></div>';
 
     $companyAncestors = $companyHierarchy['ancestors'] ?? [];
@@ -13825,7 +13888,7 @@ if ($path === '/admin/customers/show') {
     $customerInvoiceCycleDisplay = trim((string)($c['invoice_cycle'] ?? '')) !== '' ? trim((string)$c['invoice_cycle']) : '—';
     echo '<div id="customer-tab-panel-financial" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="financial" role="tabpanel" aria-labelledby="customer-tab-button-financial" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Finanzdaten</h3><div class="w-small w-muted">UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Daten bearbeiten</a></div></div>';
     echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
-    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Registerdaten</h4><dl class="uk-description-list uk-margin-remove"><dt>UID-Nummer</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Firmenbuchnummer</dt><dd>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> OpenFirmenbuch öffnen</a>' : '—').'</dd></dl></div></div>';
+    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Registerdaten</h4><dl class="uk-description-list uk-margin-remove"><dt>UID-Nummer</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Firmenbuchnummer</dt><dd>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> OpenFirmenbuch öffnen</a>' : '—').'</dd><dt>ZVR-Zahl / Vereinsregister</dt><dd>'.($customerZvrNumber !== '' ? e($customerZvrNumber).'<br>' : '—<br>').'<a class="w-small" href="'.e($customerZvrSearchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> Vereinsregister öffnen</a></dd></dl></div></div>';
     echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>Zahlungsziel</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
     echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" rows="5" readonly>'.e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—').'</textarea><div class="w-small w-muted uk-margin-small-top">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div>';
     echo '</div>';
@@ -14596,6 +14659,7 @@ if ($path === '/admin/customer-contacts') {
                 'is_invoice_contact' => isset($_POST['is_invoice_contact']) ? 1 : 0,
                 'is_operations_contact' => isset($_POST['is_operations_contact']) ? 1 : 0,
                 'note' => trim((string)($_POST['note'] ?? '')),
+                'cas_notes' => wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
                 'status' => in_array((string)($_POST['status'] ?? 'active'), ['active', 'inactive', 'archived'], true) ? (string)($_POST['status'] ?? 'active') : 'active',
                 'created_by' => current_user_id(),
                 'updated_by' => current_user_id(),
@@ -14685,8 +14749,8 @@ if ($path === '/admin/customer-contacts') {
 }
 
 if ($path === '/admin/customer-contact/edit') {
-    require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $customerId=(int)($_GET['customer_id'] ?? 0); $id=(int)($_GET['id'] ?? 0);
-    $r=['salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','email'=>'','phone'=>'','mobile'=>'','is_primary'=>0,'is_offer_contact'=>0,'is_invoice_contact'=>0,'is_operations_contact'=>0,'note'=>'','status'=>'active'];
+    require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); wenzel_customer_contacts_schema_ensure($pdo); $customerId=(int)($_GET['customer_id'] ?? 0); $id=(int)($_GET['id'] ?? 0);
+    $r=['salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','email'=>'','phone'=>'','mobile'=>'','is_primary'=>0,'is_offer_contact'=>0,'is_invoice_contact'=>0,'is_operations_contact'=>0,'note'=>'','cas_notes'=>'','status'=>'active'];
     if($id){$stmt=$pdo->prepare('SELECT * FROM customer_contacts WHERE id=:id AND customer_id=:cid');$stmt->execute([':id'=>$id,':cid'=>$customerId]);$r=$stmt->fetch() ?: $r;}
     if($_SERVER['REQUEST_METHOD']==='POST'){
         $salutationValue=(string)($_POST['salutation'] ?? '');
@@ -14699,21 +14763,21 @@ if ($path === '/admin/customer-contact/edit') {
         if($salutationValue===''||$firstNameValue===''||$lastNameValue===''){
             redirect('/admin/customer-contact/edit?customer_id='.$customerId.($id?'&id='.$id:'').'&error=required_fields');
         }
-        $baseData=[':cid'=>$customerId,':salutation'=>$salutationValue,':title'=>trim($_POST['title'] ?? ''),':first_name'=>$firstNameValue,':last_name'=>$lastNameValue,':position'=>trim($_POST['position'] ?? ''),':department'=>trim($_POST['department'] ?? ''),':email'=>$emailValue,':phone'=>trim($_POST['phone'] ?? ''),':mobile'=>trim($_POST['mobile'] ?? ''),':is_primary'=>isset($_POST['is_primary'])?1:0,':is_offer_contact'=>isset($_POST['is_offer_contact'])?1:0,':is_invoice_contact'=>isset($_POST['is_invoice_contact'])?1:0,':is_operations_contact'=>isset($_POST['is_operations_contact'])?1:0,':note'=>trim($_POST['note'] ?? ''),':status'=>$_POST['status'] ?? 'active'];
+        $baseData=[':cid'=>$customerId,':salutation'=>$salutationValue,':title'=>trim($_POST['title'] ?? ''),':first_name'=>$firstNameValue,':last_name'=>$lastNameValue,':position'=>trim($_POST['position'] ?? ''),':department'=>trim($_POST['department'] ?? ''),':email'=>$emailValue,':phone'=>trim($_POST['phone'] ?? ''),':mobile'=>trim($_POST['mobile'] ?? ''),':is_primary'=>isset($_POST['is_primary'])?1:0,':is_offer_contact'=>isset($_POST['is_offer_contact'])?1:0,':is_invoice_contact'=>isset($_POST['is_invoice_contact'])?1:0,':is_operations_contact'=>isset($_POST['is_operations_contact'])?1:0,':note'=>trim($_POST['note'] ?? ''),':cas_notes'=>wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),':status'=>$_POST['status'] ?? 'active'];
         if($id){
             $updateData=$baseData;
             $updateData[':uid']=current_user_id();
             $updateData[':id']=$id;
-            $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation,title=:title,first_name=:first_name,last_name=:last_name,position=:position,department=:department,email=:email,phone=:phone,mobile=:mobile,is_primary=:is_primary,is_offer_contact=:is_offer_contact,is_invoice_contact=:is_invoice_contact,is_operations_contact=:is_operations_contact,note=:note,status=:status,updated_by=:uid,updated_at=NOW() WHERE id=:id AND customer_id=:cid')->execute($updateData);
+            $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation,title=:title,first_name=:first_name,last_name=:last_name,position=:position,department=:department,email=:email,phone=:phone,mobile=:mobile,is_primary=:is_primary,is_offer_contact=:is_offer_contact,is_invoice_contact=:is_invoice_contact,is_operations_contact=:is_operations_contact,note=:note,cas_notes=:cas_notes,status=:status,updated_by=:uid,updated_at=NOW() WHERE id=:id AND customer_id=:cid')->execute($updateData);
         }else{
             $insertData=$baseData;
             $insertData[':created_by']=current_user_id();
             $insertData[':updated_by']=current_user_id();
-            $pdo->prepare('INSERT INTO customer_contacts (customer_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,is_invoice_contact,is_operations_contact,note,status,created_by,updated_by,created_at,updated_at) VALUES (:cid,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:is_invoice_contact,:is_operations_contact,:note,:status,:created_by,:updated_by,NOW(),NOW())')->execute($insertData);
+            $pdo->prepare('INSERT INTO customer_contacts (customer_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,is_invoice_contact,is_operations_contact,note,cas_notes,status,created_by,updated_by,created_at,updated_at) VALUES (:cid,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:is_invoice_contact,:is_operations_contact,:note,:cas_notes,:status,:created_by,:updated_by,NOW(),NOW())')->execute($insertData);
         }
         redirect('/admin/customers/show?id='.$customerId.'&saved=1');
     }
-    page_start($id?'Ansprechpartner bearbeiten':'Ansprechpartner anlegen'); if(isset($_GET['error'])&&$_GET['error']==='email_required') echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>'; if(isset($_GET['error'])&&$_GET['error']==='required_fields') echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Vorname, Nachname und E-Mail müssen gepflegt sein.</div>'; echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div><div class="uk-grid-small" uk-grid><div class="uk-width-1-4@m"><label>Anrede</label><select class="uk-select" name="salutation" required><option value=""></option><option value="frau"'.selected($r['salutation'],'frau').'>Frau</option><option value="herr"'.selected($r['salutation'],'herr').'>Herr</option><option value="divers"'.selected($r['salutation'],'divers').'>Divers</option></select></div>'; foreach(['title'=>'Titel','first_name'=>'Vorname','last_name'=>'Nachname','position'=>'Position','department'=>'Abteilung','email'=>'E-Mail','phone'=>'Telefon','mobile'=>'Mobil'] as $n=>$l){$type=$n==='email'?' type="email"':'';$required=in_array($n,['first_name','last_name','email'],true)?' required':'';echo '<div class="uk-width-1-2@m"><label>'.e($l).'</label><input class="uk-input" name="'.e($n).'" value="'.e($r[$n] ?? '').'"'.$type.$required.'></div>';} echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="is_primary"'.checked((bool)$r['is_primary']).'> Hauptkontakt</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_offer_contact"'.checked((bool)$r['is_offer_contact']).'> Angebot</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"'.checked((bool)$r['is_invoice_contact']).'> Rechnung</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_operations_contact"'.checked((bool)$r['is_operations_contact']).'> Dispo/Operativ</label></div><div class="uk-width-1-1"><label>Notiz</label><textarea class="uk-textarea" name="note">'.e($r['note']).'</textarea></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/customers/show?id='.$customerId.'">Abbrechen</a></div></form>'; page_end(); exit;
+    page_start($id?'Ansprechpartner bearbeiten':'Ansprechpartner anlegen'); if(isset($_GET['error'])&&$_GET['error']==='email_required') echo '<div class="uk-alert-danger" uk-alert><strong>E-Mail ist Pflicht.</strong><br>Bitte eine gültige E-Mail-Adresse eintragen.</div>'; if(isset($_GET['error'])&&$_GET['error']==='required_fields') echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Vorname, Nachname und E-Mail müssen gepflegt sein.</div>'; echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div><div class="uk-grid-small" uk-grid><div class="uk-width-1-4@m"><label>Anrede</label><select class="uk-select" name="salutation" required><option value=""></option><option value="frau"'.selected($r['salutation'],'frau').'>Frau</option><option value="herr"'.selected($r['salutation'],'herr').'>Herr</option><option value="divers"'.selected($r['salutation'],'divers').'>Divers</option></select></div>'; foreach(['title'=>'Titel','first_name'=>'Vorname','last_name'=>'Nachname','position'=>'Position','department'=>'Abteilung','email'=>'E-Mail','phone'=>'Telefon','mobile'=>'Mobil'] as $n=>$l){$type=$n==='email'?' type="email"':'';$required=in_array($n,['first_name','last_name','email'],true)?' required':'';echo '<div class="uk-width-1-2@m"><label>'.e($l).'</label><input class="uk-input" name="'.e($n).'" value="'.e($r[$n] ?? '').'"'.$type.$required.'></div>';} echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="is_primary"'.checked((bool)$r['is_primary']).'> Hauptkontakt</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_offer_contact"'.checked((bool)$r['is_offer_contact']).'> Angebot</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_invoice_contact"'.checked((bool)$r['is_invoice_contact']).'> Rechnung</label> &nbsp; <label><input class="uk-checkbox" type="checkbox" name="is_operations_contact"'.checked((bool)$r['is_operations_contact']).'> Dispo/Operativ</label></div><div class="uk-width-1-1"><label>Notiz</label><textarea class="uk-textarea" name="note">'.e($r['note']).'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="4">'.e(wenzel_cas_notes_plain($r['cas_notes'] ?? '')).'</textarea></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="/admin/customers/show?id='.$customerId.'">Abbrechen</a></div></form>'; page_end(); exit;
 }
 
 
@@ -52827,20 +52891,80 @@ if ($path === '/admin/system/address0-import-test') {
     }
     $address0ServerFilesByName = [];
     foreach ($address0ServerFiles as $serverFile) { $address0ServerFilesByName[(string)$serverFile['name']] = $serverFile; }
+    $shippingnetServerFiles = [];
+    if ($address0ImportDirectory !== '') {
+        foreach (scandir($address0ImportDirectory) ?: [] as $fileName) {
+            if ($fileName === '.' || $fileName === '..' || !preg_match('/\.(xlsx|xlsm)$/i', $fileName)) { continue; }
+            $filePath = realpath($address0ImportDirectory . DIRECTORY_SEPARATOR . $fileName);
+            if (!$filePath || !is_file($filePath) || !is_readable($filePath)) { continue; }
+            $shippingnetServerFiles[] = [
+                'name' => $fileName,
+                'path' => $filePath,
+                'size' => (int)(filesize($filePath) ?: 0),
+                'mtime' => (int)(filemtime($filePath) ?: 0),
+            ];
+        }
+        usort($shippingnetServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+    }
+    $shippingnetServerFilesByName = [];
+    foreach ($shippingnetServerFiles as $serverFile) { $shippingnetServerFilesByName[(string)$serverFile['name']] = $serverFile; }
+    $revenueServerFiles = [];
+    if ($address0ImportDirectory !== '') {
+        foreach (scandir($address0ImportDirectory) ?: [] as $fileName) {
+            if ($fileName === '.' || $fileName === '..' || !preg_match('/\.sql$/i', $fileName) || !preg_match('/umsatz/i', $fileName)) { continue; }
+            $filePath = realpath($address0ImportDirectory . DIRECTORY_SEPARATOR . $fileName);
+            if (!$filePath || !is_file($filePath) || !is_readable($filePath)) { continue; }
+            $revenueServerFiles[] = [
+                'name' => $fileName,
+                'path' => $filePath,
+                'size' => (int)(filesize($filePath) ?: 0),
+                'mtime' => (int)(filemtime($filePath) ?: 0),
+            ];
+        }
+        usort($revenueServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+    }
+    $revenueServerFilesByName = [];
+    foreach ($revenueServerFiles as $serverFile) { $revenueServerFilesByName[(string)$serverFile['name']] = $serverFile; }
     $selectedAddress0FileName = trim((string)($_POST['address0_server_file'] ?? ''));
     if ($selectedAddress0FileName === '' && $address0ServerFiles) {
         $selectedAddress0FileName = (string)$address0ServerFiles[0]['name'];
     }
+    $selectedShippingnetFileName = trim((string)($_POST['shippingnet_server_file'] ?? ''));
+    if ($selectedShippingnetFileName === '' && $shippingnetServerFiles) {
+        $selectedShippingnetFileName = (string)$shippingnetServerFiles[0]['name'];
+    }
+    $selectedRevenueFileName = trim((string)($_POST['revenue_server_file'] ?? ''));
+    if ($selectedRevenueFileName === '' && $revenueServerFiles) {
+        $selectedRevenueFileName = (string)$revenueServerFiles[0]['name'];
+    }
     $address0Path = isset($address0ServerFilesByName[$selectedAddress0FileName])
         ? (string)$address0ServerFilesByName[$selectedAddress0FileName]['path']
         : '';
+    $shippingnetPath = isset($shippingnetServerFilesByName[$selectedShippingnetFileName])
+        ? (string)$shippingnetServerFilesByName[$selectedShippingnetFileName]['path']
+        : '';
+    $revenuePath = isset($revenueServerFilesByName[$selectedRevenueFileName])
+        ? (string)$revenueServerFilesByName[$selectedRevenueFileName]['path']
+        : '';
     $address0Result = null;
     $address0Error = '';
+    $address0FilterResult = null;
+    $shippingnetComparisonResult = null;
+    $revenueComparisonResult = null;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
+        $address0Action = (string)($_POST['address0_action'] ?? 'analyze');
         $analysisFile = $address0Path;
         if ($selectedAddress0FileName !== '' && !isset($address0ServerFilesByName[$selectedAddress0FileName])) {
             $address0Error = 'Die gewählte Serverdatei wurde im Importverzeichnis nicht gefunden.';
+        }
+        if ($selectedShippingnetFileName !== '' && !isset($shippingnetServerFilesByName[$selectedShippingnetFileName])) {
+            $selectedShippingnetFileName = '';
+            $shippingnetPath = '';
+        }
+        if ($selectedRevenueFileName !== '' && !isset($revenueServerFilesByName[$selectedRevenueFileName])) {
+            $selectedRevenueFileName = '';
+            $revenuePath = '';
         }
         $uploaded = $_FILES['address0_file'] ?? null;
         if (is_array($uploaded) && (int)($uploaded['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
@@ -52872,10 +52996,120 @@ if ($path === '/admin/system/address0-import-test') {
                 }
             }
         }
+        $shippingnetUploaded = $_FILES['shippingnet_file'] ?? null;
+        if ($address0Error === '' && is_array($shippingnetUploaded) && (int)($shippingnetUploaded['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ((int)($shippingnetUploaded['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+                $address0Error = 'Die Shippingnet-Liste konnte nicht hochgeladen werden.';
+            } elseif ($address0ImportDirectory === '' || !is_dir($address0ImportDirectory) || !is_writable($address0ImportDirectory)) {
+                $address0Error = 'Das Importverzeichnis ist nicht beschreibbar.';
+            } else {
+                $originalUploadName = basename((string)($shippingnetUploaded['name'] ?? 'shippingnet.xlsx'));
+                $safeUploadName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $originalUploadName) ?: 'shippingnet.xlsx';
+                if (!preg_match('/\.(xlsx|xlsm)$/i', $safeUploadName)) { $safeUploadName .= '.xlsx'; }
+                $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $safeUploadName;
+                if (is_file($targetUploadPath)) {
+                    $baseUploadName = preg_replace('/\.(xlsx|xlsm)$/i', '', $safeUploadName) ?: 'shippingnet';
+                    $extension = strtolower(pathinfo($safeUploadName, PATHINFO_EXTENSION)) ?: 'xlsx';
+                    $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $baseUploadName . '_' . date('Ymd_His') . '.' . $extension;
+                    $safeUploadName = basename($targetUploadPath);
+                }
+                $tmpUploadPath = (string)($shippingnetUploaded['tmp_name'] ?? '');
+                if ($tmpUploadPath === '' || !is_uploaded_file($tmpUploadPath) || !move_uploaded_file($tmpUploadPath, $targetUploadPath)) {
+                    $address0Error = 'Die hochgeladene Shippingnet-Liste konnte nicht im Importverzeichnis gespeichert werden.';
+                } else {
+                    @chmod($targetUploadPath, 0664);
+                    $shippingnetPath = $targetUploadPath;
+                    $selectedShippingnetFileName = $safeUploadName;
+                    $newServerFile = [
+                        'name' => $safeUploadName,
+                        'path' => $targetUploadPath,
+                        'size' => (int)(filesize($targetUploadPath) ?: 0),
+                        'mtime' => (int)(filemtime($targetUploadPath) ?: time()),
+                    ];
+                    $shippingnetServerFilesByName[$safeUploadName] = $newServerFile;
+                    $shippingnetServerFiles[] = $newServerFile;
+                    usort($shippingnetServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+                }
+            }
+        }
+        $revenueUploaded = $_FILES['revenue_file'] ?? null;
+        if ($address0Error === '' && is_array($revenueUploaded) && (int)($revenueUploaded['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ((int)($revenueUploaded['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+                $address0Error = 'Die Umsatzdatei konnte nicht hochgeladen werden.';
+            } elseif ($address0ImportDirectory === '' || !is_dir($address0ImportDirectory) || !is_writable($address0ImportDirectory)) {
+                $address0Error = 'Das Importverzeichnis ist nicht beschreibbar.';
+            } else {
+                $originalUploadName = basename((string)($revenueUploaded['name'] ?? 'S_UMSATZ0.sql'));
+                $safeUploadName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $originalUploadName) ?: 'S_UMSATZ0.sql';
+                if (!preg_match('/\.sql$/i', $safeUploadName)) { $safeUploadName .= '.sql'; }
+                $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $safeUploadName;
+                if (is_file($targetUploadPath)) {
+                    $baseUploadName = preg_replace('/\.sql$/i', '', $safeUploadName) ?: 'S_UMSATZ0';
+                    $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $baseUploadName . '_' . date('Ymd_His') . '.sql';
+                    $safeUploadName = basename($targetUploadPath);
+                }
+                $tmpUploadPath = (string)($revenueUploaded['tmp_name'] ?? '');
+                if ($tmpUploadPath === '' || !is_uploaded_file($tmpUploadPath) || !move_uploaded_file($tmpUploadPath, $targetUploadPath)) {
+                    $address0Error = 'Die hochgeladene Umsatzdatei konnte nicht im Importverzeichnis gespeichert werden.';
+                } else {
+                    @chmod($targetUploadPath, 0664);
+                    $revenuePath = $targetUploadPath;
+                    $selectedRevenueFileName = $safeUploadName;
+                    $newServerFile = [
+                        'name' => $safeUploadName,
+                        'path' => $targetUploadPath,
+                        'size' => (int)(filesize($targetUploadPath) ?: 0),
+                        'mtime' => (int)(filemtime($targetUploadPath) ?: time()),
+                    ];
+                    $revenueServerFilesByName[$safeUploadName] = $newServerFile;
+                    $revenueServerFiles[] = $newServerFile;
+                    usort($revenueServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+                }
+            }
+        }
+        if ($address0Error === '' && $address0Action === 'filter_uid') {
+            if ($analysisFile === '' || !is_file($analysisFile) || !is_readable($analysisFile)) {
+                $address0Error = 'Bitte zuerst eine lesbare ADDRESS0-SQL-Datei auswählen.';
+            } elseif ($address0ImportDirectory === '' || !is_dir($address0ImportDirectory) || !is_writable($address0ImportDirectory)) {
+                $address0Error = 'Das Importverzeichnis ist nicht beschreibbar.';
+            } else {
+                try {
+                    $sourceBaseName = basename($analysisFile);
+                    $targetBaseName = preg_replace('/\.sql$/i', '', $sourceBaseName) ?: 'ADDRESS0';
+                    $targetBaseName = preg_replace('/_nur_uid_\d{8}_\d{6}$/', '', $targetBaseName) ?: 'ADDRESS0';
+                    $targetFileName = $targetBaseName . '_nur_uid_' . date('Ymd_His') . '.sql';
+                    $targetFilePath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $targetFileName;
+                    $address0FilterResult = Address0ImportAnalysisService::createUidOnlyDump($analysisFile, $targetFilePath);
+                    @chmod($targetFilePath, 0664);
+                    $analysisFile = $targetFilePath;
+                    $address0Path = $targetFilePath;
+                    $selectedAddress0FileName = $targetFileName;
+                    $newServerFile = [
+                        'name' => $targetFileName,
+                        'path' => $targetFilePath,
+                        'size' => (int)(filesize($targetFilePath) ?: 0),
+                        'mtime' => (int)(filemtime($targetFilePath) ?: time()),
+                    ];
+                    $address0ServerFilesByName[$targetFileName] = $newServerFile;
+                    $address0ServerFiles[] = $newServerFile;
+                    usort($address0ServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+                } catch (Throwable $e) {
+                    $address0Error = $e->getMessage();
+                }
+            }
+        }
         if ($address0Error === '') {
             try {
                 $address0Result = Address0ImportAnalysisService::analyze(Database::pdo(), $analysisFile);
                 $address0Result['file']['display_path'] = $address0Path;
+                if ($shippingnetPath !== '' && is_file($shippingnetPath) && is_readable($shippingnetPath)) {
+                    $shippingnetComparisonResult = Address0ImportAnalysisService::compareMissingUidWithShippingnet($analysisFile, $shippingnetPath);
+                    $shippingnetComparisonResult['file']['display_path'] = $shippingnetPath;
+                }
+                if ($revenuePath !== '' && is_file($revenuePath) && is_readable($revenuePath)) {
+                    $revenueComparisonResult = Address0ImportAnalysisService::compareMissingUidWithRevenue($analysisFile, $revenuePath);
+                    $revenueComparisonResult['file']['display_path'] = $revenuePath;
+                }
             } catch (Throwable $e) {
                 $address0Error = $e->getMessage();
             }
@@ -52900,6 +53134,8 @@ if ($path === '/admin/system/address0-import-test') {
                     echo '<td><span class="uk-label '.e($badgeClass).'">'.e($value ?: '—').'</span></td>';
                 } elseif ($key === 'name_score') {
                     echo '<td><strong>'.e($value !== '' ? $value.' %' : '—').'</strong></td>';
+                } elseif ($key === 'manual_control_note') {
+                    echo '<td><textarea class="uk-textarea uk-form-small" rows="4" readonly>'.e($value).'</textarea></td>';
                 } else {
                     echo '<td>'.($key === 'uid' || $key === 'source_customer_number' || $key === 'external_address_id' ? '<code>'.e($value ?: '—').'</code>' : e($value ?: '—')).'</td>';
                 }
@@ -52915,6 +53151,14 @@ if ($path === '/admin/system/address0-import-test') {
     if ($address0Error !== '') {
         echo '<div class="uk-alert-danger" uk-alert><h3>Auswertung nicht moeglich</h3><p>'.e($address0Error).'</p></div>';
     }
+    if ($address0FilterResult) {
+        $sourceMb = number_format(((int)($address0FilterResult['source_size'] ?? 0)) / 1024 / 1024, 1, ',', '.');
+        $targetMb = number_format(((int)($address0FilterResult['target_size'] ?? 0)) / 1024 / 1024, 1, ',', '.');
+        echo '<div class="uk-alert-success" uk-alert><strong>Reduzierte Datei erstellt:</strong> <code>'.e($selectedAddress0FileName).'</code><br>'
+            .e((string)($address0FilterResult['rows_removed_without_uid'] ?? 0)).' Datensaetze ohne UID entfernt, '
+            .e((string)($address0FilterResult['rows_kept'] ?? 0)).' Datensaetze mit UID behalten. '
+            .'Dateigroesse: '.e($sourceMb).' MB → '.e($targetMb).' MB.</div>';
+    }
     echo '<form method="post" enctype="multipart/form-data" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-grid-small uk-flex-bottom" uk-grid>';
     echo '<div class="uk-width-2-3@m"><label>ADDRESS0-SQL-Datei am Server</label><select class="uk-select" name="address0_server_file">';
     if ($address0ServerFiles) {
@@ -52928,17 +53172,52 @@ if ($path === '/admin/system/address0-import-test') {
     }
     echo '</select><div class="w-small w-muted">Verzeichnis: <code>'.e($address0ImportDirectory !== '' ? $address0ImportDirectory : 'root/import/import_adressen').'</code>. Uploads werden dort gespeichert und haben fuer den Testlauf Vorrang.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>SQL-Datei in dieses Verzeichnis hochladen</label><input class="uk-input" type="file" name="address0_file" accept=".sql,text/plain"></div>';
-    echo '<div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="search"></span> Testlauf auswerten</button></div>';
+    echo '<div class="uk-width-2-3@m"><label>Shippingnet-Kundenliste am Server</label><select class="uk-select" name="shippingnet_server_file"><option value="">Keine Shippingnet-Liste verwenden</option>';
+    foreach ($shippingnetServerFiles as $serverFile) {
+        $fileMeta = number_format(((int)$serverFile['size']) / 1024 / 1024, 1, ',', '.') . ' MB';
+        if ((int)$serverFile['mtime'] > 0) { $fileMeta .= ' · ' . date('d.m.Y H:i', (int)$serverFile['mtime']); }
+        echo '<option value="'.e((string)$serverFile['name']).'"'.selected($selectedShippingnetFileName, (string)$serverFile['name']).'>'.e((string)$serverFile['name'].' · '.$fileMeta).'</option>';
+    }
+    echo '</select><div class="w-small w-muted">Match gegen ADDRESS0 ohne UID über Shippingnet-Kundennummern; UID aus der Shippingnet-Liste wird nur als Klärungsvorschlag verwendet.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>Shippingnet-Liste hochladen</label><input class="uk-input" type="file" name="shippingnet_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>';
+    echo '<div class="uk-width-2-3@m"><label>Umsatzdatei S_UMSATZ0 am Server</label><select class="uk-select" name="revenue_server_file"><option value="">Keine Umsatzdatei verwenden</option>';
+    foreach ($revenueServerFiles as $serverFile) {
+        $fileMeta = number_format(((int)$serverFile['size']) / 1024 / 1024, 1, ',', '.') . ' MB';
+        if ((int)$serverFile['mtime'] > 0) { $fileMeta .= ' · ' . date('d.m.Y H:i', (int)$serverFile['mtime']); }
+        echo '<option value="'.e((string)$serverFile['name']).'"'.selected($selectedRevenueFileName, (string)$serverFile['name']).'>'.e((string)$serverFile['name'].' · '.$fileMeta).'</option>';
+    }
+    echo '</select><div class="w-small w-muted">Findet ADDRESS0-Datensaetze ohne UID, die ueber Shippingnet/Translogica-Schluessel Umsatz haben.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>Umsatzdatei hochladen</label><input class="uk-input" type="file" name="revenue_file" accept=".sql,text/plain"></div>';
+    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" name="address0_action" value="analyze"><span uk-icon="search"></span> Testlauf auswerten</button> <button class="uk-button uk-button-default" name="address0_action" value="filter_uid" onclick="return confirm(\'Neue SQL-Datei ohne Datensaetze ohne UID erstellen?\');"><span uk-icon="minus-circle"></span> Datei ohne UID-Datensaetze erstellen</button></div>';
     echo '</div></form>';
 
     if ($address0Result) {
         $s = $address0Result['summary'];
-        echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Importregel:</strong> Bestehende Unternehmen werden per UID erkannt und nicht neu importiert. Fehlende Stamm-Nummern fuer Shipping.net/Translogica werden nur dann als eindeutige Ergaenzung vorgeschlagen, wenn die Nummer eindeutig ist und der Firmenname zum VIES-/Importnamen passt. Neue Firmen werden erst im Echtimport mit VIES-Adresse angelegt.</div>';
+        echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Importregel:</strong> Datensaetze ohne UID werden nicht importiert. Bestehende Unternehmen werden per UID erkannt und nicht neu importiert. Fehlende Stamm-Nummern fuer Shipping.net/Translogica werden nur dann als eindeutige Ergaenzung vorgeschlagen, wenn die Nummer eindeutig ist und der Firmenname zum VIES-/Importnamen passt. Neue Firmen werden erst im Echtimport mit VIES-Adresse angelegt.</div>';
         if (!empty($address0Result['warnings'])) {
             echo '<div class="uk-alert-warning" uk-alert><h3>Hinweise</h3><ul>';
             foreach ($address0Result['warnings'] as $warning) { echo '<li>'.e((string)$warning).'</li>'; }
             echo '</ul></div>';
         }
+        $snSummary = is_array($shippingnetComparisonResult['summary'] ?? null) ? $shippingnetComparisonResult['summary'] : [];
+        $rvSummary = is_array($revenueComparisonResult['summary'] ?? null) ? $revenueComparisonResult['summary'] : [];
+        $companyRowsWithoutUid = (int)($s['company_rows_without_uid'] ?? 0);
+        $uniqueCompaniesWithoutUid = (int)($s['unique_companies_without_uid'] ?? $companyRowsWithoutUid);
+        $shippingnetUidCompanies = (int)($snSummary['unique_companies_with_uid'] ?? 0);
+        $companiesWithoutAssignableUid = max(0, $uniqueCompaniesWithoutUid - $shippingnetUidCompanies);
+        $topCards = [
+            ['label' => 'Keine UID zuweisbar', 'value' => $companiesWithoutAssignableUid, 'hint' => 'eindeutige Firmen ohne UID minus Shippingnet-UID-Treffer'],
+            ['label' => 'Firmen ohne UID', 'value' => $uniqueCompaniesWithoutUid, 'hint' => 'eindeutige ADDRESS0-Firmen ohne UID'],
+            ['label' => 'UID aus Shippingnet', 'value' => $shippingnetUidCompanies, 'hint' => 'eindeutige UID-Kandidaten'],
+            ['label' => 'Umsatz ohne UID', 'value' => (int)($rvSummary['unique_companies_for_uid_clarification'] ?? 0), 'hint' => 'Firmen fuer UID-Klaerung'],
+            ['label' => 'Shippingnet-Adressen', 'value' => (int)($snSummary['shippingnet_unique_addresses'] ?? 0), 'hint' => 'eindeutige Adressen in der Liste'],
+            ['label' => 'Umsatz Treffer', 'value' => round((float)($rvSummary['matched_total_sales'] ?? 0)), 'hint' => 'Umsatzsumme der Klärungs-Treffer'],
+        ];
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="w-section-title">Wichtigste Ergebnisse</h3><div class="uk-grid-small uk-child-width-1-3@m" uk-grid>';
+        foreach ($topCards as $card) {
+            echo '<div><div class="w-soft uk-padding-small"><div class="w-kpi-label">'.e((string)$card['label']).'</div><div class="w-kpi-value">'.$fmt($card['value']).'</div><div class="w-small w-muted">'.e((string)$card['hint']).'</div></div></div>';
+        }
+        echo '</div></div>';
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="w-section-title">Datei</h3><div class="uk-grid-small uk-child-width-1-3@m" uk-grid>';
         foreach ([
             'Quelle' => (string)($address0Result['file']['display_path'] ?? $address0Result['file']['path']),
@@ -52958,8 +53237,9 @@ if ($path === '/admin/system/address0-import-test') {
             ['Neue UID-Gruppen', $s['new_uid_groups'] ?? 0],
             ['Ergaenzungen gruen', $s['supplement_total'] ?? 0],
             ['Ergaenzungen pruefen', $s['supplement_review'] ?? 0],
+            ['CAS-Notizen', $s['cas_note_rows'] ?? 0],
             ['Prueffall Niederlassung/Projekt', $s['branch_project_groups'] ?? 0],
-            ['Ohne UID', $s['rows_without_uid'] ?? 0],
+            ['Ohne UID (kein Import)', $s['rows_without_uid'] ?? 0],
         ];
         echo '<div class="uk-grid-small uk-child-width-1-3@m uk-margin-top" uk-grid>';
         foreach ($kpis as [$label, $value]) {
@@ -52973,8 +53253,91 @@ if ($path === '/admin/system/address0-import-test') {
         echo '<tr><th>Shipping.net ergaenzen</th><td>'.$fmt($s['supplement_shippingnet'] ?? 0).' gruen freigegebene Stamm-Ergaenzungen.</td></tr>';
         echo '<tr><th>Translogica ergaenzen</th><td>'.$fmt($s['supplement_translogica'] ?? 0).' gruen freigegebene Stamm-Ergaenzungen.</td></tr>';
         echo '<tr><th>Namensabgleich</th><td><span class="uk-label w-badge-active">Name passt</span> automatisch moeglich · <span class="uk-label uk-label-warning">Name aehnlich</span> manuell pruefen · <span class="uk-label uk-label-danger">Name passt nicht</span> nicht automatisch uebernehmen.</td></tr>';
+        echo '<tr><th>CAS-Notizen</th><td>'.$fmt($s['cas_note_rows'] ?? 0).' Datensaetze enthalten <code>NOTES2</code>; Ziel im Kundenstamm ist das neue Feld <strong>Notizen CAS</strong>.</td></tr>';
+        echo '<tr><th>Ohne UID</th><td>'.$fmt($s['rows_without_uid'] ?? 0).' Datensaetze werden nicht importiert, weil die UID als eindeutiger Abgleich fehlt.</td></tr>';
         echo '<tr><th>Mehrfachadressen</th><td>'.$fmt($s['branch_project_groups'] ?? 0).' UID-Gruppen mit unterschiedlichen Adressen oder externen Nummern; als Niederlassung/Projekt pruefen.</td></tr>';
         echo '</tbody></table></div>';
+
+        if ($shippingnetComparisonResult) {
+            $sn = $shippingnetComparisonResult['summary'];
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="w-section-title">Abgleich ADDRESS0 ohne UID gegen Shippingnet</h3>';
+            echo '<div class="uk-grid-small uk-child-width-1-4@m" uk-grid>';
+            foreach ([
+                'ADDRESS0 ohne UID' => $sn['address0_rows_without_uid'] ?? 0,
+                'mit Shippingnet-Schluessel' => $sn['address0_rows_without_uid_with_shippingnet_key'] ?? 0,
+                'Treffer in Shippingnet' => $sn['matches'] ?? 0,
+                'UID-Kandidaten' => $sn['matches_with_uid'] ?? 0,
+            ] as $label => $value) {
+                echo '<div><div class="w-soft uk-padding-small"><div class="w-kpi-label">'.e($label).'</div><strong>'.$fmt($value).'</strong></div></div>';
+            }
+            echo '</div>';
+            echo '<table class="uk-table uk-table-small uk-margin-top"><tbody>';
+            echo '<tr><th>Quelle</th><td><code>'.e((string)($shippingnetComparisonResult['file']['display_path'] ?? $shippingnetComparisonResult['file']['path'] ?? '')).'</code></td></tr>';
+            echo '<tr><th>Regel</th><td>ADDRESS0-Datensaetze ohne UID bleiben kein Direktimport. Wenn Shippingnet ueber Kundennummer/Adressnummer eine brauchbare UID liefert, werden sie fuer die UID-Klaerung bzw. Zwischentabelle vorgeschlagen.</td></tr>';
+            echo '<tr><th>Shippingnet geladen</th><td>'.$fmt($sn['shippingnet_rows'] ?? 0).' Organisationen; '.$fmt($sn['shippingnet_rows_with_uid'] ?? 0).' mit brauchbarer UID; '.$fmt($sn['shippingnet_numbers_loaded'] ?? 0).' Nummern als Match-Schluessel.</td></tr>';
+            echo '<tr><th>Shippingnet-Adressen</th><td>'.$fmt($sn['shippingnet_address_rows'] ?? 0).' Zeilen mit Adresse; '.$fmt($sn['shippingnet_unique_addresses'] ?? 0).' eindeutige Adressen fuer die Pruefung.</td></tr>';
+            echo '</tbody></table></div>';
+            if (!empty($shippingnetComparisonResult['warnings'])) {
+                echo '<div class="uk-alert-warning" uk-alert><h3>Shippingnet-Hinweise</h3><ul>';
+                foreach ($shippingnetComparisonResult['warnings'] as $warning) { echo '<li>'.e((string)$warning).'</li>'; }
+                echo '</ul></div>';
+            }
+            $renderRows('UID-Kandidaten aus Shippingnet fuer ADDRESS0 ohne UID', $shippingnetComparisonResult['examples']['uid_candidates'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'Shippingnet Name' => 'shippingnet_name',
+                'GP-Nr.' => 'shippingnet_number',
+                'Debitor' => 'shippingnet_debitor',
+                'UID' => 'uid',
+                'ADDRESS0 Adresse' => 'address0_address',
+                'Shippingnet Adresse' => 'shippingnet_address',
+                'Entscheidung' => 'decision',
+            ]);
+            $renderRows('Shippingnet-Treffer ohne brauchbare UID', $shippingnetComparisonResult['examples']['matched_without_uid'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'Shippingnet Name' => 'shippingnet_name',
+                'GP-Nr.' => 'shippingnet_number',
+                'Debitor' => 'shippingnet_debitor',
+                'UID' => 'uid',
+                'Entscheidung' => 'decision',
+            ]);
+        }
+
+        if ($revenueComparisonResult) {
+            $rv = $revenueComparisonResult['summary'];
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="w-section-title">Abgleich ADDRESS0 ohne UID gegen Umsatz</h3>';
+            echo '<div class="uk-grid-small uk-child-width-1-4@m" uk-grid>';
+            foreach ([
+                'Umsatzzeilen' => $rv['revenue_rows'] ?? 0,
+                'Umsatz-Kunden' => $rv['revenue_customers'] ?? 0,
+                'Treffer ADDRESS0 ohne UID' => $rv['matches'] ?? 0,
+                'Firmen fuer UID-Klaerung' => $rv['unique_companies_for_uid_clarification'] ?? 0,
+            ] as $label => $value) {
+                echo '<div><div class="w-soft uk-padding-small"><div class="w-kpi-label">'.e($label).'</div><strong>'.$fmt($value).'</strong></div></div>';
+            }
+            echo '</div>';
+            echo '<table class="uk-table uk-table-small uk-margin-top"><tbody>';
+            echo '<tr><th>Quelle</th><td><code>'.e((string)($revenueComparisonResult['file']['display_path'] ?? $revenueComparisonResult['file']['path'] ?? '')).'</code></td></tr>';
+            echo '<tr><th>Regel</th><td>Unternehmen ohne UID werden nicht direkt importiert. Wenn Umsatz vorhanden ist, werden sie fuer die UID-Klaerung/Zwischentabelle vorgeschlagen.</td></tr>';
+            echo '<tr><th>Umsatz Treffer</th><td>'.$fmt($rv['matched_revenue_rows'] ?? 0).' Umsatzzeilen; Umsatzsumme '.$fmt(round((float)($rv['matched_total_sales'] ?? 0))).'.</td></tr>';
+            echo '</tbody></table></div>';
+            if (!empty($revenueComparisonResult['warnings'])) {
+                echo '<div class="uk-alert-warning" uk-alert><h3>Umsatz-Hinweise</h3><ul>';
+                foreach ($revenueComparisonResult['warnings'] as $warning) { echo '<li>'.e((string)$warning).'</li>'; }
+                echo '</ul></div>';
+            }
+            $renderRows('Umsatz vorhanden, UID fehlt in ADDRESS0', $revenueComparisonResult['examples']['revenue_candidates'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'Umsatz Name' => 'revenue_name',
+                'Match-Schluessel' => 'match_keys',
+                'Umsatzzeilen' => 'revenue_rows',
+                'Umsatz' => 'total_sales',
+                'Adresse' => 'address',
+                'Entscheidung' => 'decision',
+            ]);
+        }
 
         $renderRows('Eindeutige Ergaenzungen fuer bestehende Firmen', $address0Result['examples']['supplements'] ?? [], [
             'UID' => 'uid',
@@ -52986,12 +53349,14 @@ if ($path === '/admin/system/address0-import-test') {
             'Kundennummer' => 'source_customer_number',
             'Adress-ID' => 'external_address_id',
             'Entscheidung' => 'decision',
+            'Kontrolltext' => 'manual_control_note',
         ]);
         $renderRows('Neue Firmen im Trockenlauf', $address0Result['examples']['new_companies'] ?? [], [
             'UID' => 'uid',
             'Name' => 'name',
             'Firmenzeilen' => 'company_rows',
             'Ansprechpartner' => 'contact_rows',
+            'CAS-Notizen' => 'cas_note_rows',
             'Adressen' => 'addresses',
             'Shipping.net' => 'shippingnet',
             'Translogica' => 'translogica',
@@ -53012,12 +53377,13 @@ if ($path === '/admin/system/address0-import-test') {
             'Importname' => 'source_name',
             'Grund' => 'reason',
         ]);
-        $renderRows('Datensaetze ohne UID', $address0Result['examples']['missing_uid'] ?? [], [
+        $renderRows('Datensaetze ohne UID - kein Import', $address0Result['examples']['missing_uid'] ?? [], [
             'Typ' => 'type',
             'Name' => 'name',
             'Strasse' => 'street',
             'PLZ' => 'zip',
             'Ort' => 'city',
+            'Entscheidung' => 'decision',
         ]);
     }
     page_end(); exit;

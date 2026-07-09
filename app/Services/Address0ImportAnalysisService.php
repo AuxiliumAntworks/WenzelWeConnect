@@ -87,6 +87,7 @@ final class Address0ImportAnalysisService
                         } else {
                             $summary['supplement_rejected']++;
                         }
+                        $manualControlNote = self::manualControlNote($uid, (string)($existing['name'] ?? ''), (string)$group['name'], $source, (string)($candidate['number'] ?? ''), (string)($candidate['external_address_id'] ?? ''), $nameCheck);
                         $supplemented = true;
                         self::pushLimited($examples['supplements'], [
                             'uid' => $uid,
@@ -101,6 +102,7 @@ final class Address0ImportAnalysisService
                             'name_status' => (string)$nameCheck['status'],
                             'status_label' => (string)$nameCheck['label'],
                             'decision' => (string)$nameCheck['decision'],
+                            'manual_control_note' => $manualControlNote,
                         ]);
                     } elseif (!$hasMainNumber && count($candidates) > 1) {
                         $summary['manual_review_groups']++;
@@ -126,6 +128,7 @@ final class Address0ImportAnalysisService
                 'name' => $group['name'],
                 'company_rows' => (int)$group['company_rows'],
                 'contact_rows' => (int)$group['contact_rows'],
+                'cas_note_rows' => (int)$group['cas_note_rows'],
                 'addresses' => count($group['addresses']),
                 'shippingnet' => implode(', ', array_keys($shippingCandidates)),
                 'translogica' => implode(', ', array_keys($translogicaCandidates)),
@@ -148,6 +151,305 @@ final class Address0ImportAnalysisService
         ];
     }
 
+    public static function createUidOnlyDump(string $sourceFile, string $targetFile): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($sourceFile) || !is_readable($sourceFile)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $targetDirectory = dirname($targetFile);
+        if (!is_dir($targetDirectory) || !is_writable($targetDirectory)) {
+            throw new RuntimeException('Das Zielverzeichnis fuer die reduzierte ADDRESS0-Datei ist nicht beschreibbar.');
+        }
+
+        $sql = file_get_contents($sourceFile);
+        if ($sql === false || $sql === '') {
+            throw new RuntimeException('Die ADDRESS0-Datei ist leer oder konnte nicht gelesen werden.');
+        }
+
+        $out = fopen($targetFile, 'wb');
+        if (!$out) {
+            throw new RuntimeException('Die reduzierte ADDRESS0-Datei konnte nicht angelegt werden.');
+        }
+
+        $summary = [
+            'source_file' => $sourceFile,
+            'target_file' => $targetFile,
+            'rows_total' => 0,
+            'rows_kept' => 0,
+            'rows_removed_without_uid' => 0,
+            'insert_statements_total' => 0,
+            'insert_statements_written' => 0,
+        ];
+
+        try {
+            fwrite($out, "-- ADDRESS0 reduziert: nur Datensaetze mit UID\n");
+            fwrite($out, "-- Quelle: ".basename($sourceFile)."\n");
+            fwrite($out, "-- Erstellt: ".date('Y-m-d H:i:s')."\n\n");
+
+            $length = strlen($sql);
+            $searchOffset = 0;
+            $foundInsert = false;
+            $insertPattern = self::insertPattern('ADDRESS0');
+
+            while (preg_match($insertPattern, $sql, $match, PREG_OFFSET_CAPTURE, $searchOffset)) {
+                $foundInsert = true;
+                $summary['insert_statements_total']++;
+                $columns = array_map(static function (string $column): string {
+                    return strtoupper(trim($column, " \t\r\n[]"));
+                }, explode(',', $match[1][0]));
+                $index = array_flip($columns);
+                if (!isset($index['TURNOVERTAXID'])) {
+                    throw new RuntimeException('Die Spalte TURNOVERTAXID fehlt in ADDRESS0.');
+                }
+
+                $offset = $match[0][1] + strlen($match[0][0]);
+                $wroteStatement = false;
+
+                while ($offset < $length) {
+                    self::skipWhitespaceAndDelimiters($sql, $offset, $length);
+                    if ($offset >= $length || $sql[$offset] !== '(') {
+                        break;
+                    }
+
+                    $tupleStart = $offset;
+                    $values = self::parseTuple($sql, $offset, $length);
+                    if (!$values) { break; }
+                    $tupleSql = substr($sql, $tupleStart, $offset - $tupleStart);
+                    $summary['rows_total']++;
+
+                    $uid = self::normalizeUid(self::clean($values[$index['TURNOVERTAXID']] ?? null));
+                    if ($uid === '') {
+                        $summary['rows_removed_without_uid']++;
+                        continue;
+                    }
+
+                    if (!$wroteStatement) {
+                        fwrite($out, rtrim($match[0][0])."\n");
+                        $wroteStatement = true;
+                        $summary['insert_statements_written']++;
+                    } else {
+                        fwrite($out, ",\n");
+                    }
+                    fwrite($out, $tupleSql);
+                    $summary['rows_kept']++;
+                }
+
+                if ($wroteStatement) {
+                    fwrite($out, ";\n\n");
+                }
+                $searchOffset = max($offset, $match[0][1] + strlen($match[0][0]));
+            }
+
+            if (!$foundInsert) {
+                throw new RuntimeException('In der Datei wurde kein INSERT INTO dbo.ADDRESS0 (...) VALUES gefunden.');
+            }
+        } catch (Throwable $e) {
+            fclose($out);
+            @unlink($targetFile);
+            throw $e;
+        }
+
+        fclose($out);
+        $summary['target_size'] = (int)(filesize($targetFile) ?: 0);
+        $summary['source_size'] = (int)(filesize($sourceFile) ?: 0);
+        return $summary;
+    }
+
+    public static function compareMissingUidWithShippingnet(string $address0File, string $shippingnetFile): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($address0File) || !is_readable($address0File)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+        if (!is_file($shippingnetFile) || !is_readable($shippingnetFile)) {
+            throw new RuntimeException('Die Shippingnet-Kundenliste wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $shippingnet = self::readShippingnetCustomerList($shippingnetFile);
+        $address0 = self::missingUidShippingnetRows($address0File);
+        $summary = [
+            'address0_rows_without_uid' => $address0['summary']['rows_without_uid'],
+            'address0_rows_without_uid_with_shippingnet_key' => $address0['summary']['rows_without_uid_with_shippingnet_key'],
+            'shippingnet_rows' => $shippingnet['summary']['rows'],
+            'shippingnet_rows_with_uid' => $shippingnet['summary']['rows_with_uid'],
+            'shippingnet_address_rows' => $shippingnet['summary']['address_rows'] ?? 0,
+            'shippingnet_unique_addresses' => $shippingnet['summary']['unique_addresses'] ?? 0,
+            'shippingnet_numbers_loaded' => count($shippingnet['by_number']),
+            'matches' => 0,
+            'matches_with_uid' => 0,
+            'matches_without_uid' => 0,
+            'unique_companies_with_uid' => 0,
+            'contacts_for_uid_clarification' => 0,
+        ];
+        $examples = [
+            'uid_candidates' => [],
+            'matched_without_uid' => [],
+            'missing_shippingnet_match' => [],
+        ];
+        $uniqueCompanyKeys = [];
+
+        foreach ($address0['rows'] as $row) {
+            $matches = [];
+            foreach ($row['shippingnet_keys'] as $key) {
+                if (isset($shippingnet['by_number'][$key])) {
+                    $matches[$key] = $shippingnet['by_number'][$key];
+                }
+            }
+
+            if (!$matches) {
+                self::pushLimited($examples['missing_shippingnet_match'], [
+                    'type' => $row['type'],
+                    'name' => $row['name'],
+                    'shippingnet' => implode(', ', $row['shippingnet_keys']),
+                    'address' => $row['address'],
+                    'decision' => 'Kein Treffer in Shippingnet-Liste',
+                ]);
+                continue;
+            }
+
+            $summary['matches']++;
+            $best = reset($matches);
+            $uid = self::normalizeUid((string)($best['uid'] ?? ''));
+            if (self::isUsefulUid($uid)) {
+                $summary['matches_with_uid']++;
+                if ($row['type'] === 'Firma') {
+                    $uniqueCompanyKeys[$uid !== '' ? $uid : $row['name'].'|'.$row['address']] = true;
+                } else {
+                    $summary['contacts_for_uid_clarification']++;
+                }
+                self::pushLimited($examples['uid_candidates'], [
+                    'type' => $row['type'],
+                    'address0_name' => $row['name'],
+                    'shippingnet_name' => (string)($best['name'] ?? ''),
+                    'shippingnet_number' => (string)($best['number'] ?? ''),
+                    'shippingnet_debitor' => (string)($best['debitor'] ?? ''),
+                    'uid' => $uid,
+                    'address0_address' => $row['address'],
+                    'shippingnet_address' => (string)($best['address'] ?? ''),
+                    'decision' => 'UID aus Shippingnet pruefen und in Zwischentabelle uebernehmen',
+                ], 50);
+            } else {
+                $summary['matches_without_uid']++;
+                self::pushLimited($examples['matched_without_uid'], [
+                    'type' => $row['type'],
+                    'address0_name' => $row['name'],
+                    'shippingnet_name' => (string)($best['name'] ?? ''),
+                    'shippingnet_number' => (string)($best['number'] ?? ''),
+                    'shippingnet_debitor' => (string)($best['debitor'] ?? ''),
+                    'uid' => (string)($best['uid'] ?? ''),
+                    'decision' => 'Shippingnet-Treffer ohne brauchbare UID; manuell klaeren',
+                ]);
+            }
+        }
+
+        $summary['unique_companies_with_uid'] = count($uniqueCompanyKeys);
+
+        return [
+            'file' => [
+                'path' => $shippingnetFile,
+                'size' => (int)(filesize($shippingnetFile) ?: 0),
+                'sha1' => hash_file('sha1', $shippingnetFile) ?: '',
+            ],
+            'summary' => $summary,
+            'examples' => $examples,
+            'warnings' => array_merge($address0['warnings'], $shippingnet['warnings']),
+        ];
+    }
+
+    public static function compareMissingUidWithRevenue(string $address0File, string $revenueFile): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($address0File) || !is_readable($address0File)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+        if (!is_file($revenueFile) || !is_readable($revenueFile)) {
+            throw new RuntimeException('Die Umsatzdatei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $address0 = self::missingUidExternalRows($address0File);
+        $revenue = self::readRevenueDump($revenueFile);
+        $summary = [
+            'address0_rows_without_uid' => $address0['summary']['rows_without_uid'],
+            'revenue_rows' => $revenue['summary']['rows'],
+            'revenue_total_sales' => $revenue['summary']['total_sales'],
+            'revenue_customers' => $revenue['summary']['customers'],
+            'matches' => 0,
+            'matched_total_sales' => 0.0,
+            'matched_revenue_rows' => 0,
+            'unique_companies_for_uid_clarification' => 0,
+        ];
+        $examples = [
+            'revenue_candidates' => [],
+        ];
+        $uniqueCompanies = [];
+        $globalSeenRevenueBuckets = [];
+
+        foreach ($address0['rows'] as $row) {
+            $matches = [];
+            foreach ($row['shippingnet_keys'] as $key) {
+                if (isset($revenue['shippingnet'][$key])) { $matches['shippingnet:'.$key] = $revenue['shippingnet'][$key]; }
+            }
+            foreach ($row['translogica_keys'] as $key) {
+                if (isset($revenue['translogica'][$key])) { $matches['translogica:'.$key] = $revenue['translogica'][$key]; }
+            }
+            if (!$matches) { continue; }
+
+            $summary['matches']++;
+            $sales = 0.0;
+            $revenueRows = 0;
+            $sources = [];
+            $revenueNames = [];
+            $seenRevenueBuckets = [];
+            foreach ($matches as $sourceKey => $match) {
+                $bucketKey = (string)($match['name'] ?? '') . '|' . (string)($match['rows'] ?? 0) . '|' . number_format((float)($match['total_sales'] ?? 0), 2, '.', '');
+                $sources[] = $sourceKey;
+                if (isset($seenRevenueBuckets[$bucketKey])) { continue; }
+                $seenRevenueBuckets[$bucketKey] = true;
+                $sales += (float)($match['total_sales'] ?? 0);
+                $revenueRows += (int)($match['rows'] ?? 0);
+                if (!empty($match['name'])) { $revenueNames[] = (string)$match['name']; }
+            }
+            foreach ($seenRevenueBuckets as $bucketKey => $_) {
+                if (isset($globalSeenRevenueBuckets[$bucketKey])) { continue; }
+                $globalSeenRevenueBuckets[$bucketKey] = true;
+            }
+            $summary['matched_total_sales'] = 0.0;
+            $summary['matched_revenue_rows'] = 0;
+            foreach (array_keys($globalSeenRevenueBuckets) as $bucketKey) {
+                $parts = explode('|', $bucketKey);
+                $summary['matched_revenue_rows'] += (int)($parts[1] ?? 0);
+                $summary['matched_total_sales'] += (float)($parts[2] ?? 0);
+            }
+            if ($row['type'] === 'Firma') {
+                $uniqueCompanies[$row['name'].'|'.$row['address']] = true;
+            }
+            self::pushLimited($examples['revenue_candidates'], [
+                'type' => $row['type'],
+                'address0_name' => $row['name'],
+                'revenue_name' => implode(' / ', array_values(array_unique($revenueNames))),
+                'match_keys' => implode(', ', $sources),
+                'revenue_rows' => (string)$revenueRows,
+                'total_sales' => number_format($sales, 2, ',', '.'),
+                'address' => $row['address'],
+                'decision' => 'Umsatz vorhanden; in UID-Klaerung/Zwischentabelle aufnehmen',
+            ], 50);
+        }
+        $summary['unique_companies_for_uid_clarification'] = count($uniqueCompanies);
+
+        return [
+            'file' => [
+                'path' => $revenueFile,
+                'size' => (int)(filesize($revenueFile) ?: 0),
+                'sha1' => hash_file('sha1', $revenueFile) ?: '',
+            ],
+            'summary' => $summary,
+            'examples' => $examples,
+            'warnings' => array_merge($address0['warnings'], $revenue['warnings']),
+        ];
+    }
+
     private static function parseDump(string $file): array
     {
         $sql = file_get_contents($file);
@@ -163,16 +465,23 @@ final class Address0ImportAnalysisService
             'contacts_with_email' => 0,
             'rows_with_uid' => 0,
             'rows_without_uid' => 0,
+            'company_rows_without_uid' => 0,
+            'contact_rows_without_uid' => 0,
+            'unique_companies_without_uid' => 0,
             'uid_groups' => 0,
             'duplicate_uid_groups' => 0,
+            'cas_note_rows' => 0,
+            'cas_note_company_rows' => 0,
+            'cas_note_contact_rows' => 0,
         ];
         $uidGroups = [];
         $missingUid = [];
+        $uniqueCompaniesWithoutUid = [];
         $warnings = [];
         $length = strlen($sql);
         $searchOffset = 0;
         $foundInsert = false;
-        $insertPattern = '/INSERT\s+INTO\s+(?:\[?dbo\]?\.)?\[?ADDRESS0\]?\s*\((.*?)\)\s*VALUES\s*/is';
+        $insertPattern = self::insertPattern('ADDRESS0');
 
         while (preg_match($insertPattern, $sql, $match, PREG_OFFSET_CAPTURE, $searchOffset)) {
             $foundInsert = true;
@@ -208,15 +517,33 @@ final class Address0ImportAnalysisService
                 $uid = self::normalizeUid(self::clean($values[$index['TURNOVERTAXID']] ?? null));
                 $email = self::clean($values[$index['MAILFIELDSTR1']] ?? null);
                 if ($isContact && $email !== '') { $summary['contacts_with_email']++; }
+                $casNote = isset($index['NOTES2']) ? self::cleanNote($values[$index['NOTES2']] ?? null) : '';
+                if ($casNote !== '') {
+                    $summary['cas_note_rows']++;
+                    if ($isCompany) { $summary['cas_note_company_rows']++; }
+                    if ($isContact) { $summary['cas_note_contact_rows']++; }
+                }
 
                 if ($uid === '') {
                     $summary['rows_without_uid']++;
+                    if ($isCompany) { $summary['company_rows_without_uid']++; }
+                    if ($isContact) { $summary['contact_rows_without_uid']++; }
+                    if ($isCompany) {
+                        $companyKey = self::normalizeCompanyName($displayName).'|'.self::normalizeCompanyName(implode(' ', [
+                            self::clean($values[$index['STREET1']] ?? null),
+                            self::clean($values[$index['COUNTRY1']] ?? null),
+                            self::clean($values[$index['ZIP1']] ?? null),
+                            self::clean($values[$index['TOWN1']] ?? null),
+                        ]));
+                        $uniqueCompaniesWithoutUid[$companyKey] = true;
+                    }
                     self::pushLimited($missingUid, [
                         'name' => $displayName,
                         'street' => self::clean($values[$index['STREET1']] ?? null),
                         'zip' => self::clean($values[$index['ZIP1']] ?? null),
                         'city' => self::clean($values[$index['TOWN1']] ?? null),
                         'type' => $isContact ? 'Ansprechpartner' : 'Firma',
+                        'decision' => 'Kein Import ohne UID',
                     ]);
                     continue;
                 }
@@ -229,6 +556,7 @@ final class Address0ImportAnalysisService
                         'rows' => 0,
                         'company_rows' => 0,
                         'contact_rows' => 0,
+                        'cas_note_rows' => 0,
                         'addresses' => [],
                         'external' => ['shippingnet' => [], 'translogica' => []],
                     ];
@@ -239,6 +567,7 @@ final class Address0ImportAnalysisService
                 if ($group['name'] === '' && $displayName !== '') { $group['name'] = $displayName; }
                 if ($isCompany) { $group['company_rows']++; }
                 if ($isContact) { $group['contact_rows']++; }
+                if ($casNote !== '') { $group['cas_note_rows']++; }
 
                 $addressKey = implode('|', [
                     self::clean($values[$index['STREET1']] ?? null),
@@ -261,6 +590,7 @@ final class Address0ImportAnalysisService
         }
 
         $summary['uid_groups'] = count($uidGroups);
+        $summary['unique_companies_without_uid'] = count($uniqueCompaniesWithoutUid);
         foreach ($uidGroups as $group) {
             if ((int)$group['rows'] > 1) { $summary['duplicate_uid_groups']++; }
         }
@@ -437,11 +767,44 @@ final class Address0ImportAnalysisService
         return $value;
     }
 
+    private static function isUsefulUid(string $uid): bool
+    {
+        $uid = self::normalizeUid($uid);
+        if ($uid === '') { return false; }
+        if (preg_match('/^[A-Z]{2}0+$/', $uid)) { return false; }
+        return true;
+    }
+
     private static function clean(mixed $value): string
     {
         $value = trim((string)($value ?? ''));
         if ($value === '' || strtoupper($value) === 'NULL' || $value === '.') { return ''; }
         return preg_replace('/\s+/u', ' ', $value) ?? $value;
+    }
+
+    private static function cleanNote(mixed $value): string
+    {
+        $value = trim((string)($value ?? ''));
+        if ($value === '' || strtoupper($value) === 'NULL' || $value === '.') { return ''; }
+        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        return preg_replace("/\n{3,}/", "\n\n", $value) ?? $value;
+    }
+
+    private static function manualControlNote(string $uid, string $customerName, string $viesName, string $source, string $number, string $externalAddressId, array $nameCheck): string
+    {
+        if (($nameCheck['status'] ?? '') === 'ok') { return ''; }
+        $lines = [
+            'Manuelle Kontrolle erforderlich: Firmenname stimmt nicht eindeutig mit dem VIES-/Importnamen ueberein.',
+            'UID: '.$uid,
+            'WeConnect-Name: '.($customerName !== '' ? $customerName : '-'),
+            'VIES-/Importname: '.($viesName !== '' ? $viesName : '-'),
+            'Namensscore: '.(int)($nameCheck['score'] ?? 0).'%',
+            'Quelle: '.$source,
+            'Kundennummer: '.($number !== '' ? $number : '-'),
+            'Adress-ID: '.($externalAddressId !== '' ? $externalAddressId : '-'),
+            'Zu pruefen: Ist der importierte Datensatz derselbe Rechtstraeger oder eine Niederlassung/Projektadresse?',
+        ];
+        return implode("\n", $lines);
     }
 
     private static function companyNameCheck(string $customerName, string $viesName): array
@@ -522,6 +885,391 @@ final class Address0ImportAnalysisService
     private static function pushLimited(array &$rows, array $row, int $limit = self::DEFAULT_LIMIT): void
     {
         if (count($rows) < $limit) { $rows[] = $row; }
+    }
+
+    private static function missingUidShippingnetRows(string $file): array
+    {
+        $sql = file_get_contents($file);
+        if ($sql === false || $sql === '') {
+            throw new RuntimeException('Die ADDRESS0-Datei ist leer oder konnte nicht gelesen werden.');
+        }
+        $required = ['GWISCOMPANY','GWISCONTACT','COMPNAME','NAME','CHRISTIANNAME','TURNOVERTAXID','STREET1','COUNTRY1','ZIP1','TOWN1','S_ID_SHIPPINGNET','S_SHIPPINGNET_KDNR'];
+        $summary = [
+            'rows_without_uid' => 0,
+            'rows_without_uid_with_shippingnet_key' => 0,
+        ];
+        $rows = [];
+        $warnings = [];
+        $length = strlen($sql);
+        $searchOffset = 0;
+        $foundInsert = false;
+        $insertPattern = self::insertPattern('ADDRESS0');
+
+        while (preg_match($insertPattern, $sql, $match, PREG_OFFSET_CAPTURE, $searchOffset)) {
+            $foundInsert = true;
+            $columns = array_map(static function (string $column): string {
+                return strtoupper(trim($column, " \t\r\n[]"));
+            }, explode(',', $match[1][0]));
+            $index = array_flip($columns);
+            foreach ($required as $column) {
+                if (!isset($index[$column])) {
+                    throw new RuntimeException('Die Spalte '.$column.' fehlt in ADDRESS0.');
+                }
+            }
+            $offset = $match[0][1] + strlen($match[0][0]);
+
+            while ($offset < $length) {
+                self::skipWhitespaceAndDelimiters($sql, $offset, $length);
+                if ($offset >= $length || $sql[$offset] !== '(') { break; }
+                $values = self::parseTuple($sql, $offset, $length);
+                if (!$values) { break; }
+                $uid = self::normalizeUid(self::clean($values[$index['TURNOVERTAXID']] ?? null));
+                if ($uid !== '') { continue; }
+
+                $summary['rows_without_uid']++;
+                $shippingnetKeys = array_values(array_unique(array_filter([
+                    self::normalizeNumber(self::clean($values[$index['S_SHIPPINGNET_KDNR']] ?? null)),
+                    self::normalizeNumber(self::clean($values[$index['S_ID_SHIPPINGNET']] ?? null)),
+                ], static fn(string $value): bool => $value !== '')));
+                if (!$shippingnetKeys) { continue; }
+
+                $summary['rows_without_uid_with_shippingnet_key']++;
+                $companyName = self::clean($values[$index['COMPNAME']] ?? null);
+                $lastName = self::clean($values[$index['NAME']] ?? null);
+                $firstName = self::clean($values[$index['CHRISTIANNAME']] ?? null);
+                $displayName = $companyName !== '' ? $companyName : trim($firstName.' '.$lastName);
+                $isContact = self::boolish($values[$index['GWISCONTACT']] ?? null);
+                $address = trim(implode(', ', array_filter([
+                    self::clean($values[$index['STREET1']] ?? null),
+                    trim(self::clean($values[$index['COUNTRY1']] ?? null).' '.self::clean($values[$index['ZIP1']] ?? null).' '.self::clean($values[$index['TOWN1']] ?? null)),
+                ], static fn(string $value): bool => $value !== '')));
+                $rows[] = [
+                    'type' => $isContact ? 'Ansprechpartner' : 'Firma',
+                    'name' => $displayName,
+                    'address' => $address,
+                    'shippingnet_keys' => $shippingnetKeys,
+                ];
+            }
+            $searchOffset = max($offset, $match[0][1] + strlen($match[0][0]));
+        }
+
+        if (!$foundInsert) {
+            throw new RuntimeException('In der Datei wurde kein INSERT INTO dbo.ADDRESS0 (...) VALUES gefunden.');
+        }
+
+        return ['summary' => $summary, 'rows' => $rows, 'warnings' => $warnings];
+    }
+
+    private static function missingUidExternalRows(string $file): array
+    {
+        $sql = file_get_contents($file);
+        if ($sql === false || $sql === '') {
+            throw new RuntimeException('Die ADDRESS0-Datei ist leer oder konnte nicht gelesen werden.');
+        }
+        $required = ['GWISCONTACT','COMPNAME','NAME','CHRISTIANNAME','TURNOVERTAXID','STREET1','COUNTRY1','ZIP1','TOWN1','S_ID_SHIPPINGNET','S_SHIPPINGNET_KDNR','S_ID_TRANSLOGICA','S_TRANSLOG_KDNR'];
+        $summary = ['rows_without_uid' => 0];
+        $rows = [];
+        $warnings = [];
+        $length = strlen($sql);
+        $searchOffset = 0;
+        $foundInsert = false;
+        $insertPattern = self::insertPattern('ADDRESS0');
+
+        while (preg_match($insertPattern, $sql, $match, PREG_OFFSET_CAPTURE, $searchOffset)) {
+            $foundInsert = true;
+            $columns = array_map(static function (string $column): string {
+                return strtoupper(trim($column, " \t\r\n[]"));
+            }, explode(',', $match[1][0]));
+            $index = array_flip($columns);
+            foreach ($required as $column) {
+                if (!isset($index[$column])) { throw new RuntimeException('Die Spalte '.$column.' fehlt in ADDRESS0.'); }
+            }
+            $offset = $match[0][1] + strlen($match[0][0]);
+            while ($offset < $length) {
+                self::skipWhitespaceAndDelimiters($sql, $offset, $length);
+                if ($offset >= $length || $sql[$offset] !== '(') { break; }
+                $values = self::parseTuple($sql, $offset, $length);
+                if (!$values) { break; }
+                $uid = self::normalizeUid(self::clean($values[$index['TURNOVERTAXID']] ?? null));
+                if ($uid !== '') { continue; }
+
+                $summary['rows_without_uid']++;
+                $companyName = self::clean($values[$index['COMPNAME']] ?? null);
+                $lastName = self::clean($values[$index['NAME']] ?? null);
+                $firstName = self::clean($values[$index['CHRISTIANNAME']] ?? null);
+                $displayName = $companyName !== '' ? $companyName : trim($firstName.' '.$lastName);
+                $isContact = self::boolish($values[$index['GWISCONTACT']] ?? null);
+                $address = trim(implode(', ', array_filter([
+                    self::clean($values[$index['STREET1']] ?? null),
+                    trim(self::clean($values[$index['COUNTRY1']] ?? null).' '.self::clean($values[$index['ZIP1']] ?? null).' '.self::clean($values[$index['TOWN1']] ?? null)),
+                ], static fn(string $value): bool => $value !== '')));
+                $rows[] = [
+                    'type' => $isContact ? 'Ansprechpartner' : 'Firma',
+                    'name' => $displayName,
+                    'address' => $address,
+                    'shippingnet_keys' => array_values(array_unique(array_filter([
+                        self::normalizeNumber(self::clean($values[$index['S_SHIPPINGNET_KDNR']] ?? null)),
+                        self::normalizeNumber(self::clean($values[$index['S_ID_SHIPPINGNET']] ?? null)),
+                    ], static fn(string $value): bool => $value !== ''))),
+                    'translogica_keys' => array_values(array_unique(array_filter([
+                        self::normalizeNumber(self::clean($values[$index['S_TRANSLOG_KDNR']] ?? null)),
+                        self::normalizeNumber(self::clean($values[$index['S_ID_TRANSLOGICA']] ?? null)),
+                    ], static fn(string $value): bool => $value !== ''))),
+                ];
+            }
+            $searchOffset = max($offset, $match[0][1] + strlen($match[0][0]));
+        }
+        if (!$foundInsert) { throw new RuntimeException('In der Datei wurde kein INSERT INTO dbo.ADDRESS0 (...) VALUES gefunden.'); }
+        return ['summary' => $summary, 'rows' => $rows, 'warnings' => $warnings];
+    }
+
+    private static function readRevenueDump(string $file): array
+    {
+        $sql = file_get_contents($file);
+        if ($sql === false || $sql === '') { throw new RuntimeException('Die Umsatzdatei ist leer oder konnte nicht gelesen werden.'); }
+        $required = ['S_TOTAL_SALES','S_CUSTOMERNO','S_KUNDE','S_ID_TRANSLOGICA_ADR','S_SOURCE','S_ID_SHIPPINGNET_ADR'];
+        $summary = ['rows' => 0, 'total_sales' => 0.0, 'customers' => 0];
+        $shippingnet = [];
+        $translogica = [];
+        $customers = [];
+        $warnings = [];
+        $length = strlen($sql);
+        $searchOffset = 0;
+        $foundInsert = false;
+        $insertPattern = self::insertPattern('S_UMSATZ0');
+        while (preg_match($insertPattern, $sql, $match, PREG_OFFSET_CAPTURE, $searchOffset)) {
+            $foundInsert = true;
+            $columns = array_map(static function (string $column): string {
+                return strtoupper(trim($column, " \t\r\n[]"));
+            }, explode(',', $match[1][0]));
+            $index = array_flip($columns);
+            foreach ($required as $column) {
+                if (!isset($index[$column])) { throw new RuntimeException('Die Spalte '.$column.' fehlt in S_UMSATZ0.'); }
+            }
+            $offset = $match[0][1] + strlen($match[0][0]);
+            while ($offset < $length) {
+                self::skipWhitespaceAndDelimiters($sql, $offset, $length);
+                if ($offset >= $length || $sql[$offset] !== '(') { break; }
+                $values = self::parseTuple($sql, $offset, $length);
+                if (!$values) { break; }
+                $summary['rows']++;
+                $sales = self::decimalValue($values[$index['S_TOTAL_SALES']] ?? 0);
+                $summary['total_sales'] += $sales;
+                $source = strtolower(self::clean($values[$index['S_SOURCE']] ?? ''));
+                $customerNo = self::normalizeNumber(self::clean($values[$index['S_CUSTOMERNO']] ?? ''));
+                $shippingId = self::normalizeNumber(self::clean($values[$index['S_ID_SHIPPINGNET_ADR']] ?? ''));
+                $translogicaId = self::normalizeNumber(self::clean($values[$index['S_ID_TRANSLOGICA_ADR']] ?? ''));
+                $name = self::clean($values[$index['S_KUNDE']] ?? '');
+                if ($customerNo !== '') { $customers[$customerNo] = true; }
+                $target =& $shippingnet;
+                $keys = [];
+                if (str_contains($source, 'shipping')) {
+                    $keys = array_values(array_unique(array_filter([$customerNo, $shippingId], static fn(string $value): bool => $value !== '')));
+                    $target =& $shippingnet;
+                } elseif (str_contains($source, 'translog')) {
+                    $keys = array_values(array_unique(array_filter([$customerNo, $translogicaId], static fn(string $value): bool => $value !== '')));
+                    $target =& $translogica;
+                } else {
+                    $keys = array_values(array_unique(array_filter([$customerNo, $shippingId, $translogicaId], static fn(string $value): bool => $value !== '')));
+                }
+                foreach ($keys as $key) {
+                    if (!isset($target[$key])) { $target[$key] = ['rows' => 0, 'total_sales' => 0.0, 'name' => $name]; }
+                    $target[$key]['rows']++;
+                    $target[$key]['total_sales'] += $sales;
+                    if ($target[$key]['name'] === '' && $name !== '') { $target[$key]['name'] = $name; }
+                }
+                unset($target);
+            }
+            $searchOffset = max($offset, $match[0][1] + strlen($match[0][0]));
+        }
+        if (!$foundInsert) { throw new RuntimeException('In der Datei wurde kein INSERT INTO dbo.S_UMSATZ0 (...) VALUES gefunden.'); }
+        $summary['customers'] = count($customers);
+        return ['summary' => $summary, 'shippingnet' => $shippingnet, 'translogica' => $translogica, 'warnings' => $warnings];
+    }
+
+    private static function readShippingnetCustomerList(string $file): array
+    {
+        $rows = self::readXlsxRows($file);
+        $warnings = [];
+        if (!$rows) {
+            throw new RuntimeException('Die Shippingnet-Kundenliste ist leer.');
+        }
+        $headerIndex = 0;
+        $headers = [];
+        foreach ($rows as $i => $row) {
+            $nonEmpty = array_values(array_filter($row, static fn($value): bool => trim((string)$value) !== ''));
+            if (count($nonEmpty) >= 3) {
+                $headerIndex = $i;
+                $headers = $row;
+                break;
+            }
+        }
+        $map = [];
+        foreach ($headers as $index => $label) {
+            $normalized = self::normalizeHeader((string)$label);
+            if ($normalized !== '') { $map[$normalized] = $index; }
+        }
+        $nameIndex = $map['name'] ?? null;
+        $partnerIndex = $map['geschaeftspartnernr'] ?? $map['geschaftspartnernr'] ?? null;
+        $debitorIndex = $map['debitorennummer'] ?? null;
+        $uidIndex = $map['uid'] ?? null;
+        $countryIndex = $map['land'] ?? null;
+        $zipIndex = $map['postleitzahl'] ?? null;
+        $cityIndex = $map['ort'] ?? null;
+        $streetIndex = $map['adresszeile1'] ?? null;
+        if ($partnerIndex === null && $debitorIndex === null) {
+            throw new RuntimeException('In der Shippingnet-Liste wurden weder Geschäftspartner Nr. noch Debitorennummer gefunden.');
+        }
+        if ($uidIndex === null) {
+            $warnings[] = 'In der Shippingnet-Liste wurde keine UID-Spalte gefunden.';
+        }
+
+        $byNumber = [];
+        $summary = [
+            'rows' => 0,
+            'rows_with_uid' => 0,
+            'rows_without_uid' => 0,
+            'address_rows' => 0,
+            'unique_addresses' => 0,
+        ];
+        $uniqueAddresses = [];
+        for ($i = $headerIndex + 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $name = self::clean($nameIndex !== null ? ($row[$nameIndex] ?? '') : '');
+            $partner = self::normalizeNumber($partnerIndex !== null ? self::clean($row[$partnerIndex] ?? '') : '');
+            $debitor = self::normalizeNumber($debitorIndex !== null ? self::clean($row[$debitorIndex] ?? '') : '');
+            $uid = $uidIndex !== null ? self::normalizeUid(self::clean($row[$uidIndex] ?? '')) : '';
+            if ($name === '' && $partner === '' && $debitor === '' && $uid === '') { continue; }
+            $summary['rows']++;
+            if (self::isUsefulUid($uid)) { $summary['rows_with_uid']++; } else { $summary['rows_without_uid']++; }
+
+            $address = trim(implode(', ', array_filter([
+                self::clean($streetIndex !== null ? ($row[$streetIndex] ?? '') : ''),
+                trim(self::clean($countryIndex !== null ? ($row[$countryIndex] ?? '') : '').' '.self::clean($zipIndex !== null ? ($row[$zipIndex] ?? '') : '').' '.self::clean($cityIndex !== null ? ($row[$cityIndex] ?? '') : '')),
+            ], static fn(string $value): bool => $value !== '')));
+            if ($address !== '') {
+                $summary['address_rows']++;
+                $addressKey = self::normalizeCompanyName($name).'|'.self::normalizeCompanyName($address);
+                $uniqueAddresses[$addressKey] = true;
+            }
+            $entry = [
+                'name' => $name,
+                'number' => $partner,
+                'debitor' => $debitor,
+                'uid' => $uid,
+                'address' => $address,
+            ];
+            foreach (array_values(array_unique(array_filter([$partner, $debitor], static fn(string $value): bool => $value !== ''))) as $number) {
+                if (!isset($byNumber[$number]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byNumber[$number]['uid'] ?? '')))) {
+                    $byNumber[$number] = $entry;
+                }
+            }
+        }
+        $summary['unique_addresses'] = count($uniqueAddresses);
+
+        return ['summary' => $summary, 'by_number' => $byNumber, 'warnings' => $warnings];
+    }
+
+    private static function readXlsxRows(string $file): array
+    {
+        if (!class_exists('ZipArchive') || !class_exists('DOMDocument') || !class_exists('DOMXPath')) {
+            throw new RuntimeException('Excel-Abgleich benötigt die PHP-Erweiterungen ZipArchive und DOM.');
+        }
+        $zip = new \ZipArchive();
+        if ($zip->open($file) !== true) {
+            throw new RuntimeException('Excel-Datei konnte nicht geöffnet werden.');
+        }
+        try {
+            $shared = [];
+            $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+            if ($sharedXml !== false && trim($sharedXml) !== '') {
+                $sharedDoc = new \DOMDocument();
+                if (@$sharedDoc->loadXML($sharedXml, LIBXML_NONET | LIBXML_COMPACT)) {
+                    $sharedXpath = new \DOMXPath($sharedDoc);
+                    $sharedXpath->registerNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+                    foreach ($sharedXpath->query('//x:si') ?: [] as $si) {
+                        $parts = [];
+                        foreach ($sharedXpath->query('.//x:t', $si) ?: [] as $textNode) { $parts[] = $textNode->textContent; }
+                        $shared[] = implode('', $parts);
+                    }
+                }
+            }
+            $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+            if ($sheetXml === false) {
+                throw new RuntimeException('Im Excel-Dokument wurde kein lesbares erstes Tabellenblatt gefunden.');
+            }
+            $sheetDoc = new \DOMDocument();
+            if (!@$sheetDoc->loadXML($sheetXml, LIBXML_NONET | LIBXML_COMPACT)) {
+                throw new RuntimeException('Das erste Tabellenblatt konnte nicht gelesen werden.');
+            }
+            $xpath = new \DOMXPath($sheetDoc);
+            $xpath->registerNamespace('x', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+            $rows = [];
+            foreach ($xpath->query('//x:sheetData/x:row') ?: [] as $rowNode) {
+                $out = [];
+                foreach ($xpath->query('./x:c', $rowNode) ?: [] as $cellNode) {
+                    if (!$cellNode instanceof \DOMElement) { continue; }
+                    $ref = $cellNode->getAttribute('r');
+                    if (!preg_match('/^([A-Z]+)\d+$/i', $ref, $m)) { continue; }
+                    $columnIndex = self::xlsxColumnIndex(strtoupper($m[1]));
+                    $type = $cellNode->getAttribute('t');
+                    $value = '';
+                    if ($type === 'inlineStr') {
+                        $parts = [];
+                        foreach ($xpath->query('./x:is//x:t', $cellNode) ?: [] as $textNode) { $parts[] = $textNode->textContent; }
+                        $value = implode('', $parts);
+                    } else {
+                        $valueNode = $xpath->query('./x:v', $cellNode)->item(0);
+                        $value = $valueNode ? $valueNode->textContent : '';
+                        if ($type === 's') { $value = $shared[(int)$value] ?? $value; }
+                    }
+                    $out[$columnIndex] = $value;
+                }
+                if ($out) {
+                    ksort($out);
+                    $rows[] = $out;
+                }
+            }
+            return $rows;
+        } finally {
+            $zip->close();
+        }
+    }
+
+    private static function xlsxColumnIndex(string $letters): int
+    {
+        $n = 0;
+        for ($i = 0; $i < strlen($letters); $i++) { $n = $n * 26 + (ord($letters[$i]) - 64); }
+        return max(0, $n - 1);
+    }
+
+    private static function normalizeHeader(string $value): string
+    {
+        $value = mb_strtolower(trim($value), 'UTF-8');
+        $value = strtr($value, ['ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss']);
+        return preg_replace('/[^a-z0-9]+/', '', $value) ?? '';
+    }
+
+    private static function normalizeNumber(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '') { return ''; }
+        if (preg_match('/^\d+(\.0+)?$/', $value)) { $value = (string)(int)$value; }
+        return strtoupper(preg_replace('/[^A-Z0-9]/i', '', $value) ?? $value);
+    }
+
+    private static function decimalValue(mixed $value): float
+    {
+        $value = trim((string)($value ?? '0'));
+        if ($value === '' || strtoupper($value) === 'NULL') { return 0.0; }
+        return (float)str_replace(',', '.', $value);
+    }
+
+    private static function insertPattern(string $table): string
+    {
+        $tablePattern = preg_quote($table, '/');
+        $identifier = '(?:\[[^\]]+\]|[A-Z0-9_]+)';
+        return '/INSERT\s+INTO\s+(?:'.$identifier.'\s*\.\s*){0,2}\[?'.$tablePattern.'\]?\s*\((.*?)\)\s*VALUES\s*/is';
     }
 
     private static function skipWhitespaceAndDelimiters(string $sql, int &$offset, int $length): void
