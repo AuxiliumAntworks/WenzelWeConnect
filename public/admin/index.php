@@ -3,6 +3,7 @@ use App\Core\Database;
 use App\Core\Env;
 use App\Admin\SuperadminDataDashboard;
 use App\Auth\Auth;
+use App\Services\EuropeanHolidayService;
 
 require __DIR__ . '/_direct_bootstrap.php';
 
@@ -57,6 +58,113 @@ function direct_setting(string $key, string $default): string
     } catch (Throwable) {
         return $default;
     }
+}
+
+function direct_dashboard_greeting_schema_ready(PDO $pdo): bool
+{
+    try {
+        $stmt = $pdo->query("SHOW TABLES LIKE 'dashboard_greeting_quotes'");
+        return $stmt && (bool)$stmt->fetchColumn();
+    } catch (Throwable) {
+        return false;
+    }
+}
+
+function direct_dashboard_greeting_timezone(): DateTimeZone
+{
+    $timezone = defined('WENZEL_APP_TIMEZONE') ? (string)WENZEL_APP_TIMEZONE : 'Europe/Vienna';
+    try {
+        return new DateTimeZone($timezone);
+    } catch (Throwable) {
+        return new DateTimeZone('Europe/Vienna');
+    }
+}
+
+function direct_dashboard_greeting_time_scope(?DateTimeInterface $now = null): string
+{
+    $now = $now ?: new DateTimeImmutable('now', direct_dashboard_greeting_timezone());
+    $hour = (int)$now->format('G');
+    if ($hour >= 5 && $hour < 10) { return 'morning'; }
+    if ($hour >= 10 && $hour < 14) { return 'midday'; }
+    if ($hour >= 14 && $hour < 18) { return 'afternoon'; }
+    return 'evening';
+}
+
+function direct_dashboard_greeting_label(string $scope): string
+{
+    return match ($scope) {
+        'morning' => 'Guten Morgen',
+        'midday' => 'Guten Tag',
+        'afternoon' => 'Schönen Nachmittag',
+        'evening' => 'Guten Abend',
+        default => 'Willkommen',
+    };
+}
+
+function direct_dashboard_greeting_scope_label(string $scope): string
+{
+    return match ($scope) {
+        'morning' => 'Morgen',
+        'midday' => 'Mittag',
+        'afternoon' => 'Nachmittag',
+        'evening' => 'Abend',
+        default => 'Immer',
+    };
+}
+
+function direct_dashboard_greeting_pick(PDO $pdo, int $userId, string $scope): ?array
+{
+    if (!direct_dashboard_greeting_schema_ready($pdo)) { return null; }
+    try {
+        $today = new DateTimeImmutable('now', direct_dashboard_greeting_timezone());
+        $seed = (int)($today->format('Ymd') . substr((string)max(0, $userId), -2));
+        $stmt = $pdo->prepare("SELECT * FROM dashboard_greeting_quotes WHERE is_active=1 AND time_scope IN (:scope,'all') ORDER BY CASE WHEN time_scope=:scope_rank THEN 0 ELSE 1 END, RAND(:seed) LIMIT 1");
+        $stmt->execute([':scope'=>$scope, ':scope_rank'=>$scope, ':seed'=>$seed]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
+function direct_dashboard_greeting_render(PDO $pdo, array $user): void
+{
+    $now = new DateTimeImmutable('now', direct_dashboard_greeting_timezone());
+    $scope = direct_dashboard_greeting_time_scope($now);
+    $name = trim((string)($user['name'] ?? $user['username'] ?? ''));
+    $firstName = trim((string)preg_split('/\s+/u', $name)[0]);
+    $greeting = direct_dashboard_greeting_label($scope) . ($firstName !== '' ? ', ' . $firstName : '');
+    $quote = direct_dashboard_greeting_pick($pdo, (int)($user['id'] ?? 0), $scope);
+    $quoteText = trim((string)($quote['quote_text'] ?? ''));
+    if ($quoteText === '') {
+        $quoteText = 'Heute ist ein guter Tag, um Dinge klarer, schneller und besser zu machen.';
+    }
+    echo '<section class="uk-card uk-card-default uk-card-body w-card w-dashboard-greeting uk-margin-bottom">';
+    echo '<div class="uk-flex uk-flex-between uk-flex-top uk-flex-wrap" style="gap:16px">';
+    echo '<div><div class="w-small w-muted">' . e($now->format('d.m.Y H:i')) . ' · ' . e(direct_dashboard_greeting_scope_label($scope)) . '</div><h2 class="uk-margin-small-top uk-margin-remove-bottom">' . e($greeting) . '</h2><p class="uk-text-lead uk-margin-small-top uk-margin-remove-bottom">' . e($quoteText) . '</p></div>';
+    echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/dashboard-greetings"><span uk-icon="settings"></span> Begrüßungen</a>';
+    echo '</div></section>';
+}
+
+function direct_dashboard_european_holidays_render(PDO $pdo): void
+{
+    if (!EuropeanHolidayService::tableReady($pdo)) {
+        return;
+    }
+    $rows = EuropeanHolidayService::upcoming($pdo, 30, 14);
+    echo '<section class="uk-card uk-card-default w-card w-table-card uk-margin-top uk-margin-bottom">';
+    echo '<div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="w-card-title uk-margin-remove">Kommende europäische Feiertage</h3><div class="w-small w-muted">National gültige Feiertage der nächsten 14 Tage, nach Datum gruppiert.</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/tools/european-holidays"><span uk-icon="calendar"></span> Alle Feiertage</a></div></div>';
+    if (!$rows) {
+        echo '<div class="w-empty">In den nächsten 14 Tagen sind keine europäischen Feiertage hinterlegt.</div></section>';
+        return;
+    }
+    echo '<div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum</th><th>Feiertag</th><th>Länder</th></tr></thead><tbody>';
+    foreach ($rows as $row) {
+        $dateLabel = date('d.m.Y', strtotime((string)$row['holiday_date']));
+        $codes = trim((string)($row['country_codes'] ?? $row['country_code'] ?? ''));
+        echo '<tr><td><strong>' . e($dateLabel) . '</strong></td><td>' . e((string)$row['holiday_name']) . '</td><td><span class="uk-label w-badge-inactive">' . e($codes) . '</span></td></tr>';
+    }
+    echo '</tbody></table></div></section>';
 }
 
 
@@ -434,6 +542,7 @@ try {
     echo '<p class="w-page-subtitle">Eigene Angebote, zugehörige Kunden und nächste Arbeitsschritte für ' . e((string)($user['name'] ?? $user['username'] ?? 'den aktuellen Benutzer')) . '. Gefiltert nach Funktion: ' . e($scopeLabel) . '.</p>';
     echo '</section>';
     echo '<!-- WENZEL_BUILD:v1236_dashboard_fx_bottom_source_date -->';
+    direct_dashboard_greeting_render($pdo, $user);
     if (isset($offerScope) && ($offerScope['mode'] ?? '') !== 'contact') { echo '<div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden Angebote nach Benutzerbezug: erstellt oder zuletzt bearbeitet.</div>'; }
 
     if (!$offersReady) {
@@ -451,6 +560,7 @@ try {
         echo '<div><a class="uk-card uk-card-default uk-card-body uk-display-block w-card w-kpi" style="text-decoration:none" href="' . e($kpi[2]) . '"><div class="uk-flex uk-flex-between uk-flex-middle"><div><div class="w-kpi-label">' . $kpi[0] . '</div><div class="w-kpi-value">' . (int)$kpi[1] . '</div></div><span uk-icon="icon:' . e($kpi[3]) . '; ratio:1.35" class="w-muted"></span></div><div class="w-small w-muted uk-margin-small-top">' . e($kpi[4]) . '</div></a></div>';
     }
     echo '</div>';
+    direct_dashboard_european_holidays_render($pdo);
 
     if ($isSuperAdmin && is_array($dataDashboard)) {
         SuperadminDataDashboard::render($dataDashboard, '/admin/?data_refresh=1#datendashboard');

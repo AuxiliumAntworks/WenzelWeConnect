@@ -268,6 +268,7 @@ final class Layout
         $toolItems = [
             ['/admin/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
             ['/admin/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
+            ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
             ['/anfrage', 'Anfrageformular', 'file-edit'],
         ];
@@ -350,6 +351,7 @@ final class Layout
                 ['/admin/settings/contacts', 'Ansprechpartner', 'user'],
                 ['/admin/settings/mail', 'Mailversand', 'mail'],
                 ['/admin/settings/mail-templates', 'Mailvorlagen', 'comments'],
+                ['/admin/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'happy'],
                 ['/admin/settings/signatures', 'Signaturen', 'pencil'],
                 ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
