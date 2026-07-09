@@ -59,6 +59,7 @@ final class RevenueModule
             '/admin/revenue/customer-mappings' => self::customerMappings($pdo),
             '/admin/revenue/customer-mapping-save' => self::customerMappingSave($pdo),
             '/admin/revenue/customer-mapping-disable' => self::customerMappingDisable($pdo),
+            '/admin/revenue/check-file' => self::checkFile($pdo),
             '/admin/revenue/imports' => self::imports($pdo),
             '/admin/revenue/imports/show' => self::importShow($pdo),
             '/admin/revenue/import-now' => self::importNow($pdo),
@@ -725,16 +726,95 @@ final class RevenueModule
 
     private static function customerSearch(PDO $pdo): void
     {
-        Auth::requirePermission('revenue.view');header('Content-Type: application/json; charset=utf-8');$q=trim((string)($_GET['q']??''));if(mb_strlen($q)<2){echo '[]';return;}$stmt=$pdo->prepare('SELECT id,name,main_customer_number,uid_number,zip,city FROM customers WHERE status<>"archived" AND (name LIKE :q_name OR legal_name LIKE :q_legal OR main_customer_number LIKE :q_number OR uid_number LIKE :q_uid OR city LIKE :q_city) ORDER BY name LIMIT 20');$like='%'.$q.'%';$stmt->execute([':q_name'=>$like,':q_legal'=>$like,':q_number'=>$like,':q_uid'=>$like,':q_city'=>$like]);echo json_encode($stmt->fetchAll()?:[],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;
+        Auth::requirePermission('revenue.view');header('Content-Type: application/json; charset=utf-8');$q=trim((string)($_GET['q']??''));if(mb_strlen($q)<2){echo '[]';return;}$quality=self::columnExists($pdo,'customers','address_quality_status')?',address_quality_status,address_quality_reason,address_quality_source':',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';$stmt=$pdo->prepare('SELECT id,name,main_customer_number,uid_number,zip,city'.$quality.' FROM customers WHERE status<>"archived" AND (name LIKE :q_name OR legal_name LIKE :q_legal OR main_customer_number LIKE :q_number OR uid_number LIKE :q_uid OR city LIKE :q_city) ORDER BY name LIMIT 20');$like='%'.$q.'%';$stmt->execute([':q_name'=>$like,':q_legal'=>$like,':q_number'=>$like,':q_uid'=>$like,':q_city'=>$like]);$rows=$stmt->fetchAll()?:[];foreach($rows as &$row){$warning=trim((string)($row['address_quality_status']??''))!==''?'ACHTUNG Adresse pruefen'.(trim((string)($row['address_quality_reason']??''))!==''?': '.trim((string)$row['address_quality_reason']):''):'';$row['address_quality_warning']=$warning;}unset($row);echo json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;
     }
     private static function customerAddresses(PDO $pdo): void
     {
-        Auth::requirePermission('revenue.view');header('Content-Type: application/json; charset=utf-8');$id=(int)($_GET['customer_id']??0);$c=self::customerById($pdo,$id);if(!$c){echo '[]';exit;}$rows=[['id'=>0,'label'=>'Hauptadresse · '.trim((string)$c['street'].' '.(string)$c['zip'].' '.(string)$c['city'])]];$stmt=$pdo->prepare('SELECT id,COALESCE(NULLIF(label,""),NULLIF(name,""),CONCAT(zip," ",city)) label,street,zip,city FROM customer_addresses WHERE customer_id=:id ORDER BY is_default DESC,label,city');$stmt->execute([':id'=>$id]);foreach($stmt->fetchAll()?:[] as $r){$rows[]=['id'=>(int)$r['id'],'label'=>(string)$r['label'].' · '.trim((string)$r['street'].' '.(string)$r['zip'].' '.(string)$r['city'])];}echo json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;
+        Auth::requirePermission('revenue.view');header('Content-Type: application/json; charset=utf-8');$id=(int)($_GET['customer_id']??0);$c=self::customerById($pdo,$id);if(!$c){echo '[]';exit;}$mainWarning=trim((string)($c['address_quality_status']??''))!==''?'ACHTUNG Adresse pruefen'.(trim((string)($c['address_quality_reason']??''))!==''?': '.trim((string)$c['address_quality_reason']):''):'';$rows=[['id'=>0,'label'=>($mainWarning!==''?$mainWarning.' · ':'').'Hauptadresse · '.trim((string)$c['street'].' '.(string)$c['zip'].' '.(string)$c['city']),'address_quality_warning'=>$mainWarning]];$quality=self::columnExists($pdo,'customer_addresses','address_quality_status')?',address_quality_status,address_quality_reason,address_quality_source':',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';$stmt=$pdo->prepare('SELECT id,COALESCE(NULLIF(label,""),NULLIF(name,""),CONCAT(zip," ",city)) label,street,zip,city'.$quality.' FROM customer_addresses WHERE customer_id=:id ORDER BY is_default DESC,label,city');$stmt->execute([':id'=>$id]);foreach($stmt->fetchAll()?:[] as $r){$warning=trim((string)($r['address_quality_status']??''))!==''?'ACHTUNG Adresse pruefen'.(trim((string)($r['address_quality_reason']??''))!==''?': '.trim((string)$r['address_quality_reason']):''):'';$rows[]=['id'=>(int)$r['id'],'label'=>($warning!==''?$warning.' · ':'').(string)$r['label'].' · '.trim((string)$r['street'].' '.(string)$r['zip'].' '.(string)$r['city']),'address_quality_warning'=>$warning];}echo json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);exit;
+    }
+
+    private static function checkFile(PDO $pdo): bool
+    {
+        Auth::requirePermission('revenue.view');
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+
+        $from = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['from'] ?? '')) ? (string)$_GET['from'] : '2022-01-01';
+        $to = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['to'] ?? '')) ? (string)$_GET['to'] : '2025-12-31';
+        if ($to < $from) { [$from, $to] = [$to, $from]; }
+        $exclusiveTo = (new \DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d');
+
+        $directory = self::revenueCheckDirectory();
+        $files = self::revenueCheckFiles($directory);
+        $selected = (string)($_GET['file'] ?? '');
+        $selectedFile = '';
+        foreach ($files as $file) {
+            if ($selected !== '' && basename($file) === $selected) { $selectedFile = $file; break; }
+        }
+        if ($selectedFile === '' && $files) { $selectedFile = $files[0]; }
+
+        $dbRows = self::revenueCheckDbSummary($pdo, $from, $exclusiveTo);
+        $fileResult = $selectedFile !== '' ? self::revenueCheckFileSummary($selectedFile, $from, $exclusiveTo) : [
+            'rows'=>[], 'total'=>self::emptyRevenueCheckBucket(), 'read'=>0, 'skipped'=>0, 'malformed'=>0, 'error'=>'Keine passende Datei gefunden.',
+        ];
+        $fileRows = (array)($fileResult['rows'] ?? []);
+        $months = array_values(array_unique(array_merge(array_keys($dbRows), array_keys($fileRows))));
+        sort($months);
+
+        Layout::pageStart('Umsatzprüfung gegen Importdatei', 'Bestehende Umsätze im Zeitraum gegen Datei unter /import/import_adressen prüfen.', Auth::user(), 'Controlling');
+        self::moduleNav('check');
+
+        echo '<form class="wc-revenue-filter" method="get"><div class="wc-revenue-filter__grid">';
+        echo self::input('from', 'Von', $from, 'date');
+        echo self::input('to', 'Bis', $to, 'date');
+        echo '<div class="wc-field"><label class="wc-field__label" for="rev-file">Datei</label><select class="wc-select" id="rev-file" name="file">';
+        foreach ($files as $file) {
+            $base = basename($file);
+            $label = $base . ' · ' . number_format((float)filesize($file) / 1024 / 1024, 1, ',', '.') . ' MB · ' . date('d.m.Y H:i', (int)filemtime($file));
+            echo '<option value="'.\e($base).'"'.($file === $selectedFile ? ' selected' : '').'>'.\e($label).'</option>';
+        }
+        echo '</select></div></div><div class="wc-revenue-filter__actions"><button class="wc-button wc-button--primary"><span uk-icon="search"></span><span>Prüfen</span></button></div></form>';
+
+        echo '<div class="wc-card uk-margin-top"><h3>Prüfgrundlage</h3><dl class="uk-description-list">';
+        echo '<dt>Importverzeichnis</dt><dd><code>'.\e($directory).'</code></dd>';
+        echo '<dt>Ausgewählte Datei</dt><dd>'.($selectedFile !== '' ? '<code>'.\e(basename($selectedFile)).'</code>' : '—').'</dd>';
+        echo '<dt>Datei gelesen</dt><dd>'.number_format((int)($fileResult['read'] ?? 0), 0, ',', '.').' Zeilen · '.number_format((int)($fileResult['skipped'] ?? 0), 0, ',', '.').' außerhalb Zeitraum · '.number_format((int)($fileResult['malformed'] ?? 0), 0, ',', '.').' nicht lesbar</dd>';
+        echo '</dl></div>';
+
+        if (!empty($fileResult['error'])) {
+            echo Ui::alert((string)$fileResult['error'], 'warning', 'Datei konnte nicht vollständig geprüft werden');
+        }
+
+        $dbTotal = self::sumRevenueCheckBuckets($dbRows);
+        $fileTotal = (array)($fileResult['total'] ?? self::emptyRevenueCheckBucket());
+        echo '<section class="wc-revenue-kpis uk-margin-top">';
+        self::kpi('DB Umsatz', self::money((float)$dbTotal['revenue']), number_format((int)$dbTotal['count'],0,',','.').' Buchungen', 'database');
+        self::kpi('Datei Umsatz', self::money((float)$fileTotal['revenue']), number_format((int)$fileTotal['count'],0,',','.').' Zeilen', 'upload');
+        self::kpi('Differenz Umsatz', self::money((float)$dbTotal['revenue'] - (float)$fileTotal['revenue']), 'DB minus Datei', 'search');
+        self::kpi('Differenz DB', self::money((float)$dbTotal['margin'] - (float)$fileTotal['margin']), 'DB minus Datei', 'trending-up');
+        echo '</section>';
+
+        echo '<div class="wc-table-wrap uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle wc-table"><thead><tr><th>Monat</th><th class="uk-text-right">DB Anzahl</th><th class="uk-text-right">Datei Anzahl</th><th class="uk-text-right">DB Umsatz</th><th class="uk-text-right">Datei Umsatz</th><th class="uk-text-right">Diff Umsatz</th><th class="uk-text-right">DB Kosten</th><th class="uk-text-right">Datei Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">Datei DB</th><th class="uk-text-right">Diff DB</th></tr></thead><tbody>';
+        foreach ($months as $month) {
+            $db = $dbRows[$month] ?? self::emptyRevenueCheckBucket();
+            $file = $fileRows[$month] ?? self::emptyRevenueCheckBucket();
+            $diffRevenue = (float)$db['revenue'] - (float)$file['revenue'];
+            $diffMargin = (float)$db['margin'] - (float)$file['margin'];
+            $class = (abs($diffRevenue) >= 0.01 || abs($diffMargin) >= 0.01 || (int)$db['count'] !== (int)$file['count']) ? ' uk-text-danger' : '';
+            echo '<tr><td><strong>'.\e(date('m/Y', strtotime($month.'-01'))).'</strong></td>';
+            echo '<td class="uk-text-right">'.number_format((int)$db['count'],0,',','.').'</td><td class="uk-text-right">'.number_format((int)$file['count'],0,',','.').'</td>';
+            echo '<td class="uk-text-right">'.self::money((float)$db['revenue']).'</td><td class="uk-text-right">'.self::money((float)$file['revenue']).'</td><td class="uk-text-right'.$class.'">'.self::money($diffRevenue).'</td>';
+            echo '<td class="uk-text-right">'.self::money((float)$db['costs']).'</td><td class="uk-text-right">'.self::money((float)$file['costs']).'</td>';
+            echo '<td class="uk-text-right">'.self::money((float)$db['margin']).'</td><td class="uk-text-right">'.self::money((float)$file['margin']).'</td><td class="uk-text-right'.$class.'">'.self::money($diffMargin).'</td></tr>';
+        }
+        if (!$months) { echo '<tr><td colspan="11">'.Ui::emptyState('Keine prüfbaren Umsatzdaten gefunden', 'Zeitraum oder Datei prüfen.', 'database').'</td></tr>'; }
+        echo '</tbody></table></div>';
+        Layout::pageEnd();
+        return true;
     }
 
     private static function moduleNav(string $active): void
     {
-        self::flash();$items=['overview'=>['Übersicht','/admin/revenue','database'],'bookings'=>['Buchungen','/admin/revenue/bookings','list'],'mappings'=>['Zuordnungen','/admin/revenue/mappings','link'],'imports'=>['Umsatzimporte','/admin/revenue/imports','upload'],'companies'=>['Firmenimporte','/admin/revenue/company-imports','users'],'profiles'=>['Importprofile','/admin/revenue/profiles','settings']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if(($key==='mappings'&&!Auth::can('revenue.manage'))||(($key==='imports'||$key==='companies'||$key==='profiles')&&!Auth::can('revenue.import')))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
+        self::flash();$items=['overview'=>['Übersicht','/admin/revenue','database'],'bookings'=>['Buchungen','/admin/revenue/bookings','list'],'mappings'=>['Zuordnungen','/admin/revenue/mappings','link'],'check'=>['Prüfung Datei','/admin/revenue/check-file','search'],'imports'=>['Umsatzimporte','/admin/revenue/imports','upload'],'companies'=>['Firmenimporte','/admin/revenue/company-imports','users'],'profiles'=>['Importprofile','/admin/revenue/profiles','settings']];echo '<nav class="wc-revenue-nav" aria-label="Umsatzmodul">';foreach($items as $key=>[$label,$href,$icon]){if(($key==='mappings'&&!Auth::can('revenue.manage'))||(($key==='imports'||$key==='companies'||$key==='profiles')&&!Auth::can('revenue.import')))continue;echo '<a class="'.($active===$key?'is-active':'').'" href="'.$href.'"><span uk-icon="'.$icon.'"></span><span>'.$label.'</span></a>';}echo '</nav>';
     }
     private static function filterForm(array $range,string $source,int $customerId,int $groupCustomerId,?array $selectedCustomer,array $availableYears=[]): void
     {
@@ -815,7 +895,7 @@ final class RevenueModule
         };
         $revenueColor = $validColor($settings['chart_revenue_color'] ?? '', '#82BC21');
         $marginColor = $validColor($settings['chart_margin_color'] ?? '', '#111429');
-        $teamDefaults = ['#82BC21','#111429','#2F6FA3','#E7A73D','#8B5FBF','#2A9D8F','#D96C6C','#65758B'];
+        $teamDefaults = ['#82BC21','#111429','#2F6FA3','#E7A73D','#8B5FBF','#2A9D8F','#D96C6C','#65758B','#4B8BBE','#C56B9B','#6E8F3D','#B55A30','#3B7C7E','#8A6BBE','#9B7A2F','#5F7F95'];
         $teamPalette = [];
         foreach ($teamDefaults as $index => $fallback) {
             $teamPalette[] = $validColor($settings['chart_team_color_'.($index + 1)] ?? '', $fallback);
@@ -839,20 +919,16 @@ final class RevenueModule
         ];
 
         $positiveTeams = [];
-        $hasNegativeTeamRevenue = false;
+        $nonPositiveTeams = [];
         foreach ($byTeam as $row) {
             $value = round((float)($row['revenue'] ?? 0), 2);
-            if ($value <= 0) {
-                if ($value < 0) { $hasNegativeTeamRevenue = true; }
-                continue;
-            }
             $label = trim((string)($row['group_key'] ?? ''));
             if ($label === '' || $label === '—') { $label = 'Ohne Team'; }
+            if ($value <= 0) {
+                $nonPositiveTeams[] = $label;
+                continue;
+            }
             $positiveTeams[] = ['label'=>$label,'value'=>$value];
-        }
-        if (count($positiveTeams) > 8) {
-            $otherRows = array_splice($positiveTeams, 7);
-            $positiveTeams[] = ['label'=>'Sonstige','value'=>round((float)array_sum(array_column($otherRows, 'value')), 2)];
         }
         $pieItems = [];
         foreach ($positiveTeams as $index => $row) {
@@ -886,7 +962,11 @@ final class RevenueModule
         echo '<section class="wc-card wc-chart-card" aria-labelledby="revenue-overview-team-title"><div class="wc-chart-card__header"><div><h4 id="revenue-overview-team-title">Umsatz nach Teams · '.\e($periodLabel).'</h4><p>Anteil der Teams am positiven Nettoumsatz '.\e($scopeDescription).'.</p></div></div>';
         if ($pieItems) {
             echo '<div class="wc-chart-host" data-wc-chart="pie" data-chart-config="revenueOverviewTeamChart"></div><script type="application/json" id="revenueOverviewTeamChart">'.$pieJson.'</script>';
-            if ($hasNegativeTeamRevenue) { echo '<div class="wc-chart-note">Teams mit negativem Nettoumsatz werden im Anteilsdiagramm nicht dargestellt.</div>'; }
+            if ($nonPositiveTeams) {
+                $shown = array_slice($nonPositiveTeams, 0, 8);
+                $suffix = count($nonPositiveTeams) > count($shown) ? ' und '.(count($nonPositiveTeams) - count($shown)).' weitere' : '';
+                echo '<div class="wc-chart-note">Nicht im Anteilsdiagramm, weil kein positiver Nettoumsatz vorhanden ist: '.\e(implode(', ', $shown).$suffix).'.</div>';
+            }
         } else {
             echo '<div class="wc-chart-empty">Für '.\e($periodLabel).' sind keine positiven Teamumsätze vorhanden.</div>';
         }
@@ -910,6 +990,201 @@ final class RevenueModule
             return 'KW '.str_pad((string)(int)($range['week'] ?? $from->format('W')), 2, '0', STR_PAD_LEFT).' · '.(string)($range['year'] ?? $from->format('o'));
         }
         return $from->format('d.m.Y').'–'.$to->format('d.m.Y');
+    }
+
+    private static function revenueCheckDirectory(): string
+    {
+        $configured = trim((string)($_ENV['REVENUE_ADDRESS_IMPORT_DIR'] ?? getenv('REVENUE_ADDRESS_IMPORT_DIR') ?: ''));
+        if ($configured !== '') { return rtrim($configured, '/\\'); }
+        return dirname(__DIR__, 2) . '/import/import_adressen';
+    }
+
+    private static function revenueCheckFiles(string $directory): array
+    {
+        if (!is_dir($directory)) { return []; }
+        $files = glob($directory . '/*.{sql,SQL,csv,CSV}', GLOB_BRACE) ?: [];
+        $files = array_values(array_filter($files, static fn(string $file): bool => is_file($file) && filesize($file) > 0));
+        usort($files, static fn(string $a, string $b): int => ((int)filemtime($b) <=> (int)filemtime($a)) ?: strnatcasecmp(basename($a), basename($b)));
+        return $files;
+    }
+
+    private static function revenueCheckDbSummary(PDO $pdo, string $from, string $exclusiveTo): array
+    {
+        $stmt = $pdo->prepare('SELECT DATE_FORMAT(period_month, "%Y-%m") AS period_key, COUNT(*) AS row_count, COALESCE(SUM(revenue),0) AS revenue, COALESCE(SUM(costs),0) AS costs, COALESCE(SUM(contribution_margin),0) AS margin FROM revenue_facts WHERE period_month >= :from AND period_month < :to GROUP BY DATE_FORMAT(period_month, "%Y-%m") ORDER BY period_key');
+        $stmt->execute([':from'=>$from, ':to'=>$exclusiveTo]);
+        $rows = [];
+        foreach ($stmt->fetchAll() ?: [] as $row) {
+            $rows[(string)$row['period_key']] = [
+                'count'=>(int)$row['row_count'],
+                'revenue'=>(float)$row['revenue'],
+                'costs'=>(float)$row['costs'],
+                'margin'=>(float)$row['margin'],
+            ];
+        }
+        return $rows;
+    }
+
+    private static function revenueCheckFileSummary(string $file, string $from, string $exclusiveTo): array
+    {
+        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        try {
+            return $extension === 'sql'
+                ? self::revenueCheckSqlFileSummary($file, $from, $exclusiveTo)
+                : self::revenueCheckCsvFileSummary($file, $from, $exclusiveTo);
+        } catch (Throwable $e) {
+            return ['rows'=>[], 'total'=>self::emptyRevenueCheckBucket(), 'read'=>0, 'skipped'=>0, 'malformed'=>0, 'error'=>$e->getMessage()];
+        }
+    }
+
+    private static function revenueCheckSqlFileSummary(string $file, string $from, string $exclusiveTo): array
+    {
+        $handle = fopen($file, 'rb');
+        if (!$handle) { throw new RuntimeException('Datei konnte nicht geöffnet werden.'); }
+        $columns = [];
+        $index = [];
+        $rows = [];
+        $read = 0;
+        $skipped = 0;
+        $malformed = 0;
+        try {
+            while (($line = fgets($handle)) !== false) {
+                if (str_starts_with($line, 'INSERT INTO ')) {
+                    $columns = self::parseRevenueSqlColumns($line);
+                    $index = array_flip($columns);
+                    continue;
+                }
+                if ($columns === [] || !str_starts_with(ltrim($line), '(')) { continue; }
+                $values = self::parseRevenueSqlTuple($line);
+                if ($values === null || count($values) !== count($columns)) { $malformed++; continue; }
+                $record = static function (string $name) use ($values, $index): string {
+                    $position = $index[$name] ?? null;
+                    return $position === null ? '' : (string)($values[$position] ?? '');
+                };
+                $date = $record('S_DATE');
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $malformed++; continue; }
+                $read++;
+                if ($date < $from || $date >= $exclusiveTo) { $skipped++; continue; }
+                self::addRevenueCheckRow($rows, $date, [
+                    'revenue'=>(float)$record('S_TOTAL_SALES'),
+                    'costs'=>(float)$record('S_TOTAL_COSTS'),
+                    'margin'=>(float)$record('S_CONTRIBUTIONMARGIN'),
+                ]);
+            }
+        } finally {
+            fclose($handle);
+        }
+        return ['rows'=>$rows, 'total'=>self::sumRevenueCheckBuckets($rows), 'read'=>$read, 'skipped'=>$skipped, 'malformed'=>$malformed, 'error'=>''];
+    }
+
+    private static function revenueCheckCsvFileSummary(string $file, string $from, string $exclusiveTo): array
+    {
+        $handle = fopen($file, 'rb');
+        if (!$handle) { throw new RuntimeException('Datei konnte nicht geöffnet werden.'); }
+        $rows = [];
+        $read = 0;
+        $skipped = 0;
+        $malformed = 0;
+        try {
+            $header = fgetcsv($handle, 0, ',', '"', '\\') ?: [];
+            $header = array_map(static fn(mixed $value): string => trim((string)$value, "\xEF\xBB\xBF \t\r\n"), $header);
+            $index = array_flip($header);
+            $tailHeaders = ['S_DISPATCHER','S_CONTRIBUTIONMARGIN','S_TOTAL_COSTS','S_TOTAL_SALES','S_CONTRIBUTIONMARGIN_PERCENT','S_TEAM','S_DATE','S_CUSTOMERNO','S_KUNDE','S_UMSATZ_ID','S_ID_TRANSLOGICA_ADR','S_SOURCE','S_ID_SHIPPINGNET_ADR','S_DATEMONTH'];
+            while (($line = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
+                if ($line === [null] || (count($line) === 1 && trim((string)$line[0]) === '')) { continue; }
+                $record = [];
+                if (isset($index['S_DATE'])) {
+                    foreach ($header as $i => $name) { $record[(string)$name] = (string)($line[$i] ?? ''); }
+                } elseif (count($line) >= count($tailHeaders)) {
+                    $tail = array_slice($line, -count($tailHeaders));
+                    foreach ($tailHeaders as $i => $name) { $record[$name] = (string)($tail[$i] ?? ''); }
+                } else {
+                    $malformed++;
+                    continue;
+                }
+                $date = (string)($record['S_DATE'] ?? '');
+                if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) { $malformed++; continue; }
+                $read++;
+                if ($date < $from || $date >= $exclusiveTo) { $skipped++; continue; }
+                self::addRevenueCheckRow($rows, $date, [
+                    'revenue'=>(float)str_replace(',', '.', (string)($record['S_TOTAL_SALES'] ?? '0')),
+                    'costs'=>(float)str_replace(',', '.', (string)($record['S_TOTAL_COSTS'] ?? '0')),
+                    'margin'=>(float)str_replace(',', '.', (string)($record['S_CONTRIBUTIONMARGIN'] ?? '0')),
+                ]);
+            }
+        } finally {
+            fclose($handle);
+        }
+        return ['rows'=>$rows, 'total'=>self::sumRevenueCheckBuckets($rows), 'read'=>$read, 'skipped'=>$skipped, 'malformed'=>$malformed, 'error'=>''];
+    }
+
+    private static function parseRevenueSqlColumns(string $line): array
+    {
+        if (!preg_match('/\((.*)\)\s+VALUES\s*$/i', trim($line), $match)) { return []; }
+        return array_map(static fn(string $column): string => trim($column, " \t\r\n[]`\""), explode(',', $match[1]));
+    }
+
+    private static function parseRevenueSqlTuple(string $line): ?array
+    {
+        $line = rtrim(trim($line), ",;\r\n\t ");
+        if ($line === '' || $line[0] !== '(' || substr($line, -1) !== ')') { return null; }
+        $inner = substr($line, 1, -1);
+        $values = [];
+        $token = '';
+        $inString = false;
+        $length = strlen($inner);
+        for ($i = 0; $i < $length; $i++) {
+            $char = $inner[$i];
+            if ($inString) {
+                if ($char === "'") {
+                    if ($i + 1 < $length && $inner[$i + 1] === "'") { $token .= "''"; $i++; continue; }
+                    $inString = false;
+                }
+                $token .= $char;
+                continue;
+            }
+            if ($char === "'") { $inString = true; $token .= $char; continue; }
+            if ($char === ',') { $values[] = self::decodeRevenueSqlValue($token); $token = ''; continue; }
+            $token .= $char;
+        }
+        if ($inString) { return null; }
+        $values[] = self::decodeRevenueSqlValue($token);
+        return $values;
+    }
+
+    private static function decodeRevenueSqlValue(string $token): string
+    {
+        $token = trim($token);
+        if ($token === '' || strcasecmp($token, 'NULL') === 0) { return ''; }
+        if ((str_starts_with($token, "N'") || str_starts_with($token, "n'")) && str_ends_with($token, "'")) { return str_replace("''", "'", substr($token, 2, -1)); }
+        if (str_starts_with($token, "'") && str_ends_with($token, "'")) { return str_replace("''", "'", substr($token, 1, -1)); }
+        return $token;
+    }
+
+    private static function addRevenueCheckRow(array &$rows, string $date, array $values): void
+    {
+        $period = substr($date, 0, 7);
+        $rows[$period] ??= self::emptyRevenueCheckBucket();
+        $rows[$period]['count']++;
+        $rows[$period]['revenue'] += (float)$values['revenue'];
+        $rows[$period]['costs'] += (float)$values['costs'];
+        $rows[$period]['margin'] += (float)$values['margin'];
+    }
+
+    private static function emptyRevenueCheckBucket(): array
+    {
+        return ['count'=>0, 'revenue'=>0.0, 'costs'=>0.0, 'margin'=>0.0];
+    }
+
+    private static function sumRevenueCheckBuckets(array $rows): array
+    {
+        $total = self::emptyRevenueCheckBucket();
+        foreach ($rows as $row) {
+            $total['count'] += (int)($row['count'] ?? 0);
+            $total['revenue'] += (float)($row['revenue'] ?? 0);
+            $total['costs'] += (float)($row['costs'] ?? 0);
+            $total['margin'] += (float)($row['margin'] ?? 0);
+        }
+        return $total;
     }
 
     private static function summaryTable(string $title,array $rows,callable $label,string $type=''): string
@@ -975,6 +1250,7 @@ final class RevenueModule
     }
     private static function importStatusLabel(string $status): string{return ['queued'=>'Wartet','processing'=>'Wird verarbeitet','imported'=>'Importiert','failed'=>'Fehlgeschlagen','profile_unknown'=>'Profil unbekannt'][$status]??$status;}
     private static function customerById(PDO $pdo,int $id): ?array{if($id<=0)return null;$stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$id]);return $stmt->fetch()?:null;}
+    private static function columnExists(PDO $pdo,string $table,string $column): bool{try{$stmt=$pdo->prepare('SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:table AND COLUMN_NAME=:column LIMIT 1');$stmt->execute([':table'=>$table,':column'=>$column]);return (bool)$stmt->fetchColumn();}catch(Throwable){return false;}}
     private static function prettyJson(string $json): string{$d=json_decode($json,true);return is_array($d)?(json_encode($d,JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?:$json):$json;}
     private static function flash(): void{if(!empty($_SESSION['revenue_flash'])){Ui::toast((string)$_SESSION['revenue_flash'],'success');unset($_SESSION['revenue_flash']);}if(!empty($_SESSION['revenue_error'])){Ui::toast((string)$_SESSION['revenue_error'],'danger');unset($_SESSION['revenue_error']);}}
     private static function notFound(): bool{http_response_code(404);Layout::pageStart('Nicht gefunden','Die angeforderte Umsatzseite existiert nicht.',Auth::user(),'Controlling');echo Ui::emptyState('Seite nicht gefunden','','warning');Layout::pageEnd();return true;}

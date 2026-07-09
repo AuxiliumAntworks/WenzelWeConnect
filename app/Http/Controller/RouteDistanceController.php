@@ -271,6 +271,9 @@ final class RouteDistanceController extends AbstractController
         $typeLabels = $this->typeLabels();
         $hasSystemNumbers = \db_table_exists($pdo, 'customer_system_numbers');
         $hasShippingnetNumbers = \db_table_exists($pdo, 'customer_external_ids');
+        $mainQualitySelect = \db_column_exists('customers', 'address_quality_status')
+            ? ',c.address_quality_status,c.address_quality_reason,c.address_quality_source'
+            : ',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';
         $mainWhere = ['c.status <> "archived"'];
         $mainParams = [];
         if ($customerId > 0) {
@@ -297,7 +300,7 @@ final class RouteDistanceController extends AbstractController
         }
 
         try {
-            $stmt = $pdo->prepare('SELECT c.id AS customer_id,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code
+            $stmt = $pdo->prepare('SELECT c.id AS customer_id,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code'.$mainQualitySelect.'
                 FROM customers c WHERE '.implode(' AND ', $mainWhere).' ORDER BY c.name,c.id LIMIT '.$limit);
             $stmt->execute($mainParams);
             foreach ($stmt->fetchAll() ?: [] as $row) {
@@ -305,6 +308,9 @@ final class RouteDistanceController extends AbstractController
                     continue;
                 }
                 $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+                $qualityStatus = (string)($row['address_quality_status'] ?? '');
+                $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
+                $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
                 $items[] = [
                     'key' => 'customer:'.(int)$row['customer_id'].':main',
                     'source' => 'customer_main',
@@ -321,7 +327,11 @@ final class RouteDistanceController extends AbstractController
                     'city' => (string)($row['city'] ?? ''),
                     'country_code' => strtoupper((string)($row['country_code'] ?? 'AT')),
                     'display' => (string)($row['customer_name'] ?? '').' · Hauptadresse',
-                    'subline' => $addressLine.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'subline' => ($qualityWarning !== '' ? $qualityWarning.' · ' : '').$addressLine.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'address_quality_status' => $qualityStatus,
+                    'address_quality_reason' => $qualityReason,
+                    'address_quality_source' => (string)($row['address_quality_source'] ?? ''),
+                    'address_quality_warning' => $qualityWarning,
                 ];
             }
         } catch (Throwable $e) {
@@ -364,7 +374,10 @@ final class RouteDistanceController extends AbstractController
         }
 
         try {
-            $stmt = $pdo->prepare('SELECT ca.id,ca.customer_id,ca.address_type,ca.label,ca.name,ca.street,ca.zip,ca.city,ca.country_code,ca.is_default,c.name AS customer_name,c.main_customer_number
+            $qualitySelect = \db_column_exists('customer_addresses', 'address_quality_status')
+                ? ',ca.address_quality_status,ca.address_quality_reason,ca.address_quality_source'
+                : ',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';
+            $stmt = $pdo->prepare('SELECT ca.id,ca.customer_id,ca.address_type,ca.label,ca.name,ca.street,ca.zip,ca.city,ca.country_code,ca.is_default,c.name AS customer_name,c.main_customer_number'.$qualitySelect.'
                 FROM customer_addresses ca JOIN customers c ON c.id=ca.customer_id
                 WHERE '.implode(' AND ', $subWhere).'
                 ORDER BY c.name,ca.is_default DESC,ca.address_type,ca.label,ca.city,ca.id LIMIT '.$limit);
@@ -379,6 +392,9 @@ final class RouteDistanceController extends AbstractController
                 $label = trim((string)($row['label'] ?? '')) ?: $typeLabel;
                 $company = trim((string)($row['name'] ?? '')) ?: (string)($row['customer_name'] ?? '');
                 $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+                $qualityStatus = (string)($row['address_quality_status'] ?? '');
+                $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
+                $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
                 $items[] = [
                     'key' => 'customer:'.(int)$row['customer_id'].':address:'.(int)$row['id'],
                     'source' => 'customer_address',
@@ -395,7 +411,11 @@ final class RouteDistanceController extends AbstractController
                     'city' => (string)($row['city'] ?? ''),
                     'country_code' => strtoupper((string)($row['country_code'] ?? 'AT')),
                     'display' => (string)($row['customer_name'] ?? '').' · '.$label,
-                    'subline' => $addressLine.' · '.$typeLabel.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'subline' => ($qualityWarning !== '' ? $qualityWarning.' · ' : '').$addressLine.' · '.$typeLabel.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'address_quality_status' => $qualityStatus,
+                    'address_quality_reason' => $qualityReason,
+                    'address_quality_source' => (string)($row['address_quality_source'] ?? ''),
+                    'address_quality_warning' => $qualityWarning,
                 ];
             }
             return $items;

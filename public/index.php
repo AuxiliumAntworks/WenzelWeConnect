@@ -13297,6 +13297,7 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
     $typeLabels = wenzel_route_distance_type_labels();
     $hasSystemNumbers = db_table_exists($pdo, 'customer_system_numbers');
     $hasShippingnetNumbers = db_table_exists($pdo, 'customer_external_ids');
+    $mainQualitySelect = db_column_exists('customers', 'address_quality_status') ? ',c.address_quality_status,c.address_quality_reason,c.address_quality_source' : ',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';
     $mainWhere = ['c.status <> "archived"'];
     $mainParams = [];
     if ($customerId > 0) {
@@ -13323,12 +13324,15 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
         $mainWhere[] = '('.implode(' OR ', $searchParts).')';
     }
     try {
-        $stmt = $pdo->prepare('SELECT c.id AS customer_id,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code
+        $stmt = $pdo->prepare('SELECT c.id AS customer_id,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code'.$mainQualitySelect.'
             FROM customers c WHERE '.implode(' AND ', $mainWhere).' ORDER BY c.name,c.id LIMIT '.$limit);
         $stmt->execute($mainParams);
         foreach ($stmt->fetchAll() ?: [] as $row) {
             if (trim((string)($row['street'] ?? '')).trim((string)($row['zip'] ?? '')).trim((string)($row['city'] ?? '')) === '') { continue; }
             $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+            $qualityStatus = trim((string)($row['address_quality_status'] ?? ''));
+            $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
+            $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
             $items[] = [
                 'key'=>'customer:'.(int)$row['customer_id'].':main',
                 'source'=>'customer_main',
@@ -13345,7 +13349,11 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
                 'city'=>(string)($row['city'] ?? ''),
                 'country_code'=>strtoupper((string)($row['country_code'] ?? 'AT')),
                 'display'=>(string)($row['customer_name'] ?? '').' · Hauptadresse',
-                'subline'=>$addressLine.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                'subline'=>($qualityWarning !== '' ? $qualityWarning.' · ' : '').$addressLine.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                'address_quality_status'=>$qualityStatus,
+                'address_quality_reason'=>$qualityReason,
+                'address_quality_source'=>(string)($row['address_quality_source'] ?? ''),
+                'address_quality_warning'=>$qualityWarning,
             ];
         }
     } catch (Throwable $e) {
@@ -13380,7 +13388,8 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
         }
         try {
             $remaining = $limit - count($items);
-            $stmt = $pdo->prepare('SELECT ca.id,ca.customer_id,ca.address_type,ca.label,ca.name,ca.street,ca.zip,ca.city,ca.country_code,ca.is_default,c.name AS customer_name,c.main_customer_number
+            $qualitySelect = db_column_exists('customer_addresses', 'address_quality_status') ? ',ca.address_quality_status,ca.address_quality_reason,ca.address_quality_source' : ',NULL AS address_quality_status,NULL AS address_quality_reason,NULL AS address_quality_source';
+            $stmt = $pdo->prepare('SELECT ca.id,ca.customer_id,ca.address_type,ca.label,ca.name,ca.street,ca.zip,ca.city,ca.country_code,ca.is_default,c.name AS customer_name,c.main_customer_number'.$qualitySelect.'
                 FROM customer_addresses ca JOIN customers c ON c.id=ca.customer_id
                 WHERE '.implode(' AND ', $subWhere).'
                 ORDER BY c.name,ca.is_default DESC,ca.address_type,ca.label,ca.city,ca.id LIMIT '.$remaining);
@@ -13392,6 +13401,9 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
                 $label = trim((string)($row['label'] ?? '')) ?: $typeLabel;
                 $company = trim((string)($row['name'] ?? '')) ?: (string)($row['customer_name'] ?? '');
                 $addressLine = trim((string)($row['street'] ?? '')).', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')).' · '.strtoupper((string)($row['country_code'] ?? ''));
+                $qualityStatus = trim((string)($row['address_quality_status'] ?? ''));
+                $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
+                $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
                 $items[] = [
                     'key'=>'customer:'.(int)$row['customer_id'].':address:'.(int)$row['id'],
                     'source'=>'customer_address',
@@ -13408,7 +13420,11 @@ function wenzel_route_distance_address_search(PDO $pdo, string $query = '', int 
                     'city'=>(string)($row['city'] ?? ''),
                     'country_code'=>strtoupper((string)($row['country_code'] ?? 'AT')),
                     'display'=>(string)($row['customer_name'] ?? '').' · '.$label,
-                    'subline'=>$addressLine.' · '.$typeLabel.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'subline'=>($qualityWarning !== '' ? $qualityWarning.' · ' : '').$addressLine.' · '.$typeLabel.((string)($row['main_customer_number'] ?? '') !== '' ? ' · '.(string)$row['main_customer_number'] : ''),
+                    'address_quality_status'=>$qualityStatus,
+                    'address_quality_reason'=>$qualityReason,
+                    'address_quality_source'=>(string)($row['address_quality_source'] ?? ''),
+                    'address_quality_warning'=>$qualityWarning,
                 ];
             }
         } catch (Throwable $e) {
@@ -14012,14 +14028,18 @@ if ($path === '/admin/customers/show') {
 
     $customerAddressTypeLabels = wenzel_customer_address_type_labels();
     $shippingnetMainAddress = wenzel_shippingnet_address_numbers($pdo, $id, null);
+    $mainAddressQualityReason = trim((string)($customer['address_quality_reason'] ?? ''));
+    $mainAddressQualityHtml = trim((string)($customer['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($mainAddressQualityReason !== '' ? $mainAddressQualityReason : 'Diese Hauptadresse ist als pruefpflichtig markiert.')).'</div>' : '';
     echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3><div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Nummern.</div></div><a class="uk-button uk-button-small w-primary" href="/admin/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th>SN-Adressnummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.e((string)$customer['name']).'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.e(trim((string)$customer['street'].', '.(string)$customer['zip'].' '.(string)$customer['city'])).'<div class="w-small w-muted">'.e((string)$customer['country_code']).(wenzel_region_name_by_id($pdo,(int)($customer['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$customer['region_id'])):'').'</div></td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($shippingnetMainAddress['external_address_id'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['external_address_id']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+    echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.e((string)$customer['name']).'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.e(trim((string)$customer['street'].', '.(string)$customer['zip'].' '.(string)$customer['city'])).'<div class="w-small w-muted">'.e((string)$customer['country_code']).(wenzel_region_name_by_id($pdo,(int)($customer['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$customer['region_id'])):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($shippingnetMainAddress['external_address_id'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['external_address_id']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
     foreach($addresses as $r) {
         $addressTypeCode=(string)($r['address_type'] ?? 'other');
         $addressTypeLabel=$customerAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
         $addressLabel=trim((string)($r['label'] ?? '')) !== '' ? (string)$r['label'] : $addressTypeLabel;
         $addressLine=trim((string)($r['street'] ?? '').', '.(string)($r['zip'] ?? '').' '.(string)($r['city'] ?? ''));
-        echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e((string)$r['country_code']).(wenzel_region_name_by_id($pdo,(int)($r['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$r['region_id'])):'').'</div>':'').'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($r['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+        $addressQualityReason = trim((string)($r['address_quality_reason'] ?? ''));
+        $addressQualityHtml = trim((string)($r['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($addressQualityReason !== '' ? $addressQualityReason : 'Diese Adresse ist als pruefpflichtig markiert.')).'</div>' : '';
+        echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e((string)$r['country_code']).(wenzel_region_name_by_id($pdo,(int)($r['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$r['region_id'])):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($r['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
     }
     if(!$addresses) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
     echo '</tbody></table></div></div>';
@@ -23485,7 +23505,7 @@ if ($path === '/admin/offers/customer-search') {
         $columns = db_table_columns($pdo, 'customers', true);
         $q = trim((string)($_GET['q'] ?? ''));
         $select = ['id', 'name'];
-        foreach (['main_customer_number','city','zip','street','country_code','default_processor_contact_id','default_sales_contact_id'] as $column) {
+        foreach (['main_customer_number','city','zip','street','country_code','default_processor_contact_id','default_sales_contact_id','address_quality_status','address_quality_reason','address_quality_source'] as $column) {
             $select[] = isset($columns[$column]) ? '`'.$column.'`' : (($column === 'default_processor_contact_id' || $column === 'default_sales_contact_id') ? '0 AS `'.$column.'`' : "'' AS `{$column}`");
         }
         $where = [];
@@ -23515,6 +23535,9 @@ if ($path === '/admin/offers/customer-search') {
             $city = trim((string)($row['city'] ?? ''));
             $zip = trim((string)($row['zip'] ?? ''));
             $place = trim($zip.' '.$city);
+            $qualityStatus = trim((string)($row['address_quality_status'] ?? ''));
+            $qualityReason = trim((string)($row['address_quality_reason'] ?? ''));
+            $qualityWarning = $qualityStatus !== '' ? 'ACHTUNG Adresse pruefen'.($qualityReason !== '' ? ': '.$qualityReason : '') : '';
             $meta = array_values(array_filter([$number, $place], static fn($value): bool => trim((string)$value) !== ''));
             $items[] = [
                 'id' => (int)($row['id'] ?? 0),
@@ -23524,10 +23547,14 @@ if ($path === '/admin/offers/customer-search') {
                 'zip' => $zip,
                 'place' => $place,
                 'display' => $name,
-                'subline' => $meta ? implode(' · ', $meta) : 'Unternehmen',
+                'subline' => ($qualityWarning !== '' ? $qualityWarning.' · ' : '').($meta ? implode(' · ', $meta) : 'Unternehmen'),
                 'internal_note' => '',
                 'default_processor_contact_id' => (int)($row['default_processor_contact_id'] ?? 0),
                 'default_sales_contact_id' => (int)($row['default_sales_contact_id'] ?? 0),
+                'address_quality_status' => $qualityStatus,
+                'address_quality_reason' => $qualityReason,
+                'address_quality_source' => trim((string)($row['address_quality_source'] ?? '')),
+                'address_quality_warning' => $qualityWarning,
             ];
         }
         echo json_encode(['ok'=>true,'items'=>$items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -30618,14 +30645,41 @@ function wenzel_spot_stop_row_html(string $base, string $side, string $index, ar
         .'</div></div>';
 }
 
+function wenzel_spot_customer_master_addresses(PDO $pdo, int $customerId): array {
+    if ($customerId <= 0) { return []; }
+    $items = wenzel_route_distance_address_search($pdo, '', $customerId, 60);
+    $addresses = [];
+    foreach ($items as $item) {
+        if (!is_array($item)) { continue; }
+        $street = trim((string)($item['street'] ?? ''));
+        $zip = trim((string)($item['zip'] ?? ''));
+        $city = trim((string)($item['city'] ?? ''));
+        if ($street.$zip.$city === '') { continue; }
+        $addresses[] = [
+            'name' => trim((string)($item['company'] ?? $item['customer_name'] ?? '')),
+            'street' => $street,
+            'country' => strtoupper(trim((string)($item['country_code'] ?? 'AT'))) ?: 'AT',
+            'zip' => $zip,
+            'city' => $city,
+            'label' => trim((string)($item['display'] ?? $item['address_label'] ?? 'Kundenstammdaten')),
+            'subline' => trim((string)($item['subline'] ?? '')),
+            'type_label' => trim((string)($item['type_label'] ?? '')),
+            'address_quality_status' => trim((string)($item['address_quality_status'] ?? '')),
+            'address_quality_warning' => trim((string)($item['address_quality_warning'] ?? '')),
+        ];
+    }
+    return $addresses;
+}
+
 function wenzel_spot_stops_editor_html(string $base, string $side, array $stops, bool $compactOptions = false): string {
     $side = $side === 'recipient' ? 'recipient' : 'sender';
     if (!$stops) { $stops = [wenzel_spot_stop_normalize([])]; }
     $title = $side === 'sender' ? 'Absender / Abholstellen' : 'Empfänger / Zustellstellen';
     $button = $side === 'sender' ? 'Absender hinzufügen' : 'Empfänger hinzufügen';
+    $loadLabel = $side === 'sender' ? 'Absender auswählen' : 'Empfänger auswählen';
     $html = '<div class="uk-width-1-1"><div class="uk-card uk-card-muted uk-card-body uk-padding-small w-spot-stop-editor" data-stop-side="'.e($side).'">'
         .'<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><div><strong>'.e($title).'</strong><div class="w-small w-muted">Mehrere Adressen innerhalb derselben Relation möglich.</div></div>'
-        .'<button type="button" class="uk-button uk-button-default uk-button-small js-spot-stop-add"><span uk-icon="plus"></span> '.e($button).'</button></div>'
+        .'<div class="uk-flex uk-flex-wrap" style="gap:6px"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-load-customer-address" data-stop-side="'.e($side).'" title="Hauptadresse, Niederlassung oder Projektadresse aus Kundenstammdaten auswählen"><span uk-icon="database"></span> '.e($loadLabel).'</button><button type="button" class="uk-button uk-button-default uk-button-small js-spot-stop-add"><span uk-icon="plus"></span> '.e($button).'</button></div></div>'
         .'<div class="js-spot-stops uk-margin-small-top" style="display:grid;gap:8px">';
     foreach ($stops as $i => $stop) { $html .= wenzel_spot_stop_row_html($base, $side, (string)$i, is_array($stop)?$stop:[], $compactOptions); }
     $html .= '</div><template class="js-spot-stop-template">'.wenzel_spot_stop_row_html($base, $side, '__STOP_INDEX__', [], $compactOptions).'</template></div></div>';
@@ -30984,12 +31038,113 @@ function wenzel_spot_request_form_script(string $selectId): string {
     row.querySelectorAll("input").forEach(function(i){ if(i.name.indexOf("quantity")!==-1){i.value="1";} else {i.value="";} });
     row.querySelectorAll("select").forEach(function(s){s.value=""; s.dispatchEvent(new Event("change",{bubbles:true}));});
   }
+  function notifySpot(message,status){
+    if(window.UIkit&&window.UIkit.notification){window.UIkit.notification({message:message,status:status||"primary",pos:"top-right"});}
+    else { window.alert(message); }
+  }
+  function selectedCustomerId(){
+    const sel=document.getElementById("spotQuickCustomer");
+    if(sel&&sel.value)return sel.value;
+    const offerCustomer=document.getElementById("spotOfferCustomerId");
+    return offerCustomer&&offerCustomer.value?offerCustomer.value:"";
+  }
+  function closeAddressMenus(){
+    document.querySelectorAll(".js-spot-address-choice-menu").forEach(function(el){el.remove();});
+  }
+  function setField(row,key,value){
+    const el=row&&row.querySelector('[name$="['+key+']"]');
+    if(!el)return;
+    if(el.tagName==="SELECT"&&value&&![...el.options].some(function(o){return o.value===value;})){
+      const opt=document.createElement("option"); opt.value=value; opt.textContent=value; el.appendChild(opt);
+    }
+    el.value=value||"";
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  function fillStopFromAddress(editor,address){
+    const body=editor&&editor.querySelector(".js-spot-stops");
+    let row=body&&body.querySelector(".js-spot-stop");
+    const tpl=editor&&editor.querySelector(".js-spot-stop-template");
+    if(!row&&body&&tpl){
+      body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,"0"));
+      row=body.querySelector(".js-spot-stop");
+    }
+    if(!row)return false;
+    setField(row,"name",address.name||"");
+    setField(row,"street",address.street||"");
+    setField(row,"country",address.country||"AT");
+    setField(row,"zip",address.zip||"");
+    setField(row,"city",address.city||"");
+    renumberStops(editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation"));
+    return true;
+  }
+  function addressTitle(address){
+    return [address.label||"Kundenadresse", address.type_label||""].filter(Boolean).join(" · ");
+  }
+  function addressSubline(address){
+    return address.subline||[address.street||"",[(address.country||""),(address.zip||""),(address.city||"")].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  }
+  function showAddressChoices(btn,editor,addresses){
+    closeAddressMenus();
+    const menu=document.createElement("div");
+    menu.className="js-spot-address-choice-menu";
+    menu.style.cssText="position:absolute;z-index:80;min-width:320px;max-width:min(460px,calc(100vw - 32px));background:#fff;border:1px solid #dfe5ed;border-radius:10px;box-shadow:0 18px 42px rgba(17,20,41,.16);padding:6px;";
+    const rect=btn.getBoundingClientRect();
+    menu.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-480))+"px";
+    menu.style.top=(rect.bottom+window.scrollY+6)+"px";
+    addresses.forEach(function(address){
+      const choice=document.createElement("button");
+      choice.type="button";
+      choice.className="uk-button uk-button-text";
+      choice.style.cssText="display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px;color:#111429;text-transform:none;line-height:1.3;";
+      const strong=document.createElement("strong");
+      strong.style.display="block";
+      strong.textContent=addressTitle(address);
+      const small=document.createElement("span");
+      small.style.cssText="display:block;color:#667085;font-size:.82rem;margin-top:2px;";
+      small.textContent=addressSubline(address);
+      choice.appendChild(strong);
+      choice.appendChild(small);
+      if(address.address_quality_warning){
+        const warn=document.createElement("span");
+        warn.style.cssText="display:block;color:#9a5a00;font-size:.82rem;font-weight:800;margin-top:3px;";
+        warn.textContent=address.address_quality_warning;
+        choice.appendChild(warn);
+      }
+      choice.addEventListener("click",function(){
+        if(address.address_quality_warning){notifySpot(address.address_quality_warning,"warning");}
+        if(fillStopFromAddress(editor,address)){notifySpot("Adresse aus Kundenstammdaten geladen.","success");}
+        closeAddressMenus();
+      });
+      menu.appendChild(choice);
+    });
+    document.body.appendChild(menu);
+  }
+  function loadCustomerAddress(btn){
+    const cid=selectedCustomerId();
+    if(!cid){notifySpot("Bitte zuerst einen Kunden auswählen.","warning");return;}
+    const editor=btn.closest(".w-spot-stop-editor");
+    const old=btn.innerHTML;
+    btn.disabled=true; btn.innerHTML='<span uk-spinner="ratio: .6"></span> Laden';
+    fetch("/admin/offers/price-requests/customer-master-address?"+new URLSearchParams({customer_id:cid}),{credentials:"same-origin",headers:{Accept:"application/json"}})
+      .then(function(r){return r.json().catch(function(){return {ok:false,message:"Antwort konnte nicht gelesen werden."};});})
+      .then(function(data){
+        if(!data.ok){throw new Error(data.message||"Kundenadresse konnte nicht geladen werden.");}
+        const addresses=Array.isArray(data.addresses)?data.addresses:[data.address].filter(Boolean);
+        if(addresses.length>1){showAddressChoices(btn,editor,addresses);}
+        else if(fillStopFromAddress(editor,addresses[0]||{})){notifySpot("Adresse aus Kundenstammdaten geladen.","success");}
+      })
+      .catch(function(err){notifySpot(err.message||"Kundenadresse konnte nicht geladen werden.","danger");})
+      .finally(function(){btn.disabled=false; btn.innerHTML=old;});
+  }
   if(sel){sel.addEventListener("change",syncType); syncType();}
   document.addEventListener("input",function(ev){
     if(ev.target&&ev.target.classList&&ev.target.classList.contains("js-spot-position-price")){updateCalculatedPrice(); return;}
     if(ev.target&&ev.target.name&&ev.target.name.indexOf("[quantity]")!==-1){updateCalculatedPrice();}
   });
   document.addEventListener("click",function(ev){
+    if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}
+    const loadCustomer=ev.target.closest(".js-spot-load-customer-address");
+    if(loadCustomer){loadCustomerAddress(loadCustomer); return;}
     const addStop=ev.target.closest(".js-spot-stop-add");
     if(addStop){
       const editor=addStop.closest(".w-spot-stop-editor"); const body=editor&&editor.querySelector(".js-spot-stops"); const tpl=editor&&editor.querySelector(".js-spot-stop-template");
@@ -37734,6 +37889,24 @@ if ($path === '/admin/offers/move-block') {
     redirect('/admin/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
 }
 
+if ($path === '/admin/offers/price-requests/customer-master-address' || $path === '/admin/offers/price-requests/customer-master-address/') {
+    require_admin(); require_offers_ready(); $pdo = Database::pdo();
+    header('Content-Type: application/json; charset=utf-8');
+    try {
+        $customerId = (int)($_GET['customer_id'] ?? 0);
+        $addresses = wenzel_spot_customer_master_addresses($pdo, $customerId);
+        if (!$addresses) {
+            echo json_encode(['ok'=>false, 'message'=>'Für diesen Kunden wurde keine Stammdatenadresse gefunden.'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        echo json_encode(['ok'=>true, 'address'=>$addresses[0], 'addresses'=>$addresses], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false, 'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
 
 if ($path === '/admin/offers/price-requests/create' || $path === '/admin/offers/price-requests/create/') {
     require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
@@ -38115,6 +38288,15 @@ if ($path === '/admin/offers/block-edit') {
 
     if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
         wenzel_offer_block_lock_page($offerId);
+    }
+
+    $offerCustomerIdForBlock = 0;
+    try {
+        $offerCustomerStmt = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
+        $offerCustomerStmt->execute([':id'=>$offerId]);
+        $offerCustomerIdForBlock = (int)($offerCustomerStmt->fetchColumn() ?: 0);
+    } catch (Throwable) {
+        $offerCustomerIdForBlock = 0;
     }
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38827,7 +39009,7 @@ if ($path === '/admin/offers/block-edit') {
         echo '</div>';
     }
 
-    echo '<form method="post" action="/admin/offers/block-edit/" class="w-form-panel">'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'">'.(wenzel_sent_offer_edit_override()?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
+    echo '<form method="post" action="/admin/offers/block-edit/" class="w-form-panel">'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.(wenzel_sent_offer_edit_override()?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
     $positionParts = [];
     try {
         $areaLabel = '';
@@ -38995,6 +39177,85 @@ if ($path === '/admin/offers/block-edit') {
     if(ftlWrap){const empty=ftlWrap.querySelector(".js-spot-ftl-empty"); if(empty)empty.style.display=ftlWrap.querySelector(".js-spot-ftl-relation")?"none":"block";}
   }
   function escAttr(value){return String(value||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+  function notifySpot(message,status){
+    if(window.UIkit&&window.UIkit.notification){window.UIkit.notification({message:message,status:status||"primary",pos:"top-right"});}
+    else { window.alert(message); }
+  }
+  function selectedCustomerId(){
+    const offerCustomer=document.getElementById("spotOfferCustomerId");
+    return offerCustomer&&offerCustomer.value?offerCustomer.value:"";
+  }
+  function closeAddressMenus(){
+    document.querySelectorAll(".js-spot-address-choice-menu").forEach(function(el){el.remove();});
+  }
+  function setStopField(row,key,value){
+    const el=row&&row.querySelector('[name$="['+key+']"]');
+    if(!el)return;
+    if(el.tagName==="SELECT"&&value&&![...el.options].some(function(o){return o.value===value;})){
+      const opt=document.createElement("option"); opt.value=value; opt.textContent=value; el.appendChild(opt);
+    }
+    el.value=value||"";
+    el.dispatchEvent(new Event("change",{bubbles:true}));
+  }
+  function fillStopFromAddress(editor,address){
+    const rel=editor&&editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation");
+    const body=editor&&editor.querySelector(".js-spot-stops");
+    let row=body&&body.querySelector(".js-spot-stop");
+    const tpl=editor&&editor.querySelector(".js-spot-stop-template");
+    if(!row&&body&&tpl){
+      body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,"0"));
+      row=body.querySelector(".js-spot-stop");
+    }
+    if(!row)return false;
+    setStopField(row,"name",address.name||"");
+    setStopField(row,"street",address.street||"");
+    setStopField(row,"country",address.country||"AT");
+    setStopField(row,"zip",address.zip||"");
+    setStopField(row,"city",address.city||"");
+    renumberStopEditors(rel);
+    return true;
+  }
+  function addressTitle(address){return [address.label||"Kundenadresse",address.type_label||""].filter(Boolean).join(" · ");}
+  function addressSubline(address){return address.subline||[address.street||"",[(address.country||""),(address.zip||""),(address.city||"")].filter(Boolean).join(" ")].filter(Boolean).join(", ");}
+  function showAddressChoices(btn,editor,addresses){
+    closeAddressMenus();
+    const menu=document.createElement("div");
+    menu.className="js-spot-address-choice-menu";
+    menu.style.cssText="position:absolute;z-index:80;min-width:320px;max-width:min(460px,calc(100vw - 32px));background:#fff;border:1px solid #dfe5ed;border-radius:10px;box-shadow:0 18px 42px rgba(17,20,41,.16);padding:6px;";
+    const rect=btn.getBoundingClientRect();
+    menu.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-480))+"px";
+    menu.style.top=(rect.bottom+window.scrollY+6)+"px";
+    addresses.forEach(function(address){
+      const choice=document.createElement("button");
+      choice.type="button";
+      choice.className="uk-button uk-button-text";
+      choice.style.cssText="display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px;color:#111429;text-transform:none;line-height:1.3;";
+      const strong=document.createElement("strong"); strong.style.display="block"; strong.textContent=addressTitle(address);
+      const small=document.createElement("span"); small.style.cssText="display:block;color:#667085;font-size:.82rem;margin-top:2px;"; small.textContent=addressSubline(address);
+      choice.appendChild(strong); choice.appendChild(small);
+      if(address.address_quality_warning){const warn=document.createElement("span"); warn.style.cssText="display:block;color:#9a5a00;font-size:.82rem;font-weight:800;margin-top:3px;"; warn.textContent=address.address_quality_warning; choice.appendChild(warn);}
+      choice.onclick=function(){if(address.address_quality_warning){notifySpot(address.address_quality_warning,"warning");} if(fillStopFromAddress(editor,address)){notifySpot("Adresse aus Kundenstammdaten geladen.","success");} closeAddressMenus();};
+      menu.appendChild(choice);
+    });
+    document.body.appendChild(menu);
+  }
+  function loadCustomerAddress(btn){
+    const cid=selectedCustomerId();
+    if(!cid){notifySpot("Für dieses Angebot ist kein Kunde gesetzt.","warning");return;}
+    const editor=btn.closest(".w-spot-stop-editor");
+    const old=btn.innerHTML;
+    btn.disabled=true; btn.innerHTML='<span uk-spinner="ratio: .6"></span> Laden';
+    fetch("/admin/offers/price-requests/customer-master-address?"+new URLSearchParams({customer_id:cid}),{credentials:"same-origin",headers:{Accept:"application/json"}})
+      .then(function(r){return r.json().catch(function(){return {ok:false,message:"Antwort konnte nicht gelesen werden."};});})
+      .then(function(data){
+        if(!data.ok){throw new Error(data.message||"Kundenadresse konnte nicht geladen werden.");}
+        const addresses=Array.isArray(data.addresses)?data.addresses:[data.address].filter(Boolean);
+        if(addresses.length>1){showAddressChoices(btn,editor,addresses);}
+        else if(fillStopFromAddress(editor,addresses[0]||{})){notifySpot("Adresse aus Kundenstammdaten geladen.","success");}
+      })
+      .catch(function(err){notifySpot(err.message||"Kundenadresse konnte nicht geladen werden.","danger");})
+      .finally(function(){btn.disabled=false; btn.innerHTML=old;});
+  }
   function stopRowHtml(prefix,idx,side,stopIdx,country,zip){
     const base=prefix+"["+idx+"]["+side+"_stops]["+stopIdx+"]";
     const options=countryOpts.replace(/ selected/g,"").replace('value=\"'+escAttr(country||"AT")+'\"','value=\"'+escAttr(country||"AT")+'\" selected');
@@ -39003,7 +39264,8 @@ if ($path === '/admin/offers/block-edit') {
   function stopEditorHtml(prefix,idx,side,country,zip){
     const title=side==="sender"?"Absender / Abholstellen":"Empfänger / Zustellstellen";
     const button=side==="sender"?"Absender hinzufügen":"Empfänger hinzufügen";
-    return "<div class=\"uk-width-1-1\"><div class=\"uk-card uk-card-muted uk-card-body uk-padding-small w-spot-stop-editor\" data-stop-side=\""+side+"\"><div class=\"uk-flex uk-flex-between uk-flex-middle uk-flex-wrap\" style=\"gap:8px\"><div><strong>"+title+"</strong><div class=\"w-small w-muted\">Mehrere Adressen innerhalb derselben Relation möglich.</div></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-spot-stop-add\"><span uk-icon=\"plus\"></span> "+button+"</button></div><div class=\"js-spot-stops uk-margin-small-top\" style=\"display:grid;gap:8px\">"+stopRowHtml(prefix,idx,side,0,country,zip)+"</div><template class=\"js-spot-stop-template\">"+stopRowHtml(prefix,idx,side,"__STOP_INDEX__","AT","")+"</template></div></div>";
+    const loadLabel=side==="sender"?"Absender auswählen":"Empfänger auswählen";
+    return "<div class=\"uk-width-1-1\"><div class=\"uk-card uk-card-muted uk-card-body uk-padding-small w-spot-stop-editor\" data-stop-side=\""+side+"\"><div class=\"uk-flex uk-flex-between uk-flex-middle uk-flex-wrap\" style=\"gap:8px\"><div><strong>"+title+"</strong><div class=\"w-small w-muted\">Mehrere Adressen innerhalb derselben Relation möglich.</div></div><div class=\"uk-flex uk-flex-wrap\" style=\"gap:6px\"><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-spot-load-customer-address\" data-stop-side=\""+side+"\"><span uk-icon=\"database\"></span> "+loadLabel+"</button><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-spot-stop-add\"><span uk-icon=\"plus\"></span> "+button+"</button></div></div><div class=\"js-spot-stops uk-margin-small-top\" style=\"display:grid;gap:8px\">"+stopRowHtml(prefix,idx,side,0,country,zip)+"</div><template class=\"js-spot-stop-template\">"+stopRowHtml(prefix,idx,side,"__STOP_INDEX__","AT","")+"</template></div></div>";
   }
   function renumberStopEditors(rel){
     if(!rel)return;
@@ -39030,6 +39292,7 @@ if ($path === '/admin/offers/block-edit') {
       }
     });
     rel.querySelectorAll(".w-spot-stop-editor").forEach(function(editor){
+      const load=editor.querySelector(".js-spot-load-customer-address"); if(load)load.onclick=function(){loadCustomerAddress(load);};
       const add=editor.querySelector(".js-spot-stop-add"); if(add)add.onclick=function(){const body=editor.querySelector(".js-spot-stops"),tpl=editor.querySelector(".js-spot-stop-template"); if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,String(body.querySelectorAll(".js-spot-stop").length))); renumberStopEditors(rel); bindStopEditors(rel,prefix,Number(rel.dataset.relIndex||idx)); if(window.UIkit&&window.UIkit.update)window.UIkit.update(body);}};
       editor.querySelectorAll(".js-spot-stop-remove").forEach(function(btn){btn.onclick=function(){const body=editor.querySelector(".js-spot-stops"),row=btn.closest(".js-spot-stop"),rows=body?[...body.querySelectorAll(".js-spot-stop")]:[]; if(rows.length>1&&row){row.remove();}else if(row){row.querySelectorAll("input").forEach(i=>i.value="");row.querySelectorAll("select").forEach(s=>s.value="AT");}renumberStopEditors(rel);};});
     });
@@ -39063,6 +39326,7 @@ if ($path === '/admin/offers/block-edit') {
   if(addRel)addRel.onclick=function(){if(!ltlWrap)return; const idx=ltlWrap.querySelectorAll(".js-spot-ltl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">Stückgut / LTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-relation\">× Relation entfernen</button></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-5@m\"><label>Art</label><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][spot_type]\"><option value=\"ltl\">LTL</option><option value=\"piecegut\">Stückgut</option></select></div><div class=\"uk-width-1-5@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][sender_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-5@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][recipient_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][tail_lift]\" value=\"1\"> Ladebordwand</label></div></div></div><div class=\"uk-overflow-auto uk-margin-small-top\"><table class=\"uk-table uk-table-small uk-table-divider uk-table-middle\"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Abmessungen</th><th>Höhe</th><th>Gewicht</th><th>Beschreibung</th><th>Positionspreis</th><th></th></tr></thead><tbody class=\"js-ltl-positions\"><tr class=\"js-ltl-position\"><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][quantity]\" value=\"1\"></td><td><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][positions][0][loading_unit_code]\">"+luOpts+"</select></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][dimensions]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions][0][height_cm]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions][0][weight_kg]\"></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][description]\"></td><td><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ltl_relations["+idx+"][positions][0][price]\"></td><td><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-position\">×</button></td></tr></tbody></table></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-add-ltl-position\"><span uk-icon=\"plus\"></span> Position hinzufügen</button>"; ltlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindLtl(div); renumberAllLtl();};
   const addFtl=document.getElementById("addSpotFtlRelation");
   if(addFtl)addFtl.onclick=function(){if(!ftlWrap)return; const idx=ftlWrap.querySelectorAll(".js-spot-ftl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">FTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ftl-relation\">× Relation entfernen</button></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-4@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][sender_zip]\"></div><div class=\"uk-width-1-4@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][recipient_zip]\"></div><div class=\"uk-width-1-3@m\"><label>Trailer</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][trailer]\" value=\"Standard-Planentrailer\"></div><div class=\"uk-width-1-3@m\"><label>Beladung</label><select class=\"uk-select\" name=\"spot_ftl_relations["+idx+"][loading_type]\"><option value=\"define\">Bitte definieren</option><option value=\"side\">seitliche Beladung</option><option value=\"rear\">Heckbeladung</option><option value=\"side_rear\">Seiten- und Heckbeladung möglich</option><option value=\"crane\">Kranbeladung</option></select></div><div class=\"uk-width-1-3@m\"><label>Positionspreis</label><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ftl_relations["+idx+"][price]\"></div><div class=\"uk-width-1-1\"><label>Beschreibung</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][description]\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][pallet_exchange]\" value=\"1\"> Lademitteltausch</label></div></div></div>"; ftlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindFtl(div); renumberAllFtl();};
+  document.addEventListener("click",function(ev){if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}});
 })();</script>
 HTML;
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card uk-margin-top" style="border-left:4px solid #111429"><div class="w-actionbar uk-margin-remove">';
@@ -52974,6 +53238,7 @@ if ($path === '/admin/system/address0-import-test') {
     $address0Result = null;
     $address0Error = '';
     $address0FilterResult = null;
+    $address0ImportResult = null;
     $shippingnetComparisonResult = null;
     $bmdComparisonResult = null;
     $revenueComparisonResult = null;
@@ -53164,6 +53429,17 @@ if ($path === '/admin/system/address0-import-test') {
                 }
             }
         }
+        if ($address0Error === '' && $address0Action === 'import_supplements') {
+            if ($analysisFile === '' || !is_file($analysisFile) || !is_readable($analysisFile)) {
+                $address0Error = 'Bitte zuerst eine lesbare ADDRESS0-SQL-Datei auswählen.';
+            } else {
+                try {
+                    $address0ImportResult = Address0ImportAnalysisService::importSupplementsForExistingCompanies(Database::pdo(), $analysisFile, (int)(current_user_id() ?: 0));
+                } catch (Throwable $e) {
+                    $address0Error = $e->getMessage();
+                }
+            }
+        }
         if ($address0Error === '') {
             try {
                 $address0Result = Address0ImportAnalysisService::analyze(Database::pdo(), $analysisFile);
@@ -53229,6 +53505,14 @@ if ($path === '/admin/system/address0-import-test') {
             .e((string)($address0FilterResult['rows_kept'] ?? 0)).' Datensaetze mit UID behalten. '
             .'Dateigroesse: '.e($sourceMb).' MB → '.e($targetMb).' MB.</div>';
     }
+    if ($address0ImportResult) {
+        $importSummary = is_array($address0ImportResult['summary'] ?? null) ? $address0ImportResult['summary'] : [];
+        echo '<div class="uk-alert-success" uk-alert><h3>Eindeutige Ergaenzungen importiert</h3><p>'
+            .$fmt($importSummary['imported'] ?? 0).' gespeichert, '
+            .$fmt($importSummary['address_deviations'] ?? 0).' mit Adressmarker, '
+            .$fmt($importSummary['skipped'] ?? 0).' uebersprungen, '
+            .$fmt($importSummary['errors'] ?? 0).' Fehler.</p></div>';
+    }
     echo '<form method="post" enctype="multipart/form-data" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-grid-small uk-flex-bottom" uk-grid>';
     echo '<div class="uk-width-2-3@m"><label>ADDRESS0-SQL-Datei am Server</label><select class="uk-select" name="address0_server_file">';
     if ($address0ServerFiles) {
@@ -53266,7 +53550,7 @@ if ($path === '/admin/system/address0-import-test') {
     }
     echo '</select><div class="w-small w-muted">Findet ADDRESS0-Datensaetze ohne UID, die ueber Shippingnet/Translogica-Schluessel Umsatz haben.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Umsatzdatei hochladen</label><input class="uk-input" type="file" name="revenue_file" accept=".sql,text/plain"></div>';
-    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" name="address0_action" value="analyze"><span uk-icon="search"></span> Testlauf auswerten</button> <button class="uk-button uk-button-default" name="address0_action" value="filter_uid" onclick="return confirm(\'Neue SQL-Datei ohne Datensaetze ohne UID erstellen?\');"><span uk-icon="minus-circle"></span> Datei ohne UID-Datensaetze erstellen</button></div>';
+    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" name="address0_action" value="analyze"><span uk-icon="search"></span> Testlauf auswerten</button> <button class="uk-button uk-button-default" name="address0_action" value="filter_uid" onclick="return confirm(\'Neue SQL-Datei ohne Datensaetze ohne UID erstellen?\');"><span uk-icon="minus-circle"></span> Datei ohne UID-Datensaetze erstellen</button> <button class="uk-button uk-button-danger" name="address0_action" value="import_supplements" onclick="return confirm(\'Eindeutige Ergaenzungen fuer bestehende Firmen jetzt speichern? Bei abweichenden Adressen wird der Kundenstamm markiert.\');"><span uk-icon="database"></span> Eindeutige Ergaenzungen importieren</button></div>';
     echo '</div></form>';
 
     if ($address0Result) {
@@ -53334,6 +53618,7 @@ if ($path === '/admin/system/address0-import-test') {
         echo '<tr><th>Ansprechpartner zu neuen Firmen</th><td>'.$fmt($s['contacts_for_new_companies'] ?? 0).' Ansprechpartner koennen nur bei neu importierten UID-Gruppen automatisch angelegt werden.</td></tr>';
         echo '<tr><th>Shipping.net ergaenzen</th><td>'.$fmt($s['supplement_shippingnet'] ?? 0).' gruen freigegebene Stamm-Ergaenzungen.</td></tr>';
         echo '<tr><th>Translogica ergaenzen</th><td>'.$fmt($s['supplement_translogica'] ?? 0).' gruen freigegebene Stamm-Ergaenzungen.</td></tr>';
+        echo '<tr><th>Adressmarker</th><td>'.$fmt($s['supplement_address_deviation'] ?? 0).' eindeutige Ergaenzungen haben abweichende ADDRESS0-Adressen und werden beim Echtimport am Kundenstamm als pruefpflichtig markiert.</td></tr>';
         echo '<tr><th>Namensabgleich</th><td><span class="uk-label w-badge-active">Name passt</span> automatisch moeglich · <span class="uk-label uk-label-warning">Name aehnlich</span> manuell pruefen · <span class="uk-label uk-label-danger">Name passt nicht</span> nicht automatisch uebernehmen.</td></tr>';
         echo '<tr><th>CAS-Notizen</th><td>'.$fmt($s['cas_note_rows'] ?? 0).' Datensaetze enthalten <code>NOTES2</code>; Ziel im Kundenstamm ist das neue Feld <strong>Notizen CAS</strong>.</td></tr>';
         echo '<tr><th>Ohne UID</th><td>'.$fmt($s['rows_without_uid'] ?? 0).' Datensaetze werden nicht importiert, weil die UID als eindeutiger Abgleich fehlt.</td></tr>';
@@ -53503,12 +53788,27 @@ if ($path === '/admin/system/address0-import-test') {
             'VIES-/Importname' => 'vies_name',
             'Status' => 'status_label',
             'Score' => 'name_score',
+            'Adressstatus' => 'address_status_label',
+            'Kundenadresse' => 'customer_address',
+            'ADDRESS0-Adresse' => 'source_address',
             'Quelle' => 'source',
             'Kundennummer' => 'source_customer_number',
             'Adress-ID' => 'external_address_id',
             'Entscheidung' => 'decision',
             'Kontrolltext' => 'manual_control_note',
         ]);
+        if ($address0ImportResult) {
+            $renderRows('Importprotokoll eindeutige Ergaenzungen', $address0ImportResult['rows'] ?? [], [
+                'UID' => 'uid',
+                'Kunde' => 'customer_name',
+                'Quelle' => 'source',
+                'Kundennummer' => 'source_customer_number',
+                'Adressstatus' => 'address_status_label',
+                'Kundenadresse' => 'customer_address',
+                'ADDRESS0-Adresse' => 'source_address',
+                'Import' => 'import_message',
+            ]);
+        }
         $renderRows('Neue Firmen im Trockenlauf', $address0Result['examples']['new_companies'] ?? [], [
             'UID' => 'uid',
             'Name' => 'name',

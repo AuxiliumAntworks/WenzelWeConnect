@@ -238,6 +238,10 @@
   background: #edf6dd;
   color: #4f6f19;
 }
+.w-offer-live-result__badge--warning {
+  background: #fff4d8;
+  color: #8a5200;
+}
 .w-offer-live-state {
   display: flex;
   align-items: center;

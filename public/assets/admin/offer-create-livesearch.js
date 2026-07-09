@@ -87,6 +87,9 @@
     option.dataset.internalNote = text(item.internal_note);
     option.dataset.defaultProcessorContactId = String(Number(item.default_processor_contact_id || 0));
     option.dataset.defaultSalesContactId = String(Number(item.default_sales_contact_id || 0));
+    option.dataset.addressQualityStatus = text(item.address_quality_status);
+    option.dataset.addressQualityReason = text(item.address_quality_reason);
+    option.dataset.addressQualityWarning = text(item.address_quality_warning);
     return option;
   }
 
@@ -168,6 +171,8 @@
     if (customerOption) {
       var customerName = text(customerOption.dataset.customerName || customerOption.textContent);
       var customerMeta = [text(customerOption.dataset.customerNumber), text(customerOption.dataset.customerLocation || customerOption.dataset.customerCity)].filter(Boolean).join(' · ');
+      var customerWarning = text(customerOption.dataset.addressQualityWarning);
+      if (customerWarning) customerMeta = customerWarning + (customerMeta ? ' · ' + customerMeta : '');
       customerSelected.appendChild(selectedCard('customer', customerName, customerMeta, clearCustomer, '/admin/customers/show?id=' + encodeURIComponent(customerSelect.value)));
       customerClear.classList.add('is-visible');
       customerInput.setAttribute('aria-invalid', 'false');
@@ -300,6 +305,13 @@
       primaryBadge.className = 'w-offer-live-result__badge';
       primaryBadge.textContent = 'Hauptkontakt';
       badges.appendChild(primaryBadge);
+    }
+    if (type === 'customer' && text(item.address_quality_status)) {
+      var addressBadge = document.createElement('span');
+      addressBadge.className = 'w-offer-live-result__badge w-offer-live-result__badge--warning';
+      addressBadge.textContent = 'Adresse pruefen';
+      badges.appendChild(addressBadge);
+      meta.textContent = text(item.address_quality_warning || item.subline) || 'Adresse pruefen';
     }
     button.appendChild(badges);
 

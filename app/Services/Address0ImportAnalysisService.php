@@ -31,6 +31,7 @@ final class Address0ImportAnalysisService
             'supplement_total' => 0,
             'supplement_review' => 0,
             'supplement_rejected' => 0,
+            'supplement_address_deviation' => 0,
             'manual_review_groups' => 0,
             'branch_project_groups' => 0,
             'branch_project_rows' => 0,
@@ -87,6 +88,10 @@ final class Address0ImportAnalysisService
                         } else {
                             $summary['supplement_rejected']++;
                         }
+                        $addressCheck = self::addressCheck($existing, $group);
+                        if (($addressCheck['status'] ?? '') === 'deviation') {
+                            $summary['supplement_address_deviation']++;
+                        }
                         $manualControlNote = self::manualControlNote($uid, (string)($existing['name'] ?? ''), (string)$group['name'], $source, (string)($candidate['number'] ?? ''), (string)($candidate['external_address_id'] ?? ''), $nameCheck);
                         $supplemented = true;
                         self::pushLimited($examples['supplements'], [
@@ -103,6 +108,11 @@ final class Address0ImportAnalysisService
                             'status_label' => (string)$nameCheck['label'],
                             'decision' => (string)$nameCheck['decision'],
                             'manual_control_note' => $manualControlNote,
+                            'address_status' => (string)$addressCheck['status'],
+                            'address_status_label' => (string)$addressCheck['label'],
+                            'address_decision' => (string)$addressCheck['decision'],
+                            'customer_address' => (string)$addressCheck['customer_address'],
+                            'source_address' => (string)$addressCheck['source_address'],
                         ]);
                     } elseif (!$hasMainNumber && count($candidates) > 1) {
                         $summary['manual_review_groups']++;
@@ -255,6 +265,118 @@ final class Address0ImportAnalysisService
         $summary['target_size'] = (int)(filesize($targetFile) ?: 0);
         $summary['source_size'] = (int)(filesize($sourceFile) ?: 0);
         return $summary;
+    }
+
+    public static function importSupplementsForExistingCompanies(PDO $pdo, string $file, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        self::ensureAddressQualitySchema($pdo);
+        $candidates = self::supplementCandidatesForExistingCompanies($pdo, $file, 0);
+        $summary = [
+            'candidates' => count($candidates),
+            'imported' => 0,
+            'skipped' => 0,
+            'errors' => 0,
+            'address_deviations' => 0,
+        ];
+        $rows = [];
+
+        foreach ($candidates as $candidate) {
+            $row = $candidate;
+            if (($candidate['address_status'] ?? '') === 'deviation') {
+                $summary['address_deviations']++;
+            }
+            if (($candidate['name_status'] ?? '') !== 'ok') {
+                $summary['skipped']++;
+                $row['import_status'] = 'skipped';
+                $row['import_message'] = 'Nicht importiert: Namensabgleich ist nicht eindeutig gruen.';
+                self::pushLimited($rows, $row, 200);
+                continue;
+            }
+            try {
+                RevenueService::saveMapping(
+                    $pdo,
+                    (string)$candidate['source'],
+                    (string)$candidate['external_address_id'],
+                    (int)$candidate['customer_id'],
+                    null,
+                    (string)$candidate['source_customer_number'],
+                    (string)$candidate['source_name'],
+                    $userId
+                );
+                self::markAddressQualityFromCandidate($pdo, $candidate, $userId);
+                $summary['imported']++;
+                $row['import_status'] = 'imported';
+                $row['import_message'] = (($candidate['address_status'] ?? '') === 'deviation')
+                    ? 'Ergaenzung gespeichert; Hauptadresse wurde als pruefpflichtig markiert.'
+                    : 'Ergaenzung gespeichert.';
+            } catch (Throwable $e) {
+                $summary['errors']++;
+                $row['import_status'] = 'error';
+                $row['import_message'] = $e->getMessage();
+            }
+            self::pushLimited($rows, $row, 200);
+        }
+
+        return [
+            'summary' => $summary,
+            'rows' => $rows,
+        ];
+    }
+
+    public static function supplementCandidatesForExistingCompanies(PDO $pdo, string $file, int $limit = self::DEFAULT_LIMIT): array
+    {
+        if (!is_file($file) || !is_readable($file)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $parsed = self::parseDump($file);
+        $customersByUid = self::customersByUid($pdo);
+        $mainExternal = self::mainExternalNumbers($pdo);
+        $rows = [];
+
+        foreach ($parsed['uid_groups'] as $uid => $group) {
+            $existing = $customersByUid[$uid] ?? null;
+            if (!$existing) { continue; }
+            $customerId = (int)$existing['id'];
+            foreach ([
+                'shippingnet' => self::distinctCandidates($group['external']['shippingnet'] ?? []),
+                'translogica' => self::distinctCandidates($group['external']['translogica'] ?? []),
+            ] as $source => $candidates) {
+                if (!empty($mainExternal[$customerId][$source]) || count($candidates) !== 1) { continue; }
+                $candidate = reset($candidates);
+                $nameCheck = self::companyNameCheck((string)($existing['name'] ?? ''), (string)$group['name']);
+                $addressCheck = self::addressCheck($existing, $group);
+                $manualControlNote = self::manualControlNote($uid, (string)($existing['name'] ?? ''), (string)$group['name'], $source, (string)($candidate['number'] ?? ''), (string)($candidate['external_address_id'] ?? ''), $nameCheck);
+                $row = [
+                    'uid' => $uid,
+                    'customer_id' => $customerId,
+                    'customer_name' => (string)($existing['name'] ?? ''),
+                    'vies_name' => (string)$group['name'],
+                    'source' => $source,
+                    'source_customer_number' => (string)($candidate['number'] ?? ''),
+                    'external_address_id' => (string)($candidate['external_address_id'] ?? ''),
+                    'source_name' => $group['name'],
+                    'name_score' => (string)$nameCheck['score'],
+                    'name_status' => (string)$nameCheck['status'],
+                    'status_label' => (string)$nameCheck['label'],
+                    'decision' => (string)$nameCheck['decision'],
+                    'manual_control_note' => $manualControlNote,
+                    'address_status' => (string)$addressCheck['status'],
+                    'address_status_label' => (string)$addressCheck['label'],
+                    'address_decision' => (string)$addressCheck['decision'],
+                    'customer_address' => (string)$addressCheck['customer_address'],
+                    'source_address' => (string)$addressCheck['source_address'],
+                ];
+                if ($limit > 0) {
+                    self::pushLimited($rows, $row, $limit);
+                } else {
+                    $rows[] = $row;
+                }
+            }
+        }
+
+        return $rows;
     }
 
     public static function compareMissingUidWithShippingnet(string $address0File, string $shippingnetFile): array
@@ -820,7 +942,7 @@ final class Address0ImportAnalysisService
         if (!self::tableExists($pdo, 'customers') || !self::columnExists($pdo, 'customers', 'uid_number')) {
             return [];
         }
-        $stmt = $pdo->query('SELECT id,name,uid_number FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>""');
+        $stmt = $pdo->query('SELECT id,name,uid_number,street,zip,city,country_code FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>""');
         $rows = $stmt ? ($stmt->fetchAll() ?: []) : [];
         $byUid = [];
         foreach ($rows as $row) {
@@ -962,6 +1084,154 @@ final class Address0ImportAnalysisService
             'label' => 'Name passt nicht',
             'decision' => 'Keine automatische Ergaenzung',
         ];
+    }
+
+    private static function addressCheck(array $customer, array $group): array
+    {
+        $customerAddress = self::formatAddressParts([
+            'street' => (string)($customer['street'] ?? ''),
+            'zip' => (string)($customer['zip'] ?? ''),
+            'city' => (string)($customer['city'] ?? ''),
+            'country_code' => (string)($customer['country_code'] ?? ''),
+        ]);
+        $addressKeys = array_keys($group['addresses'] ?? []);
+        if (!$addressKeys) {
+            return [
+                'status' => 'missing_source',
+                'label' => 'Keine Importadresse',
+                'decision' => 'Nummer eindeutig; Adresse aus ADDRESS0 fehlt.',
+                'customer_address' => $customerAddress,
+                'source_address' => '',
+            ];
+        }
+        if (count($addressKeys) > 1) {
+            return [
+                'status' => 'deviation',
+                'label' => 'Mehrere Importadressen',
+                'decision' => 'Nummer eindeutig; ADDRESS0 enthaelt mehrere Adressen zur UID.',
+                'customer_address' => $customerAddress,
+                'source_address' => implode(' | ', array_map([self::class, 'formatAddressKey'], $addressKeys)),
+            ];
+        }
+        $sourceAddress = self::formatAddressKey((string)$addressKeys[0]);
+        if ($customerAddress === '') {
+            return [
+                'status' => 'missing_customer',
+                'label' => 'Kundenadresse fehlt',
+                'decision' => 'Nummer eindeutig; bestehende Hauptadresse ist leer.',
+                'customer_address' => '',
+                'source_address' => $sourceAddress,
+            ];
+        }
+        $matches = self::addressCompareKey($customerAddress) === self::addressCompareKey($sourceAddress);
+        return [
+            'status' => $matches ? 'ok' : 'deviation',
+            'label' => $matches ? 'Adresse passt' : 'Adresse abweichend',
+            'decision' => $matches ? 'Adresse entspricht der Hauptadresse.' : 'Nummer eindeutig; Adresse vor/nach Import kontrollieren.',
+            'customer_address' => $customerAddress,
+            'source_address' => $sourceAddress,
+        ];
+    }
+
+    private static function formatAddressKey(string $key): string
+    {
+        [$street, $zip, $city, $country] = array_pad(explode('|', $key), 4, '');
+        return self::formatAddressParts([
+            'street' => $street,
+            'zip' => $zip,
+            'city' => $city,
+            'country_code' => $country,
+        ]);
+    }
+
+    private static function formatAddressParts(array $address): string
+    {
+        return trim(implode(', ', array_filter([
+            self::clean($address['street'] ?? ''),
+            trim(self::clean($address['country_code'] ?? '').' '.self::clean($address['zip'] ?? '').' '.self::clean($address['city'] ?? '')),
+        ], static fn(string $value): bool => $value !== '')));
+    }
+
+    private static function addressCompareKey(string $address): string
+    {
+        $address = mb_strtolower($address, 'UTF-8');
+        $address = str_replace(['strasse', 'straße', 'str.'], 'str', $address);
+        $address = preg_replace('/[^a-z0-9]+/u', '', $address) ?? $address;
+        return $address;
+    }
+
+    private static function ensureAddressQualitySchema(PDO $pdo): void
+    {
+        foreach (['customers', 'customer_addresses'] as $table) {
+            if (!self::tableExists($pdo, $table)) { continue; }
+            $after = 'country_code';
+            foreach ([
+                'address_quality_status' => 'VARCHAR(24) NULL',
+                'address_quality_reason' => 'TEXT NULL',
+                'address_quality_source' => 'VARCHAR(50) NULL',
+                'address_quality_checked_at' => 'DATETIME NULL',
+                'address_quality_checked_by' => 'INT UNSIGNED NULL',
+            ] as $column => $definition) {
+                if (self::columnExists($pdo, $table, $column)) {
+                    $after = $column;
+                    continue;
+                }
+                $pdo->exec('ALTER TABLE `'.$table.'` ADD COLUMN `'.$column.'` '.$definition.' AFTER `'.$after.'`');
+                $after = $column;
+            }
+        }
+    }
+
+    private static function markAddressQualityFromCandidate(PDO $pdo, array $candidate, int $userId): void
+    {
+        $status = (string)($candidate['address_status'] ?? '');
+        $source = 'address0_import';
+        if ($status === 'deviation') {
+            $reason = trim(implode("\n", array_filter([
+                'ADDRESS0-Adressabweichung bei eindeutiger Nummernergaenzung.',
+                'UID: '.(string)($candidate['uid'] ?? ''),
+                'Quelle: '.(string)($candidate['source'] ?? ''),
+                'Kundennummer: '.(string)($candidate['source_customer_number'] ?? ''),
+                'Adress-ID: '.(string)($candidate['external_address_id'] ?? ''),
+                'Kundenadresse: '.(string)($candidate['customer_address'] ?? ''),
+                'ADDRESS0-Adresse: '.(string)($candidate['source_address'] ?? ''),
+                'Grund: '.(string)($candidate['address_decision'] ?? ''),
+            ], static fn(string $line): bool => trim($line) !== '')));
+            self::saveAddressQualityMarker($pdo, (int)$candidate['customer_id'], null, 'review', $reason, $source, $userId);
+            return;
+        }
+        if ($status === 'ok') {
+            self::clearAddressQualityMarker($pdo, (int)$candidate['customer_id'], null, $source, $userId);
+        }
+    }
+
+    private static function saveAddressQualityMarker(PDO $pdo, int $customerId, ?int $customerAddressId, string $status, string $reason, string $source, int $userId): void
+    {
+        if ($customerId <= 0) { return; }
+        $table = $customerAddressId ? 'customer_addresses' : 'customers';
+        if (!self::tableExists($pdo, $table) || !self::columnExists($pdo, $table, 'address_quality_status')) { return; }
+        $reason = mb_substr($reason, 0, 4000);
+        if ($customerAddressId) {
+            $stmt = $pdo->prepare('UPDATE customer_addresses SET address_quality_status=:status,address_quality_reason=:reason,address_quality_source=:source,address_quality_checked_at=NOW(),address_quality_checked_by=:user_id WHERE id=:address_id AND customer_id=:customer_id');
+            $stmt->execute([':status'=>$status, ':reason'=>$reason, ':source'=>$source, ':user_id'=>$userId ?: null, ':address_id'=>$customerAddressId, ':customer_id'=>$customerId]);
+            return;
+        }
+        $stmt = $pdo->prepare('UPDATE customers SET address_quality_status=:status,address_quality_reason=:reason,address_quality_source=:source,address_quality_checked_at=NOW(),address_quality_checked_by=:user_id WHERE id=:customer_id');
+        $stmt->execute([':status'=>$status, ':reason'=>$reason, ':source'=>$source, ':user_id'=>$userId ?: null, ':customer_id'=>$customerId]);
+    }
+
+    private static function clearAddressQualityMarker(PDO $pdo, int $customerId, ?int $customerAddressId, string $source, int $userId): void
+    {
+        if ($customerId <= 0) { return; }
+        $table = $customerAddressId ? 'customer_addresses' : 'customers';
+        if (!self::tableExists($pdo, $table) || !self::columnExists($pdo, $table, 'address_quality_status')) { return; }
+        if ($customerAddressId) {
+            $stmt = $pdo->prepare('UPDATE customer_addresses SET address_quality_status=NULL,address_quality_reason=NULL,address_quality_source=NULL,address_quality_checked_at=NOW(),address_quality_checked_by=:user_id WHERE id=:address_id AND customer_id=:customer_id AND address_quality_source=:source');
+            $stmt->execute([':user_id'=>$userId ?: null, ':address_id'=>$customerAddressId, ':customer_id'=>$customerId, ':source'=>$source]);
+            return;
+        }
+        $stmt = $pdo->prepare('UPDATE customers SET address_quality_status=NULL,address_quality_reason=NULL,address_quality_source=NULL,address_quality_checked_at=NOW(),address_quality_checked_by=:user_id WHERE id=:customer_id AND address_quality_source=:source');
+        $stmt->execute([':user_id'=>$userId ?: null, ':customer_id'=>$customerId, ':source'=>$source]);
     }
 
     private static function nameCompareScore(string $systemValue, string $viesValue): int

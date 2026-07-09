@@ -62,6 +62,8 @@ foreach ($addresses as $address) {
     $street = trim((string)($address['street'] ?? ''));
     $place = trim(trim((string)($address['zip'] ?? '')).' '.trim((string)($address['city'] ?? '')));
     $country = strtoupper(trim((string)($address['country_code'] ?? '')));
+    $qualityStatus = trim((string)($address['address_quality_status'] ?? ''));
+    $qualityReason = trim((string)($address['address_quality_reason'] ?? ''));
     $editUrl = '/admin/customer-address/edit?customer_id='.(int)$address['customer_id'].'&id='.(int)$address['id'];
     $companyName = (string)($address['customer_name'] ?? '');
     $companyHtml = function_exists('wenzel_truncated_tooltip_html') ? wenzel_truncated_tooltip_html($companyName) : e($companyName);
@@ -71,7 +73,14 @@ foreach ($addresses as $address) {
     echo '<td>'.e((string)($typeLabels[$type] ?? $type)).'</td>';
     echo '<td>'.(trim((string)($address['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$address['shippingnet_customer_number']).'</code>' : '-').'</td>';
     echo '<td>'.(trim((string)($address['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$address['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '-').'</td>';
-    echo '<td>'.(!empty($address['is_default']) ? '<span class="uk-label w-badge-active">Standard</span>' : '<span class="uk-label w-badge-inactive">-</span>').'</td>';
+    echo '<td>';
+    if ($qualityStatus !== '') {
+        echo '<span class="uk-label uk-label-warning">Adresse pruefen</span>';
+        if ($qualityReason !== '') { echo '<div class="w-small w-muted">'.nl2br(e($qualityReason)).'</div>'; }
+    } else {
+        echo !empty($address['is_default']) ? '<span class="uk-label w-badge-active">Standard</span>' : '<span class="uk-label w-badge-inactive">-</span>';
+    }
+    echo '</td>';
     echo '<td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($editUrl).'" title="Adresse bearbeiten" aria-label="Adresse bearbeiten"><span uk-icon="pencil"></span></a></div></td>';
     echo '</tr>';
 }
