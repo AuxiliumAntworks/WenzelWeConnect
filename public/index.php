@@ -52908,6 +52908,24 @@ if ($path === '/admin/system/address0-import-test') {
     }
     $shippingnetServerFilesByName = [];
     foreach ($shippingnetServerFiles as $serverFile) { $shippingnetServerFilesByName[(string)$serverFile['name']] = $serverFile; }
+    $bmdServerFiles = [];
+    if ($address0ImportDirectory !== '') {
+        foreach (scandir($address0ImportDirectory) ?: [] as $fileName) {
+            if ($fileName === '.' || $fileName === '..' || !preg_match('/\.(xlsx|xlsm)$/i', $fileName)) { continue; }
+            if (!preg_match('/(bmd|ntcs|kunden)/i', $fileName)) { continue; }
+            $filePath = realpath($address0ImportDirectory . DIRECTORY_SEPARATOR . $fileName);
+            if (!$filePath || !is_file($filePath) || !is_readable($filePath)) { continue; }
+            $bmdServerFiles[] = [
+                'name' => $fileName,
+                'path' => $filePath,
+                'size' => (int)(filesize($filePath) ?: 0),
+                'mtime' => (int)(filemtime($filePath) ?: 0),
+            ];
+        }
+        usort($bmdServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+    }
+    $bmdServerFilesByName = [];
+    foreach ($bmdServerFiles as $serverFile) { $bmdServerFilesByName[(string)$serverFile['name']] = $serverFile; }
     $revenueServerFiles = [];
     if ($address0ImportDirectory !== '') {
         foreach (scandir($address0ImportDirectory) ?: [] as $fileName) {
@@ -52933,6 +52951,10 @@ if ($path === '/admin/system/address0-import-test') {
     if ($selectedShippingnetFileName === '' && $shippingnetServerFiles) {
         $selectedShippingnetFileName = (string)$shippingnetServerFiles[0]['name'];
     }
+    $selectedBmdFileName = trim((string)($_POST['bmd_server_file'] ?? ''));
+    if ($selectedBmdFileName === '' && $bmdServerFiles) {
+        $selectedBmdFileName = (string)$bmdServerFiles[0]['name'];
+    }
     $selectedRevenueFileName = trim((string)($_POST['revenue_server_file'] ?? ''));
     if ($selectedRevenueFileName === '' && $revenueServerFiles) {
         $selectedRevenueFileName = (string)$revenueServerFiles[0]['name'];
@@ -52943,6 +52965,9 @@ if ($path === '/admin/system/address0-import-test') {
     $shippingnetPath = isset($shippingnetServerFilesByName[$selectedShippingnetFileName])
         ? (string)$shippingnetServerFilesByName[$selectedShippingnetFileName]['path']
         : '';
+    $bmdPath = isset($bmdServerFilesByName[$selectedBmdFileName])
+        ? (string)$bmdServerFilesByName[$selectedBmdFileName]['path']
+        : '';
     $revenuePath = isset($revenueServerFilesByName[$selectedRevenueFileName])
         ? (string)$revenueServerFilesByName[$selectedRevenueFileName]['path']
         : '';
@@ -52950,6 +52975,7 @@ if ($path === '/admin/system/address0-import-test') {
     $address0Error = '';
     $address0FilterResult = null;
     $shippingnetComparisonResult = null;
+    $bmdComparisonResult = null;
     $revenueComparisonResult = null;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -52961,6 +52987,10 @@ if ($path === '/admin/system/address0-import-test') {
         if ($selectedShippingnetFileName !== '' && !isset($shippingnetServerFilesByName[$selectedShippingnetFileName])) {
             $selectedShippingnetFileName = '';
             $shippingnetPath = '';
+        }
+        if ($selectedBmdFileName !== '' && !isset($bmdServerFilesByName[$selectedBmdFileName])) {
+            $selectedBmdFileName = '';
+            $bmdPath = '';
         }
         if ($selectedRevenueFileName !== '' && !isset($revenueServerFilesByName[$selectedRevenueFileName])) {
             $selectedRevenueFileName = '';
@@ -53029,6 +53059,42 @@ if ($path === '/admin/system/address0-import-test') {
                     $shippingnetServerFilesByName[$safeUploadName] = $newServerFile;
                     $shippingnetServerFiles[] = $newServerFile;
                     usort($shippingnetServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
+                }
+            }
+        }
+        $bmdUploaded = $_FILES['bmd_file'] ?? null;
+        if ($address0Error === '' && is_array($bmdUploaded) && (int)($bmdUploaded['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ((int)($bmdUploaded['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+                $address0Error = 'Die BMD-Liste konnte nicht hochgeladen werden.';
+            } elseif ($address0ImportDirectory === '' || !is_dir($address0ImportDirectory) || !is_writable($address0ImportDirectory)) {
+                $address0Error = 'Das Importverzeichnis ist nicht beschreibbar.';
+            } else {
+                $originalUploadName = basename((string)($bmdUploaded['name'] ?? 'bmd.xlsx'));
+                $safeUploadName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $originalUploadName) ?: 'bmd.xlsx';
+                if (!preg_match('/\.(xlsx|xlsm)$/i', $safeUploadName)) { $safeUploadName .= '.xlsx'; }
+                $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $safeUploadName;
+                if (is_file($targetUploadPath)) {
+                    $baseUploadName = preg_replace('/\.(xlsx|xlsm)$/i', '', $safeUploadName) ?: 'bmd';
+                    $extension = strtolower(pathinfo($safeUploadName, PATHINFO_EXTENSION)) ?: 'xlsx';
+                    $targetUploadPath = $address0ImportDirectory . DIRECTORY_SEPARATOR . $baseUploadName . '_' . date('Ymd_His') . '.' . $extension;
+                    $safeUploadName = basename($targetUploadPath);
+                }
+                $tmpUploadPath = (string)($bmdUploaded['tmp_name'] ?? '');
+                if ($tmpUploadPath === '' || !is_uploaded_file($tmpUploadPath) || !move_uploaded_file($tmpUploadPath, $targetUploadPath)) {
+                    $address0Error = 'Die hochgeladene BMD-Liste konnte nicht im Importverzeichnis gespeichert werden.';
+                } else {
+                    @chmod($targetUploadPath, 0664);
+                    $bmdPath = $targetUploadPath;
+                    $selectedBmdFileName = $safeUploadName;
+                    $newServerFile = [
+                        'name' => $safeUploadName,
+                        'path' => $targetUploadPath,
+                        'size' => (int)(filesize($targetUploadPath) ?: 0),
+                        'mtime' => (int)(filemtime($targetUploadPath) ?: time()),
+                    ];
+                    $bmdServerFilesByName[$safeUploadName] = $newServerFile;
+                    $bmdServerFiles[] = $newServerFile;
+                    usort($bmdServerFiles, static fn(array $a, array $b): int => ($b['mtime'] <=> $a['mtime']) ?: strnatcasecmp((string)$a['name'], (string)$b['name']));
                 }
             }
         }
@@ -53106,6 +53172,10 @@ if ($path === '/admin/system/address0-import-test') {
                     $shippingnetComparisonResult = Address0ImportAnalysisService::compareMissingUidWithShippingnet($analysisFile, $shippingnetPath);
                     $shippingnetComparisonResult['file']['display_path'] = $shippingnetPath;
                 }
+                if ($bmdPath !== '' && is_file($bmdPath) && is_readable($bmdPath)) {
+                    $bmdComparisonResult = Address0ImportAnalysisService::compareMissingUidWithBmd($analysisFile, $bmdPath);
+                    $bmdComparisonResult['file']['display_path'] = $bmdPath;
+                }
                 if ($revenuePath !== '' && is_file($revenuePath) && is_readable($revenuePath)) {
                     $revenueComparisonResult = Address0ImportAnalysisService::compareMissingUidWithRevenue($analysisFile, $revenuePath);
                     $revenueComparisonResult['file']['display_path'] = $revenuePath;
@@ -53180,6 +53250,14 @@ if ($path === '/admin/system/address0-import-test') {
     }
     echo '</select><div class="w-small w-muted">Match gegen ADDRESS0 ohne UID über Shippingnet-Kundennummern; UID aus der Shippingnet-Liste wird nur als Klärungsvorschlag verwendet.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Shippingnet-Liste hochladen</label><input class="uk-input" type="file" name="shippingnet_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>';
+    echo '<div class="uk-width-2-3@m"><label>BMD-/NTCS-Kundenliste am Server</label><select class="uk-select" name="bmd_server_file"><option value="">Keine BMD-Liste verwenden</option>';
+    foreach ($bmdServerFiles as $serverFile) {
+        $fileMeta = number_format(((int)$serverFile['size']) / 1024 / 1024, 1, ',', '.') . ' MB';
+        if ((int)$serverFile['mtime'] > 0) { $fileMeta .= ' · ' . date('d.m.Y H:i', (int)$serverFile['mtime']); }
+        echo '<option value="'.e((string)$serverFile['name']).'"'.selected($selectedBmdFileName, (string)$serverFile['name']).'>'.e((string)$serverFile['name'].' · '.$fileMeta).'</option>';
+    }
+    echo '</select><div class="w-small w-muted">Match gegen ADDRESS0 ohne UID ueber BMD-Kto-Nr. als Shippingnet-Debitor, Gegenverrechnungskonto/Debitorennummer und Adresse.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>BMD-Liste hochladen</label><input class="uk-input" type="file" name="bmd_file" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>';
     echo '<div class="uk-width-2-3@m"><label>Umsatzdatei S_UMSATZ0 am Server</label><select class="uk-select" name="revenue_server_file"><option value="">Keine Umsatzdatei verwenden</option>';
     foreach ($revenueServerFiles as $serverFile) {
         $fileMeta = number_format(((int)$serverFile['size']) / 1024 / 1024, 1, ',', '.') . ' MB';
@@ -53200,15 +53278,19 @@ if ($path === '/admin/system/address0-import-test') {
             echo '</ul></div>';
         }
         $snSummary = is_array($shippingnetComparisonResult['summary'] ?? null) ? $shippingnetComparisonResult['summary'] : [];
+        $bmdSummary = is_array($bmdComparisonResult['summary'] ?? null) ? $bmdComparisonResult['summary'] : [];
         $rvSummary = is_array($revenueComparisonResult['summary'] ?? null) ? $revenueComparisonResult['summary'] : [];
         $companyRowsWithoutUid = (int)($s['company_rows_without_uid'] ?? 0);
         $uniqueCompaniesWithoutUid = (int)($s['unique_companies_without_uid'] ?? $companyRowsWithoutUid);
         $shippingnetUidCompanies = (int)($snSummary['unique_companies_with_uid'] ?? 0);
-        $companiesWithoutAssignableUid = max(0, $uniqueCompaniesWithoutUid - $shippingnetUidCompanies);
+        $bmdUidCompanies = (int)($bmdSummary['unique_companies_with_uid'] ?? 0);
+        $referenceUidCompanies = max($shippingnetUidCompanies, $bmdUidCompanies);
+        $companiesWithoutAssignableUid = max(0, $uniqueCompaniesWithoutUid - $referenceUidCompanies);
         $topCards = [
-            ['label' => 'Keine UID zuweisbar', 'value' => $companiesWithoutAssignableUid, 'hint' => 'eindeutige Firmen ohne UID minus Shippingnet-UID-Treffer'],
+            ['label' => 'Keine UID zuweisbar', 'value' => $companiesWithoutAssignableUid, 'hint' => 'eindeutige Firmen ohne UID minus beste Referenzlisten-Treffer'],
             ['label' => 'Firmen ohne UID', 'value' => $uniqueCompaniesWithoutUid, 'hint' => 'eindeutige ADDRESS0-Firmen ohne UID'],
             ['label' => 'UID aus Shippingnet', 'value' => $shippingnetUidCompanies, 'hint' => 'eindeutige UID-Kandidaten'],
+            ['label' => 'UID aus BMD', 'value' => $bmdUidCompanies, 'hint' => 'Name passt, Kto-Nr. = Debitor'],
             ['label' => 'Umsatz ohne UID', 'value' => (int)($rvSummary['unique_companies_for_uid_clarification'] ?? 0), 'hint' => 'Firmen fuer UID-Klaerung'],
             ['label' => 'Shippingnet-Adressen', 'value' => (int)($snSummary['shippingnet_unique_addresses'] ?? 0), 'hint' => 'eindeutige Adressen in der Liste'],
             ['label' => 'Umsatz Treffer', 'value' => round((float)($rvSummary['matched_total_sales'] ?? 0)), 'hint' => 'Umsatzsumme der Klärungs-Treffer'],
@@ -53300,6 +53382,82 @@ if ($path === '/admin/system/address0-import-test') {
                 'GP-Nr.' => 'shippingnet_number',
                 'Debitor' => 'shippingnet_debitor',
                 'UID' => 'uid',
+                'Entscheidung' => 'decision',
+            ]);
+        }
+
+        if ($bmdComparisonResult) {
+            $bmd = $bmdComparisonResult['summary'];
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h3 class="w-section-title">Abgleich ADDRESS0 ohne UID gegen BMD</h3>';
+            echo '<div class="uk-grid-small uk-child-width-1-4@m" uk-grid>';
+            foreach ([
+                'BMD-Zeilen' => $bmd['bmd_rows'] ?? 0,
+                'BMD mit UID' => $bmd['bmd_rows_with_uid'] ?? 0,
+                'Treffer ADDRESS0 ohne UID' => $bmd['matches'] ?? 0,
+                'UID-Kandidaten ok' => $bmd['matches_with_uid_name_ok'] ?? 0,
+            ] as $label => $value) {
+                echo '<div><div class="w-soft uk-padding-small"><div class="w-kpi-label">'.e($label).'</div><strong>'.$fmt($value).'</strong></div></div>';
+            }
+            echo '</div>';
+            echo '<table class="uk-table uk-table-small uk-margin-top"><tbody>';
+            echo '<tr><th>Quelle</th><td><code>'.e((string)($bmdComparisonResult['file']['display_path'] ?? $bmdComparisonResult['file']['path'] ?? '')).'</code></td></tr>';
+            echo '<tr><th>Regel</th><td>ADDRESS0-Datensaetze ohne UID bleiben kein Direktimport. Die BMD-Kto-Nr. wird als Shippingnet-Debitorennummer gegen ADDRESS0-Shippingnet-Schluessel geprueft. Wenn BMD darueber oder ueber Adresse eine brauchbare UID liefert, wird der Datensatz fuer die UID-Klaerung bzw. Zwischentabelle vorgeschlagen.</td></tr>';
+            echo '<tr><th>BMD geladen</th><td>'.$fmt($bmd['bmd_rows'] ?? 0).' Kunden; '.$fmt($bmd['bmd_rows_with_uid'] ?? 0).' mit brauchbarer UID; '.$fmt($bmd['bmd_numbers_loaded'] ?? 0).' Nummern als Match-Schluessel, davon '.$fmt($bmd['bmd_debitor_numbers_loaded'] ?? 0).' Gegenverrechnungskonten/Debitoren.</td></tr>';
+            echo '<tr><th>Match-Art</th><td>'.$fmt($bmd['matches_by_number'] ?? 0).' Treffer ueber Shippingnet-Debitoren/Kto-Nr.; '.$fmt($bmd['matches_by_address'] ?? 0).' Treffer ueber Adresse.</td></tr>';
+            echo '<tr><th>Namensabgleich</th><td>'.$fmt($bmd['matches_with_uid_name_ok'] ?? 0).' Name passt; '.$fmt($bmd['matches_with_uid_name_review'] ?? 0).' aehnlich; '.$fmt($bmd['matches_with_uid_name_rejected'] ?? 0).' passt nicht.</td></tr>';
+            echo '<tr><th>BMD-Adressen</th><td>'.$fmt($bmd['bmd_address_rows'] ?? 0).' Zeilen mit Adresse; '.$fmt($bmd['bmd_unique_addresses'] ?? 0).' eindeutige Adressen fuer die Pruefung.</td></tr>';
+            echo '</tbody></table></div>';
+            if (!empty($bmdComparisonResult['warnings'])) {
+                echo '<div class="uk-alert-warning" uk-alert><h3>BMD-Hinweise</h3><ul>';
+                foreach ($bmdComparisonResult['warnings'] as $warning) { echo '<li>'.e((string)$warning).'</li>'; }
+                echo '</ul></div>';
+            }
+            $renderRows('UID-Kandidaten aus BMD fuer ADDRESS0 ohne UID', $bmdComparisonResult['examples']['uid_candidates'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'BMD Name' => 'bmd_name',
+                'Kto-Nr.' => 'bmd_number',
+                'Debitor/Gegenkonto' => 'bmd_debitor_number',
+                'Match' => 'matched_number_type',
+                'Match-Nr.' => 'matched_number',
+                'UID' => 'uid',
+                'Status' => 'status_label',
+                'Score' => 'name_score',
+                'ADDRESS0 Adresse' => 'address0_address',
+                'BMD Adresse' => 'bmd_address',
+                'Bruttoumsatz' => 'gross_sales',
+                'Umsatz Vorjahr' => 'previous_sales',
+                'Entscheidung' => 'decision',
+                'Kontrolltext' => 'manual_control_note',
+            ]);
+            $renderRows('Adress-Treffer aus BMD fuer ADDRESS0 ohne UID', $bmdComparisonResult['examples']['address_candidates'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'BMD Name' => 'bmd_name',
+                'Kto-Nr.' => 'bmd_number',
+                'Debitor/Gegenkonto' => 'bmd_debitor_number',
+                'Match' => 'matched_number_type',
+                'Match-Nr.' => 'matched_number',
+                'UID' => 'uid',
+                'Status' => 'status_label',
+                'Score' => 'name_score',
+                'ADDRESS0 Adresse' => 'address0_address',
+                'BMD Adresse' => 'bmd_address',
+                'Bruttoumsatz' => 'gross_sales',
+                'Umsatz Vorjahr' => 'previous_sales',
+                'Entscheidung' => 'decision',
+                'Kontrolltext' => 'manual_control_note',
+            ]);
+            $renderRows('BMD-Treffer ohne brauchbare UID', $bmdComparisonResult['examples']['matched_without_uid'] ?? [], [
+                'Typ' => 'type',
+                'ADDRESS0 Name' => 'address0_name',
+                'BMD Name' => 'bmd_name',
+                'Kto-Nr.' => 'bmd_number',
+                'Debitor/Gegenkonto' => 'bmd_debitor_number',
+                'Match' => 'matched_number_type',
+                'Match-Nr.' => 'matched_number',
+                'ADDRESS0 Adresse' => 'address0_address',
+                'BMD Adresse' => 'bmd_address',
                 'Entscheidung' => 'decision',
             ]);
         }

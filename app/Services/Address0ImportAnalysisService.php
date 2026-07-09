@@ -450,6 +450,136 @@ final class Address0ImportAnalysisService
         ];
     }
 
+    public static function compareMissingUidWithBmd(string $address0File, string $bmdFile): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($address0File) || !is_readable($address0File)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+        if (!is_file($bmdFile) || !is_readable($bmdFile)) {
+            throw new RuntimeException('Die BMD-Kundenliste wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $address0 = self::missingUidExternalRows($address0File);
+        $bmd = self::readBmdCustomerList($bmdFile);
+        $summary = [
+            'address0_rows_without_uid' => $address0['summary']['rows_without_uid'],
+            'bmd_rows' => $bmd['summary']['rows'],
+            'bmd_rows_with_uid' => $bmd['summary']['rows_with_uid'],
+            'bmd_address_rows' => $bmd['summary']['address_rows'],
+            'bmd_unique_addresses' => $bmd['summary']['unique_addresses'],
+            'bmd_numbers_loaded' => count($bmd['by_number']),
+            'bmd_debitor_numbers_loaded' => $bmd['summary']['debitor_numbers_loaded'],
+            'matches' => 0,
+            'matches_by_number' => 0,
+            'matches_by_address' => 0,
+            'matches_with_uid' => 0,
+            'matches_with_uid_name_ok' => 0,
+            'matches_with_uid_name_review' => 0,
+            'matches_with_uid_name_rejected' => 0,
+            'matches_without_uid' => 0,
+            'unique_companies_with_uid' => 0,
+        ];
+        $examples = [
+            'uid_candidates' => [],
+            'address_candidates' => [],
+            'matched_without_uid' => [],
+        ];
+        $uniqueCompanyKeys = [];
+
+        foreach ($address0['rows'] as $row) {
+            $matches = [];
+            foreach ($row['shippingnet_customer_keys'] ?? $row['shippingnet_keys'] as $key) {
+                if (isset($bmd['by_number'][$key])) {
+                    $candidate = $bmd['by_number'][$key];
+                    $candidate['matched_number'] = $key;
+                    $candidate['matched_number_type'] = ((string)($candidate['number'] ?? '') === $key)
+                        ? 'BMD Kto-Nr. = Shippingnet-Debitor'
+                        : 'BMD Gegenverrechnungskonto/Debitor';
+                    $matches['shippingnet-number:'.$key] = $candidate;
+                }
+            }
+            $matchedByAddress = false;
+            if (!$matches) {
+                $addressKey = self::referenceAddressKey($row['name'], $row['address']);
+                if ($addressKey !== '|' && isset($bmd['by_address'][$addressKey])) {
+                    $matches['address'] = $bmd['by_address'][$addressKey];
+                    $matchedByAddress = true;
+                }
+            }
+            if (!$matches) { continue; }
+
+            $summary['matches']++;
+            if ($matchedByAddress) { $summary['matches_by_address']++; } else { $summary['matches_by_number']++; }
+            $best = reset($matches);
+            $uid = self::normalizeUid((string)($best['uid'] ?? ''));
+            if (self::isUsefulUid($uid)) {
+                $summary['matches_with_uid']++;
+                $nameCheck = self::companyNameCheck((string)$row['name'], (string)($best['name'] ?? ''));
+                if (($nameCheck['status'] ?? '') === 'ok') {
+                    $summary['matches_with_uid_name_ok']++;
+                } elseif (($nameCheck['status'] ?? '') === 'review') {
+                    $summary['matches_with_uid_name_review']++;
+                } else {
+                    $summary['matches_with_uid_name_rejected']++;
+                }
+                if ($row['type'] === 'Firma' && ($nameCheck['status'] ?? '') === 'ok') {
+                    $uniqueCompanyKeys[$uid !== '' ? $uid : $row['name'].'|'.$row['address']] = true;
+                }
+                $example = [
+                    'type' => $row['type'],
+                    'address0_name' => $row['name'],
+                    'bmd_name' => (string)($best['name'] ?? ''),
+                    'bmd_number' => (string)($best['number'] ?? ''),
+                    'bmd_debitor_number' => (string)($best['debitor_number'] ?? ''),
+                    'matched_number' => (string)($best['matched_number'] ?? ''),
+                    'matched_number_type' => (string)($best['matched_number_type'] ?? ''),
+                    'uid' => $uid,
+                    'address0_address' => $row['address'],
+                    'bmd_address' => (string)($best['address'] ?? ''),
+                    'gross_sales' => number_format((float)($best['gross_sales'] ?? 0), 2, ',', '.'),
+                    'previous_sales' => number_format((float)($best['previous_sales'] ?? 0), 2, ',', '.'),
+                    'name_status' => (string)($nameCheck['status'] ?? ''),
+                    'status_label' => (string)($nameCheck['label'] ?? ''),
+                    'name_score' => (string)((int)($nameCheck['score'] ?? 0)),
+                    'manual_control_note' => self::manualControlNote($uid, (string)$row['name'], (string)($best['name'] ?? ''), 'BMD', (string)($best['matched_number'] ?? $best['number'] ?? ''), '', $nameCheck),
+                    'decision' => ($matchedByAddress ? 'Adressmatch' : 'Shippingnet-Debitorenmatch').' aus BMD; '.((string)($nameCheck['status'] ?? '') === 'ok' ? 'UID pruefen und in Zwischentabelle uebernehmen' : 'Name weicht ab, manuell kontrollieren'),
+                ];
+                if ($matchedByAddress) {
+                    self::pushLimited($examples['address_candidates'], $example, 50);
+                } else {
+                    self::pushLimited($examples['uid_candidates'], $example, 50);
+                }
+            } else {
+                $summary['matches_without_uid']++;
+                self::pushLimited($examples['matched_without_uid'], [
+                    'type' => $row['type'],
+                    'address0_name' => $row['name'],
+                    'bmd_name' => (string)($best['name'] ?? ''),
+                    'bmd_number' => (string)($best['number'] ?? ''),
+                    'bmd_debitor_number' => (string)($best['debitor_number'] ?? ''),
+                    'matched_number' => (string)($best['matched_number'] ?? ''),
+                    'matched_number_type' => (string)($best['matched_number_type'] ?? ''),
+                    'address0_address' => $row['address'],
+                    'bmd_address' => (string)($best['address'] ?? ''),
+                    'decision' => 'BMD-Treffer ohne brauchbare UID; manuell klaeren',
+                ]);
+            }
+        }
+        $summary['unique_companies_with_uid'] = count($uniqueCompanyKeys);
+
+        return [
+            'file' => [
+                'path' => $bmdFile,
+                'size' => (int)(filesize($bmdFile) ?: 0),
+                'sha1' => hash_file('sha1', $bmdFile) ?: '',
+            ],
+            'summary' => $summary,
+            'examples' => $examples,
+            'warnings' => array_merge($address0['warnings'], $bmd['warnings']),
+        ];
+    }
+
     private static function parseDump(string $file): array
     {
         $sql = file_get_contents($file);
@@ -1007,6 +1137,12 @@ final class Address0ImportAnalysisService
                     'type' => $isContact ? 'Ansprechpartner' : 'Firma',
                     'name' => $displayName,
                     'address' => $address,
+                    'shippingnet_customer_keys' => array_values(array_unique(array_filter([
+                        self::normalizeNumber(self::clean($values[$index['S_SHIPPINGNET_KDNR']] ?? null)),
+                    ], static fn(string $value): bool => $value !== ''))),
+                    'shippingnet_address_keys' => array_values(array_unique(array_filter([
+                        self::normalizeNumber(self::clean($values[$index['S_ID_SHIPPINGNET']] ?? null)),
+                    ], static fn(string $value): bool => $value !== ''))),
                     'shippingnet_keys' => array_values(array_unique(array_filter([
                         self::normalizeNumber(self::clean($values[$index['S_SHIPPINGNET_KDNR']] ?? null)),
                         self::normalizeNumber(self::clean($values[$index['S_ID_SHIPPINGNET']] ?? null)),
@@ -1170,6 +1306,116 @@ final class Address0ImportAnalysisService
         return ['summary' => $summary, 'by_number' => $byNumber, 'warnings' => $warnings];
     }
 
+    private static function readBmdCustomerList(string $file): array
+    {
+        $rows = self::readXlsxRows($file);
+        $warnings = [];
+        if (!$rows) { throw new RuntimeException('Die BMD-Kundenliste ist leer.'); }
+
+        $headerIndex = 0;
+        $headers = [];
+        foreach ($rows as $i => $row) {
+            $nonEmpty = array_values(array_filter($row, static fn($value): bool => trim((string)$value) !== ''));
+            if (count($nonEmpty) >= 5) {
+                $headerIndex = $i;
+                $headers = $row;
+                break;
+            }
+        }
+        $map = [];
+        foreach ($headers as $index => $label) {
+            $normalized = self::normalizeHeader((string)$label);
+            if ($normalized !== '') { $map[$normalized] = $index; }
+        }
+        $numberIndex = $map['ktonr'] ?? null;
+        $nameIndex = $map['nachname'] ?? null;
+        $name2Index = $map['name2freifeld08'] ?? null;
+        $countryIndex = $map['landkz'] ?? null;
+        $zipIndex = $map['plz'] ?? null;
+        $cityIndex = $map['ort'] ?? null;
+        $streetIndex = $map['strasse'] ?? null;
+        $uidIndex = $map['uidnummer'] ?? null;
+        $grossSalesIndex = $map['bruttoumsatz'] ?? null;
+        $previousSalesIndex = $map['umsatzvorjahr'] ?? null;
+        $lockedIndex = $map['buchsperre'] ?? null;
+        $debitorIndex = $map['gegenverrechnungskonto'] ?? $map['debitorennummer'] ?? null;
+        if ($numberIndex === null) { throw new RuntimeException('In der BMD-Liste wurde die Spalte Kto-Nr nicht gefunden.'); }
+        if ($uidIndex === null) { $warnings[] = 'In der BMD-Liste wurde keine UID-Nummer-Spalte gefunden.'; }
+
+        $summary = [
+            'rows' => 0,
+            'rows_with_uid' => 0,
+            'rows_without_uid' => 0,
+            'address_rows' => 0,
+            'unique_addresses' => 0,
+            'locked_rows' => 0,
+            'gross_sales' => 0.0,
+            'previous_sales' => 0.0,
+            'debitor_numbers_loaded' => 0,
+        ];
+        $byNumber = [];
+        $debitorNumbers = [];
+        $byAddress = [];
+        $uniqueAddresses = [];
+        for ($i = $headerIndex + 1; $i < count($rows); $i++) {
+            $row = $rows[$i];
+            $number = self::normalizeNumber(self::clean($row[$numberIndex] ?? ''));
+            $debitorNumber = self::normalizeNumber(self::clean($debitorIndex !== null ? ($row[$debitorIndex] ?? '') : ''));
+            $name = self::clean($nameIndex !== null ? ($row[$nameIndex] ?? '') : '');
+            $name2 = self::clean($name2Index !== null ? ($row[$name2Index] ?? '') : '');
+            if ($name2 !== '' && !str_contains(self::normalizeCompanyName($name), self::normalizeCompanyName($name2))) {
+                $name = trim($name.' '.$name2);
+            }
+            $uid = $uidIndex !== null ? self::normalizeUid(self::clean($row[$uidIndex] ?? '')) : '';
+            if ($number === '' && $debitorNumber === '' && $name === '' && $uid === '') { continue; }
+            $summary['rows']++;
+            if (self::isUsefulUid($uid)) { $summary['rows_with_uid']++; } else { $summary['rows_without_uid']++; }
+            $grossSales = self::decimalValue($grossSalesIndex !== null ? ($row[$grossSalesIndex] ?? 0) : 0);
+            $previousSales = self::decimalValue($previousSalesIndex !== null ? ($row[$previousSalesIndex] ?? 0) : 0);
+            $summary['gross_sales'] += $grossSales;
+            $summary['previous_sales'] += $previousSales;
+            if ($lockedIndex !== null && trim((string)($row[$lockedIndex] ?? '')) !== '' && trim((string)($row[$lockedIndex] ?? '')) !== '0') {
+                $summary['locked_rows']++;
+            }
+            $address = trim(implode(', ', array_filter([
+                self::clean($streetIndex !== null ? ($row[$streetIndex] ?? '') : ''),
+                trim(self::clean($countryIndex !== null ? ($row[$countryIndex] ?? '') : '').' '.self::clean($zipIndex !== null ? ($row[$zipIndex] ?? '') : '').' '.self::clean($cityIndex !== null ? ($row[$cityIndex] ?? '') : '')),
+            ], static fn(string $value): bool => $value !== '')));
+            $entry = [
+                'name' => $name,
+                'number' => $number,
+                'debitor_number' => $debitorNumber,
+                'uid' => $uid,
+                'address' => $address,
+                'gross_sales' => $grossSales,
+                'previous_sales' => $previousSales,
+            ];
+            if ($number !== '') {
+                if (!isset($byNumber[$number]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byNumber[$number]['uid'] ?? '')))) {
+                    $byNumber[$number] = $entry;
+                }
+            }
+            if ($debitorNumber !== '') {
+                $debitorNumbers[$debitorNumber] = true;
+                if (!isset($byNumber[$debitorNumber]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byNumber[$debitorNumber]['uid'] ?? '')))) {
+                    $byNumber[$debitorNumber] = $entry;
+                }
+            }
+            if ($address !== '') {
+                $summary['address_rows']++;
+                $addressKey = self::referenceAddressKey($name, $address);
+                $uniqueAddresses[$addressKey] = true;
+                if (!isset($byAddress[$addressKey]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byAddress[$addressKey]['uid'] ?? '')))) {
+                    $byAddress[$addressKey] = $entry;
+                }
+            }
+        }
+        $summary['unique_addresses'] = count($uniqueAddresses);
+        $summary['debitor_numbers_loaded'] = count($debitorNumbers);
+
+        return ['summary' => $summary, 'by_number' => $byNumber, 'by_address' => $byAddress, 'warnings' => $warnings];
+    }
+
     private static function readXlsxRows(string $file): array
     {
         if (!class_exists('ZipArchive') || !class_exists('DOMDocument') || !class_exists('DOMXPath')) {
@@ -1256,6 +1502,11 @@ final class Address0ImportAnalysisService
         if ($value === '') { return ''; }
         if (preg_match('/^\d+(\.0+)?$/', $value)) { $value = (string)(int)$value; }
         return strtoupper(preg_replace('/[^A-Z0-9]/i', '', $value) ?? $value);
+    }
+
+    private static function referenceAddressKey(string $name, string $address): string
+    {
+        return self::normalizeCompanyName($name).'|'.self::normalizeCompanyName($address);
     }
 
     private static function decimalValue(mixed $value): float
