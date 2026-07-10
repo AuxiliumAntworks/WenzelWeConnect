@@ -21,7 +21,11 @@ final class MonthlyVatCheckService
         if (!self::isReady($pdo)) { return []; }
         $limit = max(1, min(200, $limit));
         $stmt = $pdo->query('SELECT * FROM monthly_vat_check_runs ORDER BY id DESC LIMIT '.$limit);
-        return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        $runs = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        foreach ($runs as $index => $run) {
+            $runs[$index] = self::refreshCountersAndFinalize($pdo, $run);
+        }
+        return $runs;
     }
 
     /**
@@ -82,17 +86,14 @@ final class MonthlyVatCheckService
         }
 
         try {
-            if (self::hasConsecutiveTechnicalFailures($pdo, $runId, 5)) {
-                $counts = self::countsForRun($pdo, $runId);
-                $message = 'VIES hat bei fünf aufeinanderfolgenden Unternehmen technisch nicht geantwortet. Der Lauf wurde zum Schutz vor einer langen Fehlerkette beendet und kann später neu gestartet werden.';
-                self::finishRun($pdo, $runId, 'failed', $counts, $message);
-                $mail = self::sendReport($pdo, $runId, self::reportSettings($pdo));
-                return self::progress($pdo, $runId) + ['ok'=>true,'done'=>true,'mail'=>$mail,'message'=>$message];
-            }
-
             $processed = 0;
             for ($i = 0; $i < $limit; $i++) {
                 $customer = self::nextPendingCustomer($pdo, $runId);
+                $retryRowId = 0;
+                if (!$customer) {
+                    $customer = self::nextTechnicalRetryCustomer($pdo, $runId);
+                    $retryRowId = (int)($customer['vat_row_id'] ?? 0);
+                }
                 if (!$customer) { break; }
 
                 $uid = trim((string)($customer['uid_number'] ?? ''));
@@ -113,22 +114,21 @@ final class MonthlyVatCheckService
                         $userId > 0 ? $userId : ((int)($run['created_by'] ?? 0) ?: null)
                     );
                 }
-                self::insertRow($pdo, $runId, $customer, $uid, $result, $comparison, $checkStatus);
+                if ($retryRowId > 0) {
+                    self::updateRowAfterTechnicalRetry($pdo, $retryRowId, $customer, $uid, $result, $comparison, $checkStatus);
+                } else {
+                    self::insertRow($pdo, $runId, $customer, $uid, $result, $comparison, $checkStatus);
+                }
                 $processed++;
             }
 
             $counts = self::countsForRun($pdo, $runId);
             self::updateRunningCounts($pdo, $runId, $counts);
             $nextCustomer = self::nextPendingCustomer($pdo, $runId);
+            $nextRetryCustomer = $nextCustomer ? null : self::nextTechnicalRetryCustomer($pdo, $runId);
 
-            if (!$nextCustomer) {
-                $hasWarnings = $counts['invalid'] > 0
-                    || $counts['unavailable'] > 0
-                    || $counts['not_supported'] > 0
-                    || $counts['warning'] > 0
-                    || $counts['critical'] > 0
-                    || $counts['errors'] > 0;
-                $finalStatus = $hasWarnings ? 'completed_with_warnings' : 'completed';
+            if (!$nextCustomer && !$nextRetryCustomer) {
+                $finalStatus = self::finalStatusForCounts($counts);
                 self::finishRun($pdo, $runId, $finalStatus, $counts, null);
                 $mail = self::sendReport($pdo, $runId, self::reportSettings($pdo));
                 return self::progress($pdo, $runId) + [
@@ -166,6 +166,7 @@ final class MonthlyVatCheckService
         if (!$run) { return ['ok'=>false,'run_id'=>$runId,'done'=>true,'status'=>'missing','message'=>'UID-Prüflauf wurde nicht gefunden.']; }
         $total = max(0, (int)($run['total_customers'] ?? 0));
         $checked = max(0, (int)($run['checked_customers'] ?? 0));
+        if ($total > 0) { $checked = min($checked, $total); }
         $percent = $total > 0 ? min(100, (int)floor(($checked / $total) * 100)) : 100;
         $status = (string)($run['status'] ?? '');
         return [
@@ -189,6 +190,45 @@ final class MonthlyVatCheckService
         ];
     }
 
+    public static function processRunningRuns(PDO $pdo, int $runLimit = 1, int $batchLimit = 1, int $maxSeconds = 45, int $userId = 0, int $maxChecks = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        @ignore_user_abort(true);
+        self::assertReady($pdo);
+        $runLimit = max(1, min(5, $runLimit));
+        $batchLimit = max(1, min(5, $batchLimit));
+        $maxChecks = max(0, min(100, $maxChecks));
+        $deadline = microtime(true) + max(5, min(240, $maxSeconds));
+        $stmt = $pdo->query('SELECT id FROM monthly_vat_check_runs WHERE status="running" ORDER BY id ASC LIMIT '.$runLimit);
+        $runIds = $stmt ? array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []) : [];
+        $runs = [];
+        $processedNow = 0;
+
+        foreach ($runIds as $runId) {
+            $last = null;
+            do {
+                $last = self::processBatch($pdo, $runId, $batchLimit, $userId);
+                $processedNow += (int)($last['processed'] ?? 0);
+                if (!empty($last['busy']) || !empty($last['done'])) { break; }
+                if ($maxChecks > 0 && $processedNow >= $maxChecks) { break; }
+            } while (microtime(true) < $deadline);
+            $runs[] = $last ?: self::progress($pdo, $runId);
+            if ($maxChecks > 0 && $processedNow >= $maxChecks) { break; }
+            if (microtime(true) >= $deadline) { break; }
+        }
+
+        $remainingStmt = $pdo->query('SELECT 1 FROM monthly_vat_check_runs WHERE status="running" LIMIT 1');
+        return [
+            'ok'=>true,
+            'runs_found'=>count($runIds),
+            'runs_processed'=>count($runs),
+            'processed_now'=>$processedNow,
+            'max_checks'=>$maxChecks,
+            'has_running'=>(bool)($remainingStmt ? $remainingStmt->fetchColumn() : false),
+            'runs'=>$runs,
+        ];
+    }
+
     /**
      * Vollständiger Lauf für Cron/CLI. Die Browser-Schaltfläche verwendet
      * bewusst startManualRun() + processBatch() und blockiert daher nicht.
@@ -201,6 +241,14 @@ final class MonthlyVatCheckService
 
         $settings = self::reportSettings($pdo);
         $runMonth = date('Y-m');
+        $running = $pdo->prepare("SELECT id FROM monthly_vat_check_runs WHERE run_month=:month AND status='running' ORDER BY id DESC LIMIT 1");
+        $running->execute([':month'=>$runMonth]);
+        $activeId = (int)($running->fetchColumn() ?: 0);
+        if ($activeId > 0) {
+            $cronBatchLimit = self::cronBatchLimit($settings);
+            return ['run_id'=>$activeId,'message'=>'Laufende UID-/VAT-Prüfung wurde fortgesetzt.'] + self::processRunningRuns($pdo, 1, 1, 45, $userId, $source === 'cron' ? $cronBatchLimit : 0);
+        }
+
         if ($source === 'cron') {
             if (($settings['monthly_vat_check_enabled'] ?? '0') !== '1') {
                 return ['ok'=>true,'skipped'=>true,'reason'=>'disabled','message'=>'Monatliche UID-/VAT-Prüfung ist deaktiviert.'];
@@ -209,13 +257,6 @@ final class MonthlyVatCheckService
             if ((int)date('j') < $day) {
                 return ['ok'=>true,'skipped'=>true,'reason'=>'not_due','message'=>'Der konfigurierte Prüfungstag ist noch nicht erreicht.','day'=>$day];
             }
-        }
-
-        $running = $pdo->prepare("SELECT id FROM monthly_vat_check_runs WHERE run_month=:month AND status='running' ORDER BY id DESC LIMIT 1");
-        $running->execute([':month'=>$runMonth]);
-        $activeId = (int)($running->fetchColumn() ?: 0);
-        if ($activeId > 0) {
-            return ['ok'=>true,'skipped'=>true,'reason'=>'already_running','run_id'=>$activeId,'message'=>'Für den aktuellen Monat läuft bereits eine UID-/VAT-Prüfung.'];
         }
 
         if (!$force) {
@@ -227,6 +268,9 @@ final class MonthlyVatCheckService
         }
 
         $runId = self::createRun($pdo, $runMonth, $source, $userId);
+        if ($source === 'cron') {
+            return ['run_id'=>$runId,'message'=>'UID-/VAT-Prüfung wurde angelegt und im Hintergrund gestartet.'] + self::processRunningRuns($pdo, 1, 1, 45, $userId, self::cronBatchLimit($settings));
+        }
         do {
             $result = self::processBatch($pdo, $runId, 1, $userId);
         } while (empty($result['done']));
@@ -238,7 +282,8 @@ final class MonthlyVatCheckService
         if (!self::isReady($pdo) || $runId <= 0) { return null; }
         $stmt = $pdo->prepare('SELECT * FROM monthly_vat_check_runs WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$runId]);
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        $run = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        return $run ? self::refreshCountersAndFinalize($pdo, $run) : null;
     }
 
     public static function rows(PDO $pdo, int $runId, int $limit = 5000): array
@@ -568,8 +613,7 @@ final class MonthlyVatCheckService
 
     private static function createRun(PDO $pdo, string $runMonth, string $source, int $userId): int
     {
-        $countStmt = $pdo->query("SELECT COUNT(*) FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>''");
-        $total = (int)($countStmt ? $countStmt->fetchColumn() : 0);
+        $total = self::currentVatCandidateCount($pdo);
         $stmt = $pdo->prepare('INSERT INTO monthly_vat_check_runs
             (run_month,trigger_source,status,total_customers,started_at,created_by,created_at,updated_at)
             VALUES (:month,:source,"running",:total,NOW(),:created_by,NOW(),NOW())');
@@ -582,6 +626,12 @@ final class MonthlyVatCheckService
         return (int)$pdo->lastInsertId();
     }
 
+    private static function currentVatCandidateCount(PDO $pdo): int
+    {
+        $stmt = $pdo->query("SELECT COUNT(*) FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>''");
+        return (int)($stmt ? $stmt->fetchColumn() : 0);
+    }
+
     private static function nextPendingCustomer(PDO $pdo, int $runId): ?array
     {
         $stmt = $pdo->prepare("SELECT c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code
@@ -591,6 +641,27 @@ final class MonthlyVatCheckService
             ORDER BY c.id
             LIMIT 1");
         $stmt->execute([':run_id'=>$runId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private static function nextTechnicalRetryCustomer(PDO $pdo, int $runId): ?array
+    {
+        $stmt = $pdo->prepare("SELECT r.id AS vat_row_id,c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code,
+                r.check_status AS previous_check_status,r.message AS previous_message
+            FROM monthly_vat_check_rows r
+            JOIN (
+                SELECT customer_id, MAX(id) AS id
+                FROM monthly_vat_check_rows
+                WHERE run_id=:run_id_latest
+                GROUP BY customer_id
+            ) latest ON latest.id=r.id
+            JOIN customers c ON c.id=r.customer_id
+            WHERE r.run_id=:run_id
+              AND r.check_status IN ('unavailable','hmrc_unavailable')
+              AND COALESCE(r.raw_json,'') NOT LIKE '%\"technical_retry\":true%'
+            ORDER BY r.id
+            LIMIT 1");
+        $stmt->execute([':run_id_latest'=>$runId, ':run_id'=>$runId]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
@@ -658,8 +729,15 @@ final class MonthlyVatCheckService
             COALESCE(SUM(comparison_status='warning'),0) AS warning_count,
             COALESCE(SUM(comparison_status='critical'),0) AS critical_count,
             COALESCE(SUM(comparison_status='limited'),0) AS limited_count
-            FROM monthly_vat_check_rows WHERE run_id=:run_id");
-        $stmt->execute([':run_id'=>$runId]);
+            FROM monthly_vat_check_rows r
+            JOIN (
+                SELECT customer_id, MAX(id) AS id
+                FROM monthly_vat_check_rows
+                WHERE run_id=:run_id
+                GROUP BY customer_id
+            ) latest ON latest.id=r.id
+            WHERE r.run_id=:run_id_outer");
+        $stmt->execute([':run_id'=>$runId, ':run_id_outer'=>$runId]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
         return [
             'checked'=>(int)($row['checked'] ?? 0),
@@ -674,12 +752,93 @@ final class MonthlyVatCheckService
         ];
     }
 
-    private static function updateRunningCounts(PDO $pdo, int $runId, array $counts): void
+    private static function refreshCountersAndFinalize(PDO $pdo, array $run): array
     {
+        $runId = (int)($run['id'] ?? 0);
+        if ($runId <= 0) { return $run; }
+        $counts = self::countsForRun($pdo, $runId);
+        $status = (string)($run['status'] ?? '');
+        $total = max(max(0, (int)($run['total_customers'] ?? 0)), (int)$counts['checked']);
+        if ($status === 'running') {
+            $total = max($total, self::currentVatCandidateCount($pdo));
+        }
+        $newStatus = $status;
+        $finish = false;
+        if ($status === 'running' && $total > 0 && (int)$counts['checked'] >= $total) {
+            $hasNext = self::nextPendingCustomer($pdo, $runId) || self::nextTechnicalRetryCustomer($pdo, $runId);
+            if (!$hasNext) {
+                $newStatus = self::finalStatusForCounts($counts);
+                $finish = true;
+            }
+        }
+
+        self::updateRunCounters($pdo, $runId, $counts, $newStatus !== $status ? $newStatus : null, $finish, $total);
+        $run['total_customers'] = $total;
+        foreach ([
+            'checked_customers'=>'checked',
+            'valid_count'=>'valid',
+            'invalid_count'=>'invalid',
+            'unavailable_count'=>'unavailable',
+            'not_supported_count'=>'not_supported',
+            'warning_count'=>'warning',
+            'critical_count'=>'critical',
+            'limited_count'=>'limited',
+            'error_count'=>'errors',
+        ] as $column => $key) {
+            $run[$column] = (int)($counts[$key] ?? 0);
+        }
+        if ($newStatus !== $status) {
+            $run['status'] = $newStatus;
+            $run['finished_at'] = $run['finished_at'] ?: date('Y-m-d H:i:s');
+        }
+        return $run;
+    }
+
+    private static function finalStatusForCounts(array $counts): string
+    {
+        $hasWarnings = (int)($counts['invalid'] ?? 0) > 0
+            || (int)($counts['unavailable'] ?? 0) > 0
+            || (int)($counts['not_supported'] ?? 0) > 0
+            || (int)($counts['warning'] ?? 0) > 0
+            || (int)($counts['critical'] ?? 0) > 0
+            || (int)($counts['limited'] ?? 0) > 0
+            || (int)($counts['errors'] ?? 0) > 0;
+        return $hasWarnings ? 'completed_with_warnings' : 'completed';
+    }
+
+    private static function updateRunCounters(PDO $pdo, int $runId, array $counts, ?string $status = null, bool $finish = false, ?int $total = null): void
+    {
+        $statusSql = $status !== null ? ',status=:status' : '';
+        $finishSql = $finish ? ',finished_at=COALESCE(finished_at,NOW())' : '';
+        $totalSql = $total !== null ? ',total_customers=:total' : '';
         $stmt = $pdo->prepare('UPDATE monthly_vat_check_runs SET checked_customers=:checked,valid_count=:valid,
             invalid_count=:invalid,unavailable_count=:unavailable,not_supported_count=:not_supported,
             warning_count=:warning,critical_count=:critical,limited_count=:limited,error_count=:errors,
-            error_message=NULL,updated_at=NOW() WHERE id=:id AND status="running"');
+            updated_at=NOW()'.$totalSql.$statusSql.$finishSql.' WHERE id=:id');
+        $params = [
+            ':checked'=>(int)$counts['checked'],
+            ':valid'=>(int)$counts['valid'],
+            ':invalid'=>(int)$counts['invalid'],
+            ':unavailable'=>(int)$counts['unavailable'],
+            ':not_supported'=>(int)$counts['not_supported'],
+            ':warning'=>(int)$counts['warning'],
+            ':critical'=>(int)$counts['critical'],
+            ':limited'=>(int)$counts['limited'],
+            ':errors'=>(int)$counts['errors'],
+            ':id'=>$runId,
+        ];
+        if ($total !== null) { $params[':total'] = max(0, $total); }
+        if ($status !== null) { $params[':status'] = $status; }
+        $stmt->execute($params);
+    }
+
+    private static function updateRunningCounts(PDO $pdo, int $runId, array $counts): void
+    {
+        $total = max(self::currentVatCandidateCount($pdo), (int)($counts['checked'] ?? 0));
+        $stmt = $pdo->prepare('UPDATE monthly_vat_check_runs SET checked_customers=:checked,valid_count=:valid,
+            invalid_count=:invalid,unavailable_count=:unavailable,not_supported_count=:not_supported,
+            warning_count=:warning,critical_count=:critical,limited_count=:limited,error_count=:errors,
+            total_customers=:total,error_message=NULL,updated_at=NOW() WHERE id=:id AND status="running"');
         $stmt->execute([
             ':checked'=>(int)$counts['checked'],
             ':valid'=>(int)$counts['valid'],
@@ -690,6 +849,7 @@ final class MonthlyVatCheckService
             ':critical'=>(int)$counts['critical'],
             ':limited'=>(int)$counts['limited'],
             ':errors'=>(int)$counts['errors'],
+            ':total'=>$total,
             ':id'=>$runId,
         ]);
     }
@@ -731,6 +891,45 @@ final class MonthlyVatCheckService
         ]);
     }
 
+    private static function updateRowAfterTechnicalRetry(PDO $pdo, int $rowId, array $customer, string $uid, array $result, array $comparison, string $status): void
+    {
+        $normalized = $result['normalized'] ?? [];
+        $uidChecked = (string)($result['uid'] ?? ($normalized['display'] ?? ''));
+        $previousStatus = (string)($customer['previous_check_status'] ?? '');
+        $previousMessage = (string)($customer['previous_message'] ?? '');
+        $stmt = $pdo->prepare('UPDATE monthly_vat_check_rows SET
+            uid_input=:uid_input,uid_checked=:uid_checked,check_status=:check_status,is_valid=:is_valid,check_ok=:check_ok,
+            comparison_status=:comparison_status,name_match_score=:name_match_score,address_match_score=:address_match_score,
+            name_match_status=:name_match_status,address_match_status=:address_match_status,system_name=:system_name,system_address=:system_address,
+            vies_name=:vies_name,vies_address=:vies_address,message=:message,checked_at=NOW(),raw_json=:raw_json
+            WHERE id=:id');
+        $stmt->execute([
+            ':uid_input'=>$uid,
+            ':uid_checked'=>$uidChecked !== '' ? $uidChecked : null,
+            ':check_status'=>$status,
+            ':is_valid'=>!empty($result['valid']) ? 1 : 0,
+            ':check_ok'=>!empty($result['ok']) ? 1 : 0,
+            ':comparison_status'=>(string)($comparison['comparison_status'] ?? '') ?: null,
+            ':name_match_score'=>array_key_exists('name_match_score',$comparison) ? (int)$comparison['name_match_score'] : null,
+            ':address_match_score'=>array_key_exists('address_match_score',$comparison) ? (int)$comparison['address_match_score'] : null,
+            ':name_match_status'=>(string)($comparison['name_match_status'] ?? '') ?: null,
+            ':address_match_status'=>(string)($comparison['address_match_status'] ?? '') ?: null,
+            ':system_name'=>(string)($comparison['system_name'] ?? '') ?: null,
+            ':system_address'=>(string)($comparison['system_address'] ?? '') ?: null,
+            ':vies_name'=>(string)($result['name'] ?? '') ?: null,
+            ':vies_address'=>(string)($result['address'] ?? '') ?: null,
+            ':message'=>mb_substr('Nachprüfung: '.(string)($result['message'] ?? ''),0,500),
+            ':raw_json'=>json_encode([
+                'result'=>$result,
+                'comparison'=>$comparison,
+                'technical_retry'=>true,
+                'technical_retry_at'=>date('c'),
+                'previous'=>['check_status'=>$previousStatus,'message'=>$previousMessage],
+            ], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
+            ':id'=>$rowId,
+        ]);
+    }
+
     private static function finishRun(PDO $pdo, int $runId, string $status, array $counts, ?string $error): void
     {
         $stmt = $pdo->prepare('UPDATE monthly_vat_check_runs SET status=:status,checked_customers=:checked,valid_count=:valid,
@@ -756,10 +955,16 @@ final class MonthlyVatCheckService
     {
         return self::settings($pdo, [
             'monthly_vat_check_enabled','monthly_vat_check_day','monthly_vat_check_report_subject',
+            'monthly_vat_check_cron_batch_limit',
             'monthly_vat_check_report_user_ids','monthly_vat_check_report_extra_emails',
             'offer_mail_from_email','offer_mail_from_name','offer_mail_reply_to_email','offer_mail_reply_to','offer_mail_archive_bcc',
             'app_base_url','base_url',
         ]);
+    }
+
+    private static function cronBatchLimit(array $settings): int
+    {
+        return max(1, min(20, (int)($settings['monthly_vat_check_cron_batch_limit'] ?? 2)));
     }
 
     private static function sendReport(PDO $pdo, int $runId, array $settings, bool $force = false): array

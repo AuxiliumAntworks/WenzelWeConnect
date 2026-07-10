@@ -161,6 +161,106 @@ final class Address0ImportAnalysisService
         ];
     }
 
+    public static function compareAddressMasterData(PDO $pdo, ?string $casFile, ?string $shippingnetFile, ?string $bmdFile): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+
+        $master = self::addressMasterData($pdo);
+        $summary = [
+            'master_customers' => $master['summary']['customers'],
+            'master_addresses' => $master['summary']['addresses'],
+            'master_uids' => count($master['by_uid']),
+            'master_shippingnet_numbers' => count($master['by_shippingnet_number']),
+        ];
+        $sources = [
+            'cas' => self::emptyMasterCompareSource('CAS / ADDRESS0'),
+            'shippingnet' => self::emptyMasterCompareSource('shipping.net'),
+            'bmd' => self::emptyMasterCompareSource('BMD'),
+        ];
+        $warnings = self::databaseWarnings($pdo);
+
+        if ($casFile && is_file($casFile) && is_readable($casFile)) {
+            $parsed = self::parseDump($casFile);
+            $sources['cas']['summary']['rows'] = (int)($parsed['summary']['rows'] ?? 0);
+            $sources['cas']['summary']['rows_with_uid'] = (int)($parsed['summary']['rows_with_uid'] ?? 0);
+            $sources['cas']['summary']['rows_without_uid'] = (int)($parsed['summary']['rows_without_uid'] ?? 0);
+            $sources['cas']['summary']['unique_source_keys'] = count($parsed['uid_groups'] ?? []);
+            foreach ($parsed['uid_groups'] as $uid => $group) {
+                $sourceRow = [
+                    'source' => 'CAS',
+                    'name' => (string)($group['name'] ?? ''),
+                    'uid' => (string)$uid,
+                    'number' => '',
+                    'debitor_number' => '',
+                    'address' => self::firstAddressLabel(array_keys($group['addresses'] ?? [])),
+                    'detail' => ((int)($group['rows'] ?? 0)).' Datensatz/Datensätze, '.count($group['addresses'] ?? []).' Adresse(n)',
+                ];
+                self::compareSourceRowWithMaster($sources['cas'], $master, $sourceRow);
+            }
+            foreach ($parsed['examples']['missing_uid'] ?? [] as $row) {
+                self::pushLimited($sources['cas']['examples']['missing_uid'], [
+                    'source' => 'CAS',
+                    'name' => (string)($row['name'] ?? ''),
+                    'uid' => '',
+                    'number' => '',
+                    'debitor_number' => '',
+                    'address' => trim(implode(', ', array_filter([(string)($row['street'] ?? ''), trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? ''))]))),
+                    'customer_id' => '',
+                    'customer_name' => '',
+                    'match' => 'keine UID',
+                    'decision' => 'Keine automatische Zuordnung; UID in CAS klaeren.',
+                ]);
+            }
+            $warnings = array_merge($warnings, $parsed['warnings'] ?? []);
+        }
+
+        if ($shippingnetFile && is_file($shippingnetFile) && is_readable($shippingnetFile)) {
+            $shippingnet = self::readShippingnetCustomerList($shippingnetFile);
+            $sources['shippingnet']['summary']['rows'] = (int)($shippingnet['summary']['rows'] ?? 0);
+            $sources['shippingnet']['summary']['rows_with_uid'] = (int)($shippingnet['summary']['rows_with_uid'] ?? 0);
+            $sources['shippingnet']['summary']['rows_without_uid'] = (int)($shippingnet['summary']['rows_without_uid'] ?? 0);
+            $sources['shippingnet']['summary']['unique_source_keys'] = count($shippingnet['rows'] ?? []);
+            foreach ($shippingnet['rows'] ?? [] as $row) {
+                self::compareSourceRowWithMaster($sources['shippingnet'], $master, [
+                    'source' => 'shipping.net',
+                    'name' => (string)($row['name'] ?? ''),
+                    'uid' => self::normalizeUid((string)($row['uid'] ?? '')),
+                    'number' => (string)($row['number'] ?? ''),
+                    'debitor_number' => (string)($row['debitor'] ?? ''),
+                    'address' => (string)($row['address'] ?? ''),
+                    'detail' => 'SN-Nr. '.(string)($row['number'] ?? '').' / Debitor '.(string)($row['debitor'] ?? ''),
+                ]);
+            }
+            $warnings = array_merge($warnings, $shippingnet['warnings'] ?? []);
+        }
+
+        if ($bmdFile && is_file($bmdFile) && is_readable($bmdFile)) {
+            $bmd = self::readBmdCustomerList($bmdFile);
+            $sources['bmd']['summary']['rows'] = (int)($bmd['summary']['rows'] ?? 0);
+            $sources['bmd']['summary']['rows_with_uid'] = (int)($bmd['summary']['rows_with_uid'] ?? 0);
+            $sources['bmd']['summary']['rows_without_uid'] = (int)($bmd['summary']['rows_without_uid'] ?? 0);
+            $sources['bmd']['summary']['unique_source_keys'] = count($bmd['rows'] ?? []);
+            foreach ($bmd['rows'] ?? [] as $row) {
+                self::compareSourceRowWithMaster($sources['bmd'], $master, [
+                    'source' => 'BMD',
+                    'name' => (string)($row['name'] ?? ''),
+                    'uid' => self::normalizeUid((string)($row['uid'] ?? '')),
+                    'number' => (string)($row['number'] ?? ''),
+                    'debitor_number' => (string)($row['debitor_number'] ?? ''),
+                    'address' => (string)($row['address'] ?? ''),
+                    'detail' => 'BMD Kto-Nr. '.(string)($row['number'] ?? '').' / Debitor '.(string)($row['debitor_number'] ?? ''),
+                ], true);
+            }
+            $warnings = array_merge($warnings, $bmd['warnings'] ?? []);
+        }
+
+        return [
+            'summary' => $summary,
+            'sources' => $sources,
+            'warnings' => array_values(array_unique(array_filter($warnings))),
+        ];
+    }
+
     public static function createUidOnlyDump(string $sourceFile, string $targetFile): array
     {
         if (function_exists('set_time_limit')) { @set_time_limit(0); }
@@ -324,6 +424,257 @@ final class Address0ImportAnalysisService
         ];
     }
 
+    public static function importNewCompanies(PDO $pdo, string $file, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        $candidates = self::newCompanyCandidates($pdo, $file, 0);
+        $summary = [
+            'candidates' => count($candidates),
+            'created' => 0,
+            'mappings_created' => 0,
+            'skipped' => 0,
+            'errors' => 0,
+        ];
+        $rows = [];
+
+        foreach ($candidates as $candidate) {
+            $row = $candidate;
+            if (($candidate['import_status'] ?? '') !== 'ready') {
+                $summary['skipped']++;
+                $row['import_status'] = 'skipped';
+                $row['import_message'] = (string)($candidate['decision'] ?? 'Nicht importiert.');
+                self::pushLimited($rows, $row, 200);
+                continue;
+            }
+
+            try {
+                $started = !$pdo->inTransaction();
+                if ($started) { $pdo->beginTransaction(); }
+                $customerId = self::createAddress0Customer($pdo, $candidate, $userId);
+                $mappingCount = self::saveAddress0MainMappings($pdo, $customerId, $candidate, $userId);
+                if ($started) { $pdo->commit(); }
+                $summary['created']++;
+                $summary['mappings_created'] += $mappingCount;
+                $row['customer_id'] = $customerId;
+                $row['import_status'] = 'created';
+                $row['import_message'] = 'Firma angelegt'.($mappingCount > 0 ? '; '.$mappingCount.' Nummernzuordnung(en) gespeichert.' : '.');
+            } catch (Throwable $e) {
+                if (isset($started) && $started && $pdo->inTransaction()) { $pdo->rollBack(); }
+                $summary['errors']++;
+                $row['import_status'] = 'error';
+                $row['import_message'] = $e->getMessage();
+            }
+            self::pushLimited($rows, $row, 200);
+        }
+
+        return [
+            'summary' => $summary,
+            'rows' => $rows,
+        ];
+    }
+
+    public static function importBmdUidAddresses(PDO $pdo, string $address0OrBmdFile, string|int|null $bmdFileOrUserId = null, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        $bmdFile = is_string($bmdFileOrUserId) ? $bmdFileOrUserId : $address0OrBmdFile;
+        if (is_int($bmdFileOrUserId)) { $userId = $bmdFileOrUserId; }
+        $run = self::startBmdUidImportRun($pdo, $bmdFile, $userId);
+        do {
+            $progress = self::processBmdUidImportBatch($pdo, (int)$run['run_id'], 500, $userId);
+        } while (empty($progress['done']));
+        $rows = self::bmdUidImportRows($pdo, (int)$run['run_id'], 200);
+        $summary = [
+            'candidates' => (int)($progress['total'] ?? 0),
+            'created' => (int)($progress['created'] ?? 0),
+            'skipped' => (int)($progress['skipped'] ?? 0),
+            'errors' => (int)($progress['errors'] ?? 0),
+            'run_id' => (int)$run['run_id'],
+        ];
+        return [
+            'summary' => $summary,
+            'rows' => $rows,
+        ];
+    }
+
+    public static function startBmdUidImportRun(PDO $pdo, string $bmdFile, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        self::ensureBmdUidImportSchema($pdo);
+        self::ensureCustomerBmdDebitorSchema($pdo);
+        if (!is_file($bmdFile) || !is_readable($bmdFile)) {
+            throw new RuntimeException('Die BMD-Kundenliste wurde nicht gefunden oder ist nicht lesbar.');
+        }
+        $sha1 = hash_file('sha1', $bmdFile) ?: '';
+        $running = $pdo->prepare("SELECT id FROM address0_bmd_uid_import_runs WHERE source_sha1=:sha1 AND status='running' ORDER BY id DESC LIMIT 1");
+        $running->execute([':sha1'=>$sha1]);
+        $existingId = (int)($running->fetchColumn() ?: 0);
+        if ($existingId > 0) {
+            return ['ok'=>true, 'run_id'=>$existingId, 'resumed'=>true] + self::bmdUidImportProgress($pdo, $existingId);
+        }
+        $total = count(self::bmdUidFileCandidates($bmdFile, 0));
+        $stmt = $pdo->prepare('INSERT INTO address0_bmd_uid_import_runs (status,source_file,source_sha1,total_candidates,processed_candidates,created_count,skipped_count,error_count,next_offset,started_at,created_by,created_at,updated_at) VALUES ("running",:file,:sha1,:total,0,0,0,0,0,NOW(),:user_id,NOW(),NOW())');
+        $stmt->execute([':file'=>$bmdFile, ':sha1'=>$sha1, ':total'=>$total, ':user_id'=>$userId ?: null]);
+        $runId = (int)$pdo->lastInsertId();
+        return ['ok'=>true, 'run_id'=>$runId, 'resumed'=>false] + self::bmdUidImportProgress($pdo, $runId);
+    }
+
+    public static function processBmdUidImportBatch(PDO $pdo, int $runId, int $limit = 250, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        self::ensureBmdUidImportSchema($pdo);
+        self::ensureCustomerBmdDebitorSchema($pdo);
+        $limit = max(1, min(1000, $limit));
+        $run = self::bmdUidImportRun($pdo, $runId);
+        if (!$run) { throw new RuntimeException('BMD-Importlauf wurde nicht gefunden.'); }
+        if (in_array((string)$run['status'], ['completed','completed_with_errors','failed'], true)) {
+            return self::bmdUidImportProgress($pdo, $runId) + ['ok'=>true, 'done'=>true];
+        }
+        if ((string)$run['status'] !== 'running') {
+            throw new RuntimeException('BMD-Importlauf hat einen nicht verarbeitbaren Status: '.(string)$run['status']);
+        }
+
+        $lockName = 'wz_bmd_uid_import_'.$runId;
+        $lockAcquired = false;
+        try {
+            $lockStmt = $pdo->prepare('SELECT GET_LOCK(:lock_name, 0)');
+            $lockStmt->execute([':lock_name'=>$lockName]);
+            $lockAcquired = (int)$lockStmt->fetchColumn() === 1;
+        } catch (Throwable) {
+            $lockAcquired = true;
+        }
+        if (!$lockAcquired) {
+            return self::bmdUidImportProgress($pdo, $runId) + ['ok'=>true, 'busy'=>true, 'done'=>false];
+        }
+
+        try {
+            $candidates = self::bmdUidFileCandidates((string)$run['source_file'], 0);
+            $offset = max(0, (int)$run['next_offset']);
+            $processed = 0;
+            $created = 0;
+            $skipped = 0;
+            $errors = 0;
+            $existingUids = self::customersByUid($pdo);
+
+            while ($processed < $limit && $offset < count($candidates)) {
+                $candidate = $candidates[$offset];
+                $result = self::importBmdUidCandidate($pdo, $candidate, $existingUids, $userId);
+                $processed++;
+                $offset++;
+                if (($result['status'] ?? '') === 'created') { $created++; }
+                elseif (($result['status'] ?? '') === 'error') { $errors++; }
+                else { $skipped++; }
+                self::insertBmdUidImportRow($pdo, $runId, $offset, $candidate, $result);
+                $pdo->prepare('UPDATE address0_bmd_uid_import_runs SET processed_candidates=processed_candidates+1,created_count=created_count+:created,skipped_count=skipped_count+:skipped,error_count=error_count+:errors,next_offset=:next_offset,updated_at=NOW() WHERE id=:id')
+                    ->execute([':created'=>(($result['status'] ?? '') === 'created' ? 1 : 0), ':skipped'=>(($result['status'] ?? '') === 'skipped' ? 1 : 0), ':errors'=>(($result['status'] ?? '') === 'error' ? 1 : 0), ':next_offset'=>$offset, ':id'=>$runId]);
+                if (($result['status'] ?? '') === 'created') { $existingUids[self::normalizeUid((string)($candidate['uid'] ?? ''))] = ['id'=>(int)($result['customer_id'] ?? 0)]; }
+            }
+
+            $done = $offset >= count($candidates);
+            if ($done) {
+                $fresh = self::bmdUidImportRun($pdo, $runId) ?: [];
+                $finalStatus = ((int)($fresh['error_count'] ?? 0) > 0) ? 'completed_with_errors' : 'completed';
+                $pdo->prepare('UPDATE address0_bmd_uid_import_runs SET status=:status,finished_at=NOW(),updated_at=NOW() WHERE id=:id')
+                    ->execute([':status'=>$finalStatus, ':id'=>$runId]);
+            }
+            return self::bmdUidImportProgress($pdo, $runId) + ['ok'=>true, 'done'=>$done, 'processed_now'=>$processed, 'created_now'=>$created, 'skipped_now'=>$skipped, 'errors_now'=>$errors];
+        } catch (Throwable $e) {
+            $pdo->prepare('UPDATE address0_bmd_uid_import_runs SET status="failed",error_message=:message,finished_at=NOW(),updated_at=NOW() WHERE id=:id')
+                ->execute([':message'=>$e->getMessage(), ':id'=>$runId]);
+            throw $e;
+        } finally {
+            if ($lockAcquired) {
+                try {
+                    $release = $pdo->prepare('SELECT RELEASE_LOCK(:lock_name)');
+                    $release->execute([':lock_name'=>$lockName]);
+                } catch (Throwable) {}
+            }
+        }
+    }
+
+    public static function bmdUidImportProgress(PDO $pdo, int $runId): array
+    {
+        $run = self::bmdUidImportRun($pdo, $runId);
+        if (!$run) { return ['ok'=>false, 'run_id'=>$runId, 'done'=>true, 'status'=>'missing']; }
+        $total = max(0, (int)($run['total_candidates'] ?? 0));
+        $processed = max(0, (int)($run['processed_candidates'] ?? 0));
+        $status = (string)($run['status'] ?? '');
+        return [
+            'ok'=>true,
+            'run_id'=>$runId,
+            'status'=>$status,
+            'done'=>in_array($status, ['completed','completed_with_errors','failed'], true),
+            'total'=>$total,
+            'processed'=>$processed,
+            'percent'=>$total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100,
+            'created'=>(int)($run['created_count'] ?? 0),
+            'skipped'=>(int)($run['skipped_count'] ?? 0),
+            'errors'=>(int)($run['error_count'] ?? 0),
+            'error_message'=>(string)($run['error_message'] ?? ''),
+        ];
+    }
+
+    public static function bmdUidImportRows(PDO $pdo, int $runId, int $limit = 200): array
+    {
+        self::ensureBmdUidImportSchema($pdo);
+        $limit = max(1, min(1000, $limit));
+        $stmt = $pdo->prepare('SELECT uid_number AS uid,bmd_name,bmd_debitor_number AS bmd_number,customer_id,row_status AS import_status,message AS import_message FROM address0_bmd_uid_import_rows WHERE run_id=:run_id ORDER BY id DESC LIMIT '.$limit);
+        $stmt->execute([':run_id'=>$runId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public static function latestBmdUidImportRuns(PDO $pdo, int $limit = 5): array
+    {
+        self::ensureBmdUidImportSchema($pdo);
+        $limit = max(1, min(20, $limit));
+        $stmt = $pdo->query('SELECT * FROM address0_bmd_uid_import_runs ORDER BY id DESC LIMIT '.$limit);
+        return $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+    }
+
+    public static function processRunningBmdUidImportRuns(PDO $pdo, int $runLimit = 3, int $batchLimit = 500, int $maxSeconds = 45, int $userId = 0): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        self::ensureBmdUidImportSchema($pdo);
+        self::ensureCustomerBmdDebitorSchema($pdo);
+        $runLimit = max(1, min(10, $runLimit));
+        $batchLimit = max(1, min(1000, $batchLimit));
+        $deadline = microtime(true) + max(5, min(240, $maxSeconds));
+        $stmt = $pdo->query('SELECT id FROM address0_bmd_uid_import_runs WHERE status="running" ORDER BY id ASC LIMIT '.$runLimit);
+        $runIds = $stmt ? array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []) : [];
+        $runs = [];
+        $processedNow = 0;
+        $createdNow = 0;
+        $skippedNow = 0;
+        $errorsNow = 0;
+
+        foreach ($runIds as $runId) {
+            $last = null;
+            do {
+                $last = self::processBmdUidImportBatch($pdo, $runId, $batchLimit, $userId);
+                $processedNow += (int)($last['processed_now'] ?? 0);
+                $createdNow += (int)($last['created_now'] ?? 0);
+                $skippedNow += (int)($last['skipped_now'] ?? 0);
+                $errorsNow += (int)($last['errors_now'] ?? 0);
+                if (!empty($last['busy']) || !empty($last['done'])) { break; }
+            } while (microtime(true) < $deadline);
+            $runs[] = $last ?: self::bmdUidImportProgress($pdo, $runId);
+            if (microtime(true) >= $deadline) { break; }
+        }
+
+        $remainingStmt = $pdo->query('SELECT 1 FROM address0_bmd_uid_import_runs WHERE status="running" LIMIT 1');
+
+        return [
+            'ok' => true,
+            'runs_found' => count($runIds),
+            'runs_processed' => count($runs),
+            'processed_now' => $processedNow,
+            'created_now' => $createdNow,
+            'skipped_now' => $skippedNow,
+            'errors_now' => $errorsNow,
+            'has_running' => (bool)($remainingStmt ? $remainingStmt->fetchColumn() : false),
+            'runs' => $runs,
+        ];
+    }
+
     public static function supplementCandidatesForExistingCompanies(PDO $pdo, string $file, int $limit = self::DEFAULT_LIMIT): array
     {
         if (!is_file($file) || !is_readable($file)) {
@@ -373,6 +724,102 @@ final class Address0ImportAnalysisService
                 } else {
                     $rows[] = $row;
                 }
+            }
+        }
+
+        return $rows;
+    }
+
+    public static function bmdUidFileCandidates(string $bmdFile, int $limit = self::DEFAULT_LIMIT): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($bmdFile) || !is_readable($bmdFile)) {
+            throw new RuntimeException('Die BMD-Kundenliste wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $bmd = self::readBmdCustomerList($bmdFile);
+        $rows = [];
+        foreach (($bmd['rows'] ?? []) as $entry) {
+            $uid = self::normalizeUid((string)($entry['uid'] ?? ''));
+            if (!self::isUsefulUid($uid)) { continue; }
+            $candidateRow = [
+                'type' => 'Firma',
+                'address0_name' => '',
+                'bmd_name' => (string)($entry['name'] ?? ''),
+                'bmd_number' => (string)($entry['number'] ?? ''),
+                'bmd_debitor_number' => (string)($entry['debitor_number'] ?? ''),
+                'matched_number' => (string)($entry['number'] ?? ''),
+                'matched_number_type' => 'BMD Kto-Nr.',
+                'uid' => $uid,
+                'address0_address' => '',
+                'bmd_address' => (string)($entry['address'] ?? ''),
+                'bmd_street' => (string)($entry['street'] ?? ''),
+                'bmd_zip' => (string)($entry['zip'] ?? ''),
+                'bmd_city' => (string)($entry['city'] ?? ''),
+                'bmd_country_code' => (string)($entry['country_code'] ?? ''),
+                'gross_sales' => number_format((float)($entry['gross_sales'] ?? 0), 2, ',', '.'),
+                'previous_sales' => number_format((float)($entry['previous_sales'] ?? 0), 2, ',', '.'),
+                'name_status' => 'ok',
+                'status_label' => 'BMD UID vorhanden',
+                'name_score' => '',
+                'manual_control_note' => '',
+                'import_status' => 'ready',
+                'decision' => 'Import bereit: BMD-Adresse hat eine brauchbare UID.',
+            ];
+            if ($limit > 0) {
+                self::pushLimited($rows, $candidateRow, $limit);
+            } else {
+                $rows[] = $candidateRow;
+            }
+        }
+
+        return $rows;
+    }
+
+    public static function newCompanyCandidates(PDO $pdo, string $file, int $limit = self::DEFAULT_LIMIT): array
+    {
+        if (!is_file($file) || !is_readable($file)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $parsed = self::parseDump($file);
+        $customersByUid = self::customersByUid($pdo);
+        $rows = [];
+
+        foreach ($parsed['uid_groups'] as $uid => $group) {
+            if (isset($customersByUid[$uid])) { continue; }
+            $shippingCandidates = self::distinctCandidates($group['external']['shippingnet'] ?? []);
+            $translogicaCandidates = self::distinctCandidates($group['external']['translogica'] ?? []);
+            $addresses = array_keys($group['addresses'] ?? []);
+            $hasSeveralAddresses = count($addresses) > 1;
+            $hasSeveralExternalNumbers = count($shippingCandidates) > 1 || count($translogicaCandidates) > 1;
+            $sourceAddress = count($addresses) === 1 ? self::addressPartsFromKey((string)$addresses[0]) : ['street'=>'','zip'=>'','city'=>'','country_code'=>self::uidCountryCode($uid)];
+            $ready = !$hasSeveralAddresses && !$hasSeveralExternalNumbers && trim((string)$group['name']) !== '';
+            $row = [
+                'uid' => $uid,
+                'name' => (string)$group['name'],
+                'company_rows' => (int)$group['company_rows'],
+                'contact_rows' => (int)$group['contact_rows'],
+                'cas_note_rows' => (int)$group['cas_note_rows'],
+                'addresses' => count($addresses),
+                'shippingnet' => implode(', ', array_keys($shippingCandidates)),
+                'translogica' => implode(', ', array_keys($translogicaCandidates)),
+                'street' => (string)$sourceAddress['street'],
+                'zip' => (string)$sourceAddress['zip'],
+                'city' => (string)$sourceAddress['city'],
+                'country_code' => (string)$sourceAddress['country_code'],
+                'source_address' => self::formatAddressParts($sourceAddress),
+                'import_status' => $ready ? 'ready' : 'review',
+                'decision' => $ready
+                    ? 'Import bereit: neue Firma mit eindeutiger Hauptadresse.'
+                    : 'Nicht automatisch importiert: Mehrfachadresse, mehrere externe Nummern oder Name fehlt.',
+                '_shippingnet_candidates' => $shippingCandidates,
+                '_translogica_candidates' => $translogicaCandidates,
+            ];
+            if ($limit > 0) {
+                self::pushLimited($rows, $row, $limit);
+            } else {
+                $rows[] = $row;
             }
         }
 
@@ -702,6 +1149,84 @@ final class Address0ImportAnalysisService
         ];
     }
 
+    public static function bmdUidAddressCandidates(string $address0File, string $bmdFile, int $limit = self::DEFAULT_LIMIT): array
+    {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
+        if (!is_file($address0File) || !is_readable($address0File)) {
+            throw new RuntimeException('Die ADDRESS0-Datei wurde nicht gefunden oder ist nicht lesbar.');
+        }
+        if (!is_file($bmdFile) || !is_readable($bmdFile)) {
+            throw new RuntimeException('Die BMD-Kundenliste wurde nicht gefunden oder ist nicht lesbar.');
+        }
+
+        $address0 = self::missingUidExternalRows($address0File);
+        $bmd = self::readBmdCustomerList($bmdFile);
+        $rows = [];
+
+        foreach ($address0['rows'] as $row) {
+            $matches = [];
+            foreach ($row['shippingnet_customer_keys'] ?? $row['shippingnet_keys'] as $key) {
+                if (isset($bmd['by_number'][$key])) {
+                    $candidate = $bmd['by_number'][$key];
+                    $candidate['matched_number'] = $key;
+                    $candidate['matched_number_type'] = ((string)($candidate['number'] ?? '') === $key)
+                        ? 'BMD Kto-Nr. = Shippingnet-Debitor'
+                        : 'BMD Gegenverrechnungskonto/Debitor';
+                    $matches['shippingnet-number:'.$key] = $candidate;
+                }
+            }
+            $matchedByAddress = false;
+            if (!$matches) {
+                $addressKey = self::referenceAddressKey($row['name'], $row['address']);
+                if ($addressKey !== '|' && isset($bmd['by_address'][$addressKey])) {
+                    $matches['address'] = $bmd['by_address'][$addressKey];
+                    $matchedByAddress = true;
+                }
+            }
+            if (!$matches) { continue; }
+
+            $best = reset($matches);
+            $uid = self::normalizeUid((string)($best['uid'] ?? ''));
+            if (!self::isUsefulUid($uid)) { continue; }
+
+            $nameCheck = self::companyNameCheck((string)$row['name'], (string)($best['name'] ?? ''));
+            $ready = $row['type'] === 'Firma' && ($nameCheck['status'] ?? '') === 'ok';
+            $candidateRow = [
+                'type' => $row['type'],
+                'address0_name' => $row['name'],
+                'bmd_name' => (string)($best['name'] ?? ''),
+                'bmd_number' => (string)($best['number'] ?? ''),
+                'bmd_debitor_number' => (string)($best['debitor_number'] ?? ''),
+                'matched_number' => (string)($best['matched_number'] ?? ''),
+                'matched_number_type' => (string)($best['matched_number_type'] ?? ($matchedByAddress ? 'Adressmatch' : '')),
+                'uid' => $uid,
+                'address0_address' => $row['address'],
+                'bmd_address' => (string)($best['address'] ?? ''),
+                'bmd_street' => (string)($best['street'] ?? ''),
+                'bmd_zip' => (string)($best['zip'] ?? ''),
+                'bmd_city' => (string)($best['city'] ?? ''),
+                'bmd_country_code' => (string)($best['country_code'] ?? ''),
+                'gross_sales' => number_format((float)($best['gross_sales'] ?? 0), 2, ',', '.'),
+                'previous_sales' => number_format((float)($best['previous_sales'] ?? 0), 2, ',', '.'),
+                'name_status' => (string)($nameCheck['status'] ?? ''),
+                'status_label' => (string)($nameCheck['label'] ?? ''),
+                'name_score' => (string)((int)($nameCheck['score'] ?? 0)),
+                'manual_control_note' => self::manualControlNote($uid, (string)$row['name'], (string)($best['name'] ?? ''), 'BMD', (string)($best['matched_number'] ?? $best['number'] ?? ''), '', $nameCheck),
+                'import_status' => $ready ? 'ready' : 'review',
+                'decision' => $ready
+                    ? 'Import bereit: BMD-Adresse mit UID und eindeutigem Namensabgleich.'
+                    : 'Nicht automatisch importiert: kein Firmensatz oder Namensabgleich nicht eindeutig gruen.',
+            ];
+            if ($limit > 0) {
+                self::pushLimited($rows, $candidateRow, $limit);
+            } else {
+                $rows[] = $candidateRow;
+            }
+        }
+
+        return $rows;
+    }
+
     private static function parseDump(string $file): array
     {
         $sql = file_get_contents($file);
@@ -976,6 +1501,226 @@ final class Address0ImportAnalysisService
         return $result;
     }
 
+    private static function addressMasterData(PDO $pdo): array
+    {
+        $summary = ['customers' => 0, 'addresses' => 0];
+        $byUid = [];
+        $byShippingnetNumber = [];
+
+        if (!self::tableExists($pdo, 'customers')) {
+            return ['summary' => $summary, 'by_uid' => $byUid, 'by_shippingnet_number' => $byShippingnetNumber];
+        }
+
+        $customerColumns = self::tableColumns($pdo, 'customers');
+        $select = ['id', 'name'];
+        foreach (['uid_number','street','zip','city','country_code'] as $column) {
+            if (isset($customerColumns[$column])) { $select[] = $column; }
+        }
+        $stmt = $pdo->query('SELECT '.implode(',', array_map(static fn(string $column): string => '`'.$column.'`', $select)).' FROM customers');
+        foreach (($stmt ? $stmt->fetchAll() : []) ?: [] as $row) {
+            $summary['customers']++;
+            $entry = self::masterEntryFromRow($row, null);
+            $uid = self::normalizeUid((string)($row['uid_number'] ?? ''));
+            if ($uid !== '' && !isset($byUid[$uid])) {
+                $byUid[$uid] = $entry;
+            }
+        }
+
+        if (self::tableExists($pdo, 'customer_addresses')) {
+            $addressColumns = self::tableColumns($pdo, 'customer_addresses');
+            $parts = ['ca.id AS address_id', 'ca.customer_id', 'c.name AS customer_name'];
+            if (isset($customerColumns['uid_number'])) { $parts[] = 'c.uid_number'; }
+            foreach (['name','label','street','zip','city','country_code'] as $column) {
+                if (isset($addressColumns[$column])) { $parts[] = 'ca.`'.$column.'` AS address_'.$column; }
+            }
+            try {
+                $stmt = $pdo->query('SELECT '.implode(',', $parts).' FROM customer_addresses ca JOIN customers c ON c.id=ca.customer_id');
+                foreach (($stmt ? $stmt->fetchAll() : []) ?: [] as $row) {
+                    $summary['addresses']++;
+                    $uid = self::normalizeUid((string)($row['uid_number'] ?? ''));
+                    if ($uid === '') { continue; }
+                    $entry = [
+                        'customer_id' => (int)($row['customer_id'] ?? 0),
+                        'customer_address_id' => (int)($row['address_id'] ?? 0),
+                        'name' => (string)($row['customer_name'] ?? $row['address_name'] ?? ''),
+                        'address_name' => (string)($row['address_label'] ?? $row['address_name'] ?? ''),
+                        'uid' => $uid,
+                        'address' => self::formatAddressParts([
+                            'street' => (string)($row['address_street'] ?? ''),
+                            'zip' => (string)($row['address_zip'] ?? ''),
+                            'city' => (string)($row['address_city'] ?? ''),
+                            'country_code' => (string)($row['address_country_code'] ?? ''),
+                        ]),
+                    ];
+                    if (!isset($byUid[$uid])) { $byUid[$uid] = $entry; }
+                }
+            } catch (Throwable) {}
+        }
+
+        if (self::tableExists($pdo, 'customer_external_ids')) {
+            try {
+                $stmt = $pdo->query("SELECT cei.customer_id,cei.customer_address_id,cei.source_customer_number,cei.external_address_id,c.name,c.uid_number,c.street,c.zip,c.city,c.country_code
+                    FROM customer_external_ids cei
+                    JOIN customers c ON c.id=cei.customer_id
+                    WHERE cei.is_active=1 AND cei.source='shippingnet'");
+                foreach (($stmt ? $stmt->fetchAll() : []) ?: [] as $row) {
+                    $entry = self::masterEntryFromRow($row, $row['customer_address_id'] ?? null);
+                    foreach ([(string)($row['source_customer_number'] ?? ''), (string)($row['external_address_id'] ?? '')] as $number) {
+                        $number = self::normalizeNumber(self::clean($number));
+                        if ($number !== '' && !isset($byShippingnetNumber[$number])) {
+                            $byShippingnetNumber[$number] = $entry;
+                        }
+                    }
+                }
+            } catch (Throwable) {}
+        }
+
+        return ['summary' => $summary, 'by_uid' => $byUid, 'by_shippingnet_number' => $byShippingnetNumber];
+    }
+
+    private static function masterEntryFromRow(array $row, mixed $addressId): array
+    {
+        return [
+            'customer_id' => (int)($row['customer_id'] ?? $row['id'] ?? 0),
+            'customer_address_id' => $addressId !== null ? (int)$addressId : 0,
+            'name' => (string)($row['name'] ?? $row['customer_name'] ?? ''),
+            'uid' => self::normalizeUid((string)($row['uid_number'] ?? '')),
+            'address' => self::formatAddressParts([
+                'street' => (string)($row['street'] ?? ''),
+                'zip' => (string)($row['zip'] ?? ''),
+                'city' => (string)($row['city'] ?? ''),
+                'country_code' => (string)($row['country_code'] ?? ''),
+            ]),
+        ];
+    }
+
+    private static function emptyMasterCompareSource(string $label): array
+    {
+        return [
+            'label' => $label,
+            'summary' => [
+                'rows' => 0,
+                'rows_with_uid' => 0,
+                'rows_without_uid' => 0,
+                'unique_source_keys' => 0,
+                'matched_by_uid' => 0,
+                'matched_by_number' => 0,
+                'new_uid' => 0,
+                'uid_conflict' => 0,
+                'missing_uid' => 0,
+                'name_or_address_review' => 0,
+            ],
+            'examples' => [
+                'matched' => [],
+                'number_matches' => [],
+                'new_uid' => [],
+                'uid_conflicts' => [],
+                'missing_uid' => [],
+                'review' => [],
+            ],
+        ];
+    }
+
+    private static function compareSourceRowWithMaster(array &$source, array $master, array $row, bool $numberMeansShippingnetDebitor = false): void
+    {
+        $uid = self::normalizeUid((string)($row['uid'] ?? ''));
+        $name = (string)($row['name'] ?? '');
+        $address = (string)($row['address'] ?? '');
+        $numbers = [
+            self::normalizeNumber((string)($row['number'] ?? '')),
+            self::normalizeNumber((string)($row['debitor_number'] ?? '')),
+        ];
+        $numbers = array_values(array_unique(array_filter($numbers, static fn(string $value): bool => $value !== '')));
+
+        if ($uid === '') {
+            $source['summary']['missing_uid']++;
+            self::pushLimited($source['examples']['missing_uid'], self::masterCompareExample($row, null, 'keine UID', 'UID in Quelldatei klaeren oder Stammdatensatz manuell pruefen.'));
+            return;
+        }
+
+        $masterByUid = $master['by_uid'][$uid] ?? null;
+        if ($masterByUid) {
+            $source['summary']['matched_by_uid']++;
+            $nameCheck = self::companyNameCheck((string)($masterByUid['name'] ?? ''), $name);
+            $addressStatus = self::addressCompareStatus((string)($masterByUid['address'] ?? ''), $address);
+            $decision = ($nameCheck['status'] === 'ok' && $addressStatus !== 'deviation')
+                ? 'UID im Adressstamm vorhanden; Daten wirken plausibel.'
+                : 'UID vorhanden, Name oder Adresse fuer Datenbereinigung pruefen.';
+            $example = self::masterCompareExample($row, $masterByUid, 'UID', $decision, (string)$nameCheck['label'], $addressStatus);
+            self::pushLimited($source['examples']['matched'], $example);
+            if ($nameCheck['status'] !== 'ok' || $addressStatus === 'deviation') {
+                $source['summary']['name_or_address_review']++;
+                self::pushLimited($source['examples']['review'], $example);
+            }
+            return;
+        }
+
+        $numberMatch = null;
+        foreach ($numbers as $number) {
+            if (isset($master['by_shippingnet_number'][$number])) {
+                $numberMatch = $master['by_shippingnet_number'][$number] + ['matched_number' => $number];
+                break;
+            }
+        }
+        if ($numberMatch) {
+            $source['summary']['matched_by_number']++;
+            if (self::normalizeUid((string)($numberMatch['uid'] ?? '')) !== '' && self::normalizeUid((string)($numberMatch['uid'] ?? '')) !== $uid) {
+                $source['summary']['uid_conflict']++;
+                self::pushLimited($source['examples']['uid_conflicts'], self::masterCompareExample($row, $numberMatch, $numberMeansShippingnetDebitor ? 'BMD-Debitor = shipping.net-Nummer' : 'shipping.net-Nummer', 'Nummer trifft bestehenden Stammdatensatz, aber UID weicht ab. UID vor Uebernahme validieren.'));
+                return;
+            }
+            self::pushLimited($source['examples']['number_matches'], self::masterCompareExample($row, $numberMatch, $numberMeansShippingnetDebitor ? 'BMD-Debitor = shipping.net-Nummer' : 'shipping.net-Nummer', 'Nummer bestaetigt bestehenden Stammdatensatz; UID im Stamm ergaenzen/pruefen.'));
+            return;
+        }
+
+        $source['summary']['new_uid']++;
+        self::pushLimited($source['examples']['new_uid'], self::masterCompareExample($row, null, 'neue UID', 'UID ist im Adressstamm noch nicht vorhanden; Anlage oder Zusammenfuehrung pruefen.'));
+    }
+
+    private static function masterCompareExample(array $row, ?array $master, string $match, string $decision, string $nameStatus = '', string $addressStatus = ''): array
+    {
+        return [
+            'source' => (string)($row['source'] ?? ''),
+            'name' => (string)($row['name'] ?? ''),
+            'uid' => (string)($row['uid'] ?? ''),
+            'number' => (string)($row['number'] ?? ''),
+            'debitor_number' => (string)($row['debitor_number'] ?? ''),
+            'address' => (string)($row['address'] ?? ''),
+            'customer_id' => $master ? (string)($master['customer_id'] ?? '') : '',
+            'customer_name' => $master ? (string)($master['name'] ?? '') : '',
+            'customer_uid' => $master ? (string)($master['uid'] ?? '') : '',
+            'customer_address' => $master ? (string)($master['address'] ?? '') : '',
+            'match' => $match,
+            'name_status' => $nameStatus,
+            'address_status' => $addressStatus,
+            'decision' => $decision,
+        ];
+    }
+
+    private static function addressCompareStatus(string $masterAddress, string $sourceAddress): string
+    {
+        $masterKey = self::addressCompareKey($masterAddress);
+        $sourceKey = self::addressCompareKey($sourceAddress);
+        if ($sourceKey === '') { return 'Quelle ohne Adresse'; }
+        if ($masterKey === '') { return 'Stamm ohne Adresse'; }
+        return $masterKey === $sourceKey ? 'ok' : 'deviation';
+    }
+
+    private static function firstAddressLabel(array $addressKeys): string
+    {
+        foreach ($addressKeys as $addressKey) {
+            $parts = explode('|', (string)$addressKey);
+            $label = self::formatAddressParts([
+                'street' => $parts[0] ?? '',
+                'zip' => $parts[1] ?? '',
+                'city' => $parts[2] ?? '',
+                'country_code' => $parts[3] ?? '',
+            ]);
+            if ($label !== '') { return $label; }
+        }
+        return '';
+    }
+
     private static function databaseWarnings(PDO $pdo): array
     {
         $warnings = [];
@@ -1009,6 +1754,22 @@ final class Address0ImportAnalysisService
             return (bool)$stmt->fetchColumn();
         } catch (Throwable) {
             return false;
+        }
+    }
+
+    private static function tableColumns(PDO $pdo, string $table): array
+    {
+        try {
+            $stmt = $pdo->prepare('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=:table');
+            $stmt->execute([':table' => $table]);
+            $columns = [];
+            foreach ($stmt->fetchAll() ?: [] as $row) {
+                $name = (string)($row['COLUMN_NAME'] ?? '');
+                if ($name !== '') { $columns[$name] = true; }
+            }
+            return $columns;
+        } catch (Throwable) {
+            return [];
         }
     }
 
@@ -1144,6 +1905,19 @@ final class Address0ImportAnalysisService
         ]);
     }
 
+    private static function addressPartsFromKey(string $key): array
+    {
+        [$street, $zip, $city, $country] = array_pad(explode('|', $key), 4, '');
+        $country = strtoupper(substr(self::clean($country), 0, 2));
+        if ($country === 'EL') { $country = 'GR'; }
+        return [
+            'street' => self::clean($street),
+            'zip' => self::clean($zip),
+            'city' => self::clean($city),
+            'country_code' => $country !== '' ? $country : 'AT',
+        ];
+    }
+
     private static function formatAddressParts(array $address): string
     {
         return trim(implode(', ', array_filter([
@@ -1158,6 +1932,181 @@ final class Address0ImportAnalysisService
         $address = str_replace(['strasse', 'straße', 'str.'], 'str', $address);
         $address = preg_replace('/[^a-z0-9]+/u', '', $address) ?? $address;
         return $address;
+    }
+
+    private static function createAddress0Customer(PDO $pdo, array $candidate, int $userId, bool $skipUidExistsCheck = false): int
+    {
+        if (!$skipUidExistsCheck && self::customerUidExists($pdo, (string)$candidate['uid'])) {
+            throw new RuntimeException('UID ist inzwischen bereits im Kundenstamm vorhanden.');
+        }
+        $columns = self::tableColumns($pdo, 'customers');
+        if (!isset($columns['name'])) { throw new RuntimeException('Kundentabelle ist nicht korrekt vorhanden.'); }
+        $number = self::reserveCustomerNumber($pdo);
+        $data = [
+            'main_customer_number' => $number,
+            'customer_type' => 'customer',
+            'status' => 'active',
+            'name' => self::cut((string)$candidate['name'], 255),
+            'legal_name' => self::cut((string)$candidate['name'], 255),
+            'uid_number' => self::cut((string)$candidate['uid'], 50),
+            'bmd_debitor_number' => self::cut((string)($candidate['bmd_debitor_number'] ?? ''), 80),
+            'street' => self::cut((string)$candidate['street'], 255),
+            'zip' => self::cut((string)$candidate['zip'], 20),
+            'city' => self::cut((string)$candidate['city'], 150),
+            'country_code' => self::cut((string)(($candidate['country_code'] ?? '') ?: self::uidCountryCode((string)$candidate['uid'])), 2),
+            'source' => 'import',
+            'sync_status' => 'synced',
+            'last_synced_at' => date('Y-m-d H:i:s'),
+            'internal_note' => (string)($candidate['internal_note'] ?? 'Automatisch aus ADDRESS0-Import angelegt. Quelle: Neue Firmen im Trockenlauf.'),
+            'created_by' => $userId ?: null,
+            'updated_by' => $userId ?: null,
+        ];
+        $insertCols = [];
+        $placeholders = [];
+        $params = [];
+        foreach ($data as $column => $value) {
+            if (!isset($columns[$column])) { continue; }
+            $insertCols[] = '`'.$column.'`';
+            $placeholders[] = ':'.$column;
+            $params[':'.$column] = $value;
+        }
+        foreach (['created_at', 'updated_at'] as $ts) {
+            if (isset($columns[$ts])) {
+                $insertCols[] = '`'.$ts.'`';
+                $placeholders[] = 'NOW()';
+            }
+        }
+        $pdo->prepare('INSERT INTO customers ('.implode(',', $insertCols).') VALUES ('.implode(',', $placeholders).')')->execute($params);
+        $stmt = $pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:number ORDER BY id DESC LIMIT 1');
+        $stmt->execute([':number' => $number]);
+        $id = (int)($stmt->fetchColumn() ?: 0);
+        if ($id <= 0) { throw new RuntimeException('Neue Kunden-ID konnte nach dem Import nicht ermittelt werden.'); }
+        return $id;
+    }
+
+    private static function bmdUidImportRun(PDO $pdo, int $runId): ?array
+    {
+        self::ensureBmdUidImportSchema($pdo);
+        if ($runId <= 0) { return null; }
+        $stmt = $pdo->prepare('SELECT * FROM address0_bmd_uid_import_runs WHERE id=:id LIMIT 1');
+        $stmt->execute([':id'=>$runId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private static function importBmdUidCandidate(PDO $pdo, array $candidate, array $existingUids, int $userId): array
+    {
+        $uid = self::normalizeUid((string)($candidate['uid'] ?? ''));
+        if (($candidate['type'] ?? '') !== 'Firma') {
+            return ['status'=>'skipped', 'message'=>'Nicht importiert: Datensatz ist kein Firmensatz.'];
+        }
+        if (!self::isUsefulUid($uid)) {
+            return ['status'=>'skipped', 'message'=>'Nicht importiert: keine brauchbare UID vorhanden.'];
+        }
+        if (trim((string)($candidate['bmd_name'] ?? '')) === '') {
+            return ['status'=>'skipped', 'message'=>'Nicht importiert: BMD-Name fehlt.'];
+        }
+        if (isset($existingUids[$uid])) {
+            return ['status'=>'skipped', 'message'=>'Nicht importiert: UID ist bereits im Kundenstamm vorhanden.'];
+        }
+
+        try {
+            $started = !$pdo->inTransaction();
+            if ($started) { $pdo->beginTransaction(); }
+            $customerId = self::createAddress0Customer($pdo, [
+                'uid' => $uid,
+                'name' => (string)$candidate['bmd_name'],
+                'street' => (string)($candidate['bmd_street'] ?? ''),
+                'zip' => (string)($candidate['bmd_zip'] ?? ''),
+                'city' => (string)($candidate['bmd_city'] ?? ''),
+                'country_code' => (string)(($candidate['bmd_country_code'] ?? '') ?: self::uidCountryCode($uid)),
+                'bmd_debitor_number' => (string)($candidate['bmd_number'] ?: ($candidate['bmd_debitor_number'] ?? '')),
+                'internal_note' => 'Automatisch aus BMD-UID-Import angelegt. Quelle: BMD-/NTCS-Kundenliste.',
+            ], $userId, true);
+            if ($started) { $pdo->commit(); }
+            return ['status'=>'created', 'customer_id'=>$customerId, 'message'=>'Firma aus BMD-Adresse mit UID angelegt.'];
+        } catch (Throwable $e) {
+            if (isset($started) && $started && $pdo->inTransaction()) { $pdo->rollBack(); }
+            return ['status'=>'error', 'message'=>$e->getMessage()];
+        }
+    }
+
+    private static function insertBmdUidImportRow(PDO $pdo, int $runId, int $sourceRowNumber, array $candidate, array $result): void
+    {
+        $stmt = $pdo->prepare('INSERT INTO address0_bmd_uid_import_rows (run_id,source_row_number,uid_number,bmd_name,bmd_debitor_number,customer_id,row_status,message,created_at) VALUES (:run_id,:source_row_number,:uid,:bmd_name,:bmd_debitor_number,:customer_id,:row_status,:message,NOW())');
+        $stmt->execute([
+            ':run_id'=>$runId,
+            ':source_row_number'=>$sourceRowNumber,
+            ':uid'=>self::normalizeUid((string)($candidate['uid'] ?? '')),
+            ':bmd_name'=>self::cut((string)($candidate['bmd_name'] ?? ''), 255),
+            ':bmd_debitor_number'=>self::cut((string)($candidate['bmd_number'] ?: ($candidate['bmd_debitor_number'] ?? '')), 80),
+            ':customer_id'=>(int)($result['customer_id'] ?? 0) ?: null,
+            ':row_status'=>(string)($result['status'] ?? 'skipped'),
+            ':message'=>mb_substr((string)($result['message'] ?? ''), 0, 4000, 'UTF-8'),
+        ]);
+    }
+
+    private static function saveAddress0MainMappings(PDO $pdo, int $customerId, array $candidate, int $userId): int
+    {
+        $count = 0;
+        foreach ([
+            'shippingnet' => (array)($candidate['_shippingnet_candidates'] ?? []),
+            'translogica' => (array)($candidate['_translogica_candidates'] ?? []),
+        ] as $source => $candidates) {
+            if (count($candidates) !== 1) { continue; }
+            $external = reset($candidates);
+            RevenueService::saveMapping(
+                $pdo,
+                $source,
+                (string)($external['external_address_id'] ?? ''),
+                $customerId,
+                null,
+                (string)($external['number'] ?? ''),
+                (string)$candidate['name'],
+                $userId
+            );
+            $count++;
+        }
+        return $count;
+    }
+
+    private static function customerUidExists(PDO $pdo, string $uid): bool
+    {
+        $uid = self::normalizeUid($uid);
+        if ($uid === '' || !self::tableExists($pdo, 'customers') || !self::columnExists($pdo, 'customers', 'uid_number')) { return false; }
+        $stmt = $pdo->query('SELECT uid_number FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>""');
+        foreach (($stmt ? $stmt->fetchAll() : []) ?: [] as $row) {
+            if (self::normalizeUid((string)($row['uid_number'] ?? '')) === $uid) { return true; }
+        }
+        return false;
+    }
+
+    private static function reserveCustomerNumber(PDO $pdo): string
+    {
+        if (function_exists('reserve_unique_customer_number')) {
+            try {
+                $number = (string)\reserve_unique_customer_number($pdo);
+                if ($number !== '') { return $number; }
+            } catch (Throwable) {}
+        }
+        for ($i = 0; $i < 100; $i++) {
+            $candidate = 'K'.date('ymdHis').($i > 0 ? '-'.$i : '');
+            $stmt = $pdo->prepare('SELECT COUNT(*) FROM customers WHERE main_customer_number=:number');
+            $stmt->execute([':number'=>$candidate]);
+            if ((int)$stmt->fetchColumn() === 0) { return $candidate; }
+        }
+        return 'K'.bin2hex(random_bytes(6));
+    }
+
+    private static function uidCountryCode(string $uid): string
+    {
+        $country = strtoupper(substr(self::normalizeUid($uid), 0, 2));
+        if ($country === 'EL') { return 'GR'; }
+        return preg_match('/^[A-Z]{2}$/', $country) ? $country : 'AT';
+    }
+
+    private static function cut(string $value, int $length): string
+    {
+        return mb_substr(trim($value), 0, max(1, $length), 'UTF-8');
     }
 
     private static function ensureAddressQualitySchema(PDO $pdo): void
@@ -1180,6 +2129,57 @@ final class Address0ImportAnalysisService
                 $after = $column;
             }
         }
+    }
+
+    private static function ensureCustomerBmdDebitorSchema(PDO $pdo): void
+    {
+        if (!self::tableExists($pdo, 'customers') || self::columnExists($pdo, 'customers', 'bmd_debitor_number')) { return; }
+        $after = self::columnExists($pdo, 'customers', 'zvr_number') ? ' AFTER `zvr_number`' : '';
+        $pdo->exec('ALTER TABLE `customers` ADD COLUMN `bmd_debitor_number` VARCHAR(80) NULL'.$after);
+        try {
+            $pdo->exec('ALTER TABLE `customers` ADD INDEX `idx_customers_bmd_debitor_number` (`bmd_debitor_number`)');
+        } catch (Throwable) {}
+    }
+
+    private static function ensureBmdUidImportSchema(PDO $pdo): void
+    {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `address0_bmd_uid_import_runs` (
+            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `status` VARCHAR(32) NOT NULL DEFAULT 'running',
+            `source_file` VARCHAR(1024) NOT NULL,
+            `source_sha1` CHAR(40) NULL,
+            `total_candidates` INT UNSIGNED NOT NULL DEFAULT 0,
+            `processed_candidates` INT UNSIGNED NOT NULL DEFAULT 0,
+            `created_count` INT UNSIGNED NOT NULL DEFAULT 0,
+            `skipped_count` INT UNSIGNED NOT NULL DEFAULT 0,
+            `error_count` INT UNSIGNED NOT NULL DEFAULT 0,
+            `next_offset` INT UNSIGNED NOT NULL DEFAULT 0,
+            `error_message` TEXT NULL,
+            `started_at` DATETIME NOT NULL,
+            `finished_at` DATETIME NULL,
+            `created_by` INT UNSIGNED NULL,
+            `created_at` DATETIME NOT NULL,
+            `updated_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_bmd_uid_runs_status` (`status`,`created_at`),
+            KEY `idx_bmd_uid_runs_sha1` (`source_sha1`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS `address0_bmd_uid_import_rows` (
+            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            `run_id` BIGINT UNSIGNED NOT NULL,
+            `source_row_number` INT UNSIGNED NULL,
+            `uid_number` VARCHAR(64) NULL,
+            `bmd_name` VARCHAR(255) NULL,
+            `bmd_debitor_number` VARCHAR(80) NULL,
+            `customer_id` INT UNSIGNED NULL,
+            `row_status` VARCHAR(32) NOT NULL,
+            `message` TEXT NULL,
+            `created_at` DATETIME NOT NULL,
+            PRIMARY KEY (`id`),
+            KEY `idx_bmd_uid_rows_run` (`run_id`,`id`),
+            KEY `idx_bmd_uid_rows_status` (`run_id`,`row_status`),
+            KEY `idx_bmd_uid_rows_uid` (`uid_number`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
     }
 
     private static function markAddressQualityFromCandidate(PDO $pdo, array $candidate, int $userId): void
@@ -1531,6 +2531,7 @@ final class Address0ImportAnalysisService
         }
 
         $byNumber = [];
+        $allRows = [];
         $summary = [
             'rows' => 0,
             'rows_with_uid' => 0,
@@ -1565,6 +2566,7 @@ final class Address0ImportAnalysisService
                 'uid' => $uid,
                 'address' => $address,
             ];
+            $allRows[] = $entry;
             foreach (array_values(array_unique(array_filter([$partner, $debitor], static fn(string $value): bool => $value !== ''))) as $number) {
                 if (!isset($byNumber[$number]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byNumber[$number]['uid'] ?? '')))) {
                     $byNumber[$number] = $entry;
@@ -1573,7 +2575,7 @@ final class Address0ImportAnalysisService
         }
         $summary['unique_addresses'] = count($uniqueAddresses);
 
-        return ['summary' => $summary, 'by_number' => $byNumber, 'warnings' => $warnings];
+        return ['summary' => $summary, 'rows' => $allRows, 'by_number' => $byNumber, 'warnings' => $warnings];
     }
 
     private static function readBmdCustomerList(string $file): array
@@ -1627,6 +2629,7 @@ final class Address0ImportAnalysisService
         $debitorNumbers = [];
         $byAddress = [];
         $uniqueAddresses = [];
+        $allRows = [];
         for ($i = $headerIndex + 1; $i < count($rows); $i++) {
             $row = $rows[$i];
             $number = self::normalizeNumber(self::clean($row[$numberIndex] ?? ''));
@@ -1657,9 +2660,14 @@ final class Address0ImportAnalysisService
                 'debitor_number' => $debitorNumber,
                 'uid' => $uid,
                 'address' => $address,
+                'street' => self::clean($streetIndex !== null ? ($row[$streetIndex] ?? '') : ''),
+                'zip' => self::clean($zipIndex !== null ? ($row[$zipIndex] ?? '') : ''),
+                'city' => self::clean($cityIndex !== null ? ($row[$cityIndex] ?? '') : ''),
+                'country_code' => strtoupper(substr(self::clean($countryIndex !== null ? ($row[$countryIndex] ?? '') : ''), 0, 2)),
                 'gross_sales' => $grossSales,
                 'previous_sales' => $previousSales,
             ];
+            $allRows[] = $entry;
             if ($number !== '') {
                 if (!isset($byNumber[$number]) || (self::isUsefulUid($uid) && !self::isUsefulUid((string)($byNumber[$number]['uid'] ?? '')))) {
                     $byNumber[$number] = $entry;
@@ -1683,7 +2691,7 @@ final class Address0ImportAnalysisService
         $summary['unique_addresses'] = count($uniqueAddresses);
         $summary['debitor_numbers_loaded'] = count($debitorNumbers);
 
-        return ['summary' => $summary, 'by_number' => $byNumber, 'by_address' => $byAddress, 'warnings' => $warnings];
+        return ['summary' => $summary, 'rows' => $allRows, 'by_number' => $byNumber, 'by_address' => $byAddress, 'warnings' => $warnings];
     }
 
     private static function readXlsxRows(string $file): array

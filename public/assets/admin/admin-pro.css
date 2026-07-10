@@ -1202,12 +1202,76 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
 
 
 /* v252 Dashboard: keine horizontalen Tabellen/Scrollbereiche unter Status meiner Angebote */
+.w-dashboard-cron-panel{
+  margin:var(--wc-space-5,24px) 0 0;
+  padding:var(--wc-space-4,16px);
+  border-radius:var(--wc-radius-lg,16px);
+}
+.w-dashboard-kpi-grid,
+.w-dashboard-job-grid,
+.w-dashboard-data-grid,
+.w-dashboard-lists,
+.w-dashboard-quick-grid{
+  margin-left:calc(var(--wc-space-5,24px) * -1)!important;
+  row-gap:var(--wc-space-5,24px);
+}
+.w-dashboard-kpi-grid > *,
+.w-dashboard-job-grid > *,
+.w-dashboard-data-grid > *,
+.w-dashboard-lists > *,
+.w-dashboard-quick-grid > *{
+  padding-left:var(--wc-space-5,24px)!important;
+}
+.w-dashboard-kpi-grid > .uk-grid-margin,
+.w-dashboard-job-grid > .uk-grid-margin,
+.w-dashboard-data-grid > .uk-grid-margin,
+.w-dashboard-lists > .uk-grid-margin,
+.w-dashboard-quick-grid > .uk-grid-margin{
+  margin-top:var(--wc-space-5,24px)!important;
+}
+.w-dashboard-kpi-grid,
+.w-dashboard-job-grid,
+#treibstoffpreise,
+.w-dashboard-section,
+.w-dashboard-fx-section{
+  margin-top:var(--wc-space-6,32px)!important;
+}
+.w-dashboard-lists-section,
+.w-dashboard-quick-section{
+  display:block;
+  clear:both;
+  position:relative;
+  z-index:0;
+}
+.w-dashboard-lists-section > .w-dashboard-lists,
+.w-dashboard-quick-section > .w-dashboard-quick-grid,
+#datendashboard > .w-dashboard-data-grid{
+  margin-top:0!important;
+}
+.w-dashboard-job-grid > *,
+.w-dashboard-lists > *{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+}
+.w-dashboard-job-grid > * > .w-dashboard-list-card,
+.w-dashboard-lists > * > .w-dashboard-list-card{
+  flex:1 1 auto;
+}
+.w-dashboard-kpi-grid > * > .w-card,
+.w-dashboard-data-grid > * > .w-card,
+.w-dashboard-quick-grid > * > .w-card{
+  height:100%;
+}
+.w-dashboard-job-grid{
+  row-gap:var(--wc-space-5,24px);
+}
 .w-section-head{
   display:flex;
   align-items:flex-start;
   justify-content:space-between;
-  gap:12px;
-  margin-bottom:10px;
+  gap:var(--wc-space-3,12px);
+  margin-bottom:var(--wc-space-3,12px);
   min-width:0;
 }
 .w-section-head > div:first-child{min-width:0;}
@@ -1215,6 +1279,15 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
 .w-dashboard-list-card{
   padding:0;
   overflow:hidden;
+  height:auto!important;
+}
+.w-dashboard-job-grid .w-section-head{
+  margin-bottom:var(--wc-space-3,12px);
+}
+.w-dashboard-job-grid .w-dashboard-list-card > .uk-card-body{
+  padding:var(--wc-space-3,12px) var(--wc-space-4,16px);
+  border-bottom:1px solid #edf0f4;
+  background:#fbfcfd;
 }
 .w-dashboard-list{
   display:grid;
@@ -1223,11 +1296,23 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
 .w-dashboard-list-item{
   display:grid;
   grid-template-columns:minmax(0,1fr) auto auto;
-  gap:12px;
+  gap:var(--wc-space-3,12px);
   align-items:center;
-  padding:14px 16px;
+  padding:var(--wc-space-4,16px);
   min-width:0;
   border-top:1px solid #edf0f4;
+}
+.w-dashboard-job-grid .w-dashboard-list-item{
+  gap:var(--wc-space-3,12px);
+  padding:var(--wc-space-3,12px) var(--wc-space-4,16px);
+}
+.w-dashboard-job-grid .uk-progress{
+  height:6px;
+  margin-top:6px!important;
+  margin-bottom:6px;
+}
+.w-dashboard-list-card .w-empty{
+  padding:var(--wc-space-4,16px);
 }
 .w-dashboard-list-item:first-child{border-top:0;}
 .w-dashboard-list-main,
@@ -1243,7 +1328,7 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
   display:flex;
   flex-wrap:wrap;
   justify-content:flex-end;
-  gap:6px;
+  gap:var(--wc-space-2,8px);
 }
 .w-dashboard-list-actions .uk-button{
   margin:0;
@@ -1262,6 +1347,37 @@ html.mail-editor-ready .w-mail-editor-textarea[data-mail-editor="1"]{display:non
   }
 }
 @media(max-width:640px){
+  .w-dashboard-kpi-grid,
+  .w-dashboard-job-grid,
+  .w-dashboard-data-grid,
+  .w-dashboard-lists,
+  .w-dashboard-quick-grid{
+    margin-left:0!important;
+    margin-right:0!important;
+    row-gap:var(--wc-space-4,16px);
+  }
+  .w-dashboard-kpi-grid > *,
+  .w-dashboard-job-grid > *,
+  .w-dashboard-data-grid > *,
+  .w-dashboard-lists > *,
+  .w-dashboard-quick-grid > *{
+    padding-left:0!important;
+    padding-right:0!important;
+  }
+  .w-dashboard-kpi-grid > .uk-grid-margin,
+  .w-dashboard-job-grid > .uk-grid-margin,
+  .w-dashboard-data-grid > .uk-grid-margin,
+  .w-dashboard-lists > .uk-grid-margin,
+  .w-dashboard-quick-grid > .uk-grid-margin{
+    margin-top:var(--wc-space-4,16px)!important;
+  }
+  .w-dashboard-kpi-grid,
+  .w-dashboard-job-grid,
+  #treibstoffpreise,
+  .w-dashboard-section,
+  .w-dashboard-fx-section{
+    margin-top:var(--wc-space-5,24px)!important;
+  }
   .w-section-head{
     display:grid;
     grid-template-columns:1fr;

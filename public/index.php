@@ -2184,6 +2184,8 @@ if (in_array($path, ['/cron/revenue-import/index.php', '/public/cron/revenue-imp
 }
 if (in_array($path, ['/cron/monthly-vat-check/index.php', '/public/cron/monthly-vat-check/index.php'], true)) {
     $path = '/cron/monthly-vat-check';
+} elseif (in_array($path, ['/cron/address0-bmd-import/index.php', '/public/cron/address0-bmd-import/index.php'], true)) {
+    $path = '/cron/address0-bmd-import';
 }
 if (in_array($path, ['/cron/contact-data-completion/index.php', '/public/cron/contact-data-completion/index.php'], true)) {
     $path = '/cron/contact-data-completion';
@@ -2413,6 +2415,9 @@ function wenzel_customer_default_offer_contacts_schema_ensure(PDO $pdo): void {
     }
     if (!isset($columns['zvr_number'])) {
         $alter[] = 'ADD COLUMN zvr_number VARCHAR(20) NULL AFTER company_register_number';
+    }
+    if (!isset($columns['bmd_debitor_number'])) {
+        $alter[] = 'ADD COLUMN bmd_debitor_number VARCHAR(80) NULL AFTER zvr_number';
     }
     if (!isset($columns['invoice_cycle'])) {
         $alter[] = 'ADD COLUMN invoice_cycle VARCHAR(120) NULL AFTER payment_terms_days';
@@ -4571,7 +4576,7 @@ function wenzel_admin_filter_memory_routes(): array
 {
     $common = ['q','search','status','type','scope','page','per_page','sort','direction','initial','month','year','from','to'];
     $routes = [
-        '/admin/customers' => ['q','status','initial','sort','direction','page','per_page'],
+        '/admin/customers' => ['q','status','initial','sort','direction','zero_revenue_only','page','per_page'],
         '/admin/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/admin/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
         '/admin/leads' => ['q','type','status','scope','customer_id','offer_id','page','per_page'],
@@ -6132,24 +6137,57 @@ if ($path === '/admin/system/test-500') {
 if ($path === '/admin/system/build-check') {
     require_admin();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen den Build-Check öffnen.'); }
+    $opcacheMessage = '';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'invalidate_opcache') {
+        csrf_check();
+        if (function_exists('opcache_invalidate')) {
+            $opcacheMessage = opcache_invalidate(__FILE__, true)
+                ? 'OPcache für public/index.php wurde invalidiert.'
+                : 'OPcache-Invalidierung wurde aufgerufen, aber PHP meldet keinen Erfolg.';
+        } else {
+            $opcacheMessage = 'OPcache-Invalidierung ist auf diesem PHP nicht verfügbar.';
+        }
+    }
     $file = __FILE__;
     $line22233 = 'nicht verfügbar';
     $line22345 = 'nicht verfügbar';
     $line22385 = 'nicht verfügbar';
-    $containsOldCustomerAccess = false;
-    $containsOldSentEditAccess = false;
+    $containsDashboardCronMarker = false;
+    $containsDashboardStatusId = false;
+    $containsDashboardTopStatus = false;
+    $containsCronHeartbeat = false;
+    $dashboardMarkerLines = [];
+    $dashboardStatusIdLines = [];
+    $dashboardTopStatusLines = [];
+    $cronHeartbeatLines = [];
+    $opcacheEnabled = function_exists('opcache_get_status') ? (bool)((opcache_get_status(false)['opcache_enabled'] ?? false)) : false;
+    $opcacheCached = false;
     try {
         $lines = @file($file, FILE_IGNORE_NEW_LINES);
         if (is_array($lines)) {
             $line22233 = (string)($lines[22232] ?? 'nicht vorhanden');
             $line22345 = (string)($lines[22344] ?? 'nicht vorhanden');
             $line22385 = (string)($lines[22384] ?? 'nicht vorhanden');
-            $source = implode("\n", $lines);
-            $containsOldCustomerAccess = (strpos($source, "\$o['email'] ?: '—'") !== false || strpos($source, "\$o['phone'] ?: '—'") !== false);
-            $containsOldSentEditAccess = (strpos($source, "(\$sentEditOverride?'<input") !== false || strpos($source, '($sentEditOverride?') !== false);
+            foreach ($lines as $idx => $line) {
+                $lineNo = $idx + 1;
+                if (strpos($line, 'WENZEL_DASHBOARD_IMPORT_UID_STATUS:v1') !== false) { $dashboardMarkerLines[] = $lineNo; }
+                if (strpos($line, 'dashboard-import-uid-status') !== false) { $dashboardStatusIdLines[] = $lineNo; }
+                if (strpos($line, 'dashboard-cron-status-top') !== false) { $dashboardTopStatusLines[] = $lineNo; }
+                if (strpos($line, 'wenzel_cron_status_record') !== false) { $cronHeartbeatLines[] = $lineNo; }
+            }
+            $containsDashboardCronMarker = (bool)array_filter($dashboardMarkerLines, static fn(int $lineNo): bool => $lineNo > 6800);
+            $containsDashboardStatusId = (bool)array_filter($dashboardStatusIdLines, static fn(int $lineNo): bool => $lineNo > 6800);
+            $containsDashboardTopStatus = (bool)array_filter($dashboardTopStatusLines, static fn(int $lineNo): bool => $lineNo > 6800);
+            $containsCronHeartbeat = (bool)array_filter($cronHeartbeatLines, static fn(int $lineNo): bool => $lineNo > 6500 || $lineNo < 2000);
         }
     } catch (Throwable $e) {}
+    if (function_exists('opcache_is_script_cached')) {
+        try { $opcacheCached = (bool)opcache_is_script_cached($file); } catch (Throwable) {}
+    }
     page_start('Build-Check', 'Prüft, welcher public/index.php-Stand tatsächlich ausgeführt wird.');
+    if ($opcacheMessage !== '') {
+        echo '<div class="uk-alert-primary" uk-alert>'.e($opcacheMessage).'</div>';
+    }
     echo '<div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Aktiver Build</h2>';
     echo '<table class="uk-table uk-table-divider"><tbody>';
     echo '<tr><th>Build-ID</th><td><code>'.e((string)(defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : 'nicht definiert')).'</code></td></tr>';
@@ -6157,13 +6195,18 @@ if ($path === '/admin/system/build-check') {
     echo '<tr><th>Dateizeit</th><td><code>'.e(@date('Y-m-d H:i:s', (int)@filemtime($file))).'</code></td></tr>';
     echo '<tr><th>SHA1</th><td><code>'.e((string)@sha1_file($file)).'</code></td></tr>';
     echo '<tr><th>PHP SAPI</th><td><code>'.e(PHP_SAPI).'</code></td></tr>';
+    echo '<tr><th>OPcache aktiv</th><td>'.($opcacheEnabled ? '<span class="uk-label uk-label-warning">Ja</span>' : '<span class="uk-label w-badge-inactive">Nein/Unbekannt</span>').'</td></tr>';
+    echo '<tr><th>Diese Datei im OPcache</th><td>'.($opcacheCached ? '<span class="uk-label uk-label-warning">Ja</span>' : '<span class="uk-label w-badge-inactive">Nein/Unbekannt</span>').'</td></tr>';
+    echo '<tr><th>Dashboard-Cron-Marker im Dashboard-Block</th><td>'.($containsDashboardCronMarker ? '<span class="uk-label w-badge-active">Ja</span>' : '<span class="uk-label uk-label-danger">Nein</span>').' <span class="w-small w-muted">Zeilen: '.e(implode(', ', $dashboardMarkerLines) ?: 'keine').'</span></td></tr>';
+    echo '<tr><th>Dashboard-Status-ID im Dashboard-Block</th><td>'.($containsDashboardStatusId ? '<span class="uk-label w-badge-active">Ja</span>' : '<span class="uk-label uk-label-danger">Nein</span>').' <span class="w-small w-muted">Zeilen: '.e(implode(', ', $dashboardStatusIdLines) ?: 'keine').'</span></td></tr>';
+    echo '<tr><th>Obere Cron-Statusbox im Dashboard-Block</th><td>'.($containsDashboardTopStatus ? '<span class="uk-label w-badge-active">Ja</span>' : '<span class="uk-label uk-label-danger">Nein</span>').' <span class="w-small w-muted">Zeilen: '.e(implode(', ', $dashboardTopStatusLines) ?: 'keine').'</span></td></tr>';
+    echo '<tr><th>Cron-Heartbeat-Code vorhanden</th><td>'.($containsCronHeartbeat ? '<span class="uk-label w-badge-active">Ja</span>' : '<span class="uk-label uk-label-danger">Nein</span>').' <span class="w-small w-muted">Zeilen: '.e(implode(', ', $cronHeartbeatLines) ?: 'keine').'</span></td></tr>';
     echo '<tr><th>Zeile 22233</th><td><code>'.e($line22233).'</code></td></tr>';
     echo '<tr><th>Zeile 22345</th><td><code>'.e($line22345).'</code></td></tr>';
     echo '<tr><th>Zeile 22385</th><td><code>'.e($line22385).'</code></td></tr>';
-    echo '<tr><th>Alter email/phone-Zugriff vorhanden</th><td>'.($containsOldCustomerAccess ? '<span class="uk-label uk-label-danger">JA</span>' : '<span class="uk-label w-badge-active">Nein</span>').'</td></tr>';
-    echo '<tr><th>Alter sentEditOverride-Zugriff vorhanden</th><td>'.($containsOldSentEditAccess ? '<span class="uk-label uk-label-danger">JA</span>' : '<span class="uk-label w-badge-active">Nein</span>').'</td></tr>';
     echo '</tbody></table>';
-    echo '<p class="w-muted">Wenn diese Seite nicht erreichbar ist oder eine andere Build-ID zeigt, wurde nicht die aktive Datei <code>/httpdocs/public/index.php</code> ersetzt.</p>';
+    echo '<form method="post" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="invalidate_opcache"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> OPcache für diese Datei invalidieren</button></form>';
+    echo '<p class="w-muted">Wenn Dashboard-Cron-Marker oder Status-ID hier auf „Nein“ stehen, wurde nicht die aktive Datei <code>/httpdocs/public/index.php</code> ersetzt. Wenn sie hier auf „Ja“ stehen, aber am Dashboard fehlen, ist OPcache/PHP-FPM oder ein anderer Frontcontroller im Spiel.</p>';
     echo '</div>';
     page_end();
     exit;
@@ -6760,15 +6803,85 @@ if ($path === '/cron/monthly-vat-check') {
     $provided = trim((string)($_GET['key'] ?? ''));
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
-        echo json_encode(['ok'=>false,'error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
+        $response = ['ok'=>false,'status'=>'forbidden','error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.','configured'=>$expected !== '','provided'=>$provided !== ''];
+        wenzel_cron_status_record('monthly_vat_check', $response);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
         exit;
     }
     try {
+        $cronBatchLimit = max(1, min(20, (int)offer_setting_value('monthly_vat_check_cron_batch_limit', '2')));
+        $cronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
+        $cronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
+        $parseCronMinute = static function (string $value, int $default): int {
+            if (!preg_match('/^(\d{1,2}):(\d{2})$/', trim($value), $m)) { return $default; }
+            $hour = max(0, min(23, (int)$m[1]));
+            $minute = max(0, min(59, (int)$m[2]));
+            return $hour * 60 + $minute;
+        };
+        $startMinute = $parseCronMinute($cronWindowStart, 0);
+        $endMinute = $parseCronMinute($cronWindowEnd, 300);
+        $nowMinute = ((int)date('G')) * 60 + (int)date('i');
+        $insideWindow = $startMinute === $endMinute
+            || ($startMinute < $endMinute
+                ? ($nowMinute >= $startMinute && $nowMinute < $endMinute)
+                : ($nowMinute >= $startMinute || $nowMinute < $endMinute));
+        if (!$insideWindow) {
+            $response = [
+                'ok'=>true,
+                'skipped'=>true,
+                'reason'=>'outside_window',
+                'message'=>'UID-/VAT-Cron ist nur im Nachtfenster aktiv.',
+                'window_start'=>sprintf('%02d:%02d', intdiv($startMinute, 60), $startMinute % 60),
+                'window_end'=>sprintf('%02d:%02d', intdiv($endMinute, 60), $endMinute % 60),
+                'server_time'=>date('H:i'),
+                'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,
+            ];
+            wenzel_cron_status_record('monthly_vat_check', $response + ['status'=>'skipped']);
+            echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+        $background = MonthlyVatCheckService::processRunningRuns($pdo, 1, 1, 45, 0, $cronBatchLimit);
+        if (!empty($background['runs_processed']) || !empty($background['has_running'])) {
+            $response = ['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'message'=>'Laufende UID-/VAT-Prüfung wurde im Hintergrund fortgesetzt.'] + $background;
+            wenzel_cron_status_record('monthly_vat_check', $response + ['status'=>'ok','skipped'=>false,'window_start'=>sprintf('%02d:%02d', intdiv($startMinute, 60), $startMinute % 60),'window_end'=>sprintf('%02d:%02d', intdiv($endMinute, 60), $endMinute % 60)]);
+            echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+            exit;
+        }
         $result = MonthlyVatCheckService::run($pdo, 'cron', 0, false);
-        echo json_encode(['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $result, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        $response = ['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $result;
+        wenzel_cron_status_record('monthly_vat_check', $response + ['status'=>'ok','skipped'=>false,'window_start'=>sprintf('%02d:%02d', intdiv($startMinute, 60), $startMinute % 60),'window_end'=>sprintf('%02d:%02d', intdiv($endMinute, 60), $endMinute % 60)]);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     } catch (Throwable $e) {
         http_response_code(500);
-        echo json_encode(['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        $response = ['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()];
+        wenzel_cron_status_record('monthly_vat_check', $response + ['status'=>'error']);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
+if ($path === '/cron/address0-bmd-import') {
+    header('Content-Type: application/json; charset=utf-8');
+    $pdo = Database::pdo();
+    $expected = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
+    $provided = trim((string)($_GET['key'] ?? ''));
+    if ($expected === '' || !hash_equals($expected, $provided)) {
+        http_response_code(403);
+        $response = ['ok'=>false,'status'=>'forbidden','error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.','configured'=>$expected !== '','provided'=>$provided !== ''];
+        wenzel_cron_status_record('address0_bmd_import', $response);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    try {
+        $result = Address0ImportAnalysisService::processRunningBmdUidImportRuns($pdo, 3, 500, 45, 0);
+        $response = ['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $result;
+        wenzel_cron_status_record('address0_bmd_import', $response + ['status'=>'ok']);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        $response = ['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()];
+        wenzel_cron_status_record('address0_bmd_import', $response + ['status'=>'error']);
+        echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     }
     exit;
 }
@@ -6789,6 +6902,56 @@ if ($path === '/cron/contact-data-completion') {
     } catch (Throwable $e) {
         http_response_code(500);
         echo json_encode(['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
+if ($path === '/admin/dashboard/monthly-vat-progress') {
+    require_admin();
+    header('Content-Type: application/json; charset=utf-8');
+    $pdo = Database::pdo();
+    $ids = [];
+    foreach (preg_split('/\s*,\s*/', (string)($_GET['ids'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $rawId) {
+        $id = (int)$rawId;
+        if ($id > 0) { $ids[$id] = $id; }
+    }
+    $statusClassForDashboard = static function (string $status): string {
+        return match ($status) {
+            'running' => 'uk-label-warning',
+            'completed', 'completed_with_warnings' => 'w-badge-active',
+            'completed_with_errors', 'failed' => 'uk-label-danger',
+            default => 'w-badge-inactive',
+        };
+    };
+    try {
+        $runs = [];
+        if ($ids) {
+            foreach ($ids as $id) {
+                $progress = MonthlyVatCheckService::progress($pdo, $id);
+                if (!empty($progress['ok'])) {
+                    $status = (string)($progress['status'] ?? '');
+                    $progress['status_class'] = $statusClassForDashboard($status);
+                    $progress['action_url'] = !empty($progress['done']) ? (string)($progress['report_url'] ?? ('/admin/vat-checks/report?id='.$id)) : '/admin/settings/monthly-vat-check?run='.$id;
+                    $progress['action_label'] = !empty($progress['done']) ? 'Bericht' : 'Status';
+                }
+                $runs[] = $progress;
+            }
+        } else {
+            foreach (MonthlyVatCheckService::runs($pdo, 3) as $run) {
+                $id = (int)($run['id'] ?? 0);
+                if ($id <= 0) { continue; }
+                $progress = MonthlyVatCheckService::progress($pdo, $id);
+                $status = (string)($progress['status'] ?? '');
+                $progress['status_class'] = $statusClassForDashboard($status);
+                $progress['action_url'] = !empty($progress['done']) ? (string)($progress['report_url'] ?? ('/admin/vat-checks/report?id='.$id)) : '/admin/settings/monthly-vat-check?run='.$id;
+                $progress['action_label'] = !empty($progress['done']) ? 'Bericht' : 'Status';
+                $runs[] = $progress;
+            }
+        }
+        echo json_encode(['ok'=>true,'runs'=>$runs], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false,'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
     exit;
 }
@@ -6902,9 +7065,90 @@ if ($path === '/' || $path === '/admin') {
         : null;
     $fuelPriceData = wenzel_dashboard_fuel_prices($pdo, isset($_GET['fuel_refresh']) && $isSuperadminDashboard);
     $usdEurRateData = wenzel_dashboard_usd_eur_rate($pdo, isset($_GET['fx_refresh']) && $isSuperadminDashboard);
+    $dashboardVatRuns = [];
+    $dashboardBmdRuns = [];
+    $dashboardVatStatusMessage = '';
+    $dashboardBmdStatusMessage = '';
+    $dashboardVatRunCount = null;
+    $dashboardBmdRunCount = null;
+    $dashboardVatCronKey = trim((string)offer_setting_value('monthly_vat_check_cron_key', ''));
+    $dashboardBmdCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
+    $dashboardVatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
+    $dashboardVatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
+    $dashboardCronStatuses = [
+        'monthly_vat_check' => wenzel_cron_status_read('monthly_vat_check'),
+        'address0_bmd_import' => wenzel_cron_status_read('address0_bmd_import'),
+    ];
+    try {
+        if (db_table_exists($pdo, 'monthly_vat_check_runs')) {
+            $dashboardVatRunCount = (int)$pdo->query('SELECT COUNT(*) FROM monthly_vat_check_runs')->fetchColumn();
+        }
+    } catch (Throwable) {}
+    try {
+        if (db_table_exists($pdo, 'address0_bmd_uid_import_runs')) {
+            $dashboardBmdRunCount = (int)$pdo->query('SELECT COUNT(*) FROM address0_bmd_uid_import_runs')->fetchColumn();
+        }
+    } catch (Throwable) {}
+    try {
+        if (class_exists(MonthlyVatCheckService::class) && MonthlyVatCheckService::isReady($pdo)) {
+            $dashboardVatRuns = MonthlyVatCheckService::runs($pdo, 3);
+        } else {
+            $missingVatTables = [];
+            foreach (['monthly_vat_check_runs','monthly_vat_check_rows','customers'] as $requiredVatTable) {
+                if (!db_table_exists($pdo, $requiredVatTable)) { $missingVatTables[] = $requiredVatTable; }
+            }
+            $dashboardVatStatusMessage = $missingVatTables
+                ? 'UID-/VAT-Prüfung ist noch nicht bereit. Fehlende Tabelle(n): '.implode(', ', $missingVatTables).'. Bitte Migration 173_monthly_vat_check_reports.sql ausführen.'
+                : 'UID-/VAT-Prüfung ist noch nicht bereit. Serviceklasse geladen: '.(class_exists(MonthlyVatCheckService::class) ? 'ja' : 'nein').'.';
+        }
+    } catch (Throwable $e) {
+        $dashboardVatStatusMessage = 'UID-/VAT-Prüfung konnte nicht gelesen werden: '.$e->getMessage();
+    }
+    try {
+        if (class_exists(Address0ImportAnalysisService::class)) {
+            $dashboardBmdRuns = Address0ImportAnalysisService::latestBmdUidImportRuns($pdo, 3);
+        } else {
+            $dashboardBmdStatusMessage = 'BMD-Importservice ist nicht geladen.';
+        }
+    } catch (Throwable $e) {
+        $dashboardBmdStatusMessage = 'BMD-Import konnte nicht gelesen werden: '.$e->getMessage();
+    }
     page_start($dashboardTitle, 'Persönliche Übersicht: Angebote werden nach Funktion gefiltert: ' . $scopeLabel . '.');
-    echo '<!-- WENZEL_BUILD:v1236_dashboard_fx_bottom_source_date -->';
+    echo '<!-- WENZEL_DASHBOARD_ROUTE_ACTIVE:v1443_status_probe build='.(defined('WENZEL_BUILD_ID') ? e(WENZEL_BUILD_ID) : 'none').' path='.e($path).' superadmin='.(current_user_is_superadmin() ? '1' : '0').' -->';
     wenzel_dashboard_greeting_render($pdo, $user ?: []);
+    echo '<!-- WENZEL_DASHBOARD_AFTER_GREETING:v1443_status_probe superadmin='.($isSuperadminDashboard ? '1' : '0').' vat_runs='.count($dashboardVatRuns).' bmd_runs='.count($dashboardBmdRuns).' -->';
+    if ($isSuperadminDashboard) {
+        $latestVatRun = $dashboardVatRuns[0] ?? [];
+        $latestBmdRun = $dashboardBmdRuns[0] ?? [];
+        $vatRunSummary = $latestVatRun
+            ? ((string)($latestVatRun['run_month'] ?? 'UID-Prüfung').' · '.(string)($latestVatRun['status'] ?? '').' · '.(int)($latestVatRun['checked_customers'] ?? 0).' / '.(int)($latestVatRun['total_customers'] ?? 0))
+            : 'kein letzter Lauf geladen';
+        $bmdRunSummary = $latestBmdRun
+            ? (basename((string)($latestBmdRun['source_file'] ?? 'BMD-Import')).' · '.(string)($latestBmdRun['status'] ?? '').' · '.(int)($latestBmdRun['processed_candidates'] ?? 0).' / '.(int)($latestBmdRun['total_candidates'] ?? 0))
+            : 'kein letzter Lauf geladen';
+        $vatDbCountLabel = $dashboardVatRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$dashboardVatRunCount.' Lauf/Läufe in DB');
+        $bmdDbCountLabel = $dashboardBmdRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$dashboardBmdRunCount.' Lauf/Läufe in DB');
+        echo '<div id="dashboard-cron-status-top" class="uk-alert-primary w-dashboard-cron-panel" uk-alert>';
+        echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><strong>UID-/BMD-Hintergrundstatus</strong><span class="w-small">UID-Fenster: '.e($dashboardVatCronWindowStart).' bis '.e($dashboardVatCronWindowEnd).' Uhr</span></div>';
+        echo '<div class="w-small"><strong>UID-Cron:</strong> '.e(wenzel_cron_status_line($dashboardCronStatuses['monthly_vat_check'] ?? [])).'</div>';
+        echo '<div class="w-small"><strong>UID-Prüfung:</strong> '.e($vatDbCountLabel).' · '.e($vatRunSummary).($dashboardVatStatusMessage !== '' ? ' · '.e($dashboardVatStatusMessage) : '').'</div>';
+        echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div>';
+        echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($dashboardBmdStatusMessage !== '' ? ' · '.e($dashboardBmdStatusMessage) : '').'</div>';
+        echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
+        if ($dashboardVatCronKey !== '') {
+            echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/monthly-vat-check?key='.e(rawurlencode($dashboardVatCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> UID-Cron testen</a>';
+        } else {
+            echo '<span class="uk-label uk-label-warning">UID-Cron-Key fehlt</span>';
+        }
+        if ($dashboardBmdCronKey !== '') {
+            echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/address0-bmd-import?key='.e(rawurlencode($dashboardBmdCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> BMD-Cron testen</a>';
+        } else {
+            echo '<span class="uk-label uk-label-warning">BMD-Cron-Key fehlt</span>';
+        }
+        echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/build-check"><span uk-icon="search"></span> Build prüfen</a>';
+        echo '</div>';
+        echo '</div>';
+    }
     if (isset($offerScope) && ($offerScope['mode'] ?? '') !== 'contact') {
         echo '<div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden Angebote nach Benutzerbezug: erstellt oder zuletzt bearbeitet.</div>';
     }
@@ -6913,7 +7157,7 @@ if ($path === '/' || $path === '/admin') {
         echo '<div class="uk-alert-warning" uk-alert><strong>Angebotsmodul noch nicht vollständig aktiv.</strong><br>Die Tabellen <code>offers</code> und <code>customers</code> werden benötigt, damit das persönliche Dashboard Daten anzeigen kann.</div>';
     }
 
-    echo '<div class="uk-grid-small uk-child-width-1-5@l uk-child-width-1-2@s" uk-grid>';
+    echo '<div class="uk-grid-small uk-child-width-1-5@l uk-child-width-1-2@s w-dashboard-kpi-grid" uk-grid>';
     $kpis = [
         ['Meine<br>Angebote', $stats['my_offers'], '/admin/offers?scope=mine', 'file-text', 'Nach meiner Ansprechpartner-Funktion gefilterte Angebote'],
         ['Offene<br>Angebote', $stats['open_offers'], '/admin/offers?status=draft', 'clock', 'Entwurf, Kalkulation oder Prüfung'],
@@ -6927,11 +7171,85 @@ if ($path === '/' || $path === '/admin') {
     echo '</div>';
     wenzel_dashboard_european_holidays_render($pdo);
 
+    if (true) {
+        $fmtDash = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
+        $statusClass = static function (string $status): string {
+            return match ($status) {
+                'running' => 'uk-label-warning',
+                'completed', 'completed_with_warnings' => 'w-badge-active',
+                'completed_with_errors', 'failed' => 'uk-label-danger',
+                default => 'w-badge-inactive',
+            };
+        };
+        $bmdStatusLabel = static function (string $status): string {
+            return match ($status) {
+                'running' => 'läuft',
+                'completed' => 'abgeschlossen',
+                'completed_with_errors' => 'abgeschlossen mit Fehlern',
+                'failed' => 'fehlgeschlagen',
+                default => $status !== '' ? $status : 'unbekannt',
+            };
+        };
+        $hasRunningDashboardVatJob = false;
+        echo '<!-- WENZEL_DASHBOARD_IMPORT_UID_STATUS:v1 -->';
+        echo '<div id="dashboard-import-uid-status" class="uk-grid-medium uk-child-width-1-2@l w-dashboard-job-grid" uk-grid>';
+        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">UID-Prüfung</h2><div class="w-muted">Letzte Prüfläufe und Fortschritt</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/monthly-vat-check">Öffnen</a></div>';
+        echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
+        echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($dashboardCronStatuses['monthly_vat_check'] ?? [])).'</div></div>';
+        if ($dashboardVatRuns) {
+            echo '<div class="w-dashboard-list">';
+            foreach ($dashboardVatRuns as $run) {
+                $status = (string)($run['status'] ?? '');
+                $hasRunningDashboardVatJob = $hasRunningDashboardVatJob || $status === 'running';
+                $total = max(0, (int)($run['total_customers'] ?? 0));
+                $checked = max(0, (int)($run['checked_customers'] ?? 0));
+                if ($total > 0) { $checked = min($checked, $total); }
+                $percent = $total > 0 ? min(100, (int)floor(($checked / $total) * 100)) : 100;
+                $isRetryPhase = $status === 'running' && $total > 0 && $checked >= $total;
+                $actionUrl = $status === 'running' ? '/admin/settings/monthly-vat-check?run='.(int)$run['id'] : '/admin/vat-checks/report?id='.(int)$run['id'];
+                $actionLabel = $status === 'running' ? 'Status' : 'Bericht';
+                echo '<div class="w-dashboard-list-item" data-vat-run-id="'.(int)$run['id'].'"><div class="w-dashboard-list-main"><strong data-vat-run-month>'.e((string)($run['run_month'] ?? 'UID-/VAT-Prüfung')).'</strong><div class="w-small w-muted" data-vat-progress-text>'.$fmtDash($checked).' / '.$fmtDash($total).' Unternehmen geprüft</div><progress class="uk-progress uk-margin-small-top" data-vat-progress-bar value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted" data-vat-counts>Gültig '.$fmtDash($run['valid_count'] ?? 0).' · Ungültig '.$fmtDash($run['invalid_count'] ?? 0).' · Register-Fehler '.$fmtDash($run['unavailable_count'] ?? 0).'</div><div class="w-small w-muted" data-vat-running-hint'.($isRetryPhase ? '' : ' hidden').'>Register-/Technikfälle werden vom Cron automatisch nachgeprüft.</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'" data-vat-status>'.e(MonthlyVatCheckService::statusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" data-vat-action href="'.e($actionUrl).'">'.e($actionLabel).'</a></div></div>';
+            }
+            echo '</div>';
+        } elseif ($dashboardVatStatusMessage !== '') {
+            echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($dashboardVatStatusMessage).'</div>';
+        } else {
+            echo '<div class="w-empty">Noch keine UID-/VAT-Prüfung vorhanden.</div>';
+        }
+        echo '</div></div>';
+        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/system/address0-import-test">Importseite</a></div>';
+        echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
+        echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
+        if ($dashboardBmdRuns) {
+            echo '<div class="w-dashboard-list">';
+            foreach ($dashboardBmdRuns as $run) {
+                $status = (string)($run['status'] ?? '');
+                $total = max(0, (int)($run['total_candidates'] ?? 0));
+                $processed = max(0, (int)($run['processed_candidates'] ?? 0));
+                $percent = $total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100;
+                $fileName = basename((string)($run['source_file'] ?? 'BMD-Liste'));
+                $actionUrl = $status === 'running' ? '/admin/system/address0-import-test?bmd_run='.(int)$run['id'] : '/admin/system/address0-import-test';
+                echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtDash($processed).' / '.$fmtDash($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtDash($run['created_count'] ?? 0).' · Übersprungen '.$fmtDash($run['skipped_count'] ?? 0).' · Fehler '.$fmtDash($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.($status === 'running' ? 'Fortsetzen' : 'Details').'</a></div></div>';
+            }
+            echo '</div>';
+        } elseif ($dashboardBmdStatusMessage !== '') {
+            echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($dashboardBmdStatusMessage).'</div>';
+        } else {
+            echo '<div class="w-empty">Noch kein BMD-Importlauf vorhanden.</div>';
+        }
+        echo '</div></div>';
+        echo '</div>';
+        if ($hasRunningDashboardVatJob) {
+            echo '<script>(function(){var root=document.getElementById("dashboard-import-uid-status");if(!root)return;var rows=Array.prototype.slice.call(root.querySelectorAll("[data-vat-run-id]"));if(!rows.length)return;var ids=rows.map(function(row){return row.getAttribute("data-vat-run-id");}).filter(Boolean);var byId={};rows.forEach(function(row){byId[row.getAttribute("data-vat-run-id")]=row;});var formatter=new Intl.NumberFormat("de-AT",{maximumFractionDigits:0});var timer=null;var failures=0;function n(value){return formatter.format(Number(value||0));}function setText(row,selector,value){var el=row.querySelector(selector);if(el)el.textContent=value;}function updateRun(run){if(!run||!run.run_id)return;var row=byId[String(run.run_id)];if(!row)return;setText(row,"[data-vat-progress-text]",n(run.checked)+" / "+n(run.total)+" Unternehmen geprüft");var bar=row.querySelector("[data-vat-progress-bar]");if(bar)bar.value=Number(run.percent||0);setText(row,"[data-vat-counts]","Gültig "+n(run.valid)+" · Ungültig "+n(run.invalid)+" · Register-Fehler "+n(run.unavailable));var status=row.querySelector("[data-vat-status]");if(status){status.textContent=run.status_label||run.status||"";status.className="uk-label "+(run.status_class||"w-badge-inactive");}var action=row.querySelector("[data-vat-action]");if(action){if(run.action_url)action.href=run.action_url;if(run.action_label)action.textContent=run.action_label;}var hint=row.querySelector("[data-vat-running-hint]");if(hint){var retry=String(run.status||"")==="running"&&Number(run.total||0)>0&&Number(run.checked||0)>=Number(run.total||0);hint.hidden=!retry;}}function schedule(delay){if(timer)window.clearTimeout(timer);timer=window.setTimeout(tick,delay);}async function tick(){try{var response=await fetch("/admin/dashboard/monthly-vat-progress?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});var data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"UID-Status konnte nicht geladen werden.");failures=0;var hasRunning=false;(data.runs||[]).forEach(function(run){updateRun(run);if(String(run.status||"")==="running")hasRunning=true;});if(hasRunning)schedule(5000);}catch(e){failures++;if(failures<5)schedule(8000);}}schedule(5000);})();</script>';
+        }
+    }
+
     if ($isSuperadminDashboard && is_array($dataDashboard)) {
         SuperadminDataDashboard::render($dataDashboard, '/admin?data_refresh=1#datendashboard');
     }
 
-    echo '<div class="uk-grid-large uk-child-width-1-2@l uk-margin-large-top w-dashboard-lists" uk-grid>';
+    echo '<section class="w-dashboard-section w-dashboard-lists-section">';
+    echo '<div class="uk-grid-medium uk-child-width-1-2@l w-dashboard-lists" uk-grid>';
 
     echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">Meine letzten Angebote</h2><div class="w-muted">Nach letzter Änderung sortiert · Funktionsfilter</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?scope=mine">Meine Angebote</a></div>';
     echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
@@ -6956,9 +7274,10 @@ if ($path === '/' || $path === '/admin') {
     } else { echo '<div class="w-empty">Noch keine eigenen Kunden gefunden.</div>'; }
     echo '</div></div>';
 
-    echo '</div>';
+    echo '</div></section>';
 
-    echo '<div class="uk-grid-small uk-child-width-1-2@m uk-child-width-1-4@xl uk-margin-large-top" uk-grid>';
+    echo '<section class="w-dashboard-section w-dashboard-quick-section">';
+    echo '<div class="uk-grid-medium uk-child-width-1-2@m uk-child-width-1-4@xl w-dashboard-quick-grid" uk-grid>';
     $cards = [
         ['Neues Angebot', 'Direkt ein neues Angebot für einen Kunden anlegen.', '/admin/offers/create', 'plus-circle'],
         ['Kundenverwaltung', 'Kunden suchen, Ansprechpartner prüfen oder neuen Kunden anlegen.', '/admin/customers', 'database'],
@@ -6968,11 +7287,11 @@ if ($path === '/' || $path === '/admin') {
     foreach ($cards as $c) {
         echo '<div><a class="uk-card uk-card-default uk-card-body uk-display-block w-card w-dashboard-card" href="'.e($c[2]).'"><div class="uk-flex uk-flex-middle uk-margin-small-bottom"><span uk-icon="icon:'.e($c[3]).'; ratio:1.2" class="uk-margin-small-right"></span><h3 class="uk-margin-remove">'.e($c[0]).'</h3></div><p class="w-muted">'.e($c[1]).'</p><span class="uk-button uk-button-text">Öffnen</span></a></div>';
     }
-    echo '</div>';
+    echo '</div></section>';
 
     wenzel_render_dashboard_fuel_price_table($fuelPriceData ?? ['rows'=>[]], current_user_is_superadmin());
 
-    echo '<div class="uk-margin-large-top">';
+    echo '<div class="uk-margin-large-top w-dashboard-fx-section">';
     wenzel_render_dashboard_usd_eur_card($usdEurRateData ?? ['rate'=>null], current_user_is_superadmin());
     echo '</div>';
 
@@ -7023,6 +7342,69 @@ function customer_vat_normalize(string $uid, string $fallbackCountry = ''): arra
         'country_code' => $country,
         'vat_number' => $number,
         'display' => $country.$number,
+    ];
+}
+
+function customer_vat_syntax_check(string $uid, string $fallbackCountry = ''): array {
+    $normalized = customer_vat_normalize($uid, $fallbackCountry);
+    $display = (string)($normalized['display'] ?? '');
+    $country = (string)($normalized['country_code'] ?? '');
+    $number = (string)($normalized['vat_number'] ?? '');
+    if (trim($uid) === '') {
+        return ['valid'=>true, 'empty'=>true, 'checked'=>false, 'uid'=>'', 'message'=>'Keine UID eingegeben.'];
+    }
+    if (!preg_match('/^[A-Z]{2}$/', $country) || $number === '') {
+        return ['valid'=>false, 'checked'=>true, 'uid'=>$display, 'message'=>'UID-Nummer enthält kein gültiges Länderkennzeichen.'];
+    }
+    $patterns = [
+        'AT'=>'^U\d{8}$','BE'=>'^0?\d{9}$','BG'=>'^\d{9,10}$','CY'=>'^\d{8}[A-Z]$',
+        'CZ'=>'^\d{8,10}$','DE'=>'^\d{9}$','DK'=>'^\d{8}$','EE'=>'^\d{9}$',
+        'ES'=>'^[A-Z0-9]\d{7}[A-Z0-9]$','FI'=>'^\d{8}$','FR'=>'^[A-Z0-9]{2}\d{9}$',
+        'EL'=>'^\d{9}$','HR'=>'^\d{11}$','HU'=>'^\d{8}$','IE'=>'^[A-Z0-9]{7,9}$',
+        'IT'=>'^\d{11}$','LT'=>'^(?:\d{9}|\d{12})$','LU'=>'^\d{8}$','LV'=>'^\d{11}$',
+        'MT'=>'^\d{8}$','NL'=>'^\d{9}B\d{2}$','PL'=>'^\d{10}$','PT'=>'^\d{9}$',
+        'RO'=>'^\d{2,10}$','SE'=>'^\d{12}$','SI'=>'^\d{8}$','SK'=>'^\d{10}$',
+        'GB'=>'^(?:\d{9}|\d{12}|GD\d{3}|HA\d{3})$','XI'=>'^(?:\d{9}|\d{12})$',
+        'CH'=>'^E\d{9}(?:MWST|TVA|IVA)?$',
+    ];
+    if (isset($patterns[$country]) && !preg_match('/'.$patterns[$country].'/', $number)) {
+        return ['valid'=>false, 'checked'=>true, 'uid'=>$display, 'message'=>'UID-Nummer entspricht nicht dem erwarteten Format für '.$country.'.'];
+    }
+
+    $checksumValid = null;
+    if ($country === 'AT' && preg_match('/^U(\d{8})$/', $number, $m)) {
+        $digits = array_map('intval', str_split($m[1]));
+        $sum = 0;
+        for ($i = 0; $i < 7; $i++) {
+            $value = $digits[$i] * (($i % 2 === 1) ? 2 : 1);
+            $sum += intdiv($value, 10) + ($value % 10);
+        }
+        $checksumValid = ((10 - (($sum + 4) % 10)) % 10) === $digits[7];
+    } elseif ($country === 'DE' && preg_match('/^\d{9}$/', $number)) {
+        $digits = array_map('intval', str_split($number));
+        $product = 10;
+        for ($i = 0; $i < 8; $i++) {
+            $sum = ($digits[$i] + $product) % 10;
+            if ($sum === 0) { $sum = 10; }
+            $product = (2 * $sum) % 11;
+        }
+        $checksumValid = ((11 - $product) % 10) === $digits[8];
+    } elseif ($country === 'NL' && preg_match('/^(\d{9})B\d{2}$/', $number, $m)) {
+        $digits = array_map('intval', str_split($m[1]));
+        $sum = 0;
+        for ($i = 0; $i < 8; $i++) { $sum += $digits[$i] * (9 - $i); }
+        $check = $sum % 11;
+        $checksumValid = $check < 10 && $check === $digits[8];
+    }
+    if ($checksumValid === false) {
+        return ['valid'=>false, 'checked'=>true, 'uid'=>$display, 'message'=>'UID-Nummer kann formal nicht stimmen: Prüfziffer ist ungültig.'];
+    }
+
+    return [
+        'valid'=>true,
+        'checked'=>$checksumValid !== null,
+        'uid'=>$display,
+        'message'=>$checksumValid === true ? 'UID-Nummer ist formal plausibel.' : 'UID-Format ist plausibel; für dieses Land ist keine lokale Prüfzifferprüfung hinterlegt.',
     ];
 }
 
@@ -12512,7 +12894,11 @@ HTML;
 
 if ($path === '/admin/customers') {
     require_admin(); Auth::requirePermission('customers.view');
+    $pdo = Database::pdo();
     $q = trim($_GET['q'] ?? ''); $status = trim($_GET['status'] ?? '');
+    $zeroRevenueOnly = trim((string)($_GET['zero_revenue_only'] ?? '1')) !== '0';
+    $zeroRevenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
+    $zeroRevenueFilterActive = $zeroRevenueOnly && $zeroRevenueFilterAvailable;
     $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
     $initial = mb_strtoupper(trim((string)($_GET['initial'] ?? '')), 'UTF-8');
     if ($initial !== '#' && !in_array($initial, $customerAlphabet, true)) { $initial = ''; }
@@ -12529,6 +12915,16 @@ if ($path === '/admin/customers') {
     $where=[]; $params=[];
     if ($q !== '') { $where[]='(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR c.uid_number LIKE :q_uid OR c.city LIKE :q_city OR csn.customer_number LIKE :q_system OR cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address)'; $like='%'.$q.'%'; $params[':q_name']=$like; $params[':q_main']=$like; $params[':q_uid']=$like; $params[':q_city']=$like; $params[':q_system']=$like; $params[':q_sn_customer']=$like; $params[':q_sn_address']=$like; }
     if ($status !== '') { $where[]='c.status=:status'; $params[':status']=$status; }
+    if ($zeroRevenueFilterActive) {
+        $where[] = 'NOT EXISTS (
+            SELECT 1
+            FROM revenue_facts rf_zero
+            WHERE rf_zero.customer_id=c.id
+              AND rf_zero.source IN ("shippingnet","translogica")
+            GROUP BY rf_zero.customer_id
+            HAVING ABS(COALESCE(SUM(rf_zero.revenue),0)) > 0.0001
+        )';
+    }
     if ($initial !== '') {
         if ($initial === '#') {
             $alphabetHex = implode(',', array_map(static fn(string $letter): string => "HEX('".$letter."')", $customerAlphabet));
@@ -12541,16 +12937,16 @@ if ($path === '/admin/customers') {
     if ($where) $sql .= ' WHERE '.implode(' AND ',$where);
     $countSql='SELECT COUNT(DISTINCT c.id) FROM customers c LEFT JOIN customer_system_numbers csn ON csn.customer_id = c.id AND csn.system_code="TL" LEFT JOIN customer_external_ids cei ON cei.customer_id=c.id AND cei.source="shippingnet" AND cei.is_active=1';
     if ($where) $countSql .= ' WHERE '.implode(' AND ',$where);
-    $countStmt=Database::pdo()->prepare($countSql); $countStmt->execute($params); $customerTotal=(int)($countStmt->fetchColumn() ?: 0);
+    $countStmt=$pdo->prepare($countSql); $countStmt->execute($params); $customerTotal=(int)($countStmt->fetchColumn() ?: 0);
     $pagination=wenzel_admin_pagination_state($customerTotal,25);
     $sql .= ' GROUP BY c.id ORDER BY '.$customerSortMap[$sort].' '.strtoupper($direction).', c.name ASC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
-    $stmt = Database::pdo()->prepare($sql); $stmt->execute($params); $customers=$stmt->fetchAll();
+    $stmt = $pdo->prepare($sql); $stmt->execute($params); $customers=$stmt->fetchAll();
 
     // Umsatzkennzahlen werden nur für berechtigte Benutzer und ausschließlich für
     // die Unternehmen der aktuell sichtbaren Seite geladen. Eine einzige gruppierte
     // Abfrage verhindert N+1-Last; ein kurzer Sitzungscache reduziert wiederholte
     // Abfragen bei Livesuche, Sortierung und Seitenwechseln.
-    $customerRevenueOverviewVisible = Auth::can('revenue.view') && RevenueService::isReady(Database::pdo());
+    $customerRevenueOverviewVisible = $zeroRevenueFilterAvailable;
     $customerRevenueOverview = [];
     $customerRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
     $customerRevenueYearShort = substr((string)$customerRevenueYear, -2);
@@ -12587,7 +12983,7 @@ if ($path === '/admin/customers') {
                 .'FROM revenue_facts '
                 .'WHERE source IN ("shippingnet","translogica") AND customer_id IN ('.$placeholders.') '
                 .'GROUP BY customer_id';
-            $revenueStmt = Database::pdo()->prepare($revenueSql);
+            $revenueStmt = $pdo->prepare($revenueSql);
             $revenueStmt->execute(array_merge([$yearStart, $nextYearStart], $missingCustomerIds));
             $loaded = [];
             foreach ($revenueStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $revenueRow) {
@@ -12614,6 +13010,8 @@ if ($path === '/admin/customers') {
     echo (new ViewRenderer())->render('customers/index', [
         'q' => $q,
         'status' => $status,
+        'zeroRevenueOnly' => $zeroRevenueOnly,
+        'zeroRevenueFilterAvailable' => $zeroRevenueFilterAvailable,
         'initial' => $initial,
         'sort' => $sort,
         'direction' => $direction,
@@ -12639,6 +13037,16 @@ if ($path === '/admin/customers/check-vat') {
     $customerIdForVatCheck = (int)($_POST['customer_id'] ?? 0);
 
     try {
+        $syntaxCheck = customer_vat_syntax_check($uid, $country);
+        if (empty($syntaxCheck['valid'])) {
+            customer_vies_json_response([
+                'ok' => false,
+                'valid' => false,
+                'syntax_invalid' => true,
+                'uid' => (string)($syntaxCheck['uid'] ?? $uid),
+                'message' => (string)($syntaxCheck['message'] ?? 'UID-Nummer kann formal nicht stimmen.'),
+            ]);
+        }
         $duplicateCustomer = customer_uid_duplicate_lookup($pdo, $uid, $country, $customerIdForVatCheck > 0 ? $customerIdForVatCheck : null);
         if ($duplicateCustomer) {
             $duplicateId = (int)($duplicateCustomer['id'] ?? 0);
@@ -12745,7 +13153,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     if ($id) {
         $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $customer=$stmt->fetch() ?: $customer;
@@ -12795,6 +13203,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
             'industry'=>trim((string)($_POST['industry'] ?? '')),
             'company_register_number'=>wenzel_company_register_number_normalize($_POST['company_register_number'] ?? ''),
             'zvr_number'=>wenzel_zvr_number_normalize($_POST['zvr_number'] ?? ''),
+            'bmd_debitor_number'=>trim((string)($_POST['bmd_debitor_number'] ?? '')),
             'payment_terms_days'=>((string)($_POST['payment_terms_days'] ?? '') !== '' ? (int)$_POST['payment_terms_days'] : null),
             'invoice_cycle'=>trim((string)($_POST['invoice_cycle'] ?? '')),
             'status'=>(string)($_POST['status'] ?? 'active'),
@@ -12986,7 +13395,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     $zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
     $zvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
     echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div></div>';
+    echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div></div>';
     echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>ZVR-Zahl / Vereinsregisternummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" name="zvr_number" value="'.e($zvrNumber).'" placeholder="z. B. 123456789"><button class="uk-button uk-button-default" type="button" id="customerZvrSearchBtn" data-zvr-url="'.e($zvrSearchUrl).'"><span uk-icon="search"></span> Verein suchen</button></div><div class="w-small w-muted uk-margin-small-top">Für Vereine verpflichtend. Der Button kopiert Name und Ort als Suchtext und öffnet die offizielle ZVR-Abfrage.</div></div>';
     echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
@@ -12997,6 +13406,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     echo '<div class="uk-width-1-2@m"><label>Branche</label><input class="uk-input" name="industry" id="customerIndustrySelect" list="customerIndustryOptions" value="'.e($selectedIndustry).'" placeholder="Branche auswählen oder eintragen"><datalist id="customerIndustryOptions">';
     foreach ($industryOptions as $industryValue=>$industryLabel) { if ($industryValue !== '') { echo '<option value="'.e($industryValue).'">'.e($industryLabel).'</option>'; } }
     echo '</datalist><div class="w-small w-muted uk-margin-small-top">Vorschlagsliste mit freier Eingabe für zusätzliche Branchen.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>BMD-Debitorennummer</label><input class="uk-input" name="bmd_debitor_number" value="'.e((string)($customer['bmd_debitor_number'] ?? '')).'" placeholder="BMD Kto-Nr."><div class="w-small w-muted uk-margin-small-top">Wird beim BMD-Import aus der BMD-Kto-Nr. übernommen.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Finanzdaten Quelle</label><input class="uk-input" name="financial_data_source" value="'.e((string)($customer['financial_data_source'] ?? '')).'" placeholder="z. B. OpenFirmenbuch.at, Jahresabschluss, manuell"><div class="w-small w-muted uk-margin-small-top">Letzte Aktualisierung: '.(!empty($customer['financial_data_updated_at']) ? e(date('d.m.Y H:i', strtotime((string)$customer['financial_data_updated_at']))) : 'noch nicht dokumentiert').'</div></div>';
     echo '<div class="uk-width-1-4@m"><label>Zahlungsziel Tage</label><input class="uk-input" type="number" min="0" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 14"></div>';
     echo '<div class="uk-width-1-4@m"><label>Fakturenlauf</label><input class="uk-input" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. monatlich"></div>';
@@ -13058,6 +13468,53 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
 })();
 </script>';
     
+        echo '<script id="wenzel-uid-syntax-check-v1433">
+(function(){
+  var uid=document.getElementById("customerUidNumber");
+  var hint=document.getElementById("customerUidSyntaxHint");
+  var form=uid?uid.closest("form"):null;
+  function countryField(){return document.getElementsByName("country_code")[0]||null;}
+  function normalize(value,fallbackCountry){
+    var raw=String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+    var country=raw.slice(0,2), number=raw.slice(2);
+    if(!/^[A-Z]{2}$/.test(country)){country=String(fallbackCountry||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,2);number=raw;}
+    if(country==="GR"){country="EL";} if(country==="UK"){country="GB";}
+    return {country:country, number:number, display:(country||"")+number};
+  }
+  function sumDigits(n){return Math.floor(n/10)+(n%10);}
+  function check(value,fallbackCountry){
+    if(!String(value||"").trim()){return {valid:true, empty:true, message:""};}
+    var n=normalize(value,fallbackCountry), c=n.country, v=n.number;
+    if(!/^[A-Z]{2}$/.test(c)||!v){return {valid:false, display:n.display, message:"UID-Nummer enthält kein gültiges Länderkennzeichen."};}
+    var patterns={AT:/^U\d{8}$/,BE:/^0?\d{9}$/,BG:/^\d{9,10}$/,CY:/^\d{8}[A-Z]$/,CZ:/^\d{8,10}$/,DE:/^\d{9}$/,DK:/^\d{8}$/,EE:/^\d{9}$/,ES:/^[A-Z0-9]\d{7}[A-Z0-9]$/,FI:/^\d{8}$/,FR:/^[A-Z0-9]{2}\d{9}$/,EL:/^\d{9}$/,HR:/^\d{11}$/,HU:/^\d{8}$/,IE:/^[A-Z0-9]{7,9}$/,IT:/^\d{11}$/,LT:/^(?:\d{9}|\d{12})$/,LU:/^\d{8}$/,LV:/^\d{11}$/,MT:/^\d{8}$/,NL:/^\d{9}B\d{2}$/,PL:/^\d{10}$/,PT:/^\d{9}$/,RO:/^\d{2,10}$/,SE:/^\d{12}$/,SI:/^\d{8}$/,SK:/^\d{10}$/,GB:/^(?:\d{9}|\d{12}|GD\d{3}|HA\d{3})$/,XI:/^(?:\d{9}|\d{12})$/,CH:/^E\d{9}(?:MWST|TVA|IVA)?$/};
+    if(patterns[c]&&!patterns[c].test(v)){return {valid:false, display:n.display, message:"UID-Nummer entspricht nicht dem erwarteten Format für "+c+"."};}
+    var ok=null, m, d, i, s;
+    if(c==="AT"&&(m=v.match(/^U(\d{8})$/))){
+      d=m[1].split("").map(Number); s=0; for(i=0;i<7;i++){s+=sumDigits(d[i]*(i%2===1?2:1));} ok=((10-((s+4)%10))%10)===d[7];
+    } else if(c==="DE"&&/^\d{9}$/.test(v)){
+      d=v.split("").map(Number); var product=10; for(i=0;i<8;i++){s=(d[i]+product)%10;if(s===0){s=10;}product=(2*s)%11;} ok=((11-product)%10)===d[8];
+    } else if(c==="NL"&&(m=v.match(/^(\d{9})B\d{2}$/))){
+      d=m[1].split("").map(Number); s=0; for(i=0;i<8;i++){s+=d[i]*(9-i);} var chk=s%11; ok=chk<10&&chk===d[8];
+    }
+    if(ok===false){return {valid:false, display:n.display, message:"UID-Nummer kann formal nicht stimmen: Prüfziffer ist ungültig."};}
+    return {valid:true, display:n.display, message:ok===true?"UID-Nummer ist formal plausibel.":"UID-Format ist plausibel."};
+  }
+  function render(){
+    if(!uid||!hint){return {valid:true};}
+    var c=countryField(), result=check(uid.value,c?c.value:"");
+    uid.classList.toggle("uk-form-danger", result.valid===false);
+    if(!String(uid.value||"").trim()){hint.className="w-small w-muted uk-margin-small-top";hint.textContent="";return result;}
+    hint.className="w-small uk-margin-small-top "+(result.valid?"uk-text-success":"uk-text-danger");
+    hint.textContent=result.message;
+    return result;
+  }
+  if(uid){uid.addEventListener("input",render);uid.addEventListener("change",render);}
+  var country=countryField(); if(country){country.addEventListener("change",render);}
+  if(form){form.addEventListener("submit",function(ev){var r=render();if(r.valid===false&&!window.confirm(r.message+" Trotzdem speichern?")){ev.preventDefault();uid.focus();}});}
+  render();
+})();
+</script>';
+
         echo '<script id="wenzel-vies-check-v1325">
 window.wenzelCustomerVatCheck = function(){
   if (window.wenzelCustomerVatCheckRunning) { return false; }
@@ -13770,6 +14227,7 @@ if ($path === '/admin/customers/show') {
     $customerZvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
     $customerGeneralInfoText = wenzel_customer_profile_plain_text($c['general_info'] ?? '');
     $customerFinancialDataText = wenzel_customer_profile_plain_text($c['financial_data'] ?? '');
+    $customerBmdDebitorNumber = trim((string)($c['bmd_debitor_number'] ?? ''));
     $customerOverviewAddress = trim((string)($c['street'] ?? ''));
     $customerOverviewPlace = trim(trim((string)($c['zip'] ?? '')).' '.trim((string)($c['city'] ?? '')));
     $customerOverviewAddressHtml = ($customerOverviewAddress !== '' || $customerOverviewPlace !== '') ? e($customerOverviewAddress).($customerOverviewAddress !== '' && $customerOverviewPlace !== '' ? '<br>' : '').e($customerOverviewPlace) : '—';
@@ -13800,6 +14258,9 @@ if ($path === '/admin/customers/show') {
     }
     if ($mainShippingnetAddressNumber !== '') {
         $customerOverviewSystemNumbers[] = ['label'=>'SN Adressnummer', 'value'=>$mainShippingnetAddressNumber, 'hint'=>'Hauptadresse'];
+    }
+    if ($customerBmdDebitorNumber !== '') {
+        $customerOverviewSystemNumbers[] = ['label'=>'BMD-Debitorennummer', 'value'=>$customerBmdDebitorNumber, 'hint'=>'Finanzdaten'];
     }
     foreach ($addresses as $addressRow) {
         $addressLabel = trim((string)($addressRow['label'] ?? ''));
@@ -13905,7 +14366,7 @@ if ($path === '/admin/customers/show') {
     echo '<div id="customer-tab-panel-financial" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="financial" role="tabpanel" aria-labelledby="customer-tab-button-financial" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Finanzdaten</h3><div class="w-small w-muted">UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Daten bearbeiten</a></div></div>';
     echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
     echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Registerdaten</h4><dl class="uk-description-list uk-margin-remove"><dt>UID-Nummer</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Firmenbuchnummer</dt><dd>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> OpenFirmenbuch öffnen</a>' : '—').'</dd><dt>ZVR-Zahl / Vereinsregister</dt><dd>'.($customerZvrNumber !== '' ? e($customerZvrNumber).'<br>' : '—<br>').'<a class="w-small" href="'.e($customerZvrSearchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> Vereinsregister öffnen</a></dd></dl></div></div>';
-    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>Zahlungsziel</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
+    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>BMD-Debitorennummer</dt><dd>'.($customerBmdDebitorNumber !== '' ? '<code>'.e($customerBmdDebitorNumber).'</code>' : '—').'</dd><dt>Zahlungsziel</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
     echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" rows="5" readonly>'.e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—').'</textarea><div class="w-small w-muted uk-margin-small-top">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div>';
     echo '</div>';
     echo '<div id="vat-check-log" class="uk-margin-top"><h4 class="uk-margin-small-bottom">UID-Prüfprotokoll</h4><div class="w-small w-muted uk-margin-small-bottom">Chronologische Liste aller VIES-Prüfungen zu diesem Kunden.</div><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum/Uhrzeit</th><th>UID</th><th>UID</th><th>Firmenname</th><th>Adresse</th><th>VIES-Daten</th><th>Meldung</th></tr></thead><tbody>';
@@ -15735,6 +16196,43 @@ function offer_setting_value(string $key, string $default = ''): string {
         $singleCache[$key] = '';
         return $default;
     }
+}
+
+function wenzel_cron_status_record(string $name, array $payload): void {
+    $name = preg_replace('/[^a-z0-9_\\-]/i', '_', trim($name));
+    if ($name === '') { return; }
+    $payload = ['recorded_at'=>date('Y-m-d H:i:s'), 'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $payload;
+    try {
+        wenzel_offer_setting_save(
+            'cron_status_'.$name,
+            json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+            'json',
+            'Cronstatus '.$name,
+            'Letzter bekannter Aufruf und Ergebnis des Cronjobs.'
+        );
+    } catch (Throwable) {}
+}
+
+function wenzel_cron_status_read(string $name): array {
+    $raw = trim((string)offer_setting_value('cron_status_'.$name, ''));
+    if ($raw === '') { return []; }
+    $decoded = json_decode($raw, true);
+    return is_array($decoded) ? $decoded : [];
+}
+
+function wenzel_cron_status_line(array $cron): string {
+    if (!$cron) { return 'Cron: noch kein Aufruf registriert.'; }
+    $recordedAt = trim((string)($cron['recorded_at'] ?? ''));
+    $status = trim((string)($cron['status'] ?? ''));
+    $message = trim((string)($cron['message'] ?? ''));
+    $reason = trim((string)($cron['reason'] ?? ''));
+    $parts = ['Cron'];
+    if ($recordedAt !== '') { $parts[] = 'letzter Aufruf '.$recordedAt; }
+    if ($status !== '') { $parts[] = $status; }
+    if (!empty($cron['skipped']) && $reason !== '') { $parts[] = 'übersprungen: '.$reason; }
+    if ($message !== '') { $parts[] = $message; }
+    if (!empty($cron['error'])) { $parts[] = 'Fehler: '.trim((string)$cron['error']); }
+    return implode(' · ', $parts);
 }
 
 function wenzel_dashboard_greeting_schema_ready(PDO $pdo): bool {
@@ -42757,7 +43255,8 @@ if ($path === '/admin/vat-checks') {
         $issues=(int)$r['invalid_count']+(int)$r['unavailable_count']+(int)$r['not_supported_count']+(int)$r['warning_count']+(int)$r['critical_count']+(int)$r['limited_count']+(int)$r['error_count'];
         $status=(string)$r['status'];
         $badge=match($status){'completed'=>'w-badge-active','completed_with_warnings'=>'w-badge-disabled','failed'=>'w-badge-locked',default=>'w-badge-inactive'};
-        echo '<tr><td><strong>'.e((string)$r['run_month']).'</strong><div class="w-small w-muted">Lauf #'.(int)$r['id'].' · '.e((string)$r['trigger_source']).'</div></td><td><span class="uk-label '.$badge.'">'.e(MonthlyVatCheckService::statusLabel($status)).'</span></td><td>'.(int)$r['checked_customers'].' / '.(int)$r['total_customers'].'</td><td><strong>'.(int)$r['valid_count'].' gültig</strong><div class="w-small '.($issues>0?'':'w-muted').'">'.(int)$issues.' Auffälligkeiten</div></td><td>'.e(date('d.m.Y H:i',strtotime((string)$r['started_at']))).'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/vat-checks/report?id='.(int)$r['id'].'"><span uk-icon="search"></span> Bericht öffnen</a></td></tr>';
+        $checkedDisplay=min(max(0,(int)$r['checked_customers']),max(0,(int)$r['total_customers']));
+        echo '<tr><td><strong>'.e((string)$r['run_month']).'</strong><div class="w-small w-muted">Lauf #'.(int)$r['id'].' · '.e((string)$r['trigger_source']).'</div></td><td><span class="uk-label '.$badge.'">'.e(MonthlyVatCheckService::statusLabel($status)).'</span></td><td>'.(int)$checkedDisplay.' / '.(int)$r['total_customers'].'</td><td><strong>'.(int)$r['valid_count'].' gültig</strong><div class="w-small '.($issues>0?'':'w-muted').'">'.(int)$issues.' Auffälligkeiten</div></td><td>'.e(date('d.m.Y H:i',strtotime((string)$r['started_at']))).'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/vat-checks/report?id='.(int)$r['id'].'"><span uk-icon="search"></span> Bericht öffnen</a></td></tr>';
     }
     if(!$runs)echo '<tr><td colspan="6" class="w-muted">Noch keine UID-/VAT-Prüfberichte vorhanden.</td></tr>';
     echo '</tbody></table></div></div>';
@@ -42791,9 +43290,10 @@ if (in_array($path, ['/admin/settings/monthly-vat-check/report', '/admin/vat-che
     if(isset($_GET['error'])&&trim((string)$_GET['error'])!=='')echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>';
     if(!$correctionReady)echo '<div class="uk-alert-warning" uk-alert><strong>Adresskorrektur noch nicht verfügbar.</strong><br>Bitte Migration <code>175_monthly_vat_address_corrections.sql</code> ausführen.</div>';
     $statusLabel=MonthlyVatCheckService::statusLabel((string)$run['status']);
-    echo '<section class="w-vat-report-hero"><div class="w-vat-report-hero__row"><div><div class="w-page-kicker" style="color:#82BC21">UID-/VAT-Prüfbericht #'.(int)$runId.'</div><h2>'.e((string)$run['run_month']).' · '.e($statusLabel).'</h2><p>Gestartet '.e(date('d.m.Y H:i',strtotime((string)$run['started_at']))).' · '.(int)$run['checked_customers'].' von '.(int)$run['total_customers'].' Unternehmen geprüft</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="arrow-left"></span> Alle Berichte</a><a class="uk-button uk-button-default" href="/admin/vat-checks/report.csv?id='.(int)$runId.'"><span uk-icon="download"></span> CSV</a><form method="post" action="/admin/vat-checks/resend" style="display:inline">'.csrf_field().'<input type="hidden" name="run_id" value="'.(int)$runId.'"><button class="uk-button w-primary"><span uk-icon="mail"></span> Bericht senden</button></form></div></div></section>';
+    $checkedDisplay=min(max(0,(int)$run['checked_customers']),max(0,(int)$run['total_customers']));
+    echo '<section class="w-vat-report-hero"><div class="w-vat-report-hero__row"><div><div class="w-page-kicker" style="color:#82BC21">UID-/VAT-Prüfbericht #'.(int)$runId.'</div><h2>'.e((string)$run['run_month']).' · '.e($statusLabel).'</h2><p>Gestartet '.e(date('d.m.Y H:i',strtotime((string)$run['started_at']))).' · '.(int)$checkedDisplay.' von '.(int)$run['total_customers'].' Unternehmen geprüft</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="arrow-left"></span> Alle Berichte</a><a class="uk-button uk-button-default" href="/admin/vat-checks/report.csv?id='.(int)$runId.'"><span uk-icon="download"></span> CSV</a><form method="post" action="/admin/vat-checks/resend" style="display:inline">'.csrf_field().'<input type="hidden" name="run_id" value="'.(int)$runId.'"><button class="uk-button w-primary"><span uk-icon="mail"></span> Bericht senden</button></form></div></div></section>';
     echo '<div class="w-vat-report-kpis">';
-    foreach([['Geprüft',(int)$run['checked_customers'].' / '.(int)$run['total_customers']],['Gültig',(int)$run['valid_count']],['Ungültig',(int)$run['invalid_count']],['Warnungen',(int)$run['warning_count']+(int)$run['critical_count']],['Register/Technik',(int)$run['unavailable_count']+(int)$run['not_supported_count']+(int)$run['error_count']]] as [$label,$value])echo '<div class="w-vat-report-kpi"><span>'.e((string)$label).'</span><strong>'.e((string)$value).'</strong></div>';
+    foreach([['Geprüft',(int)$checkedDisplay.' / '.(int)$run['total_customers']],['Gültig',(int)$run['valid_count']],['Ungültig',(int)$run['invalid_count']],['Warnungen',(int)$run['warning_count']+(int)$run['critical_count']],['Register/Technik',(int)$run['unavailable_count']+(int)$run['not_supported_count']+(int)$run['error_count']]] as [$label,$value])echo '<div class="w-vat-report-kpi"><span>'.e((string)$label).'</span><strong>'.e((string)$value).'</strong></div>';
     echo '</div>';
     $filters=['correction'=>'Adresskorrekturen','deviations'=>'Alle Abweichungen','invalid'=>'Ungültige UIDs','technical'=>'Register / Technik','corrected'=>'Korrigiert','ok'=>'Ohne Abweichung','all'=>'Alle Ergebnisse'];
     echo '<nav class="w-vat-filterbar" aria-label="Prüfergebnisse filtern">';
@@ -43004,6 +43504,9 @@ if ($path === '/admin/settings/monthly-vat-check') {
         $extra=[];$invalid=[];foreach(preg_split('/[;,\r\n]+/',$extraRaw)?:[] as $part){$email=trim((string)$part);if($email==='')continue;if(!filter_var($email,FILTER_VALIDATE_EMAIL)){$invalid[]=$email;continue;}$extra[mb_strtolower($email,'UTF-8')]=$email;}
         if($invalid)redirect('/admin/settings/monthly-vat-check?error='.urlencode('Ungültige E-Mail-Adresse(n): '.implode(', ',$invalid)));
         $day=max(1,min(28,(int)($_POST['check_day']??1)));
+        $cronBatchLimit=max(1,min(20,(int)($_POST['cron_batch_limit']??2)));
+        $cronWindowStart=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_start']??''))?(string)$_POST['cron_window_start']:'00:00';
+        $cronWindowEnd=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_end']??''))?(string)$_POST['cron_window_end']:'05:00';
         $subject=trim((string)($_POST['report_subject']??''))?:'Monatliche UID-/VAT-Prüfung {month}: {status}';
         $cronKey=trim((string)($_POST['cron_key']??''));if($cronKey==='')$cronKey=bin2hex(random_bytes(20));
 
@@ -43021,6 +43524,9 @@ if ($path === '/admin/settings/monthly-vat-check') {
 
         wenzel_offer_setting_save('monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
         wenzel_offer_setting_save('monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
+        wenzel_offer_setting_save('monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
+        wenzel_offer_setting_save('monthly_vat_check_cron_window_start',$cronWindowStart,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Beginn','Uhrzeit, ab der der Cron UID-Prüfungen verarbeitet.');
+        wenzel_offer_setting_save('monthly_vat_check_cron_window_end',$cronWindowEnd,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Ende','Uhrzeit, ab der der Cron keine UID-Prüfungen mehr verarbeitet.');
         wenzel_offer_setting_save('monthly_vat_check_report_user_ids',json_encode($validIds,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?:'[]','json','Monatliche UID-/VAT-Prüfung: interne Empfänger','Benutzer-IDs der internen Berichtsempfänger.');
         wenzel_offer_setting_save('monthly_vat_check_report_extra_emails',implode("\n",array_values($extra)),'text','Monatliche UID-/VAT-Prüfung: zusätzliche Empfänger','Zusätzliche E-Mail-Adressen für den monatlichen Prüfbericht.');
         wenzel_offer_setting_save('monthly_vat_check_report_subject',$subject,'text','Monatliche UID-/VAT-Prüfung: Betreff','Platzhalter: {month}, {status}, {valid}, {invalid}, {warnings}, {errors}.');
@@ -43030,7 +43536,7 @@ if ($path === '/admin/settings/monthly-vat-check') {
         wenzel_offer_setting_save('hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
         wenzel_offer_setting_save('hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
         if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){wenzel_hmrc_vat_clear_cached_token();}
-        Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['enabled'=>isset($_POST['enabled']),'day'=>$day,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
+        Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
         redirect('/admin/settings/monthly-vat-check?saved=1');
     }
     page_start('Monatliche UID-/VAT-Prüfung','Automatischer Abgleich über EU-VIES und HMRC mit vollständigem Prüfbericht.');alert_saved();
@@ -43045,6 +43551,7 @@ if ($path === '/admin/settings/monthly-vat-check') {
     if($activeRun&&((string)($activeRun['status']??''))==='running'){
         $progress=MonthlyVatCheckService::progress($pdo,$activeRunId);
         $percent=(int)($progress['percent']??0);$checked=(int)($progress['checked']??0);$total=(int)($progress['total']??0);
+        if ($total > 0) { $checked = min($checked, $total); }
         echo '<div class="w-form-panel uk-margin-bottom" id="monthly-vat-progress" data-run-id="'.(int)$activeRunId.'">';
         echo '<div class="w-actionbar"><div><h2 class="w-card-title">UID-/VAT-Prüfung läuft</h2><p class="w-card-subtitle" id="monthly-vat-progress-text">'.(int)$checked.' von '.(int)$total.' Unternehmen geprüft</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/vat-checks/report?id='.(int)$activeRunId.'">Zwischenbericht</a></div></div>';
         echo '<progress class="uk-progress" id="monthly-vat-progress-bar" value="'.(int)$percent.'" max="100"></progress>';
@@ -43061,12 +43568,22 @@ if ($path === '/admin/settings/monthly-vat-check') {
     $users=[];try{$stmt=$pdo->query("SELECT id,name,email FROM users WHERE status='active' ORDER BY name,email");$users=$stmt?($stmt->fetchAll(PDO::FETCH_ASSOC)?:[]):[];}catch(Throwable){}
     $selected=json_decode(offer_setting_value('monthly_vat_check_report_user_ids','[]'),true);$selected=is_array($selected)?array_map('intval',$selected):[];
     $enabled=offer_setting_value('monthly_vat_check_enabled','0')==='1';$day=max(1,min(28,(int)offer_setting_value('monthly_vat_check_day','1')));
+    $cronBatchLimit=max(1,min(20,(int)offer_setting_value('monthly_vat_check_cron_batch_limit','2')));
+    $cronWindowStart=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',offer_setting_value('monthly_vat_check_cron_window_start','00:00'))?offer_setting_value('monthly_vat_check_cron_window_start','00:00'):'00:00';
+    $cronWindowEnd=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',offer_setting_value('monthly_vat_check_cron_window_end','05:00'))?offer_setting_value('monthly_vat_check_cron_window_end','05:00'):'05:00';
     $extra=offer_setting_value('monthly_vat_check_report_extra_emails','');if(function_exists('editorjs_is_json')&&editorjs_is_json($extra))$extra=trim((string)wenzel_editorjs_to_plain_text($extra));
     $subject=offer_setting_value('monthly_vat_check_report_subject','Monatliche UID-/VAT-Prüfung {month}: {status}');
     $cronKey=trim((string)offer_setting_value('monthly_vat_check_cron_key',''));if($cronKey===''){$cronKey=bin2hex(random_bytes(20));wenzel_offer_setting_save('monthly_vat_check_cron_key',$cronKey,'text','Monatliche UID-/VAT-Prüfung: Cron-Schlüssel','Schlüssel für /cron/monthly-vat-check.');}
     $hmrcConfig=wenzel_hmrc_vat_config($pdo);$hmrcEnabled=!empty($hmrcConfig['enabled']);$hmrcEnvironment=(string)($hmrcConfig['environment']??'sandbox');$hmrcClientId=(string)($hmrcConfig['client_id']??'');$hmrcSecretConfigured=trim((string)offer_setting_value('hmrc_vat_client_secret_encrypted',''))!=='';
     echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="w-actionbar"><div><h2 class="w-card-title">Automatische Monatsprüfung</h2><p class="w-card-subtitle">Alle Unternehmen mit hinterlegter UID oder VAT ID werden einmal je Kalendermonat geprüft: EU-Länder über VIES, Großbritannien über HMRC. Unternehmen ohne UID bleiben unberührt.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="list"></span> Prüfberichte</a><a class="uk-button uk-button-default" href="/admin/settings/mail"><span uk-icon="mail"></span> Mailversand</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
-    echo '<div class="w-form-section"><label class="uk-flex uk-flex-middle uk-flex-gap-small"><input class="uk-checkbox" type="checkbox" name="enabled" value="1"'.checked($enabled).'> <strong>Monatliche UID-/VAT-Prüfung aktivieren</strong></label><div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-4@m"><label>Prüfungstag</label><input class="uk-input" type="number" min="1" max="28" name="check_day" value="'.(int)$day.'"><div class="w-small w-muted">Der täglich aufgerufene Cron startet ab diesem Tag nur, wenn im aktuellen Monat noch kein erfolgreicher Lauf existiert.</div></div><div class="uk-width-expand@m"><label>Cron-Schlüssel</label><input class="uk-input" name="cron_key" value="'.e($cronKey).'"><div class="w-small w-muted">Cron täglich aufrufen: <code>/cron/monthly-vat-check?key='.e($cronKey).'</code></div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Aktivierung</h3><label class="uk-flex uk-flex-middle uk-flex-gap-small"><input class="uk-checkbox" type="checkbox" name="enabled" value="1"'.checked($enabled).'> <strong>Monatliche UID-/VAT-Prüfung aktivieren</strong></label><div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-4@m"><label>Prüfungstag</label><input class="uk-input" type="number" min="1" max="28" name="check_day" value="'.(int)$day.'"><div class="w-small w-muted">Der Cron startet ab diesem Tag nur, wenn im aktuellen Monat noch kein erfolgreicher Lauf existiert. Bereits laufende Prüfläufe werden unabhängig davon fortgesetzt.</div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Zeitfenster und Laststeuerung</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-4@m"><label>Cronfenster von</label><input class="uk-input" type="time" name="cron_window_start" value="'.e($cronWindowStart).'"><div class="w-small w-muted">Standard: 00:00</div></div>';
+    echo '<div class="uk-width-1-4@m"><label>Cronfenster bis</label><input class="uk-input" type="time" name="cron_window_end" value="'.e($cronWindowEnd).'"><div class="w-small w-muted">Standard: 05:00; außerhalb wird nichts verarbeitet.</div></div>';
+    echo '<div class="uk-width-1-4@m"><label>UIDs pro Cron-Aufruf</label><input class="uk-input" type="number" min="1" max="20" name="cron_batch_limit" value="'.(int)$cronBatchLimit.'"><div class="w-small w-muted">Begrenzt die Last und verteilt große Prüfmengen über das Monat.</div></div>';
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-small-top" uk-alert>Aktuelles Verarbeitungsfenster: <strong>'.e($cronWindowStart).' bis '.e($cronWindowEnd).' Uhr</strong>. Der Server-Cron darf regelmäßig laufen; UID-Prüfungen werden nur in diesem Fenster verarbeitet.</div></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Cron-Aufruf</h3><label>Cron-Schlüssel</label><input class="uk-input" name="cron_key" value="'.e($cronKey).'"><div class="w-small w-muted uk-margin-small-top">Cron regelmäßig aufrufen, empfohlen alle 1-5 Minuten: <code>/cron/monthly-vat-check?key='.e($cronKey).'</code>.</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Interne Empfänger</h3><div class="uk-grid-small uk-child-width-1-1 uk-child-width-1-2@m" uk-grid>';foreach($users as $u){$id=(int)$u['id'];$email=trim((string)($u['email']??''));$ok=(bool)filter_var($email,FILTER_VALIDATE_EMAIL);echo '<div><label class="uk-card uk-card-default uk-card-body w-card uk-display-block"><input class="uk-checkbox" type="checkbox" name="report_user_ids[]" value="'.$id.'"'.checked($ok&&in_array($id,$selected,true)).(!$ok?' disabled':'').'> <strong>'.e((string)($u['name']?:'Benutzer #'.$id)).'</strong><div class="w-small w-muted">'.e($ok?$email:'Keine gültige E-Mail-Adresse').'</div></label></div>';}echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Zusätzliche Empfänger</h3><textarea class="uk-textarea" rows="4" name="report_extra_emails" data-editorjs="off" spellcheck="false" placeholder="controlling@example.com">'.e($extra).'</textarea><div class="w-small w-muted">Eine Adresse pro Zeile; Komma und Semikolon werden ebenfalls unterstützt.</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">HMRC · britische VAT IDs</h3><div class="uk-alert-primary" uk-alert>VAT IDs mit Länderkennzeichen <code>GB</code> werden über die HMRC API „Check a UK VAT number“ Version 2 geprüft. Die Zugangsdaten stammen aus einer im HMRC Developer Hub registrierten Anwendung.</div><label class="uk-flex uk-flex-middle uk-flex-gap-small"><input class="uk-checkbox" type="checkbox" name="hmrc_enabled" value="1"'.checked($hmrcEnabled).'> <strong>HMRC-Prüfung für Großbritannien aktivieren</strong></label><div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-4@m"><label>Umgebung</label><select class="uk-select" name="hmrc_environment"><option value="sandbox"'.selected($hmrcEnvironment,'sandbox').'>Sandbox/Test</option><option value="production"'.selected($hmrcEnvironment,'production').'>Produktion</option></select></div><div class="uk-width-3-4@m"><label>Client ID</label><input class="uk-input" name="hmrc_client_id" value="'.e($hmrcClientId).'" autocomplete="off" spellcheck="false"></div><div class="uk-width-1-1"><label>Client Secret</label><input class="uk-input" type="password" name="hmrc_client_secret" value="" autocomplete="new-password" placeholder="'.($hmrcSecretConfigured?'Client Secret ist gespeichert – leer lassen, um es beizubehalten':'HMRC Client Secret eingeben').'"><div class="w-small w-muted">Das Secret wird mit AES-256-GCM verschlüsselt gespeichert. Ein leeres Feld behält das vorhandene Secret bei.</div>'.($hmrcSecretConfigured?'<label class="uk-flex uk-flex-middle uk-flex-gap-small uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="hmrc_client_secret_remove" value="1"> Gespeichertes Client Secret löschen</label>':'').'</div></div><div class="w-small w-muted uk-margin-top">Status: <strong>'.($hmrcSecretConfigured&&$hmrcClientId!==''?'Zugangsdaten hinterlegt':'nicht vollständig konfiguriert').'</strong> · OAuth-Token werden automatisch erneuert und verschlüsselt zwischengespeichert.</div></div>';
@@ -43079,7 +43596,8 @@ if ($path === '/admin/settings/monthly-vat-check') {
         $isRunning=(string)($r['status']??'')==='running';
         $actionUrl=$isRunning?'/admin/settings/monthly-vat-check?run='.(int)$r['id']:'/admin/vat-checks/report?id='.(int)$r['id'];
         $actionLabel=$isRunning?'Fortsetzen':'Bericht';
-        echo '<tr><td><strong>'.e((string)$r['run_month']).'</strong></td><td>'.e(date('d.m.Y H:i',strtotime((string)$r['started_at']))).'</td><td>'.e(MonthlyVatCheckService::statusLabel((string)$r['status'])).'</td><td class="uk-text-right">'.(int)$r['checked_customers'].' / '.(int)$r['total_customers'].'</td><td class="uk-text-right">'.(int)$r['valid_count'].'</td><td class="uk-text-right">'.(int)$r['invalid_count'].'</td><td class="uk-text-right">'.(int)$r['unavailable_count'].'</td><td class="uk-text-right">'.(int)$r['not_supported_count'].'</td><td>'.e((string)($r['report_mail_status']?:'—')).'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.e($actionLabel).'</a></td></tr>';
+        $checkedDisplay=min(max(0,(int)$r['checked_customers']),max(0,(int)$r['total_customers']));
+        echo '<tr><td><strong>'.e((string)$r['run_month']).'</strong></td><td>'.e(date('d.m.Y H:i',strtotime((string)$r['started_at']))).'</td><td>'.e(MonthlyVatCheckService::statusLabel((string)$r['status'])).'</td><td class="uk-text-right">'.(int)$checkedDisplay.' / '.(int)$r['total_customers'].'</td><td class="uk-text-right">'.(int)$r['valid_count'].'</td><td class="uk-text-right">'.(int)$r['invalid_count'].'</td><td class="uk-text-right">'.(int)$r['unavailable_count'].'</td><td class="uk-text-right">'.(int)$r['not_supported_count'].'</td><td>'.e((string)($r['report_mail_status']?:'—')).'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.e($actionLabel).'</a></td></tr>';
     }
     if(!$runs)echo '<tr><td colspan="10" class="w-muted">Noch keine monatliche UID-/VAT-Prüfung vorhanden.</td></tr>';
     echo '</tbody></table></div></div>';
@@ -53112,6 +53630,29 @@ if ($path === '/admin/system/oauth-login') {
 }
 
 
+if ($path === '/admin/system/address0-bmd-import-process') {
+    require_admin(); Auth::requirePermission('settings.view');
+    header('Content-Type: application/json; charset=utf-8');
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['ok'=>false, 'message'=>'Methode nicht erlaubt.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    try {
+        csrf_check();
+        $runId = (int)($_POST['run_id'] ?? 0);
+        if ($runId <= 0) {
+            throw new RuntimeException('BMD-Importlauf fehlt.');
+        }
+        $result = Address0ImportAnalysisService::processBmdUidImportBatch(Database::pdo(), $runId, 500, (int)(current_user_id() ?: 0));
+        echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false, 'message'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
 if ($path === '/admin/system/address0-import-test') {
     require_admin(); Auth::requirePermission('settings.view');
     $address0ImportDirectoryCandidates = [
@@ -53239,9 +53780,13 @@ if ($path === '/admin/system/address0-import-test') {
     $address0Error = '';
     $address0FilterResult = null;
     $address0ImportResult = null;
+    $address0NewCompaniesImportResult = null;
+    $address0BmdUidImportResult = null;
+    $address0BmdUidRun = null;
     $shippingnetComparisonResult = null;
     $bmdComparisonResult = null;
     $revenueComparisonResult = null;
+    $addressMasterResult = null;
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         $address0Action = (string)($_POST['address0_action'] ?? 'analyze');
@@ -53440,29 +53985,81 @@ if ($path === '/admin/system/address0-import-test') {
                 }
             }
         }
+        if ($address0Error === '' && $address0Action === 'import_new_companies') {
+            if ($analysisFile === '' || !is_file($analysisFile) || !is_readable($analysisFile)) {
+                $address0Error = 'Bitte zuerst eine lesbare ADDRESS0-SQL-Datei auswählen.';
+            } else {
+                try {
+                    $address0NewCompaniesImportResult = Address0ImportAnalysisService::importNewCompanies(Database::pdo(), $analysisFile, (int)(current_user_id() ?: 0));
+                } catch (Throwable $e) {
+                    $address0Error = $e->getMessage();
+                }
+            }
+        }
+        if ($address0Error === '' && $address0Action === 'import_bmd_uid_addresses') {
+            if ($bmdPath === '' || !is_file($bmdPath) || !is_readable($bmdPath)) {
+                $address0Error = 'Bitte zuerst eine lesbare BMD-/NTCS-Kundenliste auswählen.';
+            } else {
+                try {
+                    $address0BmdUidRun = Address0ImportAnalysisService::startBmdUidImportRun(Database::pdo(), $bmdPath, (int)(current_user_id() ?: 0));
+                } catch (Throwable $e) {
+                    $address0Error = $e->getMessage();
+                }
+            }
+        }
         if ($address0Error === '') {
             try {
-                $address0Result = Address0ImportAnalysisService::analyze(Database::pdo(), $analysisFile);
-                $address0Result['file']['display_path'] = $address0Path;
-                if ($shippingnetPath !== '' && is_file($shippingnetPath) && is_readable($shippingnetPath)) {
-                    $shippingnetComparisonResult = Address0ImportAnalysisService::compareMissingUidWithShippingnet($analysisFile, $shippingnetPath);
-                    $shippingnetComparisonResult['file']['display_path'] = $shippingnetPath;
+                $hasCasFile = $analysisFile !== '' && is_file($analysisFile) && is_readable($analysisFile);
+                $hasShippingnetFile = $shippingnetPath !== '' && is_file($shippingnetPath) && is_readable($shippingnetPath);
+                $hasBmdFile = $bmdPath !== '' && is_file($bmdPath) && is_readable($bmdPath);
+                if ($hasCasFile || $hasShippingnetFile || $hasBmdFile) {
+                    $addressMasterResult = Address0ImportAnalysisService::compareAddressMasterData(
+                        Database::pdo(),
+                        $hasCasFile ? $analysisFile : null,
+                        $hasShippingnetFile ? $shippingnetPath : null,
+                        $hasBmdFile ? $bmdPath : null
+                    );
                 }
-                if ($bmdPath !== '' && is_file($bmdPath) && is_readable($bmdPath)) {
-                    $bmdComparisonResult = Address0ImportAnalysisService::compareMissingUidWithBmd($analysisFile, $bmdPath);
-                    $bmdComparisonResult['file']['display_path'] = $bmdPath;
-                }
-                if ($revenuePath !== '' && is_file($revenuePath) && is_readable($revenuePath)) {
-                    $revenueComparisonResult = Address0ImportAnalysisService::compareMissingUidWithRevenue($analysisFile, $revenuePath);
-                    $revenueComparisonResult['file']['display_path'] = $revenuePath;
+                if ($analysisFile !== '' && is_file($analysisFile) && is_readable($analysisFile)) {
+                    $address0Result = Address0ImportAnalysisService::analyze(Database::pdo(), $analysisFile);
+                    $address0Result['file']['display_path'] = $address0Path;
+                    if ($shippingnetPath !== '' && is_file($shippingnetPath) && is_readable($shippingnetPath)) {
+                        $shippingnetComparisonResult = Address0ImportAnalysisService::compareMissingUidWithShippingnet($analysisFile, $shippingnetPath);
+                        $shippingnetComparisonResult['file']['display_path'] = $shippingnetPath;
+                    }
+                    if ($bmdPath !== '' && is_file($bmdPath) && is_readable($bmdPath)) {
+                        $bmdComparisonResult = Address0ImportAnalysisService::compareMissingUidWithBmd($analysisFile, $bmdPath);
+                        $bmdComparisonResult['file']['display_path'] = $bmdPath;
+                    }
+                    if ($revenuePath !== '' && is_file($revenuePath) && is_readable($revenuePath)) {
+                        $revenueComparisonResult = Address0ImportAnalysisService::compareMissingUidWithRevenue($analysisFile, $revenuePath);
+                        $revenueComparisonResult['file']['display_path'] = $revenuePath;
+                    }
+                } elseif ($address0Action !== 'import_bmd_uid_addresses' && !$hasShippingnetFile && !$hasBmdFile) {
+                    $address0Error = 'Bitte zuerst eine lesbare CAS-/ADDRESS0-, shipping.net- oder BMD-Datei auswählen.';
                 }
             } catch (Throwable $e) {
                 $address0Error = $e->getMessage();
             }
         }
     }
+    if ($address0BmdUidRun === null && (int)($_GET['bmd_run'] ?? 0) > 0) {
+        try {
+            $address0BmdUidRun = Address0ImportAnalysisService::bmdUidImportProgress(Database::pdo(), (int)$_GET['bmd_run']);
+            if (empty($address0BmdUidRun['ok']) || !empty($address0BmdUidRun['done'])) {
+                $address0BmdUidRun = null;
+            }
+        } catch (Throwable) {
+            $address0BmdUidRun = null;
+        }
+    }
 
     $fmt = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
+    $address0BmdImportCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
+    if ($address0BmdImportCronKey === '') {
+        $address0BmdImportCronKey = bin2hex(random_bytes(20));
+        wenzel_offer_setting_save('address0_bmd_import_cron_key', $address0BmdImportCronKey, 'text', 'BMD-UID-Import Cron-Schlüssel', 'Schützt /cron/address0-bmd-import für die serverseitige Fortsetzung laufender BMD-Importläufe.');
+    }
     $renderRows = static function (string $title, array $rows, array $columns): void {
         echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-top"><div class="uk-card-body"><h3 class="w-section-title">'.e($title).'</h3></div><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr>';
         foreach ($columns as $label => $key) { echo '<th>'.e((string)$label).'</th>'; }
@@ -53494,6 +54091,7 @@ if ($path === '/admin/system/address0-import-test') {
 
     page_start('ADDRESS0-Importtest', 'Trockenlauf fuer Firmen, Ansprechpartner und externe Nummern aus ADDRESS0.');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">ADDRESS0-Importtest</h2><p class="w-card-subtitle">Keine Daten werden gespeichert. Die Auswertung prueft UID, Shipping.net/Translogica und Mehrfachadressen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a></div></div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Hintergrundverarbeitung aktiv:</strong> Laufende BMD-UID-Importe werden serverseitig fortgesetzt. Cron empfohlen alle 1-5 Minuten: <code>/cron/address0-bmd-import?key='.e($address0BmdImportCronKey).'</code></div>';
     if ($address0Error !== '') {
         echo '<div class="uk-alert-danger" uk-alert><h3>Auswertung nicht moeglich</h3><p>'.e($address0Error).'</p></div>';
     }
@@ -53512,6 +54110,37 @@ if ($path === '/admin/system/address0-import-test') {
             .$fmt($importSummary['address_deviations'] ?? 0).' mit Adressmarker, '
             .$fmt($importSummary['skipped'] ?? 0).' uebersprungen, '
             .$fmt($importSummary['errors'] ?? 0).' Fehler.</p></div>';
+    }
+    if ($address0NewCompaniesImportResult) {
+        $newSummary = is_array($address0NewCompaniesImportResult['summary'] ?? null) ? $address0NewCompaniesImportResult['summary'] : [];
+        echo '<div class="uk-alert-success" uk-alert><h3>Neue Firmen importiert</h3><p>'
+            .$fmt($newSummary['created'] ?? 0).' Firmen angelegt, '
+            .$fmt($newSummary['mappings_created'] ?? 0).' Nummernzuordnungen gespeichert, '
+            .$fmt($newSummary['skipped'] ?? 0).' uebersprungen, '
+            .$fmt($newSummary['errors'] ?? 0).' Fehler.</p></div>';
+    }
+    if ($address0BmdUidImportResult) {
+        $bmdImportSummary = is_array($address0BmdUidImportResult['summary'] ?? null) ? $address0BmdUidImportResult['summary'] : [];
+        echo '<div class="uk-alert-success" uk-alert><h3>BMD-Adressen mit UID importiert</h3><p>'
+            .$fmt($bmdImportSummary['created'] ?? 0).' Firmen angelegt, '
+            .$fmt($bmdImportSummary['skipped'] ?? 0).' uebersprungen, '
+            .$fmt($bmdImportSummary['errors'] ?? 0).' Fehler.</p></div>';
+    }
+    if ($address0BmdUidRun) {
+        $runId = (int)($address0BmdUidRun['run_id'] ?? 0);
+        $total = (int)($address0BmdUidRun['total'] ?? 0);
+        $processed = (int)($address0BmdUidRun['processed'] ?? 0);
+        $percent = (int)($address0BmdUidRun['percent'] ?? 0);
+        echo '<div class="w-form-panel uk-margin-bottom" id="address0-bmd-import-progress" data-run-id="'.(int)$runId.'">';
+        echo '<div class="w-actionbar"><div><h2 class="w-card-title">BMD-Import läuft</h2><p class="w-card-subtitle" id="address0-bmd-import-progress-text">'.$fmt($processed).' von '.$fmt($total).' UID-Adressen verarbeitet</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin">Dashboard</a></div></div>';
+        echo '<progress class="uk-progress" id="address0-bmd-import-progress-bar" value="'.(int)$percent.'" max="100"></progress>';
+        echo '<div class="uk-grid-small uk-child-width-1-2 uk-child-width-1-4@m" uk-grid><div><div class="w-small w-muted">Fortschritt</div><strong id="address0-bmd-import-progress-percent">'.(int)$percent.' %</strong></div><div><div class="w-small w-muted">Angelegt</div><strong id="address0-bmd-import-progress-created">'.(int)($address0BmdUidRun['created'] ?? 0).'</strong></div><div><div class="w-small w-muted">Übersprungen</div><strong id="address0-bmd-import-progress-skipped">'.(int)($address0BmdUidRun['skipped'] ?? 0).'</strong></div><div><div class="w-small w-muted">Fehler</div><strong id="address0-bmd-import-progress-errors">'.(int)($address0BmdUidRun['errors'] ?? 0).'</strong></div></div>';
+        echo '<div class="uk-alert-danger uk-margin-top" id="address0-bmd-import-progress-error" hidden></div>';
+        echo '<div class="w-small w-muted uk-margin-top">Der Import wird serverseitig in Batches fortgesetzt. Der Status ist zusätzlich am Dashboard sichtbar.</div>';
+        echo '</div>';
+        $csrfJson = json_encode(csrf_token(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $runJson = json_encode($runId);
+        echo '<script>(function(){const box=document.getElementById("address0-bmd-import-progress");if(!box)return;const runId='.$runJson.';const csrf='.$csrfJson.';const bar=document.getElementById("address0-bmd-import-progress-bar");const text=document.getElementById("address0-bmd-import-progress-text");const percent=document.getElementById("address0-bmd-import-progress-percent");const created=document.getElementById("address0-bmd-import-progress-created");const skipped=document.getElementById("address0-bmd-import-progress-skipped");const errors=document.getElementById("address0-bmd-import-progress-errors");const errorBox=document.getElementById("address0-bmd-import-progress-error");let failures=0;function n(v){return Number(v||0).toLocaleString("de-AT");}function update(d){const p=Number(d.percent||0);bar.value=p;percent.textContent=p+" %";text.textContent=n(d.processed)+" von "+n(d.total)+" UID-Adressen verarbeitet";created.textContent=n(d.created);skipped.textContent=n(d.skipped);errors.textContent=n(d.errors);}function showError(message){errorBox.hidden=false;errorBox.textContent=message;}async function tick(){try{const body=new URLSearchParams();body.set("_csrf",csrf);body.set("run_id",String(runId));const response=await fetch("/admin/system/address0-bmd-import-process",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8","Accept":"application/json"},body:body.toString(),credentials:"same-origin",cache:"no-store"});const raw=await response.text();let data;try{data=JSON.parse(raw);}catch(e){throw new Error("Der Server hat keine gültige JSON-Antwort geliefert.");}if(!response.ok||!data.ok){throw new Error(data.message||"BMD-Import konnte nicht fortgesetzt werden.");}failures=0;errorBox.hidden=true;update(data);if(data.done){if(data.status==="failed"){showError(data.error_message||data.message||"BMD-Import fehlgeschlagen.");return;}text.textContent="BMD-Import abgeschlossen. Dashboard-Status ist aktualisiert.";window.setTimeout(function(){window.location.href="/admin";},900);return;}window.setTimeout(tick,data.busy?1500:250);}catch(e){failures++;showError((e&&e.message?e.message:"Unbekannter Fehler")+(failures<3?" - erneuter Versuch folgt.":" - Seite neu laden und den Lauf fortsetzen."));if(failures<3)window.setTimeout(tick,2500);}}tick();})();</script>';
     }
     echo '<form method="post" enctype="multipart/form-data" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<div class="uk-grid-small uk-flex-bottom" uk-grid>';
     echo '<div class="uk-width-2-3@m"><label>ADDRESS0-SQL-Datei am Server</label><select class="uk-select" name="address0_server_file">';
@@ -53550,8 +54179,20 @@ if ($path === '/admin/system/address0-import-test') {
     }
     echo '</select><div class="w-small w-muted">Findet ADDRESS0-Datensaetze ohne UID, die ueber Shippingnet/Translogica-Schluessel Umsatz haben.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Umsatzdatei hochladen</label><input class="uk-input" type="file" name="revenue_file" accept=".sql,text/plain"></div>';
-    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" name="address0_action" value="analyze"><span uk-icon="search"></span> Testlauf auswerten</button> <button class="uk-button uk-button-default" name="address0_action" value="filter_uid" onclick="return confirm(\'Neue SQL-Datei ohne Datensaetze ohne UID erstellen?\');"><span uk-icon="minus-circle"></span> Datei ohne UID-Datensaetze erstellen</button> <button class="uk-button uk-button-danger" name="address0_action" value="import_supplements" onclick="return confirm(\'Eindeutige Ergaenzungen fuer bestehende Firmen jetzt speichern? Bei abweichenden Adressen wird der Kundenstamm markiert.\');"><span uk-icon="database"></span> Eindeutige Ergaenzungen importieren</button></div>';
+    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" name="address0_action" value="analyze"><span uk-icon="search"></span> Testlauf auswerten</button> <button class="uk-button uk-button-default" name="address0_action" value="filter_uid" onclick="return confirm(\'Neue SQL-Datei ohne Datensaetze ohne UID erstellen?\');"><span uk-icon="minus-circle"></span> Datei ohne UID-Datensaetze erstellen</button> <button class="uk-button uk-button-danger" name="address0_action" value="import_supplements" onclick="return confirm(\'Eindeutige Ergaenzungen fuer bestehende Firmen jetzt speichern? Bei abweichenden Adressen wird der Kundenstamm markiert.\');"><span uk-icon="database"></span> Eindeutige Ergaenzungen importieren</button> <button class="uk-button uk-button-danger" name="address0_action" value="import_new_companies" onclick="return confirm(\'Neue Firmen aus dem Trockenlauf jetzt anlegen? Importiert werden nur eindeutige UID-Gruppen ohne Mehrfachadressen.\');"><span uk-icon="users"></span> Neue Firmen importieren</button> <button class="uk-button uk-button-danger" name="address0_action" value="import_bmd_uid_addresses" onclick="return confirm(\'BMD-Adressen mit UID jetzt als Firmen anlegen? Importiert werden alle BMD-Zeilen mit brauchbarer UID, sofern die UID noch nicht im Kundenstamm vorhanden ist.\');"><span uk-icon="database"></span> BMD-Adressen mit UID importieren</button></div>';
     echo '</div></form>';
+
+    if ($address0BmdUidImportResult && !$address0Result) {
+        $renderRows('Importprotokoll BMD-Adressen mit UID', $address0BmdUidImportResult['rows'] ?? [], [
+            'UID' => 'uid',
+            'BMD Name' => 'bmd_name',
+            'Kunden-ID' => 'customer_id',
+            'BMD-Debitorennummer' => 'bmd_number',
+            'Debitor/Gegenkonto' => 'bmd_debitor_number',
+            'BMD Adresse' => 'bmd_address',
+            'Import' => 'import_message',
+        ]);
+    }
 
     if ($address0Result) {
         $s = $address0Result['summary'];
@@ -53745,6 +54386,21 @@ if ($path === '/admin/system/address0-import-test') {
                 'BMD Adresse' => 'bmd_address',
                 'Entscheidung' => 'decision',
             ]);
+            if ($address0BmdUidImportResult) {
+                $renderRows('Importprotokoll BMD-Adressen mit UID', $address0BmdUidImportResult['rows'] ?? [], [
+                    'UID' => 'uid',
+                    'ADDRESS0 Name' => 'address0_name',
+                    'BMD Name' => 'bmd_name',
+                    'Kunden-ID' => 'customer_id',
+                    'BMD-Debitorennummer' => 'bmd_number',
+                    'Match' => 'matched_number_type',
+                    'Match-Nr.' => 'matched_number',
+                    'Status' => 'status_label',
+                    'Score' => 'name_score',
+                    'BMD Adresse' => 'bmd_address',
+                    'Import' => 'import_message',
+                ]);
+            }
         }
 
         if ($revenueComparisonResult) {
@@ -53820,6 +54476,17 @@ if ($path === '/admin/system/address0-import-test') {
             'Translogica' => 'translogica',
             'Entscheidung' => 'decision',
         ]);
+        if ($address0NewCompaniesImportResult) {
+            $renderRows('Importprotokoll neue Firmen', $address0NewCompaniesImportResult['rows'] ?? [], [
+                'UID' => 'uid',
+                'Name' => 'name',
+                'Kunden-ID' => 'customer_id',
+                'Adresse' => 'source_address',
+                'Shipping.net' => 'shippingnet',
+                'Translogica' => 'translogica',
+                'Import' => 'import_message',
+            ]);
+        }
         $renderRows('Niederlassungs-/Projekt-Prueffälle', $address0Result['examples']['branch_project'] ?? [], [
             'UID' => 'uid',
             'Name' => 'name',
@@ -54013,6 +54680,8 @@ if ($path === '/admin/system') {
         echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-middle"><span class="w-module-icon uk-margin-small-right" uk-icon="icon:'.e($box[2]).'"></span><div><div class="w-kpi-label">'.e($box[0]).'</div><div class="w-card-title">'.e((string)$box[1]).'</div></div></div></div></div>';
     }
     echo '</div>';
+
+    echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-large-top"><div class="w-actionbar"><div><h2 class="w-card-title">Build- und OPcache-Prüfung</h2><p class="w-card-subtitle">Zeigt, welche <code>public/index.php</code> live ausgeführt wird und ob die Dashboard-/Cron-Marker im Code enthalten sind.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/build-check"><span uk-icon="search"></span> Build prüfen</a></div></div></div>';
 
     echo '<form method="post" class="uk-card uk-card-default uk-card-body w-card uk-margin-large-top">'.csrf_field().'<input type="hidden" name="action" value="save_pdf_debug">';
     echo '<div class="w-actionbar"><div><div class="uk-flex uk-flex-middle uk-flex-wrap" style="gap:10px"><h2 class="w-card-title uk-margin-remove">PDF-Diagnose</h2><span class="uk-label '.($pdfDebugEnabled ? 'uk-label-warning' : 'uk-label-success').'">'.($pdfDebugEnabled ? 'Aktiv' : 'Deaktiviert').'</span></div><p class="w-card-subtitle">Temporäre Laufzeitdiagnose für die mPDF-Erzeugung. Standardmäßig deaktiviert.</p></div><div class="w-actions"><button class="uk-button w-primary"><span uk-icon="check"></span> Einstellung speichern</button></div></div>';

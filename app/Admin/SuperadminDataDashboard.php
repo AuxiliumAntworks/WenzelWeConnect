@@ -126,7 +126,7 @@ final class SuperadminDataDashboard
         $timestamp = $generatedAt !== '' ? strtotime($generatedAt) : false;
         $stand = $timestamp ? date('d.m.Y H:i', $timestamp) . ' Uhr' : 'nicht verfügbar';
 
-        echo '<section class="uk-margin-large-top" id="datendashboard">';
+        echo '<section class="uk-margin-large-top w-dashboard-section" id="datendashboard">';
         echo '<div class="w-section-head"><div><h2 class="uk-margin-remove">Datendashboard</h2>';
         echo '<div class="w-muted">Systemweite Datensätze · ausschließlich für Superadmins · Stand: ' . self::e($stand) . '</div></div>';
         echo '<div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="' . self::e($refreshUrl) . '"><span uk-icon="refresh"></span> Aktualisieren</a></div></div>';
@@ -135,7 +135,7 @@ final class SuperadminDataDashboard
             echo '<div class="uk-alert-warning" uk-alert>Einzelne Kennzahlen konnten nicht geladen werden. Nicht verfügbare Bereiche werden mit „—“ angezeigt.</div>';
         }
 
-        echo '<div class="uk-grid-small uk-child-width-1-2@s uk-child-width-1-4@l" uk-grid>';
+        echo '<div class="uk-grid-medium uk-child-width-1-2@s uk-child-width-1-4@l w-dashboard-data-grid" uk-grid>';
         foreach (self::CARDS as [$key, $label, $meta, $url, $icon]) {
             $isAvailable = !empty($available[$key]);
             $value = $isAvailable ? number_format((int)($counts[$key] ?? 0), 0, ',', '.') : '—';
