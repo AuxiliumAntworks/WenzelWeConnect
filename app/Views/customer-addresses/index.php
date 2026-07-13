@@ -129,44 +129,78 @@ echo <<<'HTML'
     customerResults.innerHTML = '';
     customerResults.classList.remove('is-open');
   }
+  var customerTimer = null;
+  var customerController = null;
+  function ensureCustomerOption(item){
+    var option = Array.prototype.slice.call(customerSelect.options).find(function(entry){ return entry.value === String(item.id); });
+    if (!option) {
+      option = document.createElement('option');
+      option.value = String(item.id);
+      customerSelect.appendChild(option);
+    }
+    option.text = item.display || item.name || ('Unternehmen #' + item.id);
+    option.dataset.search = norm([item.name, item.number, item.city, item.subline].join(' '));
+    return option;
+  }
+  function pickCustomer(option){
+    customerSelect.value = option.value;
+    customerInput.value = option.text;
+    if (customerSelected) { customerSelected.textContent = option.text; }
+    customerInput.setCustomValidity('');
+    closeCustomers();
+  }
   function renderCustomers(){
-    var query = norm(customerInput.value);
-    var options = Array.prototype.slice.call(customerSelect.options).filter(function(option){ return option.value; });
-    var shown = 0;
+    var query = customerInput.value.trim();
     customerResults.innerHTML = '';
     customerResults.classList.add('is-open');
-    options.forEach(function(option){
-      var haystack = norm((option.dataset.search || '') + ' ' + option.text);
-      if (query && haystack.indexOf(query) === -1) { return; }
-      if (shown >= 12) { return; }
+    if (query.length < 2) {
+      customerResults.innerHTML = '<div class="w-live-result-empty">Mindestens zwei Zeichen eingeben.</div>';
+      return;
+    }
+    if (customerController) { customerController.abort(); }
+    customerController = new AbortController();
+    customerResults.innerHTML = '<div class="w-live-result-empty">Unternehmen werden gesucht ...</div>';
+    fetch('/admin/customers/search?q=' + encodeURIComponent(query), {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
+      signal: customerController.signal
+    }).then(function(response){
+      if (!response.ok) { throw new Error('HTTP ' + response.status); }
+      return response.json();
+    }).then(function(data){
+      var items = data && data.ok && Array.isArray(data.items) ? data.items : [];
+      customerResults.innerHTML = '';
+      if (!items.length) {
+        customerResults.innerHTML = '<div class="w-live-result-empty">Kein passendes Unternehmen gefunden</div>';
+        return;
+      }
+      items.forEach(function(item){
+        var option = ensureCustomerOption(item);
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'w-lead-live-result';
       button.textContent = option.text;
       button.addEventListener('click', function(){
-        customerSelect.value = option.value;
-        customerInput.value = option.text;
-        if (customerSelected) { customerSelected.textContent = option.text; }
-        customerInput.setCustomValidity('');
-        closeCustomers();
+          pickCustomer(option);
       });
       customerResults.appendChild(button);
-      shown++;
     });
-    if (query && shown === 0) {
-      var empty = document.createElement('div');
-      empty.className = 'w-live-result-empty';
-      empty.textContent = 'Kein passendes Unternehmen gefunden';
-      customerResults.appendChild(empty);
-    }
+    }).catch(function(error){
+      if (error && error.name === 'AbortError') { return; }
+      customerResults.innerHTML = '<div class="w-live-result-empty">Unternehmenssuche fehlgeschlagen.</div>';
+    });
+  }
+  function scheduleCustomers(){
+    clearTimeout(customerTimer);
+    customerTimer = setTimeout(renderCustomers, 180);
   }
   customerInput.addEventListener('input', function(){
     customerSelect.value = '';
     if (customerSelected) { customerSelected.textContent = 'Kein Unternehmen ausgewählt'; }
     customerInput.setCustomValidity('');
-    renderCustomers();
+    scheduleCustomers();
   });
-  customerInput.addEventListener('focus', renderCustomers);
+  customerInput.addEventListener('focus', scheduleCustomers);
   document.addEventListener('click', function(event){
     var box = customerInput.closest('.w-customer-address-customer-select');
     if (box && !box.contains(event.target)) { closeCustomers(); }

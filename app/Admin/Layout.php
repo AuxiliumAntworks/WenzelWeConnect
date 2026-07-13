@@ -368,6 +368,7 @@ final class Layout
                 ['/admin/system/oauth-login', 'Microsoft Login', 'sign-in'],
                 ['/admin/system/view-as-role', 'Ansicht als Funktion', 'eye'],
                 ['/admin/system/test-500', '500-Fehlerseite testen', 'bolt'],
+                ['/admin/settings/address-data-quality', 'Adressdaten & UID', 'database'],
                 ['/admin/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
                 ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
                 ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'database'],

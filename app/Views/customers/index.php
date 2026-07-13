@@ -1,5 +1,8 @@
 <?php
 
+$zeroRevenueOnly = isset($zeroRevenueOnly) ? (bool)$zeroRevenueOnly : true;
+$zeroRevenueFilterAvailable = !empty($zeroRevenueFilterAvailable);
+
 $customerSortUrl = static function (string $column) use ($q, $status, $zeroRevenueOnly, $initial, $sort, $direction): string {
     $nextDirection = ($sort === $column && $direction === 'asc') ? 'desc' : 'asc';
     return '/admin/customers?'.http_build_query(array_filter([

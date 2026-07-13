@@ -217,45 +217,108 @@ final class LeadLookupController extends AbstractController
                 }
             }
 
-            $addresses = [];
-            $mainParts = array_values(array_filter([
-                trim((string)($customer['name'] ?? '')),
-                trim((string)($customer['street'] ?? '')),
-                trim((string)($customer['zip'] ?? '').' '.(string)($customer['city'] ?? '')),
-                trim((string)($customer['country_code'] ?? '')),
-            ], static fn($v): bool => $v !== ''));
-            if ($mainParts) {
-                $addresses[] = ['label' => 'Hauptadresse', 'value' => implode(', ', $mainParts)];
-            }
+            $addresses = $this->customerAddressOptions($pdo, $customer);
+            $addressGroups = [];
+            $addressGroups[] = ['label' => 'Kundenadressen', 'items' => $addresses];
 
-            if ($this->tableExists($pdo, 'customer_addresses')) {
-                $addressColumns = $this->tableColumns($pdo, 'customer_addresses');
-                $activeSql = isset($addressColumns['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
-                $order = isset($addressColumns['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
-                $addressStmt = $pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$activeSql.' ORDER BY '.$order);
-                $addressStmt->execute([':customer_id' => $customerId]);
-                $typeLabels = ['project' => 'Projektadresse', 'branch' => 'Niederlassung', 'shipping' => 'Lieferadresse', 'delivery' => 'Zustelladresse', 'loading' => 'Abholadresse', 'billing' => 'Rechnungsadresse', 'warehouse' => 'Lageradresse', 'other' => 'Weitere Adresse', 'main' => 'Hauptadresse'];
-                foreach ($addressStmt->fetchAll() ?: [] as $row) {
-                    $parts = array_values(array_filter([
-                        trim((string)($row['name'] ?? $row['label'] ?? '')),
-                        trim((string)($row['street'] ?? '')),
-                        trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')),
-                        trim((string)($row['country_code'] ?? '')),
-                    ], static fn($v): bool => $v !== ''));
-                    if (!$parts) {
-                        continue;
-                    }
-                    $type = (string)($row['address_type'] ?? 'other');
-                    $addresses[] = ['label' => $typeLabels[$type] ?? 'Adresse', 'value' => implode(', ', $parts)];
+            $wenzelAddresses = [];
+            $wenzelCustomer = $this->findWenzelCustomer($pdo);
+            if ($wenzelCustomer) {
+                $wenzelAddresses = $this->customerAddressOptions($pdo, $wenzelCustomer);
+            }
+            if ($wenzelAddresses) {
+                $addressGroups[] = ['label' => 'Wenzel-Adressen (Kundennummer 1424)', 'items' => $wenzelAddresses];
+                foreach ($wenzelAddresses as $address) {
+                    $addresses[] = $address;
                 }
             }
 
-            return $this->json(['ok' => true, 'offers' => $offers, 'addresses' => $addresses]);
+            return $this->json(['ok' => true, 'offers' => $offers, 'addresses' => $addresses, 'address_groups' => $addressGroups]);
         } catch (Throwable $e) {
             $reference = $this->errorReference('LEAD-CONTEXT');
             error_log('['.$reference.'] Lead customer context failed: '.$e->getMessage());
-            return $this->json(['ok' => false, 'offers' => [], 'addresses' => [], 'reference' => $reference], 500);
+            return $this->json(['ok' => false, 'offers' => [], 'addresses' => [], 'address_groups' => [], 'reference' => $reference], 500);
         }
+    }
+
+    /** @return array<int,array{label:string,value:string}> */
+    private function customerAddressOptions(PDO $pdo, array $customer): array
+    {
+        $addresses = [];
+        $mainParts = array_values(array_filter([
+            trim((string)($customer['street'] ?? '')),
+            trim((string)($customer['zip'] ?? '').' '.(string)($customer['city'] ?? '')),
+            $this->countryLabel((string)($customer['country_code'] ?? '')),
+        ], static fn($v): bool => $v !== ''));
+        if ($mainParts) {
+            $addresses[] = ['label' => 'Hauptadresse', 'value' => implode(', ', $mainParts)];
+        }
+
+        if (!$this->tableExists($pdo, 'customer_addresses')) {
+            return $addresses;
+        }
+
+        $customerId = (int)($customer['id'] ?? 0);
+        if ($customerId < 1) {
+            return $addresses;
+        }
+
+        $addressColumns = $this->tableColumns($pdo, 'customer_addresses');
+        $activeSql = isset($addressColumns['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
+        $order = isset($addressColumns['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
+        $addressStmt = $pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$activeSql.' ORDER BY '.$order);
+        $addressStmt->execute([':customer_id' => $customerId]);
+        $typeLabels = ['project' => 'Projektadresse', 'branch' => 'Niederlassung', 'shipping' => 'Lieferadresse', 'delivery' => 'Zustelladresse', 'loading' => 'Abholadresse', 'billing' => 'Rechnungsadresse', 'warehouse' => 'Lageradresse', 'other' => 'Weitere Adresse', 'main' => 'Hauptadresse'];
+        foreach ($addressStmt->fetchAll() ?: [] as $row) {
+            $parts = array_values(array_filter([
+                trim((string)($row['street'] ?? '')),
+                trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')),
+                $this->countryLabel((string)($row['country_code'] ?? '')),
+            ], static fn($v): bool => $v !== ''));
+            if (!$parts) {
+                continue;
+            }
+            $type = (string)($row['address_type'] ?? 'other');
+            $addresses[] = ['label' => $typeLabels[$type] ?? 'Adresse', 'value' => implode(', ', $parts)];
+        }
+
+        return $addresses;
+    }
+
+    private function countryLabel(string $code): string
+    {
+        $code = strtoupper(trim($code));
+        if ($code === '') {
+            return '';
+        }
+
+        try {
+            $pdo = Database::pdo();
+            if ($this->tableExists($pdo, 'freight_countries')) {
+                $stmt = $pdo->prepare('SELECT name FROM freight_countries WHERE country_code=:code LIMIT 1');
+                $stmt->execute([':code' => $code]);
+                $name = trim((string)($stmt->fetchColumn() ?: ''));
+                if ($name !== '') {
+                    return preg_replace('/\s*\('.preg_quote($code, '/').'\)\s*$/', '', $name) ?: $name;
+                }
+            }
+        } catch (Throwable) {
+        }
+
+        return match ($code) {
+            'AT' => 'Österreich',
+            'DE' => 'Deutschland',
+            'PL' => 'Polen',
+            default => $code,
+        };
+    }
+
+    private function findWenzelCustomer(PDO $pdo): ?array
+    {
+        $stmt = $pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
+        $stmt->execute([':id' => 1424]);
+        $customer = $stmt->fetch();
+        return $customer ?: null;
     }
 
     /** @return array<string,bool> */

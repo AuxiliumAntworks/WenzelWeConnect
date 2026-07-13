@@ -2230,6 +2230,85 @@ function db_table_exists(PDO $pdo, string $table): bool {
     }
 }
 
+function wenzel_user_reassignment_definitions(): array {
+    return [
+        ['table'=>'customers','column'=>'responsible_user_id','table_label'=>'Kunden','column_label'=>'Verantwortlicher Benutzer','group'=>'Aktive Zuordnungen','default'=>true],
+        ['table'=>'leads','column'=>'responsible_user_id','table_label'=>'Leads','column_label'=>'Verantwortlicher Benutzer','group'=>'Aktive Zuordnungen','default'=>true],
+        ['table'=>'tenders','column'=>'owner_user_id','table_label'=>'Ausschreibungen','column_label'=>'Owner','group'=>'Aktive Zuordnungen','default'=>true],
+        ['table'=>'lead_outlook_inbox','column'=>'user_id','table_label'=>'Outlook-Leads Eingang','column_label'=>'Bearbeiter','group'=>'Aktive Zuordnungen','default'=>true],
+        ['table'=>'spot_price_request_dispatchers','column'=>'user_id','table_label'=>'Tagespreis-Anfragen','column_label'=>'Dispatcher','group'=>'Aktive Zuordnungen','default'=>true],
+        ['table'=>'spot_price_requests','column'=>'locked_by','table_label'=>'Tagespreis-Anfragen','column_label'=>'Gesperrt durch','group'=>'Workflow','default'=>false],
+        ['table'=>'spot_price_requests','column'=>'responded_by','table_label'=>'Tagespreis-Anfragen','column_label'=>'Beantwortet durch','group'=>'Workflow','default'=>false],
+        ['table'=>'offers','column'=>'approval_requested_by','table_label'=>'Angebote','column_label'=>'Freigabe angefragt von','group'=>'Workflow','default'=>false],
+        ['table'=>'offers','column'=>'hidden_by','table_label'=>'Angebote','column_label'=>'Ausgeblendet durch','group'=>'Workflow','default'=>false],
+        ['table'=>'lead_entries','column'=>'user_id','table_label'=>'Lead-Historie','column_label'=>'Eintrag von','group'=>'Historie','default'=>false],
+        ['table'=>'lead_entry_comments','column'=>'user_id','table_label'=>'Lead-Kommentare','column_label'=>'Kommentar von','group'=>'Historie','default'=>false],
+        ['table'=>'lead_documents','column'=>'uploaded_by','table_label'=>'Lead-Dokumente','column_label'=>'Hochgeladen von','group'=>'Historie','default'=>false],
+        ['table'=>'offer_notes','column'=>'user_id','table_label'=>'Angebotsnotizen','column_label'=>'Notiz von','group'=>'Historie','default'=>false],
+        ['table'=>'offer_mail_log','column'=>'sent_by','table_label'=>'Angebotsmail-Protokoll','column_label'=>'Gesendet von','group'=>'Historie','default'=>false],
+        ['table'=>'tender_documents','column'=>'uploaded_by','table_label'=>'Ausschreibungsdokumente','column_label'=>'Hochgeladen von','group'=>'Historie','default'=>false],
+        ['table'=>'tender_activity_log','column'=>'actor_user_id','table_label'=>'Ausschreibungsaktivität','column_label'=>'Aktion von','group'=>'Historie','default'=>false],
+        ['table'=>'created_by','column'=>'created_by','table_label'=>'Systemweit','column_label'=>'Erstellt von','group'=>'Audit','default'=>false],
+        ['table'=>'updated_by','column'=>'updated_by','table_label'=>'Systemweit','column_label'=>'Aktualisiert von','group'=>'Audit','default'=>false],
+    ];
+}
+
+function wenzel_user_reassignment_targets(PDO $pdo): array {
+    $targets = [];
+    foreach (wenzel_user_reassignment_definitions() as $def) {
+        if (($def['table'] ?? '') === 'created_by' || ($def['table'] ?? '') === 'updated_by') {
+            $column = (string)$def['column'];
+            try {
+                $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            } catch (Throwable) {
+                $tables = [];
+            }
+            foreach ($tables as $table) {
+                $table = (string)$table;
+                if ($table === 'users' || $table === 'roles' || $table === 'role_permissions' || $table === 'permissions' || str_starts_with($table, 'user_') || str_contains($table, 'role') || str_contains($table, 'permission') || str_contains($table, 'audit') || str_contains($table, 'log')) { continue; }
+                if (db_has_column($pdo, $table, $column)) {
+                    $targets[] = array_merge($def, ['table'=>$table, 'table_label'=>$table]);
+                }
+            }
+            continue;
+        }
+        if (db_table_exists($pdo, (string)$def['table']) && db_has_column($pdo, (string)$def['table'], (string)$def['column'])) {
+            $targets[] = $def;
+        }
+    }
+    $seen = [];
+    return array_values(array_filter($targets, static function(array $target) use (&$seen): bool {
+        $key = (string)$target['table'].'.'.(string)$target['column'];
+        if (isset($seen[$key])) { return false; }
+        $seen[$key] = true;
+        return true;
+    }));
+}
+
+function wenzel_user_reassignment_key(array $target): string {
+    return (string)$target['table'].'.'.(string)$target['column'];
+}
+
+function wenzel_user_reassignment_count(PDO $pdo, array $target, int $sourceUserId): int {
+    $table = (string)($target['table'] ?? '');
+    $column = (string)($target['column'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) { return 0; }
+    if (!db_table_exists($pdo, $table) || !db_has_column($pdo, $table, $column)) { return 0; }
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM `'.str_replace('`', '``', $table).'` WHERE `'.str_replace('`', '``', $column).'`=:source_user_id');
+    $stmt->execute([':source_user_id'=>$sourceUserId]);
+    return (int)($stmt->fetchColumn() ?: 0);
+}
+
+function wenzel_user_reassignment_update(PDO $pdo, array $target, int $sourceUserId, int $targetUserId): int {
+    $table = (string)($target['table'] ?? '');
+    $column = (string)($target['column'] ?? '');
+    if (!preg_match('/^[A-Za-z0-9_]+$/', $table) || !preg_match('/^[A-Za-z0-9_]+$/', $column)) { return 0; }
+    if (!db_table_exists($pdo, $table) || !db_has_column($pdo, $table, $column)) { return 0; }
+    $stmt = $pdo->prepare('UPDATE `'.str_replace('`', '``', $table).'` SET `'.str_replace('`', '``', $column).'`=:target_user_id WHERE `'.str_replace('`', '``', $column).'`=:source_user_id');
+    $stmt->execute([':target_user_id'=>$targetUserId, ':source_user_id'=>$sourceUserId]);
+    return (int)$stmt->rowCount();
+}
+
 /**
  * Zentrale Adresstypen für Kunden- und Standortadressen.
  * v1334: Niederlassungen werden getrennt von Lagerstandorten geführt.
@@ -6898,8 +6977,10 @@ if ($path === '/cron/contact-data-completion') {
     }
     try {
         $result = ContactDataCompletionService::run($pdo, 'cron', 0, false);
+        wenzel_cron_status_record('contact_data_completion', ['status'=>'ok'] + $result);
         echo json_encode(['build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $result, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     } catch (Throwable $e) {
+        wenzel_cron_status_record('contact_data_completion', ['ok'=>false,'status'=>'error','error'=>$e->getMessage()]);
         http_response_code(500);
         echo json_encode(['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     }
@@ -7079,6 +7160,7 @@ if ($path === '/' || $path === '/admin') {
         'monthly_vat_check' => wenzel_cron_status_read('monthly_vat_check'),
         'address0_bmd_import' => wenzel_cron_status_read('address0_bmd_import'),
     ];
+    $showDashboardAddressDataQuality = false;
     try {
         if (db_table_exists($pdo, 'monthly_vat_check_runs')) {
             $dashboardVatRunCount = (int)$pdo->query('SELECT COUNT(*) FROM monthly_vat_check_runs')->fetchColumn();
@@ -7117,7 +7199,7 @@ if ($path === '/' || $path === '/admin') {
     echo '<!-- WENZEL_DASHBOARD_ROUTE_ACTIVE:v1443_status_probe build='.(defined('WENZEL_BUILD_ID') ? e(WENZEL_BUILD_ID) : 'none').' path='.e($path).' superadmin='.(current_user_is_superadmin() ? '1' : '0').' -->';
     wenzel_dashboard_greeting_render($pdo, $user ?: []);
     echo '<!-- WENZEL_DASHBOARD_AFTER_GREETING:v1443_status_probe superadmin='.($isSuperadminDashboard ? '1' : '0').' vat_runs='.count($dashboardVatRuns).' bmd_runs='.count($dashboardBmdRuns).' -->';
-    if ($isSuperadminDashboard) {
+    if ($showDashboardAddressDataQuality && $isSuperadminDashboard) {
         $latestVatRun = $dashboardVatRuns[0] ?? [];
         $latestBmdRun = $dashboardBmdRuns[0] ?? [];
         $vatRunSummary = $latestVatRun
@@ -7150,7 +7232,7 @@ if ($path === '/' || $path === '/admin') {
         echo '</div>';
     }
     if (isset($offerScope) && ($offerScope['mode'] ?? '') !== 'contact') {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden Angebote nach Benutzerbezug: erstellt oder zuletzt bearbeitet.</div>';
+        echo '<div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden Angebote, die vom angemeldeten Benutzer angelegt wurden.</div>';
     }
 
     if (!$offersReady) {
@@ -7159,7 +7241,7 @@ if ($path === '/' || $path === '/admin') {
 
     echo '<div class="uk-grid-small uk-child-width-1-5@l uk-child-width-1-2@s w-dashboard-kpi-grid" uk-grid>';
     $kpis = [
-        ['Meine<br>Angebote', $stats['my_offers'], '/admin/offers?scope=mine', 'file-text', 'Nach meiner Ansprechpartner-Funktion gefilterte Angebote'],
+        ['Meine<br>Angebote', $stats['my_offers'], '/admin/offers?scope=mine', 'file-text', 'Nach meiner Funktion oder von mir angelegte Angebote'],
         ['Offene<br>Angebote', $stats['open_offers'], '/admin/offers?status=draft', 'clock', 'Entwurf, Kalkulation oder Prüfung'],
         ['Gesendete<br>Angebote', $stats['sent_offers'], '/admin/offers?status=sent', 'mail', 'Aktuell versendete Angebote'],
         ['Angenommene<br>Angebote', $stats['accepted_offers'], '/admin/offers?status=accepted', 'check', 'Erfolgreich angenommene Angebote'],
@@ -7171,7 +7253,7 @@ if ($path === '/' || $path === '/admin') {
     echo '</div>';
     wenzel_dashboard_european_holidays_render($pdo);
 
-    if (true) {
+    if ($showDashboardAddressDataQuality) {
         $fmtDash = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
         $statusClass = static function (string $status): string {
             return match ($status) {
@@ -7251,7 +7333,7 @@ if ($path === '/' || $path === '/admin') {
     echo '<section class="w-dashboard-section w-dashboard-lists-section">';
     echo '<div class="uk-grid-medium uk-child-width-1-2@l w-dashboard-lists" uk-grid>';
 
-    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">Meine letzten Angebote</h2><div class="w-muted">Nach letzter Änderung sortiert · Funktionsfilter</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?scope=mine">Meine Angebote</a></div>';
+    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">Meine letzten Angebote</h2><div class="w-muted">Nach letzter Änderung sortiert · Funktion oder Anlage</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?scope=mine">Meine Angebote</a></div>';
     echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
     if ($myOffers) {
         echo '<div class="w-dashboard-list">';
@@ -10843,6 +10925,17 @@ function wenzel_tender_send_result_mail(PDO $pdo, int $requestId, int $messageId
 
 function wenzel_tender_options_html(array $items, string $selected=''): string { $html=''; foreach($items as $k=>$v){ $html.='<option value="'.e((string)$k).'"'.selected($selected,(string)$k).'>'.e((string)$v).'</option>'; } return $html; }
 
+function wenzel_tender_customer_contact_for_post(PDO $pdo, int $customerId, int $contactId): ?int {
+    if ($customerId <= 0 || $contactId <= 0 || !db_table_exists($pdo, 'customer_contacts')) { return null; }
+    try {
+        $stmt = $pdo->prepare('SELECT id FROM customer_contacts WHERE id=:contact_id AND customer_id=:customer_id LIMIT 1');
+        $stmt->execute([':contact_id'=>$contactId, ':customer_id'=>$customerId]);
+        return $stmt->fetchColumn() ? $contactId : null;
+    } catch (Throwable) {
+        return null;
+    }
+}
+
 function wenzel_tender_form_selects(PDO $pdo): array {
     $customers=[]; $customerContacts=[]; $wenzelContacts=[]; $users=[];
     try {
@@ -10880,10 +10973,28 @@ function wenzel_tender_form_selects(PDO $pdo): array {
 function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
     [$customers,$customerContacts,$wenzelContacts,$users]=wenzel_tender_form_selects($pdo);
     $id=(int)($tender['id'] ?? 0); $isEdit=$id>0;
-    echo '<form method="post" action="'.($isEdit?'/admin/tenders/edit':'/admin/tenders/create').'" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().($isEdit?'<input type="hidden" name="id" value="'.$id.'">':'');
+    $selectedCustomerId=(int)($tender['customer_id'] ?? 0);
+    $selectedContactId=(int)($tender['customer_contact_id'] ?? 0);
+    $selectedCustomerLabel=trim((string)($tender['customer_name'] ?? '').(((string)($tender['main_customer_number'] ?? ''))!==''?' · '.(string)$tender['main_customer_number']:''));
+    foreach($customers as $c){
+        if($selectedCustomerLabel!==''){ break; }
+        if((int)$c['id']===$selectedCustomerId){
+            $selectedCustomerLabel=trim((string)$c['name'].(((string)($c['main_customer_number']??''))!==''?' · '.(string)$c['main_customer_number']:''));
+            break;
+        }
+    }
+    $selectedContactLabel=trim((string)($tender['customer_contact_name'] ?? '').(((string)($tender['customer_contact_email'] ?? ''))!==''?' · '.(string)$tender['customer_contact_email']:''));
+    foreach($customerContacts as $cc){
+        if($selectedContactLabel!==''){ break; }
+        if((int)$cc['id']===$selectedContactId){
+            $selectedContactLabel=trim((trim((string)$cc['name']) ?: 'Kontakt #'.(int)$cc['id']).(((string)($cc['email']??''))!==''?' · '.(string)$cc['email']:''));
+            break;
+        }
+    }
+    echo '<form method="post" action="'.($isEdit?'/admin/tenders/edit':'/admin/tenders/create').'" class="uk-card uk-card-default uk-card-body w-card" id="tenderForm">'.csrf_field().($isEdit?'<input type="hidden" name="id" value="'.$id.'">':'');
     echo '<div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-2@m"><label>Kunde *</label><select class="uk-select" name="customer_id" id="tenderCustomerSelect" required><option value="">Bitte wählen</option>'; foreach($customers as $c){ echo '<option value="'.(int)$c['id'].'"'.selected((string)($tender['customer_id']??''),(string)$c['id']).'>'.e($c['name']).(($c['main_customer_number']??'')!==''?' · '.e((string)$c['main_customer_number']):'').'</option>'; } echo '</select></div>';
-    echo '<div class="uk-width-1-2@m"><label>Ansprechpartner Kunde</label><select class="uk-select" name="customer_contact_id" id="tenderCustomerContactSelect"><option value="0">Nicht gewählt</option>'; foreach($customerContacts as $cc){ echo '<option value="'.(int)$cc['id'].'" data-customer="'.(int)$cc['customer_id'].'"'.selected((string)($tender['customer_contact_id']??''),(string)$cc['id']).'>'.e(trim((string)$cc['name']) ?: 'Kontakt #'.$cc['id']).(($cc['email']??'')!==''?' · '.e((string)$cc['email']):'').'</option>'; } echo '</select></div>';
+    echo '<div class="uk-width-1-2@m"><label for="tenderCustomerSearch">Kunde *</label><div class="w-outlook-live-field" id="tenderCustomerPicker"><div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="search"></span><input class="uk-input" type="search" id="tenderCustomerSearch" autocomplete="off" placeholder="Firmenname, Kundennummer oder Ort ..." value="'.e($selectedCustomerLabel).'" aria-autocomplete="list" aria-controls="tenderCustomerResults"></div><input type="hidden" name="customer_id" id="tenderCustomerId" value="'.($selectedCustomerId>0?(int)$selectedCustomerId:'').'"><div class="w-lead-live-results" id="tenderCustomerResults" role="listbox"></div><div class="w-lead-selected-value" id="tenderCustomerSelected" aria-live="polite">'.($selectedCustomerLabel!==''?'<strong>'.e($selectedCustomerLabel).'</strong>':'').'</div></div></div>';
+    echo '<div class="uk-width-1-2@m"><label for="tenderContactSearch">Ansprechpartner Kunde</label><div class="w-outlook-live-field" id="tenderContactPicker"><div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="user"></span><input class="uk-input" type="search" id="tenderContactSearch" autocomplete="off" placeholder="Name, Funktion, E-Mail oder Telefon ..." value="'.e($selectedContactLabel).'" aria-autocomplete="list" aria-controls="tenderContactResults"></div><input type="hidden" name="customer_contact_id" id="tenderContactId" value="'.($selectedContactId>0?(int)$selectedContactId:0).'"><div class="w-lead-live-results" id="tenderContactResults" role="listbox"></div><div class="w-lead-selected-value" id="tenderContactSelected" aria-live="polite">'.($selectedContactLabel!==''?'<strong>'.e($selectedContactLabel).'</strong>':'').'</div></div></div>';
     echo '<div class="uk-width-1-1"><label>Titel *</label><input class="uk-input" name="title" value="'.e((string)($tender['title']??'')).'" required placeholder="z. B. Jahresausschreibung Stückgut AT 2027"></div>';
     echo '<div class="uk-width-1-2@m"><label>Link zur Ausschreibung</label><input class="uk-input" name="tender_link" value="'.e((string)($tender['tender_link']??'')).'" placeholder="https://..."></div>';
     echo '<div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'.wenzel_tender_options_html(wenzel_tender_statuses(),(string)($tender['status_code']??'draft')).'</select></div>';
@@ -10895,7 +11006,103 @@ function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
     echo '<div class="uk-width-1-2@m"><label>Außendienst</label><select class="uk-select" name="sales_contact_id"><option value="0">Nicht gewählt</option>'; foreach($wenzelContacts as $wc){ echo '<option value="'.(int)$wc['id'].'"'.selected((string)($tender['sales_contact_id']??''),(string)$wc['id']).'>'.e($wc['name']).(($wc['email']??'')!==''?' · '.e((string)$wc['email']):'').'</option>'; } echo '</select></div>';
     echo '<div class="uk-width-1-1"><label>Beschreibung / interne Notiz</label><textarea class="uk-textarea" name="description" rows="5" data-editorjs="off" data-plain-text="1">'.e(wenzel_tender_rich_text((string)($tender['description']??''))).'</textarea></div>';
     echo '</div><div class="uk-margin-top uk-flex uk-flex-between"><a class="uk-button uk-button-default" href="'.($isEdit?'/admin/tenders/show?id='.$id:'/admin/tenders').'">Zurück</a><button class="uk-button w-primary"><span uk-icon="check"></span> Ausschreibung speichern</button></div></form>';
-    echo '<script>(function(){var c=document.getElementById("tenderCustomerSelect"), cc=document.getElementById("tenderCustomerContactSelect"); if(!c||!cc)return; function f(){var id=c.value; Array.prototype.forEach.call(cc.options,function(o){ if(!o.value||o.value==="0"){o.hidden=false;return;} o.hidden=o.getAttribute("data-customer")!==id; if(o.hidden&&o.selected)cc.value="0";});} c.addEventListener("change",f); f();})();</script>';
+    echo <<<'HTML'
+<style>
+.w-outlook-live-field{position:relative}
+#tenderCustomerResults,#tenderContactResults{position:absolute;z-index:45;left:0;right:0;margin-top:4px}
+#tenderCustomerSelected,#tenderContactSelected{margin-top:6px}
+</style>
+<script>
+(function(){
+  const form=document.getElementById("tenderForm");
+  const customerSearch=document.getElementById("tenderCustomerSearch");
+  const customerId=document.getElementById("tenderCustomerId");
+  const customerResults=document.getElementById("tenderCustomerResults");
+  const customerSelected=document.getElementById("tenderCustomerSelected");
+  const contactSearch=document.getElementById("tenderContactSearch");
+  const contactId=document.getElementById("tenderContactId");
+  const contactResults=document.getElementById("tenderContactResults");
+  const contactSelected=document.getElementById("tenderContactSelected");
+  let customerTimer=null, contactTimer=null, customerController=null, contactController=null;
+  function esc(v){return String(v||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]||c;});}
+  function close(box){if(box){box.innerHTML="";box.classList.remove("is-open");}}
+  function state(box,text){if(!box)return;box.innerHTML='<div class="w-live-result-empty">'+esc(text)+'</div>';box.classList.add("is-open");}
+  function resetContact(){
+    contactId.value="0";
+    contactSearch.value="";
+    contactSelected.innerHTML="";
+    close(contactResults);
+  }
+  function chooseCustomer(item){
+    customerId.value=String(item.id||"");
+    customerSearch.value=String(item.name||item.display||"");
+    customerSelected.innerHTML='<strong>'+esc(item.name||item.display||"Kunde")+'</strong>'+(item.subline?'<div class="w-small w-muted">'+esc(item.subline)+'</div>':'');
+    close(customerResults);
+    resetContact();
+  }
+  function chooseContact(item){
+    contactId.value=String(item.id||"0");
+    contactSearch.value=String(item.name||"");
+    contactSelected.innerHTML=item.id?'<strong>'+esc(item.name||"Ansprechpartner")+'</strong>'+(item.subline?'<div class="w-small w-muted">'+esc(item.subline)+'</div>':''):"";
+    close(contactResults);
+  }
+  function render(box,items,empty,choose){
+    box.innerHTML="";
+    box.classList.add("is-open");
+    if(!items||!items.length){state(box,empty);return;}
+    items.forEach(function(item){
+      const btn=document.createElement("button");
+      btn.type="button";
+      btn.className="w-lead-live-result";
+      btn.innerHTML='<strong>'+esc(item.name||item.display||"Eintrag")+'</strong>'+(item.subline?'<br><span class="w-small w-muted">'+esc(item.subline)+'</span>':'');
+      btn.addEventListener("click",function(){choose(item);});
+      box.appendChild(btn);
+    });
+  }
+  function searchCustomers(){
+    const q=customerSearch.value.trim();
+    customerId.value="";
+    resetContact();
+    if(q.length<2){state(customerResults,"Mindestens zwei Zeichen eingeben.");return;}
+    if(customerController){customerController.abort();}
+    customerController=new AbortController();
+    state(customerResults,"Unternehmen werden gesucht ...");
+    fetch("/admin/leads/customer-search?q="+encodeURIComponent(q),{credentials:"same-origin",headers:{"Accept":"application/json"},signal:customerController.signal})
+      .then(function(response){return response.json();})
+      .then(function(data){render(customerResults,data&&data.items?data.items:[],"Kein passender Kunde gefunden.",chooseCustomer);})
+      .catch(function(error){if(error&&error.name==="AbortError"){return;}state(customerResults,"Unternehmenssuche derzeit nicht verfügbar.");});
+  }
+  function searchContacts(){
+    const cid=customerId.value;
+    const q=contactSearch.value.trim();
+    contactId.value="0";
+    contactSelected.innerHTML="";
+    if(!cid&&q.length<2){state(contactResults,"Zuerst Kunde wählen oder mindestens zwei Zeichen eingeben.");return;}
+    if(contactController){contactController.abort();}
+    contactController=new AbortController();
+    state(contactResults,"Ansprechpartner werden gesucht ...");
+    fetch("/admin/leads/contact-search?customer_id="+encodeURIComponent(cid||"")+"&q="+encodeURIComponent(q),{credentials:"same-origin",headers:{"Accept":"application/json"},signal:contactController.signal})
+      .then(function(response){return response.json();})
+      .then(function(data){render(contactResults,data&&data.items?data.items:[],cid?"Kein passender Ansprechpartner bei diesem Kunden gefunden.":"Kein passender Ansprechpartner gefunden.",chooseContact);})
+      .catch(function(error){if(error&&error.name==="AbortError"){return;}state(contactResults,"Kontaktsuche derzeit nicht verfügbar.");});
+  }
+  if(customerSearch){customerSearch.addEventListener("input",function(){clearTimeout(customerTimer);customerTimer=setTimeout(searchCustomers,220);});customerSearch.addEventListener("focus",function(){if(customerSearch.value.trim().length>=2&&!customerId.value){searchCustomers();}});}
+  if(contactSearch){contactSearch.addEventListener("input",function(){clearTimeout(contactTimer);contactTimer=setTimeout(searchContacts,220);});contactSearch.addEventListener("focus",function(){searchContacts();});}
+  document.addEventListener("click",function(event){
+    const customerBox=document.getElementById("tenderCustomerPicker"), contactBox=document.getElementById("tenderContactPicker");
+    if(customerBox&&!customerBox.contains(event.target)){close(customerResults);}
+    if(contactBox&&!contactBox.contains(event.target)){close(contactResults);}
+  });
+  if(form){form.addEventListener("submit",function(event){
+    if(!customerId.value){
+      event.preventDefault();
+      customerSearch.focus();
+      state(customerResults,"Bitte einen Kunden aus der Livesuche auswählen.");
+    }
+  });}
+})();
+</script>
+HTML;
 }
 
 function wenzel_tender_render_detail(PDO $pdo, int $id): void {
@@ -11178,11 +11385,11 @@ if (str_starts_with($tenderRoute, '/admin/tenders')) {
         $tenderId=(int)($_GET['tender_id']??0); $docId=(int)($_GET['document_id']??0); $doc=wenzel_tender_document_full($pdo,$docId,$tenderId); $full=wenzel_tender_storage_root().'/'.ltrim((string)$doc['storage_path'],'/'); if(!is_file($full)){ http_response_code(404); exit('Datei nicht gefunden.'); } header('Content-Type: '.($doc['mime_type'] ?: 'application/octet-stream')); header('Content-Length: '.filesize($full)); header('Content-Disposition: attachment; filename="'.rawurlencode((string)$doc['original_name']).'"; filename*=UTF-8\'\''.rawurlencode((string)$doc['original_name'])); header('X-Content-Type-Options: nosniff'); readfile($full); exit;
     }
     if($tenderRoute==='/admin/tenders/create'){
-        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())'); $st->execute([':customer'=>(int)$_POST['customer_id'],':contact'=>(int)($_POST['customer_contact_id']??0) ?: null,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>$uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':created_by'=>$uid,':updated_by'=>$uid]); $id=(int)$pdo->lastInsertId(); wenzel_tender_activity($pdo,$id,'tender.created','Ausschreibung angelegt'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
+        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $customerId=(int)$_POST['customer_id']; $contactId=wenzel_tender_customer_contact_for_post($pdo,$customerId,(int)($_POST['customer_contact_id']??0)); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())'); $st->execute([':customer'=>$customerId,':contact'=>$contactId,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>$uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':created_by'=>$uid,':updated_by'=>$uid]); $id=(int)$pdo->lastInsertId(); wenzel_tender_activity($pdo,$id,'tender.created','Ausschreibung angelegt'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
         page_start('Ausschreibung anlegen','Neuen Tender-Prozess mit Kunde, Frist und Zuständigkeit starten.'); wenzel_tender_render_form($pdo); page_end(); exit;
     }
     if($tenderRoute==='/admin/tenders/edit'){
-        $id=(int)($_GET['id']??$_POST['id']??0); $t=wenzel_tender_full($pdo,$id); if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'); $st->execute([':customer'=>(int)$_POST['customer_id'],':contact'=>(int)($_POST['customer_contact_id']??0) ?: null,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>(int)($t['owner_user_id']??0) ?: $uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':updated_by'=>$uid,':id'=>$id]); wenzel_tender_activity($pdo,$id,'tender.updated','Ausschreibung aktualisiert'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
+        $id=(int)($_GET['id']??$_POST['id']??0); $t=wenzel_tender_full($pdo,$id); if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $customerId=(int)$_POST['customer_id']; $contactId=wenzel_tender_customer_contact_for_post($pdo,$customerId,(int)($_POST['customer_contact_id']??0)); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'); $st->execute([':customer'=>$customerId,':contact'=>$contactId,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>(int)($t['owner_user_id']??0) ?: $uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':updated_by'=>$uid,':id'=>$id]); wenzel_tender_activity($pdo,$id,'tender.updated','Ausschreibung aktualisiert'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
         page_start('Ausschreibung bearbeiten', (string)$t['title']); wenzel_tender_render_form($pdo,$t); page_end(); exit;
     }
     if($tenderRoute==='/admin/tenders/document-upload'){ csrf_check(); $id=(int)($_POST['tender_id']??0); wenzel_tender_full($pdo,$id); $res=wenzel_tender_store_documents($pdo,$id,(string)($_POST['document_group']??'original'),$_FILES['tender_files']??null,trim((string)($_POST['note']??''))); redirect('/admin/tenders/show?id='.$id.'&documents_uploaded='.(int)$res['count'].'#tender-documents'); }
@@ -12338,19 +12545,49 @@ Grund: ".$deleteReason:'');
         wenzel_lead_documents_schema_ensure($pdo);
         $leadDocuments=wenzel_lead_documents($pdo,$leadId);
         $followupUsers=$pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
-        $followupAddressOptions=[];
-        $mainAddressParts=array_values(array_filter([trim((string)($lead['customer_name']??'')),trim((string)($lead['customer_street']??'')),trim((string)($lead['customer_zip']??'').' '.(string)($lead['customer_city']??'')),trim((string)($lead['customer_country_code']??''))],static fn($v)=>$v!==''));
-        if($mainAddressParts){$followupAddressOptions[]=['label'=>'Hauptadresse','value'=>implode(', ',$mainAddressParts)];}
-        if(db_table_exists($pdo,'customer_addresses')){
-            $addressActiveSql=db_column_exists('customer_addresses','is_active') ? ' AND COALESCE(is_active,1)=1' : '';
-            $addressStmt=$pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY is_default DESC,address_type,city,label');
-            $addressStmt->execute([':customer_id'=>(int)$lead['customer_id']]);
+        $leadAddressOptionsForCustomer=static function(PDO $pdo,array $customer):array{
+            $addresses=[];
+            $countryLabel=static function(string $code):string{
+                $code=strtoupper(trim($code));
+                if($code===''){return '';}
+                $label=function_exists('country_name_for_code') ? country_name_for_code($code) : $code;
+                $label=preg_replace('/\s*\('.preg_quote($code,'/').'\)\s*$/','',trim((string)$label)) ?? trim((string)$label);
+                return $label!=='' ? $label : $code;
+            };
+            $mainAddressParts=array_values(array_filter([trim((string)($customer['street']??$customer['customer_street']??'')),trim((string)($customer['zip']??$customer['customer_zip']??'').' '.(string)($customer['city']??$customer['customer_city']??'')),$countryLabel((string)($customer['country_code']??$customer['customer_country_code']??''))],static fn($v)=>$v!==''));
+            if($mainAddressParts){$addresses[]=['label'=>'Hauptadresse','value'=>implode(', ',$mainAddressParts)];}
+            $customerId=(int)($customer['id']??$customer['customer_id']??0);
+            if($customerId<1 || !db_table_exists($pdo,'customer_addresses')){return $addresses;}
+            $addressCols=db_table_columns($pdo,'customer_addresses');
+            $addressActiveSql=isset($addressCols['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
+            $addressOrder=isset($addressCols['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
+            $addressStmt=$pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY '.$addressOrder);
+            $addressStmt->execute([':customer_id'=>$customerId]);
             $typeLabels=['project'=>'Projektadresse','branch'=>'Niederlassung','shipping'=>'Lieferadresse','delivery'=>'Zustelladresse','loading'=>'Abholadresse','billing'=>'Rechnungsadresse','warehouse'=>'Lageradresse','other'=>'Weitere Adresse','main'=>'Hauptadresse'];
             foreach($addressStmt->fetchAll() ?: [] as $addressRow){
-                $parts=array_values(array_filter([trim((string)($addressRow['name']??$addressRow['label']??'')),trim((string)($addressRow['street']??'')),trim((string)($addressRow['zip']??'').' '.(string)($addressRow['city']??'')),trim((string)($addressRow['country_code']??''))],static fn($v)=>$v!==''));
+                $parts=array_values(array_filter([trim((string)($addressRow['street']??'')),trim((string)($addressRow['zip']??'').' '.(string)($addressRow['city']??'')),$countryLabel((string)($addressRow['country_code']??''))],static fn($v)=>$v!==''));
                 if(!$parts)continue;
                 $type=(string)($addressRow['address_type']??'other');
-                $followupAddressOptions[]=['label'=>$typeLabels[$type]??'Adresse','value'=>implode(', ',$parts)];
+                $addresses[]=['label'=>$typeLabels[$type]??'Adresse','value'=>implode(', ',$parts)];
+            }
+            return $addresses;
+        };
+        $followupAddressGroups=[];
+        $followupAddressOptions=[];
+        $customerAddressOptions=$leadAddressOptionsForCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
+        $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
+        $followupAddressOptions=$customerAddressOptions;
+        $wenzelCustomer=null;
+        if(db_table_exists($pdo,'customers')){
+            $wenzelStmt=$pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
+            $wenzelStmt->execute([':id'=>1424]);
+            $wenzelCustomer=$wenzelStmt->fetch() ?: null;
+        }
+        if($wenzelCustomer){
+            $wenzelAddressOptions=$leadAddressOptionsForCustomer($pdo,$wenzelCustomer);
+            if($wenzelAddressOptions){
+                $followupAddressGroups[]=['label'=>'Wenzel-Adressen (Kundennummer 1424)','items'=>$wenzelAddressOptions];
+                $followupAddressOptions=array_merge($followupAddressOptions,$wenzelAddressOptions);
             }
         }
         $leadParent=null;
@@ -12391,6 +12628,7 @@ Grund: ".$deleteReason:'');
             $leadEditOffers=$leadEditOfferStmt->fetchAll()?:[];
         }
         $leadEditAddresses=$followupAddressOptions;
+        $leadEditAddressGroups=$followupAddressGroups;
         $leadChainLocked=(bool)$leadParent || !empty($leadChildren);
         page_start($lead['subject'],'Lead-Detail');
         require dirname(__DIR__).'/app/Admin/lead_detail_view.php';
@@ -12601,7 +12839,7 @@ Grund: ".$deleteReason:'');
     $customerCountryExpr=isset($customerCols['country_code'])?'`country_code`':'NULL AS `country_code`';
     $customerWhere=isset($customerCols['status'])?" WHERE `status`<>'archived'":'';
     $customerOrder=isset($customerCols['name'])?'`name` ASC':'`id` ASC';
-    $customers=$safeFetchAll('SELECT `id`,`name`,'.$customerNumberExpr.','.$customerStreetExpr.','.$customerZipExpr.','.$customerCityExpr.','.$customerCountryExpr.' FROM `customers`'.$customerWhere.' ORDER BY '.$customerOrder,'Kunden laden');
+    $customers=[];
 
     $offerCols=db_table_columns($pdo,'offers');
     $offerTitleExpr=isset($offerCols['title'])?'`title`':'NULL AS `title`';
@@ -12626,7 +12864,7 @@ Grund: ".$deleteReason:'');
         $contactMobile=isset($contactCols['mobile'])?'`mobile`':'NULL AS `mobile`';
         $contactWhere=isset($contactCols['status'])?" WHERE `status`='active'":'';
         $contactOrder=isset($contactCols['last_name'])?'`last_name`,`first_name`':'`id`';
-        $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts`'.$contactWhere.' ORDER BY '.$contactOrder,'Ansprechpartner laden');
+        $contacts=[];
     }
     $customerAddresses=[];
     if(db_table_exists($pdo,'customer_addresses')){
@@ -12640,7 +12878,7 @@ Grund: ".$deleteReason:'');
         $addressType=isset($addressCols['address_type'])?'`address_type`':'NULL AS `address_type`';
         $addressDefault=isset($addressCols['is_default'])?'`is_default`':'0 AS `is_default`';
         $addressWhere=isset($addressCols['status'])?" WHERE `status`<>'archived'":'';
-        $customerAddresses=$safeFetchAll('SELECT `id`,`customer_id`,'.$addressLabel.','.$addressName.','.$addressStreet.','.$addressZip.','.$addressCity.','.$addressCountry.','.$addressType.','.$addressDefault.' FROM `customer_addresses`'.$addressWhere.' ORDER BY `customer_id`, `is_default` DESC, `address_type`, `city`, `label`','Kundenadressen laden');
+        $customerAddresses=[];
     }
     $leadAddressPayload=[];
     $leadAddressTypeLabels=wenzel_customer_address_type_labels();
@@ -12724,6 +12962,22 @@ Grund: ".$deleteReason:'');
         'end_at'=>$formParentLeadId>0 && $defaultLeadType==='appointment'?date('Y-m-d 10:00:00',strtotime('+1 day')):'',
         'follow_up_at'=>'',
     ];
+    $initialCustomerIds=array_values(array_unique(array_filter([(int)($r['customer_id']??0)], static fn(int $id): bool => $id>0)));
+    if($initialCustomerIds){
+        $customers=$safeFetchAll('SELECT `id`,`name`,'.$customerNumberExpr.','.$customerStreetExpr.','.$customerZipExpr.','.$customerCityExpr.','.$customerCountryExpr.' FROM `customers` WHERE `id` IN ('.implode(',',array_map('intval',$initialCustomerIds)).') ORDER BY '.$customerOrder,'Ausgewählten Kunden laden');
+    }
+    if(db_table_exists($pdo,'customer_contacts')){
+        $initialContactWhere=[];
+        $initialContactIds=array_values(array_unique(array_filter([(int)($r['customer_contact_id']??0)], static fn(int $id): bool => $id>0)));
+        if($initialContactIds){$initialContactWhere[]='`id` IN ('.implode(',',array_map('intval',$initialContactIds)).')';}
+        if((int)($r['customer_id']??0)>0){$initialContactWhere[]='`customer_id`='.(int)$r['customer_id'];}
+        if($initialContactWhere){
+            $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts` WHERE ('.implode(' OR ',$initialContactWhere).') ORDER BY '.$contactOrder.' LIMIT 200','Ausgewählte Ansprechpartner laden');
+        }
+    }
+    if(db_table_exists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
+        $customerAddresses=$safeFetchAll('SELECT `id`,`customer_id`,'.$addressLabel.','.$addressName.','.$addressStreet.','.$addressZip.','.$addressCity.','.$addressCountry.','.$addressType.','.$addressDefault.' FROM `customer_addresses` WHERE `customer_id`='.(int)$r['customer_id'].' ORDER BY `customer_id`, `is_default` DESC, `address_type`, `city`, `label`','Kundenadressen laden');
+    }
     $leadAttendees=$leadId?wenzel_lead_attendees_load($pdo,$leadId):[];
     $selectedAttendeeUsers=[];$selectedAttendeeContacts=[];$externalAttendeeLines=[];
     foreach($leadAttendees as $att){$attType=(string)($att['attendee_type']??'external');if($attType==='internal_user'&&!empty($att['reference_id']))$selectedAttendeeUsers[]=(int)$att['reference_id'];elseif($attType==='customer_contact'&&!empty($att['reference_id']))$selectedAttendeeContacts[]=(int)$att['reference_id'];else{$line=trim((string)($att['display_name']??''));$email=trim((string)($att['email']??''));$externalAttendeeLines[]=$line!==''?$line.' <'.$email.'>':$email;}}
@@ -12835,7 +13089,8 @@ HTML;
 'use strict';
 var form=document.getElementById('leadEditorForm');if(!form)return;
 var customer=document.getElementById('leadCustomer'),contact=document.getElementById('leadContact'),offer=document.getElementById('leadOffer'),customerFilter=document.getElementById('leadCustomerFilter'),contactFilter=document.getElementById('leadContactFilter'),customerResults=document.getElementById('leadCustomerResults'),contactResults=document.getElementById('leadContactResults'),customerSelected=document.getElementById('leadCustomerSelected'),contactSelected=document.getElementById('leadContactSelected'),customerClear=document.getElementById('leadCustomerClear'),contactClear=document.getElementById('leadContactClear'),leadTypeSelect=document.getElementById('leadTypeSelect'),leadLocationField=document.getElementById('leadLocationField'),leadLocation=document.getElementById('leadLocation'),leadTeamsMeeting=document.getElementById('leadTeamsMeeting'),leadTeamsInfo=document.getElementById('leadTeamsInfo'),leadAddressPicker=document.getElementById('leadCustomerAddressPicker'),leadStatusSelect=document.getElementById('leadStatusSelect'),leadFollowupField=document.getElementById('leadFollowupField'),leadFollowupAt=document.getElementById('leadFollowupAt'),validation=document.getElementById('leadFormValidation');
-var leadCustomerAddresses=[];try{var addressNode=document.getElementById('leadCustomerAddressData');leadCustomerAddresses=addressNode?JSON.parse(addressNode.textContent||'[]'):[];}catch(e){leadCustomerAddresses=[];}
+	var leadCustomerAddresses=[];try{var addressNode=document.getElementById('leadCustomerAddressData');leadCustomerAddresses=addressNode?JSON.parse(addressNode.textContent||'[]'):[];}catch(e){leadCustomerAddresses=[];}
+	var customerSearchTimer=null,contactSearchTimer=null;
 function norm(v){return String(v||'').toLocaleLowerCase('de-DE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
 function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});}
 function initials(v){var p=String(v||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'U').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase();}
@@ -12847,15 +13102,21 @@ function renderSelectedCards(){
   if(c){var cmeta=[c.dataset.number,c.dataset.address||c.dataset.city].filter(Boolean).join(' · ');customerSelected.innerHTML='<span class="w-lead-selected-value__mark">'+esc(initials(c.dataset.name||c.textContent))+'</span><span class="w-lead-selected-value__copy"><strong>'+esc(c.dataset.name||c.textContent)+'</strong><span>'+esc(cmeta||'Unternehmen ausgewählt')+'</span></span><span uk-icon="check"></span>';customerSelected.classList.add('is-active');customerClear.classList.add('is-visible');}else{customerSelected.innerHTML='';customerSelected.classList.remove('is-active');customerClear.classList.remove('is-visible');}
   if(p){var pmeta=[p.dataset.position,p.dataset.email,p.dataset.phone].filter(Boolean).join(' · ');contactSelected.innerHTML='<span class="w-lead-selected-value__mark">'+esc(initials(p.dataset.name||p.textContent))+'</span><span class="w-lead-selected-value__copy"><strong>'+esc(p.dataset.name||p.textContent)+'</strong><span>'+esc(pmeta||p.dataset.customerName||'Ansprechpartner ausgewählt')+'</span></span><span uk-icon="check"></span>';contactSelected.classList.add('is-active');contactClear.classList.add('is-visible');}else{contactSelected.innerHTML='';contactSelected.classList.remove('is-active');contactClear.classList.remove('is-visible');}
 }
-function resultButton(option,type,onPick){var name=option.dataset.name||String(option.textContent||'').split(' · ')[0],meta='';if(type==='customer'){meta=[option.dataset.number,option.dataset.address||option.dataset.city].filter(Boolean).join(' · ');}else{meta=[option.dataset.position,option.dataset.email,option.dataset.customerName].filter(Boolean).join(' · ');}var b=document.createElement('button');b.type='button';b.className='w-lead-live-result';b.setAttribute('role','option');b.innerHTML='<span class="w-lead-live-result__avatar '+(type==='contact'?'contact':'')+'">'+esc(initials(name))+'</span><span class="w-lead-live-result__copy"><strong>'+esc(name)+'</strong><span>'+esc(meta||(type==='customer'?'Unternehmen':'Ansprechpartner'))+'</span></span>';b.addEventListener('click',function(){onPick(option);});return b;}
-function renderResults(select,input,box,filterFn,type,onPick,emptyText){var q=norm(input.value),rows=Array.from(select.options).slice(1).filter(function(o){return filterFn(o)&&(!q||norm((o.dataset.search||'')+' '+o.textContent).indexOf(q)!==-1);}).slice(0,30);box.innerHTML='';if(!rows.length){box.innerHTML='<div class="w-lead-live-empty">'+esc(emptyText)+'</div>';box.classList.add('is-open');return;}rows.forEach(function(o){box.appendChild(resultButton(o,type,onPick));});box.classList.add('is-open');}
-function applyOfferFilter(){if(!offer||!customer)return;var cid=customer.value;Array.from(offer.options).forEach(function(o,i){if(i===0)return;var visible=!cid||o.dataset.customer===cid;o.hidden=!visible&&o.value!==offer.value;o.disabled=!visible&&o.value!==offer.value;});if(offer.selectedOptions[0]&&offer.selectedOptions[0].dataset.customer&&cid&&offer.selectedOptions[0].dataset.customer!==cid){offer.value='';}}
+	function ensureCustomerOption(item){if(!item||!item.id)return null;var o=Array.from(customer.options).find(function(x){return x.value===String(item.id);});if(!o){o=document.createElement('option');o.value=String(item.id);customer.appendChild(o);}var name=String(item.name||item.display||'Unternehmen #'+item.id);o.textContent=name;o.dataset.name=name;o.dataset.number=String(item.number||item.main_customer_number||'');o.dataset.city=String(item.city||'');o.dataset.address=String(item.place||item.subline||item.city||'');o.dataset.search=norm([name,o.dataset.number,o.dataset.city,o.dataset.address].join(' '));return o;}
+	function ensureContactOption(item){if(!item||!item.id)return null;var o=Array.from(contact.options).find(function(x){return x.value===String(item.id);});if(!o){o=document.createElement('option');o.value=String(item.id);contact.appendChild(o);}var name=String(item.name||'Kontakt #'+item.id);o.textContent=[name,item.email||''].filter(Boolean).join(' · ');o.dataset.customer=String(item.customer_id||'');o.dataset.customerName=String(item.customer_name||'');o.dataset.name=name;o.dataset.email=String(item.email||'');o.dataset.position=String(item.role||item.position||'');o.dataset.phone=String(item.phone||'');o.dataset.search=norm([name,o.dataset.email,o.dataset.position,o.dataset.phone,o.dataset.customerName].join(' '));return o;}
+	function resultButton(option,type,onPick){var name=option.dataset.name||String(option.textContent||'').split(' · ')[0],meta='';if(type==='customer'){meta=[option.dataset.number,option.dataset.address||option.dataset.city].filter(Boolean).join(' · ');}else{meta=[option.dataset.position,option.dataset.email,option.dataset.customerName].filter(Boolean).join(' · ');}var b=document.createElement('button');b.type='button';b.className='w-lead-live-result';b.setAttribute('role','option');b.innerHTML='<span class="w-lead-live-result__avatar '+(type==='contact'?'contact':'')+'">'+esc(initials(name))+'</span><span class="w-lead-live-result__copy"><strong>'+esc(name)+'</strong><span>'+esc(meta||(type==='customer'?'Unternehmen':'Ansprechpartner'))+'</span></span>';b.addEventListener('click',function(){onPick(option);});return b;}
+	function renderFetchedResults(box,items,type,onPick,emptyText){box.innerHTML='';if(!items.length){box.innerHTML='<div class="w-lead-live-empty">'+esc(emptyText)+'</div>';box.classList.add('is-open');return;}items.forEach(function(item){var option=type==='customer'?ensureCustomerOption(item):ensureContactOption(item);if(option)box.appendChild(resultButton(option,type,onPick));});box.classList.add('is-open');}
+	function state(box,text){if(!box)return;box.innerHTML='<div class="w-lead-live-empty">'+esc(text)+'</div>';box.classList.add('is-open');}
+	function fetchJson(url){return fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
+	function applyOfferFilter(){if(!offer||!customer)return;var cid=customer.value;Array.from(offer.options).forEach(function(o,i){if(i===0)return;var visible=!cid||o.dataset.customer===cid;o.hidden=!visible&&o.value!==offer.value;o.disabled=!visible&&o.value!==offer.value;});if(offer.selectedOptions[0]&&offer.selectedOptions[0].dataset.customer&&cid&&offer.selectedOptions[0].dataset.customer!==cid){offer.value='';}}
 function addressesForSelectedCustomer(){var cid=customer&&customer.value?String(customer.value):'';return leadCustomerAddresses.filter(function(a){return cid&&String(a.customer_id)===cid&&String(a.formatted||'').trim()!=='';});}
-function fillAddressPicker(rows){if(!leadAddressPicker)return;var current=leadAddressPicker.value;leadAddressPicker.innerHTML='<option value="">Freitext verwenden</option>';rows.sort(function(a,b){if(a.type==='main'&&b.type!=='main')return -1;if(b.type==='main'&&a.type!=='main')return 1;return String(a.label||'').localeCompare(String(b.label||''),'de');});rows.forEach(function(a,idx){var o=document.createElement('option');o.value=String(a.id||idx);o.textContent=(a.label?String(a.label)+' · ':'')+String(a.formatted||'');o.dataset.formatted=String(a.formatted||'');leadAddressPicker.appendChild(o);});if(Array.from(leadAddressPicker.options).some(function(o){return o.value===current;}))leadAddressPicker.value=current;}
-function chooseCustomer(o){customer.value=o?o.value:'';customerFilter.value=o?(o.dataset.name||o.textContent):'';var co=selectedOption(contact);if(co&&co.dataset.customer&&co.dataset.customer!==customer.value){contact.value='';contactFilter.value='';}closeResults(customerResults);applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());renderSelectedCards();refresh();}
-function chooseContact(o){contact.value=o?o.value:'';contactFilter.value=o?(o.dataset.name||o.textContent):'';if(o&&o.dataset.customer){customer.value=o.dataset.customer;var customerOption=selectedOption(customer);customerFilter.value=customerOption?(customerOption.dataset.name||customerOption.textContent):'';}closeResults(contactResults);applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());renderSelectedCards();refresh();}
-function renderCustomers(){renderResults(customer,customerFilter,customerResults,function(){return true;},'customer',chooseCustomer,'Keine passenden Unternehmen gefunden.');}
-function renderContacts(){var cid=customer.value;renderResults(contact,contactFilter,contactResults,function(o){return !cid||o.dataset.customer===cid;},'contact',chooseContact,cid?'Keine passenden Ansprechpartner bei diesem Unternehmen gefunden.':'Keine passenden Ansprechpartner gefunden.');}
+	function fillAddressPicker(rows){if(!leadAddressPicker)return;var current=leadAddressPicker.value;leadAddressPicker.innerHTML='<option value="">Freitext verwenden</option>';rows.sort(function(a,b){if(a.type==='main'&&b.type!=='main')return -1;if(b.type==='main'&&a.type!=='main')return 1;return String(a.label||'').localeCompare(String(b.label||''),'de');});rows.forEach(function(a,idx){var formatted=String(a.formatted||a.value||'');var o=document.createElement('option');o.value=String(a.id||idx);o.textContent=(a.label?String(a.label)+' · ':'')+formatted;o.dataset.formatted=formatted;leadAddressPicker.appendChild(o);});if(Array.from(leadAddressPicker.options).some(function(o){return o.value===current;}))leadAddressPicker.value=current;}
+	function fillOffers(rows){if(!offer)return;var current=offer.value;offer.innerHTML='<option value="">Kein Angebot</option>';(rows||[]).forEach(function(row){var o=document.createElement('option');o.value=String(row.id||'');o.dataset.customer=customer.value;o.textContent=String(row.label||('Angebot #'+row.id));offer.appendChild(o);});if(Array.from(offer.options).some(function(o){return o.value===current;}))offer.value=current;}
+	function loadCustomerContext(){var cid=customer.value;if(!cid){fillOffers([]);fillAddressPicker([]);return Promise.resolve();}return fetchJson('/admin/leads/customer-context?customer_id='+encodeURIComponent(cid)).then(function(data){if(data&&data.ok){fillOffers(data.offers||[]);fillAddressPicker(data.addresses||[]);}}).catch(function(){fillAddressPicker(addressesForSelectedCustomer());});}
+	function chooseCustomer(o){customer.value=o?o.value:'';customerFilter.value=o?(o.dataset.name||o.textContent):'';var co=selectedOption(contact);if(co&&co.dataset.customer&&co.dataset.customer!==customer.value){contact.value='';contactFilter.value='';}closeResults(customerResults);applyOfferFilter();loadCustomerContext().then(function(){renderSelectedCards();refresh();});renderSelectedCards();refresh();}
+	function chooseContact(o){contact.value=o?o.value:'';contactFilter.value=o?(o.dataset.name||o.textContent):'';if(o&&o.dataset.customer){customer.value=o.dataset.customer;var customerOption=selectedOption(customer);if(!customerOption){customerOption=ensureCustomerOption({id:o.dataset.customer,name:o.dataset.customerName||('Unternehmen #'+o.dataset.customer)});}customerFilter.value=customerOption?(customerOption.dataset.name||customerOption.textContent):'';}closeResults(contactResults);applyOfferFilter();loadCustomerContext().then(function(){renderSelectedCards();refresh();});renderSelectedCards();refresh();}
+	function renderCustomers(){var q=customerFilter.value.trim();if(q.length<2){state(customerResults,'Mindestens zwei Zeichen eingeben.');return;}state(customerResults,'Unternehmen werden gesucht ...');fetchJson('/admin/leads/customer-search?q='+encodeURIComponent(q)).then(function(data){renderFetchedResults(customerResults,(data&&data.items)||[],'customer',chooseCustomer,'Keine passenden Unternehmen gefunden.');}).catch(function(){state(customerResults,'Unternehmenssuche derzeit nicht verfügbar.');});}
+	function renderContacts(){var cid=customer.value,q=contactFilter.value.trim();if(!cid&&q.length<2){state(contactResults,'Mindestens zwei Zeichen eingeben oder zuerst ein Unternehmen auswählen.');return;}state(contactResults,'Ansprechpartner werden gesucht ...');fetchJson('/admin/leads/contact-search?customer_id='+encodeURIComponent(cid||'')+'&q='+encodeURIComponent(q)).then(function(data){renderFetchedResults(contactResults,(data&&data.items)||[],'contact',chooseContact,cid?'Keine passenden Ansprechpartner bei diesem Unternehmen gefunden.':'Keine passenden Ansprechpartner gefunden.');}).catch(function(){state(contactResults,'Kontaktsuche derzeit nicht verfügbar.');});}
 function bindKeyboard(input,box){input.addEventListener('keydown',function(e){var buttons=Array.from(box.querySelectorAll('button.w-lead-live-result'));if(!buttons.length)return;var current=box.querySelector('.is-keyboard-active'),idx=buttons.indexOf(current);if(e.key==='ArrowDown'){e.preventDefault();idx=Math.min(buttons.length-1,idx+1);buttons.forEach(function(b){b.classList.remove('is-keyboard-active');});buttons[idx].classList.add('is-keyboard-active');buttons[idx].scrollIntoView({block:'nearest'});}else if(e.key==='ArrowUp'){e.preventDefault();idx=idx<=0?0:idx-1;buttons.forEach(function(b){b.classList.remove('is-keyboard-active');});buttons[idx].classList.add('is-keyboard-active');buttons[idx].scrollIntoView({block:'nearest'});}else if(e.key==='Enter'&&current){e.preventDefault();current.click();}else if(e.key==='Escape'){closeResults(box);}});}
 function syncLocationField(){var isAppointment=leadTypeSelect&&leadTypeSelect.value==='appointment',isTeams=isAppointment&&leadTeamsMeeting&&leadTeamsMeeting.checked;if(leadLocationField)leadLocationField.classList.toggle('is-visible',isAppointment);if(leadAddressPicker)leadAddressPicker.disabled=!isAppointment||isTeams;if(leadLocation){leadLocation.required=!!isAppointment&&!isTeams;leadLocation.readOnly=!!isTeams;if(isTeams){leadLocation.value='Microsoft Teams';}else if(leadLocation.value==='Microsoft Teams'){leadLocation.value='';}}if(leadTeamsInfo)leadTeamsInfo.style.display=isTeams?'block':'none';}
 function syncLeadFollowupField(){if(!leadFollowupField)return;var status=leadStatusSelect?leadStatusSelect.value:'',closed=status==='completed'||status==='cancelled',show=!closed&&(status==='waiting_customer'||!!(leadFollowupAt&&leadFollowupAt.value));leadFollowupField.classList.toggle('is-visible',show);if(leadFollowupAt){leadFollowupAt.required=false;leadFollowupAt.disabled=closed;}}
@@ -12863,14 +13124,16 @@ function applyCustomerAddressToLocation(){if(!leadLocation||!leadAddressPicker)r
 function fieldText(sel,fallback){var el=form.querySelector(sel);if(!el)return fallback||'—';if(el.tagName==='SELECT'){return el.selectedOptions[0]?el.selectedOptions[0].textContent:(fallback||'—');}return el.value&&el.value.trim()?el.value.trim():(fallback||'—');}
 function refresh(){var c=selectedOption(customer),p=selectedOption(contact),subject=document.getElementById('leadSubject'),start=form.querySelector('[name="start_at"]');document.getElementById('leadSummaryCustomer').textContent=c?(c.dataset.name||c.textContent):'Noch nicht gewählt';document.getElementById('leadSummaryContact').textContent=p?(p.dataset.name||p.textContent):'—';document.getElementById('leadSummaryType').textContent=fieldText('#leadTypeSelect');document.getElementById('leadSummaryOwner').textContent=fieldText('[name="responsible_user_id"]');document.getElementById('leadSummaryStatus').textContent=fieldText('#leadStatusSelect');var d=start&&start.value?start.value:'';if(d){try{d=new Intl.DateTimeFormat('de-AT',{dateStyle:'medium',timeStyle:'short'}).format(new Date(d));}catch(e){}}document.getElementById('leadSummaryDate').textContent=d||'—';document.getElementById('leadSummaryTitle').textContent=subject&&subject.value.trim()?subject.value.trim():'Neuer Lead';var score=0;if(c)score+=30;if(subject&&subject.value.trim())score+=25;if(leadTypeSelect&&leadTypeSelect.value)score+=15;if(form.querySelector('[name="responsible_user_id"]')&&form.querySelector('[name="responsible_user_id"]').value)score+=10;if(leadStatusSelect&&leadStatusSelect.value)score+=10;if(start&&start.value)score+=10;document.getElementById('leadCompletionValue').textContent=score+' %';document.getElementById('leadCompletionBar').style.width=score+'%';var customerStep=document.querySelector('[data-flow-step="customer"]'),activityStep=document.querySelector('[data-flow-step="activity"]'),planningStep=document.querySelector('[data-flow-step="planning"]');customerStep.classList.toggle('is-complete',!!c);activityStep.classList.toggle('is-complete',!!(subject&&subject.value.trim()));planningStep.classList.toggle('is-complete',!!(leadStatusSelect&&leadStatusSelect.value&&start&&start.value));[customerStep,activityStep,planningStep].forEach(function(x){x.classList.remove('is-active');});if(!c)customerStep.classList.add('is-active');else if(!(subject&&subject.value.trim()))activityStep.classList.add('is-active');else planningStep.classList.add('is-active');}
 Array.from(document.querySelectorAll('[data-lead-type]')).forEach(function(btn){btn.addEventListener('click',function(){leadTypeSelect.value=btn.dataset.leadType;leadTypeSelect.dispatchEvent(new Event('change',{bubbles:true}));Array.from(document.querySelectorAll('[data-lead-type]')).forEach(function(b){var active=b===btn;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',active?'true':'false');});});});
-customerFilter.addEventListener('input',function(){if(selectedOption(customer)&&norm(customerFilter.value)!==norm(selectedOption(customer).dataset.name||selectedOption(customer).textContent)){customer.value='';if(contact.value){contact.value='';contactFilter.value='';}renderSelectedCards();applyOfferFilter();fillAddressPicker([]);refresh();}renderCustomers();});customerFilter.addEventListener('focus',renderCustomers);
-contactFilter.addEventListener('input',function(){if(selectedOption(contact)&&norm(contactFilter.value)!==norm(selectedOption(contact).dataset.name||selectedOption(contact).textContent)){contact.value='';renderSelectedCards();refresh();}renderContacts();});contactFilter.addEventListener('focus',renderContacts);
+	function scheduleCustomerSearch(){clearTimeout(customerSearchTimer);customerSearchTimer=setTimeout(renderCustomers,180);}
+	function scheduleContactSearch(){clearTimeout(contactSearchTimer);contactSearchTimer=setTimeout(renderContacts,180);}
+	customerFilter.addEventListener('input',function(){if(selectedOption(customer)&&norm(customerFilter.value)!==norm(selectedOption(customer).dataset.name||selectedOption(customer).textContent)){customer.value='';if(contact.value){contact.value='';contactFilter.value='';}renderSelectedCards();applyOfferFilter();fillAddressPicker([]);refresh();}scheduleCustomerSearch();});customerFilter.addEventListener('focus',scheduleCustomerSearch);
+	contactFilter.addEventListener('input',function(){if(selectedOption(contact)&&norm(contactFilter.value)!==norm(selectedOption(contact).dataset.name||selectedOption(contact).textContent)){contact.value='';renderSelectedCards();refresh();}scheduleContactSearch();});contactFilter.addEventListener('focus',scheduleContactSearch);
 customerClear.addEventListener('click',function(){chooseCustomer(null);customerFilter.focus();});contactClear.addEventListener('click',function(){chooseContact(null);contactFilter.focus();});
 bindKeyboard(customerFilter,customerResults);bindKeyboard(contactFilter,contactResults);
 document.addEventListener('click',function(e){if(!document.getElementById('leadCustomerPicker').contains(e.target))closeResults(customerResults);if(!document.getElementById('leadContactPicker').contains(e.target))closeResults(contactResults);});
 if(leadTypeSelect)leadTypeSelect.addEventListener('change',function(){syncLocationField();refresh();});if(leadTeamsMeeting)leadTeamsMeeting.addEventListener('change',function(){syncLocationField();refresh();});if(leadAddressPicker)leadAddressPicker.addEventListener('change',applyCustomerAddressToLocation);if(leadStatusSelect)leadStatusSelect.addEventListener('change',function(){syncLeadFollowupField();refresh();});if(leadFollowupAt)leadFollowupAt.addEventListener('input',syncLeadFollowupField);
 form.addEventListener('input',refresh);form.addEventListener('change',refresh);form.addEventListener('submit',function(e){var subject=document.getElementById('leadSubject');if(!customer.value){e.preventDefault();setValidation('Bitte zuerst ein Unternehmen über die Livesuche auswählen.',customerFilter);return;}if(!subject.value.trim()){e.preventDefault();setValidation('Bitte einen aussagekräftigen Betreff eintragen.',subject);return;}setValidation('');});
-var initialCustomer=selectedOption(customer),initialContact=selectedOption(contact);if(initialCustomer)customerFilter.value=initialCustomer.dataset.name||initialCustomer.textContent;if(initialContact)contactFilter.value=initialContact.dataset.name||initialContact.textContent;applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());renderSelectedCards();syncLocationField();syncLeadFollowupField();refresh();
+	var initialCustomer=selectedOption(customer),initialContact=selectedOption(contact);if(initialCustomer)customerFilter.value=initialCustomer.dataset.name||initialCustomer.textContent;if(initialContact)contactFilter.value=initialContact.dataset.name||initialContact.textContent;applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());if(initialCustomer)loadCustomerContext();renderSelectedCards();syncLocationField();syncLeadFollowupField();refresh();
 })();
 </script>
 HTML;
@@ -12916,14 +13179,12 @@ if ($path === '/admin/customers') {
     if ($q !== '') { $where[]='(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR c.uid_number LIKE :q_uid OR c.city LIKE :q_city OR csn.customer_number LIKE :q_system OR cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address)'; $like='%'.$q.'%'; $params[':q_name']=$like; $params[':q_main']=$like; $params[':q_uid']=$like; $params[':q_city']=$like; $params[':q_system']=$like; $params[':q_sn_customer']=$like; $params[':q_sn_address']=$like; }
     if ($status !== '') { $where[]='c.status=:status'; $params[':status']=$status; }
     if ($zeroRevenueFilterActive) {
-        $where[] = 'NOT EXISTS (
-            SELECT 1
+        $where[] = 'ABS(COALESCE((
+            SELECT SUM(rf_zero.revenue)
             FROM revenue_facts rf_zero
             WHERE rf_zero.customer_id=c.id
               AND rf_zero.source IN ("shippingnet","translogica")
-            GROUP BY rf_zero.customer_id
-            HAVING ABS(COALESCE(SUM(rf_zero.revenue),0)) > 0.0001
-        )';
+        ),0)) <= 0.0001';
     }
     if ($initial !== '') {
         if ($initial === '#') {
@@ -15276,9 +15537,6 @@ if ($path === '/admin/customer-addresses') {
     }
 
     $customers = [];
-    try {
-        $customers = $pdo->query('SELECT id, name, main_customer_number, city FROM customers ORDER BY name, main_customer_number')->fetchAll() ?: [];
-    } catch (Throwable) { $customers = []; }
 
     $addresses = [];
     try {
@@ -16101,12 +16359,13 @@ function offer_status_label(string $status): string {
 function dashboard_offer_scope(PDO $pdo, array $user, string $offerAlias = 'o'): array {
     $userId = (int)($user['id'] ?? current_user_id() ?? 0);
     $contactId = (int)($user['wenzel_contact_id'] ?? 0);
+    $a = preg_replace('/[^A-Za-z0-9_]/', '', $offerAlias) ?: 'o';
     $info = [
         'where' => [],
         'params' => [],
         'contact' => null,
         'label' => 'Benutzerbezug',
-        'description' => 'erstellt oder zuletzt bearbeitet',
+        'description' => 'von mir angelegt',
         'mode' => 'user',
     ];
 
@@ -16116,11 +16375,25 @@ function dashboard_offer_scope(PDO $pdo, array $user, string $offerAlias = 'o'):
             $stmt->execute([':id'=>$contactId]);
             $contact = $stmt->fetch();
             if ($contact) {
+                $roleLabels = [
+                    'processor' => 'Innendienst',
+                    'sales' => 'Außendienst',
+                    'dispatcher' => 'Dispo',
+                    'area_lead' => 'Bereichsleitung',
+                    'mailbox' => 'Auftragsmail',
+                ];
                 $roles = [];
-                $dept = strtolower((string)($contact['department_name'] ?? ''));
-                if (!empty($contact['is_sales']) || str_contains($dept, 'außen') || str_contains($dept, 'aussen')) { $roles[] = 'sales'; }
-                if (!empty($contact['is_processor']) || str_contains($dept, 'innen')) { $roles[] = 'processor'; }
-                if (!$roles) { $roles = ['processor','sales','contact','signature']; }
+                foreach (array_keys($roleLabels) as $role) {
+                    if (wenzel_contact_is_valid_for_offer_role($pdo, (int)$contact['id'], $role)) {
+                        $roles[] = $role;
+                    }
+                }
+                if (!$roles) {
+                    $dept = strtolower((string)($contact['department_name'] ?? ''));
+                    if (!empty($contact['is_sales']) || str_contains($dept, 'außen') || str_contains($dept, 'aussen')) { $roles[] = 'sales'; }
+                    if (!empty($contact['is_processor']) || str_contains($dept, 'innen')) { $roles[] = 'processor'; }
+                }
+                if (!$roles) { $roles = array_keys($roleLabels); }
                 $placeholders = [];
                 foreach (array_values(array_unique($roles)) as $idx=>$role) {
                     $key = ':dash_role_'.$idx;
@@ -16128,23 +16401,24 @@ function dashboard_offer_scope(PDO $pdo, array $user, string $offerAlias = 'o'):
                     $info['params'][$key] = $role;
                 }
                 $info['params'][':dash_contact_id'] = (int)$contact['id'];
-                $a = preg_replace('/[^A-Za-z0-9_]/', '', $offerAlias) ?: 'o';
                 $info['where'][] = 'EXISTS (SELECT 1 FROM offer_contact_assignments oca_dash WHERE oca_dash.offer_id='.$a.'.id AND oca_dash.contact_id=:dash_contact_id AND oca_dash.assignment_role IN ('.implode(',', $placeholders).'))';
                 $info['contact'] = $contact;
                 $roleNames = [];
-                if (in_array('sales', $roles, true)) { $roleNames[] = 'Außendienst'; }
-                if (in_array('processor', $roles, true)) { $roleNames[] = 'Innendienst'; }
-                if (!$roleNames) { $roleNames[] = 'Ansprechpartner'; }
-                $info['label'] = implode(' / ', array_unique($roleNames));
-                $info['description'] = 'zugeordnet als '.strtolower($info['label']);
+                foreach (array_values(array_unique($roles)) as $role) {
+                    $roleNames[] = $roleLabels[$role] ?? 'Ansprechpartner';
+                }
+                $roleLabel = implode(' / ', array_unique($roleNames));
+                $info['label'] = $roleLabel.' + Anlage';
+                $info['description'] = 'zugeordnet als '.strtolower($roleLabel).' oder von mir angelegt';
                 $info['mode'] = 'contact';
-                return $info;
             }
         } catch (Throwable) {}
     }
 
-    if (db_has_column($pdo, 'offers', 'created_by')) { $info['where'][] = $offerAlias.'.created_by = :dash_created_uid'; $info['params'][':dash_created_uid'] = $userId; }
-    if (db_has_column($pdo, 'offers', 'updated_by')) { $info['where'][] = $offerAlias.'.updated_by = :dash_updated_uid'; $info['params'][':dash_updated_uid'] = $userId; }
+    if ($userId > 0 && db_has_column($pdo, 'offers', 'created_by')) {
+        $info['where'][] = $a.'.created_by = :dash_created_uid';
+        $info['params'][':dash_created_uid'] = $userId;
+    }
     if (!$info['where']) { $info['where'][] = '1=0'; }
     return $info;
 }
@@ -18611,6 +18885,16 @@ function wenzel_ensure_freight_pallet_height_column(PDO $pdo): void {
     }
 }
 
+function wenzel_ensure_freight_pallet_short_label_column(PDO $pdo): void {
+    try {
+        if (db_table_exists($pdo, 'freight_pallet_types') && !db_column_exists('freight_pallet_types', 'short_label')) {
+            $pdo->exec('ALTER TABLE freight_pallet_types ADD COLUMN short_label VARCHAR(40) NULL AFTER name');
+        }
+    } catch (Throwable $e) {
+        // Darf keine Seite blockieren; ohne Kurzbezeichnung wird der Lademittel-Code verwendet.
+    }
+}
+
 function offer_freight_rows_from_tariff_set(int $tariffSetId, ?int $blockInstanceId = null): array {
     if ($tariffSetId <= 0) { return []; }
     try {
@@ -19058,8 +19342,8 @@ function wenzel_offer_freight_matrix_materialize(PDO $pdo, int $offerId, int $ta
     $palletText = trim((string)($matrixSet['pallet_type_name'] ?? $matrixSet['tariff_basis'] ?? 'Palette'));
     foreach ($cells as $cell) {
         $label = 'Frachtkosten '.$matrixSet['country_code'].' · '.$cell['zone_name'];
-        $fromText = trim($matrixSet['country_code'].' · '.$palletText.' · '.$weightText, ' ·');
-        $toText = trim($cell['zone_name'].' · '.$cell['row_label'], ' ·');
+        $fromText = trim((string)$cell['row_label']);
+        $toText = trim((string)$cell['zone_name']);
         $insert->execute([
             ':offer_id'=>$offerId,
             ':block_instance_id'=>$blockInstanceId ?: null,
@@ -19264,8 +19548,7 @@ function wenzel_freight_pdf_offer_basis_data(PDO $pdo, int $offerId, int $blockI
         foreach ($map as $source => $target) {
             $current = trim((string)($blockData[$target] ?? ''));
             $value = trim((string)($matrix[$source] ?? ''));
-            $isMatrixBasisValue = in_array($source, ['weight_from_kg', 'weight_to_kg'], true);
-            if (($current === '' || $isMatrixBasisValue) && $value !== '') {
+            if ($current === '' && $value !== '') {
                 $blockData[$target] = $value;
             }
         }
@@ -19599,6 +19882,7 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
     // gespeicherten Matrix-Grunddaten ausgegeben. Stammdaten aus dem Baustein,
     // der Tarifmatrix oder dem Lademittel werden hier bewusst nicht beigemischt.
     $basisZoneModel = trim((string)($blockData['freight_matrix_basis_zone_model_name'] ?? ''));
+    $basisPalletCode = trim((string)($blockData['freight_matrix_basis_pallet_type_code'] ?? ''));
     $basisPallet = trim((string)($blockData['freight_matrix_basis_pallet_type_name'] ?? ''));
     $basisHeight = wenzel_freight_pallet_height_label($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
     $basisStackable = wenzel_freight_stackable_label($blockData['freight_matrix_basis_stackable'] ?? '');
@@ -19617,6 +19901,33 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
     }
     if (!$groups) {
         return '<p class="muted">Keine Frachtkosten-Matrix vorhanden.</p>';
+    }
+    $loadingLegend = '';
+    if ($basisPalletCode !== '' && function_exists('db_table_exists') && db_table_exists(Database::pdo(), 'freight_pallet_types')) {
+        try {
+            wenzel_ensure_freight_pallet_short_label_column(Database::pdo());
+            $legendStmt = Database::pdo()->prepare('SELECT code, name, short_label, length_cm, width_cm FROM freight_pallet_types WHERE code=:code LIMIT 1');
+            $legendStmt->execute([':code'=>$basisPalletCode]);
+            $legendPallet = $legendStmt->fetch() ?: [];
+            $legendShort = trim((string)($legendPallet['short_label'] ?? ''));
+            if ($legendShort === '') { $legendShort = trim((string)($legendPallet['code'] ?? $basisPalletCode)); }
+            $legendLong = trim((string)($legendPallet['name'] ?? $basisPallet));
+            $legendWidth = trim((string)($legendPallet['width_cm'] ?? ''));
+            $legendLength = trim((string)($legendPallet['length_cm'] ?? ''));
+            if ($legendWidth !== '' && $legendLength !== '') {
+                $fmtLegendDim = static function(string $value): string {
+                    return rtrim(rtrim(number_format((float)$value, 2, ',', ''), '0'), ',');
+                };
+                $legendDim = $fmtLegendDim($legendWidth).' × '.$fmtLegendDim($legendLength).' cm';
+                $legendLongNormalized = str_replace(['x', 'X'], '×', $legendLong);
+                if (!str_contains($legendLongNormalized, $fmtLegendDim($legendWidth)) || !str_contains($legendLongNormalized, $fmtLegendDim($legendLength))) {
+                    $legendLong .= ' '.$legendDim;
+                }
+            }
+            if ($legendShort !== '' && $legendLong !== '' && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($legendLong, 'UTF-8')) {
+                $loadingLegend = '<p class="muted" style="margin:2px 0 6px 0;font-size:8.4pt;">Legende: '.htmlspecialchars($legendShort).' = '.htmlspecialchars($legendLong).'</p>';
+            }
+        } catch (Throwable) {}
     }
 
     $html = '';
@@ -19649,6 +19960,8 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
         $zoneColPct = round((100.0 - $firstColPct) / $zoneCount, 6);
         $firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'.number_format($firstColPct, 6, '.', '').'%;max-width:'.number_format($firstColPct, 6, '.', '').'%;';
         $zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
+        $matrixColspan = $zoneCount + 1;
+        $matrixRuleRow = '<tr><td colspan="'.$matrixColspan.'" style="padding:0;height:0.22mm;line-height:0.22mm;font-size:0;background:#9aa3af;border:0;">&nbsp;</td></tr>';
         $html .= '<table class="data freight-matrix" style="width:100%;table-layout:fixed;border-collapse:collapse;"><colgroup><col style="'.$firstColStyle.'">';
         foreach ($group['zones'] as $_zone) {
             $html .= '<col style="'.$zoneColStyle.'">';
@@ -19659,7 +19972,7 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
             if ($label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
             $html .= '<th style="'.$zoneColStyle.'text-align:right;">'.htmlspecialchars($label).'</th>';
         }
-        $html .= '</tr>';
+        $html .= '</tr>'.$matrixRuleRow;
         if ($hasPlzRow) {
             $html .= '<tr><th style="'.$firstColStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
             foreach ($group['zones'] as $zone) {
@@ -19667,7 +19980,7 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
             }
             $html .= '</tr>';
         }
-        $html .= '</thead><tbody>';
+        $html .= '</thead><tbody>'.$matrixRuleRow;
         foreach ($group['rows'] as $rowId => $row) {
             $rowLabel = (string)($row['label'] ?? '');
             $html .= '<tr><td style="'.$firstColStyle.'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
@@ -19678,6 +19991,7 @@ function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null
             $html .= '</tr>';
         }
         $html .= '</tbody></table>';
+        if ($loadingLegend !== '') { $html .= $loadingLegend; }
     }
     return $html;
 }
@@ -31339,6 +31653,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
             'recipient_street' => $firstRecipient['street'],
             'recipient_name' => $firstRecipient['name'],
             'trailer' => $trailer,
+            'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
             'loading_type' => $loadingType,
             'price' => trim((string)($rel['price'] ?? '')),
             'description' => trim((string)($rel['description'] ?? '')),
@@ -31365,6 +31680,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
         'recipient_country' => $recipientStops[0]['country'],
         'recipient_zip' => $recipientStops[0]['zip'],
         'trailer' => trim((string)($_POST['spot_request_ftl_trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
+        'quantity' => trim((string)($_POST['spot_request_ftl_quantity'] ?? '')) ?: '1',
         'loading_type' => $loadingType,
         'price' => trim((string)($_POST['spot_request_ftl_price'] ?? '')),
         'adr' => !empty($_POST['spot_request_ftl_adr']) ? '1' : '0',
@@ -31412,7 +31728,7 @@ function wenzel_spot_request_ltl_relation_html(string $relationIndex, array $rel
 function wenzel_spot_request_ltl_positions_html(array $relations = [], bool $includePrice = true): string {
     if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]]]; }
     $hint = $includePrice
-        ? 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Preise werden je Position erfasst; die Anzahl der Lademittel verändert den Preis nicht.'
+        ? 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Preise werden als Einzelpreis je Position erfasst und mit der Anzahl zum Gesamtpreis gerechnet.'
         : 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Die Anfrage enthält ausschließlich Transportdaten.';
     $html = '<div class="uk-width-1-1 js-spot-request-ltl"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">LTL-/Stückgut-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-relation"><span uk-icon="plus"></span> LTL-/Stückgut-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ltl_relations_marker" value="1"><div class="js-spot-ltl-relations">';
     foreach ($relations as $i => $relation) { $html .= wenzel_spot_request_ltl_relation_html((string)$i, is_array($relation)?$relation:[], $includePrice); }
@@ -31425,14 +31741,14 @@ function wenzel_spot_request_ftl_relation_html(string $relationIndex, array $rel
     $base = 'spot_request_ftl_relations['.$relationIndex.']';
     $senderStops = wenzel_spot_relation_stops($relation, 'sender', true);
     $recipientStops = wenzel_spot_relation_stops($relation, 'recipient', true);
-    $fieldWidth = $includePrice ? 'uk-width-1-3@m' : 'uk-width-1-2@m';
-    $priceField = $includePrice ? '<div class="uk-width-1-3@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($base).'[price]" value="'.e((string)($relation['price'] ?? '')).'" placeholder="z. B. 850,00 EUR"></div>' : '';
+    $fieldWidth = $includePrice ? 'uk-width-1-4@m' : 'uk-width-1-3@m';
+    $priceField = $includePrice ? '<div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($base).'[price]" value="'.e((string)($relation['price'] ?? '')).'" placeholder="z. B. 850,00 EUR"></div>' : '';
     $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-remove-relation">×</button></div>';
     $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
         .wenzel_spot_stops_editor_html($base, 'sender', $senderStops)
         .wenzel_spot_stops_editor_html($base, 'recipient', $recipientStops)
         .'</div>';
-    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>Bitte definieren</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option></select></div>'.$priceField.'<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
+    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>Bitte definieren</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option></select></div>'.$priceField.'<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
     $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[pallet_exchange]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[pallet_exchange]" value="1"'.(!empty($relation['pallet_exchange']) && (string)$relation['pallet_exchange']==='1'?' checked':'').'> Lademitteltausch</label></div>';
     return $html.'</div>';
 }
@@ -31440,7 +31756,7 @@ function wenzel_spot_request_ftl_relation_html(string $relationIndex, array $rel
 function wenzel_spot_request_ftl_form_html(array $relations = [], bool $includePrice = true): string {
     if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side']]; }
     $hint = $includePrice
-        ? 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Trailerdaten und Positionspreis.'
+        ? 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Anzahl, Trailerdaten und Positionspreis. Der Gesamtpreis ergibt sich aus Anzahl mal Positionspreis.'
         : 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger und Trailerdaten. Die Anfrage enthält ausschließlich Transportdaten.';
     $html = '<div class="uk-width-1-1 js-spot-request-ftl" style="display:none"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">FTL-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-add-relation"><span uk-icon="plus"></span> FTL-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ftl_relations_marker" value="1"><div class="js-spot-ftl-relations">';
     foreach ($relations as $i => $relation) { $html .= wenzel_spot_request_ftl_relation_html((string)$i, is_array($relation)?$relation:[], $includePrice); }
@@ -31473,7 +31789,7 @@ function wenzel_spot_request_form_script(string $selectId): string {
     return [...document.querySelectorAll(root+" .js-spot-position-price")].filter(function(el){return !el.disabled;});
   }
   function quantityForPriceInput(el){
-    const row=el.closest(".js-spot-ltl-position");
+    const row=el.closest(".js-spot-ltl-position")||el.closest(".js-spot-ftl-relation");
     if(!row)return 1;
     const q=row.querySelector('input[name*="[quantity]"]');
     const n=parseMoney(q&&q.value?q.value:"1");
@@ -31482,7 +31798,7 @@ function wenzel_spot_request_form_script(string $selectId): string {
   function updateCalculatedPrice(){
     const outputs=[...document.querySelectorAll(".js-spot-calculated-price")]; if(!outputs.length)return;
     let sum=0, filled=0, invalid=0;
-    activePriceInputs().forEach(function(el){const raw=String(el.value||"").trim(); if(raw==="")return; filled++; const n=parseMoney(raw); if(n===null){invalid++; return;} sum+=n;});
+    activePriceInputs().forEach(function(el){const raw=String(el.value||"").trim(); if(raw==="")return; filled++; const n=parseMoney(raw); if(n===null){invalid++; return;} sum+=n*quantityForPriceInput(el);});
     let text="Noch keine Positionspreise erfasst";
     if(filled>0&&invalid===0){text=formatMoney(sum);}
     else if(filled>0&&invalid>0){text=filled+" Positionspreise erfasst";}
@@ -32047,7 +32363,7 @@ function wenzel_spot_price_request_payload_price_items(array $payload): array {
         if ($type === 'ftl') {
             $relations = [[
                 'price' => (string)($payload['price'] ?? ''),
-                'quantity' => '1',
+                'quantity' => trim((string)($payload['quantity'] ?? '')) ?: '1',
             ]];
         } else {
             $positions = (array)($payload['positions'] ?? []);
@@ -32061,7 +32377,8 @@ function wenzel_spot_price_request_payload_price_items(array $payload): array {
         if (!is_array($rel)) { continue; }
         if ($type === 'ftl') {
             $price = trim((string)($rel['price'] ?? ''));
-            if ($price !== '') { $items[] = ['label' => 'FTL-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => '1']; }
+            $quantity = trim((string)($rel['quantity'] ?? '1'));
+            if ($price !== '') { $items[] = ['label' => 'FTL-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
             continue;
         }
         $positions = (array)($rel['positions'] ?? []);
@@ -32147,8 +32464,9 @@ function wenzel_spot_price_request_calculated_price_summary(array $payload): str
         if ($amount === null) { return count($items) === 1 ? $raw : count($items).' Positionspreise erfasst'; }
         if ($currency === null) { $currency = $itemCurrency; }
         elseif ($currency !== $itemCurrency) { return count($items).' Positionspreise erfasst'; }
-        // Positionspreis: Anzahl der Lademittel verändert die Preisantwort nicht.
-        $sum += $amount;
+        $quantity = wenzel_spot_price_request_parse_money_amount((string)($item['quantity'] ?? '1'));
+        if ($quantity === null || $quantity <= 0) { $quantity = 1.0; }
+        $sum += $amount * $quantity;
     }
     return number_format($sum, 2, ',', '.') . ' ' . ($currency ?: 'EUR');
 }
@@ -32218,7 +32536,7 @@ function wenzel_spot_price_request_detail_meta_html(array $request): string {
 function wenzel_spot_price_request_detail_transport_html(array $payload): string {
     $type = wenzel_spot_request_type_normalize((string)($payload['type'] ?? 'ltl'));
     $relations = wenzel_spot_price_request_form_relations($payload, $type);
-    $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Transportdaten</h3><p>'.($type === 'ftl' ? 'FTL-Relationen mit Trailerdaten und Positionspreis je Relation.' : wenzel_spot_request_type_label($type).'-Relationen mit Positionen und Positionspreis je Position.').'</p></div><span class="w-pr-type-badge">'.e(wenzel_spot_request_type_label($type)).'</span></div><div class="w-pr-relation-list">';
+    $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Transportdaten</h3><p>'.($type === 'ftl' ? 'FTL-Relationen mit Anzahl, Trailerdaten und Einzelpreis.' : wenzel_spot_request_type_label($type).'-Relationen mit Positionen, Anzahl und Einzelpreis je Position.').'</p></div><span class="w-pr-type-badge">'.e(wenzel_spot_request_type_label($type)).'</span></div><div class="w-pr-relation-list">';
     foreach ($relations as $relIndex => $rel) {
         if (!is_array($rel)) { continue; }
         $senderStops = wenzel_spot_relation_stops($rel, 'sender');
@@ -32742,7 +33060,7 @@ function wenzel_spot_price_request_to_spot_rows(array $request): array {
                 'sender_zip' => $firstSender['zip'],
                 'recipient_country' => $firstRecipient['country'],
                 'recipient_zip' => $firstRecipient['zip'],
-                'quantity' => '1',
+                'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
                 'loading_unit_code' => '',
                 'loading_unit_label' => trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
                 'dimensions' => '',
@@ -33305,7 +33623,7 @@ function offer_freight_spot_rows_from_post(): array {
                 'sender_zip' => $senderZip,
                 'recipient_country' => $recipientCountry,
                 'recipient_zip' => $recipientZip,
-                'quantity' => '1',
+                'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
                 'loading_unit_code' => '',
                 'loading_unit_label' => $trailer,
                 'loading_type' => wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side')),
@@ -33599,9 +33917,7 @@ function offer_freight_spot_unit_price(array $row): float {
 }
 
 function offer_freight_spot_total_price(array $row): float {
-    // Tagespreis-SPOT: Preis ist ein Positionspreis je Zeile.
-    // Die Anzahl der Lademittel ist reine Mengen-/Transportinformation und darf den Preis nicht multiplizieren.
-    return offer_freight_spot_unit_price($row);
+    return offer_freight_spot_unit_price($row) * offer_freight_spot_row_quantity($row);
 }
 
 function offer_freight_spot_type_label(string $type): string {
@@ -33877,11 +34193,12 @@ function offer_freight_spot_html(array $data): string {
             // FTL ist relationsbezogen: kein künstlicher Lademittel-/Gewichtsaufbau.
             $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
             $html .= '<thead><tr>';
-            $html .= '<th style="width:'.($showGroupUnitPrice ? '28' : '34').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
-            $html .= '<th style="width:'.($showGroupUnitPrice ? '24' : '28').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Beladungsart</th>';
-            $html .= '<th style="width:'.($showGroupUnitPrice ? '30' : '38').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
+            $html .= '<th style="width:'.($showGroupUnitPrice ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Anzahl</th>';
+            $html .= '<th style="width:'.($showGroupUnitPrice ? '26' : '31').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
+            $html .= '<th style="width:'.($showGroupUnitPrice ? '22' : '27').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Beladungsart</th>';
+            $html .= '<th style="width:'.($showGroupUnitPrice ? '26' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
             if ($showGroupUnitPrice) {
-                $html .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Relationspreis</th>';
+                $html .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Einzelpreis</th>';
             }
             $html .= '</tr></thead><tbody>';
             foreach ((array)($group['rows'] ?? []) as $row) {
@@ -33892,21 +34209,30 @@ function offer_freight_spot_html(array $data): string {
                 $hintLines = array_values(array_unique(offer_freight_spot_relation_option_lines($row)));
                 $descriptionLines = offer_freight_spot_clean_description_lines($row);
                 $featuresHtml = $hintLines ? nl2br($ePdf(implode("\n", $hintLines))) : '';
-                if ($descriptionLines) {
-                    if ($featuresHtml !== '') { $featuresHtml .= '<br>'; }
-                    $featuresHtml .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
-                }
                 if ($featuresHtml === '') { $featuresHtml = '<span style="color:#8a94a3;">—</span>'; }
+                $quantityText = trim((string)($row['quantity'] ?? ''));
+                if ($quantityText === '') { $quantityText = '—'; }
+                $hasDescription = !empty($descriptionLines);
+                $rowBorder = $hasDescription ? 'border-bottom:0;' : 'border-bottom:0.25mm solid #f0f3f6;';
                 $html .= '<tr>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
-                $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 6px 8px 0;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;">'.$ePdf($quantityText).'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#111429;font-size:10pt;font-weight:600;line-height:1.42;">'.nl2br($ePdf($vehicleText)).'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
+                $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
                 if ($showGroupUnitPrice) {
                     $rowPriceText = offer_freight_spot_row_price_text($row);
                     $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
-                    $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
+                    $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                 }
                 $html .= '</tr>';
+                if ($hasDescription) {
+                    $descriptionColspan = $showGroupUnitPrice ? 4 : 3;
+                    $html .= '<tr>';
+                    $html .= '<td style="border-bottom:0.25mm solid #f0f3f6;padding:0 6px 8px 0;"></td>';
+                    $html .= '<td colspan="'.$descriptionColspan.'" style="border-bottom:0.25mm solid #f0f3f6;padding:0 7px 8px 7px;vertical-align:top;color:#202634;font-size:9.3pt;line-height:1.42;">';
+                    $html .= '<span style="color:#6d7785;font-size:7.8pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Beschreibung</span><br>'.nl2br($ePdf(implode("\n", $descriptionLines)));
+                    $html .= '</td></tr>';
+                }
             }
             $html .= '</tbody></table>';
         } else {
@@ -34141,7 +34467,7 @@ function offer_block_structured_html(array $block, array $data): string {
                     $html .= '<div style="font-weight:bold;color:#111429;margin:0 0 2px 0;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;">'.htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
                 }
                 $runtimeLabel = offer_service_runtime_label($item);
-                if ($runtimeLabel !== '') {
+                if ($runtimeLabel !== '' && mb_strtolower($runtimeLabel, 'UTF-8') !== 'gemäß vereinbarung') {
                     $html .= '<div style="color:#111429;font-size:'.htmlspecialchars((string)$pdfDescriptionFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.22;margin:0 0 2px 0;">Laufzeit: '.htmlspecialchars($runtimeLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
                 }
                 if ($description !== '') {
@@ -34408,6 +34734,16 @@ function offer_block_edit_status_label(?string $status): string {
 }
 
 function offer_block_default_edit_status(array $block): string {
+    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+    $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
+    $type = strtolower(trim((string)($block['block_type'] ?? '')));
+    $name = strtolower(trim((string)(($block['library_name'] ?? '') . ' ' . ($block['name'] ?? '') . ' ' . ($block['title'] ?? ''))));
+    $editor = function_exists('offer_block_editor_kind') ? offer_block_editor_kind($block) : strtolower(trim((string)(offer_block_config($block)['editor'] ?? '')));
+
+    if ($code === 'wenzel.contact_persons_placeholder' || in_array($group, ['contact_persons','ansprechpartner'], true) || str_contains($name, 'ansprechpartner')) {
+        return 'open';
+    }
+
     $data = offer_block_default_data($block);
     foreach (['default_edit_status','edit_status_default','edit_status'] as $key) {
         if (array_key_exists($key, $data) && trim((string)$data[$key]) !== '') {
@@ -34415,20 +34751,14 @@ function offer_block_default_edit_status(array $block): string {
         }
     }
 
-    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
-    $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
-    $type = strtolower(trim((string)($block['block_type'] ?? '')));
-    $name = strtolower(trim((string)(($block['library_name'] ?? '') . ' ' . ($block['name'] ?? '') . ' ' . ($block['title'] ?? ''))));
-    $editor = function_exists('offer_block_editor_kind') ? offer_block_editor_kind($block) : strtolower(trim((string)(offer_block_config($block)['editor'] ?? '')));
-
     // System-/Rahmenbausteine werden in Angeboten nicht fachlich bearbeitet.
     // Sie gelten beim Laden als fertig, sofern in den Einstellungen nichts anderes definiert wurde.
     if (in_array($editor, ['contact_group','contact_placeholder','logistics_group'], true)) { return 'complete'; }
-    if (in_array($code, ['cover.customer','terms.conditions','logistics.services','logistics.bundle','logistik.leistungen','wenzel.contact_group','wenzel.contact_placeholder','wenzel.contact_persons_placeholder','wenzel.booking_contact_placeholder'], true)) { return 'complete'; }
+    if (in_array($code, ['cover.customer','terms.conditions','logistics.services','logistics.bundle','logistik.leistungen','wenzel.contact_group','wenzel.contact_placeholder','wenzel.booking_contact_placeholder'], true)) { return 'complete'; }
     if (str_starts_with($code, 'terms.')) { return 'complete'; }
     if ($type === 'terms') { return 'complete'; }
-    if (in_array($group, ['cover','terms','bedingungen','conditions','contact','contacts','company_contact','contact_persons','booking_contact','contact_group','contacts_group','kontakt_gesamt','logistics_group','logistik_leistungen'], true)) { return 'complete'; }
-    if (str_contains($name, 'deckblatt') || str_contains($name, 'kontakt') || str_contains($name, 'ansprechpartner') || str_contains($name, 'logistikbaustein') || str_contains($name, 'logistik-leistungen') || str_contains($name, 'übernahmebedingungen') || str_contains($name, 'uebernahmebedingungen') || str_contains($name, 'offert') || str_contains($name, 'bedingungen für tagespreise') || str_contains($name, 'bedingungen fuer tagespreise')) { return 'complete'; }
+    if (in_array($group, ['cover','terms','bedingungen','conditions','contact','contacts','company_contact','booking_contact','contact_group','contacts_group','kontakt_gesamt','logistics_group','logistik_leistungen'], true)) { return 'complete'; }
+    if (str_contains($name, 'deckblatt') || str_contains($name, 'kontakt') || str_contains($name, 'logistikbaustein') || str_contains($name, 'logistik-leistungen') || str_contains($name, 'übernahmebedingungen') || str_contains($name, 'uebernahmebedingungen') || str_contains($name, 'offert') || str_contains($name, 'bedingungen für tagespreise') || str_contains($name, 'bedingungen fuer tagespreise')) { return 'complete'; }
 
     return 'open';
 }
@@ -38539,11 +38869,11 @@ if ($path === '/admin/offers/price-requests/edit' || $path === '/admin/offers/pr
     echo wenzel_spot_request_ftl_form_html($ftlRelations);
     echo '<div class="uk-width-1-1"><label>Zusätzliche Information für die Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="spot_request_note" placeholder="Original-Mail/Fakten des Kunden, Ware, Einschränkungen, Fixtermin …">'.e((string)($payload['note'] ?? '')).'</textarea></div>';
     $currentCalculatedPrice = wenzel_spot_price_request_price_summary($r);
-    echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Preisantwort</h4><div class="w-small w-muted uk-margin-small-top">Die Preisantwort wird automatisch aus den Positionspreisen der LTL-Positionen bzw. FTL-Relationen berechnet. Die Anzahl der Lademittel verändert den Preis nicht.</div></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'; foreach(wenzel_spot_request_statuses() as $k=>$l){echo '<option value="'.e($k).'"'.selected($currentStatus,$k).'>'.e($l).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Berechnete Preisantwort</label><input class="uk-input uk-text-right js-spot-calculated-price" value="'.e($currentCalculatedPrice !== '' ? $currentCalculatedPrice : 'Noch keine Positionspreise erfasst').'" readonly></div><div class="uk-width-1-1"><label>Antwort / Notiz der Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="dispatcher_note" placeholder="Gültigkeit, Einschränkungen, Hinweise …">'.e($currentDispatcherNote).'</textarea></div></div></div></div>';
+    echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">Preisantwort</h4><div class="w-small w-muted uk-margin-small-top">Die Preisantwort wird automatisch aus Einzelpreis mal Anzahl je LTL-/Stückgut-Position bzw. FTL-Relation berechnet.</div></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'; foreach(wenzel_spot_request_statuses() as $k=>$l){echo '<option value="'.e($k).'"'.selected($currentStatus,$k).'>'.e($l).'</option>'; } echo '</select></div><div class="uk-width-1-3@m"><label>Berechnete Preisantwort</label><input class="uk-input uk-text-right js-spot-calculated-price" value="'.e($currentCalculatedPrice !== '' ? $currentCalculatedPrice : 'Noch keine Positionspreise erfasst').'" readonly></div><div class="uk-width-1-1"><label>Antwort / Notiz der Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="dispatcher_note" placeholder="Gültigkeit, Einschränkungen, Hinweise …">'.e($currentDispatcherNote).'</textarea></div></div></div></div>';
     echo '<div class="uk-width-1-1"><label>Disponenten auswählen *</label><div class="uk-grid-small uk-child-width-1-3@m" uk-grid>';
     foreach($dispatcherUsers as $du){ $duEmail=trim((string)($du['email'] ?? '')); $duId=(int)$du['id']; echo '<label class="uk-card uk-card-default uk-card-body w-spot-dispatcher-choice"><input class="uk-checkbox" type="checkbox" name="spot_dispatcher_user_ids[]" value="'.$duId.'"'.(!empty($selectedDispatchers[$duId])?' checked':'').'> <strong>'.e((string)($du['name'] ?: $duEmail)).'</strong>'.($duEmail!==''?'<div class="w-small w-muted">'.e($duEmail).'</div>':'').'</label>'; }
     if(!$dispatcherUsers){ echo '<div class="uk-width-1-1"><div class="uk-alert-warning" uk-alert>Keine Disponenten gefunden. Bitte einem User die Rolle Disponent zuweisen.</div></div>'; }
-    echo '</div></div><div class="uk-width-1-1 uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div class="w-small w-muted">Preisantwort = Summe der Positionspreise. Die Anzahl der Lademittel verändert den Preis nicht.</div><button class="uk-button w-primary"><span uk-icon="check"></span> Preisanfrage speichern</button></div></div></form>';
+    echo '</div></div><div class="uk-width-1-1 uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div class="w-small w-muted">Preisantwort = Summe aus Einzelpreis × Anzahl.</div><button class="uk-button w-primary"><span uk-icon="check"></span> Preisanfrage speichern</button></div></div></form>';
     echo '<script>(function(){function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}const cInput=document.getElementById("spotQuickCustomerSearch"), cSelect=document.getElementById("spotQuickCustomer"), cResults=document.getElementById("spotQuickCustomerResults"), cSelected=document.getElementById("spotQuickCustomerSelected"), cClear=document.getElementById("spotQuickCustomerClear"), contact=document.getElementById("spotQuickContact"), contactHint=document.getElementById("spotQuickContactHint"); function customerLabel(){const opt=cSelect&&cSelect.options[cSelect.selectedIndex]; return opt&&opt.value ? opt.text : "Kein Kunde ausgewählt";} function clearResults(){if(cResults){cResults.innerHTML="";cResults.classList.remove("is-open");}} function syncContacts(){if(!cSelect||!contact)return; const cid=cSelect.value; const existing=contact.value; contact.innerHTML=""; if(!cid){contact.disabled=true; contact.classList.add("w-spot-contact-disabled"); const opt=document.createElement("option"); opt.value=""; opt.textContent="Zuerst Kunde auswählen"; contact.appendChild(opt); if(contactHint)contactHint.textContent="Ohne Kunde wird kein Ansprechpartner ausgewählt."; return;} contact.disabled=false; contact.classList.remove("w-spot-contact-disabled"); const first=document.createElement("option"); first.value=""; first.textContent="Kein Ansprechpartner"; contact.appendChild(first); let count=0; const source=document.getElementById("spotQuickContactSource"); const opts=source?Array.prototype.slice.call(source.options):[]; opts.forEach(function(o){if(o.dataset.customerId!==cid)return; const clone=o.cloneNode(true); const meta=o.dataset.meta||""; clone.textContent=(o.dataset.baseLabel||o.textContent)+(meta?" · "+meta:""); contact.appendChild(clone); count++;}); if(existing){contact.value=existing;} if(contact.selectedIndex<0||!contact.value){contact.value="";} if(contactHint)contactHint.textContent=count?count+" Ansprechpartner dieses Kunden verfügbar.":"Für diesen Kunden sind keine Ansprechpartner angelegt.";} function chooseCustomer(value,label){if(!cSelect)return; cSelect.value=value||""; if(cInput)cInput.value=value?label:""; if(cSelected)cSelected.textContent=value?label:"Kein Kunde ausgewählt"; clearResults(); syncContacts();} function renderCustomers(){if(!cInput||!cSelect||!cResults)return; const q=norm(cInput.value); const opts=Array.prototype.slice.call(cSelect.options).filter(o=>o.value); let shown=0; cResults.innerHTML=""; cResults.classList.add("is-open"); if(!q){const none=document.createElement("button"); none.type="button"; none.className="w-spot-live-result"; none.innerHTML="<strong>Kein Kunde</strong><span>Preisanfrage ohne Kundenbezug führen</span>"; none.addEventListener("click",function(){chooseCustomer("","");}); cResults.appendChild(none);} opts.forEach(function(o){const hay=norm((o.dataset.search||"")+" "+o.textContent); if(q&&hay.indexOf(q)===-1)return; if(shown>=14)return; const btn=document.createElement("button"); btn.type="button"; btn.className="w-spot-live-result"; const parts=String(o.textContent||"").split(" · "); const strong=document.createElement("strong"); strong.textContent=parts.shift()||o.textContent; btn.appendChild(strong); if(parts.length){const span=document.createElement("span"); span.textContent=parts.join(" · "); btn.appendChild(span);} btn.addEventListener("click",function(){chooseCustomer(o.value,o.textContent);}); cResults.appendChild(btn); shown++;}); if(q&&shown===0){const div=document.createElement("div"); div.className="w-spot-live-empty"; div.textContent="Kein passender Kunde gefunden"; cResults.appendChild(div);}} if(cInput){cInput.addEventListener("input",function(){if(cSelect)cSelect.value=""; if(cSelected)cSelected.textContent="Kein Kunde ausgewählt"; syncContacts(); renderCustomers();}); cInput.addEventListener("focus",renderCustomers);} if(cClear){cClear.addEventListener("click",function(){chooseCustomer("",""); if(cInput)cInput.focus();});} document.addEventListener("click",function(ev){const box=document.getElementById("spotQuickCustomerLiveWrap"); if(box&&!box.contains(ev.target)){clearResults();}}); if(contact){const source=document.createElement("select"); source.id="spotQuickContactSource"; source.style.display="none"; Array.prototype.slice.call(contact.options).forEach(function(o){if(o.dataset.customerId)source.appendChild(o.cloneNode(true));}); contact.parentNode.appendChild(source); syncContacts();} if(cSelected)cSelected.textContent=customerLabel(); if(cInput&&cSelect&&cSelect.value){cInput.value=customerLabel();}})();</script>';
     echo wenzel_spot_request_form_script('spotQuickRequestType');
     page_end(); exit;
@@ -39604,9 +39934,9 @@ if ($path === '/admin/offers/block-edit') {
         $spotPdfTotalSettings = offer_freight_spot_pdf_total_settings($blockData);
         echo '<div class="uk-width-1-1"><input type="hidden" name="spot_pdf_price_settings_present" value="1"><input type="hidden" name="spot_pdf_total_settings_present" value="1"><div class="w-soft" style="padding:16px;border-radius:14px"><div class="uk-margin-small-bottom"><strong>PDF-Preisausgabe</strong><div class="w-small w-muted">Einzelpreise und Gesamtpreise werden für Stückgut/LTL und FTL vollständig getrennt gesteuert.</div></div><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ltl'])).'><span><strong>Einzelpreise für Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Ergänzt je Lademittelposition die Spalte „Einzelpreis“.</span></span></label></div>';
-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ftl'])).'><span><strong>Einzelpreise für FTL</strong><span class="w-small w-muted uk-display-block">Zeigt den erfassten FTL-Positionspreis als „Relationspreis“.</span></span></label></div>';
+        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_unit_prices_pdf" value="1"'.checked(!empty($spotPdfPriceSettings['ftl'])).'><span><strong>Einzelpreise für FTL</strong><span class="w-small w-muted uk-display-block">Zeigt den erfassten FTL-Positionspreis als Einzelpreis.</span></span></label></div>';
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ltl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ltl'])).'><span><strong>Gesamtpreis Stückgut / LTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aller Stückgut-/LTL-Positionen im PDF aus.</span></span></label></div>';
-        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aller FTL-Relationspreise im PDF aus.</span></span></label></div>';
+        echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus FTL-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
         echo '</div></div></div>';
         echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content">'.e($block['content']).'</textarea></div>';
         echo '</div></div></div>';
@@ -39643,7 +39973,7 @@ if ($path === '/admin/offers/block-edit') {
             echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card" data-rel-index="'.(int)$fi.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$fi + 1).'</h4></div><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation">× Relation entfernen</button></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
             echo wenzel_spot_stops_editor_html('spot_ftl_relations['.(int)$fi.']', 'sender', wenzel_spot_relation_stops($row, 'sender', true), true);
             echo wenzel_spot_stops_editor_html('spot_ftl_relations['.(int)$fi.']', 'recipient', wenzel_spot_relation_stops($row, 'recipient', true), true);
-            echo '<div class="uk-width-1-3@m"><label>Trailer</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][trailer]" value="'.e((string)($row['loading_unit_label'] ?? 'Standard-Planentrailer')).'"></div><div class="uk-width-1-3@m"><label>Beladung</label><select class="uk-select" name="spot_ftl_relations['.(int)$fi.'][loading_type]"><option value="define"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'define').'>Bitte definieren</option><option value="side"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'side').'>seitliche Beladung</option><option value="rear"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'rear').'>Heckbeladung</option><option value="side_rear"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'crane').'>Kranbeladung</option></select></div><div class="uk-width-1-3@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-unit-price" name="spot_ftl_relations['.(int)$fi.'][price]" value="'.e((string)($row['price'] ?? '')).'" placeholder="0,00"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][description]" value="'.e((string)($row['description'] ?? '')).'"></div>';
+            echo '<div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][quantity]" value="'.e((string)($row['quantity'] ?? '1')).'"></div><div class="uk-width-1-3@m"><label>Trailer</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][trailer]" value="'.e((string)($row['loading_unit_label'] ?? 'Standard-Planentrailer')).'"></div><div class="uk-width-1-4@m"><label>Beladung</label><select class="uk-select" name="spot_ftl_relations['.(int)$fi.'][loading_type]"><option value="define"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'define').'>Bitte definieren</option><option value="side"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'side').'>seitliche Beladung</option><option value="rear"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'rear').'>Heckbeladung</option><option value="side_rear"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected(wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side')), 'crane').'>Kranbeladung</option></select></div><div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-unit-price" name="spot_ftl_relations['.(int)$fi.'][price]" value="'.e((string)($row['price'] ?? '')).'" placeholder="0,00"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][description]" value="'.e((string)($row['description'] ?? '')).'"></div>';
             echo '<div class="uk-width-1-1"><div class="uk-grid-small uk-child-width-auto uk-flex-middle" uk-grid>'; foreach ([['adr','ADR'],['b2c','B2C'],['aviso','Aviso'],['pallet_exchange','Lademitteltausch']] as $flag) { $checked = offer_freight_spot_bool($row[$flag[0]] ?? '0') ? ' checked' : ''; echo '<label><input class="uk-checkbox" type="checkbox" name="spot_ftl_relations['.(int)$fi.']['.$flag[0].']" value="1"'.$checked.'> '.e($flag[1]).'</label>'; } echo '</div></div>';
             echo '</div></div>';
         }
@@ -39823,7 +40153,7 @@ if ($path === '/admin/offers/block-edit') {
   const addRel=document.getElementById("addSpotLtlRelation");
   if(addRel)addRel.onclick=function(){if(!ltlWrap)return; const idx=ltlWrap.querySelectorAll(".js-spot-ltl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">Stückgut / LTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-relation\">× Relation entfernen</button></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-5@m\"><label>Art</label><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][spot_type]\"><option value=\"ltl\">LTL</option><option value=\"piecegut\">Stückgut</option></select></div><div class=\"uk-width-1-5@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][sender_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-5@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ltl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-5@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][recipient_zip]\" placeholder=\"PLZ\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ltl_relations["+idx+"][tail_lift]\" value=\"1\"> Ladebordwand</label></div></div></div><div class=\"uk-overflow-auto uk-margin-small-top\"><table class=\"uk-table uk-table-small uk-table-divider uk-table-middle\"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Abmessungen</th><th>Höhe</th><th>Gewicht</th><th>Beschreibung</th><th>Positionspreis</th><th></th></tr></thead><tbody class=\"js-ltl-positions\"><tr class=\"js-ltl-position\"><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][quantity]\" value=\"1\"></td><td><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][positions][0][loading_unit_code]\">"+luOpts+"</select></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][dimensions]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions][0][height_cm]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions][0][weight_kg]\"></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions][0][description]\"></td><td><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ltl_relations["+idx+"][positions][0][price]\"></td><td><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-position\">×</button></td></tr></tbody></table></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-add-ltl-position\"><span uk-icon=\"plus\"></span> Position hinzufügen</button>"; ltlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindLtl(div); renumberAllLtl();};
   const addFtl=document.getElementById("addSpotFtlRelation");
-  if(addFtl)addFtl.onclick=function(){if(!ftlWrap)return; const idx=ftlWrap.querySelectorAll(".js-spot-ftl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">FTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ftl-relation\">× Relation entfernen</button></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-4@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][sender_zip]\"></div><div class=\"uk-width-1-4@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][recipient_zip]\"></div><div class=\"uk-width-1-3@m\"><label>Trailer</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][trailer]\" value=\"Standard-Planentrailer\"></div><div class=\"uk-width-1-3@m\"><label>Beladung</label><select class=\"uk-select\" name=\"spot_ftl_relations["+idx+"][loading_type]\"><option value=\"define\">Bitte definieren</option><option value=\"side\">seitliche Beladung</option><option value=\"rear\">Heckbeladung</option><option value=\"side_rear\">Seiten- und Heckbeladung möglich</option><option value=\"crane\">Kranbeladung</option></select></div><div class=\"uk-width-1-3@m\"><label>Positionspreis</label><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ftl_relations["+idx+"][price]\"></div><div class=\"uk-width-1-1\"><label>Beschreibung</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][description]\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][pallet_exchange]\" value=\"1\"> Lademitteltausch</label></div></div></div>"; ftlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindFtl(div); renumberAllFtl();};
+  if(addFtl)addFtl.onclick=function(){if(!ftlWrap)return; const idx=ftlWrap.querySelectorAll(".js-spot-ftl-relation").length; const div=document.createElement("div"); div.className="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"; div.dataset.relIndex=String(idx); div.innerHTML="<div class=\"w-spot-relation-head\"><div><div class=\"w-small w-muted\">FTL</div><h4 class=\"uk-margin-remove js-spot-relation-title\">Relation "+(idx+1)+"</h4></div><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ftl-relation\">× Relation entfernen</button></div><div class=\"uk-grid-small uk-margin-small-top\" uk-grid><div class=\"uk-width-1-4@m\"><label>Absenderland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][sender_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Absender PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][sender_zip]\"></div><div class=\"uk-width-1-4@m\"><label>Empfängerland</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\"spot_ftl_relations["+idx+"][recipient_country]\">"+countryOpts+"</select></div><div class=\"uk-width-1-4@m\"><label>Empfänger PLZ</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][recipient_zip]\"></div><div class=\"uk-width-1-6@m\"><label>Anzahl</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][quantity]\" value=\"1\"></div><div class=\"uk-width-1-3@m\"><label>Trailer</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][trailer]\" value=\"Standard-Planentrailer\"></div><div class=\"uk-width-1-4@m\"><label>Beladung</label><select class=\"uk-select\" name=\"spot_ftl_relations["+idx+"][loading_type]\"><option value=\"define\">Bitte definieren</option><option value=\"side\">seitliche Beladung</option><option value=\"rear\">Heckbeladung</option><option value=\"side_rear\">Seiten- und Heckbeladung möglich</option><option value=\"crane\">Kranbeladung</option></select></div><div class=\"uk-width-1-4@m\"><label>Positionspreis</label><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ftl_relations["+idx+"][price]\"></div><div class=\"uk-width-1-1\"><label>Beschreibung</label><input class=\"uk-input\" name=\"spot_ftl_relations["+idx+"][description]\"></div><div class=\"uk-width-1-1\"><div class=\"uk-grid-small uk-child-width-auto uk-flex-middle\" uk-grid><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][adr]\" value=\"1\"> ADR</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][b2c]\" value=\"1\"> B2C</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][aviso]\" value=\"1\"> Aviso</label><label><input class=\"uk-checkbox\" type=\"checkbox\" name=\"spot_ftl_relations["+idx+"][pallet_exchange]\" value=\"1\"> Lademitteltausch</label></div></div></div>"; ftlWrap.appendChild(div); hydrateSpotOptions(div); if(window.UIkit&&window.UIkit.update){window.UIkit.update(div);} bindFtl(div); renumberAllFtl();};
   document.addEventListener("click",function(ev){if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}});
 })();</script>
 HTML;
@@ -41815,7 +42145,8 @@ if ($path === '/admin/offers/freight') {
                 $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
                 if ($loadUnitCode === '') { throw new RuntimeException('Bitte ein Lademittel aus den Einstellungen wählen.'); }
                 if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
-                $loadUnitStmt = $pdo->prepare('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+                wenzel_ensure_freight_pallet_short_label_column($pdo);
+                $loadUnitStmt = $pdo->prepare('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                 $loadUnitStmt->execute([':code'=>$loadUnitCode]);
                 $loadUnit = $loadUnitStmt->fetch();
                 if (!$loadUnit) { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
@@ -41952,13 +42283,127 @@ if ($path === '/admin/offers/freight') {
             redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_sorted=1#customer-matrix');
         }
 
+        if ($action === 'renumber_offer_matrix_rows') {
+            $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
+            $start = max(1, (int)($_POST['matrix_renumber_start'] ?? 1));
+            if ($tariffSetId > 0) {
+                $setStmtForRenumber = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id LIMIT 1');
+                $setStmtForRenumber->execute([':id'=>$tariffSetId]);
+                $setForRenumber = $setStmtForRenumber->fetch() ?: [];
+                $loadingUnitShortLabel = function_exists('wenzel_matrix_loading_unit_short_label') ? wenzel_matrix_loading_unit_short_label($pdo, $setForRenumber) : 'Lademittel';
+                $whereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';
+                $whereBlockUpdate = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
+                $rowParams = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
+                if ($blockInstanceId > 0) { $rowParams[':block_instance_id'] = $blockInstanceId; }
+                $rowStmt = $pdo->prepare('SELECT l.price_row_id, COALESCE(NULLIF(l.from_text,""), NULLIF(l.route_label,""), r.row_label, "") AS label, COALESCE(r.pallet_count, l.pallet_count, 0) AS pallet_count, MIN(COALESCE(r.sort_order,l.sort_order,0)) AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$whereBlock.' AND l.price_row_id IS NOT NULL GROUP BY l.price_row_id, label, pallet_count ORDER BY row_sort_order, l.price_row_id');
+                $rowStmt->execute($rowParams);
+                $matrixRowsForRenumber = $rowStmt->fetchAll();
+                if ($matrixRowsForRenumber) {
+                    $updatePriceRowLabel = $pdo->prepare('UPDATE freight_tariff_price_rows SET row_label=:row_label, sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND tariff_set_id=:tariff_set_id');
+                    $updateLineSql = 'UPDATE offer_freight_tariff_lines SET pallet_count=:pallet_count, from_text=:row_label, route_label=:route_label, sort_order=:sort_order, note=:note, updated_by=:uid, updated_at=NOW() WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id AND price_row_id=:price_row_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
+                    $updateLine = $pdo->prepare($updateLineSql);
+                    $current = $start;
+                    $sort = 10;
+                    foreach ($matrixRowsForRenumber as $rowForRenumber) {
+                        $priceRowId = (int)($rowForRenumber['price_row_id'] ?? 0);
+                        if ($priceRowId <= 0) { continue; }
+                        $oldLabel = trim((string)($rowForRenumber['label'] ?? ''));
+                        $oldPalletCount = (int)($rowForRenumber['pallet_count'] ?? 0);
+                        $isWp = preg_match('/\bWP\b/iu', $oldLabel) === 1 || ($oldPalletCount <= 0 && mb_strtoupper($oldLabel, 'UTF-8') === 'WP');
+                        $newPalletCount = $isWp ? 0 : $current;
+                        $newLabel = $isWp ? 'WP' : wenzel_freight_matrix_price_row_label($newPalletCount, $loadingUnitShortLabel);
+                        $updatePriceRowLabel->execute([
+                            ':row_label'=>$newLabel,
+                            ':sort_order'=>$sort,
+                            ':id'=>$priceRowId,
+                            ':tariff_set_id'=>$tariffSetId,
+                        ]);
+                        $lineParams = [
+                            ':pallet_count'=>$newPalletCount,
+                            ':row_label'=>$newLabel,
+                            ':route_label'=>'Frachtkosten · '.$newLabel,
+                            ':sort_order'=>$sort,
+                            ':note'=>$isWp ? 'WP-Zeile bei Neunummerierung beibehalten.' : 'Matrixzeile neu nummeriert.',
+                            ':uid'=>current_user_id(),
+                            ':offer_id'=>$offerId,
+                            ':tariff_set_id'=>$tariffSetId,
+                            ':price_row_id'=>$priceRowId,
+                        ];
+                        if ($blockInstanceId > 0) { $lineParams[':block_instance_id'] = $blockInstanceId; }
+                        $updateLine->execute($lineParams);
+                        if (!$isWp) { $current++; }
+                        $sort += 10;
+                    }
+                    wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $tariffSetId, $blockInstanceId);
+                }
+            }
+            redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_renumbered=1#customer-matrix-tools');
+        }
+
+        if ($action === 'convert_offer_matrix_prices') {
+            $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
+            $conversionMode = (string)($_POST['matrix_price_conversion_mode'] ?? 'divide');
+            if (!in_array($conversionMode, ['divide', 'multiply'], true)) { $conversionMode = 'divide'; }
+            if ($tariffSetId > 0) {
+                $whereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';
+                $paramsRowsForConvert = [
+                    ':offer_id'=>$offerId,
+                    ':tariff_set_id'=>$tariffSetId,
+                ];
+                if ($blockInstanceId > 0) { $paramsRowsForConvert[':block_instance_id'] = $blockInstanceId; }
+                $rowsForConvertStmt = $pdo->prepare('SELECT l.price_row_id, COALESCE(NULLIF(l.from_text,""), NULLIF(l.route_label,""), r.row_label, "") AS row_label, COALESCE(NULLIF(l.pallet_count,0), NULLIF(r.pallet_count,0), 0) AS pallet_count, MIN(COALESCE(l.sort_order,r.sort_order,0)) AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$whereBlock.' AND l.price_row_id IS NOT NULL GROUP BY l.price_row_id, row_label, pallet_count ORDER BY row_sort_order, l.price_row_id');
+                $rowsForConvertStmt->execute($paramsRowsForConvert);
+                $updateConvertedLine = $pdo->prepare('UPDATE offer_freight_tariff_lines SET net_price=:net_price, net_total=ROUND(quantity * :net_price_total, 2), note=:note, updated_by=:uid, updated_at=NOW() WHERE id=:id AND offer_id=:offer_id');
+                $lineSelectSql = 'SELECT id, net_price FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id AND price_row_id=:price_row_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
+                $lineSelect = $pdo->prepare($lineSelectSql);
+                $previousFactor = 0;
+                foreach ($rowsForConvertStmt->fetchAll() as $rowForConvert) {
+                    $priceRowId = (int)($rowForConvert['price_row_id'] ?? 0);
+                    if ($priceRowId <= 0) { continue; }
+                    $rowLabel = trim((string)($rowForConvert['row_label'] ?? ''));
+                    $isWp = preg_match('/\bWP\b/iu', $rowLabel) === 1;
+                    $factor = $isWp ? ($previousFactor + 1) : (int)($rowForConvert['pallet_count'] ?? 0);
+                    if ($factor <= 0) { continue; }
+                    if (!$isWp) { $previousFactor = $factor; }
+                    $lineParams = [
+                        ':offer_id'=>$offerId,
+                        ':tariff_set_id'=>$tariffSetId,
+                        ':price_row_id'=>$priceRowId,
+                    ];
+                    if ($blockInstanceId > 0) { $lineParams[':block_instance_id'] = $blockInstanceId; }
+                    $lineSelect->execute($lineParams);
+                    $note = $conversionMode === 'multiply'
+                        ? 'Lademittelpreis zu Sendungspreis multipliziert. Faktor: '.$factor.($isWp ? ' (WP)' : '').'.'
+                        : 'Sendungspreis zu Lademittelpreis dividiert. Faktor: '.$factor.($isWp ? ' (WP)' : '').'.';
+                    foreach ($lineSelect->fetchAll() as $lineForConvert) {
+                        $currentPrice = (float)($lineForConvert['net_price'] ?? 0);
+                        $newPrice = $conversionMode === 'multiply' ? round($currentPrice * $factor, 2) : round($currentPrice / $factor, 2);
+                        $updateConvertedLine->execute([
+                            ':net_price'=>$newPrice,
+                            ':net_price_total'=>$newPrice,
+                            ':note'=>$note,
+                            ':uid'=>current_user_id(),
+                            ':id'=>(int)$lineForConvert['id'],
+                            ':offer_id'=>$offerId,
+                        ]);
+                    }
+                }
+                wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $tariffSetId, $blockInstanceId);
+            }
+            redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_prices_converted='.$conversionMode.'#customer-matrix-tools');
+        }
+
         if ($action === 'move_offer_matrix_row') {
             $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
             $rowId = (int)($_POST['price_row_id'] ?? 0);
             $direction = (string)($_POST['direction'] ?? '');
             if ($tariffSetId > 0 && $rowId > 0 && in_array($direction, ['up','down'], true)) {
-                $stmt = $pdo->prepare('SELECT id, row_label, sort_order FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id ORDER BY sort_order, id');
-                $stmt->execute([':set_id'=>$tariffSetId]);
+                $whereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';
+                $whereBlockUpdate = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
+                $paramsMoveRows = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
+                if ($blockInstanceId > 0) { $paramsMoveRows[':block_instance_id'] = $blockInstanceId; }
+                $stmt = $pdo->prepare('SELECT l.price_row_id AS id, COALESCE(NULLIF(l.from_text,""), NULLIF(l.route_label,""), r.row_label, "") AS row_label, MIN(COALESCE(r.sort_order,l.sort_order,0)) AS sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$whereBlock.' AND l.price_row_id IS NOT NULL GROUP BY l.price_row_id, row_label ORDER BY sort_order, l.price_row_id');
+                $stmt->execute($paramsMoveRows);
                 $rowsMove = $stmt->fetchAll();
                 $idx = -1;
                 foreach ($rowsMove as $i=>$rowMove) { if ((int)$rowMove['id'] === $rowId) { $idx = $i; break; } }
@@ -41966,11 +42411,30 @@ if ($path === '/admin/offers/freight') {
                 if ($idx >= 0 && isset($rowsMove[$swapIdx])) {
                     $pdo->beginTransaction();
                     try {
-                        $upd = $pdo->prepare('UPDATE freight_tariff_price_rows SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND tariff_set_id=:set_id');
-                        $upd->execute([':sort_order'=>(int)$rowsMove[$swapIdx]['sort_order'], ':id'=>$rowId, ':set_id'=>$tariffSetId]);
-                        $upd->execute([':sort_order'=>(int)$rowsMove[$idx]['sort_order'], ':id'=>(int)$rowsMove[$swapIdx]['id'], ':set_id'=>$tariffSetId]);
+                        $movedRow = $rowsMove[$idx];
+                        $rowsMove[$idx] = $rowsMove[$swapIdx];
+                        $rowsMove[$swapIdx] = $movedRow;
+                        $updPriceRow = $pdo->prepare('UPDATE freight_tariff_price_rows SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND tariff_set_id=:set_id');
+                        $updateLineSql = 'UPDATE offer_freight_tariff_lines SET sort_order=:sort_order, updated_by=:uid, updated_at=NOW() WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id AND price_row_id=:price_row_id'.$whereBlockUpdate;
+                        $updOfferLine = $pdo->prepare($updateLineSql);
+                        $sort = 10;
+                        foreach ($rowsMove as $rowMoveSorted) {
+                            $priceRowIdForSort = (int)$rowMoveSorted['id'];
+                            if ($priceRowIdForSort <= 0) { continue; }
+                            $updPriceRow->execute([':sort_order'=>$sort, ':id'=>$priceRowIdForSort, ':set_id'=>$tariffSetId]);
+                            $lineSortParams = [
+                                ':sort_order'=>$sort,
+                                ':uid'=>current_user_id(),
+                                ':offer_id'=>$offerId,
+                                ':tariff_set_id'=>$tariffSetId,
+                                ':price_row_id'=>$priceRowIdForSort,
+                            ];
+                            if ($blockInstanceId > 0) { $lineSortParams[':block_instance_id'] = $blockInstanceId; }
+                            $updOfferLine->execute($lineSortParams);
+                            $sort += 10;
+                        }
                         $pdo->commit();
-                        wenzel_rebuild_offer_matrix_line_sort($pdo, $offerId, $tariffSetId, $blockInstanceId);
+                        wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $tariffSetId, $blockInstanceId);
                     } catch (Throwable $e) { if ($pdo->inTransaction()) { $pdo->rollBack(); } throw $e; }
                 }
             }
@@ -42241,6 +42705,14 @@ if ($path === '/admin/offers/freight') {
                 $basisZoneModelName = trim((string)($basisZmStmt->fetchColumn() ?: ''));
             }
             $basisPalletName = trim((string)($_POST['matrix_basis_pallet_type_name'] ?? ''));
+            $basisPalletCodePosted = trim((string)($_POST['matrix_basis_pallet_type_code'] ?? ''));
+            if ($basisPalletName === '' && $basisPalletCodePosted !== '' && db_table_exists($pdo, 'freight_pallet_types')) {
+                try {
+                    $basisPalletNameStmt = $pdo->prepare('SELECT name FROM freight_pallet_types WHERE code=:code LIMIT 1');
+                    $basisPalletNameStmt->execute([':code'=>$basisPalletCodePosted]);
+                    $basisPalletName = trim((string)($basisPalletNameStmt->fetchColumn() ?: ''));
+                } catch (Throwable) {}
+            }
             $basisPalletHeight = trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? ''));
             $weightFrom = trim((string)($_POST['matrix_basis_weight_from'] ?? ''));
             $weightTo = trim((string)($_POST['matrix_basis_weight_to'] ?? ''));
@@ -42253,7 +42725,7 @@ if ($path === '/admin/offers/freight') {
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_country_code', $basisCountry);
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_id', $basisZoneModelId > 0 ? (string)$basisZoneModelId : '');
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $basisZoneModelName);
-                wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', trim((string)($_POST['matrix_basis_pallet_type_code'] ?? '')));
+                wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', $basisPalletCodePosted);
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', $basisPalletName);
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', $basisPalletHeight);
                 wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', trim((string)($_POST['matrix_basis_stackable'] ?? '')));
@@ -42525,16 +42997,24 @@ if ($path === '/admin/offers/freight') {
         if ($rzKey !== '0_0') { $offerLineByRowZone[$rzKey] = $freightLineForGrid; }
         $customerPriceRowId = (int)($freightLineForGrid['price_row_id'] ?? 0);
         if ($customerPriceRowId > 0 && !isset($customerRowsById[$customerPriceRowId])) {
+            $lineFromText = trim((string)($freightLineForGrid['from_text'] ?? ''));
+            $masterRowLabel = trim((string)($freightLineForGrid['row_label'] ?? ''));
+            if ($masterRowLabel !== '' && preg_match('/^[A-Z]{2}\s*·.*\bkg\b/iu', $lineFromText)) {
+                $lineFromText = $masterRowLabel;
+            }
             $customerRowsById[$customerPriceRowId] = [
                 'id' => $customerPriceRowId,
-                'row_label' => (string)($freightLineForGrid['from_text'] ?: $freightLineForGrid['route_label'] ?: $freightLineForGrid['row_label'] ?: ('Zeile '.$customerPriceRowId)),
+                'row_label' => (string)($lineFromText ?: $masterRowLabel ?: $freightLineForGrid['route_label'] ?: ('Zeile '.$customerPriceRowId)),
                 'sort_order' => (int)($freightLineForGrid['row_sort_order'] ?? $freightLineForGrid['sort_order'] ?? 0),
                 'pallet_count' => (int)($freightLineForGrid['pallet_count'] ?? 0),
             ];
         }
     }
     $customerRows = array_values($customerRowsById);
-    usort($customerRows, 'wenzel_matrix_row_compare');
+    usort($customerRows, static function(array $a, array $b): int {
+        return ((int)($a['sort_order'] ?? 0) <=> (int)($b['sort_order'] ?? 0))
+            ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
+    });
 
     page_start('Frachtkosten erfassen', 'Angebot '.$offer['offer_number'].' · '.($offer['customer_name'] ?? '')); alert_saved();
     if (isset($_GET['matrix_saved'])) { echo '<div class="uk-alert-success" uk-alert>Kostenmatrix wurde gespeichert.</div>'; }
@@ -42552,6 +43032,12 @@ if ($path === '/admin/offers/freight') {
     if (isset($_GET['matrix_row_added'])) { echo '<div class="uk-alert-success" uk-alert>Neue Matrixzeile wurde angelegt. Bitte die Preise je Zone ergänzen und speichern.</div>'; }
     if (isset($_GET['matrix_row_moved'])) { echo '<div class="uk-alert-success" uk-alert>Matrixzeile wurde verschoben.</div>'; }
     if (isset($_GET['zone_adjustment_saved'])) { echo '<div class="uk-alert-success" uk-alert>Zonenweise Preisänderung wurde auf die Angebotsmatrix angewendet.</div>'; }
+    if (isset($_GET['matrix_rows_renumbered'])) { echo '<div class="uk-alert-success" uk-alert>Matrixzeilen wurden neu nummeriert.</div>'; }
+    if (isset($_GET['matrix_prices_converted'])) {
+        $convertedMode = (string)$_GET['matrix_prices_converted'];
+        $convertedText = $convertedMode === 'multiply' ? 'Lademittelpreise wurden zu Sendungspreisen multipliziert.' : 'Sendungspreise wurden zu Lademittelpreisen dividiert.';
+        echo '<div class="uk-alert-success" uk-alert>'.e($convertedText).'</div>';
+    }
     if (isset($_GET['assistant_match'])) { echo '<div class="uk-alert-success" uk-alert>Passende Matrix wurde anhand der Frachtdaten gefunden. Bitte prüfen und übernehmen.</div>'; }
     if (isset($_GET['matrix_not_found'])) { echo '<div class="uk-alert-warning" uk-alert><strong>Keine passende Matrix gefunden.</strong> Bitte CSV/Excel importieren, ähnliche Matrix kopieren oder unter Tarifmatrix eine neue Stammmatrix anlegen.</div>'; }
     if (isset($_GET['matrix_rows_sorted'])) { echo '<div class="uk-alert-success" uk-alert>Matrixzeilen wurden nach Zeilenbezeichnung sortiert.</div>'; }
@@ -42582,7 +43068,7 @@ if ($path === '/admin/offers/freight') {
         echo '<script>(function(){var run=function(){var message=' . json_encode($excelMessage, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) . ';if(window.UIkit&&UIkit.notification){UIkit.notification({message:message,status:"success",pos:"top-center",timeout:5000});}else{alert("Excel-Import abgeschlossen. '.$excelRows.' Preiszeilen und '.$excelCells.' Preisfelder wurden übernommen.");}try{var u=new URL(window.location.href);["excel_imported","excel_rows","excel_cells","zone_model_action"].forEach(function(k){u.searchParams.delete(k);});history.replaceState({},"",u.pathname+(u.search?u.search:"")+(u.hash||""));}catch(e){}};if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",run);}else{run();}})();</script>';
     }
 
-    echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten erfassen · 2. Excel-Tabelle importieren · 3. Zonenmodell automatisch finden oder neu anlegen · 4. Angebotsmatrix kontrollieren. Die zonenweise Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
+    echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten mit Excel-Tabelle einfügen · 2. Werte bearbeiten und Matrix speichern. Die zonenweise Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
     if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(offer_destination_country_label($recipientCountry)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
 
     if (!$sets) {
@@ -42620,7 +43106,10 @@ if ($path === '/admin/offers/freight') {
     if (isset($importDraft['matrix_basis_name'])) { $workflowMatrixName = (string)$importDraft['matrix_basis_name']; }
     $freightPalletTypes = [];
     if (db_table_exists($pdo, 'freight_pallet_types')) {
-        try { $freightPalletTypes = $pdo->query('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: []; } catch (Throwable) { $freightPalletTypes = []; }
+        try {
+            wenzel_ensure_freight_pallet_short_label_column($pdo);
+            $freightPalletTypes = $pdo->query('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [];
+        } catch (Throwable) { $freightPalletTypes = []; }
     }
     $freightPalletCodes = array_values(array_filter(array_map(static fn($row) => trim((string)($row['code'] ?? '')), $freightPalletTypes), static fn($code) => $code !== ''));
     if (($assistantLoadUnit === '' || !in_array($assistantLoadUnit, $freightPalletCodes, true)) && $freightPalletCodes) { $assistantLoadUnit = $freightPalletCodes[0]; }
@@ -42655,8 +43144,7 @@ if ($path === '/admin/offers/freight') {
         foreach ($freightPalletTypes as $palletType) {
             $code = trim((string)($palletType['code'] ?? ''));
             if ($code === '') { continue; }
-            $label = trim((string)($palletType['name'] ?? $code));
-            if (!str_contains($label, $code)) { $label .= ' · '.$code; }
+            $label = wenzel_freight_pallet_type_select_label($palletType);
             echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
         }
         echo '</select></div>';
@@ -42667,7 +43155,7 @@ if ($path === '/admin/offers/freight') {
     echo '</section>';
     echo '<section id="freight-excel-import" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
     echo '<form method="post" action="/admin/offers/freight/?offer_id='.(int)$offerId.'&amp;block_instance_id='.(int)$blockInstanceId.'" onsubmit="return confirm(&quot;Die Excel-Tabelle wird als neue Angebotsmatrix importiert. Bestehende Frachtmatrixwerte dieses Bausteins werden ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="action" value="import_offer_excel_matrix">';
-    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">1 · Frachtdaten</div><h3 class="w-section-title uk-margin-remove">Frachtbasis erfassen</h3><p class="w-card-subtitle uk-margin-small-top">Diese Angaben beschreiben die Matrix im Angebot. Die Zonen und Preise kommen direkt aus Excel.</p></div><span class="uk-label w-badge-active">Einfacher Ablauf</span></div>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">1 · Frachtdaten mit Excel-Tabelle</div><h3 class="w-section-title uk-margin-remove">Frachtdaten einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Diese Angaben und die eingefügte Excel-Tabelle erzeugen die kundenspezifische Matrix dieses Angebots.</p></div><span class="uk-label w-badge-active">Einfacher Ablauf</span></div>';
     if (!$freightPalletTypes) {
         echo '<div class="uk-alert-warning uk-margin-top" uk-alert><p>Keine aktiven Lademittel in den Einstellungen gefunden. Bitte zuerst unter Einstellungen die Lademittel pflegen.</p></div>';
     }
@@ -42682,11 +43170,7 @@ if ($path === '/admin/offers/freight') {
     foreach ($freightPalletTypes as $palletType) {
         $code = trim((string)($palletType['code'] ?? ''));
         if ($code === '') { continue; }
-        $label = trim((string)($palletType['name'] ?? $code));
-        $length = trim((string)($palletType['length_cm'] ?? ''));
-        $width = trim((string)($palletType['width_cm'] ?? ''));
-        if (!str_contains($label, $code)) { $label .= ' · '.$code; }
-        if ($length !== '' && $width !== '') { $label .= ' · '.rtrim(rtrim(number_format((float)$length, 2, ',', ''), '0'), ',').' × '.rtrim(rtrim(number_format((float)$width, 2, ',', ''), '0'), ',').' cm'; }
+        $label = wenzel_freight_pallet_type_select_label($palletType);
         echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
     }
     echo '</select><div class="w-small w-muted">aus Einstellungen</div></div>';
@@ -42697,8 +43181,8 @@ if ($path === '/admin/offers/freight') {
     echo '<div class="uk-width-1-5@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
     echo '<div class="uk-width-1-5@m"><label>Zonenmodell</label><label class="uk-flex uk-flex-middle uk-margin-small-top" style="gap:8px"><input class="uk-checkbox" type="checkbox" name="create_missing_zone_model" value="1"'.checked((string)($importDraft['create_missing_zone_model'] ?? '') === '1').'> neu anlegen, wenn nicht gefunden</label></div>';
     echo '</div>';
-    echo '<hr><div><div class="w-page-kicker">2 · Excel-Tabelle</div><h3 class="w-section-title uk-margin-remove">Tabelle einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Format: A1 Land, ab B1 die Zonen, darunter eine oder mehrere PLZ-Zeilen und danach die Preiszeilen.</p></div>';
-    echo '<textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4	Zone 5&#10;PLZ	10	20	30	40	50&#10;1 EUP	€ 72,00	€ 72,00	€ 80,00	€ 80,00	€ 99,00&#10;2 EUP	€ 108,00	€ 108,00	€ 120,00	€ 120,00	€ 148,50" required>'.e($draftExcelMatrix).'</textarea>';
+    echo '<hr><div><h3 class="w-section-title uk-margin-remove">Excel-Tabelle einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Format: A1 Land, ab B1 die Zonen, darunter eine oder mehrere PLZ-Zeilen und danach die Preiszeilen. Die erste Spalte der Preiszeilen wird nicht übernommen; die Zeilen werden automatisch als Nr. + Lademittel benannt.</p></div>';
+    echo '<textarea class="uk-textarea uk-margin-small-top" name="excel_matrix_data" rows="10" wrap="off" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" data-editorjs="off" data-plain-textarea="1" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4	Zone 5&#10;PLZ	10	20	30	40	50&#10;1 Lademittel	€ 72,00	€ 72,00	€ 80,00	€ 80,00	€ 99,00&#10;2 Lademittel	€ 108,00	€ 108,00	€ 120,00	€ 120,00	€ 148,50" required>'.e($draftExcelMatrix).'</textarea>';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-top"><div class="w-small w-muted">Beim Import wird ein passendes zentrales Zonenmodell gesucht. Wird keines gefunden, importiert das System nur mit aktivierter Neuanlage.</div><button class="uk-button w-primary"><span uk-icon="upload"></span> Matrix importieren</button></div>';
     echo '</form></section>';
     echo '<script>(function(){var countries='.json_encode($freightCountryOptions, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}function label(code){code=String(code||"").toUpperCase();return countries[code]||code;}function init(input){var hidden=document.getElementById(input.getAttribute("data-country-for")||"");var results=document.querySelector("[data-country-results=\""+(hidden?hidden.id:"")+"\"]");if(!hidden||!results)return;var entries=Object.keys(countries).map(function(code){return{code:code,label:countries[code]};});function close(){results.innerHTML="";results.classList.remove("is-open");}function choose(code){hidden.value=String(code||"").toUpperCase();input.value=label(hidden.value);close();}function exact(value){var q=norm(value);for(var i=0;i<entries.length;i++){if(norm(entries[i].code)===q||norm(entries[i].label)===q){return entries[i].code;}}return "";}function render(){var q=norm(input.value);results.innerHTML="";results.classList.add("is-open");var shown=0;entries.forEach(function(item){var hay=norm(item.code+" "+item.label);if(q&&hay.indexOf(q)===-1)return;if(shown>=14)return;var btn=document.createElement("button");btn.type="button";btn.className="w-country-live-result";btn.textContent=item.label;btn.addEventListener("click",function(){choose(item.code);});results.appendChild(btn);shown++;});if(!shown){var empty=document.createElement("div");empty.className="w-country-live-empty";empty.textContent="Kein Land gefunden";results.appendChild(empty);}}input.addEventListener("focus",render);input.addEventListener("input",function(){hidden.value="";var code=exact(input.value);if(code){hidden.value=code;}render();});input.addEventListener("blur",function(){window.setTimeout(function(){if(!hidden.value){var code=exact(input.value);if(code){choose(code);}else if(input.value.trim()===""){choose("AT");}}else{input.value=label(hidden.value);}close();},160);});}document.querySelectorAll("#freight-excel-import .w-country-live-input").forEach(init);})();</script>';
@@ -42788,8 +43272,8 @@ if ($path === '/admin/offers/freight') {
     }
 
     if ($lines && $zones && $customerRows) {
-        echo '<section id="customer-matrix" class="uk-card uk-card-default w-card w-table-card uk-margin-bottom w-customer-matrix-section">';
-        echo '<div class="uk-card-body w-customer-matrix-head"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 3</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Diese Werte gelten nur für dieses Angebot. Grunddaten können für das Angebot angepasst oder bewusst als neue Stammmatrix gespeichert werden.</p></div><div class="w-customer-matrix-toolbar"><button class="uk-button uk-button-default" name="action" value="sort_offer_matrix_rows_by_label" form="customerMatrixForm" formnovalidate><span uk-icon="list"></span> Nach Bezeichnung sortieren</button><button class="uk-button w-primary" name="action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Matrix speichern</button></div></div><div class="w-customer-matrix-legend"><span>Zeilenbezeichnung ist direkt editierbar.</span><span>Grunddaten werden getrennt von Preisen gespeichert und ändern keine bestehende Matrix.</span><span>Neue Stammmatrix überschreibt keine bestehende Matrix.</span></div></div>';
+        echo '<section id="customer-matrix" class="uk-card uk-card-default w-card w-table-card uk-margin-bottom">';
+        echo '<div class="uk-card-body"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">2 · Werte bearbeiten</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Gewicht, Lademittel, Matrixdaten und Preise gelten für dieses Angebot und können hier angepasst werden.</p></div><div class="w-actions"><button class="uk-button uk-button-default" name="action" value="sort_offer_matrix_rows_by_label" form="customerMatrixForm" formnovalidate><span uk-icon="list"></span> Nach Bezeichnung sortieren</button><button class="uk-button w-primary" name="action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Matrix speichern</button></div></div></div>';
         $basisName = (string)($selectedSet['name'] ?? '');
         $basisCountry = (string)($selectedSet['country_code'] ?? 'AT');
         $basisZoneModelId = (int)($selectedSet['zone_model_id'] ?? 0);
@@ -42834,8 +43318,9 @@ if ($path === '/admin/offers/freight') {
             $zmBasisStmt->execute([':country'=>$basisCountry ?: 'AT']);
             $basisZoneModels = $zmBasisStmt->fetchAll();
         }
-        $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
-        echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><details class="w-soft uk-padding-small w-matrix-basis-panel"><summary><strong>Grunddaten und Stammmatrix-Optionen</strong> <span class="w-small w-muted">nur bei abweichender Angebotsdarstellung öffnen</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom uk-margin-top"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Für die Angebotsdarstellung anpassen oder als neue allgemeine Matrix in die Grundeinstellungen übernehmen.</div></div></div>';
+        if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
+        $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
+        echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><details class="w-soft uk-padding-small w-matrix-basis-panel" open><summary><strong>Gewicht, Lademittel und Matrixdaten</strong></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom uk-margin-top"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Diese Daten gelten nur für dieses Angebot.</div></div></div>';
         echo '<form method="post" class="uk-grid-small" uk-grid>'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'">';
         echo '<div class="uk-width-1-2@m"><label>Matrixname</label><input class="uk-input" name="matrix_basis_name" value="'.e($basisName).'" required></div>';
         echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('matrix_basis_country_code', $basisCountry ?: 'AT', true).'</div>';
@@ -42843,20 +43328,20 @@ if ($path === '/admin/offers/freight') {
         foreach ($basisZoneModels as $bzm) { echo '<option value="'.(int)$bzm['id'].'"'.selected($basisZoneModelId,(int)$bzm['id']).'>'.e($bzm['name'].(($bzm['sender_location_label'] ?? '') ? ' · '.$bzm['sender_location_label'] : '')).'</option>'; }
         echo '</select></div>';
         echo '<div class="uk-width-1-3@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="matrix_basis_pallet_type_code"><option value="">Manuell / unverändert</option>';
-        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e($bpt['name'].' · '.$bpt['code']).'</option>'; }
+        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(wenzel_freight_pallet_type_select_label($bpt)).'</option>'; }
         echo '</select></div>';
-        echo '<div class="uk-width-1-3@m"><label>Lademittel-Bezeichnung</label><input class="uk-input js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'"></div>';
+        echo '<input type="hidden" class="js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'">';
         echo '<div class="uk-width-1-3@m"><label>Palettenhöhe cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_height_cm" value="'.e($basisPalletHeight).'" placeholder="z. B. 180"></div>';
         echo '<div class="uk-width-1-3@m"><label>Paletten stapelbar</label><select class="uk-select" name="matrix_basis_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($basisStackable,'ja').'>Ja</option><option value="nein"'.selected($basisStackable,'nein').'>Nein</option></select></div>';
-        echo '<div class="uk-width-1-6@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" value="'.e($basisWeightFrom).'"></div>';
-        echo '<div class="uk-width-1-6@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" value="'.e($basisWeightTo).'"></div>';
-        echo '<div class="uk-width-1-3@m"><label>Geltungsbereich</label><input class="uk-input" name="matrix_basis_country_scope" value="'.e($basisScope).'"></div>';
-        echo '<div class="uk-width-1-3@m"><label>Gültig ab</label><input class="uk-input" type="date" name="matrix_basis_valid_from" value="'.e($basisValidFrom).'"></div>';
-        echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" value="'.e($basisValidTo).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" value="'.e($basisWeightFrom).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" value="'.e($basisWeightTo).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Geltungsbereich</label><input class="uk-input" name="matrix_basis_country_scope" value="'.e($basisScope).'"></div>';
+        echo '<div class="uk-width-1-4@m"><label>Gültig ab</label><input class="uk-input" type="date" name="matrix_basis_valid_from" value="'.e($basisValidFrom).'"></div>';
+        echo '<div class="uk-width-1-4@m"><label>Gültig bis</label><input class="uk-input" type="date" name="matrix_basis_valid_to" value="'.e($basisValidTo).'"></div>';
         echo '<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="matrix_basis_description" value="'.e($basisDescription).'"></div>';
-        echo '<div class="uk-width-1-1"><div class="w-actions"><button class="uk-button uk-button-default" name="action" value="save_offer_matrix_basis"><span uk-icon="check"></span> Grunddaten nur im Angebot aktualisieren</button><button class="uk-button w-primary" name="action" value="save_offer_matrix_as_new_general" onclick="return confirm(&quot;Aus dieser kundenspezifischen Matrix eine neue allgemeine Stammmatrix anlegen? Bestehende Stammmatrixen werden nicht überschrieben.&quot;);"><span uk-icon="copy"></span> Als neue allgemeine Matrix speichern</button></div></div>';
+        echo '<div class="uk-width-1-1"><div class="w-actions"><button class="uk-button uk-button-default" name="action" value="save_offer_matrix_basis"><span uk-icon="check"></span> Matrixdaten aktualisieren</button></div></div>';
         echo '</form></details></div>';
-        echo '<div id="customer-matrix-import" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><strong>Excel erneut importieren</strong><div class="w-small w-muted">Der schnelle Excel-Import steht oben auf der Seite und ersetzt die Angebotsmatrix dieses Bausteins.</div></div><a class="uk-button uk-button-default uk-button-small" href="#freight-quick-import"><span uk-icon="upload"></span> Zum Excel-Import</a></div></div>';
+        echo '<div id="customer-matrix-import" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><strong>Excel erneut importieren</strong><div class="w-small w-muted">Der Excel-Import steht oben auf der Seite und ersetzt die Angebotsmatrix dieses Bausteins.</div></div><a class="uk-button uk-button-default uk-button-small" href="#freight-excel-import"><span uk-icon="upload"></span> Zum Excel-Import</a></div></div>';
 
         echo '<form id="customerMatrixForm" method="post">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="save_offer_matrix">';
         echo '<div class="w-customer-matrix-scroll"><table class="uk-table uk-table-small uk-table-middle w-customer-matrix-table"><thead><tr><th class="w-matrix-col-row"><span>Zeilenbezeichnung / Reihung</span></th>';
@@ -42881,24 +43366,34 @@ if ($path === '/admin/offers/freight') {
             echo '</tr>';
         }
         echo '</tbody></table></div></form>';
-        echo '<div id="customer-matrix-adjustment" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom"><div><strong>Zonenweise Preisänderung</strong><div class="w-small w-muted">Ändert ausschließlich die Angebotsmatrix. Die Stammmatrix bleibt unverändert. Die Erhöhung kann in Prozent oder als fixer EUR-Betrag je Preisfeld erfolgen.</div></div></div>';
-        echo '<form method="post" class="uk-grid-small uk-flex-bottom" uk-grid onsubmit="return confirm(&quot;Preisänderung auf die ausgewählten Zonen dieser Angebotsmatrix anwenden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="apply_offer_matrix_zone_adjustment">';
-        echo '<div class="uk-width-1-5@m"><label>Art</label><select class="uk-select" name="zone_adjustment_mode"><option value="percent">Prozent (%)</option><option value="amount">Fixbetrag (€)</option></select></div>';
-        echo '<div class="uk-width-1-5@m"><label>Änderung</label><input class="uk-input" name="zone_adjustment_value" inputmode="decimal" placeholder="z. B. 4,8 oder -2,50" required><div class="w-small w-muted">Negative Werte sind erlaubt.</div></div>';
-        echo '<div class="uk-width-expand@m"><label>Zonen</label><div class="uk-grid-small uk-child-width-auto" uk-grid>';
+        $legendShort = $selectedSet ? wenzel_matrix_loading_unit_short_label($pdo, $selectedSet) : '';
+        $legendLong = $selectedSet ? wenzel_matrix_loading_unit_label($selectedSet) : '';
+        if ($legendShort !== '' && $legendLong !== '' && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($legendLong, 'UTF-8')) {
+            echo '<div class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small"><strong>Legende</strong><div class="w-small w-muted">'.e($legendShort).' = '.e($legendLong).'</div></div></div>';
+        }
+        echo '<div id="customer-matrix-tools" class="uk-card-body uk-padding-small-top"><div class="uk-grid-small uk-flex-top" uk-grid>';
+        echo '<div class="uk-width-1-1 uk-width-2-3@m"><form method="post" class="w-soft uk-padding-small" onsubmit="return confirm(&quot;Matrixzeilen ab dem Startwert neu nummerieren? WP-Zeilen bleiben WP und zählen nicht mit.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="renumber_offer_matrix_rows"><label><strong>Neu nummerieren</strong></label><div class="uk-grid-small uk-flex-top" uk-grid><div class="uk-width-1-3@s"><label class="w-small w-muted">Startwert</label><input class="uk-input" type="number" min="1" step="1" name="matrix_renumber_start" value="1"></div><div class="uk-width-auto@s"><span class="w-small w-muted uk-display-block" aria-hidden="true">&nbsp;</span><button class="uk-button uk-button-default"><span uk-icon="list"></span> Neu nummerieren</button></div></div><div class="w-small w-muted uk-margin-small-top">Aus der Reihenfolge wird wieder „Nr + Lademittel“. WP bleibt als WP stehen und verbraucht keine Nummer.</div></form></div>';
+        echo '<div class="uk-width-1-1 uk-width-1-3@m"><div class="w-soft uk-padding-small"><strong>Speichern</strong><div class="w-small w-muted uk-margin-small-bottom">Änderungen an Preisen und Zeilenbezeichnungen oben übernehmen.</div><button class="uk-button w-primary uk-width-1-1" name="action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Matrix speichern</button></div></div>';
+        echo '</div></div>';
+        echo '<div class="uk-card-body uk-padding-small-top"><form method="post" class="w-soft uk-padding-small" onsubmit="return confirm(&quot;Preise anhand der Lademittelanzahl je Zeile umrechnen? WP wird als vorherige Anzahl plus 1 gerechnet.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="convert_offer_matrix_prices"><div class="uk-grid-small uk-flex-top" uk-grid><div class="uk-width-1-1"><strong>Preise umrechnen</strong></div><div class="uk-width-expand@m"><select class="uk-select" name="matrix_price_conversion_mode"><option value="divide">Sendungspreise → Lademittelpreise: durch Anzahl dividieren</option><option value="multiply">Lademittelpreise → Sendungspreise: mit Anzahl multiplizieren</option></select><div class="w-small w-muted uk-margin-small-top">Beispiel: Zeile „5 Palette“ teilt oder multipliziert mit 5. WP rechnet mit der vorherigen Anzahl + 1, also bei 1-10 mit Faktor 11.</div></div><div class="uk-width-auto@m uk-flex uk-flex-top"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> Preise umrechnen</button></div></div></form></div>';
+        echo '<div id="customer-matrix-adjustment" class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom"><div><strong>Zonenweise Preisänderung</strong><div class="w-small w-muted">Ändert ausschließlich diese Angebotsmatrix. Andere Angebote bleiben unverändert. Die Erhöhung kann in Prozent oder als fixer EUR-Betrag je Preisfeld erfolgen.</div></div></div>';
+        echo '<form method="post" class="uk-grid-small uk-flex-top" uk-grid onsubmit="return confirm(&quot;Preisänderung auf die ausgewählten Zonen dieser Angebotsmatrix anwenden?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="apply_offer_matrix_zone_adjustment">';
+        echo '<div class="uk-width-1-2@s uk-width-1-6@m"><label>Art</label><select class="uk-select" name="zone_adjustment_mode"><option value="percent">Prozent (%)</option><option value="amount">Fixbetrag (€)</option></select></div>';
+        echo '<div class="uk-width-1-2@s uk-width-1-6@m"><label>Änderung</label><input class="uk-input" name="zone_adjustment_value" inputmode="decimal" placeholder="z. B. 4,8 oder -2,50" required><div class="w-small w-muted">Negative Werte sind erlaubt.</div></div>';
+        echo '<div class="uk-width-1-1@s uk-width-1-2@m"><label>Zonen</label><div class="uk-grid-small uk-child-width-auto" uk-grid>';
         foreach ($zones as $zAdj) { echo '<label><input class="uk-checkbox" type="checkbox" name="zone_adjustment_zone_ids[]" value="'.(int)$zAdj['id'].'"> '.e((string)$zAdj['zone_name']).'</label>'; }
         echo '</div><div class="w-small w-muted uk-margin-small-top">Prozent: Preis × Faktor. Fixbetrag: Betrag wird je Preisfeld der gewählten Zone addiert. Für unterschiedliche Werte je Zone den Vorgang je Zone separat ausführen.</div></div>';
-        echo '<div class="uk-width-auto@m"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> Auf Zonen anwenden</button></div></form></div></div>';
-        echo '<div class="uk-card-body uk-padding-small-top"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
-        echo '<div class="uk-width-1-1 uk-width-2-3@m"><form method="post" class="w-soft uk-padding-small w-matrix-new-row-panel" onsubmit="return confirm(&quot;Neue Matrixzeile für diese kundenspezifische Matrix anlegen?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="add_offer_matrix_row"><label><strong>Neue Zeile ergänzen</strong></label><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><input class="uk-input" name="new_row_label" placeholder="z. B. 801–900 kg oder 12 Paletten"></div><div class="uk-width-auto@m"><button class="uk-button uk-button-default"><span uk-icon="plus"></span> Zeile anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Die neue Zeile wird mit 0,00 je Zone angelegt und kann danach direkt in der Matrix bearbeitet werden.</div></form></div>';
-        echo '<div class="uk-width-1-1 uk-width-1-3@m"><form method="post" onsubmit="return confirm(&quot;Diese kundenspezifischen Werte werden in die allgemeine Matrix zurückgeführt und gelten künftig als Stammdaten. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="push_offer_matrix_to_general"><button class="uk-button uk-button-default uk-width-1-1"><span uk-icon="upload"></span> Als allgemeine Matrix zurückführen</button></form></div>';
+        echo '<div class="uk-width-1-1@s uk-width-1-6@m"><label class="uk-display-block" aria-hidden="true">&nbsp;</label><button class="uk-button uk-button-default uk-width-1-1"><span uk-icon="refresh"></span> Auf Zonen anwenden</button></div></form></div></div>';
+        echo '<div class="uk-card-body uk-padding-small-top"><div class="uk-grid-small uk-grid-match" uk-grid>';
+        echo '<div class="uk-width-1-1 uk-width-2-3@m"><form method="post" class="w-soft uk-padding-small w-matrix-new-row-panel uk-height-1-1 uk-flex uk-flex-column" onsubmit="return confirm(&quot;Neue Matrixzeile für diese kundenspezifische Matrix anlegen?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'"><input type="hidden" name="action" value="add_offer_matrix_row"><strong>Neue Zeile ergänzen</strong><div class="w-small w-muted uk-margin-small-top uk-margin-small-bottom">Die neue Zeile wird mit 0,00 je Zone angelegt<br>und kann danach direkt in der Matrix bearbeitet werden.</div><div class="uk-grid-small uk-flex-top uk-margin-auto-top" uk-grid><div class="uk-width-expand@m"><input class="uk-input" name="new_row_label" placeholder="z. B. 801–900 kg oder 12 Paletten"></div><div class="uk-width-auto@m"><button class="uk-button uk-button-default"><span uk-icon="plus"></span> Zeile anlegen</button></div></div></form></div>';
+        echo '<div class="uk-width-1-1 uk-width-1-3@m"><div class="w-soft uk-padding-small uk-height-1-1 uk-flex uk-flex-column"><strong>Speichern</strong><div class="w-small w-muted uk-margin-small-top uk-margin-small-bottom">Änderungen an Preisen und Zeilenbezeichnungen<br>oben mit „Matrix speichern“ übernehmen.</div><button class="uk-button w-primary uk-width-1-1 uk-margin-auto-top" name="action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Matrix speichern</button></div></div>';
         echo '</div></div>';
         echo '</section>';
     } else {
-        echo '<section id="customer-matrix" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-page-kicker">Angebotsmatrix</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Noch keine Matrix in die Bearbeitungsmaske übernommen.</p><div class="w-empty">Bitte zuerst eine Zielmatrix auswählen und die Excel-Daten importieren.</div></section>';
+        echo '<section id="customer-matrix" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-page-kicker">2 · Werte bearbeiten</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Noch keine Matrix in die Bearbeitungsmaske übernommen.</p><div class="w-empty">Bitte zuerst Frachtdaten erfassen und Excel-Daten importieren.</div></section>';
     }
 
-    echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Schritt 4</div><h3 class="w-section-title uk-margin-remove">Übernahme ins Angebot</h3><p class="w-card-subtitle uk-margin-small-top">Gespeicherte kundenspezifische Matrixwerte sind sofort Angebotsdaten und werden in Angebotsansicht und PDF-Ausgabe verwendet.</p></div><a class="uk-button w-primary" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="file-text"></span> Zur Angebotsansicht</a></div></section>';
+    echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Übernahme ins Angebot</h3><p class="w-card-subtitle uk-margin-small-top">Gespeicherte Matrixwerte sind sofort Angebotsdaten und werden in Angebotsansicht und PDF-Ausgabe verwendet.</p></div><a class="uk-button w-primary" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="file-text"></span> Zur Angebotsansicht</a></div></section>';
 
     echo '<script>window.WENZEL_FREIGHT_PRICES = '.json_encode($prices, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';
 (function(){
@@ -43422,6 +43917,184 @@ if ($path === '/admin/settings/contact-data-completion/report-to-me') {
     }
 }
 
+if ($path === '/admin/settings/address-data-quality') {
+    require_admin();
+    if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
+    require_offers_ready();
+    $pdo = Database::pdo();
+
+    $vatRuns = [];
+    $bmdRuns = [];
+    $vatStatusMessage = '';
+    $bmdStatusMessage = '';
+    $vatRunCount = null;
+    $bmdRunCount = null;
+    $vatCronKey = trim((string)offer_setting_value('monthly_vat_check_cron_key', ''));
+    $bmdCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
+    $vatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
+    $vatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
+    $cronStatuses = [
+        'monthly_vat_check' => wenzel_cron_status_read('monthly_vat_check'),
+        'address0_bmd_import' => wenzel_cron_status_read('address0_bmd_import'),
+        'contact_data_completion' => wenzel_cron_status_read('contact_data_completion'),
+    ];
+    try {
+        if (db_table_exists($pdo, 'monthly_vat_check_runs')) {
+            $vatRunCount = (int)$pdo->query('SELECT COUNT(*) FROM monthly_vat_check_runs')->fetchColumn();
+        }
+    } catch (Throwable) {}
+    try {
+        if (db_table_exists($pdo, 'address0_bmd_uid_import_runs')) {
+            $bmdRunCount = (int)$pdo->query('SELECT COUNT(*) FROM address0_bmd_uid_import_runs')->fetchColumn();
+        }
+    } catch (Throwable) {}
+    try {
+        if (class_exists(MonthlyVatCheckService::class) && MonthlyVatCheckService::isReady($pdo)) {
+            $vatRuns = MonthlyVatCheckService::runs($pdo, 5);
+        } else {
+            $missingVatTables = [];
+            foreach (['monthly_vat_check_runs', 'monthly_vat_check_rows', 'customers'] as $requiredVatTable) {
+                if (!db_table_exists($pdo, $requiredVatTable)) { $missingVatTables[] = $requiredVatTable; }
+            }
+            $vatStatusMessage = $missingVatTables
+                ? 'UID-/VAT-Prüfung ist noch nicht bereit. Fehlende Tabelle(n): '.implode(', ', $missingVatTables).'. Bitte Migration 173_monthly_vat_check_reports.sql ausführen.'
+                : 'UID-/VAT-Prüfung ist noch nicht bereit. Serviceklasse geladen: '.(class_exists(MonthlyVatCheckService::class) ? 'ja' : 'nein').'.';
+        }
+    } catch (Throwable $e) {
+        $vatStatusMessage = 'UID-/VAT-Prüfung konnte nicht gelesen werden: '.$e->getMessage();
+    }
+    try {
+        if (class_exists(Address0ImportAnalysisService::class)) {
+            $bmdRuns = Address0ImportAnalysisService::latestBmdUidImportRuns($pdo, 5);
+        } else {
+            $bmdStatusMessage = 'BMD-Importservice ist nicht geladen.';
+        }
+    } catch (Throwable $e) {
+        $bmdStatusMessage = 'BMD-Import konnte nicht gelesen werden: '.$e->getMessage();
+    }
+
+    $fmtQuality = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
+    $statusClass = static function (string $status): string {
+        return match ($status) {
+            'running' => 'uk-label-warning',
+            'completed', 'completed_with_warnings' => 'w-badge-active',
+            'completed_with_errors', 'failed' => 'uk-label-danger',
+            default => 'w-badge-inactive',
+        };
+    };
+    $bmdStatusLabel = static function (string $status): string {
+        return match ($status) {
+            'running' => 'läuft',
+            'completed' => 'abgeschlossen',
+            'completed_with_errors' => 'abgeschlossen mit Fehlern',
+            'failed' => 'fehlgeschlagen',
+            default => $status !== '' ? $status : 'unbekannt',
+        };
+    };
+
+    page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung zentral überwachen.');
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Adressdaten-Kontrolle</h2><p class="w-card-subtitle">Importe, Stammdatenprüfung und UID-Prüfläufe sind hier zusammengefasst. Die Detailseiten bleiben für Konfiguration, manuelle Läufe und Berichte erreichbar.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/address0-import-test"><span uk-icon="upload"></span> ADDRESS0-Import</a><a class="uk-button uk-button-default" href="/admin/settings/monthly-vat-check"><span uk-icon="check"></span> UID-Prüfung</a><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="file-text"></span> Berichte</a></div></div>';
+
+    $latestVatRun = $vatRuns[0] ?? [];
+    $latestBmdRun = $bmdRuns[0] ?? [];
+    $vatRunSummary = $latestVatRun
+        ? ((string)($latestVatRun['run_month'] ?? 'UID-Prüfung').' · '.(string)($latestVatRun['status'] ?? '').' · '.(int)($latestVatRun['checked_customers'] ?? 0).' / '.(int)($latestVatRun['total_customers'] ?? 0))
+        : 'kein letzter Lauf geladen';
+    $bmdRunSummary = $latestBmdRun
+        ? (basename((string)($latestBmdRun['source_file'] ?? 'BMD-Import')).' · '.(string)($latestBmdRun['status'] ?? '').' · '.(int)($latestBmdRun['processed_candidates'] ?? 0).' / '.(int)($latestBmdRun['total_candidates'] ?? 0))
+        : 'kein letzter Lauf geladen';
+    $vatDbCountLabel = $vatRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$vatRunCount.' Lauf/Läufe in DB');
+    $bmdDbCountLabel = $bmdRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$bmdRunCount.' Lauf/Läufe in DB');
+    echo '<div class="uk-alert-primary w-dashboard-cron-panel" uk-alert>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><strong>Hintergrundstatus</strong><span class="w-small">UID-Fenster: '.e($vatCronWindowStart).' bis '.e($vatCronWindowEnd).' Uhr</span></div>';
+    echo '<div class="w-small"><strong>UID-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['monthly_vat_check'] ?? [])).'</div>';
+    echo '<div class="w-small"><strong>UID-Prüfung:</strong> '.e($vatDbCountLabel).' · '.e($vatRunSummary).($vatStatusMessage !== '' ? ' · '.e($vatStatusMessage) : '').'</div>';
+    echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['address0_bmd_import'] ?? [])).'</div>';
+    echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($bmdStatusMessage !== '' ? ' · '.e($bmdStatusMessage) : '').'</div>';
+    echo '<div class="w-small"><strong>Kontaktdaten-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['contact_data_completion'] ?? [])).'</div>';
+    echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
+    if ($vatCronKey !== '') {
+        echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/monthly-vat-check?key='.e(rawurlencode($vatCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> UID-Cron testen</a>';
+    } else {
+        echo '<span class="uk-label uk-label-warning">UID-Cron-Key fehlt</span>';
+    }
+    if ($bmdCronKey !== '') {
+        echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/address0-bmd-import?key='.e(rawurlencode($bmdCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> BMD-Cron testen</a>';
+    } else {
+        echo '<span class="uk-label uk-label-warning">BMD-Cron-Key fehlt</span>';
+    }
+    echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contact-data-completion"><span uk-icon="receiver"></span> Adressprüfung konfigurieren</a>';
+    echo '</div></div>';
+
+    echo '<div class="uk-grid-medium uk-child-width-1-3@l" uk-grid>';
+    $overviewCards = [
+        ['/admin/system/address0-import-test', 'Adressimport', 'ADDRESS0/BMD-Import prüfen, UID-Kandidaten verarbeiten und Importläufe kontrollieren.', 'upload'],
+        ['/admin/settings/contact-data-completion', 'Adressprüfung', 'Ansprechpartner und Kontaktdaten monatlich auf Pflichtfelder prüfen.', 'receiver'],
+        ['/admin/settings/monthly-vat-check', 'UID-Prüfung', 'UID-/VAT-Prüfung über VIES und HMRC konfigurieren und manuelle Läufe starten.', 'check'],
+        ['/admin/settings/shippingnet-company-import', 'Shipping.net-Abgleich', 'Shipping.net-Firmenimport und Berichtsversand verwalten.', 'database'],
+        ['/admin/vat-checks', 'UID-Prüfberichte', 'Ergebnisse, Adressabweichungen und Stammdatenkorrekturen bearbeiten.', 'file-text'],
+    ];
+    foreach ($overviewCards as $card) {
+        echo '<div><a class="uk-card uk-card-default uk-card-body uk-display-block w-card" style="text-decoration:none" href="'.e($card[0]).'"><div class="uk-flex uk-flex-between uk-flex-middle"><h3 class="w-card-title uk-margin-remove">'.e($card[1]).'</h3><span uk-icon="icon:'.e($card[3]).'; ratio:1.2" class="w-muted"></span></div><p class="w-card-subtitle uk-margin-small-top">'.e($card[2]).'</p></a></div>';
+    }
+    echo '</div>';
+
+    $hasRunningVatJob = false;
+    echo '<div id="address-data-quality-status" class="uk-grid-medium uk-child-width-1-2@l w-dashboard-job-grid uk-margin-top" uk-grid>';
+    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">UID-Prüfung</h2><div class="w-muted">Letzte Prüfläufe und Fortschritt</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/monthly-vat-check">Öffnen</a></div>';
+    echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
+    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($cronStatuses['monthly_vat_check'] ?? [])).'</div></div>';
+    if ($vatRuns) {
+        echo '<div class="w-dashboard-list">';
+        foreach ($vatRuns as $run) {
+            $status = (string)($run['status'] ?? '');
+            $hasRunningVatJob = $hasRunningVatJob || $status === 'running';
+            $total = max(0, (int)($run['total_customers'] ?? 0));
+            $checked = max(0, (int)($run['checked_customers'] ?? 0));
+            if ($total > 0) { $checked = min($checked, $total); }
+            $percent = $total > 0 ? min(100, (int)floor(($checked / $total) * 100)) : 100;
+            $isRetryPhase = $status === 'running' && $total > 0 && $checked >= $total;
+            $actionUrl = $status === 'running' ? '/admin/settings/monthly-vat-check?run='.(int)$run['id'] : '/admin/vat-checks/report?id='.(int)$run['id'];
+            $actionLabel = $status === 'running' ? 'Status' : 'Bericht';
+            echo '<div class="w-dashboard-list-item" data-vat-run-id="'.(int)$run['id'].'"><div class="w-dashboard-list-main"><strong data-vat-run-month>'.e((string)($run['run_month'] ?? 'UID-/VAT-Prüfung')).'</strong><div class="w-small w-muted" data-vat-progress-text>'.$fmtQuality($checked).' / '.$fmtQuality($total).' Unternehmen geprüft</div><progress class="uk-progress uk-margin-small-top" data-vat-progress-bar value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted" data-vat-counts>Gültig '.$fmtQuality($run['valid_count'] ?? 0).' · Ungültig '.$fmtQuality($run['invalid_count'] ?? 0).' · Register-Fehler '.$fmtQuality($run['unavailable_count'] ?? 0).'</div><div class="w-small w-muted" data-vat-running-hint'.($isRetryPhase ? '' : ' hidden').'>Register-/Technikfälle werden vom Cron automatisch nachgeprüft.</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'" data-vat-status>'.e(MonthlyVatCheckService::statusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" data-vat-action href="'.e($actionUrl).'">'.e($actionLabel).'</a></div></div>';
+        }
+        echo '</div>';
+    } elseif ($vatStatusMessage !== '') {
+        echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($vatStatusMessage).'</div>';
+    } else {
+        echo '<div class="w-empty">Noch keine UID-/VAT-Prüfung vorhanden.</div>';
+    }
+    echo '</div></div>';
+
+    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/system/address0-import-test">Importseite</a></div>';
+    echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
+    echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($cronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
+    if ($bmdRuns) {
+        echo '<div class="w-dashboard-list">';
+        foreach ($bmdRuns as $run) {
+            $status = (string)($run['status'] ?? '');
+            $total = max(0, (int)($run['total_candidates'] ?? 0));
+            $processed = max(0, (int)($run['processed_candidates'] ?? 0));
+            $percent = $total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100;
+            $fileName = basename((string)($run['source_file'] ?? 'BMD-Liste'));
+            $actionUrl = $status === 'running' ? '/admin/system/address0-import-test?bmd_run='.(int)$run['id'] : '/admin/system/address0-import-test';
+            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtQuality($processed).' / '.$fmtQuality($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtQuality($run['created_count'] ?? 0).' · Übersprungen '.$fmtQuality($run['skipped_count'] ?? 0).' · Fehler '.$fmtQuality($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.($status === 'running' ? 'Fortsetzen' : 'Details').'</a></div></div>';
+        }
+        echo '</div>';
+    } elseif ($bmdStatusMessage !== '') {
+        echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($bmdStatusMessage).'</div>';
+    } else {
+        echo '<div class="w-empty">Noch kein BMD-Importlauf vorhanden.</div>';
+    }
+    echo '</div></div>';
+    echo '</div>';
+
+    if ($hasRunningVatJob) {
+        echo '<script>(function(){var root=document.getElementById("address-data-quality-status");if(!root)return;var rows=Array.prototype.slice.call(root.querySelectorAll("[data-vat-run-id]"));if(!rows.length)return;var ids=rows.map(function(row){return row.getAttribute("data-vat-run-id");}).filter(Boolean);var byId={};rows.forEach(function(row){byId[row.getAttribute("data-vat-run-id")]=row;});var formatter=new Intl.NumberFormat("de-AT",{maximumFractionDigits:0});var timer=null;var failures=0;function n(value){return formatter.format(Number(value||0));}function setText(row,selector,value){var el=row.querySelector(selector);if(el)el.textContent=value;}function updateRun(run){if(!run||!run.run_id)return;var row=byId[String(run.run_id)];if(!row)return;setText(row,"[data-vat-progress-text]",n(run.checked)+" / "+n(run.total)+" Unternehmen geprüft");var bar=row.querySelector("[data-vat-progress-bar]");if(bar)bar.value=Number(run.percent||0);setText(row,"[data-vat-counts]","Gültig "+n(run.valid)+" · Ungültig "+n(run.invalid)+" · Register-Fehler "+n(run.unavailable));var status=row.querySelector("[data-vat-status]");if(status){status.textContent=run.status_label||run.status||"";status.className="uk-label "+(run.status_class||"w-badge-inactive");}var action=row.querySelector("[data-vat-action]");if(action){if(run.action_url)action.href=run.action_url;if(run.action_label)action.textContent=run.action_label;}var hint=row.querySelector("[data-vat-running-hint]");if(hint){var retry=String(run.status||"")==="running"&&Number(run.total||0)>0&&Number(run.checked||0)>=Number(run.total||0);hint.hidden=!retry;}}function schedule(delay){if(timer)window.clearTimeout(timer);timer=window.setTimeout(tick,delay);}async function tick(){try{var response=await fetch("/admin/dashboard/monthly-vat-progress?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});var data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"UID-Status konnte nicht geladen werden.");failures=0;var hasRunning=false;(data.runs||[]).forEach(function(run){updateRun(run);if(String(run.status||"")==="running")hasRunning=true;});if(hasRunning)schedule(5000);}catch(e){failures++;if(failures<5)schedule(8000);}}schedule(5000);})();</script>';
+    }
+    page_end(); exit;
+}
+
 if ($path === '/admin/settings/contact-data-completion') {
     require_admin();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
@@ -43885,6 +44558,7 @@ if ($path === '/admin/settings/offers') {
         ],
         'System' => [
             ['/admin/settings/mail', 'Mail', 'Technische Maileinstellungen, Reply-To, Archiv-BCC, User-Kopie und Versandfunktionen.', 'mail'],
+            ['/admin/settings/address-data-quality', 'Adressdaten & UID', 'Adressimport, Adressprüfung, UID-Prüfung und Importstatus zentral überwachen.', 'database'],
             ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'Ansprechpartner monatlich auf Pflichtfeld E-Mail prüfen.', 'receiver'],
             ['/admin/settings/monthly-vat-check', 'Monatliche UID-/VAT-Prüfung', 'EU-UIDs über VIES und britische VAT IDs über HMRC prüfen; Berichte und Verteiler verwalten.', 'check'],
             ['/admin/vat-checks', 'UID-/VAT-Prüfberichte', 'Ergebnisse aus VIES und HMRC sowie adressbezogene Korrekturen bearbeiten.', 'file-text'],
@@ -45001,7 +45675,11 @@ if ($path === '/admin/settings/freight-import') {
             } catch (Throwable $e) { $errors[] = 'Zonenmodell-Prüfung fehlgeschlagen: '.$e->getMessage(); } }
         }
     }
-    $loadingUnits = []; try { $loadingUnits = $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll(); } catch(Throwable) {}
+    $loadingUnits = [];
+    try {
+        if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
+        $loadingUnits = $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
+    } catch(Throwable) {}
     page_start('Frachtkosten-Import', 'CSV- und Excel-Import mit Zonenmodellprüfung, PLZ-Abgleich, Vorschau und anschließender Matrixanlage.'); alert_saved();
     $importMissingTables = wenzel_import_missing_tables($pdo);
     if ($importMissingTables) { echo '<div class="uk-alert-danger" uk-alert><strong>Import-Struktur unvollständig.</strong><br>Fehlende Tabellen: <code>'.e(implode(', ', $importMissingTables)).'</code><br>Bitte Migrationen 010, 066 und 068 ausführen.</div>'; }
@@ -45033,7 +45711,7 @@ if ($path === '/admin/settings/freight-import') {
                 foreach ($zoneModelCandidates as $candidate) { echo '<option value="'.(int)$candidate['id'].'"'.($match && (int)$match['id']===(int)$candidate['id']?' selected':'').'>'.e($candidate['name'].' · '.$candidate['country_code'].' · '.$candidate['zone_count'].' Zonen').'</option>'; }
                 echo '</select><div class="w-small w-muted">Die Tarifdaten enthalten keine PLZ-Zuordnungen. Daher wird ausschließlich ein bestehendes Zonenmodell verknüpft.</div></div>';
             }
-            if (strtoupper((string)($parsed['tariff_basis'] ?? '')) === 'LDM') { echo '<div class="uk-width-1-3@m"><label>Preisbasis</label><input class="uk-input" value="Lademeter (LDM)" readonly><input type="hidden" name="loading_unit_code" value="LDM"></div>'; } else { echo '<div class="uk-width-1-3@m"><label>Lademittel</label><select class="uk-select" name="loading_unit_code" required><option value="">Bitte wählen</option>'; foreach($loadingUnits as $lu){ $sel=(strtoupper((string)($parsed['loading_unit_code'] ?? ''))===strtoupper((string)$lu['code']))?' selected':''; echo '<option value="'.e($lu['code']).'"'.$sel.'>'.e($lu['name'].' · '.$lu['code']).'</option>'; } echo '</select></div>'; }
+            if (strtoupper((string)($parsed['tariff_basis'] ?? '')) === 'LDM') { echo '<div class="uk-width-1-3@m"><label>Preisbasis</label><input class="uk-input" value="Lademeter (LDM)" readonly><input type="hidden" name="loading_unit_code" value="LDM"></div>'; } else { echo '<div class="uk-width-1-3@m"><label>Lademittel</label><select class="uk-select" name="loading_unit_code" required><option value="">Bitte wählen</option>'; foreach($loadingUnits as $lu){ $sel=(strtoupper((string)($parsed['loading_unit_code'] ?? ''))===strtoupper((string)$lu['code']))?' selected':''; echo '<option value="'.e($lu['code']).'"'.$sel.'>'.e(wenzel_freight_pallet_type_select_label($lu)).'</option>'; } echo '</select></div>'; }
             echo '<div class="uk-width-1-3@m"><label>Matrixname</label><input class="uk-input" name="matrix_name" value="'.e('Import '.$parsed['country'].' '.date('Y-m-d')).'"></div>';
             echo '<div class="uk-width-1-3@m"><label>Gewicht von kg</label><input class="uk-input js-import-weight-from" type="number" step="0.01" name="weight_from_kg" value="0"></div><div class="uk-width-1-3@m"><label>Gewicht bis kg</label><input class="uk-input js-import-weight-to" type="number" step="0.01" name="weight_to_kg" value="'.e((string)(($parsed['suggested_weight_to_kg'] ?? 0) > 0 ? $parsed['suggested_weight_to_kg'] : 800)).'"></div><div class="uk-width-1-3@m"><label>Gewichtsbezeichnung</label><input class="uk-input js-import-weight-label" name="weight_label" value="0–800 kg" readonly><div class="w-small w-muted">Wird bei jeder Änderung der Gewichtsfelder automatisch neu berechnet.</div></div>';
             if (!$match && empty($parsed['requires_existing_zone_model'])) echo '<div class="uk-width-1-1"><label>Name neues Zonenmodell</label><input class="uk-input" name="zone_model_name" value="'.e('Import '.$parsed['country'].' '.date('Y-m-d')).'"></div>';
@@ -45103,7 +45781,10 @@ if ($path === '/admin/settings/freight-costs') {
         $zoneModels = $pdo->query('SELECT id, country_code, name, sender_location_label FROM freight_zone_models '.$zmWhere.' ORDER BY country_code, sort_order, name LIMIT 500')->fetchAll();
     } catch (Throwable) {}
     $loadingUnits = [];
-    try { $loadingUnits = $pdo->query('SELECT code, name, length_cm, width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name LIMIT 500')->fetchAll(); } catch (Throwable) {}
+    try {
+        if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
+        $loadingUnits = $pdo->query('SELECT code, name, short_label, length_cm, width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name LIMIT 500')->fetchAll();
+    } catch (Throwable) {}
 
     $stats = ['countries'=>0,'zone_models'=>0,'loading_units'=>0,'matrices'=>0,'active_matrices'=>0,'zones'=>0,'plz_ranges'=>0];
     foreach ([
@@ -45154,7 +45835,7 @@ if ($path === '/admin/settings/freight-costs') {
     echo '</select></div><div class="uk-width-1-4@l"><label>Zonenmodell</label><select class="uk-select" name="zone_model_id"><option value="0">Alle Zonenmodelle</option>';
     foreach ($zoneModels as $m) { echo '<option value="'.(int)$m['id'].'"'.selected($zoneModelId,(int)$m['id']).'>'.e($m['country_code'].' · '.$m['name'].(($m['sender_location_label'] ?? '') ? ' · '.$m['sender_location_label'] : '')).'</option>'; }
     echo '</select></div><div class="uk-width-1-4@l"><label>Lademittel</label><select class="uk-select" name="loading_unit"><option value="">Alle Lademittel</option>';
-    foreach ($loadingUnits as $lu) { $code=(string)$lu['code']; $dims = (($lu['length_cm'] ?? '') !== '' || ($lu['width_cm'] ?? '') !== '') ? ' · '.$lu['length_cm'].'×'.$lu['width_cm'].' cm' : ''; echo '<option value="'.e($code).'"'.selected($loadingCode,$code).'>'.e($lu['name'].$dims).'</option>'; }
+    foreach ($loadingUnits as $lu) { $code=(string)$lu['code']; echo '<option value="'.e($code).'"'.selected($loadingCode,$code).'>'.e(wenzel_freight_pallet_type_select_label($lu)).'</option>'; }
     echo '</select></div><div class="uk-width-expand@l"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Matrix, Standort, Beschreibung"></div><div><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/settings/freight-costs?_filter_reset=1" data-filter-reset="true">Zurücksetzen</a></div></div></form>';
 
     $groupKey = '';
@@ -49138,6 +49819,7 @@ if ($path === '/admin/settings/tariffs' || $path === '/admin/settings/tariffs') 
     $base = $edit ?: [
         'id'=>0,'name'=>'','description'=>'','tariff_basis'=>'PAL','country_code'=>'AT','zone_model_id'=>0,'zone_model_name'=>'Standard','zone_model_sender_location'=>'','country_scope'=>'','pallet_type_code'=>'','pallet_type_name'=>'','pallet_length_cm'=>'','pallet_width_cm'=>'','loading_equipment_code'=>'','loading_equipment_name'=>'','max_weight_from_kg'=>'0.00','max_weight_to_kg'=>'800.00','valid_from'=>'','valid_to'=>'','currency'=>'EUR','is_default'=>0,'is_active'=>1
     ];
+    if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
     $palletTypeOptionsForTariffs = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
     // v418: Auf /admin/settings/tariffs muss die Zonenmodell-Auswahl vollständig sein.
     // Die bisherige landbezogene Auswahl hat Modelle anderer Länder ausgeblendet und war bei vielen Modellen missverständlich.
@@ -49192,7 +49874,7 @@ if ($path === '/admin/settings/tariffs' || $path === '/admin/settings/tariffs') 
     echo '<div class="uk-width-1-1"><label>Geltungsbereich / historische Notiz</label><input class="uk-input" name="country_scope" value="'.e($base['country_scope'] ?? '').'"></div>';
     echo '<div class="uk-width-1-1"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code" required><option value="">Lademittel aus Einstellungen wählen …</option>';
     foreach ($palletTypeOptionsForTariffs as $pt) {
-        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected((string)($base['pallet_type_code'] ?? ''), (string)$pt['code']).'>'.e($pt['name'].' · '.$pt['code']).'</option>';
+        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected((string)($base['pallet_type_code'] ?? ''), (string)$pt['code']).'>'.e(wenzel_freight_pallet_type_select_label($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel werden ausschließlich unter <a href="/admin/settings/package-sizes">Einstellungen → Lademittel</a> gepflegt. Freie Eingaben sind hier bewusst gesperrt.</div></div>';
     echo '<div class="uk-width-1-2"><label>Lademittelname</label><input class="uk-input js-packmittel-name" name="pallet_type_name" value="'.e($base['pallet_type_name'] ?? '').'" readonly></div>';
@@ -49224,6 +49906,7 @@ if ($path === '/admin/settings/tariffs' || $path === '/admin/settings/tariffs') 
 
 if ($path === '/admin/settings/package-sizes') {
     require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    wenzel_ensure_freight_pallet_short_label_column($pdo);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -49238,6 +49921,7 @@ if ($path === '/admin/settings/package-sizes') {
             $data = [
                 ':code' => $code,
                 ':name' => $name,
+                ':short_label' => trim((string)($_POST['short_label'] ?? '')),
                 ':length_cm' => ($_POST['length_cm'] ?? '') !== '' ? (float)$_POST['length_cm'] : null,
                 ':width_cm' => ($_POST['width_cm'] ?? '') !== '' ? (float)$_POST['width_cm'] : null,
                 ':description' => trim((string)($_POST['description'] ?? '')),
@@ -49246,9 +49930,9 @@ if ($path === '/admin/settings/package-sizes') {
             ];
             if ($id > 0) {
                 $data[':id'] = $id;
-                $pdo->prepare('UPDATE freight_pallet_types SET code=:code, name=:name, length_cm=:length_cm, width_cm=:width_cm, description=:description, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($data);
+                $pdo->prepare('UPDATE freight_pallet_types SET code=:code, name=:name, short_label=:short_label, length_cm=:length_cm, width_cm=:width_cm, description=:description, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($data);
             } else {
-                $pdo->prepare('INSERT INTO freight_pallet_types (code, name, length_cm, width_cm, description, is_active, sort_order, created_at, updated_at) VALUES (:code,:name,:length_cm,:width_cm,:description,:is_active,:sort_order,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), length_cm=VALUES(length_cm), width_cm=VALUES(width_cm), description=VALUES(description), is_active=VALUES(is_active), sort_order=VALUES(sort_order), updated_at=NOW()')->execute($data);
+                $pdo->prepare('INSERT INTO freight_pallet_types (code, name, short_label, length_cm, width_cm, description, is_active, sort_order, created_at, updated_at) VALUES (:code,:name,:short_label,:length_cm,:width_cm,:description,:is_active,:sort_order,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), short_label=VALUES(short_label), length_cm=VALUES(length_cm), width_cm=VALUES(width_cm), description=VALUES(description), is_active=VALUES(is_active), sort_order=VALUES(sort_order), updated_at=NOW()')->execute($data);
             }
             redirect('/admin/settings/package-sizes?saved=1');
         }
@@ -49261,7 +49945,7 @@ if ($path === '/admin/settings/package-sizes') {
         $stmt->execute([':id'=>$editId]);
         $edit = $stmt->fetch() ?: null;
     }
-    $form = $edit ?: ['id'=>0,'code'=>'','name'=>'','length_cm'=>'','width_cm'=>'','description'=>'','sort_order'=>100,'is_active'=>1];
+    $form = $edit ?: ['id'=>0,'code'=>'','name'=>'','short_label'=>'','length_cm'=>'','width_cm'=>'','description'=>'','sort_order'=>100,'is_active'=>1];
     $rows = $pdo->query('SELECT * FROM freight_pallet_types ORDER BY is_active DESC, sort_order, name')->fetchAll();
 
     page_start('Lademittel', 'Zentrale Verwaltung der Lademittel für Matrix-Zuordnung, Filter und Preiserhöhungen.'); alert_saved();
@@ -49271,17 +49955,18 @@ if ($path === '/admin/settings/package-sizes') {
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Lademittel zentral verwalten</h2><p class="w-card-subtitle">Diese Lademittel werden in der Frachtmatrix-Zuordnung verwendet: Land → Zonenmodell → Lademittel → Gewicht.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/tariff-matrix">Matrix-Pflege</a><a class="uk-button uk-button-default" href="/admin/settings/tariff-countries">Länder</a><a class="uk-button uk-button-default" href="/admin/settings/weight-classes">Gewichte</a></div></div>';
 
     echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_pallet_type"><input type="hidden" name="id" value="'.(int)$form['id'].'"><h3 class="w-section-title">'.($form['id']?'Lademittel bearbeiten':'Lademittel anlegen').'</h3>';
-    echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2"><label>Code</label><input class="uk-input" name="code" value="'.e($form['code']).'" placeholder="EUR_120x80" required></div><div class="uk-width-1-2"><label>Name</label><input class="uk-input" name="name" value="'.e($form['name']).'" placeholder="Europalette 120 × 80" required></div>';
+    echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-3"><label>Code</label><input class="uk-input" name="code" value="'.e($form['code']).'" placeholder="EUR_120x80" required></div><div class="uk-width-1-3"><label>Name</label><input class="uk-input" name="name" value="'.e($form['name']).'" placeholder="Europalette 120 × 80" required></div><div class="uk-width-1-3"><label>Kurzbezeichnung</label><input class="uk-input" name="short_label" value="'.e((string)($form['short_label'] ?? '')).'" placeholder="EUP"><div class="w-small w-muted">für Matrixzeilen, z. B. 1 EUP</div></div>';
     echo '<div class="uk-width-1-2"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="length_cm" value="'.e((string)$form['length_cm']).'"></div><div class="uk-width-1-2"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="width_cm" value="'.e((string)$form['width_cm']).'"></div>';
     echo '<div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="4" name="description">'.e((string)$form['description']).'</textarea></div><div class="uk-width-1-2"><label>Sortierung</label><input class="uk-input" type="number" name="sort_order" value="'.e((string)$form['sort_order']).'"></div><div class="uk-width-1-2 uk-flex uk-flex-middle"><label><input class="uk-checkbox" type="checkbox" name="is_active"'.checked((bool)$form['is_active']).'> aktiv</label></div></div>';
     echo '<div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1">Lademittel speichern</button></div></form></div>';
 
-    echo '<div class="uk-width-2-3@l"><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Lademittel</th><th>Maße</th><th>Beschreibung</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    echo '<div class="uk-width-2-3@l"><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Lademittel</th><th>Kurz</th><th>Maße</th><th>Beschreibung</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($rows as $r) {
         $dims = (($r['length_cm'] ?? '') !== '' || ($r['width_cm'] ?? '') !== '') ? e((string)$r['length_cm']).' × '.e((string)$r['width_cm']).' cm' : '<span class="w-muted">—</span>';
-        echo '<tr><td><strong>'.e($r['name']).'</strong><div class="w-small w-muted">'.e($r['code']).'</div></td><td>'.$dims.'</td><td>'.e(editorjs_plain_text((string)$r['description'])).'</td><td>'.($r['is_active']?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">inaktiv</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/package-sizes?edit='.(int)$r['id'].'">Bearbeiten</a></div></td></tr>';
+        $short = trim((string)($r['short_label'] ?? ''));
+        echo '<tr><td><strong>'.e($r['name']).'</strong><div class="w-small w-muted">'.e($r['code']).'</div></td><td><strong>'.e($short !== '' ? $short : (string)$r['code']).'</strong></td><td>'.$dims.'</td><td>'.e(editorjs_plain_text((string)$r['description'])).'</td><td>'.($r['is_active']?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">inaktiv</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/package-sizes?edit='.(int)$r['id'].'">Bearbeiten</a></div></td></tr>';
     }
-    if (!$rows) { echo '<tr><td colspan="5"><div class="w-empty">Noch keine Lademittel gepflegt.</div></td></tr>'; }
+    if (!$rows) { echo '<tr><td colspan="6"><div class="w-empty">Noch keine Lademittel gepflegt.</div></td></tr>'; }
     echo '</tbody></table></div></div></div>';
     page_end(); exit;
 }
@@ -50006,6 +50691,57 @@ function wenzel_matrix_loading_unit_label(array $set): string {
     return $label !== '' ? $label : 'Lademittel nicht definiert';
 }
 
+function wenzel_matrix_loading_unit_short_label(PDO $pdo, array $set): string {
+    $short = trim((string)($set['short_label'] ?? $set['loading_equipment_short_label'] ?? $set['pallet_type_short_label'] ?? ''));
+    if ($short !== '') { return $short; }
+    $code = wenzel_matrix_loading_unit_code($set);
+    if ($code !== '' && $code !== 'default' && db_table_exists($pdo, 'freight_pallet_types')) {
+        try {
+            wenzel_ensure_freight_pallet_short_label_column($pdo);
+            $stmt = $pdo->prepare('SELECT short_label, code FROM freight_pallet_types WHERE code=:code LIMIT 1');
+            $stmt->execute([':code'=>$code]);
+            $row = $stmt->fetch() ?: [];
+            $short = trim((string)($row['short_label'] ?? ''));
+            if ($short !== '') { return $short; }
+            $short = trim((string)($row['code'] ?? ''));
+            if ($short !== '') { return $short; }
+        } catch (Throwable) {}
+    }
+    return $code !== '' && $code !== 'default' ? $code : wenzel_matrix_loading_unit_label($set);
+}
+
+function wenzel_freight_matrix_price_row_label(int $number, string $loadingUnitLabel): string {
+    $loadingUnitLabel = trim($loadingUnitLabel);
+    if ($loadingUnitLabel === '') { $loadingUnitLabel = 'Lademittel'; }
+    return max(1, $number).' '.$loadingUnitLabel;
+}
+
+function wenzel_freight_pallet_type_select_label(array $row): string {
+    $name = trim((string)($row['name'] ?? ''));
+    $code = trim((string)($row['code'] ?? ''));
+    $short = trim((string)($row['short_label'] ?? ''));
+    if ($name === '') { $name = $code !== '' ? $code : 'Lademittel'; }
+    if ($short === '') { $short = $code; }
+    $label = $name;
+    if ($short !== '') { $label .= ' ('.$short.')'; }
+    $width = trim((string)($row['width_cm'] ?? ''));
+    $length = trim((string)($row['length_cm'] ?? ''));
+    if ($width !== '' && $length !== '') {
+        $fmt = static function(string $value): string {
+            return rtrim(rtrim(number_format((float)$value, 2, ',', ''), '0'), ',');
+        };
+        $label .= ' * '.$fmt($width).' x '.$fmt($length);
+    }
+    return $label;
+}
+
+function wenzel_freight_matrix_import_row_number(string $value): int {
+    $value = trim($value);
+    if ($value === '') { return 0; }
+    if (!preg_match('/^\s*(\d+)/u', $value, $match)) { return 0; }
+    return max(0, (int)$match[1]);
+}
+
 function wenzel_matrix_classification_label(array $set): string {
     $country = strtoupper((string)($set['country_code'] ?? ''));
     $zoneModel = wenzel_zone_model_label($set);
@@ -50036,7 +50772,31 @@ function wenzel_matrix_import_parse_price(string $raw): ?float {
 function wenzel_matrix_import_split_lines(string $text): array {
     $text = trim(wenzel_matrix_import_normalize_text($text), "\r\n");
     if (trim($text) === '') { return []; }
-    return array_values(array_filter(array_map(static fn($line) => rtrim((string)$line, "\r\n"), explode("\n", $text)), static fn($line) => trim((string)$line) !== ''));
+    $lines = [];
+    $current = '';
+    $inQuotes = false;
+    $length = strlen($text);
+    for ($i = 0; $i < $length; $i++) {
+        $char = $text[$i];
+        if ($char === '"') {
+            if ($inQuotes && ($i + 1) < $length && $text[$i + 1] === '"') {
+                $current .= '""';
+                $i++;
+                continue;
+            }
+            $inQuotes = !$inQuotes;
+            $current .= $char;
+            continue;
+        }
+        if ($char === "\n" && !$inQuotes) {
+            if (trim($current) !== '') { $lines[] = rtrim($current, "\r\n"); }
+            $current = '';
+            continue;
+        }
+        $current .= $char;
+    }
+    if (trim($current) !== '') { $lines[] = rtrim($current, "\r\n"); }
+    return $lines;
 }
 
 function wenzel_matrix_import_detect_delimiter(array $lines): string {
@@ -50121,9 +50881,25 @@ function wenzel_freight_matrix_template_rows(PDO $pdo, int $zoneModelId, string 
         $rows[] = $row;
     }
     $loadUnitCode = trim($loadUnitCode) !== '' ? trim($loadUnitCode) : 'EUP';
+    $loadUnitName = $loadUnitCode;
+    $loadUnitShortLabel = $loadUnitCode;
+    if (db_table_exists($pdo, 'freight_pallet_types')) {
+        try {
+            wenzel_ensure_freight_pallet_short_label_column($pdo);
+            $loadUnitNameStmt = $pdo->prepare('SELECT name, short_label FROM freight_pallet_types WHERE code=:code LIMIT 1');
+            $loadUnitNameStmt->execute([':code'=>$loadUnitCode]);
+            $loadUnitRow = $loadUnitNameStmt->fetch() ?: [];
+            $loadUnitName = trim((string)($loadUnitRow['name'] ?? $loadUnitCode));
+            $loadUnitShortLabel = trim((string)($loadUnitRow['short_label'] ?? ''));
+            if ($loadUnitShortLabel === '') { $loadUnitShortLabel = $loadUnitCode; }
+        } catch (Throwable) {
+            $loadUnitName = $loadUnitCode;
+            $loadUnitShortLabel = $loadUnitCode;
+        }
+    }
     $priceRowCount = max(1, min(200, $priceRowCount));
     for ($i = 1; $i <= $priceRowCount; $i++) {
-        $row = [$i.' '.$loadUnitCode];
+        $row = [wenzel_freight_matrix_price_row_label($i, $loadUnitShortLabel)];
         foreach ($zones as $_zone) { $row[] = ''; }
         $rows[] = $row;
     }
@@ -50241,19 +51017,33 @@ function wenzel_matrix_import_is_country_zone_header(array $cells): bool {
 }
 
 function wenzel_matrix_import_is_plz_row(array $cells): bool {
+    $isPlzCell = static function(string $cell): bool {
+        $cell = trim(str_replace(["\xc2\xa0", "\xe2\x80\xaf"], ' ', $cell));
+        if ($cell === '') { return false; }
+        $cell = preg_replace('/^\s*(plz\.?|postleitzahl|postcode|zip)\s*/iu', '', $cell) ?? $cell;
+        $cell = trim($cell);
+        if ($cell === '') { return false; }
+        return (bool)wenzel_import_parse_plz_cell($cell);
+    };
     $first = mb_strtolower(trim((string)($cells[0] ?? '')));
-    if ($first === '') {
-        for ($i=1; $i<count($cells); $i++) {
-            $cell = trim((string)$cells[$i]);
-            if ($cell !== '' && preg_match('/^\d+[A-Z0-9\s\-]*$/iu', $cell)) { return true; }
-        }
-        return false;
-    }
-    if (!in_array($first, ['plz', 'plz.', 'postleitzahl', 'postcode', 'zip'], true)) { return false; }
+    $first = preg_replace('/\s+/u', '', $first) ?? $first;
+    $firstIsPlzLabel = in_array($first, ['', 'plz', 'plz.', 'postleitzahl', 'postcode', 'zip'], true);
+    $plzLike = 0;
+    $rangeLike = 0;
+    $moneyLike = 0;
+    $filled = 0;
     for ($i=1; $i<count($cells); $i++) {
         $cell = trim((string)$cells[$i]);
-        if ($cell !== '' && preg_match('/^\d+[A-Z0-9\s\-]*$/iu', $cell)) { return true; }
+        if ($cell === '') { continue; }
+        $filled++;
+        if ($isPlzCell($cell)) { $plzLike++; }
+        if (preg_match('/[-–—]|\R|\b(plz|postleitzahl|postcode|zip)\b/iu', $cell)) { $rangeLike++; }
+        if (preg_match('/^\s*(?:€\s*)?\d{1,4}(?:[,.]\d{1,2})?\s*(?:€|EUR)?\s*$/iu', str_replace(["\xc2\xa0", "\xe2\x80\xaf"], ' ', $cell))) { $moneyLike++; }
     }
+    if ($filled === 0 || $plzLike === 0) { return false; }
+    if ($firstIsPlzLabel) { return true; }
+    if ($rangeLike > 0) { return true; }
+    if ($moneyLike === $filled) { return false; }
     return true;
 }
 
@@ -50512,11 +51302,18 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
         if (!$cells || count(array_filter($cells, static fn($v) => trim((string)$v) !== '')) === 0) { continue; }
         $lineNo = $lineIndex + 1;
         $rowKeyRaw = trim((string)($cells[0] ?? ''));
-        if ($rowKeyRaw === '') { continue; }
 
-        $isWp = strtoupper($rowKeyRaw) === 'WP';
+        $isWp = $schema === 'legacy' && strtoupper($rowKeyRaw) === 'WP';
         $palletCount = 0;
-        if (!$isWp) {
+        if ($schema !== 'legacy') {
+            $palletCount = wenzel_freight_matrix_import_row_number($rowKeyRaw);
+            if ($palletCount <= 0) {
+                $errors[] = 'Zeile '.$lineNo.': Nummer in der ersten Spalte „'.$rowKeyRaw.'“ konnte nicht gelesen werden.';
+                continue;
+            }
+            $rowKeyRaw = (string)$palletCount;
+        } elseif (!$isWp) {
+            if ($rowKeyRaw === '') { continue; }
             $numeric = preg_replace('/[^0-9,\.\-]/u', '', $rowKeyRaw) ?? '';
             $numeric = str_replace(',', '.', $numeric);
             if ($numeric === '' || !is_numeric($numeric)) {
@@ -50561,7 +51358,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
             'pallet_count'=>$palletCount,
             'is_wp'=>$isWp,
             'mode'=>$mode,
-            'label'=>($isWp ? 'WP' : $palletCount.' PAL'),
+            'label'=>($isWp ? 'WP' : wenzel_freight_matrix_price_row_label($palletCount, 'Lademittel')),
             'prices'=>$prices,
         ];
     }
@@ -50650,6 +51447,7 @@ function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input
     $importedRows = 0;
     $importedPrices = 0;
     $sort = 10;
+    $loadingUnitShortLabel = wenzel_matrix_loading_unit_short_label($pdo, $set);
 
     foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
         $rowKey = trim((string)($parsedRow['row_key'] ?? ''));
@@ -50659,8 +51457,7 @@ function wenzel_import_freight_matrix_schema(PDO $pdo, int $setId, string $input
 
         $isWp = !empty($parsedRow['is_wp']) || strtoupper($rowKey) === 'WP' || $mode === 'WP';
         $palletCount = $isWp ? 0 : max(1, (int)($parsedRow['pallet_count'] ?? $rowKey));
-        $rowLabel = $isWp ? 'WP' : ((string)$palletCount);
-        $displayLabel = $isWp ? 'WP' : ($rowLabel.' PAL');
+        $displayLabel = $isWp ? 'WP' : wenzel_freight_matrix_price_row_label($palletCount, $loadingUnitShortLabel);
 
         $stmt = $pdo->prepare('INSERT INTO freight_tariff_price_rows (tariff_set_id, pallet_count, row_label, sort_order, created_at, updated_at)
             VALUES (:set_id,:pallet_count,:row_label,:sort_order,NOW(),NOW())
@@ -50749,7 +51546,7 @@ function wenzel_offer_create_freight_import_set(PDO $pdo, array $validation, arr
     $stmt = $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,NULL,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,"EUR",0,1,:created_by,:updated_by,NOW(),NOW())');
     $stmt->execute([
         ':name'=>$matrixName,
-        ':description'=>'Aus Angebots-Excelimport erzeugt.',
+        ':description'=>'',
         ':tariff_basis'=>$loadUnitCode,
         ':country_code'=>$countryCode,
         ':country_scope'=>$senderLocation,
@@ -51483,6 +52280,7 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
     echo '<div class="uk-width-1-2@m uk-flex uk-flex-middle"><label><input class="uk-checkbox" type="checkbox" name="copy_prices" value="1" checked> Preise mitkopieren</label></div>';
     echo '</div></form></details>';
 
+    if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
     $palletTypeOptions = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
     echo '<details class="w-form-panel uk-margin-bottom"><summary><strong>Grunddaten / Zuordnung öffnen</strong> <span class="w-small w-muted">Land, Zonenmodell, Lademittel, Gewicht</span></summary><form method="post" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="save_matrix_meta"><input type="hidden" name="set_id" value="'.(int)$setId.'">';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Matrix-Zuordnung</h2><p class="w-card-subtitle">Eindeutige Klassifikation für Wartung: Land → Zonenmodell → Lademittel → Gewicht. Das Zonenmodell enthält Standort-/PLZ-Logik.</p></div><button class="uk-button uk-button-default"><span uk-icon="check"></span> Grunddaten speichern</button></div>';
@@ -51499,7 +52297,7 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
     echo '<div class="uk-width-1-2@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code">';
     echo '<option value="">Bitte wählen …</option>';
     foreach ($palletTypeOptions as $pt) {
-        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected($set['pallet_type_code'] ?? '', $pt['code']).'>'.e($pt['name'].' · '.$pt['code']).'</option>';
+        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected($set['pallet_type_code'] ?? '', $pt['code']).'>'.e(wenzel_freight_pallet_type_select_label($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel zentral unter <a href="/admin/settings/package-sizes">Lademittel</a> verwalten.</div></div>';
     echo '<div class="uk-width-1-4@m"><label>Lademittelname</label><input class="uk-input js-packmittel-name" name="pallet_type_name" value="'.e($set['pallet_type_name'] ?? '').'" readonly></div>';
@@ -51610,6 +52408,7 @@ if ($path === '/admin/offers/matrix-admin' || $path === '/admin/settings/matrix-
     }
 
     $sets=$pdo->query('SELECT s.*, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count FROM freight_tariff_sets s LEFT JOIN freight_tariff_zones z ON z.tariff_set_id=s.id LEFT JOIN freight_tariff_price_rows r ON r.tariff_set_id=s.id GROUP BY s.id ORDER BY s.country_code,s.pallet_type_code,s.max_weight_from_kg,s.name')->fetchAll();
+    if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
     $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
     page_start('Matrix-Verwaltung', 'Tarifmatrizen schneller duplizieren und nach Land, Palettengröße und Gewicht pflegen.'); alert_saved();
     if(($_GET['error'] ?? '') === 'clone'){ echo '<div class="uk-alert-danger" uk-alert>Matrix konnte nicht dupliziert werden. Bitte Pflichtfelder prüfen.</div>'; }
@@ -51620,7 +52419,7 @@ if ($path === '/admin/offers/matrix-admin' || $path === '/admin/settings/matrix-
     echo '</tbody></table></div></div><div class="uk-width-1-3@l"><form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="clone_matrix"><h2 class="w-card-title">Frachtmatrix kopieren</h2><p class="w-card-subtitle">Für viele Länder, Palettengrößen und Gewichtsklassen: bestehende Matrix kopieren und anschließend Preise zentral anpassen.</p><label>Quelle</label><select class="uk-select" name="source_set_id">';
     foreach($sets as $set){ echo '<option value="'.(int)$set['id'].'">'.e($set['country_code'].' · '.$set['name']).'</option>'; }
     echo '</select><label class="uk-margin-small-top">Neuer Name *</label><input class="uk-input" name="name" required><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-3"><label>Land *</label>'.country_select_html('country_code', 'AT', true).'</div><div class="uk-width-2-3"><label>Geltungsbereich</label><input class="uk-input" name="country_scope"></div><div class="uk-width-1-1"><label>Lademittel</label><select class="uk-select" name="pallet_type_code" required><option value="">Lademittel aus Einstellungen wählen …</option>';
-    foreach($palletTypeOptionsForClone as $pt){ echo '<option value="'.e($pt['code']).'">'.e($pt['name'].' · '.$pt['code']).'</option>'; }
+    foreach($palletTypeOptionsForClone as $pt){ echo '<option value="'.e($pt['code']).'">'.e(wenzel_freight_pallet_type_select_label($pt)).'</option>'; }
     echo '</select><div class="w-small w-muted">Lademittel werden ausschließlich unter Einstellungen → Lademittel gepflegt.</div></div><div class="uk-width-1-2"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="max_weight_from_kg" value="0"></div><div class="uk-width-1-2"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="max_weight_to_kg"></div><div class="uk-width-1-2"><label>Gültig ab</label><input class="uk-input" type="date" name="valid_from"></div><div class="uk-width-1-2"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_to"></div></div><div class="uk-margin-top"><button class="uk-button w-primary uk-width-1-1"><span uk-icon="copy"></span> Frachtmatrix kopieren</button></div></form></div></div>';
     page_end(); exit;
 }
@@ -52062,6 +52861,119 @@ if ($path === '/admin/users/invite') {
     }
 }
 
+if ($path === '/admin/users/reassign-records') {
+    require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo();
+    $error = '';
+    $sourceUserId = (int)($_POST['source_user_id'] ?? $_GET['source_user_id'] ?? 0);
+    $targetUserId = (int)($_POST['target_user_id'] ?? $_GET['target_user_id'] ?? 0);
+    $targets = wenzel_user_reassignment_targets($pdo);
+    $targetMap = [];
+    foreach ($targets as $target) { $targetMap[wenzel_user_reassignment_key($target)] = $target; }
+    $targetKeys = array_values(array_map(static fn(array $target): string => wenzel_user_reassignment_key($target), $targets));
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && (string)($_POST['reassign_action'] ?? '') === 'apply') {
+        try {
+            if ($sourceUserId <= 0) { throw new RuntimeException('Bitte einen Quellbenutzer auswählen.'); }
+            if ($targetUserId <= 0) { throw new RuntimeException('Bitte einen Zielbenutzer auswählen.'); }
+            if ($sourceUserId === $targetUserId) { throw new RuntimeException('Alter und neuer Benutzer müssen unterschiedlich sein.'); }
+            if (!$targetKeys) { throw new RuntimeException('Keine übertragbaren Zuordnungen gefunden.'); }
+            $sourceCheckStmt = $pdo->prepare('SELECT id FROM users WHERE id=:id LIMIT 1');
+            $sourceCheckStmt->execute([':id'=>$sourceUserId]);
+            if (!$sourceCheckStmt->fetchColumn()) { throw new RuntimeException('Der Quellbenutzer wurde nicht gefunden.'); }
+            $targetStmt = $pdo->prepare("SELECT id FROM users WHERE id=:id AND COALESCE(status,'active')='active' LIMIT 1");
+            $targetStmt->execute([':id'=>$targetUserId]);
+            if (!$targetStmt->fetchColumn()) { throw new RuntimeException('Der Zielbenutzer ist nicht aktiv.'); }
+            $pdo->beginTransaction();
+            $changed = 0; $changedTargets = [];
+            foreach ($targetKeys as $key) {
+                if (!isset($targetMap[$key])) { continue; }
+                $affected = wenzel_user_reassignment_update($pdo, $targetMap[$key], $sourceUserId, $targetUserId);
+                if ($affected > 0) {
+                    $changed += $affected;
+                    $changedTargets[$key] = $affected;
+                }
+            }
+            $remainingTargets = [];
+            foreach ($targetKeys as $key) {
+                if (!isset($targetMap[$key])) { continue; }
+                $remaining = wenzel_user_reassignment_count($pdo, $targetMap[$key], $sourceUserId);
+                if ($remaining > 0) {
+                    $remainingTargets[] = $key.' ('.$remaining.')';
+                }
+            }
+            if ($remainingTargets) {
+                throw new RuntimeException('Neuzuordnung unvollständig. Es gibt weiterhin Verweise auf den Quellbenutzer: '.implode(', ', $remainingTargets));
+            }
+            $pdo->commit();
+            Audit::log('user.records_reassigned', current_user_id(), 'user', (string)$sourceUserId, ['target_user_id'=>$targetUserId, 'changed'=>$changed, 'targets'=>$changedTargets]);
+            redirect('/admin/users/reassign-records?source_user_id='.$sourceUserId.'&target_user_id='.$targetUserId.'&reassigned='.$changed);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $error = $e->getMessage();
+        }
+    }
+    $sourceUsers = [];
+    $users = [];
+    try {
+        $sourceUsers = $pdo->query("SELECT id,name,username,email,status FROM users ORDER BY FIELD(COALESCE(status,'active'),'active','invited','locked','disabled','inactive','archived'), name, username, id")->fetchAll() ?: [];
+        $users = $pdo->query("SELECT id,name,username,email,status FROM users WHERE COALESCE(status,'active')='active' ORDER BY name, username, id")->fetchAll() ?: [];
+    } catch (Throwable) { $users = []; }
+    $sourceUser = null;
+    if ($sourceUserId > 0) {
+        try {
+            $sourceStmt = $pdo->prepare('SELECT id,name,username,email,status FROM users WHERE id=:id LIMIT 1');
+            $sourceStmt->execute([':id'=>$sourceUserId]);
+            $sourceUser = $sourceStmt->fetch() ?: null;
+        } catch (Throwable) { $sourceUser = null; }
+    }
+    $counts = [];
+    if ($sourceUserId > 0) {
+        foreach ($targets as $target) {
+            $counts[wenzel_user_reassignment_key($target)] = wenzel_user_reassignment_count($pdo, $target, $sourceUserId);
+        }
+    }
+    $groups = [];
+    foreach ($targets as $target) { $groups[(string)($target['group'] ?? 'Weitere')][] = $target; }
+    $totalFound = 0;
+    foreach ($targetKeys as $key) { $totalFound += (int)($counts[$key] ?? 0); }
+    page_start('Benutzer-Zuordnungen umhängen', 'Datensätze von einem nicht mehr vorhandenen oder falschen Benutzer auf einen aktiven Benutzer übertragen.');
+    if (isset($_GET['reassigned'])) { echo '<div class="uk-alert-success" uk-alert>'.(int)$_GET['reassigned'].' Zuordnungen wurden übertragen.</div>'; }
+    if ($error !== '') { echo '<div class="uk-alert-danger" uk-alert>'.e($error).'</div>'; }
+    echo '<div class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Benutzer ersetzen</h2><p class="wc-card__subtitle">Quell- und Zielbenutzer auswählen und alle fachlichen Zuordnungen übertragen. Rollen und Berechtigungen des Zielbenutzers bleiben unverändert.</p></div><div class="wc-actions">'.Ui::button('Zur Benutzerliste', '/admin/users', 'secondary', 'users').'</div></div>';
+    echo '<form method="post" class="uk-form-stacked">'.csrf_field().'<div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-2-5@m"><label class="uk-form-label">Quell-Benutzer</label><select class="uk-select" name="source_user_id"><option value="0">Quellbenutzer wählen</option>';
+    foreach ($sourceUsers as $userRow) {
+        $label = trim((string)($userRow['name'] ?: $userRow['username'] ?: ('Benutzer #'.(int)$userRow['id'])));
+        $email = trim((string)($userRow['email'] ?? ''));
+        $status = trim((string)($userRow['status'] ?? ''));
+        echo '<option value="'.(int)$userRow['id'].'"'.selected($sourceUserId, (int)$userRow['id']).'>'.e($label.($email !== '' ? ' · '.$email : '').($status !== '' ? ' · '.$status : '').' (#'.(int)$userRow['id'].')').'</option>';
+    }
+    echo '</select></div>';
+    echo '<div class="uk-width-2-5@m"><label class="uk-form-label">Ziel-Benutzer</label><select class="uk-select" name="target_user_id"><option value="0">Zielbenutzer wählen</option>';
+    foreach ($users as $userRow) {
+        $label = trim((string)($userRow['name'] ?: $userRow['username'] ?: ('Benutzer #'.(int)$userRow['id'])));
+        $email = trim((string)($userRow['email'] ?? ''));
+        echo '<option value="'.(int)$userRow['id'].'"'.selected($targetUserId, (int)$userRow['id']).'>'.e($label.($email !== '' ? ' · '.$email : '').' (#'.(int)$userRow['id'].')').'</option>';
+    }
+    echo '</select></div><div class="uk-width-1-5@m uk-flex uk-flex-bottom"><button class="uk-button uk-button-default" type="submit" name="reassign_action" value="preview"><span uk-icon="search"></span> Prüfen</button></div>';
+    if ($sourceUserId > 0) {
+        $sourceLabel = $sourceUser ? trim((string)($sourceUser['name'] ?: $sourceUser['username'] ?: ('Benutzer #'.$sourceUserId))) : 'Benutzer existiert nicht mehr';
+        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert>Quelle: <strong>'.e($sourceLabel).'</strong> (#'.(int)$sourceUserId.') · Zu übertragende Treffer: <strong>'.(int)$totalFound.'</strong></div></div>';
+    }
+    echo '<div class="uk-width-1-1"><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bereich</th><th>Tabelle</th><th>Spalte</th><th class="uk-text-right">Treffer</th></tr></thead><tbody>';
+    foreach ($groups as $groupLabel => $groupTargets) {
+        echo '<tr><td colspan="4"><strong>'.e($groupLabel).'</strong></td></tr>';
+        foreach ($groupTargets as $target) {
+            $key = wenzel_user_reassignment_key($target);
+            echo '<tr><td>'.e((string)($target['table_label'] ?? $target['table'])).'</td><td><code>'.e((string)$target['table']).'</code></td><td>'.e((string)($target['column_label'] ?? $target['column'])).'<div class="w-small w-muted"><code>'.e((string)$target['column']).'</code></div></td><td class="uk-text-right">'.(int)($counts[$key] ?? 0).'</td></tr>';
+        }
+    }
+    if (!$targets) { echo '<tr><td colspan="4"><div class="w-empty">Keine passenden Benutzer-Zuordnungen gefunden.</div></td></tr>'; }
+    echo '</tbody></table></div></div>';
+    echo '<div class="uk-width-1-1"><button class="uk-button w-primary" type="submit" name="reassign_action" value="apply" onclick="return confirm(\'Alle gefundenen Zuordnungen wirklich auf den Zielbenutzer übertragen?\');"><span uk-icon="refresh"></span> Alle Zuordnungen übertragen</button></div>';
+    echo '</div></form></div>';
+    page_end(); exit;
+}
+
 if ($path === '/admin/users') {
     require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); wenzel_user_mail_schema_ensure($pdo);
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
@@ -52162,7 +53074,7 @@ if ($path === '/admin/users') {
     if (isset($_GET['invite_failed'])) { echo '<div class="uk-alert-danger" uk-alert>Einladungsmail konnte nicht versendet werden: '.e((string)$_GET['invite_failed']).'</div>'; }
     if (isset($_GET['impersonate_failed'])) { echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['impersonate_failed']).'</div>'; }
     echo '<div class="w-users-page">';
-    echo '<section class="wc-card w-users-workspace"><div class="wc-card__header w-users-workspace-head"><div><h2 class="wc-card__title">Benutzerübersicht</h2><p class="wc-card__subtitle">Suchen, filtern und fehlende Rollen, Ansprechpartner oder Sicherheitsmerkmale schnell erkennen.</p></div><div class="wc-actions w-users-primary-actions">'.Ui::button('Rollen', '/admin/roles', 'secondary', 'lock').Ui::button('Benutzer anlegen', '/admin/users/edit', 'primary', 'plus').'</div></div>';
+    echo '<section class="wc-card w-users-workspace"><div class="wc-card__header w-users-workspace-head"><div><h2 class="wc-card__title">Benutzerübersicht</h2><p class="wc-card__subtitle">Suchen, filtern und fehlende Rollen, Ansprechpartner oder Sicherheitsmerkmale schnell erkennen.</p></div><div class="wc-actions w-users-primary-actions">'.Ui::button('Zuordnungen umhängen', '/admin/users/reassign-records', 'secondary', 'refresh').Ui::button('Rollen', '/admin/roles', 'secondary', 'lock').Ui::button('Benutzer anlegen', '/admin/users/edit', 'primary', 'plus').'</div></div>';
     echo '<form method="get" class="w-users-filter" aria-label="Benutzer filtern"><div class="w-users-filter-grid">';
     echo '<div class="wc-field"><label class="wc-field__label" for="users-q">Suche</label><input class="wc-input uk-input" id="users-q" name="q" value="'.e($q).'" placeholder="Name, E-Mail, Rolle, Ansprechpartner"></div>';
     echo '<div class="wc-field"><label class="wc-field__label" for="users-status">Status</label><select class="wc-select uk-select" id="users-status" name="status"><option value="">Alle Status</option>'; foreach ($statusOptions as $statusCode) { echo '<option value="'.e($statusCode).'"'.selected($statusFilter, $statusCode).'>'.e($statusLabels[$statusCode] ?? ucfirst((string)$statusCode)).'</option>'; } echo '</select></div>';
