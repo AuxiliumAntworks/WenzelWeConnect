@@ -2,6 +2,7 @@
 
 namespace App\Http;
 
+use App\Core\PageRuntime;
 use RuntimeException;
 
 final class Router
@@ -40,6 +41,7 @@ final class Router
             return false;
         }
 
+        PageRuntime::markNewStructure();
         $response = $this->invoke($handler);
         if (is_string($response)) {
             echo $response;

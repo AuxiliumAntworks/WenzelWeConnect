@@ -995,6 +995,7 @@ function wenzel_mail_template_eyebrow_settings(): array {
         'spot_price_request_mail_eyebrow' => ['label'=>'Badge Tagespreis-Preisanfrage', 'default'=>'Preisanfrage'],
         'public_request_internal_mail_eyebrow' => ['label'=>'Badge Formular intern', 'default'=>'{request.token}'],
         'public_request_customer_mail_eyebrow' => ['label'=>'Badge Formular Kundenbestätigung', 'default'=>'Referenz {request.token}'],
+        'tender_final_documents_mail_eyebrow' => ['label'=>'Badge Ausschreibung Ergebnisdokumente', 'default'=>'Ergebnisdokumente'],
         'offer_customer_reminder_eyebrow' => ['label'=>'Badge Kunden-Reminder', 'default'=>'Reminder'],
         'offer_sales_reminder_eyebrow' => ['label'=>'Badge Außendienst-Reminder', 'default'=>'Außendienst'],
         'offer_approval_request_eyebrow' => ['label'=>'Badge Freigabeanforderung', 'default'=>'Freigabe'],
@@ -10196,6 +10197,19 @@ function wenzel_tender_schema_ensure(PDO $pdo): void {
         INDEX idx_tenders_created (created_at)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tender_statuses (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        code VARCHAR(40) NOT NULL,
+        name VARCHAR(160) NOT NULL,
+        sort_order INT UNSIGNED NOT NULL DEFAULT 100,
+        is_final TINYINT(1) NOT NULL DEFAULT 0,
+        is_active TINYINT(1) NOT NULL DEFAULT 1,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        UNIQUE KEY uq_tender_statuses_code (code),
+        INDEX idx_tender_statuses_order (is_active, sort_order, name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
     $pdo->exec("CREATE TABLE IF NOT EXISTS tender_documents (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         tender_id BIGINT UNSIGNED NOT NULL,
@@ -10347,6 +10361,12 @@ function wenzel_tender_schema_ensure(PDO $pdo): void {
     foreach (['tender_id'=>'BIGINT UNSIGNED NULL','reminder_kind'=>'VARCHAR(40) NOT NULL DEFAULT \'deadline_before\'','title'=>'VARCHAR(190) NOT NULL DEFAULT \'\'','offset_value'=>'INT UNSIGNED NOT NULL DEFAULT 3','offset_unit'=>'VARCHAR(20) NOT NULL DEFAULT \'days\'','recipient_mode'=>'VARCHAR(40) NOT NULL DEFAULT \'owner\'','status_code'=>'VARCHAR(30) NOT NULL DEFAULT \'active\'','last_sent_at'=>'DATETIME NULL','sent_count'=>'INT UNSIGNED NOT NULL DEFAULT 0','created_by'=>'INT UNSIGNED NULL','updated_by'=>'INT UNSIGNED NULL','created_at'=>'DATETIME NULL','updated_at'=>'DATETIME NULL'] as $col=>$def) { wenzel_tender_add_column_if_missing($pdo,'tender_general_reminders',$col,$def); }
     foreach (['tender_id'=>'BIGINT UNSIGNED NULL','actor_user_id'=>'INT UNSIGNED NULL','event_type'=>'VARCHAR(80) NOT NULL DEFAULT \'system\'','message'=>'TEXT NULL','metadata_json'=>'LONGTEXT NULL','created_at'=>'DATETIME NULL'] as $col=>$def) { wenzel_tender_add_column_if_missing($pdo,'tender_activity_log',$col,$def); }
     foreach (['tender_id'=>'BIGINT UNSIGNED NULL','request_id'=>'BIGINT UNSIGNED NULL','sent_by'=>'INT UNSIGNED NULL','to_email'=>'TEXT NULL','subject'=>'VARCHAR(255) NOT NULL DEFAULT \'\'','body'=>'LONGTEXT NULL','status'=>'VARCHAR(30) NOT NULL DEFAULT \'pending\'','error_message'=>'TEXT NULL','created_at'=>'DATETIME NULL'] as $col=>$def) { wenzel_tender_add_column_if_missing($pdo,'tender_mail_log',$col,$def); }
+    if ((int)$pdo->query('SELECT COUNT(*) FROM tender_statuses')->fetchColumn() === 0) {
+        $seedStatus = $pdo->prepare('INSERT INTO tender_statuses (code,name,sort_order,is_final,is_active,created_at,updated_at) VALUES (:code,:name,:sort_order,:is_final,1,NOW(),NOW())');
+        foreach (wenzel_tender_status_defaults() as $code=>$status) {
+            $seedStatus->execute([':code'=>$code, ':name'=>$status['name'], ':sort_order'=>$status['sort_order'], ':is_final'=>$status['is_final']]);
+        }
+    }
 }
 
 function wenzel_tender_storage_root(): string {
@@ -10416,13 +10436,61 @@ function wenzel_tender_message_attachment_download(PDO $pdo, array $attachment):
     exit;
 }
 
-function wenzel_tender_statuses(): array {
+function wenzel_tender_status_defaults(): array {
     return [
-        'draft'=>'Entwurf','review'=>'In Prüfung','price_requests'=>'Preisabfrage läuft','questions_open'=>'Rückfragen offen','calculation'=>'Kalkulation läuft','offer_creation'=>'Angebot in Erstellung','approval'=>'Zur Freigabe','done'=>'Fertig','submitted'=>'Abgegeben','won'=>'Gewonnen','lost'=>'Verloren','cancelled'=>'Abgebrochen'
+        'draft'=>['name'=>'Entwurf','sort_order'=>10,'is_final'=>0],
+        'review'=>['name'=>'In Prüfung','sort_order'=>20,'is_final'=>0],
+        'price_requests'=>['name'=>'Preisabfrage läuft','sort_order'=>30,'is_final'=>0],
+        'questions_open'=>['name'=>'Rückfragen offen','sort_order'=>40,'is_final'=>0],
+        'calculation'=>['name'=>'Kalkulation läuft','sort_order'=>50,'is_final'=>0],
+        'offer_creation'=>['name'=>'Angebot in Erstellung','sort_order'=>60,'is_final'=>0],
+        'approval'=>['name'=>'Zur Freigabe gesendet','sort_order'=>70,'is_final'=>0],
+        'done'=>['name'=>'Fertig','sort_order'=>80,'is_final'=>1],
+        'submitted'=>['name'=>'Abgegeben','sort_order'=>90,'is_final'=>1],
+        'won'=>['name'=>'Gewonnen','sort_order'=>100,'is_final'=>1],
+        'lost'=>['name'=>'Verloren','sort_order'=>110,'is_final'=>1],
+        'cancelled'=>['name'=>'Abgebrochen','sort_order'=>120,'is_final'=>1],
     ];
 }
-function wenzel_tender_status_label(string $code): string { $m=wenzel_tender_statuses(); return $m[$code] ?? ($code!==''?$code:'—'); }
-function wenzel_tender_final_statuses(): array { return ['done','submitted','won','lost','cancelled']; }
+function wenzel_tender_status_key(string $value): string {
+    $key = strtolower(trim($value));
+    $key = strtr($key, ['ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss']);
+    $key = preg_replace('/[^a-z0-9_]+/', '_', $key) ?? '';
+    return trim(preg_replace('/_+/', '_', $key) ?? $key, '_');
+}
+function wenzel_tender_statuses(bool $activeOnly = true): array {
+    static $cache = [];
+    $cacheKey = $activeOnly ? 'active' : 'all';
+    if (array_key_exists($cacheKey, $cache)) { return $cache[$cacheKey]; }
+    $fallback = [];
+    foreach (wenzel_tender_status_defaults() as $code=>$status) { $fallback[$code] = $status['name']; }
+    try {
+        $pdo = Database::pdo();
+        if (!db_table_exists($pdo, 'tender_statuses')) { return $fallback; }
+        $where = $activeOnly ? ' WHERE is_active=1' : '';
+        $rows = $pdo->query('SELECT code,name FROM tender_statuses'.$where.' ORDER BY sort_order,name')->fetchAll() ?: [];
+        $statuses = [];
+        foreach ($rows as $row) {
+            $code = trim((string)($row['code'] ?? ''));
+            $name = trim((string)($row['name'] ?? ''));
+            if ($code !== '' && $name !== '') { $statuses[$code] = $name; }
+        }
+        return $cache[$cacheKey] = ($statuses ?: $fallback);
+    } catch (Throwable) { return $fallback; }
+}
+function wenzel_tender_status_label(string $code): string { $m=wenzel_tender_statuses(false); return $m[$code] ?? ($code!==''?$code:'—'); }
+function wenzel_tender_final_statuses(): array {
+    static $cache = null;
+    if (is_array($cache)) { return $cache; }
+    try {
+        $pdo = Database::pdo();
+        if (db_table_exists($pdo, 'tender_statuses')) {
+            $rows = $pdo->query('SELECT code FROM tender_statuses WHERE is_final=1 ORDER BY sort_order,name')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            return $cache = array_values(array_map('strval', $rows));
+        }
+    } catch (Throwable) {}
+    return $cache = array_keys(array_filter(wenzel_tender_status_defaults(), static fn($status)=>(int)$status['is_final'] === 1));
+}
 function wenzel_tender_priorities(): array { return ['low'=>'Niedrig','normal'=>'Normal','high'=>'Hoch','critical'=>'Kritisch']; }
 function wenzel_tender_priority_label(string $code): string { $m=wenzel_tender_priorities(); return $m[$code] ?? 'Normal'; }
 function wenzel_tender_request_types(): array { return ['price_request'=>'Preisanfrage','question'=>'Rückfrage','calculation_note'=>'Kalkulationshinweis','document_review'=>'Dokumentenprüfung','feasibility'=>'Machbarkeitsprüfung','transit_time'=>'Laufzeitprüfung','customs'=>'Zollprüfung','warehouse'=>'Lagerkostenprüfung','final_approval'=>'Finale Freigabe']; }
@@ -10481,6 +10549,16 @@ function wenzel_tender_general_reminder_due_state_label(array $tender, array $ru
 }
 function wenzel_tender_datetime_label(?DateTimeImmutable $dt): string {
     return $dt ? $dt->format('d.m.Y H:i') : '—';
+}
+function wenzel_tender_datetime_break_html(?DateTimeImmutable $dt): string {
+    if (!$dt) { return '—'; }
+    return '<span style="display:inline-block"><span style="display:block">'.e($dt->format('d.m.Y')).'</span><span class="w-small w-muted" style="display:block">'.e($dt->format('H:i')).'</span></span>';
+}
+function wenzel_tender_deadline_break_html($value): string {
+    $raw = trim((string)$value);
+    if ($raw === '' || $raw === '0000-00-00 00:00:00') { return '—'; }
+    try { return wenzel_tender_datetime_break_html(new DateTimeImmutable($raw)); }
+    catch (Throwable) { return e($raw); }
 }
 function wenzel_tender_general_reminder_recipients_for(PDO $pdo, array $tender, array $rule): array {
     $mode = (string)($rule['recipient_mode'] ?? 'processor');
@@ -10598,7 +10676,7 @@ function wenzel_tender_render_general_reminders(PDO $pdo, array $tender): void {
             echo '<div class="w-tender-timeline-edit">';
             echo '<div class="w-tender-reminder-real-grid uk-margin-small-bottom">';
             echo '<div><span>Reminder-Datum</span><strong>'.e($dueLabel).'</strong><small>'.e($stateLabel).'</small></div>';
-            echo '<div><span>Abgabefrist</span><strong>'.e(wenzel_tender_datetime_label($deadline)).'</strong><small>'.e($distanceLabel).'</small></div>';
+            echo '<div><span>Abgabefrist</span><strong>'.wenzel_tender_datetime_break_html($deadline).'</strong><small>'.e($distanceLabel).'</small></div>';
             echo '<div><span>Empfänger</span><strong>'.e(wenzel_tender_general_reminder_recipient_label((string)$rule['recipient_mode'])).'</strong><small>'.($active?'aktiv':'inaktiv').'</small></div>';
             echo '<div><span>Versand</span><strong>'.e($sentLabel).'</strong><small>'.(int)($rule['sent_count'] ?? 0).' Versand(e)</small></div>';
             echo '</div>';
@@ -10667,10 +10745,12 @@ function wenzel_tender_full(PDO $pdo, int $id): array {
     if (db_table_exists($pdo, 'customers')) {
         $select[] = wenzel_tender_column_exists_raw($pdo,'customers','name') ? 'c.name AS customer_name' : 'CONCAT("Kunde #",t.customer_id) AS customer_name';
         $select[] = wenzel_tender_column_exists_raw($pdo,'customers','main_customer_number') ? 'c.main_customer_number AS main_customer_number' : 'NULL AS main_customer_number';
+        $select[] = wenzel_tender_column_exists_raw($pdo,'customers','email') ? 'c.email AS customer_email' : 'NULL AS customer_email';
         $joins[] = 'LEFT JOIN customers c ON c.id=t.customer_id';
     } else {
         $select[] = 'CONCAT("Kunde #",t.customer_id) AS customer_name';
         $select[] = 'NULL AS main_customer_number';
+        $select[] = 'NULL AS customer_email';
     }
     if (db_table_exists($pdo, 'customer_contacts')) {
         $first = wenzel_tender_column_exists_raw($pdo,'customer_contacts','first_name') ? 'cc.first_name' : 'NULL';
@@ -10923,6 +11003,356 @@ function wenzel_tender_send_result_mail(PDO $pdo, int $requestId, int $messageId
     wenzel_tender_send_mail_log($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,$status,$error);
 }
 
+function wenzel_tender_mail_recipient_list(array $emails): string {
+    $valid = [];
+    foreach ($emails as $email) {
+        $email = trim((string)$email);
+        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $valid[strtolower($email)] = $email;
+        }
+    }
+    return implode(',', array_values($valid));
+}
+
+function wenzel_tender_final_documents(PDO $pdo, int $tenderId): array {
+    $st = $pdo->prepare('SELECT * FROM tender_documents WHERE tender_id=:id AND document_group="final" ORDER BY created_at DESC,id DESC');
+    $st->execute([':id'=>$tenderId]);
+    return $st->fetchAll() ?: [];
+}
+
+function wenzel_tender_documents_as_mail_attachments(array $documents): array {
+    $root = wenzel_tender_storage_root();
+    $rootReal = realpath($root) ?: $root;
+    $attachments = [];
+    $errors = [];
+    foreach ($documents as $doc) {
+        $rel = ltrim((string)($doc['storage_path'] ?? ''), '/');
+        $full = realpath($root . '/' . $rel);
+        if (!$full || !str_starts_with($full, $rootReal) || !is_file($full)) {
+            $errors[] = (string)($doc['original_name'] ?? 'Dokument') . ': Datei nicht gefunden.';
+            continue;
+        }
+        $content = file_get_contents($full);
+        if ($content === false) {
+            $errors[] = (string)($doc['original_name'] ?? 'Dokument') . ': Datei nicht lesbar.';
+            continue;
+        }
+        $attachments[] = [
+            'name' => (string)($doc['original_name'] ?? basename($full)),
+            'mime' => (string)($doc['mime_type'] ?: 'application/octet-stream'),
+            'content' => $content,
+        ];
+    }
+    return ['attachments'=>$attachments, 'errors'=>$errors];
+}
+
+function wenzel_tender_final_document_link_valid_days(): int {
+    return max(1, min(365, (int)offer_setting_value('tender_final_documents_link_valid_days', '14')));
+}
+
+function wenzel_tender_final_document_link_expires_at(): int {
+    return time() + wenzel_tender_final_document_link_valid_days() * 86400;
+}
+
+function wenzel_tender_public_document_token(array $doc, int $expiresAt): string {
+    $payload = (int)($doc['id'] ?? 0) . '|' . (int)($doc['tender_id'] ?? 0) . '|' . (string)($doc['storage_path'] ?? '') . '|' . $expiresAt;
+    return hash_hmac('sha256', $payload, wenzel_customer_request_access_crypto_key());
+}
+
+function wenzel_tender_public_document_download_link(array $doc, int $expiresAt): string {
+    return wenzel_absolute_admin_url('/tender/final-document?document_id='.(int)($doc['id'] ?? 0).'&expires='.$expiresAt.'&token='.rawurlencode(wenzel_tender_public_document_token($doc, $expiresAt)));
+}
+
+function wenzel_tender_public_final_documents_token(int $tenderId, int $expiresAt): string {
+    return hash_hmac('sha256', 'tender-final-documents|'.$tenderId.'|'.$expiresAt, wenzel_customer_request_access_crypto_key());
+}
+
+function wenzel_tender_public_final_documents_page_link(int $tenderId, int $expiresAt): string {
+    return wenzel_absolute_admin_url('/tender/final-documents?tender_id='.$tenderId.'&expires='.$expiresAt.'&token='.rawurlencode(wenzel_tender_public_final_documents_token($tenderId, $expiresAt)));
+}
+
+function wenzel_tender_final_documents_mail_defaults(): array {
+    return [
+        'subject' => 'Ergebnisdokumente zur Ausschreibung: {tender.title}',
+        'body' => "Sehr geehrte Damen und Herren,\n\nzur Ausschreibung {tender.title} stehen die Ergebnisdokumente auf unserer Downloadseite bereit.\n\nDownloadseite:\n{download.url}\n\nDer Link ist gültig bis {download.expires_at}.\n\nDokumente:\n{documents.list}\n\nFreundliche Grüße\n{user.name}",
+    ];
+}
+
+function wenzel_tender_final_documents_template_map(array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): array {
+    $userName = (string)($user['name'] ?? $user['username'] ?? '');
+    $userEmail = (string)($user['email'] ?? '');
+    $userSignature = wenzel_user_effective_signature_plain($user);
+    $documentNames = [];
+    foreach ($documents as $doc) {
+        $name = trim((string)($doc['original_name'] ?? ''));
+        if ($name !== '') { $documentNames[] = '- '.$name; }
+    }
+    $documentsList = $documentNames ? implode("\n", $documentNames) : '- keine Ergebnisdokumente vorhanden';
+    $adminUrl = wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)($tender['id'] ?? 0));
+    return [
+        '{tender.id}' => (string)(int)($tender['id'] ?? 0),
+        '{{tender.id}}' => (string)(int)($tender['id'] ?? 0),
+        '{tender.title}' => (string)($tender['title'] ?? ''),
+        '{{tender.title}}' => (string)($tender['title'] ?? ''),
+        '{tender.status}' => wenzel_tender_status_label((string)($tender['status_code'] ?? '')),
+        '{{tender.status}}' => wenzel_tender_status_label((string)($tender['status_code'] ?? '')),
+        '{tender.admin_url}' => $adminUrl,
+        '{{tender.admin_url}}' => $adminUrl,
+        '{customer.name}' => (string)($tender['customer_name'] ?? ''),
+        '{{customer.name}}' => (string)($tender['customer_name'] ?? ''),
+        '{customer.email}' => (string)(($tender['customer_contact_email'] ?? '') ?: ($tender['customer_email'] ?? '')),
+        '{{customer.email}}' => (string)(($tender['customer_contact_email'] ?? '') ?: ($tender['customer_email'] ?? '')),
+        '{customer.contact_name}' => (string)($tender['customer_contact_name'] ?? ''),
+        '{{customer.contact_name}}' => (string)($tender['customer_contact_name'] ?? ''),
+        '{download.url}' => $downloadUrl,
+        '{{download.url}}' => $downloadUrl,
+        '{download.expires_at}' => date('d.m.Y H:i', $expiresAt),
+        '{{download.expires_at}}' => date('d.m.Y H:i', $expiresAt),
+        '{documents.count}' => (string)count($documents),
+        '{{documents.count}}' => (string)count($documents),
+        '{documents.list}' => $documentsList,
+        '{{documents.list}}' => $documentsList,
+        '{user.name}' => $userName,
+        '{{user.name}}' => $userName,
+        '{user.email}' => $userEmail,
+        '{{user.email}}' => $userEmail,
+        '{user.signature}' => $userSignature,
+        '{{user.signature}}' => $userSignature,
+    ];
+}
+
+function wenzel_tender_final_documents_template_text(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {
+    $template = wenzel_editorjs_to_plain_text($template);
+    $template = wenzel_offer_mail_template_signature_linebreaks($template, "\n");
+    return strtr($template, wenzel_tender_final_documents_template_map($tender, $user, $downloadUrl, $expiresAt, $documents));
+}
+
+function wenzel_tender_final_documents_template_html(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {
+    $isEditorJson = function_exists('editorjs_is_json') && editorjs_is_json($template);
+    $template = wenzel_offer_mail_template_signature_linebreaks($template, $isEditorJson ? '<br>' : "\n");
+    $template = wenzel_editorjs_apply_template_map($template, wenzel_tender_final_documents_template_map($tender, $user, $downloadUrl, $expiresAt, $documents));
+    $html = '<div style="'.wenzel_mail_base_style().'">'.wenzel_editorjs_to_html_mail($template).'</div>';
+    return wenzel_mail_apply_global_signature($html, [], $user);
+}
+
+function wenzel_tender_public_token_is_expired(int $expiresAt): bool {
+    return $expiresAt < time();
+}
+
+function wenzel_tender_public_final_document_download(PDO $pdo, int $docId, int $expiresAt, string $token): void {
+    $doc = wenzel_tender_document_full($pdo, $docId, 0);
+    if ($expiresAt < 1 || wenzel_tender_public_token_is_expired($expiresAt) || (string)($doc['document_group'] ?? '') !== 'final' || !hash_equals(wenzel_tender_public_document_token($doc, $expiresAt), $token)) {
+        http_response_code(404);
+        exit('Dokument nicht gefunden.');
+    }
+    $full = wenzel_tender_storage_root().'/'.ltrim((string)$doc['storage_path'],'/');
+    if(!is_file($full)){
+        http_response_code(404);
+        exit('Datei nicht gefunden.');
+    }
+    header('Content-Type: '.($doc['mime_type'] ?: 'application/octet-stream'));
+    header('Content-Length: '.filesize($full));
+    header('Content-Disposition: attachment; filename="'.rawurlencode((string)$doc['original_name']).'"; filename*=UTF-8\'\''.rawurlencode((string)$doc['original_name']));
+    header('X-Content-Type-Options: nosniff');
+    readfile($full);
+    exit;
+}
+
+function wenzel_tender_render_public_final_documents(PDO $pdo, int $tenderId, int $expiresAt, string $token): void {
+    if ($tenderId < 1 || $expiresAt < 1 || wenzel_tender_public_token_is_expired($expiresAt) || !hash_equals(wenzel_tender_public_final_documents_token($tenderId, $expiresAt), $token)) {
+        http_response_code(404);
+        view_header('Download nicht gefunden');
+        echo '<main class="uk-container uk-margin-large-top"><div class="uk-alert-warning" uk-alert>Downloadseite nicht gefunden, Link ungültig oder abgelaufen.</div></main>';
+        view_footer();
+        exit;
+    }
+    $t = wenzel_tender_full($pdo, $tenderId);
+    $documents = wenzel_tender_final_documents($pdo, $tenderId);
+    view_header('Ergebnisdokumente');
+    echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><section class="w-page-hero"><div class="w-page-kicker">Wenzel Ausschreibung</div><h1 class="w-page-title">Ergebnisdokumente</h1><p class="w-page-subtitle">'.e((string)$t['customer_name']).' · '.e((string)$t['title']).'</p></section>';
+    echo '<div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Downloads</h2><p class="w-card-subtitle">Dieser Downloadlink ist gültig bis '.e(date('d.m.Y H:i', $expiresAt)).'.</p>';
+    if(!$documents){
+        echo '<div class="w-empty">Derzeit sind keine Ergebnisdokumente verfügbar.</div>';
+    } else {
+        echo '<div class="w-tender-doc-grid">';
+        foreach($documents as $doc){
+            $size=(int)($doc['size_bytes'] ?? 0);
+            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e((string)$doc['original_name']).'</strong><div class="w-small w-muted">'.($size>0?number_format($size/1024,1,',','.').' KB':'Größe unbekannt').(!empty($doc['created_at'])?' · '.e(date('d.m.Y H:i',strtotime((string)$doc['created_at']))):'').'</div>'.(!empty($doc['note'])?'<div class="w-small">'.e((string)$doc['note']).'</div>':'').'</div><div class="w-dashboard-list-actions"><a class="uk-button w-primary uk-button-small" href="'.e(wenzel_tender_public_document_download_link($doc, $expiresAt)).'"><span uk-icon="download"></span> Download</a></div></div>';
+        }
+        echo '</div>';
+    }
+    echo '</div></main>';
+    view_footer();
+    exit;
+}
+
+function wenzel_tender_send_for_approval(PDO $pdo, int $tenderId, ?array $selectedEmails = null): array {
+    $t = wenzel_tender_full($pdo, $tenderId);
+    $defaultEmails = [
+        $t['processor_email'] ?? '',
+        $t['sales_email'] ?? '',
+        $t['owner_email'] ?? '',
+    ];
+    $to = wenzel_tender_mail_recipient_list($selectedEmails === null ? $defaultEmails : $selectedEmails);
+    $subject = 'Ausschreibung zur Freigabe: ' . (string)$t['title'];
+    $link = wenzel_absolute_admin_url('/admin/tenders/show?id=' . $tenderId);
+    $body = '<div style="'.wenzel_mail_base_style('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(wenzel_tender_status_label('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';
+    if ($to === '') {
+        wenzel_tender_send_mail_log($pdo, $tenderId, null, '', $subject, $body, 'failed', 'Keine gültigen internen Empfänger für die Freigabe hinterlegt.');
+        wenzel_tender_activity($pdo, $tenderId, 'tender.approval_failed', 'Freigabe konnte nicht gesendet werden: kein Empfänger');
+        return ['sent'=>0, 'failed'=>1, 'reason'=>'no_recipients'];
+    }
+    [$fromEmail,$fromName,$reply] = wenzel_mail_sender_context(Auth::user() ?: []);
+    $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+    $status = 'failed';
+    $error = '';
+    try {
+        if (!wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $reply, '', $bcc, true)) {
+            throw new RuntimeException('Mail konnte nicht übergeben werden.');
+        }
+        $status = 'sent';
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+        error_log('Tender approval mail failed: '.$error);
+    }
+    if ($status === 'sent') {
+        $pdo->prepare('UPDATE tenders SET status_code="approval", updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>current_user_id() ?: null, ':id'=>$tenderId]);
+    }
+    wenzel_tender_send_mail_log($pdo, $tenderId, null, $to, $subject, $body, $status, $error);
+    wenzel_tender_activity($pdo, $tenderId, $status === 'sent' ? 'tender.approval_sent' : 'tender.approval_failed', $status === 'sent' ? 'Ausschreibung zur Freigabe gesendet' : 'Freigabemail konnte nicht gesendet werden', ['to'=>$to, 'error'=>$error]);
+    return ['sent'=>$status === 'sent' ? 1 : 0, 'failed'=>$status === 'sent' ? 0 : 1, 'reason'=>$error];
+}
+
+function wenzel_tender_customer_mail_recipients(PDO $pdo, array $tender): array {
+    $recipients = [];
+    $add = static function (string $email, string $label, string $source, bool $default = false) use (&$recipients): void {
+        $email = trim($email);
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { return; }
+        $key = strtolower($email);
+        $recipients[$key] = [
+            'email' => $email,
+            'label' => trim($label) !== '' ? trim($label) : $email,
+            'source' => $source,
+            'default' => !empty($recipients[$key]['default']) || $default,
+        ];
+    };
+    $add((string)($tender['customer_contact_email'] ?? ''), (string)($tender['customer_contact_name'] ?? 'Kundenkontakt'), 'gewählter Ansprechpartner', true);
+    $add((string)($tender['customer_email'] ?? ''), (string)($tender['customer_name'] ?? 'Kunde'), 'Kundenstamm', empty($tender['customer_contact_email']));
+    try {
+        if (db_table_exists($pdo,'customer_contacts')) {
+            $cols=db_table_columns($pdo,'customer_contacts');
+            $first=isset($cols['first_name'])?'first_name':'NULL';
+            $last=isset($cols['last_name'])?'last_name':'NULL';
+            $email=isset($cols['email'])?'email':'NULL';
+            $pos=isset($cols['position'])?'position':'NULL';
+            $where=isset($cols['status'])?' AND status<>"archived"':'';
+            $st=$pdo->prepare('SELECT id,TRIM(CONCAT_WS(" ",'.$first.','.$last.')) AS name,'.$email.' AS email,'.$pos.' AS position FROM customer_contacts WHERE customer_id=:customer_id'.$where.' ORDER BY '.(isset($cols['last_name'])?'last_name, ':'').'id');
+            $st->execute([':customer_id'=>(int)($tender['customer_id'] ?? 0)]);
+            foreach($st->fetchAll() ?: [] as $contact){
+                $label = trim((string)($contact['name'] ?? ''));
+                if (!empty($contact['position'])) { $label .= ($label!==''?' · ':'').(string)$contact['position']; }
+                $add((string)($contact['email'] ?? ''), $label, 'Kundenansprechpartner', (int)($contact['id'] ?? 0)===(int)($tender['customer_contact_id'] ?? 0));
+            }
+        }
+    } catch (Throwable $e) { error_log('Tender final documents customer recipients failed: '.$e->getMessage()); }
+    uasort($recipients, static fn($a,$b) => ($a['default'] === $b['default']) ? strcasecmp((string)$a['label'], (string)$b['label']) : (!empty($a['default']) ? -1 : 1));
+    return array_values($recipients);
+}
+
+function wenzel_tender_final_documents_internal_recipients(PDO $pdo, array $tender): array {
+    $items = wenzel_tender_approval_recipients($pdo, $tender);
+    foreach ($items as &$item) {
+        $mail = strtolower(trim((string)($item['email'] ?? '')));
+        $item['default'] = in_array($mail, array_filter(array_map(static fn($v)=>strtolower(trim((string)$v)), [$tender['processor_email'] ?? '', $tender['sales_email'] ?? '', $tender['owner_email'] ?? ''])), true);
+    }
+    unset($item);
+    return $items;
+}
+
+function wenzel_tender_send_final_documents_to_customer(PDO $pdo, int $tenderId, ?array $toEmails = null, ?array $ccEmails = null, ?string $subjectOverride = null, ?string $bodyOverride = null): array {
+    $t = wenzel_tender_full($pdo, $tenderId);
+    $defaultTo = trim((string)($t['customer_contact_email'] ?? ''));
+    if (!filter_var($defaultTo, FILTER_VALIDATE_EMAIL)) { $defaultTo = trim((string)($t['customer_email'] ?? '')); }
+    $to = wenzel_tender_mail_recipient_list($toEmails === null ? [$defaultTo] : $toEmails);
+    $cc = wenzel_tender_mail_recipient_list($ccEmails ?? []);
+    $documents = wenzel_tender_final_documents($pdo, $tenderId);
+    $expiresAt = wenzel_tender_final_document_link_expires_at();
+    $downloadPageLink = wenzel_tender_public_final_documents_page_link($tenderId, $expiresAt);
+    $defaults = wenzel_tender_final_documents_mail_defaults();
+    $user = Auth::user() ?: [];
+    $subjectTemplate = trim((string)($subjectOverride ?? offer_setting_value('tender_final_documents_mail_subject', $defaults['subject'])));
+    if ($subjectTemplate === '') { $subjectTemplate = $defaults['subject']; }
+    $bodyTemplate = (string)($bodyOverride ?? offer_setting_value('tender_final_documents_mail_body', $defaults['body']));
+    if (trim($bodyTemplate) === '') { $bodyTemplate = $defaults['body']; }
+    $subject = wenzel_tender_final_documents_template_text($subjectTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents);
+    $body = wenzel_mail_body_with_eyebrow(wenzel_tender_final_documents_template_html($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), wenzel_mail_template_eyebrow('tender_final_documents_mail_eyebrow'));
+    if ($to === '') {
+        wenzel_tender_send_mail_log($pdo, $tenderId, null, $to, $subject, $body, 'failed', 'Keine gültige Kunden-E-Mail hinterlegt.');
+        return ['sent'=>0, 'failed'=>1, 'documents'=>count($documents), 'reason'=>'no_customer_email'];
+    }
+    if (!$documents) {
+        wenzel_tender_send_mail_log($pdo, $tenderId, null, $to, $subject, $body, 'failed', 'Keine Ergebnisdokumente vorhanden.');
+        return ['sent'=>0, 'failed'=>1, 'documents'=>0, 'reason'=>'no_documents'];
+    }
+    [$fromEmail,$fromName,$reply] = wenzel_mail_sender_context(Auth::user() ?: []);
+    $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+    $status = 'failed';
+    $error = '';
+    try {
+        if (!wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $reply, $cc, $bcc, true)) {
+            throw new RuntimeException('Mail konnte nicht übergeben werden.');
+        }
+        $status = 'sent';
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+        error_log('Tender final documents customer mail failed: '.$error);
+    }
+    if ($status === 'sent') {
+        $pdo->prepare('UPDATE tenders SET status_code="submitted", updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>current_user_id() ?: null, ':id'=>$tenderId]);
+    }
+    wenzel_tender_send_mail_log($pdo, $tenderId, null, $to, $subject, $body, $status, $error);
+    wenzel_tender_activity($pdo, $tenderId, $status === 'sent' ? 'tender.final_documents_sent' : 'tender.final_documents_failed', $status === 'sent' ? 'Downloadlinks für Ergebnisdokumente an Kunden gesendet' : 'Downloadlinks für Ergebnisdokumente konnten nicht gesendet werden', ['to'=>$to, 'cc'=>$cc, 'documents'=>count($documents), 'error'=>$error]);
+    return ['sent'=>$status === 'sent' ? 1 : 0, 'failed'=>$status === 'sent' ? 0 : 1, 'documents'=>count($documents), 'reason'=>$error];
+}
+
+function wenzel_tender_approval_recipients(PDO $pdo, array $tender): array {
+    [, , $wcs, $users] = wenzel_tender_form_selects($pdo);
+    $defaults = [];
+    foreach ([$tender['processor_email'] ?? '', $tender['sales_email'] ?? '', $tender['owner_email'] ?? ''] as $mail) {
+        $mail = strtolower(trim((string)$mail));
+        if ($mail !== '') { $defaults[$mail] = true; }
+    }
+    $recipients = [];
+    foreach ($wcs as $wc) {
+        $mail = trim((string)($wc['email'] ?? ''));
+        if ($mail === '' || !filter_var($mail, FILTER_VALIDATE_EMAIL)) { continue; }
+        $key = strtolower($mail);
+        $recipients[$key] = [
+            'email' => $mail,
+            'label' => trim((string)($wc['name'] ?? 'Kontakt') . (((string)($wc['role_title'] ?? '')) !== '' ? ' · ' . (string)$wc['role_title'] : '')),
+            'source' => 'Interner Ansprechpartner',
+            'default' => isset($defaults[$key]),
+        ];
+    }
+    foreach ($users as $userRow) {
+        $mail = trim((string)($userRow['email'] ?? ''));
+        if ($mail === '' || !filter_var($mail, FILTER_VALIDATE_EMAIL)) { continue; }
+        $key = strtolower($mail);
+        if (!isset($recipients[$key])) {
+            $recipients[$key] = [
+                'email' => $mail,
+                'label' => trim((string)($userRow['name'] ?? 'User')),
+                'source' => 'Benutzer',
+                'default' => isset($defaults[$key]),
+            ];
+        } elseif (isset($defaults[$key])) {
+            $recipients[$key]['default'] = true;
+        }
+    }
+    uasort($recipients, static fn($a, $b) => strcasecmp((string)$a['label'], (string)$b['label']));
+    return array_values($recipients);
+}
+
 function wenzel_tender_options_html(array $items, string $selected=''): string { $html=''; foreach($items as $k=>$v){ $html.='<option value="'.e((string)$k).'"'.selected($selected,(string)$k).'>'.e((string)$v).'</option>'; } return $html; }
 
 function wenzel_tender_customer_contact_for_post(PDO $pdo, int $customerId, int $contactId): ?int {
@@ -10968,6 +11398,29 @@ function wenzel_tender_form_selects(PDO $pdo): array {
         }
     } catch (Throwable $e) { error_log('Tender users select failed: '.$e->getMessage()); }
     return [$customers,$customerContacts,$wenzelContacts,$users];
+}
+
+function wenzel_tender_render_approval_form(PDO $pdo, int $id): void {
+    $t = wenzel_tender_full($pdo, $id);
+    $recipients = wenzel_tender_approval_recipients($pdo, $t);
+    page_start('Freigabe senden', e((string)$t['title']));
+    echo '<style>.w-tender-approval-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.w-tender-approval-option{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(17,20,41,.10);border-radius:12px;background:#fff;padding:11px 12px}.w-tender-approval-option input{margin-top:4px}.w-tender-approval-option strong{display:block;color:#111429;line-height:1.2}.w-tender-approval-option span{display:block;color:#667085;font-size:.82rem;overflow-wrap:anywhere}.w-tender-approval-option em{display:block;color:#667085;font-size:.76rem;font-style:normal;margin-top:2px}@media(max-width:760px){.w-tender-approval-grid{grid-template-columns:1fr}}</style>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">Zur Freigabe senden</h2><p class="w-card-subtitle uk-margin-small-top">'.e((string)$t['customer_name']).' · '.e((string)$t['title']).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$id.'"><span uk-icon="arrow-left"></span> Zur Ausschreibung</a></div></div>';
+    if(isset($_GET['approval_failed'])){ echo '<div class="uk-alert-warning" uk-alert>Freigabe konnte nicht gesendet werden. Bitte mindestens einen Empfänger mit gültiger E-Mail auswählen.</div>'; }
+    echo '<form method="post" action="/admin/tenders/send-approval" class="uk-card uk-card-default uk-card-body w-card">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'">';
+    echo '<h3 class="w-card-title">Interne Ansprechpartner</h3><p class="w-card-subtitle">Wählen Sie die Empfänger aus, die den Freigabelink zur Ausschreibung erhalten sollen.</p>';
+    if(!$recipients){
+        echo '<div class="w-empty">Keine internen Ansprechpartner oder Benutzer mit gültiger E-Mail vorhanden.</div>';
+    } else {
+        echo '<div class="w-tender-approval-grid uk-margin-top">';
+        foreach($recipients as $recipient){
+            echo '<label class="w-tender-approval-option"><input class="uk-checkbox" type="checkbox" name="approval_recipients[]" value="'.e((string)$recipient['email']).'"'.(!empty($recipient['default'])?' checked':'').'><span><strong>'.e((string)$recipient['label']).'</strong><span>'.e((string)$recipient['email']).'</span><em>'.e((string)$recipient['source']).(!empty($recipient['default'])?' · Standardempfänger':'').'</em></span></label>';
+        }
+        echo '</div>';
+    }
+    echo '<div class="uk-margin-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$id.'">Abbrechen</a></div><div><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Zur Freigabe senden</button></div></div></form>';
+    page_end();
+    exit;
 }
 
 function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
@@ -11124,11 +11577,11 @@ function wenzel_tender_render_detail(PDO $pdo, int $id): void {
 
     page_start('Ausschreibung: '.$t['title'], e($t['customer_name']).' · '.wenzel_tender_status_label((string)$t['status_code']));
     echo '<style>.w-tender-ampel{display:inline-flex;align-items:center;gap:7px}.w-tender-dot{width:12px;height:12px;border-radius:50%;display:inline-block}.w-tender-dot.green{background:#46b450}.w-tender-dot.yellow{background:#f0b429}.w-tender-dot.red{background:#d63638}.w-tender-dot.grey{background:#98a2b3}.w-tender-detail-tabs{margin-top:22px;border-bottom:1px solid rgba(17,20,41,.10)}.w-tender-detail-tabs>li>a{font-weight:800;text-transform:none;letter-spacing:0;border-radius:12px 12px 0 0}.w-tender-detail-tabs .w-tender-tab-count{display:inline-flex;margin-left:6px;border-radius:999px;padding:1px 7px;background:#f3f4f6;color:#344054;font-size:.75rem}.w-tender-tab-panel{padding-top:4px}.w-tender-chat{border-left:3px solid rgba(130,188,33,.35);padding-left:12px}.w-tender-msg{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}.w-tender-msg-meta{background:#f7f8fa;border:1px solid rgba(17,20,41,.08);border-radius:12px;padding:10px;color:#667085;font-size:.78rem;line-height:1.35}.w-tender-msg-meta strong{display:block;color:#111429;font-size:.84rem;margin-top:3px}.w-tender-msg-meta .w-tender-result-flag{display:inline-flex;margin-top:7px;border-radius:999px;background:#f3faeb;border:1px solid rgba(130,188,33,.35);padding:2px 7px;color:#111429;font-weight:900;font-size:1rem;line-height:1}.w-tender-msg-body{background:#f7f8fa;border-radius:12px;padding:10px 12px;min-height:48px}.w-tender-msg.result .w-tender-msg-body{border:2px solid #82BC21;background:#f3faeb}.w-tender-msg-actions{margin-top:8px;text-align:right}.w-tender-msg-attachments{margin-top:8px;display:grid;gap:6px}.w-tender-msg-attachment{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid rgba(17,20,41,.10);border-radius:10px;background:#fff;padding:7px 8px}.w-tender-chat-upload{margin-top:8px;background:#fbfcfd;border:1px dashed rgba(17,20,41,.18);border-radius:12px;padding:8px}.w-tender-doc-grid{display:grid;gap:8px}.w-tender-kpi-grid{align-items:stretch}.w-tender-kpi-grid>div{display:flex}.w-tender-kpi-card{width:100%;height:100%;min-height:116px;display:flex;flex-direction:column;justify-content:space-between}.w-tender-kpi-card .w-kpi-label{min-height:18px}.w-tender-kpi-card .w-card-title{min-height:38px;display:flex;align-items:center;line-height:1.15;margin-top:4px}.w-tender-kpi-card .w-tender-progress{margin-top:8px}.w-tender-progress{height:10px;background:#edf0f4;border-radius:99px;overflow:hidden}.w-tender-progress span{display:block;height:100%;background:#82BC21}.w-tender-request-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.w-tender-request-meta-item{background:#f7f8fa;border:1px solid rgba(17,20,41,.07);border-radius:12px;padding:10px}.w-tender-request-meta-item span{display:block;font-size:.75rem;color:#667085;text-transform:uppercase;letter-spacing:.03em}.w-tender-request-docs{display:grid;gap:8px;margin-top:10px}.w-tender-request-doc{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid rgba(17,20,41,.08);border-radius:12px;background:#fff;padding:9px 10px}.w-tender-request-section-title{font-size:.82rem;font-weight:800;color:#111429;text-transform:uppercase;letter-spacing:.035em;margin-top:12px}.w-tender-document-edit{background:#fbfcfd;border:1px dashed rgba(17,20,41,.18);border-radius:14px;padding:10px;margin-top:10px}.w-tender-document-edit-list{display:grid;gap:6px;margin-top:6px}.w-tender-request-accordion{border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;overflow:hidden}.w-tender-request-accordion>summary{list-style:none;cursor:pointer;padding:14px 16px;background:#f7f8fa;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.w-tender-request-accordion>summary::-webkit-details-marker{display:none}.w-tender-request-summary-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.w-tender-request-summary-title strong{font-size:1.05rem}.w-tender-request-summary-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.w-tender-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(17,20,41,.10);background:#fff;border-radius:999px;padding:4px 9px;font-size:.78rem;font-weight:700;color:#344054}.w-tender-pill.primary{background:#f3faeb;border-color:rgba(130,188,33,.35);color:#111429}.w-tender-request-body{padding:14px 16px}.w-tender-request-edit-panel{margin-top:16px;border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;overflow:hidden}.w-tender-request-edit-panel>summary{cursor:pointer;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:#f7f8fa;list-style:none}.w-tender-request-edit-panel>summary::-webkit-details-marker{display:none}.w-tender-request-edit-form{padding:16px}.w-tender-request-edit-grid{margin-top:0}.w-tender-edit-block{border:1px solid rgba(17,20,41,.08);background:#fbfcfd;border-radius:14px;padding:12px}.w-tender-edit-block-title{font-size:.78rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#667085;margin-bottom:8px}.w-tender-edit-doc-list{max-height:240px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.w-tender-edit-doc-option{border:1px solid rgba(17,20,41,.10);border-radius:12px;background:#fff;padding:9px 10px;display:flex;gap:8px;align-items:flex-start}.w-tender-edit-doc-option input{margin-top:3px}.w-tender-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.w-tender-reminder-list{display:grid;gap:10px}.w-tender-general-reminder{border:1px solid rgba(17,20,41,.10);border-radius:14px;background:#fff;overflow:hidden}.w-tender-general-reminder>summary{cursor:pointer;list-style:none;padding:12px 14px;background:#f7f8fa;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.w-tender-general-reminder>summary::-webkit-details-marker{display:none}.w-tender-general-reminder>form{padding:12px 14px}@media(max-width:960px){.w-tender-request-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.w-tender-edit-doc-list{grid-template-columns:1fr}}@media(max-width:640px){.w-tender-request-meta{grid-template-columns:1fr}.w-tender-request-doc{align-items:flex-start;flex-direction:column}.w-tender-request-accordion>summary{align-items:flex-start;flex-direction:column}.w-tender-msg{grid-template-columns:1fr}.w-tender-msg-actions{text-align:left}.w-tender-detail-tabs{overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}}.w-tender-chat-workspace{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}.w-tender-chat-sidebar{display:grid;gap:12px}.w-tender-side-card{background:#fbfcfd;border:1px solid rgba(17,20,41,.08);border-radius:16px;padding:14px}.w-tender-side-title{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.055em;color:#667085;margin-bottom:9px}.w-tender-fact-list{display:grid;gap:8px;margin:0}.w-tender-fact-list div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:start}.w-tender-fact-list dt{font-size:.74rem;color:#667085;font-weight:800;text-transform:uppercase;letter-spacing:.025em}.w-tender-fact-list dd{margin:0;font-weight:700;color:#111429;min-width:0;overflow-wrap:anywhere}.w-tender-side-text{font-size:.88rem;line-height:1.55;color:#273044}.w-tender-side-text .w-editor-content p{margin:.35rem 0}.w-tender-doc-quiet{display:grid;gap:7px}.w-tender-doc-quiet-item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid rgba(17,20,41,.08);border-radius:12px;padding:9px 10px}.w-tender-doc-quiet-item strong{font-size:.86rem}.w-tender-doc-quiet-item .uk-button{flex:0 0 auto}.w-tender-chat-panel{background:#f6f8fb;border:1px solid rgba(17,20,41,.08);border-radius:18px;padding:14px;min-width:0}.w-tender-chat-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid rgba(17,20,41,.08);padding-bottom:12px;margin-bottom:12px}.w-tender-chat-panel-head h4{margin:0;font-size:1.05rem;font-weight:900;color:#111429}.w-tender-section-eyebrow{font-size:.73rem;font-weight:900;text-transform:uppercase;letter-spacing:.055em;color:#667085}.w-tender-message-list{display:grid;gap:12px}.w-tender-chat-panel .w-tender-msg{grid-template-columns:128px minmax(0,1fr);gap:14px;margin-top:0}.w-tender-chat-panel .w-tender-msg-meta{background:transparent;border:0;border-radius:0;padding:3px 0 0;color:#667085;text-align:left}.w-tender-chat-panel .w-tender-msg-meta strong{font-size:.82rem;color:#111429;margin-top:4px;line-height:1.25}.w-tender-chat-panel .w-tender-msg-body{background:#fff;border:1px solid rgba(17,20,41,.09);border-radius:16px;padding:14px 16px;box-shadow:0 8px 22px rgba(17,20,41,.045);min-height:44px}.w-tender-chat-panel .w-tender-msg.result .w-tender-msg-body{border-color:rgba(130,188,33,.45);background:#f8fcf3;box-shadow:inset 4px 0 0 #82BC21,0 8px 22px rgba(17,20,41,.045)}.w-tender-chat-panel .w-tender-msg-attachments{margin-top:10px}.w-tender-chat-panel .w-tender-msg-attachment{background:#f9fafb;border-radius:12px;padding:8px 10px}.w-tender-chat-panel .w-tender-msg-actions{text-align:left;margin:7px 0 0 0}.w-tender-chat-reply{margin-top:14px;border-top:1px solid rgba(17,20,41,.08);padding-top:14px}.w-tender-chat-reply textarea{background:#fff!important;border-radius:14px!important}.w-tender-chat-reply .w-tender-chat-upload{background:#fff;border-color:rgba(17,20,41,.14)}.w-tender-request-edit-panel{background:#fff}.w-tender-request-edit-panel>summary{outline:none}.w-tender-request-body{background:#fff}@media(max-width:1100px){.w-tender-chat-workspace{grid-template-columns:1fr}.w-tender-chat-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.w-tender-side-card:nth-child(2),.w-tender-side-card:nth-child(3),.w-tender-request-edit-panel{grid-column:1/-1}}@media(max-width:700px){.w-tender-chat-sidebar{grid-template-columns:1fr}.w-tender-chat-panel .w-tender-msg{grid-template-columns:1fr}.w-tender-chat-panel .w-tender-msg-actions{margin-left:0}.w-tender-chat-panel-head{flex-direction:column}.w-tender-fact-list div{grid-template-columns:1fr;gap:2px}.w-tender-doc-quiet-item{align-items:flex-start;flex-direction:column}}</style>';
-    if(isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Ausschreibung wurde gespeichert.</div>'; if(isset($_GET['request_sent'])) echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde erstellt. Dokumentfreigabe: '.(int)($_GET['docs_shared']??0).' Dokument(e). Mailstatus: '.(((int)($_GET['mail_sent']??0)===1)?'gesendet':'nicht gesendet/prüfen').'.</div>'; if(isset($_GET['request_updated'])) echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde aktualisiert. Dokumentfreigabe: '.(int)($_GET['docs_shared']??0).' Dokument(e). Mailstatus: '.(((int)($_GET['mail_sent']??0)===1)?'gesendet':'nicht gesendet/keine Benachrichtigung').'.</div>'; if(isset($_GET['request_docs_updated'])) echo '<div class="uk-alert-success" uk-alert>Dokumentfreigabe wurde aktualisiert: '.(int)($_GET['docs_shared']??0).' Dokument(e).</div>'; if(isset($_GET['message_saved'])) echo '<div class="uk-alert-success" uk-alert>Nachricht wurde gespeichert'.(((int)($_GET['attachments']??0)>0)?' · '.(int)$_GET['attachments'].' Anhang/Anhänge':'').'.</div>'; if(isset($_GET['message_empty'])) echo '<div class="uk-alert-warning" uk-alert>Bitte Text eingeben oder mindestens ein Dokument hochladen.</div>'; if(isset($_GET['result_marked'])) echo '<div class="uk-alert-success" uk-alert>Antwort wurde als Ergebnis markiert und der Ansprechpartner informiert.</div>'; if(isset($_GET['documents_uploaded'])) echo '<div class="uk-alert-success" uk-alert>'.(int)$_GET['documents_uploaded'].' Dokument(e) hochgeladen.</div>'; if(isset($_GET['reminder_saved'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gespeichert.</div>'; if(isset($_GET['reminder_deleted'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gelöscht.</div>';
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e($t['title']).'</h2><p class="w-card-subtitle uk-margin-small-top">'.e($t['customer_name']).' · '.e(wenzel_tender_status_label((string)$t['status_code'])).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a><a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="list"></span> Übersicht</a>'; if(current_user_is_superadmin()){ echo '<form method="post" action="/admin/tenders/delete" style="display:inline" onsubmit="return confirm(&quot;Ausschreibung endgültig löschen? Dokumente, Preisanfragen, Chat, Reminder und Aktivitäten werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>'; } echo '</div></div>';
+    if(isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Ausschreibung wurde gespeichert.</div>'; if(isset($_GET['approval_sent'])) echo '<div class="uk-alert-success" uk-alert>Ausschreibung wurde zur Freigabe gesendet.</div>'; if(isset($_GET['approval_failed'])) echo '<div class="uk-alert-warning" uk-alert>Freigabe konnte nicht gesendet werden. Bitte interne Empfänger prüfen.</div>'; if(isset($_GET['final_documents_sent'])) echo '<div class="uk-alert-success" uk-alert>Ergebnisdokumente wurden an den Kunden gesendet: '.(int)($_GET['documents']??0).' Dokument(e).</div>'; if(isset($_GET['portal_upload_documented'])) echo '<div class="uk-alert-success" uk-alert>Portal-Upload der Ergebnisdokumente wurde dokumentiert: '.(int)($_GET['documents']??0).' Dokument(e).</div>'; if(isset($_GET['final_documents_failed'])) echo '<div class="uk-alert-warning" uk-alert>Ergebnisdokumente konnten nicht gesendet werden. Grund: '.e((string)($_GET['reason']??'bitte prüfen')).'.</div>'; if(isset($_GET['request_sent'])) echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde erstellt. Dokumentfreigabe: '.(int)($_GET['docs_shared']??0).' Dokument(e). Mailstatus: '.(((int)($_GET['mail_sent']??0)===1)?'gesendet':'nicht gesendet/prüfen').'.</div>'; if(isset($_GET['request_updated'])) echo '<div class="uk-alert-success" uk-alert>Preisanfrage wurde aktualisiert. Dokumentfreigabe: '.(int)($_GET['docs_shared']??0).' Dokument(e). Mailstatus: '.(((int)($_GET['mail_sent']??0)===1)?'gesendet':'nicht gesendet/keine Benachrichtigung').'.</div>'; if(isset($_GET['request_docs_updated'])) echo '<div class="uk-alert-success" uk-alert>Dokumentfreigabe wurde aktualisiert: '.(int)($_GET['docs_shared']??0).' Dokument(e).</div>'; if(isset($_GET['message_saved'])) echo '<div class="uk-alert-success" uk-alert>Nachricht wurde gespeichert'.(((int)($_GET['attachments']??0)>0)?' · '.(int)$_GET['attachments'].' Anhang/Anhänge':'').'.</div>'; if(isset($_GET['message_empty'])) echo '<div class="uk-alert-warning" uk-alert>Bitte Text eingeben oder mindestens ein Dokument hochladen.</div>'; if(isset($_GET['result_marked'])) echo '<div class="uk-alert-success" uk-alert>Antwort wurde als Ergebnis markiert und der Ansprechpartner informiert.</div>'; if(isset($_GET['documents_uploaded'])) echo '<div class="uk-alert-success" uk-alert>'.(int)$_GET['documents_uploaded'].' Dokument(e) hochgeladen.</div>'; if(isset($_GET['reminder_saved'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gespeichert.</div>'; if(isset($_GET['reminder_deleted'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gelöscht.</div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e($t['title']).'</h2><p class="w-card-subtitle uk-margin-small-top">'.e($t['customer_name']).' · '.e(wenzel_tender_status_label((string)$t['status_code'])).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders/approval?id='.$id.'"><span uk-icon="check"></span> Zur Freigabe senden</a><a class="uk-button w-primary" href="/admin/tenders/final-documents-mail?id='.$id.'"><span uk-icon="mail"></span> Ergebnisdokumente dem Kunden senden</a><form method="post" action="/admin/tenders/document-portal-upload" style="display:inline" onsubmit="return confirm(&quot;Portal-Upload der Ergebnisdokumente jetzt dokumentieren?&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><button class="uk-button uk-button-default" type="submit"><span uk-icon="upload"></span> Portal-Upload dokumentieren</button></form><a class="uk-button uk-button-default" href="/admin/tenders/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a><a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="list"></span> Übersicht</a>'; if(current_user_is_superadmin()){ echo '<form method="post" action="/admin/tenders/delete" style="display:inline" onsubmit="return confirm(&quot;Ausschreibung endgültig löschen? Dokumente, Preisanfragen, Chat, Reminder und Aktivitäten werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>'; } echo '</div></div>';
     echo '<div class="uk-grid-small uk-child-width-1-4@m w-tender-kpi-grid" uk-grid>';
     echo '<div><div class="uk-card uk-card-default uk-card-body w-card w-tender-kpi-card"><div><div class="w-kpi-label">Ampel</div><div class="w-card-title w-tender-ampel"><span class="w-tender-dot '.$ampel.'"></span>'.e($ampelText).'</div></div></div></div>';
-    echo '<div><div class="uk-card uk-card-default uk-card-body w-card w-tender-kpi-card"><div><div class="w-kpi-label">Abgabefrist</div><div class="w-card-title">'.(!empty($t['submission_deadline'])?e(date('d.m.Y H:i',strtotime((string)$t['submission_deadline']))):'—').'</div></div></div></div>';
+    echo '<div><div class="uk-card uk-card-default uk-card-body w-card w-tender-kpi-card"><div><div class="w-kpi-label">Abgabefrist</div><div class="w-card-title">'.wenzel_tender_deadline_break_html($t['submission_deadline'] ?? '').'</div></div></div></div>';
     echo '<div><div class="uk-card uk-card-default uk-card-body w-card w-tender-kpi-card"><div><div class="w-kpi-label">Offene Preisanfragen</div><div class="w-card-title">'.(int)$counts['open_requests'].' / '.(int)$counts['requests'].'</div></div></div></div>';
     echo '<div><div class="uk-card uk-card-default uk-card-body w-card w-tender-kpi-card"><div><div class="w-kpi-label">Fortschritt</div><div class="w-card-title">'.$progress.' %</div></div><div class="w-tender-progress"><span style="width:'.$progress.'%"></span></div></div></div>';
     echo '</div>';
@@ -11234,7 +11687,7 @@ function wenzel_tender_render_public_request(PDO $pdo, string $token): void {
     echo '<style>.w-tender-public-chat-msg{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}.w-tender-public-chat-meta{background:#f7f8fa;border:1px solid rgba(17,20,41,.08);border-radius:12px;padding:10px;color:#667085;font-size:.78rem;line-height:1.35}.w-tender-public-chat-meta strong{display:block;color:#111429;font-size:.84rem;margin-top:3px}.w-tender-public-chat-meta .w-tender-result-flag{display:inline-flex;margin-top:7px;border-radius:999px;background:#f3faeb;border:1px solid rgba(130,188,33,.35);padding:2px 7px;color:#111429;font-weight:900;font-size:1rem;line-height:1}.w-tender-public-chat-body{background:#f7f8fa;border-radius:12px;padding:10px 12px;min-height:48px}.w-tender-public-chat-attachments{margin-top:8px;display:grid;gap:6px}.w-tender-public-chat-attachment{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid rgba(17,20,41,.10);border-radius:10px;background:#fff;padding:7px 8px}.w-tender-public-upload{margin-top:8px;background:#fbfcfd;border:1px dashed rgba(17,20,41,.18);border-radius:12px;padding:8px}.w-tender-public-chat-msg.result .w-tender-public-chat-body{border:2px solid #82BC21;background:#f3faeb}@media(max-width:640px){.w-tender-public-chat-msg{grid-template-columns:1fr}}</style>';
     echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom"><section class="w-page-hero"><div class="w-page-kicker">Wenzel Ausschreibung</div><h1 class="w-page-title">Preisanfrage: '.e((string)$r['reference_text']).'</h1><p class="w-page-subtitle">'.e((string)$r['customer_name']).' · '.e((string)$r['tender_title']).'</p></section>';
     if(isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Antwort wurde gespeichert'.(((int)($_GET['attachments']??0)>0)?' · '.(int)$_GET['attachments'].' Anhang/Anhänge':'').'. Vielen Dank.</div>'; if(isset($_GET['error'])) echo '<div class="uk-alert-warning" uk-alert>Bitte eine Nachricht eingeben.</div>';
-    echo '<div class="uk-grid-small" uk-grid><div class="uk-width-2-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Anfrage</h2><p><strong>Art:</strong> '.e(wenzel_tender_request_type_label((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(wenzel_tender_request_status_label((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Antwortfrist intern:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').(!empty($r['submission_deadline'])?'<br><strong>Abgabefrist Ausschreibung:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['submission_deadline']))):'').'</p><div class="w-soft uk-padding-small">'.wenzel_tender_rich_html((string)$r['description'], '').'</div></div>';
+    echo '<div class="uk-grid-small" uk-grid><div class="uk-width-2-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Anfrage</h2><p><strong>Art:</strong> '.e(wenzel_tender_request_type_label((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(wenzel_tender_request_status_label((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Antwortfrist intern:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').(!empty($r['submission_deadline'])?'<br><strong>Abgabefrist Ausschreibung:</strong><br>'.wenzel_tender_deadline_break_html($r['submission_deadline']):'').'</p><div class="w-soft uk-padding-small">'.wenzel_tender_rich_html((string)$r['description'], '').'</div></div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-top"><h2 class="w-card-title">Chat</h2>'; foreach($messages as $m){ $publicSender=(string)($m['sender_name'] ?: 'Nachricht'); $publicTime=!empty($m['created_at'])?date('d.m.Y H:i',strtotime((string)$m['created_at'])):'—'; $publicResult=!empty($m['is_result']); $attachmentHtml=''; foreach($messageAttachments[(int)$m['id']] ?? [] as $att){ $size=(int)($att['size_bytes'] ?? 0); $attachmentHtml.='<div class="w-tender-public-chat-attachment"><div><strong>'.e((string)$att['original_name']).'</strong><div class="w-small w-muted">'.($size>0?number_format($size/1024,1,',','.').' KB':'Größe unbekannt').'</div></div><a class="uk-button uk-button-default uk-button-small" href="/tender/request-attachment?token='.e($token).'&attachment_id='.(int)$att['id'].'"><span uk-icon="download"></span> Download</a></div>'; } if($attachmentHtml!==''){ $attachmentHtml='<div class="w-tender-public-chat-attachments"><div class="w-small w-muted"><strong>Anhänge</strong></div>'.$attachmentHtml.'</div>'; } echo '<div class="w-tender-public-chat-msg'.($publicResult?' result':'').'"><div class="w-tender-public-chat-meta"><div>'.e($publicTime).'</div><strong>'.e($publicSender).'</strong>'.($publicResult?'<span class="w-tender-result-flag">👍</span>':'').'</div><div class="w-tender-public-chat-body">'.wenzel_tender_rich_html((string)$m['message_text'], '').$attachmentHtml.'</div></div>'; } if(!$messages) echo '<div class="w-empty">Noch keine Nachrichten vorhanden.</div>';
     echo '<form method="post" enctype="multipart/form-data" class="uk-margin-top">'.csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Name</label><input class="uk-input" name="sender_name" value="'.e((string)($r['contact_name'] ?? '')).'"></div><div class="uk-width-1-2@m"><label>E-Mail</label><input class="uk-input" name="sender_email" value="'.e((string)($r['contact_email'] ?? '')).'"></div><div class="uk-width-1-1"><label>Antwort</label><textarea class="uk-textarea" name="message_text" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Antwort schreiben …"></textarea></div><div class="uk-width-1-1"><div class="w-tender-public-upload"><label><strong>Dokumente zur Antwort hochladen</strong></label><input class="uk-input uk-margin-small-top" type="file" name="message_files[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx"><div class="w-small w-muted uk-margin-small-top">Text oder Dokument ist ausreichend. Max. 25 MB je Datei.</div></div></div></div><button class="uk-button w-primary uk-margin-top"><span uk-icon="comment"></span> Antwort senden</button></form></div></div>';
     echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Freigegebene Dokumente</h2>'; if(!$documents) echo '<div class="w-empty">Keine Dokumente freigegeben.</div>'; foreach($documents as $d){ echo '<div class="uk-margin-small-bottom"><strong>'.e($d['original_name']).'</strong><div class="w-small w-muted">'.e(wenzel_tender_document_group_label((string)$d['document_group'])).'</div><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="/tender/request-document?token='.e($token).'&document_id='.(int)$d['id'].'"><span uk-icon="download"></span> Download</a></div>'; } echo '</div></div></div></main>'; view_footer(); exit;
@@ -11293,153 +11746,6 @@ function wenzel_tender_send_due_reminders(PDO $pdo): array {
     $sql='SELECT t.*, c.name AS customer_name, pc.email AS processor_email, pc.name AS processor_name FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id WHERE t.submission_deadline IS NOT NULL AND t.status_code NOT IN ("done","submitted","won","lost","cancelled") AND DATE_SUB(t.submission_deadline, INTERVAL t.reminder_days_before DAY) <= NOW() AND NOT EXISTS (SELECT 1 FROM tender_general_reminders gr WHERE gr.tender_id=t.id AND gr.status_code="active") AND NOT EXISTS (SELECT 1 FROM tender_reminders tr WHERE tr.tender_id=t.id AND tr.reminder_type="deadline" AND tr.status="sent") ORDER BY t.submission_deadline ASC LIMIT 50';
     foreach($pdo->query($sql)->fetchAll() ?: [] as $t){ $to=trim((string)($t['processor_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)){ $failed++; continue; } $subject='Reminder Ausschreibung: '.(string)$t['title']; $link=wenzel_absolute_admin_url('/admin/tenders/show?id='.(int)$t['id']); $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>Die Abgabefrist der Ausschreibung nähert sich.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Titel:</strong> '.e((string)$t['title']).'<br><strong>Frist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$t['submission_deadline']))).'</p><p><a href="'.e($link).'">Ausschreibung öffnen</a></p></div>'; $fromEmail=offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'); $fromName=offer_setting_value('offer_mail_from_name','Wenzel Logistics'); $reply=offer_setting_value('offer_mail_reply_to',''); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc','')); $status='failed'; $error=''; try{ if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; $sent++; }catch(Throwable $e){ $error=$e->getMessage(); $failed++; } $ins=$pdo->prepare('INSERT INTO tender_reminders (tender_id,reminder_type,title,scheduled_for,sent_to,status,error_message,created_at) VALUES (:id,"deadline","Standard-Reminder",:due,:to,:status,:error,NOW())'); $ins->execute([':id'=>(int)$t['id'],':due'=>(string)$t['submission_deadline'],':to'=>$to,':status'=>$status,':error'=>$error]); }
     return ['sent'=>$sent,'failed'=>$failed,'general_checked'=>(int)$general['checked'],'general_skipped'=>(int)$general['skipped']];
-}
-
-// v1237 routes: Ausschreibungen / Tender Management Phase 1.
-$tenderRoute = rtrim($path, '/') ?: '/';
-if (in_array($tenderRoute, ['/tender/request','/ausschreibung/anfrage'], true)) {
-    wenzel_tender_render_public_request(Database::pdo(), trim((string)($_GET['token'] ?? '')));
-}
-if (in_array($tenderRoute, ['/tender/request-document','/ausschreibung/dokument'], true)) {
-    $pdo=Database::pdo(); wenzel_tender_schema_ensure($pdo); $token=trim((string)($_GET['token'] ?? '')); $docId=(int)($_GET['document_id'] ?? 0);
-    $st=$pdo->prepare('SELECT d.* FROM tender_documents d JOIN tender_price_request_documents rd ON rd.document_id=d.id JOIN tender_price_requests r ON r.id=rd.request_id WHERE r.access_token=:token AND d.id=:doc LIMIT 1'); $st->execute([':token'=>$token,':doc'=>$docId]); $doc=$st->fetch(); if(!$doc){ http_response_code(404); exit('Dokument nicht gefunden.'); }
-    $full=wenzel_tender_storage_root().'/'.ltrim((string)$doc['storage_path'],'/'); if(!is_file($full)){ http_response_code(404); exit('Datei nicht gefunden.'); }
-    header('Content-Type: '.($doc['mime_type'] ?: 'application/octet-stream')); header('Content-Length: '.filesize($full)); header('Content-Disposition: attachment; filename="'.rawurlencode((string)$doc['original_name']).'"; filename*=UTF-8\'\''.rawurlencode((string)$doc['original_name'])); header('X-Content-Type-Options: nosniff'); readfile($full); exit;
-}
-if (in_array($tenderRoute, ['/tender/request-attachment','/ausschreibung/anhang'], true)) {
-    $pdo=Database::pdo(); wenzel_tender_schema_ensure($pdo); $token=trim((string)($_GET['token'] ?? '')); $attachmentId=(int)($_GET['attachment_id'] ?? 0);
-    $st=$pdo->prepare('SELECT a.* FROM tender_price_request_message_attachments a JOIN tender_price_requests r ON r.id=a.request_id WHERE r.access_token=:token AND a.id=:id LIMIT 1');
-    $st->execute([':token'=>$token,':id'=>$attachmentId]); $attachment=$st->fetch();
-    if(!$attachment){ http_response_code(404); exit('Anhang nicht gefunden.'); }
-    wenzel_tender_message_attachment_download($pdo,$attachment);
-}
-if ($tenderRoute === '/cron/tender-reminders') {
-    $res=wenzel_tender_send_due_reminders(Database::pdo()); header('Content-Type: application/json; charset=utf-8'); echo json_encode($res, JSON_UNESCAPED_UNICODE); exit;
-}
-if (str_starts_with($tenderRoute, '/admin/tenders')) {
-    require_admin(); $pdo=Database::pdo(); wenzel_tender_schema_ensure($pdo); $uid=(int)(current_user_id() ?: 0);
-    if($tenderRoute==='/admin/tenders/delete' || $tenderRoute==='/admin/tenders/delete/'){
-        if(!current_user_is_superadmin()){ http_response_code(403); page_start('Zugriff verweigert','Nur Superadmins dürfen Ausschreibungen löschen.'); echo '<div class="uk-alert-danger" uk-alert>Nur Superadmins dürfen Ausschreibungen löschen.</div><p><a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>'; page_end(); exit; }
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'){ redirect('/admin/tenders'); }
-        csrf_check(); $deleteId=(int)($_POST['tender_id'] ?? 0);
-        try { wenzel_tender_delete($pdo,$deleteId); redirect('/admin/tenders?deleted=1&deleted_id='.$deleteId); }
-        catch(Throwable $e){ $ref='TENDER-DELETE-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8); error_log($ref.' '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()); page_start('Ausschreibung löschen','Die Ausschreibung konnte nicht gelöscht werden.'); echo '<div class="uk-alert-danger" uk-alert><h3>Ausschreibung konnte nicht gelöscht werden</h3><p>Fehlerreferenz: <strong>'.e($ref).'</strong></p><p>'.e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$deleteId.'">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>'; page_end(); exit; }
-    }
-    if($tenderRoute==='/admin/tenders/reminder-save' || $tenderRoute==='/admin/tenders/reminder-save/'){
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'){
-            redirect('/admin/tenders');
-        }
-        try {
-            csrf_check();
-            $tid=(int)($_POST['tender_id']??0); $rid=(int)($_POST['reminder_id']??0);
-            wenzel_tender_full($pdo,$tid);
-            $kind=(string)($_POST['reminder_kind']??'deadline_before'); if(!isset(wenzel_tender_general_reminder_kinds()[$kind])){ $kind='deadline_before'; }
-            $unit=(string)($_POST['offset_unit']??'days'); if(!isset(wenzel_tender_general_reminder_units()[$unit])){ $unit='days'; }
-            $recipient=(string)($_POST['recipient_mode']??'processor'); if($recipient==='owner'){ $recipient='processor'; } if(!isset(wenzel_tender_general_reminder_recipients()[$recipient])){ $recipient='processor'; }
-            $status=(string)($_POST['status_code']??'active'); if(!in_array($status,['active','inactive'],true)){ $status='active'; }
-            $offset=max(0,min(365,(int)($_POST['offset_value']??0)));
-            $title=trim((string)($_POST['title']??''));
-            if($title===''){
-                $title=wenzel_tender_general_reminder_kind_label($kind);
-            }
-            if($rid>0){
-                $st=$pdo->prepare('UPDATE tender_general_reminders SET reminder_kind=:kind,title=:title,offset_value=:offset,offset_unit=:unit,recipient_mode=:recipient,status_code=:status,updated_by=:uid,updated_at=NOW() WHERE id=:id AND tender_id=:tid');
-                $st->execute([':kind'=>$kind,':title'=>$title,':offset'=>$offset,':unit'=>$unit,':recipient'=>$recipient,':status'=>$status,':uid'=>$uid,':id'=>$rid,':tid'=>$tid]);
-                wenzel_tender_activity($pdo,$tid,'tender.reminder.updated','Allgemeiner Reminder aktualisiert',['reminder_id'=>$rid,'kind'=>$kind,'offset'=>$offset,'unit'=>$unit]);
-            } else {
-                // Keine mehrfach verwendeten Named-Parameter: native PDO-Treiber erzeugen sonst HY093.
-                $st=$pdo->prepare('INSERT INTO tender_general_reminders (tender_id,reminder_kind,title,offset_value,offset_unit,recipient_mode,status_code,created_by,updated_by,created_at,updated_at) VALUES (:tid,:kind,:title,:offset,:unit,:recipient,:status,:created_by,:updated_by,NOW(),NOW())');
-                $st->execute([':tid'=>$tid,':kind'=>$kind,':title'=>$title,':offset'=>$offset,':unit'=>$unit,':recipient'=>$recipient,':status'=>$status,':created_by'=>$uid,':updated_by'=>$uid]);
-                $rid=(int)$pdo->lastInsertId();
-                wenzel_tender_activity($pdo,$tid,'tender.reminder.created','Allgemeiner Reminder angelegt',['reminder_id'=>$rid,'kind'=>$kind,'offset'=>$offset,'unit'=>$unit]);
-            }
-            redirect('/admin/tenders/show?id='.$tid.'&reminder_saved=1#tender-general-reminders');
-        } catch(Throwable $e){
-            $ref='TENDER-REMINDER-SAVE-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);
-            error_log($ref.' '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
-            http_response_code(500);
-            page_start('Reminder konnte nicht gespeichert werden','Ausschreibung');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Reminder konnte nicht gespeichert werden</h3><p>Fehlerreferenz: <strong>'.e($ref).'</strong></p><p>'.e($e->getMessage()).'</p></div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.(int)($_POST['tender_id']??0).'#tender-general-reminders">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';
-            page_end();
-            exit;
-        }
-    }
-    if($tenderRoute==='/admin/tenders/reminder-delete' || $tenderRoute==='/admin/tenders/reminder-delete/'){
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'){ redirect('/admin/tenders'); }
-        csrf_check();
-        $tid=(int)($_POST['tender_id']??0); $rid=(int)($_POST['reminder_id']??0);
-        wenzel_tender_full($pdo,$tid);
-        if($rid>0){ $pdo->prepare('DELETE FROM tender_general_reminders WHERE id=:id AND tender_id=:tid')->execute([':id'=>$rid,':tid'=>$tid]); wenzel_tender_activity($pdo,$tid,'tender.reminder.deleted','Allgemeiner Reminder gelöscht',['reminder_id'=>$rid]); }
-        redirect('/admin/tenders/show?id='.$tid.'&reminder_deleted=1#tender-general-reminders');
-    }
-    if($tenderRoute==='/admin/tenders/message-attachment-download'){
-        $attachmentId=(int)($_GET['attachment_id']??0);
-        $st=$pdo->prepare('SELECT a.* FROM tender_price_request_message_attachments a JOIN tender_price_requests r ON r.id=a.request_id WHERE a.id=:id LIMIT 1');
-        $st->execute([':id'=>$attachmentId]); $attachment=$st->fetch();
-        if(!$attachment){ http_response_code(404); exit('Anhang nicht gefunden.'); }
-        wenzel_tender_full($pdo,(int)$attachment['tender_id']);
-        wenzel_tender_message_attachment_download($pdo,$attachment);
-    }
-    if($tenderRoute==='/admin/tenders/document-download'){
-        $tenderId=(int)($_GET['tender_id']??0); $docId=(int)($_GET['document_id']??0); $doc=wenzel_tender_document_full($pdo,$docId,$tenderId); $full=wenzel_tender_storage_root().'/'.ltrim((string)$doc['storage_path'],'/'); if(!is_file($full)){ http_response_code(404); exit('Datei nicht gefunden.'); } header('Content-Type: '.($doc['mime_type'] ?: 'application/octet-stream')); header('Content-Length: '.filesize($full)); header('Content-Disposition: attachment; filename="'.rawurlencode((string)$doc['original_name']).'"; filename*=UTF-8\'\''.rawurlencode((string)$doc['original_name'])); header('X-Content-Type-Options: nosniff'); readfile($full); exit;
-    }
-    if($tenderRoute==='/admin/tenders/create'){
-        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $customerId=(int)$_POST['customer_id']; $contactId=wenzel_tender_customer_contact_for_post($pdo,$customerId,(int)($_POST['customer_contact_id']??0)); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())'); $st->execute([':customer'=>$customerId,':contact'=>$contactId,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>$uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':created_by'=>$uid,':updated_by'=>$uid]); $id=(int)$pdo->lastInsertId(); wenzel_tender_activity($pdo,$id,'tender.created','Ausschreibung angelegt'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
-        page_start('Ausschreibung anlegen','Neuen Tender-Prozess mit Kunde, Frist und Zuständigkeit starten.'); wenzel_tender_render_form($pdo); page_end(); exit;
-    }
-    if($tenderRoute==='/admin/tenders/edit'){
-        $id=(int)($_GET['id']??$_POST['id']??0); $t=wenzel_tender_full($pdo,$id); if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){ csrf_check(); $customerId=(int)$_POST['customer_id']; $contactId=wenzel_tender_customer_contact_for_post($pdo,$customerId,(int)($_POST['customer_contact_id']??0)); $deadline=trim((string)($_POST['submission_deadline']??'')); $st=$pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id'); $st->execute([':customer'=>$customerId,':contact'=>$contactId,':title'=>trim((string)$_POST['title']),':link'=>trim((string)($_POST['tender_link']??'')),':status'=>(string)($_POST['status_code']??'draft'),':priority'=>(string)($_POST['priority_code']??'normal'),':deadline'=>$deadline!==''?str_replace('T',' ',$deadline).':00':null,':reminder'=>max(0,(int)($_POST['reminder_days_before']??3)),':owner'=>(int)($t['owner_user_id']??0) ?: $uid,':processor'=>(int)($_POST['processor_contact_id']??0) ?: null,':sales'=>(int)($_POST['sales_contact_id']??0) ?: null,':description'=>trim((string)($_POST['description']??'')),':updated_by'=>$uid,':id'=>$id]); wenzel_tender_activity($pdo,$id,'tender.updated','Ausschreibung aktualisiert'); redirect('/admin/tenders/show?id='.$id.'&saved=1'); }
-        page_start('Ausschreibung bearbeiten', (string)$t['title']); wenzel_tender_render_form($pdo,$t); page_end(); exit;
-    }
-    if($tenderRoute==='/admin/tenders/document-upload'){ csrf_check(); $id=(int)($_POST['tender_id']??0); wenzel_tender_full($pdo,$id); $res=wenzel_tender_store_documents($pdo,$id,(string)($_POST['document_group']??'original'),$_FILES['tender_files']??null,trim((string)($_POST['note']??''))); redirect('/admin/tenders/show?id='.$id.'&documents_uploaded='.(int)$res['count'].'#tender-documents'); }
-    if($tenderRoute==='/admin/tenders/request-create'){ csrf_check(); $id=(int)($_POST['tender_id']??0); wenzel_tender_full($pdo,$id); $due=trim((string)($_POST['internal_due_at']??'')); $token=bin2hex(random_bytes(24)); $selectedDocs=(array)($_POST['document_ids']??[]); $pdo->beginTransaction(); try { $st=$pdo->prepare('INSERT INTO tender_price_requests (tender_id,request_type,reference_text,assigned_contact_id,status_code,internal_due_at,description,access_token,created_by,created_at,updated_at) VALUES (:tender_id,:type,:ref,:contact,"open",:due,:description,:token,:created_by,NOW(),NOW())'); $st->execute([':tender_id'=>$id,':type'=>(string)($_POST['request_type']??'price_request'),':ref'=>trim((string)($_POST['reference_text']??'')),':contact'=>(int)($_POST['assigned_contact_id']??0) ?: null,':due'=>$due!==''?str_replace('T',' ',$due).':00':null,':description'=>trim((string)($_POST['description']??'')),':token'=>$token,':created_by'=>$uid]); $rid=(int)$pdo->lastInsertId(); $docResult=wenzel_tender_attach_request_documents($pdo,$id,$rid,$selectedDocs,false); wenzel_tender_activity($pdo,$id,'price_request.created','Preisanfrage erstellt: '.trim((string)($_POST['reference_text']??'')),['request_id'=>$rid,'selected_documents'=>$docResult['selected'],'valid_documents'=>$docResult['valid'],'attached_documents'=>$docResult['attached']]); if($docResult['valid']>0){ wenzel_tender_activity($pdo,$id,'price_request.documents_shared',$docResult['valid'].' Dokument(e) für Preisanfrage freigegeben',['request_id'=>$rid,'document_ids'=>$docResult['ids']]); } $pdo->commit(); } catch(Throwable $e){ if($pdo->inTransaction()) $pdo->rollBack(); throw $e; } $mailSent = wenzel_tender_send_price_request_mail($pdo,$rid,false) ? 1 : 0; redirect('/admin/tenders/show?id='.$id.'&request_sent=1&mail_sent='.(int)$mailSent.'&docs_shared='.(int)$docResult['valid'].'#request-'.$rid); }
-    if($tenderRoute==='/admin/tenders/request-update'){
-        csrf_check();
-        $rid=(int)($_POST['request_id']??0);
-        $st=$pdo->prepare('SELECT tender_id FROM tender_price_requests WHERE id=:id');
-        $st->execute([':id'=>$rid]);
-        $tid=(int)$st->fetchColumn();
-        if($tid<1){ redirect('/admin/tenders'); }
-        wenzel_tender_full($pdo,$tid);
-        $due=trim((string)($_POST['internal_due_at']??''));
-        $status=(string)($_POST['status_code']??'open');
-        if(!isset(wenzel_tender_request_statuses()[$status])){ $status='open'; }
-        $type=(string)($_POST['request_type']??'price_request');
-        if(!isset(wenzel_tender_request_types()[$type])){ $type='price_request'; }
-        $pdo->beginTransaction();
-        try {
-            $up=$pdo->prepare('UPDATE tender_price_requests SET request_type=:type, reference_text=:ref, assigned_contact_id=:contact, status_code=:status, internal_due_at=:due, description=:description, updated_at=NOW() WHERE id=:id AND tender_id=:tid');
-            $up->execute([':type'=>$type,':ref'=>trim((string)($_POST['reference_text']??'')),':contact'=>(int)($_POST['assigned_contact_id']??0) ?: null,':status'=>$status,':due'=>$due!==''?str_replace('T',' ',$due).':00':null,':description'=>trim((string)($_POST['description']??'')),':id'=>$rid,':tid'=>$tid]);
-            $result=wenzel_tender_attach_request_documents($pdo,$tid,$rid,(array)($_POST['document_ids']??[]),true);
-            wenzel_tender_activity($pdo,$tid,'price_request.updated','Preisanfrage aktualisiert: '.trim((string)($_POST['reference_text']??'')),['request_id'=>$rid,'documents'=>$result]);
-            if($pdo->inTransaction()){$pdo->commit();}
-        } catch(Throwable $e){ if($pdo->inTransaction()) $pdo->rollBack(); throw $e; }
-        $mailSent = 0;
-        if(!empty($_POST['notify_contact'])){ $mailSent = wenzel_tender_send_price_request_mail($pdo,$rid,true) ? 1 : 0; }
-        redirect('/admin/tenders/show?id='.$tid.'&request_updated=1&mail_sent='.$mailSent.'&docs_shared='.(int)($result['valid']??0).'#request-'.$rid);
-    }
-    if($tenderRoute==='/admin/tenders/request-documents-update'){ csrf_check(); $rid=(int)($_POST['request_id']??0); $st=$pdo->prepare('SELECT tender_id FROM tender_price_requests WHERE id=:id'); $st->execute([':id'=>$rid]); $tid=(int)$st->fetchColumn(); if($tid>0){ $result=wenzel_tender_attach_request_documents($pdo,$tid,$rid,(array)($_POST['document_ids']??[]),true); wenzel_tender_activity($pdo,$tid,'price_request.documents_updated','Dokumentfreigabe aktualisiert: '.$result['valid'].' Dokument(e)',['request_id'=>$rid,'document_ids'=>$result['ids']]); } redirect('/admin/tenders/show?id='.$tid.'&request_docs_updated=1&docs_shared='.(int)($result['valid']??0).'#request-'.$rid); }
-    if($tenderRoute==='/admin/tenders/request-message'){ csrf_check(); $rid=(int)($_POST['request_id']??0); $text=trim((string)($_POST['message_text']??'')); $hasFiles=wenzel_tender_file_upload_has_files($_FILES['message_files'] ?? null); $st=$pdo->prepare('SELECT tender_id FROM tender_price_requests WHERE id=:id'); $st->execute([':id'=>$rid]); $tid=(int)$st->fetchColumn(); if($tid>0 && ($text!=='' || $hasFiles)){ $user=Auth::user() ?: []; $messageText=$text!==''?$text:'Dokument(e) hochgeladen.'; $ins=$pdo->prepare('INSERT INTO tender_price_request_messages (request_id,sender_user_id,sender_name,sender_email,message_text,is_result,created_at) VALUES (:rid,:uid,:name,:email,:text,0,NOW())'); $ins->execute([':rid'=>$rid,':uid'=>$uid,':name'=>(string)($user['name']??$user['username']??'User'),':email'=>(string)($user['email']??''),':text'=>$messageText]); $mid=(int)$pdo->lastInsertId(); $upload=wenzel_tender_store_message_attachments($pdo,$tid,$rid,$mid,$_FILES['message_files'] ?? null); wenzel_tender_activity($pdo,$tid,'price_request.message','Nachricht zur Preisanfrage gespeichert',['request_id'=>$rid,'message_id'=>$mid,'attachments'=>(int)$upload['count']]); redirect('/admin/tenders/show?id='.$tid.'&message_saved=1&attachments='.(int)$upload['count'].'#request-'.$rid); } redirect('/admin/tenders/show?id='.$tid.'&message_empty=1#request-'.$rid); }
-    if($tenderRoute==='/admin/tenders/request-result'){ csrf_check(); $rid=(int)($_POST['request_id']??0); $mid=(int)($_POST['message_id']??0); $st=$pdo->prepare('SELECT tender_id FROM tender_price_requests WHERE id=:id'); $st->execute([':id'=>$rid]); $tid=(int)$st->fetchColumn(); if($tid>0&&$mid>0){ $pdo->prepare('UPDATE tender_price_request_messages SET is_result=CASE WHEN id=:mid THEN 1 ELSE 0 END WHERE request_id=:rid')->execute([':mid'=>$mid,':rid'=>$rid]); $pdo->prepare('UPDATE tender_price_requests SET status_code="accepted",accepted_message_id=:mid,accepted_by=:uid,accepted_at=NOW(),updated_at=NOW() WHERE id=:rid')->execute([':mid'=>$mid,':uid'=>$uid,':rid'=>$rid]); wenzel_tender_activity($pdo,$tid,'price_request.result_accepted','Antwort als Ergebnis markiert',['request_id'=>$rid,'message_id'=>$mid]); wenzel_tender_send_result_mail($pdo,$rid,$mid); } redirect('/admin/tenders/show?id='.$tid.'&result_marked=1#request-'.$rid); }
-    if($tenderRoute==='/admin/tenders/show'){
-        try { wenzel_tender_render_detail($pdo,(int)($_GET['id']??0)); }
-        catch (Throwable $e) {
-            $ref='TENDER-SHOW-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);
-            error_log($ref.' '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine());
-            page_start('Ausschreibung Fehler','Die Ausschreibung konnte nicht geladen werden.');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Ausschreibung konnte nicht geladen werden</h3><p>Fehlerreferenz: <strong>'.e($ref).'</strong></p><p>'.e($e->getMessage()).'</p></div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="list"></span> Zur Übersicht</a> <a class="uk-button uk-button-default" href="/admin/tenders/show?id='.(int)($_GET['id']??0).'&debug=1"><span uk-icon="warning"></span> erneut prüfen</a></p>';
-            page_end(); exit;
-        }
-    }
-    if($tenderRoute==='/admin/tenders'){
-        if(isset($_GET['send_reminders'])){ $r=wenzel_tender_send_due_reminders($pdo); redirect('/admin/tenders?reminders_sent='.(int)$r['sent'].'&reminders_failed='.(int)$r['failed']); }
-        $q=trim((string)($_GET['q']??'')); $status=trim((string)($_GET['status']??'')); $where=[]; $params=[]; if($q!==''){ $where[]='(t.title LIKE :q OR c.name LIKE :q OR c.main_customer_number LIKE :q)'; $params[':q']='%'.$q.'%'; } if($status!==''&&isset(wenzel_tender_statuses()[$status])){ $where[]='t.status_code=:status'; $params[':status']=$status; } $sql='SELECT t.*, c.name AS customer_name, pc.name AS processor_name, (SELECT COUNT(*) FROM tender_documents d WHERE d.tender_id=t.id) AS doc_count, (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id) AS request_count, (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id AND r.status_code NOT IN ("accepted","done","not_usable")) AS open_request_count FROM tenders t JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id '.($where?' WHERE '.implode(' AND ',$where):'').' ORDER BY COALESCE(t.submission_deadline,"2999-12-31") ASC,t.updated_at DESC LIMIT 200'; $st=$pdo->prepare($sql); $st->execute($params); $rows=$st->fetchAll() ?: [];
-        page_start('Ausschreibungen','Tender Management für Fristen, Dokumente, Preisanfragen und interne Preisbeschaffung.'); if(isset($_GET['deleted'])) echo '<div class="uk-alert-success" uk-alert>Ausschreibung wurde gelöscht.</div>'; if(isset($_GET['reminders_sent'])) echo '<div class="uk-alert-primary" uk-alert>Reminder geprüft: '.(int)$_GET['reminders_sent'].' gesendet, '.(int)($_GET['reminders_failed']??0).' fehlgeschlagen.</div>'; echo '<div class="w-actionbar"><div><h2 class="w-card-title">Ausschreibungs-Cockpit</h2><p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a><a class="uk-button w-primary" href="/admin/tenders/create"><span uk-icon="plus"></span> Neue Ausschreibung</a></div></div>';
-        echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Kunde, Titel, Kundennummer"></div><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status"><option value="">Alle</option>'.wenzel_tender_options_html(wenzel_tender_statuses(),$status).'</select></div><div><button class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button></div></div></form>';
-        echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-small"><thead><tr><th>Ampel</th><th>Frist</th><th>Kunde / Titel</th><th>Status</th><th>Preisanfragen</th><th>Dokumente</th><th>Innendienst</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>'; foreach($rows as $r){ $counts=['docs'=>(int)$r['doc_count'],'requests'=>(int)$r['request_count'],'open_requests'=>(int)$r['open_request_count'],'accepted_requests'=>0,'messages'=>0]; [$a,$at]=wenzel_tender_ampel($r,$counts); echo '<tr><td><span class="w-tender-dot '.$a.'" title="'.e($at).'"></span></td><td>'.(!empty($r['submission_deadline'])?e(date('d.m.Y H:i',strtotime((string)$r['submission_deadline']))):'—').'</td><td><strong>'.e($r['title']).'</strong><div class="w-small w-muted">'.e($r['customer_name']).'</div></td><td>'.e(wenzel_tender_status_label((string)$r['status_code'])).'</td><td>'.(int)$r['open_request_count'].' offen / '.(int)$r['request_count'].'</td><td>'.(int)$r['doc_count'].'</td><td>'.e((string)($r['processor_name']?:'—')).'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/tenders/show?id='.(int)$r['id'].'"><span uk-icon="search"></span> Öffnen</a>'.(current_user_is_superadmin()?'<form method="post" action="/admin/tenders/delete" style="display:inline;margin-left:4px" onsubmit="return confirm(&quot;Ausschreibung endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.(int)$r['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Ausschreibung löschen"><span uk-icon="trash"></span></button></form>':'').'</td></tr>'; } if(!$rows) echo '<tr><td colspan="8"><div class="w-empty">Keine Ausschreibungen gefunden.</div></td></tr>'; echo '</tbody></table></div><style>.w-tender-dot{width:12px;height:12px;border-radius:50%;display:inline-block}.w-tender-dot.green{background:#46b450}.w-tender-dot.yellow{background:#f0b429}.w-tender-dot.red{background:#d63638}.w-tender-dot.grey{background:#98a2b3}</style>'; page_end(); exit;
-    }
 }
 
 if($path==='/webhooks/microsoft/lead-calendar'){
@@ -44525,6 +44831,7 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/country-regions', 'Bundesländer & Regionen', 'Regionen je europäischem Land verwalten und optional in Kundendaten verwenden.', 'location'],
             ['/admin/settings/global-variables', 'Variablen', 'Zentrale Variablen für Textbausteine, PDF und spätere Mailvorlagen verwalten.', 'code'],
             ['/admin/settings/offer-statuses', 'Angebotsstati', 'Statuswerte zentral pflegen und Reminder-Freigaben je Status steuern.', 'tag'],
+            ['/admin/settings/tender-statuses', 'Ausschreibungsstati', 'Statuswerte für Ausschreibungen zentral pflegen und als abgeschlossen markieren.', 'tag'],
             ['/admin/settings/lead-statuses', 'Leadstati', 'Statuswerte für Leads zentral pflegen und als abgeschlossen markieren.', 'tag'],
         ],
         'Design' => [
@@ -46227,6 +46534,8 @@ if ($path === '/admin/settings/mail-templates') {
         $save('lead_introduction_body', wenzel_mail_template_textarea_value((string)($_POST['lead_introduction_body'] ?? '')), 'textarea', 'Text Vorstellungsmail Kundenkontakt', 'Vorstellung des Unternehmens Wenzel an einen Kundenkontakt.');
         $save('spot_price_request_mail_subject', trim((string)($_POST['spot_price_request_mail_subject'] ?? '')), 'text', 'Betreff Tagespreis-Preisanfrage', 'Mail an Empfänger einer Tagespreis-Preisanfrage.');
         $save('spot_price_request_mail_body', wenzel_mail_template_textarea_value((string)($_POST['spot_price_request_mail_body'] ?? '')), 'textarea', 'Text Tagespreis-Preisanfrage', 'Mail an Empfänger einer Tagespreis-Preisanfrage.');
+        $save('tender_final_documents_mail_subject', trim((string)($_POST['tender_final_documents_mail_subject'] ?? '')), 'text', 'Ausschreibung Ergebnisdokumente Betreff', 'Mailbetreff beim Versand der Ergebnisdokumente an den Kunden.');
+        $save('tender_final_documents_mail_body', wenzel_mail_template_textarea_value((string)($_POST['tender_final_documents_mail_body'] ?? '')), 'textarea', 'Ausschreibung Ergebnisdokumente Text', 'Mailtext mit signiertem Downloadlink zu den Ergebnisdokumenten.');
         $save('public_request_internal_to', trim((string)($_POST['public_request_internal_to'] ?? '')), 'email', 'Empfänger öffentliche Anfragen', 'Interne Empfänger für neue externe Anfrageformulare.');
         $save('public_request_internal_subject', trim((string)($_POST['public_request_internal_subject'] ?? 'Neue {request.kind}: {customer.name}')), 'text', 'Interne Formular-Betreffzeile', 'Betreff für interne Benachrichtigung bei öffentlicher Anfrage oder Bestellung.');
         $save('public_request_customer_subject', trim((string)($_POST['public_request_customer_subject'] ?? 'Ihre {request.kind} bei Wenzel Logistics – {request.token}')), 'text', 'Kundenbestätigung Formular Betreff', 'Betreff der automatischen Bestätigung an den Kunden.');
@@ -46263,6 +46572,8 @@ if ($path === '/admin/settings/mail-templates') {
     $introDefaults = wenzel_customer_contact_intro_defaults();
     $leadIntroductionBodyValue = wenzel_mail_template_textarea_value($get('lead_introduction_body', $introDefaults['body']));
     $spotPriceRequestBodyValue = wenzel_mail_template_textarea_value($get('spot_price_request_mail_body', "Hallo,\n\nbitte prüfen Sie die folgende Tagespreis-Preisanfrage und speichern Sie Ihre eigene Preisantwort oder Ablehnung direkt im System.\n\n{price_request.summary}\n\nPreisantwort abgeben:\n{price_request.url}\n\nAblehnen:\n{price_request.reject_url}\n\nAndere Empfänger können unabhängig davon ebenfalls antworten oder ablehnen.\n\nFreundliche Grüße\n{user.name}"));
+    $tenderFinalDocumentsDefaults = wenzel_tender_final_documents_mail_defaults();
+    $tenderFinalDocumentsBodyValue = wenzel_mail_template_textarea_value($get('tender_final_documents_mail_body', $tenderFinalDocumentsDefaults['body']));
     $publicRequestInternalTo = $get('public_request_internal_to', $get('offer_mail_reply_to_email', $get('offer_mail_from_email', '')));
     $publicRequestCustomerBodyValue = wenzel_mail_template_textarea_value($get('public_request_customer_body', "Sehr geehrte Damen und Herren,\n\nvielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.\n\nIhre übermittelten Angaben finden Sie unten zusammengefasst."));
     $publicRequestPreviewData = ['request_kind'=>'request','company_name'=>'Muster GmbH','contact_name'=>'Max Mustermann','email'=>'max.mustermann@example.com','phone'=>'+43 316 000000','service_type'=>'general_cargo','pickup_company'=>'Muster GmbH','pickup_street'=>'Werndorf 100','pickup_zip'=>'8402','pickup_city'=>'Werndorf','pickup_country'=>'AT','pickup_equipment'=>'forklift','pickup_date'=>date('Y-m-d'),'pickup_time_window'=>'08:00-12:00','delivery_customer_type'=>'private','delivery_company'=>'Maria Muster','delivery_phone'=>'+43 664 000000','delivery_street'=>'Hauptstraße 1','delivery_zip'=>'1010','delivery_city'=>'Wien','delivery_country'=>'AT','delivery_equipment'=>'tail_lift','delivery_date'=>date('Y-m-d', strtotime('+2 days')),'delivery_time_window'=>'Nachmittags','package_count'=>2,'package_type'=>'euro_pallet','weight_kg'=>480,'stackable'=>'no','dangerous_goods'=>0,'length_cm'=>120,'width_cm'=>80,'height_cm'=>160,'loading_meter'=>'','volume_m3'=>'','goods_value'=>2500,'goods_description'=>'Musterware auf Palette','frequency'=>'once','target_price'=>'','current_forwarder'=>'','notes'=>'Beispiel für die Vorschau.','phone_contact_requested'=>1];
@@ -46292,6 +46603,7 @@ if ($path === '/admin/settings/mail-templates') {
     echo '<div class="uk-width-1-2@m" id="lead-introduction-template"><div class="uk-card uk-card-default uk-card-body w-card"><h4>Vorstellung an Kundenkontakt</h4><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="lead_introduction_subject" value="'.e($get('lead_introduction_subject',$introDefaults['subject'])).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="10" name="lead_introduction_body" data-editorjs="on" data-editor-type="mail">'.e($leadIntroductionBodyValue).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird über <strong>Ansprechpartner</strong> an den Kundenkontakt gesendet und erzeugt automatisch einen Lead vom Typ <strong>Vorstellung</strong>. Variablen: <code>{contact.salutation_formal}</code> <code>{contact.name}</code> <code>{contact.email}</code> <code>{customer.name}</code> <code>{customer.number}</code> <code>{user.name}</code> <code>{user.email}</code> <code>{user.signature}</code>.</div></div></div></div></div>';
     echo '</div></div>';
     echo '<div class="w-form-section" id="spot-price-request-template"><h3 class="w-section-title">Preisanfragen</h3><div class="uk-card uk-card-default uk-card-body w-card"><h4>Tagespreis-Preisanfrage an Empfänger</h4><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="spot_price_request_mail_subject" value="'.e($get('spot_price_request_mail_subject','Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}')).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="10" name="spot_price_request_mail_body" data-editorjs="on" data-editor-type="mail">'.e($spotPriceRequestBodyValue).'</textarea><div class="w-small w-muted uk-margin-small-top">Variablen: <code>{price_request.id}</code> <code>{price_request.number}</code> <code>{price_request.title}</code> <code>{price_request.type}</code> <code>{price_request.status}</code> <code>{price_request.route}</code> <code>{price_request.summary}</code> <code>{price_request.url}</code> <code>{price_request.reject_url}</code> <code>{customer.name}</code> <code>{offer.number}</code> <code>{offer.title}</code> <code>{offer.label}</code> <code>{created_by.name}</code> <code>{user.name}</code> <code>{user.email}</code>.</div></div></div></div></div>';
+    echo '<div class="w-form-section" id="tender-final-documents-template"><h3 class="w-section-title">Ausschreibungen</h3><div class="uk-card uk-card-default uk-card-body w-card"><h4>Ergebnisdokumente an Kunden senden</h4><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="tender_final_documents_mail_subject" value="'.e($get('tender_final_documents_mail_subject', $tenderFinalDocumentsDefaults['subject'])).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="10" name="tender_final_documents_mail_body" data-editorjs="on" data-editor-type="mail">'.e($tenderFinalDocumentsBodyValue).'</textarea><div class="w-small w-muted uk-margin-small-top">Variablen: <code>{tender.id}</code> <code>{tender.title}</code> <code>{tender.status}</code> <code>{tender.admin_url}</code> <code>{customer.name}</code> <code>{customer.email}</code> <code>{customer.contact_name}</code> <code>{download.url}</code> <code>{download.expires_at}</code> <code>{documents.count}</code> <code>{documents.list}</code> <code>{user.name}</code> <code>{user.email}</code> <code>{user.signature}</code>.</div></div></div></div></div>';
     echo '<div class="w-form-section" id="public-request-template"><h3 class="w-section-title">Öffentliches Anfrage- und Bestellformular</h3><div class="uk-card uk-card-default uk-card-body w-card"><h4>Benachrichtigung & Bestätigung</h4><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-1"><label>Interne Empfänger</label><input class="uk-input" name="public_request_internal_to" value="'.e($publicRequestInternalTo).'"><div class="w-small w-muted">Mehrere Empfänger mit Komma oder Semikolon trennen. Interne Mail enthält weiterhin den Systemlink.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Interner Betreff</label><input class="uk-input" name="public_request_internal_subject" value="'.e($get('public_request_internal_subject','Neue {request.kind}: {customer.name}')).'"></div>';
@@ -46380,6 +46692,7 @@ if ($path === '/admin/settings/mail') {
         }
         $save('offer_mail_smtp_helo', trim((string)($_POST['offer_mail_smtp_helo'] ?? 'wenzel.auxilium.at')), 'text', 'SMTP-HELO/EHLO', 'Domain für SMTP HELO/EHLO.');
         $save('offer_mail_smtp_timeout', trim((string)($_POST['offer_mail_smtp_timeout'] ?? '20')), 'number', 'SMTP-Timeout', 'Timeout in Sekunden.');
+        $save('tender_final_documents_link_valid_days', (string)max(1, min(365, (int)($_POST['tender_final_documents_link_valid_days'] ?? 14))), 'number', 'Ausschreibung Ergebnisdokumente Linkgültigkeit', 'Gültigkeitsdauer der signierten Downloadlinks für Ergebnisdokumente in Tagen.');
         Audit::log('offer.mail_settings.updated', current_user_id(), 'offer_settings', 'mail');
         if ($mailSettingsAction === 'test_smtp_connection') {
             try {
@@ -46466,6 +46779,9 @@ if ($path === '/admin/settings/mail') {
     echo '<div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card"><h4>Kunden-Reminder</h4><label><input class="uk-checkbox" type="checkbox" name="offer_customer_reminder_enabled"'.checked($get('offer_customer_reminder_enabled','0')==='1').'> Kunden-Reminder aktiv</label><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2@m"><label>Erinnerung nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="offer_customer_reminder_default_days" value="'.e($get('offer_customer_reminder_default_days','5')).'"><div class="w-small w-muted">Wird bei neuen Angeboten übernommen. 0 deaktiviert.</div></div><div class="uk-width-1-2@m"><label>Wieder erinnern nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="offer_customer_reminder_repeat_days" value="'.e($get('offer_customer_reminder_repeat_days','0')).'"><div class="w-small w-muted">0 = nur einmal.</div></div><div class="uk-width-1-1"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/mail-templates#customer-reminder-template"><span uk-icon="file-edit"></span> Kunden-Reminder-Text bearbeiten</a></div></div></div></div>';
     echo '<div class="uk-width-1-2@m"><div class="uk-card uk-card-default uk-card-body w-card"><h4>Außendienst-Reminder</h4><label><input class="uk-checkbox" type="checkbox" name="offer_sales_reminder_enabled"'.checked($get('offer_sales_reminder_enabled','1')==='1').'> Außendienst-Reminder aktiv</label><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2@m"><label>Erinnerung nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="offer_sales_reminder_default_days" value="'.e($get('offer_sales_reminder_default_days','7')).'"><div class="w-small w-muted">Wird bei neuen Angeboten übernommen. 0 deaktiviert.</div></div><div class="uk-width-1-2@m"><label>Wieder erinnern nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="offer_sales_reminder_repeat_days" value="'.e($get('offer_sales_reminder_repeat_days','0')).'"><div class="w-small w-muted">0 = nur einmal.</div></div><div class="uk-width-1-1"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/mail-templates#sales-reminder-template"><span uk-icon="file-edit"></span> Außendienst-Reminder-Text bearbeiten</a></div></div></div></div>';
     echo '<div class="uk-width-1-1"><label>Cron-Schlüssel</label><input class="uk-input" name="offer_sales_reminder_cron_key" value="'.e($get('offer_sales_reminder_cron_key','')).'"><div class="w-small w-muted">Cron-URL: <code>/cron/sales-reminders?key='.e($get('offer_sales_reminder_cron_key','')).'</code>. Prüft Kunden- und Außendienst-Reminder. Alternativ manuell über „Reminder jetzt prüfen“.</div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Ausschreibungen</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Downloadlink Ergebnisdokumente gültig (Tage)</label><input class="uk-input" type="number" min="1" max="365" name="tender_final_documents_link_valid_days" value="'.e($get('tender_final_documents_link_valid_days','14')).'"><div class="w-small w-muted">Gilt für signierte Kundenlinks zur Downloadseite der Ergebnisdokumente. Standard: 14 Tage.</div></div>';
+    echo '</div></div>';
     wenzel_render_reminder_diagnostics_table();
     echo '<div class="w-form-section"><h3 class="w-section-title">SMTP-Einstellungen</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>SMTP-Host</label><input class="uk-input" name="offer_mail_smtp_host" value="'.e($get('offer_mail_smtp_host','')).'" placeholder="smtp.office365.com"></div>';

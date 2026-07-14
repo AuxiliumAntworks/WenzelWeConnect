@@ -1,6 +1,7 @@
 <?php
 namespace App\Admin;
 
+use App\Core\PageRuntime;
 use App\Core\Database;
 use App\Auth\Auth;
 use Throwable;
@@ -286,10 +287,11 @@ final class Layout
         ];
         $leadItems = array_merge(...array_values($leadSections));
 
+        $tenderStatuses = function_exists('wenzel_tender_statuses') ? \wenzel_tender_statuses(false) : [];
         $tenderItems = [
             ['/admin/tenders', 'Alle Ausschreibungen', 'file-text'],
-            ['/admin/tenders?status=price_requests', 'Preisabfrage läuft', 'comments'],
-            ['/admin/tenders?status=approval', 'Zur Freigabe', 'check'],
+            ['/admin/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],
+            ['/admin/tenders?status=approval', (string)($tenderStatuses['approval'] ?? 'Zur Freigabe gesendet'), 'check'],
             ['/admin/tenders/create', 'Neue Ausschreibung', 'plus-circle'],
         ];
 
@@ -628,7 +630,9 @@ final class Layout
 
     public static function pageEnd(): void
     {
-        echo '<div class="uk-margin-large-top w-footer-note">Wenzel Kalkulation · Professioneller Admin-Bereich</div></main>';
+        $isNewStructure = PageRuntime::isNewStructure();
+        $architectureClass = $isNewStructure ? 'uk-label-success' : 'uk-label-warning';
+        echo '<div class="uk-margin-large-top w-footer-note">Wenzel Kalkulation · Professioneller Admin-Bereich · <span class="uk-label '.$architectureClass.'" title="Technische Seitenarchitektur">'.PageRuntime::architectureLabel().'</span></div></main>';
         self::htmlEnd();
     }
 

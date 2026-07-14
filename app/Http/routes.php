@@ -9,6 +9,7 @@ use App\Http\Controller\LeadOutlookInboxController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Controller\SignatureSettingsController;
+use App\Http\Controller\TenderController;
 use App\Http\Controller\UserSignatureController;
 use App\Http\Router;
 
@@ -38,6 +39,55 @@ $router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cla
 $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit']);
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore']);
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh']);
+
+$tenderGetRoutes = [
+    '/admin/tenders' => 'index',
+    '/admin/tenders/show' => 'show',
+    '/admin/tenders/create' => 'create',
+    '/admin/tenders/edit' => 'edit',
+    '/admin/tenders/approval' => 'approval',
+    '/admin/tenders/final-documents-mail' => 'finalDocumentsMail',
+    '/admin/tenders/document-download' => 'documentDownload',
+    '/admin/tenders/message-attachment-download' => 'messageAttachmentDownload',
+    '/tender/request' => 'publicRequest',
+    '/ausschreibung/anfrage' => 'publicRequest',
+    '/tender/request-document' => 'publicRequestDocument',
+    '/ausschreibung/dokument' => 'publicRequestDocument',
+    '/tender/request-attachment' => 'publicRequestAttachment',
+    '/ausschreibung/anhang' => 'publicRequestAttachment',
+    '/tender/final-documents' => 'publicFinalDocuments',
+    '/ausschreibung/ergebnisdokumente' => 'publicFinalDocuments',
+    '/tender/final-document' => 'publicFinalDocument',
+    '/ausschreibung/ergebnisdokument' => 'publicFinalDocument',
+    '/cron/tender-reminders' => 'remindersCron',
+    '/admin/settings/tender-statuses' => 'statusSettings',
+];
+foreach ($tenderGetRoutes as $routePath => $method) {
+    $router->get($routePath, [TenderController::class, $method]);
+}
+
+$tenderPostRoutes = [
+    '/admin/tenders/create' => 'create',
+    '/admin/tenders/edit' => 'edit',
+    '/admin/tenders/delete' => 'delete',
+    '/admin/tenders/document-upload' => 'documentUpload',
+    '/admin/tenders/send-approval' => 'sendApproval',
+    '/admin/tenders/send-final-documents' => 'sendFinalDocuments',
+    '/admin/tenders/document-portal-upload' => 'documentPortalUpload',
+    '/admin/tenders/request-create' => 'requestCreate',
+    '/admin/tenders/request-update' => 'requestUpdate',
+    '/admin/tenders/request-documents-update' => 'requestDocumentsUpdate',
+    '/admin/tenders/request-message' => 'requestMessage',
+    '/admin/tenders/request-result' => 'requestResult',
+    '/admin/tenders/reminder-save' => 'reminderSave',
+    '/admin/tenders/reminder-delete' => 'reminderDelete',
+    '/tender/request' => 'publicRequest',
+    '/ausschreibung/anfrage' => 'publicRequest',
+    '/admin/settings/tender-statuses' => 'statusSettings',
+];
+foreach ($tenderPostRoutes as $routePath => $method) {
+    $router->post($routePath, [TenderController::class, $method]);
+}
 
 $revenueGetRoutes = [
     '/admin/revenue',
