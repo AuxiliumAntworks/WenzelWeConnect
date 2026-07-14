@@ -202,12 +202,14 @@ $nameTag = static function (string $name, string $code = ''): string {
                     <div class="wc-field">
                         <?= $nameTag('Auswahlfeld', 'field.select') ?>
                         <label class="wc-field__label" for="pattern-select">Auswahl</label>
-                        <select class="wc-select" id="pattern-select">
-                            <option>Stueckgut</option>
-                            <option>LTL</option>
-                            <option>FTL</option>
-                        </select>
+                        <?= Ui::dropdown('pattern_select', ['general_cargo'=>'Stueckgut', 'ltl'=>'LTL', 'ftl'=>'FTL'], 'general_cargo', 'pattern-select') ?>
                         <div class="wc-field__help">Selects verwenden dieselbe Hoehe und denselben Fokus.</div>
+                    </div>
+                    <div class="wc-field">
+                        <?= $nameTag('Dateiwähler', 'field.file-picker') ?>
+                        <label class="wc-field__label" for="pattern-file-picker">Dokumente</label>
+                        <?= Ui::filePicker('pattern_files[]', 'pattern-file-picker', true, '.pdf,.doc,.docx,.xls,.xlsx') ?>
+                        <div class="wc-field__help">Globale Upload-Komponente mit Einzel- und Mehrfachauswahl.</div>
                     </div>
                 </div>
             </div>

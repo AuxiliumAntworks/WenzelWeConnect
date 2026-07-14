@@ -81,6 +81,68 @@ final class Ui
     }
 
     /**
+     * Globaler Dateiwähler im WeConnect-Systemdesign.
+     *
+     * @param array<string, scalar|null|bool> $attributes Zusätzliche Attribute für das file-Input.
+     */
+    public static function filePicker(
+        string $name,
+        string $id = '',
+        bool $multiple = false,
+        string $accept = '',
+        array $attributes = []
+    ): string {
+        $id = $id !== '' ? $id : ('wc-file-' . preg_replace('/[^a-z0-9\-_]+/i', '-', $name));
+        $inputAttributes = array_merge($attributes, [
+            'class' => trim('wc-file-picker__input ' . (string)($attributes['class'] ?? '')),
+            'id' => $id,
+            'type' => 'file',
+            'name' => $name,
+            'multiple' => $multiple,
+            'accept' => $accept !== '' ? $accept : null,
+        ]);
+        $buttonLabel = $multiple ? 'Dateien auswählen' : 'Datei auswählen';
+        $emptyLabel = $multiple ? 'Keine Dateien ausgewählt' : 'Keine Datei ausgewählt';
+
+        return '<div class="wc-file-picker" data-wc-file-picker data-empty-label="' . e($emptyLabel) . '">'
+            . '<input' . self::attributes($inputAttributes) . '>'
+            . '<label class="wc-button wc-button--secondary wc-file-picker__button" for="' . e($id) . '"><span aria-hidden="true" uk-icon="folder"></span><span>' . e($buttonLabel) . '</span></label>'
+            . '<span class="wc-file-picker__name" aria-live="polite">' . e($emptyLabel) . '</span>'
+            . '</div>';
+    }
+
+    /**
+     * Globales Dropdown mit nativer Select-Rückfallebene.
+     *
+     * @param array<string|int,string> $options
+     * @param array<string, scalar|null|bool> $attributes Zusätzliche Attribute für das native Select.
+     */
+    public static function dropdown(
+        string $name,
+        array $options,
+        string $selected = '',
+        string $id = '',
+        array $attributes = []
+    ): string {
+        $id = $id !== '' ? $id : ('wc-dropdown-' . preg_replace('/[^a-z0-9\-_]+/i', '-', $name));
+        $selectAttributes = array_merge($attributes, [
+            'class' => trim('wc-select wc-dropdown__native ' . (string)($attributes['class'] ?? '')),
+            'id' => $id,
+            'name' => $name,
+        ]);
+        $optionsHtml = '';
+        foreach ($options as $value => $label) {
+            $optionsHtml .= '<option value="' . e((string)$value) . '"' . ((string)$value === $selected ? ' selected' : '') . '>' . e((string)$label) . '</option>';
+        }
+
+        return '<div class="wc-dropdown" data-wc-dropdown>'
+            . '<select' . self::attributes($selectAttributes) . '>' . $optionsHtml . '</select>'
+            . '<button class="wc-dropdown__trigger" type="button" aria-haspopup="listbox" aria-expanded="false" hidden><span class="wc-dropdown__value"></span><span class="wc-dropdown__chevron" aria-hidden="true" uk-icon="chevron-down"></span></button>'
+            . '<div class="wc-dropdown__list" role="listbox" hidden></div>'
+            . '</div>';
+    }
+
+    /**
      * Verbindliche Checkbox-Komponente für neue Oberflächen.
      *
      * @param array<string, scalar|null|bool> $attributes

@@ -228,12 +228,19 @@ final class TenderController extends AbstractController
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         \wenzel_tender_full($pdo, $id);
+        $assignedContactId = (int)($_POST['assigned_contact_id'] ?? 0);
+        $contactStmt = $pdo->prepare('SELECT id,email FROM wenzel_contacts WHERE id=:id LIMIT 1');
+        $contactStmt->execute([':id'=>$assignedContactId]);
+        $assignedContact = $contactStmt->fetch() ?: [];
+        if ($assignedContactId < 1 || !filter_var(trim((string)($assignedContact['email'] ?? '')), FILTER_VALIDATE_EMAIL)) {
+            $this->redirect('/admin/tenders/show?id='.$id.'&request_contact_email_missing=1#tender-chats');
+        }
         $due = trim((string)($_POST['internal_due_at'] ?? ''));
         $token = bin2hex(random_bytes(24));
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare('INSERT INTO tender_price_requests (tender_id,request_type,reference_text,assigned_contact_id,status_code,internal_due_at,description,access_token,created_by,created_at,updated_at) VALUES (:tender_id,:type,:ref,:contact,"open",:due,:description,:token,:created_by,NOW(),NOW())');
-            $stmt->execute([':tender_id'=>$id, ':type'=>(string)($_POST['request_type'] ?? 'price_request'), ':ref'=>trim((string)($_POST['reference_text'] ?? '')), ':contact'=>(int)($_POST['assigned_contact_id'] ?? 0) ?: null, ':due'=>$due !== '' ? str_replace('T', ' ', $due).':00' : null, ':description'=>trim((string)($_POST['description'] ?? '')), ':token'=>$token, ':created_by'=>$uid]);
+            $stmt->execute([':tender_id'=>$id, ':type'=>(string)($_POST['request_type'] ?? 'price_request'), ':ref'=>trim((string)($_POST['reference_text'] ?? '')), ':contact'=>$assignedContactId, ':due'=>$due !== '' ? str_replace('T', ' ', $due).':00' : null, ':description'=>trim((string)($_POST['description'] ?? '')), ':token'=>$token, ':created_by'=>$uid]);
             $requestId = (int)$pdo->lastInsertId();
             $docs = \wenzel_tender_attach_request_documents($pdo, $id, $requestId, (array)($_POST['document_ids'] ?? []), false);
             \wenzel_tender_activity($pdo, $id, 'price_request.created', 'Preisanfrage erstellt: '.trim((string)($_POST['reference_text'] ?? '')), ['request_id'=>$requestId, 'selected_documents'=>$docs['selected'], 'valid_documents'=>$docs['valid'], 'attached_documents'=>$docs['attached']]);
