@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controller\StructureCheckController;
+use App\Http\Controller\CustomerController;
 use App\Http\Controller\RouteDistanceController;
 use App\Http\Controller\DesignPatternController;
 use App\Http\Controller\LeadLookupController;
@@ -16,6 +17,7 @@ use App\Http\Router;
 $router = new Router();
 
 $router->get('/admin/tools/structure-check', [StructureCheckController::class, 'show']);
+$router->get('/admin/customers', [CustomerController::class, 'index']);
 $router->get('/admin/settings/design-patterns', [DesignPatternController::class, 'show']);
 $router->get('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
@@ -48,11 +50,14 @@ $tenderGetRoutes = [
     '/admin/tenders/approval' => 'approval',
     '/admin/tenders/final-documents-mail' => 'finalDocumentsMail',
     '/admin/tenders/document-download' => 'documentDownload',
+    '/admin/tenders/document-group-download' => 'documentGroupDownload',
     '/admin/tenders/message-attachment-download' => 'messageAttachmentDownload',
     '/tender/request' => 'publicRequest',
     '/ausschreibung/anfrage' => 'publicRequest',
     '/tender/request-document' => 'publicRequestDocument',
     '/ausschreibung/dokument' => 'publicRequestDocument',
+    '/tender/info-document' => 'publicInfoDocument',
+    '/ausschreibung/info-dokument' => 'publicInfoDocument',
     '/tender/request-attachment' => 'publicRequestAttachment',
     '/ausschreibung/anhang' => 'publicRequestAttachment',
     '/tender/final-documents' => 'publicFinalDocuments',
@@ -69,12 +74,16 @@ foreach ($tenderGetRoutes as $routePath => $method) {
 $tenderPostRoutes = [
     '/admin/tenders/create' => 'create',
     '/admin/tenders/edit' => 'edit',
+    '/admin/tenders/credentials' => 'credentials',
     '/admin/tenders/delete' => 'delete',
     '/admin/tenders/document-upload' => 'documentUpload',
+    '/admin/tenders/document-delete' => 'documentDelete',
     '/admin/tenders/send-approval' => 'sendApproval',
     '/admin/tenders/send-final-documents' => 'sendFinalDocuments',
     '/admin/tenders/document-portal-upload' => 'documentPortalUpload',
     '/admin/tenders/request-create' => 'requestCreate',
+    '/admin/tenders/request-resend' => 'requestResend',
+    '/admin/tenders/request-delete' => 'requestDelete',
     '/admin/tenders/request-update' => 'requestUpdate',
     '/admin/tenders/request-documents-update' => 'requestDocumentsUpdate',
     '/admin/tenders/request-message' => 'requestMessage',

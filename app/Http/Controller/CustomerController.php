@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controller;
+
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Services\RevenueService;
+use DateTimeImmutable;
+use DateTimeZone;
+use PDO;
+
+final class CustomerController extends AbstractController
+{
+    public function index(): string
+    {
+        \require_admin();
+        Auth::requirePermission('customers.view');
+        $pdo = Database::pdo();
+
+        $q = trim((string)($_GET['q'] ?? ''));
+        $status = trim((string)($_GET['status'] ?? ''));
+        $zeroRevenueOnly = trim((string)($_GET['zero_revenue_only'] ?? '1')) !== '0';
+        $zeroRevenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
+        $zeroRevenueFilterActive = $zeroRevenueOnly && $zeroRevenueFilterAvailable;
+        $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
+        $initial = mb_strtoupper(trim((string)($_GET['initial'] ?? '')), 'UTF-8');
+        if ($initial !== '#' && !in_array($initial, $customerAlphabet, true)) { $initial = ''; }
+        $sort = trim((string)($_GET['sort'] ?? 'name'));
+        $direction = strtolower(trim((string)($_GET['direction'] ?? 'asc'))) === 'desc' ? 'desc' : 'asc';
+        $sortMap = [
+            'name' => 'c.name',
+            'system_numbers' => 'system_numbers',
+            'city' => 'c.city',
+            'status' => 'c.status',
+        ];
+        if (!isset($sortMap[$sort])) { $sort = 'name'; }
+
+        $from = ' FROM customers c'
+            .' LEFT JOIN customer_system_numbers csn ON csn.customer_id=c.id AND csn.system_code="TL"'
+            .' LEFT JOIN customer_external_ids cei ON cei.customer_id=c.id AND cei.source="shippingnet" AND cei.is_active=1';
+        $where = [];
+        $params = [];
+        if ($q !== '') {
+            $where[] = '(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR c.uid_number LIKE :q_uid OR c.city LIKE :q_city OR csn.customer_number LIKE :q_system OR cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address)';
+            $like = '%'.$q.'%';
+            foreach ([':q_name',':q_main',':q_uid',':q_city',':q_system',':q_sn_customer',':q_sn_address'] as $parameter) { $params[$parameter] = $like; }
+        }
+        if ($status !== '') { $where[] = 'c.status=:status'; $params[':status'] = $status; }
+        if ($zeroRevenueFilterActive) {
+            $where[] = 'ABS(COALESCE((SELECT SUM(rf_zero.revenue) FROM revenue_facts rf_zero WHERE rf_zero.customer_id=c.id AND rf_zero.source IN ("shippingnet","translogica")),0)) <= 0.0001';
+        }
+        if ($initial !== '') {
+            if ($initial === '#') {
+                $alphabetHex = implode(',', array_map(static fn(string $letter): string => "HEX('".$letter."')", $customerAlphabet));
+                $where[] = 'HEX(UPPER(LEFT(TRIM(c.name),1))) NOT IN ('.$alphabetHex.')';
+            } else {
+                $where[] = 'HEX(UPPER(LEFT(TRIM(c.name),1)))=HEX(:initial)';
+                $params[':initial'] = $initial;
+            }
+        }
+        $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
+        $countStmt = $pdo->prepare('SELECT COUNT(DISTINCT c.id)'.$from.$whereSql);
+        $countStmt->execute($params);
+        $pagination = \wenzel_admin_pagination_state((int)($countStmt->fetchColumn() ?: 0), 25);
+
+        $sql = 'SELECT c.*, CONCAT_WS(" | ",'
+            .'NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN cei.source_customer_number IS NOT NULL AND TRIM(cei.source_customer_number)<>"" THEN CONCAT("SN:",cei.source_customer_number) END ORDER BY cei.source_customer_number SEPARATOR " | "),""),'
+            .'NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN csn.system_code="TL" AND TRIM(csn.customer_number)<>"" THEN CONCAT("TL:",csn.customer_number) END ORDER BY csn.customer_number SEPARATOR " | "),"")) AS system_numbers'
+            .$from.$whereSql
+            .' GROUP BY c.id ORDER BY '.$sortMap[$sort].' '.strtoupper($direction).',c.name ASC'
+            .' LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $customers = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $customerRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
+        $customerRevenueOverview = $this->revenueOverview($pdo, $customers, $customerRevenueYear, $zeroRevenueFilterAvailable);
+
+        return $this->render('customers/index', [
+            'q' => $q,
+            'status' => $status,
+            'zeroRevenueOnly' => $zeroRevenueOnly,
+            'zeroRevenueFilterAvailable' => $zeroRevenueFilterAvailable,
+            'initial' => $initial,
+            'sort' => $sort,
+            'direction' => $direction,
+            'pagination' => $pagination,
+            'customerAlphabet' => $customerAlphabet,
+            'customerRevenueOverviewVisible' => $zeroRevenueFilterAvailable,
+            'customerRevenueYearShort' => substr((string)$customerRevenueYear, -2),
+            'customerRevenueYear' => $customerRevenueYear,
+            'customerRevenueOverview' => $customerRevenueOverview,
+            'customers' => $customers,
+        ]);
+    }
+
+    /** @param array<int,array<string,mixed>> $customers @return array<int,array{current_year:float,total:float}> */
+    private function revenueOverview(PDO $pdo, array $customers, int $year, bool $visible): array
+    {
+        if (!$visible || !$customers) { return []; }
+        $customerIds = array_values(array_unique(array_filter(array_map(static fn(array $customer): int => (int)($customer['id'] ?? 0), $customers))));
+        if (!$customerIds) { return []; }
+        $cacheKey = 'customer_revenue_overview_v1';
+        $now = time();
+        if (!isset($_SESSION[$cacheKey]) || !is_array($_SESSION[$cacheKey])) { $_SESSION[$cacheKey] = []; }
+        $cache = &$_SESSION[$cacheKey];
+        $overview = [];
+        $missing = [];
+        foreach ($customerIds as $customerId) {
+            $entry = $cache[$year.':'.$customerId] ?? null;
+            if (is_array($entry) && ($now - (int)($entry['cached_at'] ?? 0)) < 300) {
+                $overview[$customerId] = ['current_year'=>(float)($entry['current_year'] ?? 0), 'total'=>(float)($entry['total'] ?? 0)];
+            } else { $missing[] = $customerId; }
+        }
+        if ($missing) {
+            $placeholders = implode(',', array_fill(0, count($missing), '?'));
+            $stmt = $pdo->prepare('SELECT customer_id,COALESCE(SUM(CASE WHEN period_month>=? AND period_month<? THEN revenue ELSE 0 END),0) AS revenue_current_year,COALESCE(SUM(revenue),0) AS revenue_total FROM revenue_facts WHERE source IN ("shippingnet","translogica") AND customer_id IN ('.$placeholders.') GROUP BY customer_id');
+            $stmt->execute(array_merge([sprintf('%04d-01-01',$year),sprintf('%04d-01-01',$year+1)],$missing));
+            $loaded = [];
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                $loaded[(int)$row['customer_id']] = ['current_year'=>(float)$row['revenue_current_year'], 'total'=>(float)$row['revenue_total']];
+            }
+            foreach ($missing as $customerId) {
+                $values = $loaded[$customerId] ?? ['current_year'=>0.0,'total'=>0.0];
+                $overview[$customerId] = $values;
+                $cache[$year.':'.$customerId] = $values + ['cached_at'=>$now];
+            }
+            if (count($cache) > 500) {
+                uasort($cache, static fn(array $a,array $b): int => (int)($a['cached_at'] ?? 0) <=> (int)($b['cached_at'] ?? 0));
+                $cache = array_slice($cache, -500, null, true);
+            }
+        }
+        unset($cache);
+        return $overview;
+    }
+}
