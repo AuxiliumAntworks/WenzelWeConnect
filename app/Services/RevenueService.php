@@ -907,6 +907,13 @@ final class RevenueService
         $source = self::normalizeSource($source);
         if (in_array($source, ['shippingnet','translogica'], true)) {
             $rows = self::mappingsByCustomerNumber($pdo, $source, $sourceCustomerNumber);
+            if ($source === 'translogica' && trim($externalAddressId) !== '') {
+                $addressKey = self::normalizeExternalNumber($externalAddressId);
+                $exactRows = array_values(array_filter($rows, static fn(array $row): bool =>
+                    self::normalizeExternalNumber((string)($row['external_address_id'] ?? '')) === $addressKey
+                ));
+                if (count($exactRows) === 1) { return $exactRows[0]; }
+            }
             return count($rows) === 1 ? $rows[0] : null;
         }
         return self::findMapping($pdo, $source, $externalAddressId);
@@ -983,6 +990,10 @@ final class RevenueService
         if ($sourceCustomerNumber !== '') {
             $keySql = " AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=:customer_number";
             $keyParams[':customer_number'] = self::normalizeExternalNumber($sourceCustomerNumber);
+            if ($source === 'translogica' && $externalAddressId !== '') {
+                $keySql .= ' AND external_address_id=:external_address_id';
+                $keyParams[':external_address_id'] = $externalAddressId;
+            }
         } elseif ($externalAddressId !== '') {
             $keySql = ' AND external_address_id=:external_address_id';
             $keyParams[':external_address_id'] = $externalAddressId;
@@ -1031,6 +1042,16 @@ final class RevenueService
         }
 
         $existingAtAddress = self::addressMapping($pdo, $source, $customerId, $customerAddressId);
+        if ($source === 'translogica' && $externalAddressId !== '') {
+            $pairSql = 'SELECT * FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id AND is_active=1 AND external_address_id=:external_address_id';
+            $pairParams = [':source'=>$source, ':customer_id'=>$customerId, ':external_address_id'=>$externalAddressId];
+            if ($customerAddressId === null) { $pairSql .= ' AND customer_address_id IS NULL'; }
+            else { $pairSql .= ' AND customer_address_id=:customer_address_id'; $pairParams[':customer_address_id']=$customerAddressId; }
+            $pairSql .= ' ORDER BY id DESC LIMIT 1';
+            $pairStmt = $pdo->prepare($pairSql);
+            $pairStmt->execute($pairParams);
+            $existingAtAddress = $pairStmt->fetch() ?: null;
+        }
         $existingId = (int)($existingAtAddress['id'] ?? 0);
         $oldCustomerNumber = trim((string)($existingAtAddress['source_customer_number'] ?? ''));
         $oldAddressNumber = trim((string)($existingAtAddress['external_address_id'] ?? ''));
@@ -1092,7 +1113,10 @@ final class RevenueService
         }
 
         if (in_array($source, ['shippingnet','translogica'], true)) {
-            // Pro Quelle und interner Adresse gilt genau ein aktueller Kundennummern-Datensatz.
+            // Shipping.net bleibt je interner Adresse eindeutig. Bei Translogica
+            // bilden Kundennummer und Adress-ID dagegen ein Paar; mehrere Paare
+            // derselben internen Adresse bleiben aktiv.
+            if ($source === 'shippingnet') {
             $duplicateSql = "SELECT id,source_customer_number FROM customer_external_ids WHERE source=:source AND customer_id=:customer_id AND is_active=1 AND id<>:mapping_id";
             $duplicateParams = [':source'=>$source, ':customer_id'=>$customerId, ':mapping_id'=>$mappingId];
             if ($customerAddressId === null) {
@@ -1117,22 +1141,35 @@ final class RevenueService
                 $deactivateDuplicates = $pdo->prepare('UPDATE customer_external_ids SET is_active=0,updated_by=?,updated_at=NOW() WHERE id IN ('.$placeholders.')');
                 $deactivateDuplicates->execute(array_merge([$userId ?: null], $duplicateIds));
             }
+            }
 
             if ($oldCustomerNumber !== '' && self::normalizeExternalNumber($oldCustomerNumber) !== self::normalizeExternalNumber($sourceCustomerNumber)) {
-                $clearOld = $pdo->prepare("UPDATE revenue_facts SET customer_external_id=NULL,customer_id=NULL,customer_address_id=NULL,updated_at=NOW()
-                    WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=:customer_number");
-                $clearOld->execute([':source'=>$source, ':customer_number'=>self::normalizeExternalNumber($oldCustomerNumber)]);
+                $clearOldSql = "UPDATE revenue_facts SET customer_external_id=NULL,customer_id=NULL,customer_address_id=NULL,updated_at=NOW()
+                    WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=:customer_number";
+                $clearOldParams = [':source'=>$source, ':customer_number'=>self::normalizeExternalNumber($oldCustomerNumber)];
+                if ($source === 'translogica' && $oldAddressNumber !== '') {
+                    $clearOldSql .= " AND UPPER(REPLACE(TRIM(external_address_id),' ',''))=:external_address_id";
+                    $clearOldParams[':external_address_id'] = self::normalizeExternalNumber($oldAddressNumber);
+                }
+                $clearOld = $pdo->prepare($clearOldSql);
+                $clearOld->execute($clearOldParams);
             }
             if ($sourceCustomerNumber !== '') {
-                $updateFacts = $pdo->prepare("UPDATE revenue_facts SET customer_external_id=:external_id,customer_id=:customer_id,customer_address_id=:customer_address_id,updated_at=NOW()
-                    WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=:customer_number");
-                $updateFacts->execute([
+                $factSql = "UPDATE revenue_facts SET customer_external_id=:external_id,customer_id=:customer_id,customer_address_id=:customer_address_id,updated_at=NOW()
+                    WHERE source=:source AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=:customer_number";
+                $factParams = [
                     ':external_id'=>$mappingId,
                     ':customer_id'=>$customerId,
                     ':customer_address_id'=>$customerAddressId,
                     ':source'=>$source,
                     ':customer_number'=>self::normalizeExternalNumber($sourceCustomerNumber),
-                ]);
+                ];
+                if ($source === 'translogica' && $externalAddressId !== '') {
+                    $factSql .= " AND UPPER(REPLACE(TRIM(external_address_id),' ',''))=:external_address_id";
+                    $factParams[':external_address_id'] = self::normalizeExternalNumber($externalAddressId);
+                }
+                $updateFacts = $pdo->prepare($factSql);
+                $updateFacts->execute($factParams);
             }
         } elseif ($externalAddressId !== '') {
             if ($oldAddressNumber !== '' && $oldAddressNumber !== $externalAddressId) {

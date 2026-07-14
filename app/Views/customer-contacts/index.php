@@ -1,5 +1,22 @@
 <?php
 
+\page_start('Ansprechpartner', 'Zentrale Suche und Anlage von Kunden-Ansprechpartnern');
+
+if (isset($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde angelegt.</div>'; }
+if (isset($_GET['introduction_sent'])) { echo '<div class="uk-alert-success" uk-alert>Vorstellungsmail wurde gesendet und als Lead protokolliert.'.(!empty($_GET['lead_id']) ? ' <a href="/admin/leads/show?id='.(int)$_GET['lead_id'].'">Lead öffnen</a>' : '').'</div>'; }
+if (($error ?? '') === 'customer') { echo '<div class="uk-alert-danger" uk-alert>Bitte ein gültiges Unternehmen auswählen.</div>'; }
+if (($error ?? '') === 'save') { echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>Fehlerreferenz: <code>'.e((string)($_GET['ref'] ?? '')).'</code></div>'; }
+if (!empty($tablesUnavailable)) {
+    echo '<div class="uk-alert-warning" uk-alert>Die Kundentabellen sind noch nicht vollständig eingerichtet.</div>';
+    \page_end();
+    return;
+}
+if (($loadErrorReference ?? '') !== '') {
+    echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnten nicht geladen werden.</strong><br>Fehlerreferenz: <code>'.e((string)$loadErrorReference).'</code></div>';
+    \page_end();
+    return;
+}
+
 $contactDisplayName = static function (array $row): string {
     $title = trim((string)($row['title'] ?? ''));
     $firstName = trim((string)($row['first_name'] ?? ''));
@@ -304,7 +321,6 @@ if(form){form.addEventListener('submit',function(event){if(!customerId.value){ev
 </script>
 HTML;
 
-
 echo <<<'HTML'
 <script id="w-contact-signature-parser-v1264">
 (function(){
@@ -429,3 +445,5 @@ readSignatureText(source).then(function(text){
 })();
 </script>
 HTML;
+
+\page_end();

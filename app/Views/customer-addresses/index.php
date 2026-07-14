@@ -1,5 +1,13 @@
 <?php
 
+\page_start('Adressen', 'Zentrale Suche und Verwaltung von Kundenadressen');
+if (!empty($tablesUnavailable)) {
+    echo '<div class="uk-alert-warning" uk-alert>Die Kundentabellen sind noch nicht vollständig eingerichtet.</div>';
+    \page_end();
+    return;
+}
+\alert_saved();
+
 $addressTitle = static function (array $address) use ($typeLabels): string {
     $type = (string)($address['address_type'] ?? 'main');
     $label = trim((string)($address['label'] ?? ''));
@@ -218,3 +226,5 @@ echo <<<'HTML'
 })();
 </script>
 HTML;
+
+\page_end();

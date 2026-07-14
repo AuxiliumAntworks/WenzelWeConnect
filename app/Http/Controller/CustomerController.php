@@ -11,6 +11,22 @@ use PDO;
 
 final class CustomerController extends AbstractController
 {
+    public function show(): string
+    {
+        \require_admin();
+        Auth::requirePermission('customers.view');
+
+        return \wenzel_customer_show_page();
+    }
+
+    public function edit(): string
+    {
+        \require_admin();
+        Auth::requirePermission('customers.edit');
+
+        return \wenzel_customer_form_page();
+    }
+
     public function index(): string
     {
         \require_admin();
@@ -19,9 +35,9 @@ final class CustomerController extends AbstractController
 
         $q = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
-        $zeroRevenueOnly = trim((string)($_GET['zero_revenue_only'] ?? '1')) !== '0';
-        $zeroRevenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
-        $zeroRevenueFilterActive = $zeroRevenueOnly && $zeroRevenueFilterAvailable;
+        $revenueOnly = trim((string)($_GET['revenue_only'] ?? '1')) !== '0';
+        $revenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
+        $revenueFilterActive = $revenueOnly && $revenueFilterAvailable;
         $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
         $initial = mb_strtoupper(trim((string)($_GET['initial'] ?? '')), 'UTF-8');
         if ($initial !== '#' && !in_array($initial, $customerAlphabet, true)) { $initial = ''; }
@@ -46,8 +62,8 @@ final class CustomerController extends AbstractController
             foreach ([':q_name',':q_main',':q_uid',':q_city',':q_system',':q_sn_customer',':q_sn_address'] as $parameter) { $params[$parameter] = $like; }
         }
         if ($status !== '') { $where[] = 'c.status=:status'; $params[':status'] = $status; }
-        if ($zeroRevenueFilterActive) {
-            $where[] = 'ABS(COALESCE((SELECT SUM(rf_zero.revenue) FROM revenue_facts rf_zero WHERE rf_zero.customer_id=c.id AND rf_zero.source IN ("shippingnet","translogica")),0)) <= 0.0001';
+        if ($revenueFilterActive) {
+            $where[] = 'ABS(COALESCE((SELECT SUM(rf_revenue.revenue) FROM revenue_facts rf_revenue WHERE rf_revenue.customer_id=c.id AND rf_revenue.source IN ("shippingnet","translogica")),0)) > 0.0001';
         }
         if ($initial !== '') {
             if ($initial === '#') {
@@ -74,19 +90,19 @@ final class CustomerController extends AbstractController
         $customers = $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         $customerRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
-        $customerRevenueOverview = $this->revenueOverview($pdo, $customers, $customerRevenueYear, $zeroRevenueFilterAvailable);
+        $customerRevenueOverview = $this->revenueOverview($pdo, $customers, $customerRevenueYear, $revenueFilterAvailable);
 
         return $this->render('customers/index', [
             'q' => $q,
             'status' => $status,
-            'zeroRevenueOnly' => $zeroRevenueOnly,
-            'zeroRevenueFilterAvailable' => $zeroRevenueFilterAvailable,
+            'revenueOnly' => $revenueOnly,
+            'revenueFilterAvailable' => $revenueFilterAvailable,
             'initial' => $initial,
             'sort' => $sort,
             'direction' => $direction,
             'pagination' => $pagination,
             'customerAlphabet' => $customerAlphabet,
-            'customerRevenueOverviewVisible' => $zeroRevenueFilterAvailable,
+            'customerRevenueOverviewVisible' => $revenueFilterAvailable,
             'customerRevenueYearShort' => substr((string)$customerRevenueYear, -2),
             'customerRevenueYear' => $customerRevenueYear,
             'customerRevenueOverview' => $customerRevenueOverview,

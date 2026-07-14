@@ -2,6 +2,8 @@
 
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\CustomerController;
+use App\Http\Controller\CustomerContactController;
+use App\Http\Controller\CustomerAddressController;
 use App\Http\Controller\RouteDistanceController;
 use App\Http\Controller\DesignPatternController;
 use App\Http\Controller\LeadLookupController;
@@ -18,6 +20,16 @@ $router = new Router();
 
 $router->get('/admin/tools/structure-check', [StructureCheckController::class, 'show']);
 $router->get('/admin/customers', [CustomerController::class, 'index']);
+$router->get('/admin/customers/show', [CustomerController::class, 'show']);
+$router->get('/admin/customers/edit', [CustomerController::class, 'edit']);
+$router->post('/admin/customers/edit', [CustomerController::class, 'edit']);
+$router->get('/admin/customer-contacts', [CustomerContactController::class, 'index']);
+$router->post('/admin/customer-contacts', [CustomerContactController::class, 'index']);
+$router->get('/admin/customer-contacts/search', [CustomerContactController::class, 'search']);
+$router->get('/admin/customer-contact/edit', [CustomerContactController::class, 'edit']);
+$router->post('/admin/customer-contact/edit', [CustomerContactController::class, 'edit']);
+$router->get('/admin/customer-addresses', [CustomerAddressController::class, 'index']);
+$router->get('/admin/customer-addresses/search', [CustomerAddressController::class, 'search']);
 $router->get('/admin/settings/design-patterns', [DesignPatternController::class, 'show']);
 $router->get('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);

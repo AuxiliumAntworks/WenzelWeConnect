@@ -375,7 +375,7 @@ final class Layout
                 ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
                 ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'database'],
                 ['/admin/system/address0-import-test', 'ADDRESS0-Importtest', 'list'],
-                ['/admin/system/mssql-contacts', 'MSSQL-Kontakte', 'database'],
+                ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
                 ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
                 ['/admin/networks', 'Sicherheit', 'shield'],
                 ['/admin/settings/trusted-networks', 'Standort-IP-Adressen', 'location'],

@@ -19,6 +19,7 @@ use App\Services\ContactDataCompletionService;
 use App\Services\PublicRequestTransitTimeService;
 use App\Services\EuropeanHolidayService;
 use App\Services\TrustedNetworkService;
+use App\Services\MssqlAddressJobService;
 use App\Http\Router;
 use App\Views\ViewRenderer;
 
@@ -2187,6 +2188,9 @@ if (in_array($path, ['/cron/monthly-vat-check/index.php', '/public/cron/monthly-
     $path = '/cron/monthly-vat-check';
 } elseif (in_array($path, ['/cron/address0-bmd-import/index.php', '/public/cron/address0-bmd-import/index.php'], true)) {
     $path = '/cron/address0-bmd-import';
+}
+if (in_array($path, ['/cron/mssql-address-jobs/index.php', '/public/cron/mssql-address-jobs/index.php'], true)) {
+    $path = '/cron/mssql-address-jobs';
 }
 if (in_array($path, ['/cron/contact-data-completion/index.php', '/public/cron/contact-data-completion/index.php'], true)) {
     $path = '/cron/contact-data-completion';
@@ -4656,7 +4660,7 @@ function wenzel_admin_filter_memory_routes(): array
 {
     $common = ['q','search','status','type','scope','page','per_page','sort','direction','initial','month','year','from','to'];
     $routes = [
-        '/admin/customers' => ['q','status','initial','sort','direction','zero_revenue_only','page','per_page'],
+        '/admin/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page'],
         '/admin/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/admin/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
         '/admin/leads' => ['q','type','status','scope','customer_id','offer_id','page','per_page'],
@@ -6221,9 +6225,15 @@ if ($path === '/admin/system/build-check') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'invalidate_opcache') {
         csrf_check();
         if (function_exists('opcache_invalidate')) {
-            $opcacheMessage = opcache_invalidate(__FILE__, true)
-                ? 'OPcache für public/index.php wurde invalidiert.'
-                : 'OPcache-Invalidierung wurde aufgerufen, aber PHP meldet keinen Erfolg.';
+            $opcacheFiles = [
+                'public/index.php' => __FILE__,
+                'app/External/MssqlContacts.php' => __DIR__.'/../app/External/MssqlContacts.php',
+            ];
+            $opcacheResults = [];
+            foreach ($opcacheFiles as $label => $opcacheFile) {
+                $opcacheResults[] = $label.': '.(opcache_invalidate($opcacheFile, true) ? 'invalidiert' : 'nicht im Cache/kein Erfolg');
+            }
+            $opcacheMessage = 'OPcache-Prüfung abgeschlossen: '.implode(' · ', $opcacheResults).'.';
         } else {
             $opcacheMessage = 'OPcache-Invalidierung ist auf diesem PHP nicht verfügbar.';
         }
@@ -6285,7 +6295,7 @@ if ($path === '/admin/system/build-check') {
     echo '<tr><th>Zeile 22345</th><td><code>'.e($line22345).'</code></td></tr>';
     echo '<tr><th>Zeile 22385</th><td><code>'.e($line22385).'</code></td></tr>';
     echo '</tbody></table>';
-    echo '<form method="post" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="invalidate_opcache"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> OPcache für diese Datei invalidieren</button></form>';
+    echo '<form method="post" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="invalidate_opcache"><button class="uk-button uk-button-default"><span uk-icon="refresh"></span> OPcache für Anwendungsdateien invalidieren</button></form>';
     echo '<p class="w-muted">Wenn Dashboard-Cron-Marker oder Status-ID hier auf „Nein“ stehen, wurde nicht die aktive Datei <code>/httpdocs/public/index.php</code> ersetzt. Wenn sie hier auf „Ja“ stehen, aber am Dashboard fehlen, ist OPcache/PHP-FPM oder ein anderer Frontcontroller im Spiel.</p>';
     echo '</div>';
     page_end();
@@ -6936,6 +6946,25 @@ if ($path === '/cron/monthly-vat-check') {
         $response = ['ok'=>false,'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null,'error'=>$e->getMessage()];
         wenzel_cron_status_record('monthly_vat_check', $response + ['status'=>'error']);
         echo json_encode($response, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+    }
+    exit;
+}
+
+if ($path === '/cron/mssql-address-jobs') {
+    header('Content-Type: application/json; charset=utf-8');
+    $pdo = Database::pdo();
+    $expected = trim((string)offer_setting_value('mssql_address_queue_cron_key', ''));
+    $provided = trim((string)($_GET['key'] ?? ''));
+    if ($expected === '' || !hash_equals($expected, $provided)) {
+        http_response_code(403);
+        echo json_encode(['ok'=>false,'status'=>'forbidden','error'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    try {
+        echo json_encode(MssqlAddressJobService::processNext($pdo, 5), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false,'status'=>'error','error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     }
     exit;
 }
@@ -13947,9 +13976,9 @@ if ($path === '/admin/customers') {
     require_admin(); Auth::requirePermission('customers.view');
     $pdo = Database::pdo();
     $q = trim($_GET['q'] ?? ''); $status = trim($_GET['status'] ?? '');
-    $zeroRevenueOnly = trim((string)($_GET['zero_revenue_only'] ?? '1')) !== '0';
-    $zeroRevenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
-    $zeroRevenueFilterActive = $zeroRevenueOnly && $zeroRevenueFilterAvailable;
+    $revenueOnly = trim((string)($_GET['revenue_only'] ?? '1')) !== '0';
+    $revenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
+    $revenueFilterActive = $revenueOnly && $revenueFilterAvailable;
     $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);
     $initial = mb_strtoupper(trim((string)($_GET['initial'] ?? '')), 'UTF-8');
     if ($initial !== '#' && !in_array($initial, $customerAlphabet, true)) { $initial = ''; }
@@ -13966,13 +13995,13 @@ if ($path === '/admin/customers') {
     $where=[]; $params=[];
     if ($q !== '') { $where[]='(c.name LIKE :q_name OR c.main_customer_number LIKE :q_main OR c.uid_number LIKE :q_uid OR c.city LIKE :q_city OR csn.customer_number LIKE :q_system OR cei.source_customer_number LIKE :q_sn_customer OR cei.external_address_id LIKE :q_sn_address)'; $like='%'.$q.'%'; $params[':q_name']=$like; $params[':q_main']=$like; $params[':q_uid']=$like; $params[':q_city']=$like; $params[':q_system']=$like; $params[':q_sn_customer']=$like; $params[':q_sn_address']=$like; }
     if ($status !== '') { $where[]='c.status=:status'; $params[':status']=$status; }
-    if ($zeroRevenueFilterActive) {
+    if ($revenueFilterActive) {
         $where[] = 'ABS(COALESCE((
-            SELECT SUM(rf_zero.revenue)
-            FROM revenue_facts rf_zero
-            WHERE rf_zero.customer_id=c.id
-              AND rf_zero.source IN ("shippingnet","translogica")
-        ),0)) <= 0.0001';
+            SELECT SUM(rf_revenue.revenue)
+            FROM revenue_facts rf_revenue
+            WHERE rf_revenue.customer_id=c.id
+              AND rf_revenue.source IN ("shippingnet","translogica")
+        ),0)) > 0.0001';
     }
     if ($initial !== '') {
         if ($initial === '#') {
@@ -13995,7 +14024,7 @@ if ($path === '/admin/customers') {
     // die Unternehmen der aktuell sichtbaren Seite geladen. Eine einzige gruppierte
     // Abfrage verhindert N+1-Last; ein kurzer Sitzungscache reduziert wiederholte
     // Abfragen bei Livesuche, Sortierung und Seitenwechseln.
-    $customerRevenueOverviewVisible = $zeroRevenueFilterAvailable;
+    $customerRevenueOverviewVisible = $revenueFilterAvailable;
     $customerRevenueOverview = [];
     $customerRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
     $customerRevenueYearShort = substr((string)$customerRevenueYear, -2);
@@ -14059,8 +14088,8 @@ if ($path === '/admin/customers') {
     echo (new ViewRenderer())->render('customers/index', [
         'q' => $q,
         'status' => $status,
-        'zeroRevenueOnly' => $zeroRevenueOnly,
-        'zeroRevenueFilterAvailable' => $zeroRevenueFilterAvailable,
+        'revenueOnly' => $revenueOnly,
+        'revenueFilterAvailable' => $revenueFilterAvailable,
         'initial' => $initial,
         'sort' => $sort,
         'direction' => $direction,
@@ -14194,7 +14223,10 @@ if ($path === '/admin/customers/default-offer-contacts') {
 }
 
 
-if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
+/** Rendert das gemeinsame Formular für Kundenanlage und -bearbeitung. */
+function wenzel_customer_form_page(): string {
+    ob_start();
+    try {
     require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
@@ -14423,26 +14455,37 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
         echo '<div class="uk-alert-danger" uk-alert><p><strong>UID bereits vorhanden.</strong></p><p>Die UID <code>'.e($duplicateUid).'</code> ist bereits beim Kunden <strong>'.e($duplicateCustomerName !== '' ? $duplicateCustomerName : 'ID '.$duplicateCustomerId).'</strong>'.($duplicateCustomerNumber !== '' ? ' <span class="w-small w-muted">('.e($duplicateCustomerNumber).')</span>' : '').' gespeichert. Ein weiterer Kunde mit derselben UID darf nicht angelegt werden.</p>'.($duplicateCustomerId > 0 ? '<p><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/show?id='.$duplicateCustomerId.'"><span uk-icon="link"></span> Bestehenden Kunden öffnen</a></p>' : '').'</div>';
     }
     if(!empty($_SESSION['customer_upload_error'])){ echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['customer_upload_error']).'</div>'; unset($_SESSION['customer_upload_error']); }
-    echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field().'<div class="uk-grid-small" uk-grid>';
-    $fields=['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','system_TL'=>'TL - Translogica','street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website'];
-    foreach($fields as $name=>$label){
-        $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
-        echo '<div class="uk-width-1-2@m"><label>'.e($label).'</label>';
-        if($name==='country_code'){
-            echo country_select_html('country_code', (string)$value, true);
-        } elseif($name==='region_id'){
-            echo wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
-        } else {
-            $required = ($name==='name') ? 'required' : '';
-            $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
-            echo '<input class="uk-input" name="'.e($name).'" value="'.e((string)$value).'" '.$required.' '.$placeholder.'>';
-            if(!$id && $name==='main_customer_number'){ echo '<div class="w-small w-muted">Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: <code>'.e(customer_number_preview()).'</code></div>'; }
+    $customerFormName = trim((string)($customer['name'] ?? '')) ?: ($id ? 'Unternehmen #'.$id : 'Neues Unternehmen');
+    $customerFormNumber = trim((string)($customer['main_customer_number'] ?? ''));
+    echo '<form method="post" enctype="multipart/form-data" class="w-customer-edit-form" id="customerEditForm" data-customer-id="'.(int)$id.'">'.csrf_field();
+    echo '<div class="w-customer-edit-toolbar"><div class="w-customer-edit-context"><span class="w-customer-edit-kicker">'.($id ? 'Kundendaten bearbeiten' : 'Kunde anlegen').'</span><strong>'.e($customerFormName).'</strong><span>'.($customerFormNumber !== '' ? e($customerFormNumber) : 'Noch keine Kundennummer').'</span></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'"><span uk-icon="arrow-left"></span> Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<div class="w-customer-edit-source" id="customerEditSectionSource">';
+    $fieldGroups = [
+        ['key'=>'master','title'=>'Stammdaten & Nummern','description'=>'Unternehmensbezeichnung und interne Kundennummern.','icon'=>'database','fields'=>['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','system_TL'=>'TL - Translogica']],
+        ['key'=>'address','title'=>'Hauptadresse & Kontakt','description'=>'Postanschrift und allgemeine Kommunikationsdaten.','icon'=>'location','fields'=>['street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
+    ];
+    foreach ($fieldGroups as $fieldGroup) {
+        echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="'.e((string)$fieldGroup['key']).'" data-section-title="'.e((string)$fieldGroup['title']).'" data-section-description="'.e((string)$fieldGroup['description']).'" data-section-icon="'.e((string)$fieldGroup['icon']).'"><h3 class="w-section-title">'.e((string)$fieldGroup['title']).'</h3><div class="w-small w-muted">'.e((string)$fieldGroup['description']).'</div></div>';
+        foreach ($fieldGroup['fields'] as $name=>$label) {
+            $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
+            echo '<div class="uk-width-1-2@m"><label>'.e($label).'</label>';
+            if($name==='country_code'){
+                echo country_select_html('country_code', (string)$value, true);
+            } elseif($name==='region_id'){
+                echo wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
+            } else {
+                $required = ($name==='name') ? 'required' : '';
+                $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
+                echo '<input class="uk-input" name="'.e($name).'" value="'.e((string)$value).'" '.$required.' '.$placeholder.'>';
+                if(!$id && $name==='main_customer_number'){ echo '<div class="w-small w-muted">Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: <code>'.e(customer_number_preview()).'</code></div>'; }
+            }
+            echo '</div>';
         }
-        echo '</div>';
     }
     $companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
     $zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
     $zvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="register" data-section-title="Register & Identifikation" data-section-description="UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen." data-section-icon="search"><h3 class="w-section-title">Register & Identifikation</h3><div class="w-small w-muted">UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen.</div></div>';
     echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div></div>';
     echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
@@ -14451,7 +14494,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     echo '</div></div>';
     $industryOptions = wenzel_customer_industry_options();
     $selectedIndustry = trim((string)($customer['industry'] ?? ''));
-    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Unternehmensprofil</h3><div class="w-small w-muted uk-margin-small-bottom">Branche, allgemeine Informationen und Finanzdaten zum Unternehmen. Finanzdaten können vorerst aus OpenFirmenbuch.at recherchiert und hier dokumentiert werden.</div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="profile" data-section-title="Unternehmensprofil & Finanzen" data-section-description="Branche, allgemeine Informationen, Zahlungsdaten und dokumentierte Finanzdaten." data-section-icon="info"><h3 class="w-section-title">Unternehmensprofil & Finanzen</h3><div class="w-small w-muted">Branche, allgemeine Informationen, Zahlungsdaten und dokumentierte Finanzdaten.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Branche</label><input class="uk-input" name="industry" id="customerIndustrySelect" list="customerIndustryOptions" value="'.e($selectedIndustry).'" placeholder="Branche auswählen oder eintragen"><datalist id="customerIndustryOptions">';
     foreach ($industryOptions as $industryValue=>$industryLabel) { if ($industryValue !== '') { echo '<option value="'.e($industryValue).'">'.e($industryLabel).'</option>'; } }
     echo '</datalist><div class="w-small w-muted uk-margin-small-top">Vorschlagsliste mit freier Eingabe für zusätzliche Branchen.</div></div>';
@@ -14463,7 +14506,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     $openFirmenbuchUrl = $companyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($companyRegisterNumber) : '';
     echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" name="financial_data" rows="5" placeholder="Umsatz, Bilanzsumme, Mitarbeiter, Eigenkapital, Bonitätshinweise, Quelle und Jahr">'.e(wenzel_customer_profile_plain_text($customer['financial_data'] ?? '')).'</textarea><div class="uk-margin-small-top">'.($openFirmenbuchUrl !== '' ? '<a class="uk-button uk-button-default uk-button-small" href="'.e($openFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="search"></span> OpenFirmenbuch öffnen</a> ' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled><span uk-icon="search"></span> OpenFirmenbuch öffnen</button> ').'<span class="w-small w-muted">Für den Link muss die Firmenbuchnummer gespeichert sein. Automatischer Import ist vorbereitet, aber noch nicht an eine externe Schnittstelle angebunden.</span></div></div>';
     echo wenzel_region_select_script();
-    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Shipping.net · Hauptadresse</h3><div class="w-small w-muted uk-margin-small-bottom">Die SN-Kundennummer ist der Primärschlüssel für Umsatzimporte. Die SN-Adressnummer wird nur informativ gespeichert.</div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="shippingnet" data-section-title="Shipping.net" data-section-description="Externe Nummern der Hauptadresse für Umsatzimporte und Zuordnung." data-section-icon="link"><h3 class="w-section-title">Shipping.net · Hauptadresse</h3><div class="w-small w-muted">Die SN-Kundennummer ist der Primärschlüssel für Umsatzimporte. Die SN-Adressnummer wird nur informativ gespeichert.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>SN-Adressnummer</label><input class="uk-input" name="shippingnet_address_number" value="'.e((string)($shippingnetMain['external_address_id'] ?? '')).'" placeholder="Nur zur Information"><div class="w-small w-muted">Keine automatische Zuordnungswirkung.</div></div>';
 
@@ -14471,7 +14514,7 @@ if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
     $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);
     $parentCompany = $parentCompanyId > 0 ? wenzel_customer_company_row($pdo, $parentCompanyId) : [];
     $parentCompanyDisplay = $parentCompany ? trim((string)$parentCompany['name'].(wenzel_customer_company_meta($parentCompany) !== '' ? ' · '.wenzel_customer_company_meta($parentCompany) : '')) : '';
-    echo '<div class="uk-width-1-1" id="customer-company-hierarchy"><hr><h3 class="w-section-title">Unternehmensstruktur</h3><div class="w-small w-muted uk-margin-small-bottom">Nur die direkte Muttergesellschaft wird gespeichert. Tochter-, Schwester- und weitere Konzernbeziehungen werden automatisch daraus ermittelt.</div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" id="customer-company-hierarchy" data-section-key="relationships" data-section-title="Unternehmensstruktur" data-section-description="Muttergesellschaft und daraus abgeleitete Konzernbeziehungen." data-section-icon="git-branch"><h3 class="w-section-title">Unternehmensstruktur</h3><div class="w-small w-muted">Nur die direkte Muttergesellschaft wird gespeichert. Tochter-, Schwester- und weitere Konzernbeziehungen werden automatisch daraus ermittelt.</div></div>';
     echo '<div class="uk-width-1-1" style="position:relative"><label for="customerParentCompanySearch">Übergeordnete Gesellschaft / Muttergesellschaft</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="icon: search"></span><input class="uk-input" id="customerParentCompanySearch" type="search" autocomplete="off" placeholder="Unternehmen, Kundennummer oder Ort suchen" value="'.e($parentCompanyDisplay).'"><input type="hidden" name="parent_customer_id" id="customerParentCompanyId" value="'.($parentCompanyId > 0 ? $parentCompanyId : '').'"><button class="uk-form-icon uk-form-icon-flip" type="button" id="customerParentCompanyClear" uk-icon="icon: close" aria-label="Zuordnung entfernen" title="Zuordnung entfernen"></button></div><div id="customerParentCompanyResults" class="uk-card uk-card-default uk-card-body uk-padding-small" style="display:none;position:absolute;z-index:1100;max-height:280px;overflow:auto;left:0;right:0;box-shadow:0 12px 35px rgba(17,20,41,.18)"></div><div id="customerParentCompanyHint" class="w-small w-muted uk-margin-small-top">'.($parentCompany ? 'Aktuell zugeordnet: <a href="/admin/customers/show?id='.(int)$parentCompany['id'].'">'.e((string)$parentCompany['name']).'</a>' : 'Keine Muttergesellschaft zugeordnet. Das Unternehmen ist damit eigenständig oder eine Konzernobergesellschaft.').'</div></div>';
     echo '<script id="w-customer-company-hierarchy-v1332">
 (function(){
@@ -14712,17 +14755,116 @@ window.wenzelCustomerVatCheck = function(){
 })();
 </script>';
     $logoPreview = (!empty($customer['customer_logo_path']) && $id) ? '<div class="uk-margin-small-top"><img src="'.e(customer_logo_url($id)).'" alt="Kundenlogo" style="max-width:220px;max-height:90px;object-fit:contain;border:1px solid #e5e5e5;background:#fff;padding:8px;border-radius:8px"></div><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="remove_customer_logo" value="1"> Kundenlogo entfernen</label>' : '<div class="w-small w-muted">Noch kein Kundenlogo hinterlegt.</div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="offers" data-section-title="Angebote & Darstellung" data-section-description="Kundenlogo und Standard-Zuständigkeiten für neue Angebote." data-section-icon="file-text"><h3 class="w-section-title">Angebote & Darstellung</h3><div class="w-small w-muted">Kundenlogo und Standard-Zuständigkeiten für neue Angebote.</div></div>';
     echo '<div class="uk-width-1-1"><label>Kundenlogo für Deckseite</label><input class="uk-input" type="file" name="customer_logo_file" accept=".jpg,.jpeg,.png,.webp,.svg,image/*"><div class="w-small w-muted">Wird auf der Angebots-Deckseite rechts ausgerichtet ca. 10 cm von oben platziert. Erlaubt: JPG, PNG, WEBP, SVG; maximal 5 MB.</div>'.$logoPreview.'</div>';
     $customerDefaultProcessorOptions = wenzel_contact_options_for_offer_role($pdo, 'processor');
     $customerDefaultSalesOptions = wenzel_contact_options_for_offer_role($pdo, 'sales');
-    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Standard-Zuständigkeit für Angebote</h3><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
+    echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bottom">Standard-Zuständigkeit für Angebote</h4><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
     foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(wenzel_contact_option_label($wc)).'</option>'; }
     echo '</select></div>';
     echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label><select class="uk-select" name="default_sales_contact_id"><option value="0">Kein Standard-Außendienst</option>';
     foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(wenzel_contact_option_label($wc)).'</option>'; }
     echo '</select></div>';
-    echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div><div class="uk-margin"><button class="uk-button w-primary">Speichern</button> <a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a></div></form>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="status" data-section-title="Status & Notizen" data-section-description="Kundenstatus sowie interne und aus CAS übernommene Hinweise." data-section-icon="comment"><h3 class="w-section-title">Status & Notizen</h3><div class="w-small w-muted">Kundenstatus sowie interne und aus CAS übernommene Hinweise.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div><div class="w-customer-edit-footer"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Änderungen speichern</button></div></form>';
+    echo <<<'HTML'
+<style id="w-customer-edit-layout-v1454">
+.w-customer-edit-form{display:grid;gap:16px}
+.w-customer-edit-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 20px;background:var(--w-dark,#111429);color:#fff;border-radius:18px;box-shadow:var(--w-shadow-soft);border-bottom:4px solid var(--w-primary,#82bc21)}
+.w-customer-edit-context{display:grid;gap:2px;min-width:0}
+.w-customer-edit-context strong{font-size:20px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.w-customer-edit-context>span:last-child{color:rgba(255,255,255,.7);font-size:13px}
+.w-customer-edit-kicker{color:var(--w-primary,#82bc21);font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase}
+.w-customer-edit-toolbar .uk-button-default{background:#fff;border-color:#fff;color:var(--w-dark,#111429)}
+.w-customer-edit-sections{display:grid;gap:12px}
+.w-customer-edit-section{margin:0;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:16px;box-shadow:var(--w-shadow-soft);overflow:visible}
+.w-customer-edit-section[open]{border-color:rgba(130,188,33,.48);box-shadow:0 12px 34px rgba(17,20,41,.08)}
+.w-customer-edit-summary{display:grid;grid-template-columns:38px minmax(0,1fr) auto 20px;gap:12px;align-items:center;padding:16px 18px;cursor:pointer;list-style:none;user-select:none}
+.w-customer-edit-summary::-webkit-details-marker{display:none}
+.w-customer-edit-summary-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:rgba(130,188,33,.13);color:#436d08}
+.w-customer-edit-summary-copy{display:grid;gap:2px;min-width:0}
+.w-customer-edit-summary-copy strong{font-size:16px;color:var(--w-dark,#111429)}
+.w-customer-edit-summary-copy span{font-size:12px;color:var(--w-muted,#687083);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.w-customer-edit-field-count{padding:4px 8px;border-radius:999px;background:var(--w-soft,#f7f8fa);color:var(--w-muted,#687083);font-size:11px;font-weight:800}
+.w-customer-edit-chevron{transition:transform .2s ease;color:var(--w-muted,#687083)}
+.w-customer-edit-section[open] .w-customer-edit-chevron{transform:rotate(180deg)}
+.w-customer-edit-section-body{padding:4px 20px 22px;border-top:1px solid var(--w-border,#e7e9ee)}
+.w-customer-edit-section-body>div{margin-top:18px}
+.w-customer-edit-section-body label{font-weight:750}
+.w-customer-edit-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 18px;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:16px;box-shadow:var(--w-shadow-soft)}
+.w-customer-edit-section-marker{padding:16px;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:14px;margin-bottom:12px}
+@media(max-width:760px){
+  .w-customer-edit-toolbar{align-items:flex-start;flex-direction:column;padding:16px}
+  .w-customer-edit-toolbar .w-actions,.w-customer-edit-toolbar .uk-button{width:100%}
+  .w-customer-edit-summary{grid-template-columns:34px minmax(0,1fr) 18px;padding:14px}
+  .w-customer-edit-field-count{display:none}
+  .w-customer-edit-summary-copy span{white-space:normal}
+  .w-customer-edit-section-body{padding:2px 14px 18px}
+  .w-customer-edit-footer{flex-direction:column-reverse}
+  .w-customer-edit-footer .uk-button{width:100%}
+}
+</style>
+<script id="w-customer-edit-layout-js-v1454">
+(function(){
+  var form=document.getElementById("customerEditForm");
+  var source=document.getElementById("customerEditSectionSource");
+  if(!form||!source){return;}
+  var nodes=Array.prototype.slice.call(source.children);
+  var sections=document.createElement("div");
+  sections.className="w-customer-edit-sections";
+  var currentBody=null, first=true;
+  nodes.forEach(function(node){
+    if(node.classList&&node.classList.contains("w-customer-edit-section-marker")){
+      var key=node.getAttribute("data-section-key")||("section-"+sections.children.length);
+      var title=node.getAttribute("data-section-title")||"Bereich";
+      var description=node.getAttribute("data-section-description")||"";
+      var icon=node.getAttribute("data-section-icon")||"settings";
+      var details=document.createElement("details");
+      details.className="w-customer-edit-section";
+      details.setAttribute("data-customer-edit-section",key);
+      if(node.id){details.id=node.id;}
+      if(first){details.open=true;first=false;}
+      var summary=document.createElement("summary");
+      summary.className="w-customer-edit-summary";
+      summary.innerHTML='<span class="w-customer-edit-summary-icon" uk-icon="'+icon+'"></span><span class="w-customer-edit-summary-copy"><strong></strong><span></span></span><span class="w-customer-edit-field-count"></span><span class="w-customer-edit-chevron" uk-icon="chevron-down"></span>';
+      summary.querySelector("strong").textContent=title;
+      summary.querySelector(".w-customer-edit-summary-copy>span").textContent=description;
+      currentBody=document.createElement("div");
+      currentBody.className="uk-grid-small w-customer-edit-section-body";
+      currentBody.setAttribute("uk-grid","");
+      details.appendChild(summary);
+      details.appendChild(currentBody);
+      sections.appendChild(details);
+      return;
+    }
+    if(currentBody){currentBody.appendChild(node);}
+  });
+  source.replaceWith(sections);
+  Array.prototype.forEach.call(sections.querySelectorAll("[data-customer-edit-section]"),function(details){
+    var count=details.querySelectorAll("input:not([type=hidden]):not([type=button]):not([type=submit]),select,textarea").length;
+    var badge=details.querySelector(".w-customer-edit-field-count");
+    if(badge){badge.textContent=count+" Feld"+(count===1?"":"er");}
+  });
+  function revealHashTarget(){
+    var hash=decodeURIComponent(String(window.location.hash||"").replace(/^#/,""));
+    if(!hash){return;}
+    var target=document.getElementById(hash);
+    if(!target){return;}
+    var details=target.matches("details")?target:target.closest("details[data-customer-edit-section]");
+    if(details){details.open=true;}
+  }
+  form.addEventListener("submit",function(){
+    Array.prototype.forEach.call(form.querySelectorAll("details[data-customer-edit-section]"),function(details){
+      if(details.querySelector(":invalid")){details.open=true;}
+    });
+  });
+  revealHashTarget();
+  window.addEventListener("hashchange",revealHashTarget);
+  if(window.UIkit&&typeof window.UIkit.update==="function"){window.UIkit.update();}
+})();
+</script>
+HTML;
 
     // v1343: Anfragezugang gehört zu den Basiseinstellungen des Unternehmens und nicht in die Registerleiste der Kundenakte.
     if ($id > 0) {
@@ -14747,7 +14889,17 @@ window.wenzelCustomerVatCheck = function(){
         echo '<div class="w-small w-muted uk-margin-top">Der Code erlaubt ausschließlich das Vorausfüllen des öffentlichen Anfrageformulars. Angebote, Leads und interne Kundendaten sind damit nicht zugänglich.</div></section>';
         echo '<script>(function(){document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-copy-target]");if(!btn)return;var input=document.getElementById(btn.getAttribute("data-copy-target"));if(!input)return;var text=input.value||"";if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text);}else{input.focus();input.select();document.execCommand("copy");}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"In Zwischenablage kopiert.",status:"success",timeout:1800});}});})();</script>';
     }
-    page_end(); exit;
+    page_end();
+    return (string)ob_get_clean();
+    } catch (Throwable $e) {
+        ob_end_clean();
+        throw $e;
+    }
+}
+
+if ($path === '/admin/customers/create' || $path === '/admin/customers/edit') {
+    echo wenzel_customer_form_page();
+    exit;
 }
 
 
@@ -15077,7 +15229,10 @@ if ($path === '/admin/customers/open-by-phone') {
     page_end(); exit;
 }
 
-if ($path === '/admin/customers/show') {
+/** Rendert die Kundendetailseite für den zentralen Router und den Legacy-Fallback. */
+function wenzel_customer_show_page(): string {
+    ob_start();
+    try {
     require_admin(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy show init failed: '.$e->getMessage()); }
@@ -15903,7 +16058,17 @@ if ($path === '/admin/customers/show') {
   if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",init);}else{init();}
 })();
 </script>';
-    page_end(); exit;
+    page_end();
+    return (string)ob_get_clean();
+    } catch (Throwable $e) {
+        ob_end_clean();
+        throw $e;
+    }
+}
+
+if ($path === '/admin/customers/show') {
+    echo wenzel_customer_show_page();
+    exit;
 }
 
 
@@ -34227,6 +34392,12 @@ function offer_freight_spot_normalize_rows(mixed $rows): array {
         $palletHeightCm = trim((string)($row['pallet_height_cm'] ?? $row['height_cm'] ?? $row['pallet_height'] ?? $row['palettenhoehe'] ?? ''));
         $description = trim((string)($row['description'] ?? $row['beschreibung'] ?? ''));
         $price = trim((string)($row['price'] ?? $row['preis'] ?? ''));
+        $relationPriceMode = strtolower(trim((string)($row['relation_price_mode'] ?? 'positions')));
+        if (!in_array($relationPriceMode, ['positions','total'], true)) { $relationPriceMode = 'positions'; }
+        $relationTotalPrice = trim((string)($row['relation_total_price'] ?? ''));
+        $relationWeightMode = strtolower(trim((string)($row['relation_weight_mode'] ?? 'positions')));
+        if (!in_array($relationWeightMode, ['positions','total'], true)) { $relationWeightMode = 'positions'; }
+        $relationTotalWeightKg = trim((string)($row['relation_total_weight_kg'] ?? ''));
         $relationUid = trim((string)($row['relation_uid'] ?? $row['relation_id'] ?? ''));
         $descriptionNorm = mb_strtolower($description, 'UTF-8');
         $adrFlag = array_key_exists('adr', $row)
@@ -34270,6 +34441,10 @@ function offer_freight_spot_normalize_rows(mixed $rows): array {
             'pallet_height_cm' => $palletHeightCm,
             'description' => $description,
             'price' => $price,
+            'relation_price_mode' => $relationPriceMode,
+            'relation_total_price' => $relationTotalPrice,
+            'relation_weight_mode' => $relationWeightMode,
+            'relation_total_weight_kg' => $relationTotalWeightKg,
             'adr' => $adrFlag ? '1' : '0',
             'b2c' => $b2cFlag ? '1' : '0',
             'aviso' => $avisoFlag ? '1' : '0',
@@ -34340,8 +34515,31 @@ function offer_freight_spot_rows_from_post(): array {
                 'b2c' => !empty($rel['b2c']) ? '1' : '0',
                 'aviso' => !empty($rel['aviso']) ? '1' : '0',
                 'tail_lift' => !empty($rel['tail_lift']) ? '1' : '0',
+                'pallet_exchange' => !empty($rel['pallet_exchange']) ? '1' : '0',
             ];
             $flags = offer_freight_spot_relation_option_lines($relFlags);
+            $relationPriceMode = strtolower(trim((string)($rel['price_mode'] ?? 'positions')));
+            if (!in_array($relationPriceMode, ['positions','total'], true)) { $relationPriceMode = 'positions'; }
+            $relationTotalPrice = trim((string)($rel['total_price'] ?? ''));
+            $relationUnitPrice = '';
+            $relationWeightMode = strtolower(trim((string)($rel['weight_mode'] ?? 'positions')));
+            if (!in_array($relationWeightMode, ['positions','total'], true)) { $relationWeightMode = 'positions'; }
+            $relationTotalWeightKg = trim((string)($rel['total_weight_kg'] ?? ''));
+            $relationWeightPerUnit = 0.0;
+            $relationQuantity = 0.0;
+            foreach ((array)($rel['positions'] ?? []) as $relationPosition) {
+                if (!is_array($relationPosition)) { continue; }
+                $quantity = offer_freight_spot_quantity_float((string)($relationPosition['quantity'] ?? ''));
+                $relationQuantity += $quantity > 0 ? $quantity : 1.0;
+            }
+            if ($relationPriceMode === 'total' && $relationTotalPrice !== '') {
+                if ($relationQuantity > 0) {
+                    $relationUnitPrice = rtrim(rtrim(number_format(offer_freight_spot_price_float($relationTotalPrice) / $relationQuantity, 6, '.', ''), '0'), '.');
+                }
+            }
+            if ($relationWeightMode === 'total' && $relationTotalWeightKg !== '' && $relationQuantity > 0) {
+                $relationWeightPerUnit = offer_freight_spot_price_float($relationTotalWeightKg) / $relationQuantity;
+            }
             foreach ((array)($rel['positions'] ?? []) as $pos) {
                 if (!is_array($pos)) { continue; }
                 $code = trim((string)($pos['loading_unit_code'] ?? ''));
@@ -34365,15 +34563,21 @@ function offer_freight_spot_rows_from_post(): array {
                     'loading_unit_code' => $code,
                     'loading_unit_label' => (string)($labelsByCode[$code] ?? $code),
                     'dimensions' => $dimensions,
-                    'weight_kg' => trim((string)($pos['weight_kg'] ?? '')),
+                    'weight_kg' => $relationWeightMode === 'total' && $relationTotalWeightKg !== ''
+                        ? rtrim(rtrim(number_format($relationWeightPerUnit * max(offer_freight_spot_quantity_float((string)($pos['quantity'] ?? '')), 1.0), 3, '.', ''), '0'), '.')
+                        : trim((string)($pos['weight_kg'] ?? '')),
                     'pallet_height_cm' => trim((string)($pos['height_cm'] ?? $pos['pallet_height_cm'] ?? '')),
                     'description' => implode("\n", $descParts),
-                    'price' => trim((string)($pos['price'] ?? '')),
+                    'price' => $relationPriceMode === 'total' && $relationTotalPrice !== '' ? $relationUnitPrice : trim((string)($pos['price'] ?? '')),
+                    'relation_price_mode' => $relationPriceMode,
+                    'relation_total_price' => $relationPriceMode === 'total' ? $relationTotalPrice : '',
+                    'relation_weight_mode' => $relationWeightMode,
+                    'relation_total_weight_kg' => $relationWeightMode === 'total' ? $relationTotalWeightKg : '',
                     'adr' => $relFlags['adr'],
                     'b2c' => $relFlags['b2c'],
                     'aviso' => $relFlags['aviso'],
                     'tail_lift' => $relFlags['tail_lift'],
-                    'pallet_exchange' => '0',
+                    'pallet_exchange' => $relFlags['pallet_exchange'],
                 ];
                 $has = trim(implode('', [$row['sender_zip'],$row['recipient_zip'],$row['loading_unit_code'],$row['loading_unit_label'],$row['dimensions'],$row['weight_kg'],$row['pallet_height_cm'],$row['description'],$row['price']])) !== '';
                 if ($has) { $rows[] = $row; }
@@ -34531,6 +34735,11 @@ function offer_freight_spot_ltl_groups(array $rows): array {
                 'b2c' => (string)($row['b2c'] ?? '0'),
                 'aviso' => (string)($row['aviso'] ?? '0'),
                 'tail_lift' => (string)($row['tail_lift'] ?? '0'),
+                'pallet_exchange' => (string)($row['pallet_exchange'] ?? '0'),
+                'price_mode' => (string)($row['relation_price_mode'] ?? 'positions'),
+                'total_price' => (string)($row['relation_total_price'] ?? ''),
+                'weight_mode' => (string)($row['relation_weight_mode'] ?? 'positions'),
+                'total_weight_kg' => (string)($row['relation_total_weight_kg'] ?? ''),
                 'positions' => [],
             ];
         }
@@ -34635,9 +34844,8 @@ function offer_freight_spot_relation_option_lines(array $row): array {
     $lines[] = offer_freight_spot_bool($row['adr'] ?? '0') ? 'Gefahrengut (ADR)' : 'kein Gefahrengut (ADR)';
     $lines[] = offer_freight_spot_bool($row['b2c'] ?? '0') ? 'Zustellung B2C' : 'Zustellung B2B';
     $lines[] = offer_freight_spot_bool($row['aviso'] ?? '0') ? 'Aviso' : 'kein Aviso';
-    if ($type === 'ftl') {
-        if (offer_freight_spot_bool($row['pallet_exchange'] ?? '0')) { $lines[] = 'Lademitteltausch'; }
-    } else {
+    if (offer_freight_spot_bool($row['pallet_exchange'] ?? '0')) { $lines[] = 'Lademitteltausch'; }
+    if ($type !== 'ftl') {
         $lines[] = offer_freight_spot_bool($row['tail_lift'] ?? '0') ? 'Ladebordwand' : 'keine Ladebordwand';
     }
     return $lines;
@@ -34924,6 +35132,8 @@ function offer_freight_spot_html(array $data): string {
 
     $categoryTotals = ['ltl' => 0.0, 'ftl' => 0.0];
     $categoryHasPrice = ['ltl' => false, 'ftl' => false];
+    $categoryTotalWeights = ['ltl' => 0.0];
+    $categoryHasTotalWeight = ['ltl' => false];
     foreach ($rows as $row) {
         $price = trim((string)($row['price'] ?? $row['unit_price'] ?? ''));
         if ($price === '') { continue; }
@@ -34942,6 +35152,13 @@ function offer_freight_spot_html(array $data): string {
         if (in_array($groupType, ['stueckgut','stückgut','sg'], true)) { $groupType = 'piecegut'; }
         $typeLabel = offer_freight_spot_type_label($groupType);
         $showGroupUnitPrice = offer_freight_spot_show_unit_price_column($pdfPriceSettings, $groupType);
+        $relationWeightMode = strtolower(trim((string)($headRow['relation_weight_mode'] ?? 'positions')));
+        $showRelationTotalWeight = $groupType !== 'ftl' && $relationWeightMode === 'total';
+        $relationTotalWeightKg = trim((string)($headRow['relation_total_weight_kg'] ?? ''));
+        if ($showRelationTotalWeight && $relationTotalWeightKg !== '') {
+            $categoryTotalWeights['ltl'] += offer_freight_spot_decimal_float($relationTotalWeightKg);
+            $categoryHasTotalWeight['ltl'] = true;
+        }
         $senderStops = wenzel_spot_relation_stops($headRow, 'sender');
         $recipientStops = wenzel_spot_relation_stops($headRow, 'recipient');
         $senderFull = wenzel_spot_stops_full_label($senderStops);
@@ -35029,7 +35246,7 @@ function offer_freight_spot_html(array $data): string {
             $html .= '<thead><tr>';
             $html .= '<th style="width:'.($showGroupUnitPrice ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Anzahl</th>';
             $html .= '<th style="width:'.($showGroupUnitPrice ? '29' : '35').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Lademittel</th>';
-            $html .= '<th style="width:'.($showGroupUnitPrice ? '20' : '23').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Gewicht / Höhe</th>';
+            $html .= '<th style="width:'.($showGroupUnitPrice ? '20' : '23').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">'.($showRelationTotalWeight ? 'Höhe' : 'Gewicht / Höhe').'</th>';
             $html .= '<th style="width:'.($showGroupUnitPrice ? '25' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
             if ($showGroupUnitPrice) {
                 $html .= '<th style="width:18%;border-bottom:0.35mm solid #e9edf2;padding:5px 0 5px 7px;text-align:right;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Einzelpreis</th>';
@@ -35045,7 +35262,7 @@ function offer_freight_spot_html(array $data): string {
                 $weightHeight = [];
                 $weightKg = trim((string)($row['weight_kg'] ?? ''));
                 $palletHeightCm = trim((string)($row['pallet_height_cm'] ?? ''));
-                if ($weightKg !== '') { $weightHeight[] = 'Gewicht: '.$weightKg.' kg'; }
+                if (!$showRelationTotalWeight && $weightKg !== '') { $weightHeight[] = 'Gewicht: '.$weightKg.' kg'; }
                 if ($palletHeightCm !== '') { $weightHeight[] = 'Höhe: '.$palletHeightCm.' cm'; }
                 $weightHeightHtml = $weightHeight ? nl2br($ePdf(implode("\n", $weightHeight))) : '<span style="color:#8a94a3;">—</span>';
                 $hintLines = array_values(array_unique(offer_freight_spot_relation_option_lines($row)));
@@ -35083,18 +35300,31 @@ function offer_freight_spot_html(array $data): string {
 
     $visibleTotals = [];
     if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) {
-        $visibleTotals[] = ['label' => 'Gesamtpreis Stückgut / LTL', 'amount' => $categoryTotals['ltl']];
+        $visibleTotals[] = ['type' => 'ltl', 'label' => 'Stückgut / LTL', 'amount' => $categoryTotals['ltl']];
     }
     if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) {
-        $visibleTotals[] = ['label' => 'Gesamtpreis FTL', 'amount' => $categoryTotals['ftl']];
+        $visibleTotals[] = ['type' => 'ftl', 'label' => 'Gesamtpreis FTL', 'amount' => $categoryTotals['ftl']];
     }
     if ($visibleTotals) {
         $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:12px 0 2px 0;font-size:10pt;border-top:0.45mm solid #111429;">';
         foreach ($visibleTotals as $totalIndex => $totalRow) {
             $topPadding = $totalIndex === 0 ? '8px' : '5px';
             $html .= '<tr>';
-            $html .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-            $html .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;">'.$ePdf(offer_freight_spot_money_text((float)$totalRow['amount'])).'</td>';
+            if ((string)($totalRow['type'] ?? '') === 'ltl' && !empty($categoryHasTotalWeight['ltl'])) {
+                $totalWeightText = rtrim(rtrim(number_format($categoryTotalWeights['ltl'], 2, ',', '.'), '0'), ',').' kg';
+                $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
+                $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '37' : '44').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
+                $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '20' : '23').'%;padding:'.$topPadding.' 7px 0 7px;text-align:left;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtgewicht</span><br><strong style="font-size:12.4pt;">'.$ePdf($totalWeightText).'</strong></td>';
+                if ($ltlHasUnitPriceColumn) { $html .= '<td style="width:25%;padding:'.$topPadding.' 7px 0 7px;"></td>'; }
+                $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(offer_freight_spot_money_text((float)$totalRow['amount'])).'</strong></td>';
+            } elseif ((string)($totalRow['type'] ?? '') === 'ltl') {
+                $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
+                $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '82' : '67').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
+                $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(offer_freight_spot_money_text((float)$totalRow['amount'])).'</strong></td>';
+            } else {
+                $html .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
+                $html .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;">'.$ePdf(offer_freight_spot_money_text((float)$totalRow['amount'])).'</td>';
+            }
             $html .= '</tr>';
         }
         $html .= '</table>';
@@ -40739,6 +40969,7 @@ if ($path === '/admin/offers/block-edit') {
                 .'<option value="'.e($selected).'" selected>'.e($selectedLabel).'</option></select>';
         };
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">Stückgut / LTL</h3><p class="w-card-subtitle uk-margin-small-top">Relationen mit mehreren Absendern, Empfängern und Lademittelpositionen erfassen.</p></div><button type="button" class="uk-button uk-button-default" id="addSpotLtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ltl_relations_marker" value="1"><div id="spotLtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ltl-empty"'.($ltlGroups ? ' style="display:none"' : '').'>Noch keine Stückgut-/LTL-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
+        echo '<style>#spotLtlRelations .js-ltl-position input[name*="[height_cm]"],#spotLtlRelations .js-ltl-position input[name*="[weight_kg]"]{min-width:135px}</style>';
         foreach ($ltlGroups as $ri => $group) {
             echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card" data-rel-index="'.(int)$ri.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Stückgut / LTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$ri + 1).'</h4></div><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ltl-relation">× Relation entfernen</button></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
             $groupSpotType = wenzel_spot_request_type_normalize((string)($group['spot_type'] ?? 'ltl'));
@@ -40747,8 +40978,12 @@ if ($path === '/admin/offers/block-edit') {
             echo wenzel_spot_stops_editor_html('spot_ltl_relations['.(int)$ri.']', 'sender', wenzel_spot_relation_stops($group, 'sender', true), true);
             echo wenzel_spot_stops_editor_html('spot_ltl_relations['.(int)$ri.']', 'recipient', wenzel_spot_relation_stops($group, 'recipient', true), true);
             echo '<div class="uk-width-1-1"><div class="uk-grid-small uk-child-width-auto uk-flex-middle" uk-grid>';
-            foreach ([['adr','ADR'],['b2c','B2C'],['aviso','Aviso'],['tail_lift','Ladebordwand']] as $flag) { $checked = offer_freight_spot_bool($group[$flag[0]] ?? '0') ? ' checked' : ''; echo '<label><input class="uk-checkbox" type="checkbox" name="spot_ltl_relations['.(int)$ri.']['.$flag[0].']" value="1"'.$checked.'> '.e($flag[1]).'</label>'; }
-            echo '</div></div></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:90px">Anzahl</th><th style="min-width:240px">Lademittel</th><th style="width:145px">Abmessungen</th><th style="width:120px">Höhe</th><th style="width:120px">Gewicht</th><th style="min-width:220px">Beschreibung</th><th style="width:150px">Positionspreis</th><th style="width:55px"></th></tr></thead><tbody class="js-ltl-positions">';
+            foreach ([['adr','ADR'],['b2c','B2C'],['aviso','Aviso'],['tail_lift','Ladebordwand'],['pallet_exchange','Palettentausch']] as $flag) { $checked = offer_freight_spot_bool($group[$flag[0]] ?? '0') ? ' checked' : ''; echo '<label><input class="uk-checkbox" type="checkbox" name="spot_ltl_relations['.(int)$ri.']['.$flag[0].']" value="1"'.$checked.'> '.e($flag[1]).'</label>'; }
+            $relationPriceMode = in_array((string)($group['price_mode'] ?? 'positions'), ['positions','total'], true) ? (string)$group['price_mode'] : 'positions';
+            $relationTotalPrice = (string)($group['total_price'] ?? '');
+            $relationWeightMode = in_array((string)($group['weight_mode'] ?? 'positions'), ['positions','total'], true) ? (string)$group['weight_mode'] : 'positions';
+            $relationTotalWeightKg = (string)($group['total_weight_kg'] ?? '');
+            echo '</div></div></div><div class="w-soft uk-margin-small-top js-ltl-price-box" style="padding:14px;border-radius:12px"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-3@m"><label>Preiseingabe</label><select class="uk-select js-ltl-price-mode" name="spot_ltl_relations['.(int)$ri.'][price_mode]"><option value="positions"'.selected($relationPriceMode, 'positions').'>Preise je Position</option><option value="total"'.selected($relationPriceMode, 'total').'>Gesamtpreis der Relation</option></select></div><div class="uk-width-1-3@m"><label>Gesamtpreis der Relation</label><input class="uk-input uk-text-right js-ltl-total-price" name="spot_ltl_relations['.(int)$ri.'][total_price]" value="'.e($relationTotalPrice).'" placeholder="0,00"></div><div class="uk-width-1-3@m"><div class="w-small w-muted js-ltl-price-summary">Der Gesamtpreis wird nach der Anzahl der Paletten/Lademittel gewichtet.</div></div></div></div><div class="w-soft uk-margin-small-top js-ltl-weight-box" style="padding:14px;border-radius:12px"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-3@m"><label>Gewichtseingabe</label><select class="uk-select js-ltl-weight-mode" name="spot_ltl_relations['.(int)$ri.'][weight_mode]"><option value="positions"'.selected($relationWeightMode, 'positions').'>Gewicht je Position</option><option value="total"'.selected($relationWeightMode, 'total').'>Gesamtgewicht der Relation</option></select></div><div class="uk-width-1-3@m"><label>Gesamtgewicht der Relation (kg)</label><input class="uk-input uk-text-right js-ltl-total-weight" name="spot_ltl_relations['.(int)$ri.'][total_weight_kg]" value="'.e($relationTotalWeightKg).'" placeholder="0,00"></div><div class="uk-width-1-3@m"><div class="w-small w-muted js-ltl-weight-summary">Das Gesamtgewicht wird proportional nach der Anzahl verteilt.</div></div></div></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:90px">Anzahl</th><th style="min-width:240px">Lademittel</th><th style="width:145px">Abmessungen</th><th style="width:120px">Höhe</th><th style="width:120px">Gewicht</th><th style="min-width:220px">Beschreibung</th><th style="width:150px">Preis je Palette</th><th style="width:55px"></th></tr></thead><tbody class="js-ltl-positions">';
             foreach ((array)($group['positions'] ?? []) as $pi => $pos) {
                 $price = (string)($pos['price'] ?? '');
                 echo '<tr class="js-ltl-position"><td><input class="uk-input" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][quantity]" value="'.e((string)($pos['quantity'] ?? '1')).'"></td><td>'.$loadingUnitSelect('spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][loading_unit_code]', (string)($pos['loading_unit_code'] ?? '')).'</td><td><input class="uk-input" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][dimensions]" value="'.e((string)($pos['dimensions'] ?? '')).'"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][height_cm]" value="'.e((string)($pos['pallet_height_cm'] ?? '')).'" placeholder="cm"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][weight_kg]" value="'.e((string)($pos['weight_kg'] ?? '')).'" placeholder="kg"></td><td><input class="uk-input" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][description]" value="'.e((string)($pos['description'] ?? '')).'" placeholder="Hinweis"></td><td><input class="uk-input uk-text-right js-spot-unit-price" name="spot_ltl_relations['.(int)$ri.'][positions]['.(int)$pi.'][price]" value="'.e($price).'" placeholder="0,00"></td><td><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ltl-position">×</button></td></tr>';
@@ -40925,14 +41160,64 @@ if ($path === '/admin/offers/block-edit') {
   function renumberAllLtl(){if(!ltlWrap)return; ltlWrap.querySelectorAll(".js-spot-ltl-relation").forEach(renumberLtlRelation); updateEmptyStates();}
   function renumberFtlRelation(rel,idx){if(!rel)return; rel.dataset.relIndex=String(idx); const title=rel.querySelector(".js-spot-relation-title"); if(title)title.textContent="Relation "+(idx+1); rel.querySelectorAll("input,select,textarea").forEach(function(el){if(el.name){el.name=el.name.replace(/spot_ftl_relations\[[^\]]+\]/,"spot_ftl_relations["+idx+"]");}}); rel.querySelectorAll(".js-spot-stop-template").forEach(function(tpl){tpl.innerHTML=tpl.innerHTML.replace(/spot_ftl_relations\[[^\]]+\]/g,"spot_ftl_relations["+idx+"]");}); renumberStopEditors(rel);}
   function renumberAllFtl(){if(!ftlWrap)return; ftlWrap.querySelectorAll(".js-spot-ftl-relation").forEach(renumberFtlRelation); updateEmptyStates();}
-  function bindPosition(row,rel){const b=row.querySelector(".js-remove-ltl-position"); if(b)b.onclick=function(){const body=rel.querySelector(".js-ltl-positions"); const rows=body?[...body.querySelectorAll(".js-ltl-position")]:[]; if(rows.length>1){row.remove(); renumberLtlRelation(rel, Number(rel.dataset.relIndex||0));} else {row.querySelectorAll("input").forEach(function(i){i.value=i.name.indexOf("quantity")!==-1?"1":"";}); row.querySelectorAll("select").forEach(function(s){s.value=""; s.dispatchEvent(new Event("change",{bubbles:true}));});}};}
+  function spotNumber(value){const normalized=String(value||"").trim().replace(/\s/g,"").replace(/\.(?=\d{3}(?:\D|$))/g,"").replace(",","."); const number=parseFloat(normalized); return Number.isFinite(number)?number:0;}
+  function spotPriceValue(value){if(!Number.isFinite(value))return ""; return value.toFixed(6).replace(/0+$/,"").replace(/\.$/,"").replace(".",",");}
+  function ensureLtlPriceBox(rel){
+    if(!rel)return;
+    const tableWrap=rel.querySelector(".uk-overflow-auto"); if(!tableWrap)return;
+    const idx=rel.dataset.relIndex||"0";
+    if(!rel.querySelector(".js-ltl-price-box")){
+      const box=document.createElement("div"); box.className="w-soft uk-margin-small-top js-ltl-price-box"; box.style.cssText="padding:14px;border-radius:12px";
+      box.innerHTML='<div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-3@m"><label>Preiseingabe</label><select class="uk-select js-ltl-price-mode" name="spot_ltl_relations['+idx+'][price_mode]"><option value="positions">Preise je Position</option><option value="total">Gesamtpreis der Relation</option></select></div><div class="uk-width-1-3@m"><label>Gesamtpreis der Relation</label><input class="uk-input uk-text-right js-ltl-total-price" name="spot_ltl_relations['+idx+'][total_price]" placeholder="0,00"></div><div class="uk-width-1-3@m"><div class="w-small w-muted js-ltl-price-summary">Der Gesamtpreis wird nach der Anzahl der Paletten/Lademittel gewichtet.</div></div></div>';
+      rel.insertBefore(box,tableWrap);
+    }
+    if(!rel.querySelector(".js-ltl-weight-box")){
+      const weightBox=document.createElement("div"); weightBox.className="w-soft uk-margin-small-top js-ltl-weight-box"; weightBox.style.cssText="padding:14px;border-radius:12px";
+      weightBox.innerHTML='<div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-3@m"><label>Gewichtseingabe</label><select class="uk-select js-ltl-weight-mode" name="spot_ltl_relations['+idx+'][weight_mode]"><option value="positions">Gewicht je Position</option><option value="total">Gesamtgewicht der Relation</option></select></div><div class="uk-width-1-3@m"><label>Gesamtgewicht der Relation (kg)</label><input class="uk-input uk-text-right js-ltl-total-weight" name="spot_ltl_relations['+idx+'][total_weight_kg]" placeholder="0,00"></div><div class="uk-width-1-3@m"><div class="w-small w-muted js-ltl-weight-summary">Das Gesamtgewicht wird proportional nach der Anzahl verteilt.</div></div></div>';
+      rel.insertBefore(weightBox,tableWrap);
+    }
+    const priceHead=rel.querySelector(".js-ltl-positions")?.closest("table")?.querySelector("thead th:nth-last-child(2)"); if(priceHead)priceHead.textContent="Preis je Palette";
+    if(window.UIkit&&window.UIkit.update)window.UIkit.update(rel);
+  }
+  function updateLtlRelationPrice(rel){
+    if(!rel)return; const mode=rel.querySelector(".js-ltl-price-mode"); const totalInput=rel.querySelector(".js-ltl-total-price"); const summary=rel.querySelector(".js-ltl-price-summary");
+    const rows=[...rel.querySelectorAll(".js-ltl-position")]; let totalQuantity=0; rows.forEach(function(row){const q=row.querySelector('[name*="[quantity]"]'); totalQuantity+=Math.max(spotNumber(q&&q.value),1);});
+    const useTotal=mode&&mode.value==="total"; const total=spotNumber(totalInput&&totalInput.value); const unit=totalQuantity>0?total/totalQuantity:0;
+    rows.forEach(function(row){const price=row.querySelector(".js-spot-unit-price"); if(!price)return; price.readOnly=!!useTotal; if(useTotal)price.value=total>0?spotPriceValue(unit):"";});
+    if(totalInput)totalInput.disabled=!useTotal;
+    if(summary){summary.textContent=useTotal?("Gesamtmenge: "+spotPriceValue(totalQuantity)+" · Preis je Palette/Lademittel: "+(total>0?spotPriceValue(unit)+" €":"—")):"Positionspreise werden je Zeile erfasst.";}
+  }
+  function updateLtlRelationWeight(rel){
+    if(!rel)return; const mode=rel.querySelector(".js-ltl-weight-mode"); const totalInput=rel.querySelector(".js-ltl-total-weight"); const summary=rel.querySelector(".js-ltl-weight-summary");
+    const rows=[...rel.querySelectorAll(".js-ltl-position")]; let totalQuantity=0; rows.forEach(function(row){const q=row.querySelector('[name*="[quantity]"]'); totalQuantity+=Math.max(spotNumber(q&&q.value),1);});
+    const useTotal=mode&&mode.value==="total"; const total=spotNumber(totalInput&&totalInput.value); const perUnit=totalQuantity>0?total/totalQuantity:0;
+    rows.forEach(function(row){const weight=row.querySelector('[name*="[weight_kg]"]'); const quantity=row.querySelector('[name*="[quantity]"]'); if(!weight)return; weight.readOnly=!!useTotal; if(useTotal)weight.value=total>0?spotPriceValue(perUnit*Math.max(spotNumber(quantity&&quantity.value),1)):"";});
+    if(totalInput)totalInput.disabled=!useTotal;
+    if(summary){summary.textContent=useTotal?("Gesamtmenge: "+spotPriceValue(totalQuantity)+" · Gewicht je Palette/Lademittel: "+(total>0?spotPriceValue(perUnit)+" kg":"—")):"Gewichte werden je Position erfasst.";}
+  }
+  function ensureLtlPalletExchange(rel){
+    if(!rel||rel.querySelector('[name$="[pallet_exchange]"]'))return;
+    const tailLift=rel.querySelector('[name$="[tail_lift]"]'); const tailLiftLabel=tailLift&&tailLift.closest("label"); if(!tailLiftLabel)return;
+    const idx=rel.dataset.relIndex||"0"; const label=document.createElement("label");
+    label.innerHTML='<input class="uk-checkbox" type="checkbox" name="spot_ltl_relations['+idx+'][pallet_exchange]" value="1"> Palettentausch';
+    tailLiftLabel.insertAdjacentElement("afterend",label);
+  }
+  function bindPosition(row,rel){const quantity=row.querySelector('[name*="[quantity]"]'); if(quantity)quantity.addEventListener("input",function(){updateLtlRelationPrice(rel);updateLtlRelationWeight(rel);}); const b=row.querySelector(".js-remove-ltl-position"); if(b)b.onclick=function(){const body=rel.querySelector(".js-ltl-positions"); const rows=body?[...body.querySelectorAll(".js-ltl-position")]:[]; if(rows.length>1){row.remove(); renumberLtlRelation(rel, Number(rel.dataset.relIndex||0));} else {row.querySelectorAll("input").forEach(function(i){i.value=i.name.indexOf("quantity")!==-1?"1":"";}); row.querySelectorAll("select").forEach(function(s){s.value=""; s.dispatchEvent(new Event("change",{bubbles:true}));});} updateLtlRelationPrice(rel); updateLtlRelationWeight(rel);};}
   function bindLtl(rel){
+    ensureLtlPalletExchange(rel);
+    ensureLtlPriceBox(rel);
     bindStopEditors(rel,"spot_ltl_relations",Number(rel.dataset.relIndex||0));
+    const priceMode=rel.querySelector(".js-ltl-price-mode"); if(priceMode)priceMode.addEventListener("change",function(){updateLtlRelationPrice(rel);});
+    const totalPrice=rel.querySelector(".js-ltl-total-price"); if(totalPrice)totalPrice.addEventListener("input",function(){updateLtlRelationPrice(rel);});
+    const weightMode=rel.querySelector(".js-ltl-weight-mode"); if(weightMode)weightMode.addEventListener("change",function(){updateLtlRelationWeight(rel);});
+    const totalWeight=rel.querySelector(".js-ltl-total-weight"); if(totalWeight)totalWeight.addEventListener("input",function(){updateLtlRelationWeight(rel);});
     const removeRel=rel.querySelector(".js-remove-ltl-relation");
     if(removeRel)removeRel.onclick=function(){rel.remove(); renumberAllLtl();};
     const add=rel.querySelector(".js-add-ltl-position");
-    if(add)add.onclick=function(){const idx=rel.dataset.relIndex||0; const body=rel.querySelector(".js-ltl-positions"); if(!body)return; const i=body.querySelectorAll(".js-ltl-position").length; const tr=document.createElement("tr"); tr.className="js-ltl-position"; tr.innerHTML="<td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][quantity]\" value=\"1\"></td><td><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][loading_unit_code]\">"+luOpts+"</select></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][dimensions]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][height_cm]\" placeholder=\"cm\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][weight_kg]\" placeholder=\"kg\"></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][description]\"></td><td><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][price]\" placeholder=\"0,00\"></td><td><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-position\">×</button></td>"; body.appendChild(tr); bindPosition(tr,rel);};
+    if(add)add.onclick=function(){const idx=rel.dataset.relIndex||0; const body=rel.querySelector(".js-ltl-positions"); if(!body)return; const i=body.querySelectorAll(".js-ltl-position").length; const tr=document.createElement("tr"); tr.className="js-ltl-position"; tr.innerHTML="<td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][quantity]\" value=\"1\"></td><td><select class=\"uk-select\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][loading_unit_code]\">"+luOpts+"</select></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][dimensions]\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][height_cm]\" placeholder=\"cm\"></td><td><input class=\"uk-input uk-text-right\" type=\"number\" step=\"0.01\" min=\"0\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][weight_kg]\" placeholder=\"kg\"></td><td><input class=\"uk-input\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][description]\"></td><td><input class=\"uk-input uk-text-right js-spot-unit-price\" name=\"spot_ltl_relations["+idx+"][positions]["+i+"][price]\" placeholder=\"0,00\"></td><td><button type=\"button\" class=\"uk-button uk-button-default uk-button-small js-remove-ltl-position\">×</button></td>"; body.appendChild(tr); bindPosition(tr,rel); updateLtlRelationPrice(rel); updateLtlRelationWeight(rel);};
     rel.querySelectorAll(".js-ltl-position").forEach(function(row){bindPosition(row,rel);});
+    updateLtlRelationPrice(rel);
+    updateLtlRelationWeight(rel);
   }
   function bindFtl(rel){bindStopEditors(rel,"spot_ftl_relations",Number(rel.dataset.relIndex||0)); const b=rel.querySelector(".js-remove-ftl-relation"); if(b)b.onclick=function(){rel.remove(); renumberAllFtl();};}
   document.querySelectorAll(".js-spot-ltl-relation").forEach(bindLtl);
@@ -44888,6 +45173,42 @@ if ($path === '/admin/settings/contact-data-completion') {
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
     require_offers_ready();
     $pdo = Database::pdo();
+    $contactReportRecipientOptions = static function (PDO $pdo, string $configuredValue = ''): array {
+        $options = [];
+        try {
+            $stmt = $pdo->query("SELECT u.id,u.name,u.email,
+                    CASE WHEN EXISTS (
+                        SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id
+                        WHERE ur.user_id=u.id AND (r.code='superadmin' OR r.name='Superadmin')
+                    ) THEN 1 ELSE 0 END AS is_superadmin
+                FROM users u
+                WHERE COALESCE(u.status,'active')='active' AND u.email IS NOT NULL AND TRIM(u.email)<>''
+                ORDER BY u.name,u.email");
+            foreach (($stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []) ?: [] as $user) {
+                $email = trim((string)($user['email'] ?? ''));
+                if (!filter_var($email, FILTER_VALIDATE_EMAIL)) { continue; }
+                $key = mb_strtolower($email, 'UTF-8');
+                $options[$key] = [
+                    'email'=>$email,
+                    'name'=>trim((string)($user['name'] ?? '')) ?: $email,
+                    'user_id'=>(int)($user['id'] ?? 0),
+                    'is_superadmin'=>!empty($user['is_superadmin']),
+                    'external'=>false,
+                ];
+            }
+        } catch (Throwable $e) {
+            error_log('Kontaktdaten-Berichtsempfänger konnten nicht geladen werden: '.$e->getMessage());
+        }
+        foreach (preg_split('/[\s,;]+/u', trim($configuredValue)) ?: [] as $configuredEmail) {
+            $configuredEmail = trim($configuredEmail);
+            if ($configuredEmail === '' || !filter_var($configuredEmail, FILTER_VALIDATE_EMAIL)) { continue; }
+            $key = mb_strtolower($configuredEmail, 'UTF-8');
+            if (!isset($options[$key])) {
+                $options[$key] = ['email'=>$configuredEmail,'name'=>$configuredEmail,'user_id'=>0,'is_superadmin'=>false,'external'=>true];
+            }
+        }
+        return $options;
+    };
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         $day = max(1, min(28, (int)($_POST['check_day'] ?? 1)));
@@ -44897,6 +45218,28 @@ if ($path === '/admin/settings/contact-data-completion') {
         $userBody = trim((string)($_POST['user_body'] ?? '')) ?: ContactDataCompletionService::defaultUserBody();
         $superSubject = trim((string)($_POST['superadmin_subject'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminSubject();
         $superBody = trim((string)($_POST['superadmin_body'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminBody();
+        $storedReportRecipients = offer_setting_value('contact_data_completion_report_recipients', '');
+        $recipientOptions = $contactReportRecipientOptions($pdo, $storedReportRecipients);
+        $submittedRecipients = is_array($_POST['report_recipients'] ?? null) ? $_POST['report_recipients'] : [];
+        $reportRecipients = [];
+        $invalidReportRecipients = [];
+        foreach ($submittedRecipients as $reportRecipient) {
+            $reportRecipient = trim($reportRecipient);
+            if ($reportRecipient === '') { continue; }
+            $recipientKey = mb_strtolower($reportRecipient, 'UTF-8');
+            if (!filter_var($reportRecipient, FILTER_VALIDATE_EMAIL) || !isset($recipientOptions[$recipientKey])) {
+                $invalidReportRecipients[] = $reportRecipient;
+                continue;
+            }
+            $reportRecipients[$recipientKey] = (string)$recipientOptions[$recipientKey]['email'];
+        }
+        if ($invalidReportRecipients) {
+            redirect('/admin/settings/contact-data-completion?recipient_error='.rawurlencode('Ungültige E-Mail-Adresse(n): '.implode(', ', $invalidReportRecipients)));
+        }
+        if (!$reportRecipients) {
+            redirect('/admin/settings/contact-data-completion?recipient_error='.rawurlencode('Bitte mindestens einen Empfänger für den Kontaktdaten-Gesamtbericht auswählen.'));
+        }
+        $reportRecipientsValue = implode(', ', array_values($reportRecipients));
 
         wenzel_offer_setting_save('contact_data_completion_enabled', isset($_POST['enabled']) ? '1' : '0', 'bool', 'Kontaktdaten-Prüfung aktiv', 'Prüft monatlich Ansprechpartner auf Pflichtfelder Anrede, Vorname, Nachname und E-Mail.');
         wenzel_offer_setting_save('contact_data_completion_day', (string)$day, 'number', 'Kontaktdaten-Prüfung: Tag', 'Kalendertag 1 bis 28, ab dem der Cronlauf im Monat ausgeführt werden darf.');
@@ -44905,7 +45248,8 @@ if ($path === '/admin/settings/contact-data-completion') {
         wenzel_offer_setting_save('contact_data_completion_user_body', $userBody, 'text', 'Kontaktdaten-Prüfung: User-Text', 'Monatliches Protokoll an den Ersteller der betroffenen Kontakte.');
         wenzel_offer_setting_save('contact_data_completion_superadmin_subject', $superSubject, 'text', 'Kontaktdaten-Prüfung: Superadmin-Betreff', 'Platzhalter: {month}, {total.contacts}, {incomplete.contacts}, {missing.salutation}, {missing.first_name}, {missing.last_name}, {missing.email}, {user.count}.');
         wenzel_offer_setting_save('contact_data_completion_superadmin_body', $superBody, 'text', 'Kontaktdaten-Prüfung: Superadmin-Text', 'Gesamtbericht mit Zusammenfassung an Superadmin.');
-        Audit::log('contact_data_completion.settings.updated', current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day]);
+        wenzel_offer_setting_save('contact_data_completion_report_recipients', $reportRecipientsValue, 'text', 'Kontaktdaten-Prüfung: Berichtsempfänger', 'Komma-, Semikolon- oder zeilenweise getrennte E-Mail-Adressen für den Gesamtbericht. Leer: aktive Superadmins.');
+        Audit::log('contact_data_completion.settings.updated', current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day, 'report_recipients'=>array_values($reportRecipients)]);
         redirect('/admin/settings/contact-data-completion?saved=1');
     }
 
@@ -44917,6 +45261,7 @@ if ($path === '/admin/settings/contact-data-completion') {
     if (isset($_GET['test_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Testmail fehlgeschlagen.</strong><br>'.e((string)$_GET['test_error']).'</div>'; }
     if (isset($_GET['report_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Prüfbericht versendet.</strong><br>Empfänger: '.e((string)($_GET['to'] ?? '')).' · Offene Kontakte: '.(int)($_GET['open'] ?? 0).'</div>'; }
     if (isset($_GET['report_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Prüfbericht fehlgeschlagen.</strong><br>'.e((string)$_GET['report_error']).'</div>'; }
+    if (isset($_GET['recipient_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Berichtsempfänger ungültig.</strong><br>'.e((string)$_GET['recipient_error']).'</div>'; }
     if (!ContactDataCompletionService::isReady($pdo)) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Funktion noch nicht bereit.</strong><br>Bitte zuerst <code>_database/migrations/182_contact_data_completion.sql</code> ausführen.</div>';
     }
@@ -44932,13 +45277,33 @@ if ($path === '/admin/settings/contact-data-completion') {
     $userBody = offer_setting_value('contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody());
     $superSubject = offer_setting_value('contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject());
     $superBody = offer_setting_value('contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody());
+    $reportRecipients = offer_setting_value('contact_data_completion_report_recipients', '');
+    $reportRecipientOptions = $contactReportRecipientOptions($pdo, $reportRecipients);
+    $selectedReportRecipientKeys = [];
+    foreach (preg_split('/[\s,;]+/u', trim($reportRecipients)) ?: [] as $selectedReportRecipient) {
+        $selectedReportRecipient = trim($selectedReportRecipient);
+        if ($selectedReportRecipient !== '') { $selectedReportRecipientKeys[mb_strtolower($selectedReportRecipient, 'UTF-8')] = true; }
+    }
+    if (!$selectedReportRecipientKeys) {
+        foreach ($reportRecipientOptions as $recipientKey => $recipientOption) {
+            if (!empty($recipientOption['is_superadmin'])) { $selectedReportRecipientKeys[$recipientKey] = true; }
+        }
+    }
 
-    echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="w-actionbar"><div><h2 class="w-card-title">Monatliche Pflichtfeld-Prüfung</h2><p class="w-card-subtitle">Anrede, Vorname, Nachname und E-Mail sind bei Ansprechpartnern Pflicht. Betroffene Ersteller erhalten ein Protokoll; Superadmins erhalten die Zusammenfassung.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/mail"><span uk-icon="mail"></span> Mailversand</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<form method="post" class="w-form-panel">'.csrf_field().'<div class="w-actionbar"><div><h2 class="w-card-title">Monatliche Pflichtfeld-Prüfung</h2><p class="w-card-subtitle">Anrede, Vorname, Nachname und E-Mail sind bei Ansprechpartnern Pflicht. Jeder Datensatzinhaber erhält ausschließlich seine selbst angelegten Datensätze; der definierte Berichtsverteiler erhält die Zusammenfassung.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/mail"><span uk-icon="mail"></span> Mailversand</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
     echo '<div class="w-form-section"><label class="uk-flex uk-flex-middle uk-flex-gap-small"><input class="uk-checkbox" type="checkbox" name="enabled" value="1"'.checked($enabled).'> <strong>Monatliche Prüfung aktivieren</strong></label><div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-4@m"><label>Prüfungstag</label><input class="uk-input" type="number" min="1" max="28" name="check_day" value="'.(int)$day.'"><div class="w-small w-muted">Der täglich aufgerufene Cron startet ab diesem Tag nur, wenn im aktuellen Monat noch kein Lauf abgeschlossen wurde.</div></div><div class="uk-width-expand@m"><label>Cron-Schlüssel</label><input class="uk-input" name="cron_key" value="'.e($cronKey).'"><div class="w-small w-muted">Cron täglich aufrufen: <code>/cron/contact-data-completion?key='.e($cronKey).'</code></div></div></div></div>';
-    echo '<div class="w-form-section"><h3 class="w-section-title">Mailvorlage an Ersteller</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="user_subject" value="'.e($userSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="user_body" data-editorjs="off">'.e($userBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{user.name}</code>, <code>{contact.count}</code>, <code>{missing.salutation}</code>, <code>{missing.first_name}</code>, <code>{missing.last_name}</code>, <code>{missing.email}</code>, <code>{contact.list}</code>, <code>{app.url}</code>.</div></div></div></div>';
-    echo '<div class="w-form-section"><h3 class="w-section-title">Mailvorlage an Superadmin</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="superadmin_subject" value="'.e($superSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="superadmin_body" data-editorjs="off">'.e($superBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{total.contacts}</code>, <code>{incomplete.contacts}</code>, <code>{missing.salutation}</code>, <code>{missing.first_name}</code>, <code>{missing.last_name}</code>, <code>{missing.email}</code>, <code>{user.count}</code>, <code>{summary.list}</code>, <code>{contact.list}</code>, <code>{app.url}</code>. <code>{contact.list}</code> enthält die Ansprechpartner mit direktem Link zur Bearbeitungsmaske.</div></div></div></div></form>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Mailvorlage an Datensatzinhaber</h3><div class="uk-alert-primary" uk-alert><strong>Verantwortung:</strong> Inhaber ist der Benutzer, der den Datensatz ursprünglich angelegt hat (<code>created_by</code>). Sein persönlicher Bericht enthält keine Datensätze anderer Benutzer.</div><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="user_subject" value="'.e($userSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="user_body" data-editorjs="off">'.e($userBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{user.name}</code>, <code>{contact.count}</code>, <code>{missing.salutation}</code>, <code>{missing.first_name}</code>, <code>{missing.last_name}</code>, <code>{missing.email}</code>, <code>{contact.list}</code>, <code>{app.url}</code>.</div></div></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Gesamtbericht Kontaktdaten</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Empfänger</label><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
+    foreach ($reportRecipientOptions as $recipientKey => $recipientOption) {
+        $recipientName = (string)($recipientOption['name'] ?? $recipientOption['email']);
+        $recipientEmail = (string)$recipientOption['email'];
+        $recipientMeta = !empty($recipientOption['external']) ? 'Externer Empfänger' : (!empty($recipientOption['is_superadmin']) ? 'Superadmin' : 'WeConnect-Benutzer');
+        echo '<div><label class="uk-card uk-card-default uk-card-body uk-padding-small uk-display-block"><span class="uk-flex uk-flex-middle" style="gap:10px"><input class="uk-checkbox" type="checkbox" name="report_recipients[]" value="'.e($recipientEmail).'"'.checked(isset($selectedReportRecipientKeys[$recipientKey])).'><span><strong>'.e($recipientName).'</strong><br><span class="w-small w-muted">'.e($recipientEmail).' · '.e($recipientMeta).'</span></span></span></label></div>';
+    }
+    if (!$reportRecipientOptions) { echo '<div class="uk-width-1-1"><div class="uk-alert-warning" uk-alert>Es wurde kein aktiver Benutzer mit gültiger E-Mail-Adresse gefunden.</div></div>'; }
+    echo '</div><div class="w-small w-muted uk-margin-small-top">Mindestens einen Empfänger auswählen. Aktive Superadmins sind beim erstmaligen Öffnen vorausgewählt.</div></div><div class="uk-width-1-1"><label>Betreff</label><input class="uk-input" name="superadmin_subject" value="'.e($superSubject).'"></div><div class="uk-width-1-1"><label>Nachricht</label><textarea class="uk-textarea" rows="10" name="superadmin_body" data-editorjs="off">'.e($superBody).'</textarea><div class="w-small w-muted">Platzhalter: <code>{month}</code>, <code>{total.contacts}</code>, <code>{incomplete.contacts}</code>, <code>{missing.salutation}</code>, <code>{missing.first_name}</code>, <code>{missing.last_name}</code>, <code>{missing.email}</code>, <code>{user.count}</code>, <code>{summary.list}</code>, <code>{contact.list}</code>, <code>{app.url}</code>. <code>{contact.list}</code> enthält die Ansprechpartner mit direktem Link zur Bearbeitungsmaske.</div></div></div></div></form>';
 
-    echo '<div class="w-form-panel uk-margin-top"><div class="w-actionbar"><div><h2 class="w-card-title">Test und manueller Lauf</h2><p class="w-card-subtitle">Die Testmail nutzt Musterwerte. „Prüfbericht an mich“ sendet den echten aktuellen Gesamtbericht nur an den angemeldeten Superadmin. Der manuelle Lauf sendet echte Protokolle an Ersteller und Superadmins.</p></div><div class="w-actions"><form method="post" action="/admin/settings/contact-data-completion/test" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="mail"></span> Testmail an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/report-to-me" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="file-text"></span> Prüfbericht an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/run" style="display:inline" onsubmit="return confirm(\'Kontaktdaten-Prüfung jetzt ausführen und Protokolle versenden?\')">'.csrf_field().'<button class="uk-button w-primary"><span uk-icon="refresh"></span> Prüfung jetzt ausführen</button></form></div></div></div>';
+    echo '<div class="w-form-panel uk-margin-top"><div class="w-actionbar"><div><h2 class="w-card-title">Test und manueller Lauf</h2><p class="w-card-subtitle">Die Testmail nutzt Musterwerte. „Prüfbericht an mich“ sendet den echten aktuellen Gesamtbericht nur an den angemeldeten Superadmin. Der manuelle Lauf sendet echte Protokolle an Ersteller und den oben definierten Berichtsverteiler.</p></div><div class="w-actions"><form method="post" action="/admin/settings/contact-data-completion/test" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="mail"></span> Testmail an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/report-to-me" style="display:inline">'.csrf_field().'<button class="uk-button uk-button-default"><span uk-icon="file-text"></span> Prüfbericht an mich</button></form><form method="post" action="/admin/settings/contact-data-completion/run" style="display:inline" onsubmit="return confirm(\'Kontaktdaten-Prüfung jetzt ausführen und Protokolle versenden?\')">'.csrf_field().'<button class="uk-button w-primary"><span uk-icon="refresh"></span> Prüfung jetzt ausführen</button></form></div></div></div>';
 
     $runs = ContactDataCompletionService::runs($pdo, 24);
     echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-top"><div class="uk-card-header"><h3 class="w-card-title uk-margin-remove">Prüfläufe</h3></div><div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Monat</th><th>Start</th><th>Status</th><th class="uk-text-right">Kontakte</th><th class="uk-text-right">Offen</th><th class="uk-text-right">Anrede</th><th class="uk-text-right">Vorname</th><th class="uk-text-right">Nachname</th><th class="uk-text-right">E-Mail</th><th class="uk-text-right">User-Mails</th><th>Superadmin</th></tr></thead><tbody>';
@@ -45355,7 +45720,7 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/mail-templates', 'Mailvorlagen', 'Textvorlagen für PDF-Versand, Linkversand und Reminder verwalten.', 'file-text'],
             ['/admin/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'Login-Begrüßung und Sprüche zentral pflegen und per KI befüllen.', 'happy'],
             ['/admin/system/oauth-login', 'Microsoft Login', 'Microsoft-365-Anmeldung und OAuth-Verbindung konfigurieren.', 'sign-in'],
-            ['/admin/system/mssql-contacts', 'MSSQL-Kontakte', 'Externe Kontakte aus einer MSSQL-Datenbank auslesen und Verbindung prüfen.', 'database'],
+            ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'Verbindung, Tabellen, Views und Referenzen für Unternehmen, Ansprechpartner und Umsätze prüfen.', 'database'],
             ['/admin/users', 'Benutzer', 'Benutzerkonten und Zuordnungen verwalten.', 'users'],
             ['/admin/roles', 'Rollen & Berechtigungen', 'Rollen, Rechte und Berechtigungsgruppen zentral administrieren.', 'lock'],
             ['/admin/networks', 'Sicherheit', 'Sicherheits- und Netzwerkfreigaben verwalten.', 'shield'],
@@ -56224,13 +56589,198 @@ if ($path === '/admin/system/address0-import-test') {
     page_end(); exit;
 }
 
+if ($path === '/admin/system/mssql-contacts/queue-worker') {
+    require_admin(); Auth::requirePermission('settings.view');
+    header('Content-Type: application/json; charset=utf-8');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['ok'=>false,'error'=>'method_not_allowed']);
+        exit;
+    }
+    csrf_check();
+    try {
+        $result = MssqlAddressJobService::processNext(Database::pdo(), 5);
+        $watchJobId = (int)($_POST['watch_job_id'] ?? 0);
+        if ($watchJobId > 0) { $result['watched_job'] = MssqlAddressJobService::status(Database::pdo(), $watchJobId); }
+        echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    } catch (Throwable $e) {
+        http_response_code(500);
+        echo json_encode(['ok'=>false,'status'=>'error','error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+    exit;
+}
 
 if ($path === '/admin/system/mssql-contacts') {
     require_admin(); Auth::requirePermission('settings.view');
-    page_start('MSSQL-Kontakte', 'Externe Kontakte aus einer MSSQL-Datenbank auslesen und Verbindung prüfen.');
+    $mssqlPostAction = (string)($_POST['action'] ?? '');
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $mssqlPostAction === 'create_child_company_relationship') {
+        Auth::requirePermission('customers.edit');
+        csrf_check();
+        $childCustomerId = (int)($_POST['child_customer_id'] ?? 0);
+        $parentCustomerId = (int)($_POST['parent_customer_id'] ?? 0);
+        $childAddressId = (int)($_POST['child_customer_address_id'] ?? 0);
+        $shippingnetCustomerNumber = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
+        $shippingnetAddressId = trim((string)($_POST['shippingnet_address_id'] ?? ''));
+        $returnParams = [
+            'address_test'=>'1',
+            'address_q'=>trim((string)($_POST['return_q'] ?? '')),
+            'address_status'=>trim((string)($_POST['return_status'] ?? 'all')),
+            'address_limit'=>(string)max(25, min(2500, (int)($_POST['return_limit'] ?? 250))),
+        ];
+        if (!empty($_POST['return_show_unassigned'])) { $returnParams['show_unassigned'] = '1'; }
+        try {
+            if ($childCustomerId < 1 || $parentCustomerId < 1 || $childCustomerId === $parentCustomerId) {
+                throw new RuntimeException('Mutter- oder Tochterunternehmen ist ungültig.');
+            }
+            $pdo = Database::pdo();
+            wenzel_customer_company_hierarchy_schema_ensure($pdo);
+            $childStmt = $pdo->prepare('SELECT id,name,parent_customer_id FROM customers WHERE id=:id LIMIT 1');
+            $childStmt->execute([':id'=>$childCustomerId]);
+            $childCompany = $childStmt->fetch();
+            $parentStmt = $pdo->prepare('SELECT id,name FROM customers WHERE id=:id LIMIT 1');
+            $parentStmt->execute([':id'=>$parentCustomerId]);
+            $parentCompany = $parentStmt->fetch();
+            if (!$childCompany || !$parentCompany) { throw new RuntimeException('Mutter- oder Tochterunternehmen wurde nicht gefunden.'); }
+            if ($childAddressId > 0) {
+                $addressStmt = $pdo->prepare('SELECT id FROM customer_addresses WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+                $addressStmt->execute([':id'=>$childAddressId, ':customer_id'=>$childCustomerId]);
+                if (!$addressStmt->fetchColumn()) { throw new RuntimeException('Die Zieladresse gehört nicht zum Tochterunternehmen.'); }
+            }
+            $existingParentId = (int)($childCompany['parent_customer_id'] ?? 0);
+            if ($existingParentId > 0 && $existingParentId !== $parentCustomerId) {
+                throw new RuntimeException('Das Unternehmen besitzt bereits eine andere Muttergesellschaft. Bitte die Beziehung in der Kundenakte prüfen.');
+            }
+            $validationError = wenzel_customer_company_parent_validation_error($pdo, $childCustomerId, $parentCustomerId);
+            if ($validationError !== null) { throw new RuntimeException($validationError); }
+            $pdo->beginTransaction();
+            if ($existingParentId !== $parentCustomerId) {
+                $update = $pdo->prepare('UPDATE customers SET parent_customer_id=:parent_customer_id,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
+                $update->execute([':parent_customer_id'=>$parentCustomerId, ':updated_by'=>current_user_id() ?: null, ':id'=>$childCustomerId]);
+            }
+            $shippingnetMappingId = 0;
+            if ($shippingnetCustomerNumber !== '' || $shippingnetAddressId !== '') {
+                $mappingSql = "SELECT id,customer_id,customer_address_id,source_customer_number,external_address_id FROM customer_external_ids WHERE source='shippingnet' AND is_active=1 AND customer_id IN (:parent_customer_id,:child_customer_id)";
+                $mappingParams = [':parent_customer_id'=>$parentCustomerId, ':child_customer_id'=>$childCustomerId];
+                if ($shippingnetCustomerNumber !== '') {
+                    $mappingSql .= " AND UPPER(REPLACE(TRIM(source_customer_number),' ',''))=UPPER(REPLACE(TRIM(:source_customer_number),' ',''))";
+                    $mappingParams[':source_customer_number'] = $shippingnetCustomerNumber;
+                }
+                if ($shippingnetAddressId !== '') {
+                    $mappingSql .= " AND UPPER(REPLACE(TRIM(external_address_id),' ',''))=UPPER(REPLACE(TRIM(:external_address_id),' ',''))";
+                    $mappingParams[':external_address_id'] = $shippingnetAddressId;
+                }
+                $mappingSql .= ' ORDER BY (customer_id=:preferred_parent_id) DESC,id DESC LIMIT 2 FOR UPDATE';
+                $mappingParams[':preferred_parent_id'] = $parentCustomerId;
+                $mappingStmt = $pdo->prepare($mappingSql);
+                $mappingStmt->execute($mappingParams);
+                $matchingMappings = $mappingStmt->fetchAll() ?: [];
+                if (count($matchingMappings) !== 1) {
+                    throw new RuntimeException(count($matchingMappings) > 1
+                        ? 'Die Shipping.net-Nummern sind nicht mehr eindeutig zugeordnet. Bitte den Adress-Abgleich erneut ausführen.'
+                        : 'Die Shipping.net-Zuordnung wurde zwischenzeitlich geändert. Bitte den Adress-Abgleich erneut ausführen.');
+                }
+                $shippingnetMapping = $matchingMappings[0];
+                $shippingnetMappingId = (int)$shippingnetMapping['id'];
+                $existingAtTargetSql = "SELECT id FROM customer_external_ids WHERE source='shippingnet' AND customer_id=:customer_id AND is_active=1 AND id<>:mapping_id";
+                $existingAtTargetParams = [':customer_id'=>$childCustomerId, ':mapping_id'=>$shippingnetMappingId];
+                if ($childAddressId > 0) { $existingAtTargetSql .= ' AND customer_address_id=:customer_address_id'; $existingAtTargetParams[':customer_address_id']=$childAddressId; }
+                else { $existingAtTargetSql .= ' AND customer_address_id IS NULL'; }
+                $existingAtTargetSql .= ' LIMIT 1 FOR UPDATE';
+                $existingAtTargetStmt = $pdo->prepare($existingAtTargetSql);
+                $existingAtTargetStmt->execute($existingAtTargetParams);
+                if ($existingAtTargetStmt->fetchColumn()) {
+                    throw new RuntimeException('Beim Tochterunternehmen ist an dieser Adresse bereits eine andere Shipping.net-Zuordnung vorhanden.');
+                }
+                if ((int)$shippingnetMapping['customer_id'] !== $childCustomerId
+                    || ($childAddressId > 0 ? (int)($shippingnetMapping['customer_address_id'] ?? 0) !== $childAddressId : $shippingnetMapping['customer_address_id'] !== null)) {
+                    $moveMapping = $pdo->prepare('UPDATE customer_external_ids SET customer_id=:customer_id,customer_address_id=:customer_address_id,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
+                    $moveMapping->execute([
+                        ':customer_id'=>$childCustomerId,
+                        ':customer_address_id'=>$childAddressId > 0 ? $childAddressId : null,
+                        ':updated_by'=>current_user_id() ?: null,
+                        ':id'=>$shippingnetMappingId,
+                    ]);
+                    $moveFacts = $pdo->prepare('UPDATE revenue_facts SET customer_id=:customer_id,customer_address_id=:customer_address_id,updated_at=NOW() WHERE customer_external_id=:mapping_id');
+                    $moveFacts->execute([
+                        ':customer_id'=>$childCustomerId,
+                        ':customer_address_id'=>$childAddressId > 0 ? $childAddressId : null,
+                        ':mapping_id'=>$shippingnetMappingId,
+                    ]);
+                }
+            }
+            $pdo->commit();
+            Audit::log('customer.parent_assigned_from_mssql_conflict', current_user_id(), 'customer', (string)$childCustomerId, [
+                'parent_customer_id'=>$parentCustomerId,
+                'parent_customer_name'=>(string)$parentCompany['name'],
+                'shippingnet_mapping_id'=>$shippingnetMappingId ?: null,
+                'shippingnet_customer_number'=>$shippingnetCustomerNumber ?: null,
+                'shippingnet_address_id'=>$shippingnetAddressId ?: null,
+                'source'=>'mssql_address_comparison',
+            ]);
+            $returnParams['relationship_saved'] = '1';
+            $returnParams['relationship_child'] = (string)$childCompany['name'];
+            $returnParams['relationship_parent'] = (string)$parentCompany['name'];
+            if ($shippingnetMappingId > 0) { $returnParams['shippingnet_moved'] = '1'; }
+            $refreshJobId = MssqlAddressJobService::enqueue($pdo, 'compare', [
+                'search'=>(string)$returnParams['address_q'],
+                'status'=>(string)$returnParams['address_status'],
+                'limit'=>(int)$returnParams['address_limit'],
+                'include_unassigned'=>!empty($returnParams['show_unassigned']),
+            ], current_user_id());
+            $returnParams['job_id'] = (string)$refreshJobId;
+            $returnParams['queued'] = '1';
+        } catch (Throwable $e) {
+            if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) { $pdo->rollBack(); }
+            $returnParams['relationship_error'] = $e->getMessage();
+        }
+        redirect('/admin/system/mssql-contacts?'.http_build_query($returnParams));
+    }
+    $mssqlQueueActions = ['queue_address_test','fill_missing_address_data','save_address0_mapping','bulk_save_address0_mappings','bulk_fill_missing_data'];
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && in_array($mssqlPostAction, $mssqlQueueActions, true)) {
+        if ($mssqlPostAction !== 'queue_address_test') { Auth::requirePermission('customers.edit'); }
+        csrf_check();
+        $returnParams = [
+            'address_test' => '1',
+            'address_q' => trim((string)($_POST['return_q'] ?? '')),
+            'address_status' => trim((string)($_POST['return_status'] ?? 'all')),
+            'address_limit' => (string)max(25, min(2500, (int)($_POST['return_limit'] ?? 250))),
+        ];
+        if (!empty($_POST['return_show_unassigned'])) { $returnParams['show_unassigned'] = '1'; }
+        try {
+            $queueType = match ($mssqlPostAction) {
+                'queue_address_test' => 'compare',
+                'save_address0_mapping' => 'save_mapping',
+                'fill_missing_address_data' => 'fill_missing',
+                'bulk_save_address0_mappings' => 'bulk_save_mappings',
+                'bulk_fill_missing_data' => 'bulk_fill_missing',
+            };
+            $payload = [
+                'search'=>(string)$returnParams['address_q'],
+                'status'=>(string)$returnParams['address_status'],
+                'limit'=>(int)$returnParams['address_limit'],
+                'include_unassigned'=>!empty($returnParams['show_unassigned']),
+            ];
+            if (in_array($queueType, ['save_mapping','fill_missing'], true)) {
+                $payload += [
+                    'customer_id'=>(int)($_POST['customer_id'] ?? 0),
+                    'source_company_raw'=>(string)($_POST['source_company_raw'] ?? ''),
+                    'source_uid_raw'=>(string)($_POST['source_uid_raw'] ?? ''),
+                    'source_address_hash'=>(string)($_POST['source_address_hash'] ?? ''),
+                    'source_record_key'=>(string)($_POST['source_record_key'] ?? ''),
+                ];
+            }
+            $jobId = MssqlAddressJobService::enqueue(Database::pdo(), $queueType, $payload, current_user_id());
+            $returnParams['job_id'] = (string)$jobId;
+            $returnParams['queued'] = '1';
+        } catch (Throwable $e) {
+            $returnParams['fill_error'] = $e->getMessage();
+        }
+        redirect('/admin/system/mssql-contacts?'.http_build_query($returnParams));
+    }
+    page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Referenzen der externen MSSQL-Datenbank prüfen.');
 
     $cfg = MssqlContacts::config();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Kontakte</h2><p class="w-card-subtitle">Externe Kontakte aus einer MSSQL-Datenbank auslesen und Verbindung prüfen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Datenbank</h2><p class="w-card-subtitle">Externe Datenbank lesen, Struktur analysieren und Referenzen für Unternehmen, Ansprechpartner und Umsätze prüfen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a></div></div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><h2 class="w-card-title">Verbindungsstatus</h2>';
     echo '<table class="uk-table uk-table-divider uk-table-small"><tbody>';
     echo '<tr><th>Aktiv</th><td>'.($cfg['enabled'] ? '<span class="uk-label w-badge-active">ja</span>' : '<span class="uk-label w-badge-disabled">nein</span>').'</td></tr>';
@@ -56244,12 +56794,329 @@ if ($path === '/admin/system/mssql-contacts') {
     echo '<tr><th>HTTP-URL</th><td><code>'.e((string)($cfg['http_url'] ?? '')).'</code></td></tr>';
     echo '<tr><th>HTTP-Token</th><td>'.(!empty($cfg['http_token_set']) ? 'gesetzt' : '<span class="w-muted">nicht gesetzt</span>').'</td></tr>';
     echo '</tbody></table>';
-    echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/system/mssql-contacts?test=1"><span uk-icon="bolt"></span> Verbindung testen</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?preview=1"><span uk-icon="list"></span> Kontakte anzeigen</a></div>';
+    echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/system/mssql-contacts?test=1"><span uk-icon="bolt"></span> Verbindung testen</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?address_test=1"><span uk-icon="check"></span> Adress-Abgleich testen</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?schema=1"><span uk-icon="database"></span> Datenbank analysieren</a><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?preview=1"><span uk-icon="list"></span> Kontakte anzeigen</a></div>';
     echo '</div>';
+
+    if (isset($_GET['filled'])) {
+        echo '<div class="uk-alert-success" uk-alert><strong>Daten übernommen.</strong> '.e((string)$_GET['filled']).' Vorhandene WeConnect-Werte wurden nicht überschrieben.</div>';
+    }
+    if (isset($_GET['fill_error'])) {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Daten konnten nicht übernommen werden.</strong> '.e((string)$_GET['fill_error']).'</div>';
+    }
+    if (isset($_GET['bulk_result'])) {
+        echo '<div class="uk-alert-success" uk-alert><strong>Sammelaktion abgeschlossen.</strong> '.e((string)$_GET['bulk_result']);
+        if (isset($_GET['bulk_error_examples'])) { echo '<div class="w-small uk-margin-small-top"><strong>Beispiele:</strong> '.e((string)$_GET['bulk_error_examples']).'</div>'; }
+        echo '</div>';
+    }
+    if (!empty($_GET['relationship_saved'])) {
+        echo '<div class="uk-alert-success" uk-alert><strong>Tochterunternehmen zugeordnet.</strong> '.e((string)($_GET['relationship_child'] ?? 'Das Unternehmen')).' wurde '.e((string)($_GET['relationship_parent'] ?? 'der Muttergesellschaft')).' untergeordnet.'.(!empty($_GET['shippingnet_moved']) ? ' Das Shipping.net-Nummernpaar wurde dem Tochterunternehmen zugeordnet.' : '').'</div>';
+    }
+    if (!empty($_GET['relationship_error'])) {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Unternehmensbeziehung konnte nicht gespeichert werden.</strong> '.e((string)$_GET['relationship_error']).'</div>';
+    }
 
     if (isset($_GET['test'])) {
         $res = MssqlContacts::test();
         echo '<div class="'.($res['ok'] ? 'uk-alert-success' : 'uk-alert-danger').'" uk-alert><h3>'.($res['ok'] ? 'Verbindung erfolgreich' : 'Verbindung fehlgeschlagen').'</h3><p>'.e($res['message']).'</p><p class="w-small w-muted">Dauer: '.(int)$res['duration_ms'].' ms</p></div>';
+    }
+
+    if (isset($_GET['address_test'])) {
+        $mssqlQueuePdo = Database::pdo();
+        MssqlAddressJobService::ensureSchema($mssqlQueuePdo);
+        $selectedAddressJob = (int)($_GET['job_id'] ?? 0) > 0 ? MssqlAddressJobService::find($mssqlQueuePdo, (int)$_GET['job_id']) : null;
+        $latestAddressComparisonJob = MssqlAddressJobService::latestCompletedComparison($mssqlQueuePdo);
+        $addressFilterJob = $selectedAddressJob ?: $latestAddressComparisonJob;
+        $addressSearch = trim((string)($_GET['address_q'] ?? ''));
+        $addressStatus = trim((string)($_GET['address_status'] ?? 'all'));
+        $addressLimit = max(25, min(2500, (int)($_GET['address_limit'] ?? 250)));
+        $showUnassigned = !empty($_GET['show_unassigned']);
+        if ($addressFilterJob && !empty($addressFilterJob['payload'])) {
+            $addressSearch = trim((string)($addressFilterJob['payload']['search'] ?? $addressSearch));
+            $addressStatus = trim((string)($addressFilterJob['payload']['status'] ?? $addressStatus));
+            $addressLimit = max(25, min(2500, (int)($addressFilterJob['payload']['limit'] ?? $addressLimit)));
+            $showUnassigned = !empty($addressFilterJob['payload']['include_unassigned']);
+        }
+        $addressStatusLabels = [
+            'all' => 'Alle Ergebnisse',
+            'exact' => 'Adresse identisch',
+            'deviation' => 'Adresse abweichend',
+            'not_found' => 'Kein Kunde gefunden',
+            'missing_uid' => 'UID fehlt',
+            'ambiguous' => 'Zuordnung mehrdeutig',
+        ];
+        if (!isset($addressStatusLabels[$addressStatus])) { $addressStatus = 'all'; }
+
+        $mssqlQueueCronKey = trim((string)offer_setting_value('mssql_address_queue_cron_key', ''));
+        if ($mssqlQueueCronKey === '') {
+            $mssqlQueueCronKey = bin2hex(random_bytes(20));
+            wenzel_offer_setting_save('mssql_address_queue_cron_key', $mssqlQueueCronKey, 'text', 'MSSQL-Adressqueue: Cron-Schlüssel', 'Schlüssel für die serialisierte Verarbeitung von MSSQL-Adressjobs.');
+        }
+        $recentAddressJobs = MssqlAddressJobService::recent($mssqlQueuePdo, 10);
+        $pendingAddressJobs = MssqlAddressJobService::pendingCount($mssqlQueuePdo);
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">Adress-Abgleich MSSQL ↔ WeConnect</h3><p class="w-card-subtitle">Tests, Zuordnungen und Auffüllungen werden serialisiert über eine Queue verarbeitet. Sammelaktionen laufen in kleinen Batches.</p></div><div><span class="uk-label '.($pendingAddressJobs > 0 ? 'uk-label-warning' : 'w-badge-active').'">'.($pendingAddressJobs > 0 ? $pendingAddressJobs.' offen' : 'Queue frei').'</span></div></div>';
+        if (!empty($_GET['queued'])) { echo '<div class="uk-alert-primary" uk-alert><strong>Aktion eingereiht.</strong> Die Verarbeitung läuft im Hintergrund; diese Seite aktualisiert den Status automatisch.</div>'; }
+        if ($selectedAddressJob) {
+            $jobStatus = (string)($selectedAddressJob['status'] ?? 'queued');
+            $jobClass = $jobStatus === 'completed' ? 'uk-alert-success' : ($jobStatus === 'failed' ? 'uk-alert-danger' : 'uk-alert-primary');
+            echo '<div class="'.$jobClass.'" uk-alert><strong>Job #'.(int)$selectedAddressJob['id'].' · '.e(MssqlAddressJobService::typeLabel((string)$selectedAddressJob['job_type'])).'</strong><br>'.e((string)($selectedAddressJob['message'] ?? '')).(!empty($selectedAddressJob['error_text']) ? '<div class="w-small uk-margin-small-top">'.e((string)$selectedAddressJob['error_text']).'</div>' : '').'</div>';
+        }
+        echo '<form method="post" class="uk-margin-bottom">'.csrf_field().'<input type="hidden" name="action" value="queue_address_test"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
+        echo '<div class="uk-width-expand@m"><label>Firma oder UID</label><input class="uk-input" name="return_q" value="'.e($addressSearch).'" placeholder="Suche optional einschränken"></div>';
+        echo '<div class="uk-width-1-4@m"><label>Ergebnis</label><select class="uk-select" name="return_status">';
+        foreach ($addressStatusLabels as $value => $label) { echo '<option value="'.e($value).'"'.($addressStatus === $value ? ' selected' : '').'>'.e($label).'</option>'; }
+        echo '</select></div><div class="uk-width-1-6@m"><label>Max. Datensätze</label><select class="uk-select" name="return_limit">';
+        foreach ([100,250,500,1000,2500] as $optionLimit) { echo '<option value="'.$optionLimit.'"'.($addressLimit === $optionLimit ? ' selected' : '').'>'.number_format($optionLimit, 0, ',', '.').'</option>'; }
+        echo '</select></div><div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="return_show_unassigned" value="1"'.($showUnassigned ? ' checked' : '').'> Firmen ohne Zuordnung anzeigen</label></div><div><button class="uk-button w-primary"><span uk-icon="clock"></span> Test einreihen</button></div></div></form>';
+
+        if ($recentAddressJobs) {
+            echo '<details class="uk-margin-bottom"><summary><strong>Queue und letzte Jobs</strong> <span class="w-muted">('.count($recentAddressJobs).')</span></summary><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Job</th><th>Status</th><th>Fortschritt</th><th>Erstellt</th><th>Meldung</th></tr></thead><tbody>';
+            foreach ($recentAddressJobs as $queueJob) {
+                $queueStatus = (string)($queueJob['status'] ?? 'queued');
+                $queueStatusClass = $queueStatus === 'completed' ? 'w-badge-active' : ($queueStatus === 'failed' ? 'w-badge-inactive' : 'uk-label-warning');
+                $progressTotal = (int)($queueJob['progress_total'] ?? 0);
+                $progressText = $progressTotal > 0 ? (int)$queueJob['progress_current'].' / '.$progressTotal : 'wartet';
+                $jobUrl = '/admin/system/mssql-contacts?address_test=1&job_id='.(int)$queueJob['id'];
+                echo '<tr><td><a href="'.e($jobUrl).'"><strong>#'.(int)$queueJob['id'].'</strong></a><div class="w-small">'.e(MssqlAddressJobService::typeLabel((string)$queueJob['job_type'])).'</div></td><td><span class="uk-label '.$queueStatusClass.'">'.e($queueStatus).'</span></td><td>'.e($progressText).'</td><td>'.e((string)($queueJob['created_at'] ?? '')).'</td><td>'.e((string)($queueJob['message'] ?? '')).'</td></tr>';
+            }
+            echo '</tbody></table></div><div class="w-small w-muted">Cron empfohlen alle 1–2 Minuten: <code>/cron/mssql-address-jobs?key='.e($mssqlQueueCronKey).'</code></div></details>';
+        }
+
+        $addressNumberErrors = MssqlContacts::recentAddressNumberErrors($mssqlQueuePdo, 100);
+        $openAddressNumberErrors = count(array_filter($addressNumberErrors, static fn(array $row): bool => (string)($row['status'] ?? '') === 'open'));
+        echo '<details class="uk-margin-bottom"'.($openAddressNumberErrors > 0 ? ' open' : '').'><summary><strong>Fehlerprotokoll Kundennummern</strong> <span class="uk-label '.($openAddressNumberErrors > 0 ? 'uk-label-warning' : 'w-badge-active').'">'.$openAddressNumberErrors.' offen</span></summary>';
+        echo '<p class="w-small w-muted">Abweichende Shipping.net- und Translogica-Kundennummern werden beim Adress-Abgleich protokolliert. Nach einer Korrektur setzt der nächste Test den Eintrag automatisch auf gelöst.</p>';
+        echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Status</th><th>Quelle</th><th>MSSQL-Kundennummer</th><th>WeConnect-Kundennummer</th><th>Kunde / Adresse</th><th>Zuletzt geprüft</th></tr></thead><tbody>';
+        foreach ($addressNumberErrors as $numberError) {
+            $isOpenNumberError = (string)($numberError['status'] ?? '') === 'open';
+            $addressLabel = trim((string)($numberError['address_label'] ?: $numberError['address_name'] ?: 'Hauptadresse'));
+            echo '<tr><td><span class="uk-label '.($isOpenNumberError ? 'uk-label-warning' : 'w-badge-active').'">'.($isOpenNumberError ? 'offen' : 'gelöst').'</span></td>';
+            echo '<td>'.e((string)($numberError['source'] === 'shippingnet' ? 'Shipping.net' : 'Translogica')).'</td>';
+            echo '<td><code>'.e((string)($numberError['mssql_customer_number'] ?? '')).'</code></td><td><code>'.e((string)($numberError['weconnect_customer_numbers'] ?? '')).'</code></td>';
+            echo '<td><a href="/admin/customers/show?id='.(int)($numberError['customer_id'] ?? 0).'"><strong>'.e((string)(($numberError['customer_name'] ?? '') ?: ($numberError['source_customer_name'] ?? 'Kunde'))).'</strong></a><div class="w-small w-muted">'.e($addressLabel).'</div></td>';
+            echo '<td>'.e((string)($numberError['last_detected_at'] ?? '')).'</td></tr>';
+        }
+        if (!$addressNumberErrors) { echo '<tr><td colspan="6"><div class="w-empty">Keine Abweichungen bei SN-/TL-Kundennummern protokolliert.</div></td></tr>'; }
+        echo '</tbody></table></div></details>';
+
+        if (Auth::can('customers.edit')) {
+            $bulkHidden = csrf_field().'<input type="hidden" name="return_q" value="'.e($addressSearch).'"><input type="hidden" name="return_status" value="'.e($addressStatus).'"><input type="hidden" name="return_limit" value="'.$addressLimit.'">'.($showUnassigned ? '<input type="hidden" name="return_show_unassigned" value="1">' : '');
+            echo '<div class="uk-flex uk-flex-wrap uk-margin-bottom" style="gap:8px"><form method="post">'.$bulkHidden.'<input type="hidden" name="action" value="bulk_save_address0_mappings"><button class="uk-button uk-button-default" onclick="return confirm(\'Alle eindeutigen Zuordnungen der aktuell geprüften '.(int)$addressLimit.' MSSQL-Datensätze speichern?\')"><span uk-icon="link"></span> Alle angezeigten Zuordnungen speichern</button></form><form method="post">'.$bulkHidden.'<input type="hidden" name="action" value="bulk_fill_missing_data"><button class="uk-button w-primary" onclick="return confirm(\'Bei allen eindeutig zugeordneten Firmen fehlende Daten ergänzen? Vorhandene Werte werden nicht überschrieben.\')"><span uk-icon="plus"></span> Alle fehlenden Daten auffüllen</button></form></div>';
+        }
+
+        $addressComparisonJob = $selectedAddressJob
+            && (string)($selectedAddressJob['job_type'] ?? '') === 'compare'
+            && (string)($selectedAddressJob['status'] ?? '') === 'completed'
+                ? $selectedAddressJob
+                : $latestAddressComparisonJob;
+        $addressComparison = is_array($addressComparisonJob['result'] ?? null) ? $addressComparisonJob['result'] : [];
+        if (!$addressComparison) {
+            echo '<div class="uk-alert-primary" uk-alert><strong>Noch kein abgeschlossenes Prüfergebnis.</strong> Einen Test einreihen; die Queue lädt das Ergebnis nach Abschluss automatisch.</div>';
+        } else {
+        try {
+            $addressSummary = $addressComparison['summary'] ?? [];
+            echo '<div class="uk-alert-primary" uk-alert><strong>Prüfergebnis Job #'.(int)($addressComparisonJob['id'] ?? 0).'</strong> · Quelle: <code>'.e((string)($addressComparison['source_object'] ?? 'ADDRESS0')).'</code> · '.number_format((int)($addressSummary['scanned'] ?? 0), 0, ',', '.').' Firmenzeilen geprüft. Vollständige Zuordnungen wurden technisch abgeschlossen.'.((int)($addressSummary['automatic_fill_queued'] ?? 0) > 0 ? ' <strong>'.number_format((int)$addressSummary['automatic_fill_queued'], 0, ',', '.').' eindeutige Zuordnung(en) werden automatisch aufgefüllt.</strong>' : '').'</div>';
+            echo '<div class="uk-grid-small uk-child-width-1-2 uk-child-width-1-3@m uk-child-width-1-6@l uk-margin-bottom" uk-grid>';
+            foreach ([
+                ['Geprüft', 'scanned', ''],
+                ['Bereits abgeschlossen', 'checked', 'w-badge-active'],
+                ['Identisch', 'exact', 'w-badge-active'],
+                ['Abweichend', 'deviation', 'uk-label-warning'],
+                ['Nicht gefunden', 'not_found', 'w-badge-inactive'],
+                ['UID fehlt', 'missing_uid', 'w-badge-inactive'],
+                ['Mehrdeutig', 'ambiguous', 'uk-label-warning'],
+            ] as [$label, $key, $badge]) {
+                echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-small w-muted">'.e($label).'</div><div class="uk-text-large"><strong>'.number_format((int)($addressSummary[$key] ?? 0), 0, ',', '.').'</strong></div></div></div>';
+            }
+            echo '</div>';
+
+            $statusBadges = [
+                'exact' => ['Adresse identisch', 'w-badge-active'],
+                'deviation' => ['Abweichung', 'uk-label-warning'],
+                'not_found' => ['Nicht gefunden', 'w-badge-inactive'],
+                'missing_uid' => ['UID fehlt', 'w-badge-inactive'],
+                'ambiguous' => ['Mehrdeutig', 'uk-label-warning'],
+            ];
+            echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Status</th><th>MSSQL / ADDRESS0</th><th>Externe Nummern</th><th>WeConnect</th><th>Zuordnung</th><th>Auffüllbar in WeConnect</th></tr></thead><tbody>';
+            $visibleAddressRows = 0;
+            foreach (($addressComparison['rows'] ?? []) as $comparisonRow) {
+                if (!$showUnassigned && (int)($comparisonRow['customer_id'] ?? 0) < 1) { continue; }
+                $visibleAddressRows++;
+                [$statusLabel, $statusClass] = $statusBadges[$comparisonRow['status']] ?? [$comparisonRow['status'], 'w-badge-inactive'];
+                echo '<tr><td><span class="uk-label '.e($statusClass).'">'.e($statusLabel).'</span>';
+                if (!empty($comparisonRow['differences'])) { echo '<div class="w-small uk-margin-small-top">Abweichend: '.e(implode(', ', $comparisonRow['differences'])).'</div>'; }
+                echo '</td><td><strong>'.e((string)$comparisonRow['source_name']).'</strong><div class="w-small"><code>'.e((string)$comparisonRow['source_uid']).'</code></div><div class="w-small w-muted">'.e((string)$comparisonRow['source_address']).'</div></td><td>';
+                $externalStatusLabels = [
+                    'present' => ['in WeConnect vorhanden', 'w-badge-active'],
+                    'missing_in_weconnect' => ['fehlt in WeConnect', 'uk-label-warning'],
+                    'different' => ['abweichend', 'uk-label-warning'],
+                    'source_missing' => ['in MSSQL nicht vorhanden', 'w-badge-inactive'],
+                    'unassigned' => ['keine Zuordnung', 'w-badge-inactive'],
+                ];
+                foreach (($comparisonRow['external_comparisons'] ?? []) as $externalComparison) {
+                    [$externalStatusLabel, $externalStatusClass] = $externalStatusLabels[$externalComparison['status']] ?? [(string)$externalComparison['status'], 'w-badge-inactive'];
+                    echo '<div class="w-small uk-margin-small-bottom"><strong>'.e((string)$externalComparison['label']).'</strong><br>';
+                    echo ($externalComparison['source_value'] ?? '') !== '' ? '<span>MSSQL: <code>'.e((string)$externalComparison['source_value']).'</code></span> ' : '';
+                    echo '<span class="uk-label '.e($externalStatusClass).'">'.e($externalStatusLabel).'</span>';
+                    if (!empty($externalComparison['weconnect_values']) && $externalComparison['status'] !== 'present') {
+                        echo '<div class="w-muted">WeConnect: <code>'.e(implode(', ', $externalComparison['weconnect_values'])).'</code></div>';
+                    }
+                    if (!empty($externalComparison['conflicting_customers'])) {
+                        foreach ($externalComparison['conflicting_customers'] as $conflictingCustomer) {
+                            echo '<div class="uk-text-danger"><strong>Bereits zugeordnet:</strong> <a href="/admin/customers/show?id='.(int)$conflictingCustomer['id'].'">'.e((string)$conflictingCustomer['name']).'</a></div>';
+                        }
+                    }
+                    echo '</div>';
+                }
+                echo '</td><td>';
+                if ((int)($comparisonRow['customer_id'] ?? 0) > 0) {
+                    echo '<a href="/admin/customers/show?id='.(int)$comparisonRow['customer_id'].'"><strong>'.e((string)$comparisonRow['customer_name']).'</strong></a>';
+                    if (empty($comparisonRow['name_matches'])) { echo '<div class="w-small uk-text-warning">Firmenname abweichend</div>'; }
+                    echo '<div class="w-small">'.e((string)$comparisonRow['target_address_label']).'</div><div class="w-small w-muted">'.e((string)$comparisonRow['target_address']).'</div>';
+                } elseif ((int)($comparisonRow['candidate_count'] ?? 0) > 1) {
+                    echo '<span class="uk-text-warning">'.(int)$comparisonRow['candidate_count'].' mögliche Kunden</span>';
+                } else { echo '<span class="w-muted">Keine Zuordnung</span>'; }
+                echo '</td><td>'.e((string)$comparisonRow['match_method']);
+                if (!empty($comparisonRow['mapping_saved'])) {
+                    echo '<div class="uk-margin-small-top"><span class="uk-label w-badge-active">MSSQL-Zuordnung gespeichert</span></div>';
+                } elseif ((int)($comparisonRow['customer_id'] ?? 0) > 0) {
+                    echo '<form method="post" class="uk-margin-small-top">'.csrf_field().'<input type="hidden" name="action" value="save_address0_mapping"><input type="hidden" name="customer_id" value="'.(int)$comparisonRow['customer_id'].'"><input type="hidden" name="source_company_raw" value="'.e((string)$comparisonRow['source_company_raw']).'"><input type="hidden" name="source_uid_raw" value="'.e((string)$comparisonRow['source_uid_raw']).'"><input type="hidden" name="source_address_hash" value="'.e((string)$comparisonRow['source_address_hash']).'"><input type="hidden" name="source_record_key" value="'.e((string)$comparisonRow['source_record_key']).'"><input type="hidden" name="return_q" value="'.e($addressSearch).'"><input type="hidden" name="return_status" value="'.e($addressStatus).'"><input type="hidden" name="return_limit" value="'.$addressLimit.'">'.($showUnassigned ? '<input type="hidden" name="return_show_unassigned" value="1">' : '').'<button class="uk-button uk-button-small uk-button-default" onclick="return confirm(\'Diese eindeutige MSSQL-Zuordnung dauerhaft in WeConnect speichern?\')"><span uk-icon="link"></span> Zuordnung speichern</button><div class="w-small w-muted uk-margin-small-top">'.e((string)$comparisonRow['source_record_key_type']).'</div></form>';
+                }
+                echo '</td><td>';
+                if (!empty($comparisonRow['blocked_fields'])) {
+                    echo '<div class="uk-alert-danger uk-padding-small uk-margin-small-bottom"><strong>Nicht automatisch übernehmbar:</strong><br>'.e(implode(', ', $comparisonRow['blocked_fields'])).' ist bereits einem anderen Kunden zugeordnet.</div>';
+                    $relationshipCandidates = [];
+                    foreach (($comparisonRow['external_comparisons'] ?? []) as $relationshipComparison) {
+                        foreach (($relationshipComparison['conflicting_customers'] ?? []) as $conflictingCustomer) {
+                            $candidateId = (int)($conflictingCustomer['id'] ?? 0);
+                            if ($candidateId > 0 && $candidateId !== (int)($comparisonRow['customer_id'] ?? 0)) {
+                                $relationshipCandidates[$candidateId] = (string)($conflictingCustomer['name'] ?? ('Kunde #'.$candidateId));
+                            }
+                        }
+                    }
+                    if (Auth::can('customers.edit') && count($relationshipCandidates) === 1 && (int)($comparisonRow['customer_id'] ?? 0) > 0) {
+                        $relationshipParentId = (int)array_key_first($relationshipCandidates);
+                        $relationshipParentName = (string)$relationshipCandidates[$relationshipParentId];
+                        $currentParentId = (int)($comparisonRow['customer_parent_id'] ?? 0);
+                        if ($currentParentId === $relationshipParentId) {
+                            echo '<div class="uk-alert-primary uk-padding-small uk-margin-small-bottom"><span uk-icon="git-branch"></span> Bereits als Tochterunternehmen von <strong>'.e($relationshipParentName).'</strong> zugeordnet.</div>';
+                        } elseif ($currentParentId === 0) {
+                            echo '<form method="post" class="uk-margin-small-bottom">'.csrf_field().'<input type="hidden" name="action" value="create_child_company_relationship"><input type="hidden" name="child_customer_id" value="'.(int)$comparisonRow['customer_id'].'"><input type="hidden" name="parent_customer_id" value="'.$relationshipParentId.'"><input type="hidden" name="child_customer_address_id" value="'.(int)($comparisonRow['customer_address_id'] ?? 0).'"><input type="hidden" name="shippingnet_customer_number" value="'.e((string)($comparisonRow['shippingnet_customer_number'] ?? '')).'"><input type="hidden" name="shippingnet_address_id" value="'.e((string)($comparisonRow['shippingnet_address_id'] ?? '')).'"><input type="hidden" name="return_q" value="'.e($addressSearch).'"><input type="hidden" name="return_status" value="'.e($addressStatus).'"><input type="hidden" name="return_limit" value="'.$addressLimit.'">'.($showUnassigned ? '<input type="hidden" name="return_show_unassigned" value="1">' : '').'<button class="uk-button uk-button-small uk-button-default" onclick="return confirm(\'Tochterunternehmen zuordnen und das angezeigte Shipping.net-Nummernpaar übertragen?\')"><span uk-icon="git-branch"></span> Als Tochterunternehmen zuordnen</button><div class="w-small w-muted uk-margin-small-top">Muttergesellschaft: '.e($relationshipParentName).' · SN-Nummern werden dem Tochterunternehmen zugeordnet.</div></form>';
+                        } else {
+                            echo '<div class="w-small uk-text-warning uk-margin-small-bottom">Das Unternehmen besitzt bereits eine andere Muttergesellschaft. Die Beziehung bitte in der Kundenakte prüfen.</div>';
+                        }
+                    }
+                }
+                if (!empty($comparisonRow['fillable_fields']) && (int)($comparisonRow['customer_id'] ?? 0) > 0) {
+                    echo '<div class="uk-flex uk-flex-wrap uk-margin-small-bottom" style="gap:4px">';
+                    foreach ($comparisonRow['fillable_fields'] as $fillableField) { echo '<span class="uk-label uk-label-warning">'.e((string)$fillableField).'</span>'; }
+                    echo '</div><form method="post">'.csrf_field().'<input type="hidden" name="action" value="fill_missing_address_data"><input type="hidden" name="customer_id" value="'.(int)$comparisonRow['customer_id'].'"><input type="hidden" name="source_company_raw" value="'.e((string)$comparisonRow['source_company_raw']).'"><input type="hidden" name="source_uid_raw" value="'.e((string)$comparisonRow['source_uid_raw']).'"><input type="hidden" name="source_address_hash" value="'.e((string)$comparisonRow['source_address_hash']).'"><input type="hidden" name="source_record_key" value="'.e((string)$comparisonRow['source_record_key']).'"><input type="hidden" name="return_q" value="'.e($addressSearch).'"><input type="hidden" name="return_status" value="'.e($addressStatus).'"><input type="hidden" name="return_limit" value="'.$addressLimit.'">'.($showUnassigned ? '<input type="hidden" name="return_show_unassigned" value="1">' : '').'<button class="uk-button uk-button-small w-primary" onclick="return confirm(\'Nur fehlende WeConnect-Daten aus MSSQL ergänzen? Vorhandene Werte bleiben unverändert.\')"><span uk-icon="plus"></span> Fehlende Daten ergänzen</button></form>';
+                } elseif ((int)($comparisonRow['customer_id'] ?? 0) > 0) {
+                    echo '<span class="w-muted">Keine leeren Felder</span>';
+                } else {
+                    echo '<span class="w-muted">Keine eindeutige Zuordnung</span>';
+                }
+                echo '</td></tr>';
+            }
+            if ($visibleAddressRows === 0) { echo '<tr><td colspan="6"><div class="w-empty">Für den gewählten Filter wurden keine '.($showUnassigned ? '' : 'zugeordneten ').'Firmen gefunden.</div></td></tr>'; }
+            echo '</tbody></table></div>';
+        } catch (Throwable $e) {
+            echo '<div class="uk-alert-danger" uk-alert><h3>Adress-Abgleich fehlgeschlagen</h3><p>'.e($e->getMessage()).'</p></div>';
+        }
+        }
+        if ($pendingAddressJobs > 0) {
+            echo '<form id="mssqlAddressQueueWorker" method="post" action="/admin/system/mssql-contacts/queue-worker" hidden>'.csrf_field().'<input type="hidden" name="watch_job_id" value="'.(int)($selectedAddressJob['id'] ?? 0).'"></form>';
+            echo '<script>(function(){var form=document.getElementById("mssqlAddressQueueWorker");if(!form)return;var attempts=0;function work(){attempts++;fetch(form.action,{method:"POST",body:new FormData(form),headers:{"X-Requested-With":"XMLHttpRequest"}}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json();}).then(function(data){var watched=data.watched_job||null;if(watched&&["completed","failed","cancelled"].indexOf(String(watched.status))!==-1){window.location.reload();return;}if(Number(data.pending||0)>0&&attempts<200){window.setTimeout(work,1200);return;}window.location.reload();}).catch(function(){if(attempts<10){window.setTimeout(work,3000);}});}window.setTimeout(work,300);})();</script>';
+        }
+        echo '</div>';
+    }
+
+    if (isset($_GET['schema'])) {
+        $schemaSearch = trim((string)($_GET['schema_q'] ?? ''));
+        $selectedSchema = trim((string)($_GET['object_schema'] ?? ''));
+        $selectedObject = trim((string)($_GET['object'] ?? ''));
+        try {
+            $overview = MssqlContacts::schemaOverview($schemaSearch);
+            $referenceAnalysis = MssqlContacts::referenceAnalysis();
+            $databaseMeta = $overview['database'] ?? [];
+            $schemaCounts = $overview['counts'] ?? [];
+
+            echo '<div class="uk-alert-success" uk-alert><h3>Datenbankstruktur erfolgreich gelesen</h3><p><strong>'.e((string)($databaseMeta['database_name'] ?? $cfg['database'])).'</strong> auf <code>'.e((string)($databaseMeta['server_name'] ?? $cfg['host'])).'</code>. Alle Abfragen sind rein lesend.</p></div>';
+            echo '<div class="uk-grid-small uk-child-width-1-2 uk-child-width-1-4@m uk-margin-bottom" uk-grid>';
+            foreach ([
+                ['Tabellen', (int)($schemaCounts['table_count'] ?? 0)],
+                ['Views', (int)($schemaCounts['view_count'] ?? 0)],
+                ['Spalten', (int)($schemaCounts['column_count'] ?? 0)],
+                ['Fremdschlüssel', (int)($schemaCounts['foreign_key_count'] ?? 0)],
+            ] as $stat) {
+                echo '<div><div class="uk-card uk-card-default uk-card-body w-card"><div class="w-small w-muted">'.e($stat[0]).'</div><div class="uk-text-large"><strong>'.number_format($stat[1], 0, ',', '.').'</strong></div></div></div>';
+            }
+            echo '</div>';
+
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">Fachliche Referenzanalyse</h3><p class="w-card-subtitle">Prüft die bekannten Quellstrukturen und zeigt den vorgesehenen Bezug zu WeConnect.</p></div></div>';
+            echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Bereich</th><th>MSSQL-Quelle</th><th>WeConnect-Ziel</th><th>Abgleichsschlüssel</th><th>Pflichtspalten</th></tr></thead><tbody>';
+            foreach ($referenceAnalysis as $analysisRow) {
+                $sourceLabel = ($analysisRow['schema_name'] ?? '') !== ''
+                    ? (string)$analysisRow['schema_name'].'.'.(string)$analysisRow['object_name']
+                    : (string)$analysisRow['expected_object'];
+                $detailUrl = '/admin/system/mssql-contacts?schema=1&amp;object_schema='.rawurlencode((string)($analysisRow['schema_name'] ?? '')).'&amp;object='.rawurlencode((string)($analysisRow['object_name'] ?? ''));
+                echo '<tr><td><strong>'.e((string)$analysisRow['title']).'</strong><div class="uk-margin-small-top">'.(!empty($analysisRow['complete']) ? '<span class="uk-label w-badge-active">vollständig</span>' : '<span class="uk-label w-badge-inactive">prüfen</span>').'</div></td>';
+                echo '<td>'.(($analysisRow['object_name'] ?? '') !== '' ? '<a href="'.$detailUrl.'"><code>'.e($sourceLabel).'</code></a>' : '<code>'.e($sourceLabel).'</code><div class="w-small uk-text-danger">Objekt nicht gefunden</div>').'</td>';
+                echo '<td><code>'.e((string)$analysisRow['target']).'</code></td><td>'.e((string)$analysisRow['key']).'</td><td>';
+                if (!empty($analysisRow['present_columns'])) { echo '<div class="w-small">'.e(implode(', ', $analysisRow['present_columns'])).'</div>'; }
+                if (!empty($analysisRow['missing_columns'])) { echo '<div class="w-small uk-text-danger"><strong>Fehlt:</strong> '.e(implode(', ', $analysisRow['missing_columns'])).'</div>'; }
+                echo '</td></tr>';
+            }
+            echo '</tbody></table></div></div>';
+
+            if ($selectedSchema !== '' && $selectedObject !== '') {
+                $structure = MssqlContacts::objectStructure($selectedSchema, $selectedObject);
+                $structureMeta = $structure['meta'] ?? [];
+                echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">'.e((string)($structureMeta['schema_name'] ?? $selectedSchema)).'.'.e((string)($structureMeta['object_name'] ?? $selectedObject)).'</h3><p class="w-card-subtitle">'.e((string)($structureMeta['object_type'] ?? '')).' · Spalten und Schlüssel</p></div><div><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts?schema=1">Detail schließen</a></div></div>';
+                echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>#</th><th>Spalte</th><th>Datentyp</th><th>NULL</th><th>Schlüssel</th><th>Standard</th></tr></thead><tbody>';
+                foreach (($structure['columns'] ?? []) as $column) {
+                    $type = (string)($column['data_type'] ?? '');
+                    $maxLength = (int)($column['max_length'] ?? 0);
+                    if (in_array(strtolower($type), ['varchar','char','varbinary','binary'], true)) { $type .= '('.($maxLength === -1 ? 'max' : $maxLength).')'; }
+                    elseif (in_array(strtolower($type), ['nvarchar','nchar'], true)) { $type .= '('.($maxLength === -1 ? 'max' : (int)($maxLength / 2)).')'; }
+                    elseif (in_array(strtolower($type), ['decimal','numeric'], true)) { $type .= '('.(int)($column['precision'] ?? 0).','.(int)($column['scale'] ?? 0).')'; }
+                    $keys = [];
+                    if (!empty($column['is_primary_key'])) { $keys[] = 'PK'; }
+                    if (!empty($column['is_identity'])) { $keys[] = 'IDENTITY'; }
+                    echo '<tr><td>'.(int)($column['column_id'] ?? 0).'</td><td><code>'.e((string)($column['column_name'] ?? '')).'</code></td><td><code>'.e($type).'</code></td><td>'.(!empty($column['is_nullable']) ? 'ja' : 'nein').'</td><td>'.e(implode(', ', $keys)).'</td><td><code>'.e((string)($column['default_definition'] ?? '')).'</code></td></tr>';
+                }
+                echo '</tbody></table></div>';
+                if (!empty($structure['relations'])) {
+                    echo '<h4 class="w-section-title uk-margin-top">Fremdschlüssel dieses Objekts</h4><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Richtung</th><th>Quelle</th><th>Ziel</th><th>Constraint</th></tr></thead><tbody>';
+                    foreach ($structure['relations'] as $relation) {
+                        echo '<tr><td>'.($relation['direction'] === 'outbound' ? 'verweist auf' : 'wird referenziert').'</td><td><code>'.e((string)$relation['source_schema']).'.'.e((string)$relation['source_object']).'.'.e((string)$relation['source_column']).'</code></td><td><code>'.e((string)$relation['target_schema']).'.'.e((string)$relation['target_object']).'.'.e((string)$relation['target_column']).'</code></td><td>'.e((string)$relation['constraint_name']).'</td></tr>';
+                    }
+                    echo '</tbody></table></div>';
+                } else {
+                    echo '<div class="uk-alert-primary uk-margin-top" uk-alert>Für dieses Objekt sind keine SQL-Server-Fremdschlüssel definiert.</div>';
+                }
+                echo '</div>';
+            }
+
+            echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">Tabellen und Views</h3><p class="w-card-subtitle">Maximal '.(int)($overview['object_limit'] ?? 500).' Objekte. Über „Struktur“ werden Spalten und Beziehungen gelesen.</p></div></div>';
+            echo '<form method="get" class="uk-margin-bottom"><input type="hidden" name="schema" value="1"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand"><label>Schema oder Objekt suchen</label><input class="uk-input" name="schema_q" value="'.e($schemaSearch).'" placeholder="z. B. ADDRESS, UMSATZ oder dbo"></div><div><button class="uk-button uk-button-default"><span uk-icon="search"></span> Suchen</button></div></div></form>';
+            echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Schema</th><th>Objekt</th><th>Typ</th><th>Spalten</th><th>Zeilen, geschätzt</th><th></th></tr></thead><tbody>';
+            foreach (($overview['objects'] ?? []) as $objectRow) {
+                $objectUrl = '/admin/system/mssql-contacts?schema=1&amp;schema_q='.rawurlencode($schemaSearch).'&amp;object_schema='.rawurlencode((string)$objectRow['schema_name']).'&amp;object='.rawurlencode((string)$objectRow['object_name']);
+                echo '<tr><td><code>'.e((string)$objectRow['schema_name']).'</code></td><td><strong>'.e((string)$objectRow['object_name']).'</strong></td><td>'.e((string)$objectRow['object_type']).'</td><td>'.number_format((int)$objectRow['column_count'], 0, ',', '.').'</td><td>'.($objectRow['estimated_rows'] === null ? '—' : number_format((int)$objectRow['estimated_rows'], 0, ',', '.')).'</td><td><a class="uk-button uk-button-small uk-button-default" href="'.$objectUrl.'">Struktur</a></td></tr>';
+            }
+            if (empty($overview['objects'])) { echo '<tr><td colspan="6"><div class="w-empty">Keine passenden Tabellen oder Views gefunden.</div></td></tr>'; }
+            echo '</tbody></table></div></div>';
+
+            if (!empty($overview['relations'])) {
+                echo '<details class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><summary><strong>Datenbankbeziehungen anzeigen</strong> <span class="w-muted">('.count($overview['relations']).')</span></summary><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Quelle</th><th>Ziel</th><th>Constraint</th></tr></thead><tbody>';
+                foreach ($overview['relations'] as $relation) {
+                    echo '<tr><td><code>'.e((string)$relation['source_schema']).'.'.e((string)$relation['source_object']).'.'.e((string)$relation['source_column']).'</code></td><td><code>'.e((string)$relation['target_schema']).'.'.e((string)$relation['target_object']).'.'.e((string)$relation['target_column']).'</code></td><td>'.e((string)$relation['constraint_name']).'</td></tr>';
+                }
+                echo '</tbody></table></div></details>';
+            }
+        } catch (Throwable $e) {
+            echo '<div class="uk-alert-danger" uk-alert><h3>Datenbankstruktur konnte nicht gelesen werden</h3><p>'.e($e->getMessage()).'</p></div>';
+        }
     }
 
     if (isset($_GET['preview'])) {

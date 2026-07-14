@@ -272,7 +272,7 @@ final class ContactDataCompletionService
 
     private static function collectIncompleteContacts(PDO $pdo): array
     {
-        $sql = "SELECT cc.id,cc.customer_id,cc.created_by,cc.salutation,cc.title,cc.first_name,cc.last_name,cc.email,cc.phone,cc.mobile,c.name AS customer_name,u.name AS creator_name,u.email AS creator_email
+        $sql = "SELECT cc.id,cc.customer_id,cc.created_by,cc.created_by AS owner_user_id,cc.salutation,cc.title,cc.first_name,cc.last_name,cc.email,cc.phone,cc.mobile,c.name AS customer_name,u.name AS creator_name,u.email AS creator_email
             FROM customer_contacts cc
             LEFT JOIN customers c ON c.id=cc.customer_id
             LEFT JOIN users u ON u.id=cc.created_by
@@ -312,9 +312,9 @@ final class ContactDataCompletionService
             $row['missing_phone'] = 0;
             $row['message'] = implode(', ', self::missingLabels($row));
             $rows[] = $row;
-            $createdBy = (int)($row['created_by'] ?? 0);
-            if ($createdBy > 0) {
-                $byUser[$createdBy][] = $row;
+            $ownerUserId = (int)($row['owner_user_id'] ?? $row['created_by'] ?? 0);
+            if ($ownerUserId > 0) {
+                $byUser[$ownerUserId][] = $row;
             }
         }
 
@@ -361,7 +361,9 @@ final class ContactDataCompletionService
     {
         $byUser = [];
         foreach ($rows as $row) {
-            $userId = (int)($row['created_by'] ?? 0);
+            // Der Datensatzinhaber bleibt der ursprüngliche Ersteller. Eine spätere
+            // Bearbeitung durch einen anderen Benutzer ändert die Verantwortung nicht.
+            $userId = (int)($row['owner_user_id'] ?? $row['created_by'] ?? 0);
             if ($userId > 0) {
                 $byUser[$userId][] = $row;
             }
@@ -407,9 +409,9 @@ final class ContactDataCompletionService
 
     private static function sendSuperadminReport(PDO $pdo, int $runId, array $scan, array $creatorReport, array $settings): array
     {
-        $recipients = self::superadminRecipients($pdo);
+        $recipients = self::superadminRecipients($pdo, (string)($settings['report_recipients'] ?? ''));
         if (!$recipients) {
-            self::logMail($pdo, $runId, null, '(keine Empfänger)', 'superadmin', $settings['superadmin_subject'], '', 'failed', 'Kein Superadmin mit gültiger E-Mail-Adresse gefunden.');
+            self::logMail($pdo, $runId, null, '(keine Empfänger)', 'superadmin', $settings['superadmin_subject'], '', 'failed', 'Kein gültiger Empfänger für den Kontaktdaten-Gesamtbericht gefunden.');
             return ['status' => 'failed', 'sent' => 0, 'failed' => 1, 'recipients' => []];
         }
 
@@ -436,10 +438,10 @@ final class ContactDataCompletionService
             try {
                 self::sendMail($recipient['email'], $subject, $body);
                 $sent++;
-                self::logMail($pdo, $runId, (int)$recipient['id'], $recipient['email'], 'superadmin', $subject, $body, 'sent', '');
+                self::logMail($pdo, $runId, (int)($recipient['id'] ?? 0) > 0 ? (int)$recipient['id'] : null, $recipient['email'], 'superadmin', $subject, $body, 'sent', '');
             } catch (Throwable $e) {
                 $failed++;
-                self::logMail($pdo, $runId, (int)$recipient['id'], $recipient['email'], 'superadmin', $subject, $body, 'failed', $e->getMessage());
+                self::logMail($pdo, $runId, (int)($recipient['id'] ?? 0) > 0 ? (int)$recipient['id'] : null, $recipient['email'], 'superadmin', $subject, $body, 'failed', $e->getMessage());
             }
         }
 
@@ -460,6 +462,7 @@ final class ContactDataCompletionService
             'user_body' => self::setting('contact_data_completion_user_body', self::defaultUserBody()),
             'superadmin_subject' => self::setting('contact_data_completion_superadmin_subject', self::defaultSuperadminSubject()),
             'superadmin_body' => self::setting('contact_data_completion_superadmin_body', self::defaultSuperadminBody()),
+            'report_recipients' => self::setting('contact_data_completion_report_recipients', ''),
         ];
     }
 
@@ -512,10 +515,24 @@ final class ContactDataCompletionService
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     }
 
-    private static function superadminRecipients(PDO $pdo): array
+    private static function superadminRecipients(PDO $pdo, string $configuredRecipients = ''): array
     {
         if (!self::tableExists($pdo, 'users')) {
-            return [];
+            return self::configuredReportRecipients($configuredRecipients, []);
+        }
+        $configured = self::configuredReportRecipients($configuredRecipients, []);
+        if ($configured) {
+            $usersByEmail = [];
+            try {
+                $stmt = $pdo->query("SELECT id,name,email FROM users WHERE email IS NOT NULL AND TRIM(email)<>''");
+                foreach (($stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : []) ?: [] as $user) {
+                    $emailKey = mb_strtolower(trim((string)($user['email'] ?? '')), 'UTF-8');
+                    if ($emailKey !== '') { $usersByEmail[$emailKey] = $user; }
+                }
+            } catch (Throwable) {
+                $usersByEmail = [];
+            }
+            return self::configuredReportRecipients($configuredRecipients, $usersByEmail);
         }
         try {
             if (self::tableExists($pdo, 'user_roles') && self::tableExists($pdo, 'roles')) {
@@ -534,6 +551,24 @@ final class ContactDataCompletionService
             $rows = [];
         }
         return array_values(array_filter($rows, static fn(array $row): bool => filter_var(trim((string)($row['email'] ?? '')), FILTER_VALIDATE_EMAIL) !== false));
+    }
+
+    private static function configuredReportRecipients(string $value, array $usersByEmail): array
+    {
+        $recipients = [];
+        foreach (preg_split('/[\s,;]+/u', trim($value)) ?: [] as $email) {
+            $email = trim($email);
+            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { continue; }
+            $key = mb_strtolower($email, 'UTF-8');
+            if (isset($recipients[$key])) { continue; }
+            $user = $usersByEmail[$key] ?? [];
+            $recipients[$key] = [
+                'id'=>(int)($user['id'] ?? 0),
+                'name'=>(string)($user['name'] ?? ''),
+                'email'=>$email,
+            ];
+        }
+        return array_values($recipients);
     }
 
     private static function contactName(array $row): string
