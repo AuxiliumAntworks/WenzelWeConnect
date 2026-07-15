@@ -2,7 +2,12 @@
 
 namespace App\Http\Controller;
 
+use App\Admin\Layout;
 use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Database;
+use RuntimeException;
+use Throwable;
 
 final class DesignSystemController extends AbstractController
 {
@@ -13,8 +18,76 @@ final class DesignSystemController extends AbstractController
 
         return $this->render('settings/design-system', [
             'actionColors' => \wenzel_portal_action_colors(),
+            'spacingValues' => $this->spacingValues(),
             'tokens' => $this->tokens(),
         ]);
+    }
+
+    public function saveSpacing(): never
+    {
+        \require_admin();
+        Auth::requirePermission('settings.design');
+        \csrf_check();
+
+        try {
+            $definitions = [
+                'spacing_inline_px' => ['Inline-Abstand', 8],
+                'spacing_field_px' => ['Feldgruppen-Abstand', 12],
+                'spacing_block_px' => ['Block-Abstand', 16],
+                'spacing_section_px' => ['Section-Abstand', 24],
+                'spacing_page_px' => ['Seiten-Abstand', 32],
+            ];
+            $values = [];
+            foreach ($definitions as $key => [$label, $default]) {
+                $value = filter_var($_POST[$key] ?? null, FILTER_VALIDATE_INT);
+                if ($value === false || $value < 4 || $value > 64 || $value % 4 !== 0) {
+                    throw new RuntimeException($label.' muss zwischen 4 und 64 px liegen und durch 4 teilbar sein.');
+                }
+                $values[$key] = $value;
+            }
+            $ordered = array_values($values);
+            $sorted = $ordered;
+            sort($sorted, SORT_NUMERIC);
+            if ($ordered !== $sorted) {
+                throw new RuntimeException('Die Abstände müssen von Inline bis Seite aufsteigend angeordnet sein.');
+            }
+
+            $statement = Database::pdo()->prepare(
+                'INSERT INTO design_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) '
+                .'VALUES (:key,:value,"number",:label,:description,1,NOW(),NOW()) '
+                .'ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()'
+            );
+            foreach ($definitions as $key => [$label, $default]) {
+                $statement->execute([
+                    ':key' => $key,
+                    ':value' => (string)$values[$key],
+                    ':label' => $label,
+                    ':description' => 'Globaler semantischer Abstand im WeConnect Design-System in Pixel.',
+                ]);
+            }
+            Audit::log('design.spacing.updated', \current_user_id(), 'design_settings', 'spacing', $values);
+            $this->redirect('/admin/settings/design-system?spacing_saved=1#abstaende');
+        } catch (Throwable $exception) {
+            $this->redirect('/admin/settings/design-system?spacing_error='.rawurlencode($exception->getMessage()).'#abstaende');
+        }
+    }
+
+    /** @return array<string,int> */
+    private function spacingValues(): array
+    {
+        $settings = Layout::settings();
+        $defaults = [
+            'spacing_inline_px' => 8,
+            'spacing_field_px' => 12,
+            'spacing_block_px' => 16,
+            'spacing_section_px' => 24,
+            'spacing_page_px' => 32,
+        ];
+        foreach ($defaults as $key => $default) {
+            $value = (int)($settings[$key] ?? $default);
+            $defaults[$key] = $value >= 4 && $value <= 64 && $value % 4 === 0 ? $value : $default;
+        }
+        return $defaults;
     }
 
     /** @return array<int,array{label:string,token:string,swatch:string}> */

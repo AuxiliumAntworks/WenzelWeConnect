@@ -205,6 +205,11 @@ if (str_starts_with($path, '/storage/fonts/')) {
     exit;
 }
 
+// Filterzustände müssen vor dem Phase-3-Router verarbeitet werden. Gematchte
+// Controller-Routen beenden die Anfrage direkt und würden die weiter unten
+// stehende Legacy-Verarbeitung sonst nicht mehr erreichen.
+wenzel_admin_filter_memory_handle($path);
+
 // Phase 3: Neue Routen koennen zentral in app/Http/routes.php registriert
 // werden. Nicht gematchte Pfade laufen weiter durch die Legacy-Logik darunter.
 $phase3RoutesFile = dirname(__DIR__).'/app/Http/routes.php';
@@ -4663,7 +4668,7 @@ function wenzel_admin_filter_memory_routes(): array
         '/admin/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page'],
         '/admin/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/admin/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
-        '/admin/leads' => ['q','type','status','scope','customer_id','offer_id','page','per_page'],
+        '/admin/leads' => ['q','type','status','completion','scope','customer_id','offer_id','page','per_page'],
         '/admin/leads/calendar' => ['month','type','status','responsible_user_id','scope'],
         '/admin/leads/mail-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','page'],
         '/admin/leads/outlook-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','status','page'],
@@ -4723,6 +4728,65 @@ function wenzel_admin_filter_memory_sanitize(mixed $value): string|array|null
     $clean = trim((string)$value);
     if ($clean === '') { return null; }
     return function_exists('mb_substr') ? mb_substr($clean, 0, 1000) : substr($clean, 0, 1000);
+}
+
+/**
+ * Liefert ausschließlich einen internen, bereinigten Rücksprung auf eine
+ * freigegebene Admin-Liste. Ohne explizite URL wird der letzte Filterzustand
+ * der Liste aus der Session verwendet.
+ */
+function wenzel_admin_list_return_url(mixed $candidate, array $allowedPaths, string $fallback): string
+{
+    $normalizePath = static function (string $path): string {
+        $path = rtrim($path, '/');
+        return $path === '' ? '/' : $path;
+    };
+    $allowedPaths = array_values(array_unique(array_map($normalizePath, $allowedPaths)));
+    $fallback = $normalizePath($fallback);
+    if (!in_array($fallback, $allowedPaths, true)) {
+        $fallback = $allowedPaths[0] ?? '/admin';
+    }
+
+    $routes = wenzel_admin_filter_memory_routes();
+    $raw = trim(is_scalar($candidate) ? (string)$candidate : '');
+    $parts = $raw !== '' ? parse_url($raw) : false;
+    $path = is_array($parts) ? $normalizePath((string)($parts['path'] ?? '')) : '';
+    $isInternal = is_array($parts)
+        && !isset($parts['scheme'])
+        && !isset($parts['host'])
+        && !isset($parts['user'])
+        && !isset($parts['pass'])
+        && in_array($path, $allowedPaths, true)
+        && isset($routes[$path]);
+
+    $query = [];
+    if ($isInternal) {
+        parse_str((string)($parts['query'] ?? ''), $query);
+    } else {
+        $path = $fallback;
+        $stored = $_SESSION['admin_filter_memory'][$path] ?? [];
+        $query = is_array($stored['query'] ?? null) ? $stored['query'] : [];
+    }
+
+    $allowed = array_flip($routes[$path] ?? []);
+    $cleanQuery = [];
+    foreach ($query as $key => $value) {
+        if (!isset($allowed[(string)$key])) { continue; }
+        $clean = wenzel_admin_filter_memory_sanitize($value);
+        if ($clean !== null) { $cleanQuery[(string)$key] = $clean; }
+    }
+    return $path.($cleanQuery ? '?'.http_build_query($cleanQuery) : '');
+}
+
+function wenzel_admin_url_with_query(string $url, array $query): string
+{
+    $clean = [];
+    foreach ($query as $key => $value) {
+        $sanitized = wenzel_admin_filter_memory_sanitize($value);
+        if ($sanitized !== null) { $clean[(string)$key] = $sanitized; }
+    }
+    if (!$clean) { return $url; }
+    return $url.(str_contains($url, '?') ? '&' : '?').http_build_query($clean);
 }
 
 function wenzel_admin_filter_memory_handle(string $path): void
@@ -4798,8 +4862,6 @@ function wenzel_admin_filter_memory_handle(string $path): void
     header('Location: ' . $normalized . '?' . $query, true, 303);
     exit;
 }
-
-wenzel_admin_filter_memory_handle($path);
 
 function page_end(): void { Layout::pageEnd(); }
 function alert_saved(): void { Ui::alertSaved(); }
@@ -6080,7 +6142,7 @@ function wenzel_auth_m365_record_login(array $user, string $email, array $graphU
 function wenzel_device_pairing_required_redirect(array $user): ?string {
     $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
     if (!$deviceRequired) { return null; }
-    $clientIp = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
+    $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
     if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
         unset($_SESSION['pre_device_user_id']);
         $_SESSION['device_trusted_network_ip'] = $clientIp;
@@ -6109,6 +6171,10 @@ function wenzel_auth_m365_complete_login(array $user, string $email, array $grap
 }
 
 function wenzel_after_login_redirect_path(string $default = '/admin'): string {
+    $intendedUrl = Auth::consumeIntendedUrl('');
+    if ($intendedUrl !== '') {
+        return $intendedUrl;
+    }
     $userId = (int)($_SESSION['user_id'] ?? 0);
     if ($userId <= 0 || !Auth::can('customers.edit')) {
         return $default;
@@ -14003,7 +14069,7 @@ function wenzel_customer_show_page(): string {
     $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id);
     $numbers=[]; $contacts=[]; $addresses=[];
     if (db_table_exists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT * FROM customer_system_numbers WHERE customer_id=:id AND system_code<>'SN' ORDER BY system_code"); $stmt->execute([':id'=>$id]); $numbers=$stmt->fetchAll(); }
-    if (db_table_exists($pdo, 'customer_contacts')) { $stmt=$pdo->prepare('SELECT * FROM customer_contacts WHERE customer_id=:id ORDER BY is_primary DESC,last_name,first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }
+    if (db_table_exists($pdo, 'customer_contacts')) { $contactArchiveWhere=db_column_exists('customer_contacts','status')?" AND COALESCE(status,'active')<>'archived'":''; $stmt=$pdo->prepare('SELECT * FROM customer_contacts WHERE customer_id=:id'.$contactArchiveWhere.' ORDER BY is_primary DESC,last_name,first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }
     if (db_table_exists($pdo, 'customer_addresses')) { $stmt=$pdo->prepare("SELECT ca.*,cei.source_customer_number AS shippingnet_customer_number,cei.external_address_id AS shippingnet_address_number FROM customer_addresses ca LEFT JOIN customer_external_ids cei ON cei.id=(SELECT MAX(cei2.id) FROM customer_external_ids cei2 WHERE cei2.customer_address_id=ca.id AND cei2.source='shippingnet' AND cei2.is_active=1) WHERE ca.customer_id=:id ORDER BY ca.is_default DESC,ca.address_type,ca.city"); $stmt->execute([':id'=>$id]); $addresses=$stmt->fetchAll(); }
     customer_vat_checks_schema_ensure($pdo);
     $vatChecks = [];
@@ -14134,7 +14200,7 @@ function wenzel_customer_show_page(): string {
     if (!empty($c['customer_logo_path'])) {
         $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.e(customer_logo_url((int)$c['id'])).'" alt="'.e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
     }
-    page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved();
+    page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
     if ($vatChecks) {
         $latestVatCheck = $vatChecks[0];
         $latestStatus = (string)($latestVatCheck['comparison_status'] ?? '');
@@ -14446,7 +14512,7 @@ function wenzel_customer_show_page(): string {
         $contactChannels = [];
         if ($contactPhone !== '') { $contactChannels[] = '<a href="tel:'.e(preg_replace('/[^0-9+]/','',$contactPhone)).'"><span uk-icon="receiver; ratio: .75"></span> '.e($contactPhone).'</a>'; }
         if ($contactEmail !== '') { $contactChannels[] = '<a href="mailto:'.e($contactEmail).'"><span uk-icon="mail; ratio: .75"></span> '.e($contactEmail).'</a>'; }
-        echo '<tr id="customer-contact-'.(int)$r['id'].'" class="wc-customer-contact-overview-row"><td><strong>'.e($contactName !== '' ? $contactName : 'Ansprechpartner').'</strong>'.(!empty($r['department'])?'<div class="w-small w-muted">'.e((string)$r['department']).'</div>':'').'</td><td>'.e((string)($r['position'] ?: '—')).'</td><td>'.($contactChannels ? implode('<br>',$contactChannels) : '<span class="w-muted">—</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></div></td></tr>';
+        echo '<tr id="customer-contact-'.(int)$r['id'].'" class="wc-customer-contact-overview-row"><td><strong>'.e($contactName !== '' ? $contactName : 'Ansprechpartner').'</strong>'.(!empty($r['department'])?'<div class="w-small w-muted">'.e((string)$r['department']).'</div>':'').'</td><td>'.e((string)($r['position'] ?: '—')).'</td><td>'.($contactChannels ? implode('<br>',$contactChannels) : '<span class="w-muted">—</span>').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="/admin/customer-contact/edit?customer_id='.$id.'&id='.(int)$r['id'].'" aria-label="Ansprechpartner bearbeiten" title="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a><form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.$id.'"><input type="hidden" name="return_to" value="customer"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form></div></td></tr>';
     }
     if(!$contacts) echo '<tr><td colspan="4"><div class="w-empty">Noch keine Ansprechpartner vorhanden.</div></td></tr>';
     echo '</tbody></table></div></div>';
@@ -24059,6 +24125,9 @@ if ($path === '/admin/offers') {
         $offerPageSubtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
     }
     page_start($offerPageTitle, $offerPageSubtitle);
+    alert_saved();
+    $offerListReturnTo = wenzel_admin_list_return_url($_SERVER['REQUEST_URI'] ?? '/admin/offers', ['/admin/offers'], '/admin/offers');
+    $offerListReturnParam = rawurlencode($offerListReturnTo);
     if ($scope === 'mine' && $offerListScope) { echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Angebote“ aktiv:</strong> '.e((string)($offerListScope['description'] ?? 'eigene Angebote')).'. <a href="/admin/offers?scope=all">Alle Angebote anzeigen</a></div>'; }
     if ($approvalScopeActive) {
         if (!$approvalSchemaReady) {
@@ -24076,7 +24145,7 @@ if ($path === '/admin/offers') {
     $scopeHidden = in_array($scope, ['mine','approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
     echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="offersFilterForm">'.$scopeHidden.'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div><label>Livesuche</label><input class="uk-input" id="offersLiveSearch" name="q" placeholder="Angebotsnummer, Titel, Projekt, Kunde, Status" value="'.e($q).'" autocomplete="off"></div><div><label>Status</label><select class="uk-select" name="status" id="offersStatusFilter"><option value="">Alle Stati</option>';
     foreach($offerStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($status,(string)$k).'>'.e((string)$l).'</option>';
-    echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/offers?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$offerScopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="offersLiveSearchInfo">'.($q!=='' ? ((int)$offerTotal.' Treffer im Gesamtbestand') : '').'</div>';
+    echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/offers?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$offerScopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create?return_to='.$offerListReturnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="offersLiveSearchInfo">'.($q!=='' ? ((int)$offerTotal.' Treffer im Gesamtbestand') : '').'</div>';
 
     echo wenzel_admin_pagination_controls($pagination);
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
@@ -24111,7 +24180,7 @@ if ($path === '/admin/offers') {
         }
         $offerDateLabel = !empty($o['offer_date']) ? date('d.m.Y', strtotime((string)$o['offer_date'])) : '—';
         $validUntilLabel = !empty($o['valid_until']) ? date('d.m.Y', strtotime((string)$o['valid_until'])) : '—';
-        echo '<tr class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.wenzel_truncated_tooltip_html((string)($o['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($o['title'] ?? '')).'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
+        echo '<tr id="offer-'.(int)$o['id'].'" class="js-offer-row" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.wenzel_truncated_tooltip_html((string)($o['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($o['title'] ?? '')).'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'&return_to='.$offerListReturnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
     }
     if (!$offers) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>';
     echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
@@ -25055,6 +25124,7 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     try {
     require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_customer_default_offer_contacts_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
+    $offerReturnTo=wenzel_admin_list_return_url($_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/offers'], '/admin/offers');
     wenzel_sent_offer_edit_schema_ensure($pdo);
     $offer=['offer_number'=>build_offer_number(),'customer_id'=>(int)($_GET['customer_id'] ?? 0),'customer_contact_id'=>(int)($_GET['customer_contact_id'] ?? 0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d', strtotime('+'.(int)offer_setting('default_validity_days','14').' days')),'currency'=>offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','customer_reminder_days'=>wenzel_customer_reminder_days_default(),'customer_reminder_due_at'=>null,'customer_reminder_sent_at'=>null,'customer_reminder_last_error'=>'','sales_reminder_days'=>wenzel_sales_reminder_days_default(),'sales_reminder_due_at'=>null,'sales_reminder_sent_at'=>null,'sales_reminder_last_error'=>''];
     if ($id) { $stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id'); $stmt->execute([':id'=>$id]); $offer=$stmt->fetch() ?: $offer; }
@@ -25222,18 +25292,18 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
         $postedCustomerId = (int)($_POST['customer_id'] ?? 0);
         $postedCustomerContactId = (int)($_POST['customer_contact_id'] ?? 0);
         if ($postedCustomerId <= 0) {
-            redirect($id ? '/admin/offers/edit?id='.$id.'&error=customer_required' : '/admin/offers/create?error=customer_required');
+            redirect(wenzel_admin_url_with_query($id ? '/admin/offers/edit?id='.$id : '/admin/offers/create', ['error'=>'customer_required','return_to'=>$offerReturnTo]));
         }
         $customerExistsStmt = $pdo->prepare('SELECT COUNT(*) FROM customers WHERE id=:id');
         $customerExistsStmt->execute([':id'=>$postedCustomerId]);
         if ((int)$customerExistsStmt->fetchColumn() <= 0) {
-            redirect($id ? '/admin/offers/edit?id='.$id.'&error=customer_invalid' : '/admin/offers/create?error=customer_invalid');
+            redirect(wenzel_admin_url_with_query($id ? '/admin/offers/edit?id='.$id : '/admin/offers/create', ['error'=>'customer_invalid','return_to'=>$offerReturnTo]));
         }
         if ($postedCustomerContactId > 0) {
             $contactBelongsStmt = $pdo->prepare('SELECT COUNT(*) FROM customer_contacts WHERE id=:id AND customer_id=:customer_id');
             $contactBelongsStmt->execute([':id'=>$postedCustomerContactId, ':customer_id'=>$postedCustomerId]);
             if ((int)$contactBelongsStmt->fetchColumn() <= 0) {
-                redirect($id ? '/admin/offers/edit?id='.$id.'&error=contact_invalid' : '/admin/offers/create?customer_id='.$postedCustomerId.'&error=contact_invalid');
+                redirect(wenzel_admin_url_with_query($id ? '/admin/offers/edit?id='.$id : '/admin/offers/create?customer_id='.$postedCustomerId, ['error'=>'contact_invalid','return_to'=>$offerReturnTo]));
             }
         }
         $data=[
@@ -25352,12 +25422,15 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
                 if ($pdo->inTransaction()) { $pdo->rollBack(); }
                 error_log('Offer contact assignment failed for offer '.$id.': '.$contactAssignmentError->getMessage());
                 Audit::log('offer.contacts.save_failed', current_user_id(), 'offer', (string)$id, ['error'=>$contactAssignmentError->getMessage()]);
-                redirect('/admin/offers/edit?id='.$id.'&saved=1&contact_error=1');
+                redirect(wenzel_admin_url_with_query('/admin/offers/edit?id='.$id, ['saved'=>'1','contact_error'=>'1','return_to'=>$offerReturnTo]));
             }
         }
         }
 
         Audit::log('offer.saved', current_user_id(), 'offer', (string)$id);
+        if ((string)($_POST['save_action'] ?? 'save') === 'save_close') {
+            redirect(wenzel_admin_url_with_query($offerReturnTo, ['saved'=>'1']).'#offer-'.$id);
+        }
         redirect('/admin/offers/show?id='.$id.'&saved=1');
     }
 
@@ -25376,8 +25449,8 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     }
     echo '<link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=1428">';
     echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
-    echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search">'.csrf_field();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Angebotsdaten</h2><p class="w-card-subtitle">Kunde, Ansprechpartner, Gültigkeit und Notizen sind die Basis des Angebotsdokuments.</p></div><div class="w-actions"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button><a class="uk-button uk-button-default" href="/admin/offers">Abbrechen</a></div></div>';
+    echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search">'.csrf_field().'<input type="hidden" name="return_to" value="'.e($offerReturnTo).'">';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Angebotsdaten</h2><p class="w-card-subtitle">Kunde, Ansprechpartner, Gültigkeit und Notizen sind die Basis des Angebotsdokuments.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit" name="save_action" value="save"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" type="submit" name="save_action" value="save_close"><span uk-icon="check"></span> Speichern &amp; schließen</button><a class="uk-button uk-button-default" href="'.e($offerReturnTo).'">Abbrechen</a></div></div>';
 
     echo '<div class="w-form-section w-offer-party-section"><div class="w-offer-party-heading"><div><span class="w-offer-party-eyebrow"><span uk-icon="users"></span> Angebotsempfänger</span><h3 class="w-section-title">Unternehmen & Ansprechpartner</h3><p>Unternehmen über die Livesuche auswählen. Danach werden ausschließlich die zugehörigen Ansprechpartner angeboten.</p></div><span class="w-offer-live-indicator"><span class="w-offer-live-indicator__dot"></span> Live verbunden</span></div><div class="w-offer-live-grid">';
     echo '<div class="w-offer-live-field" id="offerCustomerPicker"><div class="w-offer-live-label"><label for="offer-customer-search">Unternehmen <span aria-hidden="true">*</span></label><span><span uk-icon="search"></span> Livesuche</span></div><div class="w-offer-search-control"><span class="w-offer-search-control__icon" uk-icon="search"></span><input class="uk-input" type="search" id="offer-customer-search" autocomplete="off" placeholder="Firmenname, Kundennummer oder Ort …" aria-autocomplete="list" aria-controls="offer-customer-results" aria-required="true"><button class="w-offer-search-clear" type="button" id="offer-customer-clear" aria-label="Unternehmen entfernen"><span uk-icon="close"></span></button></div><div class="w-offer-live-results" id="offer-customer-results" role="listbox"></div><div class="w-offer-selected-value" id="offer-customer-selected" aria-live="polite"></div><select class="w-offer-hidden-select" name="customer_id" id="offer-customer-select" aria-hidden="true" tabindex="-1"><option value="">Bitte wählen</option>';
@@ -53736,15 +53809,17 @@ if ($path === '/admin/networks' || $path === '/admin/settings/trusted-networks')
     $r=$edit ?: ['id'=>0,'name'=>'','ip_address'=>'','cidr_range'=>'','location_name'=>'','description'=>'','is_active'=>1];
     $currentUser = Auth::user() ?: [];
     $remoteAddr = trim((string)($_SERVER['REMOTE_ADDR'] ?? ''));
-    $trustedRemote = $remoteAddr !== '' && TrustedNetworkService::isTrusted($remoteAddr);
+    $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
+    $trustedRemote = $clientIp !== '' && TrustedNetworkService::isTrusted($clientIp);
     $connectionValue = static function (mixed $value): string {
         if (is_bool($value)) return $value ? 'true' : 'false';
         if (is_scalar($value) || $value === null) return trim((string)$value);
         return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
     };
     $connectionValues = [
-        'REMOTE_ADDR (für Geräte-Ausnahme verwendet)' => $remoteAddr,
-        'Standort-IP-Regel aktiv für REMOTE_ADDR' => $trustedRemote ? 'Ja' : 'Nein',
+        'Ermittelte Client-IP (für Geräte-Ausnahme)' => $clientIp,
+        'Standort-IP-Regel aktiv für Client-IP' => $trustedRemote ? 'Ja' : 'Nein',
+        'REMOTE_ADDR (verbundener Proxy/Webserver)' => $remoteAddr,
         'HTTP_X_FORWARDED_FOR' => $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '',
         'HTTP_X_REAL_IP' => $_SERVER['HTTP_X_REAL_IP'] ?? '',
         'HTTP_CF_CONNECTING_IP' => $_SERVER['HTTP_CF_CONNECTING_IP'] ?? '',
@@ -53776,7 +53851,7 @@ if ($path === '/admin/networks' || $path === '/admin/settings/trusted-networks')
     }
     ksort($serverValues);
     echo '<div class="uk-alert-primary" uk-alert><strong>Geräte-Authentifizierung:</strong> Meldet sich ein Benutzer von einer aktiven Wenzel Standort-IP an, wird die zusätzliche Geräteprüfung übersprungen. Passwort und 2FA bleiben unverändert erforderlich.</div>';
-    echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h2 class="w-card-title">Aktuelle Verbindung</h2><p class="w-card-subtitle">Diese Werte sieht der Server für deinen aktuellen Aufruf. Für die Geräte-Ausnahme wird ausschließlich <code>REMOTE_ADDR</code> geprüft; weitergeleitete Header dienen nur zur Diagnose.</p></div><span class="uk-label '.($trustedRemote?'w-badge-active':'w-badge-inactive').'">'.($trustedRemote?'Standort-IP aktiv':'nicht hinterlegt').'</span></div>';
+    echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h2 class="w-card-title">Aktuelle Verbindung</h2><p class="w-card-subtitle">Hinter Cloudflare wird die echte Client-IP aus <code>CF-Connecting-IP</code> übernommen, jedoch nur wenn <code>REMOTE_ADDR</code> nachweislich zu einem offiziellen Cloudflare-Netz gehört.</p></div><span class="uk-label '.($trustedRemote?'w-badge-active':'w-badge-inactive').'">'.($trustedRemote?'Standort-IP aktiv':'nicht hinterlegt').'</span></div>';
     echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><tbody>';
     foreach($connectionValues as $label=>$value){$display=$connectionValue($value);echo '<tr><th class="uk-width-1-3">'.e($label).'</th><td>'.($display!==''?'<code>'.e($display).'</code>':'<span class="w-muted">nicht vorhanden</span>').'</td></tr>';}
     echo '</tbody></table></div>';

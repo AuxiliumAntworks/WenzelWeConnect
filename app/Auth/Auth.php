@@ -5,6 +5,8 @@ use App\Core\Database;
 
 final class Auth
 {
+    private const INTENDED_URL_SESSION_KEY = 'auth_intended_url';
+
     public static function user(): ?array
     {
         if (empty($_SESSION['user_id'])) {
@@ -45,15 +47,85 @@ final class Auth
             return;
         }
 
+        $intendedUrl = self::captureIntendedUrl();
         $deviceRevoked = !empty($_SESSION['user_id']) && !empty($_SESSION['2fa_passed']) && !self::deviceCredentialStillValid();
         if (session_status() === PHP_SESSION_ACTIVE) {
-            session_destroy();
+            // Authentifizierungsdaten verwerfen, das sichere ursprüngliche GET-Ziel
+            // aber über Login, 2FA und Geräteprüfung hinweg erhalten.
+            $_SESSION = [];
+            @session_regenerate_id(true);
+            if ($intendedUrl !== null) {
+                $_SESSION[self::INTENDED_URL_SESSION_KEY] = $intendedUrl;
+            }
         }
         $target = $deviceRevoked
             ? '/admin/login/?device_error=' . rawurlencode('Dieses Gerät wurde von einem Administrator gesperrt. Bitte erneut anmelden.')
             : '/admin/login';
         header('Location: ' . $target);
         exit;
+    }
+
+    /**
+     * Merkt ausschließlich interne, lesende Admin-Ziele. Login- und
+     * Authentifizierungsrouten dürfen nie selbst zum Rücksprungziel werden.
+     */
+    public static function captureIntendedUrl(?string $requestUri = null): ?string
+    {
+        $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        if (!in_array($method, ['GET', 'HEAD'], true)) {
+            return self::peekIntendedUrl(null);
+        }
+
+        $safeUrl = self::safeIntendedUrl($requestUri ?? (string)($_SERVER['REQUEST_URI'] ?? ''));
+        if ($safeUrl !== null && session_status() === PHP_SESSION_ACTIVE) {
+            $_SESSION[self::INTENDED_URL_SESSION_KEY] = $safeUrl;
+        }
+        return $safeUrl ?? self::peekIntendedUrl(null);
+    }
+
+    public static function peekIntendedUrl(?string $default = '/admin/'): ?string
+    {
+        $safeUrl = self::safeIntendedUrl((string)($_SESSION[self::INTENDED_URL_SESSION_KEY] ?? ''));
+        return $safeUrl ?? $default;
+    }
+
+    public static function consumeIntendedUrl(string $default = '/admin/'): string
+    {
+        $safeUrl = self::safeIntendedUrl((string)($_SESSION[self::INTENDED_URL_SESSION_KEY] ?? ''));
+        unset($_SESSION[self::INTENDED_URL_SESSION_KEY]);
+        return $safeUrl ?? $default;
+    }
+
+    private static function safeIntendedUrl(string $candidate): ?string
+    {
+        $candidate = trim($candidate);
+        if ($candidate === ''
+            || strlen($candidate) > 4000
+            || str_contains($candidate, '\\')
+            || preg_match('/[\x00-\x1F\x7F]/', $candidate)) {
+            return null;
+        }
+        $parts = parse_url($candidate);
+        if (!is_array($parts)
+            || isset($parts['scheme'])
+            || isset($parts['host'])
+            || isset($parts['user'])
+            || isset($parts['pass'])) {
+            return null;
+        }
+
+        $path = (string)($parts['path'] ?? '');
+        if ($path !== '/admin' && !str_starts_with($path, '/admin/')) {
+            return null;
+        }
+        foreach (['/admin/login', '/admin/2fa', '/admin/device-verify', '/admin/logout'] as $authPath) {
+            if ($path === $authPath || $path === $authPath.'/' || str_starts_with($path, $authPath.'/')) {
+                return null;
+            }
+        }
+
+        $query = (string)($parts['query'] ?? '');
+        return $path.($query !== '' ? '?'.$query : '');
     }
 
     public static function isSuperadmin(?int $userId = null): bool

@@ -78,6 +78,11 @@ final class Layout
             'color_info' => '#175CD3',
             'font_family' => 'Montserrat',
             'main_nav_item_spacing' => '9',
+            'spacing_inline_px' => '8',
+            'spacing_field_px' => '12',
+            'spacing_block_px' => '16',
+            'spacing_section_px' => '24',
+            'spacing_page_px' => '32',
             'seo_noindex_nofollow' => '1',
             'toast_duration_ms' => '5000',
             'admin_brand_title' => 'Wenzel Admin',
@@ -137,6 +142,13 @@ final class Layout
         return '/admin/asset?key=' . rawurlencode($key) . '&fallback=' . rawurlencode($fallback);
     }
 
+    private static function staticAssetVersion(string $publicPath, string $fallback): string
+    {
+        $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
+        $modifiedAt = @filemtime($absolutePath);
+        return $modifiedAt !== false ? (string)$modifiedAt : $fallback;
+    }
+
     public static function htmlStart(string $title = 'Wenzel Admin'): void
     {
         if (!self::$htmlBufferActive) {
@@ -169,6 +181,16 @@ final class Layout
         if ($toastDuration < 1500 || $toastDuration > 30000) {
             $toastDuration = 5000;
         }
+
+        $spacingValue = static function (mixed $value, int $fallback): int {
+            $value = (int)$value;
+            return $value >= 4 && $value <= 64 && $value % 4 === 0 ? $value : $fallback;
+        };
+        $spacingInline = $spacingValue($s['spacing_inline_px'] ?? null, 8);
+        $spacingField = $spacingValue($s['spacing_field_px'] ?? null, 12);
+        $spacingBlock = $spacingValue($s['spacing_block_px'] ?? null, 16);
+        $spacingSection = $spacingValue($s['spacing_section_px'] ?? null, 24);
+        $spacingPage = $spacingValue($s['spacing_page_px'] ?? null, 32);
 
         $loginLogoHeight = (int)($s['login_logo_height'] ?? 92);
         if ($loginLogoHeight < 40 || $loginLogoHeight > 260) {
@@ -226,9 +248,9 @@ final class Layout
         echo '<link rel="icon" href="/asset/favicon">';
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
-        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
+        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1453">';
-        echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=1386">';
+        echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
         $filterMemoryRoute = trim((string)($GLOBALS['wenzel_admin_filter_memory_route'] ?? ''));
         $filterMemoryAttribute = $filterMemoryRoute !== '' ? ' data-w-filter-memory-route="' . e($filterMemoryRoute) . '"' : '';
@@ -237,10 +259,11 @@ final class Layout
 
     public static function htmlEnd(): void
     {
+        echo '<button class="wc-back-to-top" type="button" data-wc-back-to-top aria-label="Zum Seitenanfang" title="Zum Seitenanfang" aria-hidden="true" tabindex="-1"><span aria-hidden="true" uk-icon="icon: chevron-up; ratio: 1.15"></span></button>';
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=2"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/responsive-admin.js?v=356"></script><script src="/assets/admin/row-link.js?v=1"></script></body></html>';
+        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=2"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script></body></html>';
 
         if (self::$htmlBufferActive) {
             $html = (string)ob_get_clean();

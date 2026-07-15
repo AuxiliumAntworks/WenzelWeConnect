@@ -3,6 +3,8 @@
 \page_start('Ansprechpartner', 'Zentrale Suche und Anlage von Kunden-Ansprechpartnern');
 
 if (isset($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde angelegt.</div>'; }
+if (isset($_GET['deleted'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.</div>'; }
+if (!empty($_GET['delete_error'])) { echo '<div class="uk-alert-danger" uk-alert>Ansprechpartner konnte nicht gelöscht werden.</div>'; }
 if (isset($_GET['introduction_sent'])) { echo '<div class="uk-alert-success" uk-alert>Vorstellungsmail wurde gesendet und als Lead protokolliert.'.(!empty($_GET['lead_id']) ? ' <a href="/admin/leads/show?id='.(int)$_GET['lead_id'].'">Lead öffnen</a>' : '').'</div>'; }
 if (($error ?? '') === 'customer') { echo '<div class="uk-alert-danger" uk-alert>Bitte ein gültiges Unternehmen auswählen.</div>'; }
 if (($error ?? '') === 'save') { echo '<div class="uk-alert-danger" uk-alert><strong>Ansprechpartner konnte nicht gespeichert werden.</strong><br>Fehlerreferenz: <code>'.e((string)($_GET['ref'] ?? '')).'</code></div>'; }
@@ -73,7 +75,8 @@ foreach ($contacts as $r) {
     echo '<td><div class="w-contact-companycell">'.$companyInfo.'</div></td>';
     echo '<td><div class="w-contact-channels">'.implode('', $channels).'</div></td>';
     echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
-    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.'<a class="uk-button uk-button-default uk-button-small w-icon-only" href="'.e($editUrl).'" title="Bearbeiten"><span uk-icon="pencil"></span></a></div></td>';
+    $deleteButton = $status !== 'archived' ? '<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>' : '';
+    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.'<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'.e($editUrl).'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>'.$deleteButton.'</div></td>';
     echo '</tr>';
 }
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
@@ -110,6 +113,7 @@ echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContac
 echo '<div class="uk-width-1-1"><label class="uk-form-label" for="customerContactCasNotes">Notizen CAS</label><textarea class="uk-textarea" id="customerContactCasNotes" name="cas_notes" rows="3"></textarea></div>';
 echo '</div><div class="uk-margin"><button class="uk-button w-primary">Ansprechpartner speichern</button></div></form></div></div>';
 
+echo '<script type="application/json" id="customerContactCsrfToken">'.json_encode(csrf_token(), JSON_UNESCAPED_SLASHES).'</script>';
 echo <<<'HTML'
 <script id="w-customer-contacts-page-v1345">
 (function(){
@@ -151,7 +155,8 @@ var intro=validEmail(email)
   ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='+contactId+'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>'
   : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
 var editUrl='/admin/customer-contact/edit?customer_id='+customerId+'&id='+contactId;
-var edit='<a class="uk-button uk-button-default uk-button-small w-icon-only" href="'+editUrl+'" title="Bearbeiten"><span uk-icon="pencil"></span></a>';
+var edit='<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'+editUrl+'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>';
+var remove=status!=='archived'?'<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(\'Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.\');"><input type="hidden" name="_csrf" value="'+escapeHtml(customerContactCsrf)+'"><input type="hidden" name="id" value="'+contactId+'"><input type="hidden" name="customer_id" value="'+customerId+'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>':'';
 return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escapeHtml(editUrl)+'">'
   +'<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'+escapeHtml(name)+'</span><span class="w-contact-status '+statusClass+'">'+escapeHtml(statusLabels[status]||status)+'</span></div>'
   +(job?'<div class="w-contact-sub">'+escapeHtml(job)+'</div>':'<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>')
@@ -159,10 +164,12 @@ return '<tr data-contact-status="'+escapeHtml(status)+'" data-row-link="'+escape
   +'<td><div class="w-contact-companycell"><div class="w-contact-companyline">'+customerLink+'</div><div class="w-contact-companymeta">'+companyMeta+'</div></div></td>'
   +'<td><div class="w-contact-channels">'+channels.join('')+'</div></td>'
   +'<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'+roles.join('')+'</div><div class="w-contact-notehint">'+(email?'Vorstellung möglich':'Keine E-Mail für Vorstellung')+'</div></div></td>'
-  +'<td><div class="w-contact-actions w-table-actions">'+intro+edit+'</div></td></tr>';
+  +'<td><div class="w-contact-actions w-table-actions">'+intro+edit+remove+'</div></td></tr>';
   }
 
   var input=document.getElementById('customerContactLiveSearch');
+  var customerContactCsrfNode=document.getElementById('customerContactCsrfToken');
+  var customerContactCsrf=customerContactCsrfNode?JSON.parse(customerContactCsrfNode.textContent||'""'):'';
   var table=document.getElementById('customerContactsTable');
   var body=document.getElementById('customerContactsBody')||(table?table.querySelector('tbody'):null);
   var count=document.getElementById('customerContactCount');

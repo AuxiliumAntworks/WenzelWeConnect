@@ -177,8 +177,8 @@ if ($leadIsDeleted) {
 }
 ?>
 <link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1444">
-<link rel="stylesheet" href="/assets/admin/leads.css?v=3">
-<link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=1">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=11">
+<link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=3">
 
 <div class="w-lead-workspace">
     <section class="wc-focus-surface w-lead-action-surface" aria-label="Lead im Überblick">
@@ -191,13 +191,7 @@ if ($leadIsDeleted) {
                     <?php if ($leadParent): ?><a class="w-lead-badge relation" href="/admin/leads/show?id=<?= (int)$leadParent['id'] ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
                 </div>
                 <h2 class="wc-focus-surface__title">Lead im Überblick</h2>
-                <div class="wc-focus-surface__summary w-lead-action-surface__customer">
-                    <span uk-icon="home"></span>
-                    <?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>"><?= e($customerName) ?></a><?php else: ?><strong><?= e($customerName) ?></strong><?php endif; ?>
-                    <?php if ($contactName !== ''): ?><span>·</span><span><?= e($contactName) ?></span><?php endif; ?>
-                </div>
                 <div class="wc-focus-surface__meta w-lead-action-surface__meta">
-                    <span><span uk-icon="user"></span><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></span>
                     <span><span uk-icon="calendar"></span>Angelegt <?= e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—') ?></span>
                     <span><span uk-icon="history"></span>Aktualisiert <?= e(!empty($lead['updated_at']) ? date('d.m.Y H:i', strtotime((string)$lead['updated_at'])) : '—') ?></span>
                     <span><span uk-icon="hashtag"></span>Lead #<?= (int)$leadId ?></span>
@@ -242,11 +236,26 @@ if ($leadIsDeleted) {
         </div>
     </section>
 
-    <section class="w-lead-kpis" aria-label="Lead-Kennzahlen">
+    <section class="w-lead-kpis" aria-label="Lead-Kerninformationen und Kennzahlen">
+        <div class="w-lead-kpi w-lead-kpi--span-2">
+            <div class="w-lead-kpi-label">Unternehmen</div>
+            <div class="w-lead-kpi-value"><?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>"><?= e($customerName) ?></a><?php else: ?><?= e($customerName) ?><?php endif; ?></div>
+            <div class="w-lead-kpi-sub"><?= e($customerAddress !== '' ? $customerAddress : 'Keine Adresse hinterlegt') ?></div>
+        </div>
+        <div class="w-lead-kpi">
+            <div class="w-lead-kpi-label">Ansprechpartner</div>
+            <div class="w-lead-kpi-value"><?= e($contactName !== '' ? $contactName : 'Nicht zugeordnet') ?></div>
+            <div class="w-lead-kpi-sub"><?= e($contactMeta ? implode(' · ', $contactMeta) : ($contactEmail !== '' ? $contactEmail : ($contactPhone !== '' ? $contactPhone : 'Keine Kontaktdaten'))) ?></div>
+        </div>
+        <div class="w-lead-kpi">
+            <div class="w-lead-kpi-label">Verantwortlich</div>
+            <div class="w-lead-kpi-value"><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></div>
+            <div class="w-lead-kpi-sub"><?= e($sourceLabel) ?></div>
+        </div>
         <div class="w-lead-kpi">
             <div class="w-lead-kpi-label">Status</div>
             <div class="w-lead-kpi-value"><?= e($statusLabel) ?></div>
-            <div class="w-lead-kpi-sub"><?= e($leadTypeCaption) ?></div>
+            <div class="w-lead-kpi-sub">Aktueller Bearbeitungsstand</div>
         </div>
         <div class="w-lead-kpi <?= e($nextActionState) ?>">
             <div class="w-lead-kpi-label"><?= e($nextActionCaption) ?></div>
@@ -254,8 +263,8 @@ if ($leadIsDeleted) {
             <div class="w-lead-kpi-sub"><?= $nextActionState === 'is-overdue' ? 'Überfällig' : ($nextActionState === 'is-today' ? 'Heute fällig' : ($nextActionAt !== '' ? 'Geplant' : 'Noch offen')) ?></div>
         </div>
         <div class="w-lead-kpi">
-            <div class="w-lead-kpi-label">Verantwortlich</div>
-            <div class="w-lead-kpi-value"><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></div>
+            <div class="w-lead-kpi-label">Leadart</div>
+            <div class="w-lead-kpi-value"><?= e($leadTypeCaption) ?></div>
             <div class="w-lead-kpi-sub"><?= e($sourceLabel) ?></div>
         </div>
         <div class="w-lead-kpi">

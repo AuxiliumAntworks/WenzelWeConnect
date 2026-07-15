@@ -67,8 +67,8 @@ try {
                 ->execute([':sc' => $result['signCount'], ':id' => (int)$matched['id']]);
             unset($_SESSION['device_verify_challenge']);
             Audit::log('login.device_verify_success', (int)$uid, 'user', (string)$uid, ['credential_id' => (int)$matched['id']]);
-            direct_grant_session($user, false, (int)$matched['id']);
-            echo json_encode(['ok' => true, 'redirect' => '/admin/']);
+            $redirectTarget = direct_grant_session($user, false, (int)$matched['id']);
+            echo json_encode(['ok' => true, 'redirect' => $redirectTarget]);
         } catch (Throwable $e) {
             Audit::log('login.device_verify_failed', (int)$uid, 'user', (string)$uid, ['error' => $e->getMessage()]);
             http_response_code(400);

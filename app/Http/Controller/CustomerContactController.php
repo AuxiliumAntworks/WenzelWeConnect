@@ -3,6 +3,7 @@
 namespace App\Http\Controller;
 
 use App\Auth\Auth;
+use App\Core\Audit;
 use App\Core\Database;
 use PDO;
 use RuntimeException;
@@ -192,6 +193,68 @@ final class CustomerContactController extends AbstractController
             'errors' => $errors,
             'saveErrorReference' => $saveErrorReference,
         ]);
+    }
+
+    public function delete(): never
+    {
+        \require_admin();
+        Auth::requirePermission('customers.edit');
+        \csrf_check();
+
+        $pdo = Database::pdo();
+        \wenzel_customer_contacts_schema_ensure($pdo);
+        $id = (int)($_POST['id'] ?? 0);
+        $customerId = (int)($_POST['customer_id'] ?? 0);
+        $returnTo = (string)($_POST['return_to'] ?? 'customer');
+
+        if ($id <= 0 || $customerId <= 0) {
+            $this->redirect('/admin/customer-contacts?delete_error=missing_contact');
+        }
+
+        $columns = \db_table_columns($pdo, 'customer_contacts', true);
+        $contactSelect = ['id', 'customer_id'];
+        foreach (['title', 'first_name', 'last_name', 'status'] as $optionalColumn) {
+            $contactSelect[] = isset($columns[$optionalColumn]) ? '`'.$optionalColumn.'`' : "'' AS `{$optionalColumn}`";
+        }
+        $stmt = $pdo->prepare('SELECT '.implode(', ', $contactSelect).' FROM customer_contacts WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+        $stmt->execute([':id' => $id, ':customer_id' => $customerId]);
+        $contact = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$contact) {
+            $this->redirect($returnTo === 'list'
+                ? '/admin/customer-contacts?delete_error=not_found'
+                : '/admin/customers/show?id='.$customerId.'&contact_error=not_found#customer-tab-panel-contacts');
+        }
+
+        if ((string)($contact['status'] ?? '') !== 'archived') {
+            if (!isset($columns['status'])) {
+                $this->redirect($returnTo === 'list'
+                    ? '/admin/customer-contacts?delete_error=unsupported'
+                    : '/admin/customers/show?id='.$customerId.'&contact_delete_error=unsupported#customer-tab-panel-contacts');
+            }
+
+            $set = ["status='archived'"];
+            foreach (['is_primary', 'is_offer_contact', 'is_invoice_contact', 'is_operations_contact'] as $roleColumn) {
+                if (isset($columns[$roleColumn])) { $set[] = '`'.$roleColumn.'`=0'; }
+            }
+            $params = [':id' => $id, ':customer_id' => $customerId];
+            if (isset($columns['updated_by'])) {
+                $set[] = 'updated_by=:updated_by';
+                $params[':updated_by'] = \current_user_id();
+            }
+            if (isset($columns['updated_at'])) { $set[] = 'updated_at=NOW()'; }
+
+            $update = $pdo->prepare('UPDATE customer_contacts SET '.implode(', ', $set).' WHERE id=:id AND customer_id=:customer_id');
+            $update->execute($params);
+            Audit::log('customer_contact.deleted', \current_user_id(), 'customer_contact', (string)$id, [
+                'customer_id' => $customerId,
+                'name' => trim((string)($contact['title'] ?? '').' '.(string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? '')),
+                'mode' => 'archive',
+            ]);
+        }
+
+        $this->redirect($returnTo === 'list'
+            ? '/admin/customer-contacts?deleted=1'
+            : '/admin/customers/show?id='.$customerId.'&contact_deleted=1#customer-tab-panel-contacts');
     }
 
     public function search(): string

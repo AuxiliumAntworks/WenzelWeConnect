@@ -82,12 +82,30 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Mobil werden Headeraktionen unter dem Titel über die volle Breite angeordnet.
 - Operative Seiten sind ruhig, dicht und scanbar. Keine Marketing-Heroes, keine dekorativen Großflächen ohne funktionalen Zweck.
 
+### Abstände
+
+- Alle Abstände basieren auf dem globalen 4-px-Raster.
+- `--wc-gap-inline` (8 px) verbindet Icon und Text sowie kompakte Aktionen.
+- `--wc-gap-field` (12 px) trennt zusammengehörige Felder und kleine Gruppen.
+- `--wc-gap-block` (16 px) ist der Standardabstand zwischen gleichrangigen sichtbaren Blöcken.
+- `--wc-gap-section` (24 px) trennt größere fachliche Gruppen.
+- `--wc-gap-page` (32 px) trennt Hauptbereiche einer Seite.
+- Innerhalb eines gemeinsamen Rasters werden horizontal und vertikal dieselben semantischen Abstandswerte verwendet.
+
 ### Karten
 
 - Karten dienen für einzelne wiederholte Einheiten, Detailzusammenfassungen, modale Inhalte oder klar abgegrenzte Werkzeuge.
 - Keine Karten in Karten.
 - KPI-Karten benötigen stabile Mindesthöhen und ein Layout, das unterschiedliche Textlängen ausgleicht.
 - Sticky Seitenkarten sind sinnvoll für Zusammenfassungen, Status, nächste Schritte und Kontaktkontext.
+
+### Sections
+
+- Sections sind optisch abgegrenzte Inhaltsblöcke, die mit einem eigenen Überschriftenbereich beginnen.
+- Die globale Struktur besteht aus `wc-section`, `wc-section__header`, `wc-section__heading` und `wc-section__body`.
+- Der Überschriftenbereich enthält eine fachliche Überschrift und optional ein Icon sowie eine kurze Erklärung.
+- Sections bündeln zusammengehörige Formularfelder oder Detailinformationen und werden nicht ineinander verschachtelt.
+- Wiederholte Einzeldatensätze bleiben Karten; Sections strukturieren größere fachliche Bereiche einer Seite.
 
 ### Tabellen und Listen
 

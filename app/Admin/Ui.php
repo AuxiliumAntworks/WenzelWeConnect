@@ -61,13 +61,17 @@ final class Ui
             $variant = 'secondary';
         }
 
+        $iconOnly = $label === '' && $icon !== '';
         $classes = ['wc-button', 'wc-button--' . $variant];
+        if ($iconOnly) {
+            $classes[] = 'wc-button--icon';
+        }
         if (!empty($attributes['class'])) {
             $classes[] = (string)$attributes['class'];
         }
-        $attributes['class'] = implode(' ', $classes);
+        $attributes['class'] = implode(' ', array_values(array_unique(preg_split('/\s+/', implode(' ', $classes)) ?: [])));
         $iconHtml = $icon !== '' ? '<span aria-hidden="true" uk-icon="' . e($icon) . '"></span>' : '';
-        $content = $iconHtml . '<span>' . e($label) . '</span>';
+        $content = $iconHtml . ($label !== '' ? '<span>' . e($label) . '</span>' : '');
 
         if ($href !== '') {
             $attributes['href'] = $href;

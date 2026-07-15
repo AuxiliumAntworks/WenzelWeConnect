@@ -4,6 +4,7 @@ use App\Admin\Ui;
 
 /** @var array<string,string> $actionColors */
 /** @var array<int,array{label:string,token:string,swatch:string}> $tokens */
+/** @var array<string,int> $spacingValues */
 
 \page_start(
     'WeConnect Design-System',
@@ -11,6 +12,8 @@ use App\Admin\Ui;
 );
 ?>
 <div class="wc-stack wc-stack--vertical">
+    <?php if (isset($_GET['spacing_saved'])): ?><?php Ui::toast('Abstandsdefinitionen wurden global gespeichert.', 'success', 'Abstände gespeichert'); ?><?php endif; ?>
+    <?php if (!empty($_GET['spacing_error'])): ?><?= Ui::alert((string)$_GET['spacing_error'], 'danger', 'Abstände nicht gespeichert') ?><?php endif; ?>
     <?= Ui::alert(
         'Neue Oberflächen werden aus den hier definierten Komponenten aufgebaut. Einzelne Seiten dürfen keine eigenen Button-, Formular-, Status- oder Registerkartenstile mehr einführen.',
         'info',
@@ -34,7 +37,7 @@ use App\Admin\Ui;
                 <h2 class="wc-card__title">Globale Design-Tokens</h2>
                 <p class="wc-card__subtitle">Markenwerte sind administrierbar. Abstände, Radien, Höhen, Fokus und Statusfarben bleiben technisch verbindlich.</p>
             </div>
-            <?= Ui::badge('Design-System 1.3', 'primary', 'check') ?>
+            <?= Ui::badge('Design-System 1.6', 'primary', 'check') ?>
         </div>
         <div class="wc-token-grid">
             <?php foreach ($tokens as $token): ?>
@@ -47,6 +50,43 @@ use App\Admin\Ui;
                 </div>
             <?php endforeach; ?>
         </div>
+    </section>
+
+    <section class="wc-card" id="abstaende">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Abstandsdefinitionen</h2>
+                <p class="wc-card__subtitle">Verbindlicher vertikaler und horizontaler Rhythmus auf Basis eines 4‑px-Rasters.</p>
+            </div>
+            <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+        </div>
+        <form class="wc-spacing-form" method="post" action="/admin/settings/design-system/spacing">
+            <?= csrf_field() ?>
+            <div class="wc-spacing-grid">
+                <?php foreach ([
+                    ['spacing_inline_px', 'inline', 'Inline', '--wc-gap-inline', 'Icon und Text, kompakte Aktionen'],
+                    ['spacing_field_px', 'field', 'Feldgruppe', '--wc-gap-field', 'Zusammengehörige Felder und kleine Gruppen'],
+                    ['spacing_block_px', 'block', 'Block', '--wc-gap-block', 'Gleichrangige Karten, Sections und Arbeitsblöcke'],
+                    ['spacing_section_px', 'section', 'Section', '--wc-gap-section', 'Größere fachliche Seitengruppen'],
+                    ['spacing_page_px', 'page', 'Seite', '--wc-gap-page', 'Hauptbereiche und deutliche Seitenübergänge'],
+                ] as [$key, $class, $label, $token, $usage]): ?>
+                    <div class="wc-spacing-item">
+                        <div class="wc-spacing-item__head"><label for="<?= e($key) ?>"><?= e($label) ?></label><code><?= e($token) ?></code></div>
+                        <div class="wc-spacing-item__control"><input class="wc-input" id="<?= e($key) ?>" name="<?= e($key) ?>" type="number" min="4" max="64" step="4" value="<?= (int)($spacingValues[$key] ?? 0) ?>" required><span>px</span></div>
+                        <span class="wc-spacing-item__bar wc-spacing-item__bar--<?= e($class) ?>" aria-hidden="true"></span>
+                        <p><?= e($usage) ?></p>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <div class="wc-actions wc-spacing-form__actions"><?= Ui::button('Abstände speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
+        </form>
+        <ul class="wc-guideline-list">
+            <li>Alle Abstände basieren auf dem globalen 4‑px-Raster; freie Zwischenwerte werden nicht eingeführt.</li>
+            <li>Gleichrangige sichtbare Blöcke verwenden grundsätzlich <code>--wc-gap-block</code>.</li>
+            <li>Kleinere Abstände sind nur innerhalb eines Blocks zulässig, größere Abstände trennen fachliche Sections oder Seitenbereiche.</li>
+            <li>Horizontale und vertikale Abstände eines gemeinsamen Rasters verwenden denselben semantischen Token.</li>
+            <li>Responsive Layouts dürfen die Anordnung ändern, behalten aber den definierten Abstandsrhythmus bei.</li>
+        </ul>
     </section>
 
     <section class="wc-card">
@@ -167,6 +207,38 @@ use App\Admin\Ui;
                 <li>Pro Seite gibt es höchstens einen Fokusbereich. Er ersetzt weder den Seiten-Header noch den Filterbereich.</li>
                 <li>Primäraktionen sind grün, sekundäre Aktionen weiß. Administrative oder seltene Aktionen gehören in ein Mehr-Menü.</li>
                 <li>Auf Mobilgeräten stehen Inhalt und Aktionen untereinander; alle Bedienelemente behalten mindestens 44 px Klickhöhe.</li>
+            </ul>
+        </section>
+
+        <section class="wc-card" id="sections">
+            <div class="wc-card__header">
+                <div>
+                    <h2 class="wc-card__title">Sections</h2>
+                    <p class="wc-card__subtitle">Optisch abgegrenzte Inhaltsblöcke, die mit einem klaren Überschriftenbereich beginnen.</p>
+                </div>
+                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+            </div>
+            <section class="wc-section" aria-labelledby="catalog-section-title">
+                <header class="wc-section__header">
+                    <span class="wc-section__icon" aria-hidden="true" uk-icon="users"></span>
+                    <div class="wc-section__heading">
+                        <h3 class="wc-section__title" id="catalog-section-title">Kunde und Ansprechpartner</h3>
+                        <p class="wc-section__subtitle">Unternehmen, zuständigen Kontakt und fachlichen Bezug eindeutig zuordnen.</p>
+                    </div>
+                </header>
+                <div class="wc-section__body">
+                    <div class="wc-stack wc-stack--vertical">
+                        <?= Ui::textField('catalog_section_customer', 'Unternehmen', 'Musterfirma GmbH') ?>
+                        <?= Ui::textField('catalog_section_contact', 'Ansprechpartner', 'Max Mustermann') ?>
+                    </div>
+                </div>
+            </section>
+            <ul class="wc-guideline-list">
+                <li>Eine Section verwendet die Struktur <code>wc-section</code>, <code>wc-section__header</code>, <code>wc-section__heading</code> und <code>wc-section__body</code>.</li>
+                <li>Der Überschriftenbereich enthält eine fachliche Überschrift und optional Icon sowie kurze Erklärung.</li>
+                <li>Die Überschrift beschreibt den gesamten nachfolgenden Inhalt; dekorative oder leere Sections sind nicht zulässig.</li>
+                <li>Zusammengehörige Formularfelder und Detailinformationen werden in einer Section gebündelt. Für wiederholte Einzeldatensätze bleiben Karten zuständig.</li>
+                <li>Sections dürfen verschachtelte Layouts enthalten, werden aber nicht ineinander verschachtelt.</li>
             </ul>
         </section>
 

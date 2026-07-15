@@ -12,6 +12,8 @@ use App\Core\Env;
 use App\Core\Database;
 use App\Core\Audit;
 use App\Admin\Layout;
+use App\Auth\Auth;
+use App\Services\TrustedNetworkService;
 
 register_shutdown_function(static function (): void {
     $error = error_get_last();
@@ -152,6 +154,19 @@ function direct_finalize_login(array $user): void
     $deviceRequired = !empty($user['device_pairing_required']) && (string)$user['device_pairing_required'] !== '0';
 
     if ($deviceRequired) {
+        $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
+        if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
+            unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
+            $_SESSION['device_trusted_network_ip'] = $clientIp;
+            try {
+                Audit::log('login.device_trusted_network_bypass', $userId, 'users', (string)$userId, ['ip' => $clientIp]);
+            } catch (Throwable) {
+                // Der Login darf nicht an der optionalen Audit-Protokollierung scheitern.
+            }
+            direct_grant_session($user);
+            return;
+        }
+
         $stmt = Database::pdo()->prepare('SELECT 1 FROM user_webauthn_credentials WHERE user_id=:uid AND revoked_at IS NULL LIMIT 1');
         $stmt->execute([':uid' => $userId]);
         $hasCredential = (bool)$stmt->fetchColumn();
@@ -180,7 +195,7 @@ function direct_finalize_login(array $user): void
  * geprueft - wird das Geraet spaeter widerrufen, wird die laufende Session
  * dadurch sofort ungueltig (siehe app/Auth/Auth.php).
  */
-function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCredentialId = null): void
+function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCredentialId = null): string
 {
     $userId = (int)$user['id'];
     unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
@@ -194,13 +209,15 @@ function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCr
 
     try {
         Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')
-            ->execute([':ip' => $_SERVER['REMOTE_ADDR'] ?? null, ':id' => $userId]);
+            ->execute([':ip' => TrustedNetworkService::resolveClientIp($_SERVER) ?: null, ':id' => $userId]);
     } catch (Throwable $ignored) {
         // Login darf nicht an einer optionalen Statistik scheitern.
     }
 
     Audit::log('login.session_granted', $userId);
+    $redirectTarget = Auth::consumeIntendedUrl('/admin/');
     if ($redirect) {
-        direct_redirect('/admin/');
+        direct_redirect($redirectTarget);
     }
+    return $redirectTarget;
 }

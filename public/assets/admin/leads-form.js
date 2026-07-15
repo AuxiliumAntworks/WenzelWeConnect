@@ -1,6 +1,8 @@
 (function(){
         'use strict';
         var form=document.getElementById('leadEditorForm');if(!form)return;
+        document.documentElement.classList.add('w-lead-editor-page');
+        document.body.classList.add('w-lead-editor-page');
         var customer=document.getElementById('leadCustomer'),contact=document.getElementById('leadContact'),offer=document.getElementById('leadOffer'),customerFilter=document.getElementById('leadCustomerFilter'),contactFilter=document.getElementById('leadContactFilter'),customerResults=document.getElementById('leadCustomerResults'),contactResults=document.getElementById('leadContactResults'),customerSelected=document.getElementById('leadCustomerSelected'),contactSelected=document.getElementById('leadContactSelected'),customerClear=document.getElementById('leadCustomerClear'),contactClear=document.getElementById('leadContactClear'),leadTypeSelect=document.getElementById('leadTypeSelect'),leadLocationField=document.getElementById('leadLocationField'),leadLocation=document.getElementById('leadLocation'),leadTeamsMeeting=document.getElementById('leadTeamsMeeting'),leadTeamsInfo=document.getElementById('leadTeamsInfo'),leadAddressPicker=document.getElementById('leadCustomerAddressPicker'),leadStatusSelect=document.getElementById('leadStatusSelect'),leadFollowupField=document.getElementById('leadFollowupField'),leadFollowupAt=document.getElementById('leadFollowupAt'),validation=document.getElementById('leadFormValidation');
         	var leadCustomerAddresses=[];try{var addressNode=document.getElementById('leadCustomerAddressData');leadCustomerAddresses=addressNode?JSON.parse(addressNode.textContent||'[]'):[];}catch(e){leadCustomerAddresses=[];}
         	var customerSearchTimer=null,contactSearchTimer=null;
@@ -48,4 +50,3 @@
         form.addEventListener('input',refresh);form.addEventListener('change',refresh);form.addEventListener('submit',function(e){var subject=document.getElementById('leadSubject');if(!customer.value){e.preventDefault();setValidation('Bitte zuerst ein Unternehmen über die Livesuche auswählen.',customerFilter);return;}if(!subject.value.trim()){e.preventDefault();setValidation('Bitte einen aussagekräftigen Betreff eintragen.',subject);return;}setValidation('');});
         	var initialCustomer=selectedOption(customer),initialContact=selectedOption(contact);if(initialCustomer)customerFilter.value=initialCustomer.dataset.name||initialCustomer.textContent;if(initialContact)contactFilter.value=initialContact.dataset.name||initialContact.textContent;applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());if(initialCustomer)loadCustomerContext();renderSelectedCards();syncLocationField();syncLeadFollowupField();refresh();
         })();
-

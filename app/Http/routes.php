@@ -31,12 +31,14 @@ $router->post('/admin/customer-contacts', [CustomerContactController::class, 'in
 $router->get('/admin/customer-contacts/search', [CustomerContactController::class, 'search']);
 $router->get('/admin/customer-contact/edit', [CustomerContactController::class, 'edit']);
 $router->post('/admin/customer-contact/edit', [CustomerContactController::class, 'edit']);
+$router->post('/admin/customer-contact/delete', [CustomerContactController::class, 'delete']);
 $router->get('/admin/customer-addresses', [CustomerAddressController::class, 'index']);
 $router->get('/admin/customer-addresses/search', [CustomerAddressController::class, 'search']);
 $router->get('/admin/settings/dashboard-greetings', [DashboardGreetingController::class, 'index']);
 $router->post('/admin/settings/dashboard-greetings', [DashboardGreetingController::class, 'index']);
 $router->get('/admin/settings/design-patterns', [DesignPatternController::class, 'show']);
 $router->get('/admin/settings/design-system', [DesignSystemController::class, 'show']);
+$router->post('/admin/settings/design-system/spacing', [DesignSystemController::class, 'saveSpacing']);
 $router->get('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->get('/admin/signature', [UserSignatureController::class, 'index']);

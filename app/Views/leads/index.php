@@ -18,8 +18,10 @@ use App\Admin\Ui;
 
 \page_start($pageTitle, $pageSubtitle);
 \alert_saved();
+$leadListReturnTo = \wenzel_admin_list_return_url($_SERVER['REQUEST_URI'] ?? '/admin/leads', ['/admin/leads'], '/admin/leads');
+$leadListReturnParam = rawurlencode($leadListReturnTo);
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=3">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=11">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -93,7 +95,7 @@ use App\Admin\Ui;
             : Ui::button('Meine Leads', '/admin/leads?scope=mine', 'secondary', 'user') ?>
         <?= Ui::button('Kalender', '/admin/leads/calendar', 'secondary', 'calendar') ?>
         <?= Ui::button('E-Mail einlesen', '/admin/leads/mail-inbox', 'secondary', 'mail') ?>
-        <?= Ui::button('Neuer Lead', '/admin/leads/create', 'primary', 'plus') ?>
+        <?= Ui::button('Neuer Lead', '/admin/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
     </div>
 </div>
 
@@ -144,7 +146,7 @@ use App\Admin\Ui;
                     date('d.m.Y H:i', $leadDateTimestamp),
                 ]));
                 ?>
-                <tr class="js-lead-row" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
+                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
                     <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?><?= $isFollowUpDate ? ' · Nachfassen' : '' ?></div></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>
@@ -155,7 +157,7 @@ use App\Admin\Ui;
                         <div class="wc-actions uk-flex-right">
                             <?= Ui::button('Details', '/admin/leads/show?id='.(int)$row['id'], 'ghost', 'search', ['class' => 'wc-button--small']) ?>
                             <?php if (!$showDeleted): ?>
-                                <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'], 'secondary', 'pencil', [
+                                <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
                                     'class' => 'wc-button--small wc-button--icon',
                                     'aria-label' => 'Lead bearbeiten',
                                     'title' => 'Lead bearbeiten',

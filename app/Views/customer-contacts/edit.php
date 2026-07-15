@@ -99,16 +99,29 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
     </section>
 
     <div class="w-sticky-form-actions">
+        <?php if ($isEdit): ?>
+            <button class="wc-button wc-button--danger w-contact-delete-action" type="submit" form="customerContactDeleteForm"><span uk-icon="trash" aria-hidden="true"></span><span>Ansprechpartner löschen</span></button>
+        <?php endif; ?>
         <a class="uk-button uk-button-default" href="<?= e($customerUrl) ?>">Abbrechen</a>
         <button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> <?= $isEdit ? 'Änderungen speichern' : 'Ansprechpartner anlegen' ?></button>
     </div>
 </form>
 
+<?php if ($isEdit): ?>
+    <form id="customerContactDeleteForm" method="post" action="/admin/customer-contact/delete" onsubmit="return confirm('Ansprechpartner wirklich löschen? Der Kontakt wird archiviert und aus der aktiven Kundenansicht entfernt. Historische Verknüpfungen bleiben erhalten.');">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" value="<?= (int)$contactId ?>">
+        <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
+        <input type="hidden" name="return_to" value="customer">
+    </form>
+<?php endif; ?>
+
 <style>
 .w-page-context{margin-bottom:18px;padding:16px 18px;border:1px solid var(--w-border,#dfe5ea);border-radius:12px;background:var(--w-surface,#fff)}
 .w-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .w-sticky-form-actions{position:sticky;bottom:12px;z-index:10;display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding:12px;border:1px solid var(--w-border,#dfe5ea);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(20,35,50,.12);backdrop-filter:blur(8px)}
-@media(max-width:640px){.w-sticky-form-actions{position:static;flex-direction:column-reverse}.w-sticky-form-actions .uk-button{width:100%}}
+.w-contact-delete-action{margin-right:auto}
+@media(max-width:640px){.w-sticky-form-actions{position:static;flex-direction:column-reverse}.w-sticky-form-actions .uk-button,.w-sticky-form-actions .wc-button{width:100%}.w-contact-delete-action{margin-right:0}}
 </style>
 
 <?php \page_end(); ?>
