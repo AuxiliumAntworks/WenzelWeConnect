@@ -207,7 +207,9 @@
 .wc-button--icon,
 .wc-design-system .w-icon-button {
   width: var(--wc-control-height);
+  height: var(--wc-control-height);
   min-width: var(--wc-control-height);
+  min-height: var(--wc-control-height);
   padding: 0 !important;
 }
 
@@ -216,6 +218,48 @@
   min-height: var(--wc-control-height-sm);
   padding-inline: var(--wc-space-3);
   font-size: var(--wc-font-size-xs);
+}
+
+/* Icon-Buttons bleiben auch zusammen mit der Small-Variante quadratisch und
+   unterschreiten nie die verbindliche 44-px-Klickflaeche. */
+.wc-button--small.wc-button--icon,
+.wc-design-system .uk-button-small.w-icon-button {
+  width: var(--wc-click-target-min);
+  height: var(--wc-click-target-min);
+  min-width: var(--wc-click-target-min);
+  min-height: var(--wc-click-target-min);
+  padding: 0 !important;
+}
+
+/* Das native Dateifeld liegt unsichtbar ueber dem sichtbaren Upload-Button.
+   Dadurch bleiben Pointer-, Tastatur- und Fokusverhalten des Browsers erhalten. */
+.wc-upload-button {
+  position: relative;
+  overflow: hidden;
+}
+
+.wc-upload-button__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.wc-upload-button:focus-within {
+  outline: none;
+  box-shadow: var(--wc-focus-ring);
+}
+
+.wc-upload-button:has(.wc-upload-button__input:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wc-upload-button__input:disabled {
+  cursor: not-allowed;
 }
 
 .wc-button[disabled],
@@ -254,6 +298,8 @@
 .wc-design-system .uk-textarea {
   width: 100%;
   min-height: var(--wc-control-height);
+  box-sizing: border-box;
+  padding-inline: var(--wc-space-3);
   border: 1px solid var(--wc-color-border);
   border-radius: var(--wc-radius-md);
   background: var(--wc-color-surface-subtle);
@@ -264,9 +310,15 @@
   transition: border-color var(--wc-transition-fast), box-shadow var(--wc-transition-fast), background-color var(--wc-transition-fast);
 }
 
+.wc-select,
+.wc-design-system .uk-select {
+  padding-inline: var(--wc-space-3) var(--wc-space-6);
+}
+
 .wc-textarea,
 .wc-design-system .uk-textarea {
   min-height: 7rem;
+  padding-block: var(--wc-space-3);
   resize: vertical;
 }
 
@@ -489,6 +541,179 @@
   align-items: center;
   gap: var(--wc-space-2);
   flex-wrap: wrap;
+}
+
+/* Dunkler Filter-Bereich fuer serverseitige Suche und Listenfilter. */
+.wc-filter-surface {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--wc-space-4);
+  padding: var(--wc-space-4);
+  border: 1px solid var(--wc-color-dark);
+  border-radius: var(--wc-radius-lg);
+  background: var(--wc-color-dark);
+  color: var(--wc-color-surface);
+  box-shadow: var(--wc-shadow-md);
+}
+
+.wc-filter-surface__form {
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) minmax(10rem, 0.45fr) auto;
+  align-items: end;
+  flex: 1 1 42rem;
+  gap: var(--wc-space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.wc-filter-surface .wc-field__label,
+.wc-filter-surface label {
+  color: var(--wc-color-surface);
+}
+
+.wc-filter-surface :where(.wc-input, .wc-select) {
+  border-color: rgba(255, 255, 255, 0.28);
+  background: var(--wc-color-surface);
+  color: var(--wc-color-dark);
+}
+
+.wc-filter-surface :where(.wc-input, .wc-select):focus {
+  border-color: var(--wc-color-primary);
+}
+
+.wc-filter-surface :where(.w-muted, .wc-field__help) {
+  color: #d0d3dc !important;
+}
+
+.wc-filter-surface .wc-button--ghost {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: var(--wc-color-surface);
+}
+
+.wc-filter-surface .wc-button--ghost:hover {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--wc-color-surface);
+}
+
+.wc-filter-surface__actions {
+  justify-content: flex-end;
+}
+
+/* Dunkler Fokusbereich fuer Identitaet, Kernfakten und Hauptaktionen auf Detailseiten. */
+.wc-focus-surface {
+  display: grid;
+  gap: var(--wc-space-4);
+  padding: var(--wc-space-4);
+  border: 1px solid var(--wc-color-dark);
+  border-radius: var(--wc-radius-lg);
+  background: var(--wc-color-dark);
+  color: var(--wc-color-surface);
+  box-shadow: var(--wc-shadow-md);
+}
+
+.wc-focus-surface__main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--wc-space-5);
+}
+
+.wc-focus-surface__content {
+  min-width: 0;
+}
+
+.wc-focus-surface__eyebrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wc-space-2);
+  color: var(--wc-color-primary);
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.wc-focus-surface__title {
+  margin: var(--wc-space-2) 0;
+  color: var(--wc-color-surface);
+  font-size: var(--wc-font-size-lg);
+  font-weight: var(--wc-font-weight-heavy);
+  line-height: var(--wc-line-height-tight);
+}
+
+.wc-focus-surface__summary,
+.wc-focus-surface__meta,
+.wc-focus-surface__badges,
+.wc-focus-surface__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--wc-space-2);
+}
+
+.wc-focus-surface__summary,
+.wc-focus-surface__summary a {
+  color: var(--wc-color-surface);
+  font-weight: var(--wc-font-weight-medium);
+}
+
+.wc-focus-surface__meta {
+  margin-top: var(--wc-space-3);
+  color: var(--wc-color-surface);
+  font-size: var(--wc-font-size-xs);
+  opacity: 0.78;
+}
+
+.wc-focus-surface__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wc-space-1);
+}
+
+.wc-focus-surface__actions {
+  max-width: 36rem;
+  justify-content: flex-end;
+}
+
+.wc-focus-surface__actions .wc-button--secondary {
+  border-color: var(--wc-color-surface) !important;
+  background: var(--wc-color-surface) !important;
+  color: var(--wc-color-dark) !important;
+  box-shadow: none;
+}
+
+.wc-focus-surface__actions .wc-button--secondary:hover {
+  background: var(--wc-color-surface-muted) !important;
+}
+
+@media (max-width: 48rem) {
+  .wc-filter-surface {
+    align-items: stretch;
+  }
+
+  .wc-filter-surface__form {
+    grid-template-columns: 1fr;
+    flex-basis: 100%;
+  }
+
+  .wc-filter-surface__actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .wc-focus-surface__main {
+    flex-direction: column;
+  }
+
+  .wc-focus-surface__actions {
+    width: 100%;
+    max-width: none;
+    justify-content: flex-start;
+  }
 }
 
 /* Status und Hinweise. */

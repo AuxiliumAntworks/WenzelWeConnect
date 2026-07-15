@@ -125,8 +125,11 @@ Alle neuen und geaenderten UI-Teile muessen die Grafikrichtlinien aus
 `_docs/grafikrichtlinien.md` einhalten. Das gilt fuer Admin-Ansichten, Tools,
 Lead-/Tender-/Offer-Bereiche, oeffentliche Seiten und ausgelagerte Assets.
 
-Die Seite `/admin/offers/` ist die aktuelle SOLL-Referenz fuer Admin-Design:
-kompakt, tabellen-/listenorientiert, scanbar und arbeitsfokussiert.
+Die Seiten `/admin/offers/` und `/admin/leads/edit` sind die aktuellen
+SOLL-Referenzen fuer Admin-Design. `/admin/offers/` definiert kompakte,
+tabellen-/listenorientierte Uebersichten. `/admin/leads/edit` definiert
+Detail- und Formulararbeitsflaechen mit gegliederten Arbeitsschritten,
+Livesuche und kompakter Zusammenfassung.
 Die interne Musterseite `/admin/settings/design-patterns` benennt die
 UI-Bereiche und zeigt die zulaessigen Elemente anhand der bestehenden
 Design-Definitionen aus den Einstellungen. Jede Namensmarke auf dieser Seite
@@ -162,8 +165,8 @@ php tools/graphics-guidelines-check.php
 ```
 
 Bestehende Legacy-Treffer werden schrittweise bereinigt. Neue Strukturarbeit
-darf keine neuen Muster einfuehren, die sichtbar vom `/admin/offers/`-SOLL
-abweichen.
+darf keine neuen Muster einfuehren, die sichtbar von den SOLL-Referenzen
+`/admin/offers/` und `/admin/leads/edit` abweichen.
 
 ## Phase 2: Neue Aenderungen nicht mehr in den Monolithen schreiben
 
@@ -202,6 +205,10 @@ Phase 2 ist als Arbeitsvertrag im Repository verankert:
   Design-Musterseite bereit.
 - `app/Views/settings/design-patterns.php` dokumentiert benannte UI-, Diagramm-
   und PDF-Elemente als verbindliche Musterseite.
+- `app/Http/Controller/DesignSystemController.php` und
+  `app/Views/settings/design-system.php` stellen den verbindlichen
+  Komponenten-Katalog bereit; die Route `/admin/settings/design-system` liegt
+  nicht mehr als Ausgabeblock im Frontcontroller.
 - `app/Views/customers/index.php` enthaelt die ausgelagerte HTML-Ausgabe der
   Unternehmens-/Kundenuebersicht; `public/index.php` delegiert dort nur noch
   die vorbereiteten Daten hin.

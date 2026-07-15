@@ -1,0 +1,314 @@
+<?php
+
+use App\Admin\Ui;
+
+/** @var array<string,string> $actionColors */
+/** @var array<int,array{label:string,token:string,swatch:string}> $tokens */
+
+\page_start(
+    'WeConnect Design-System',
+    'Verbindliche Design-Tokens, UI-Komponenten und Interaktionsmuster für alle bestehenden und zukünftigen Oberflächen.'
+);
+?>
+<div class="wc-stack wc-stack--vertical">
+    <?= Ui::alert(
+        'Neue Oberflächen werden aus den hier definierten Komponenten aufgebaut. Einzelne Seiten dürfen keine eigenen Button-, Formular-, Status- oder Registerkartenstile mehr einführen.',
+        'info',
+        'Verbindlicher Entwicklungsstandard'
+    ) ?>
+
+    <div class="wc-actionbar">
+        <div>
+            <h2 class="wc-card__title">Komponenten-Katalog</h2>
+            <p class="wc-card__subtitle">Referenz, Qualitätssicherung und visuelle Abnahme des globalen Systems.</p>
+        </div>
+        <div class="wc-actions">
+            <?= Ui::button('Markenwerte bearbeiten', '/admin/settings/design', 'secondary', 'paint-bucket') ?>
+            <?= Ui::button('Design-Regeln lesen', '/admin/settings/design-system#regeln', 'ghost', 'file-text') ?>
+        </div>
+    </div>
+
+    <section class="wc-card">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Globale Design-Tokens</h2>
+                <p class="wc-card__subtitle">Markenwerte sind administrierbar. Abstände, Radien, Höhen, Fokus und Statusfarben bleiben technisch verbindlich.</p>
+            </div>
+            <?= Ui::badge('Design-System 1.3', 'primary', 'check') ?>
+        </div>
+        <div class="wc-token-grid">
+            <?php foreach ($tokens as $token): ?>
+                <div class="wc-token">
+                    <span class="wc-token__swatch wc-token__swatch--<?= e($token['swatch']) ?>"></span>
+                    <div>
+                        <strong><?= e($token['label']) ?></strong>
+                        <code><?= e($token['token']) ?></code>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <section class="wc-card">
+        <div class="wc-card__header">
+            <div>
+                <h2 class="wc-card__title">Globale Aktionsfarben</h2>
+                <p class="wc-card__subtitle">Diese administrierbaren Ampelfarben kennzeichnen Entscheidungen. Sie sind keine frei austauschbaren Dekorationsfarben.</p>
+            </div>
+            <?= Ui::button('Aktionsfarben bearbeiten', '/admin/settings/project-colors', 'secondary', 'paint-bucket') ?>
+        </div>
+        <div class="wc-token-grid">
+            <?php foreach ([
+                ['Positiv / Annehmen', '--wc-action-positive', 'positive', $actionColors['accepted']],
+                ['Prüfen / Änderung', '--wc-action-review', 'review', $actionColors['change_requested']],
+                ['Negativ / Ablehnen', '--wc-action-negative', 'negative', $actionColors['rejected']],
+            ] as [$label, $token, $swatch, $value]): ?>
+                <div class="wc-token wc-token--action">
+                    <span class="wc-token__swatch wc-token__swatch--action-<?= e($swatch) ?>"></span>
+                    <div><strong><?= e($label) ?></strong><code><?= e($token) ?> · <?= e($value) ?></code></div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+        <div class="wc-stack uk-margin-top">
+            <?= Ui::actionBadge('Annehmen', 'positive', 'check') ?>
+            <?= Ui::actionBadge('Änderung anfordern', 'review', 'pencil') ?>
+            <?= Ui::actionBadge('Ablehnen', 'negative', 'close') ?>
+        </div>
+    </section>
+
+    <div class="wc-catalog-grid">
+        <section class="wc-card">
+            <div class="wc-card__header">
+                <div>
+                    <h2 class="wc-card__title">Seiten-Header</h2>
+                    <p class="wc-card__subtitle">Jede Administrationsseite beginnt mit genau einem ruhigen, wiedererkennbaren Seitenkopf.</p>
+                </div>
+                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+            </div>
+            <div class="wc-page-header wc-page-header--catalog">
+                <div class="wc-page-header__content">
+                    <div class="wc-page-header__kicker">Admin-Bereich</div>
+                    <h3 class="wc-page-header__title">Unternehmen</h3>
+                    <p class="wc-page-header__subtitle">Kundendaten, Kontakte und Vertriebsaktivitäten zentral verwalten.</p>
+                </div>
+                <div class="wc-page-header__actions"><?= Ui::button('Kunde anlegen', '', 'primary', 'plus') ?></div>
+            </div>
+            <ul class="wc-guideline-list">
+                <li>Genau eine H1 pro Seite; Kicker, Titel und Untertitel haben feste Hierarchie.</li>
+                <li>Primäre Aktionen stehen rechts beziehungsweise mobil unter dem Titel.</li>
+                <li>Keine Statusmeldungen, Filter oder Tabellen direkt in den Header legen.</li>
+            </ul>
+        </section>
+
+        <section class="wc-card" id="filter-bereich">
+            <div class="wc-card__header">
+                <div>
+                    <h2 class="wc-card__title">Filter-Bereich</h2>
+                    <p class="wc-card__subtitle">Verbindliche dunkle Arbeitsfläche für Livesuche und Filter in operativen Übersichten.</p>
+                </div>
+                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+            </div>
+            <div class="wc-filter-surface">
+                <div class="wc-filter-surface__form">
+                    <div class="wc-field">
+                        <label class="wc-field__label" for="catalog-filter-search">Livesuche</label>
+                        <input class="wc-input" id="catalog-filter-search" type="search" value="Muster" placeholder="Nummer, Kunde oder Status">
+                    </div>
+                    <div class="wc-field">
+                        <label class="wc-field__label" for="catalog-filter-status">Status</label>
+                        <select class="wc-select" id="catalog-filter-status">
+                            <option>Alle Status</option>
+                            <option>Offen</option>
+                            <option>Abgeschlossen</option>
+                        </select>
+                    </div>
+                    <div class="wc-actions">
+                        <?= Ui::button('Filtern', '', 'secondary', 'search') ?>
+                        <?= Ui::button('Zurücksetzen', '', 'ghost', 'refresh') ?>
+                    </div>
+                </div>
+                <div class="wc-actions wc-filter-surface__actions"><?= Ui::button('Neuer Eintrag', '', 'primary', 'plus') ?></div>
+            </div>
+            <ul class="wc-guideline-list">
+                <li><code>wc-filter-surface</code> wird für serverseitige Livesuche und Filter in Listen- und Tabellenansichten verwendet.</li>
+                <li>Die Fläche ist dunkel; Labels sind hell und Eingabefelder bleiben für maximalen Kontrast weiß.</li>
+                <li>Suche und Filter wirken zuerst auf den Gesamtbestand und setzen die Paginierung auf Seite 1.</li>
+                <li>Filtern bleibt sekundär, Zurücksetzen bleibt Ghost; die fachliche Hauptaktion steht getrennt rechts.</li>
+                <li>Auf Mobilgeräten stehen Felder und Aktionen in einer Spalte und behalten mindestens 44 px Klickhöhe.</li>
+            </ul>
+        </section>
+
+        <section class="wc-card" id="fokusbereich">
+            <div class="wc-card__header">
+                <div>
+                    <h2 class="wc-card__title">Fokusbereich</h2>
+                    <p class="wc-card__subtitle">Verbindliche dunkle Schwerpunktfläche für Identität, Kernfakten und Hauptaktionen einer Detailseite.</p>
+                </div>
+                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+            </div>
+            <section class="wc-focus-surface" aria-label="Beispiel Fokusbereich">
+                <div class="wc-focus-surface__main">
+                    <div class="wc-focus-surface__content">
+                        <div class="wc-focus-surface__eyebrow"><span uk-icon="bolt"></span> Lead-Detail</div>
+                        <h3 class="wc-focus-surface__title">Lead im Überblick</h3>
+                        <div class="wc-focus-surface__summary"><span uk-icon="home"></span><strong>Musterfirma GmbH</strong><span>·</span><span>Max Mustermann</span></div>
+                        <div class="wc-focus-surface__meta"><span><span uk-icon="user"></span>Erika Beispiel</span><span><span uk-icon="calendar"></span>Angelegt 15.07.2026</span><span><span uk-icon="hashtag"></span>Lead-Nr. 133</span></div>
+                    </div>
+                    <div class="wc-focus-surface__actions">
+                        <?= Ui::button('Aktivität erfassen', '', 'primary', 'plus-circle') ?>
+                        <?= Ui::button('Anrufen', '', 'secondary', 'receiver') ?>
+                        <?= Ui::button('Mehr', '', 'secondary', 'more-vertical') ?>
+                    </div>
+                </div>
+            </section>
+            <ul class="wc-guideline-list">
+                <li><code>wc-focus-surface</code> wird auf Detailseiten für den wichtigsten fachlichen Überblick verwendet.</li>
+                <li>Der Bereich bündelt Identität, Status, wenige Kernfakten und die häufigsten Aktionen; längere Inhalte bleiben außerhalb.</li>
+                <li>Pro Seite gibt es höchstens einen Fokusbereich. Er ersetzt weder den Seiten-Header noch den Filterbereich.</li>
+                <li>Primäraktionen sind grün, sekundäre Aktionen weiß. Administrative oder seltene Aktionen gehören in ein Mehr-Menü.</li>
+                <li>Auf Mobilgeräten stehen Inhalt und Aktionen untereinander; alle Bedienelemente behalten mindestens 44 px Klickhöhe.</li>
+            </ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Aktions-Badges</h2><p class="wc-card__subtitle">Kompakte Kennzeichnung einer Entscheidung mit den globalen Aktionsfarben.</p></div></div>
+            <div class="wc-stack">
+                <?= Ui::actionBadge('Annehmen', 'positive', 'check') ?>
+                <?= Ui::actionBadge('Änderung anfordern', 'review', 'pencil') ?>
+                <?= Ui::actionBadge('Ablehnen', 'negative', 'close') ?>
+                <?= Ui::actionBadge('Keine Aktion', 'neutral', 'minus') ?>
+            </div>
+            <ul class="wc-guideline-list"><li>Immer Verb und Icon verwenden; Farbe allein genügt nicht.</li><li>Badges zeigen eine Aktion oder Entscheidung, ersetzen aber keinen primären Button.</li><li>Positiv, Prüfung und negativ behalten systemweit dieselbe Bedeutung.</li></ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Paginierung</h2><p class="wc-card__subtitle">Gesamtmenge, Seitengröße und Navigation folgen überall demselben Muster.</p></div></div>
+            <div class="wc-pagination wc-pagination--catalog">
+                <div class="wc-pagination__meta">26–50 von 143</div>
+                <div class="wc-pagination__size"><label>Einträge pro Seite</label><select class="wc-select wc-pagination__select"><option>25</option><option>50</option><option>100</option></select></div>
+                <nav class="wc-pagination__links" aria-label="Beispiel Seitennavigation">
+                    <a class="wc-pagination__link wc-pagination__link--direction" href="#">‹ <span>Zurück</span></a><a class="wc-pagination__link" href="#">1</a><span class="wc-pagination__link is-active" aria-current="page">2</span><a class="wc-pagination__link" href="#">3</a><span class="wc-pagination__ellipsis">…</span><a class="wc-pagination__link" href="#">6</a><a class="wc-pagination__link wc-pagination__link--direction" href="#"><span>Weiter</span> ›</a>
+                </nav>
+            </div>
+            <ul class="wc-guideline-list"><li>Die Suche filtert zuerst den Gesamtbestand; erst danach wird paginiert.</li><li>Die aktive Seite ist dunkel, nicht grün, damit sie nicht wie eine Aktion wirkt.</li><li>Klickflächen sind mindestens 44 px groß; mobil stapelt sich die Leiste.</li></ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Toast-Meldungen</h2><p class="wc-card__subtitle">Kurzlebige Rückmeldungen für abgeschlossene Aktionen; keine dauerhaften Fachhinweise.</p></div></div>
+            <div class="wc-stack">
+                <button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="success">Erfolg anzeigen</button>
+                <button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="warning">Warnung anzeigen</button>
+                <button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="danger">Fehler anzeigen</button>
+                <button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="info">Info anzeigen</button>
+            </div>
+            <ul class="wc-guideline-list"><li>Unten rechts, mobil über die gesamte verfügbare Breite.</li><li>Maximal vier Meldungen gleichzeitig; neueste Meldung unten.</li><li>Fehler verwenden <code>role=alert</code>; Hover und Tastaturfokus pausieren den Timer.</li></ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Buttons</h2><p class="wc-card__subtitle">Eine primäre Aktion pro Bereich. Löschen immer eindeutig und mit Bestätigung.</p></div></div>
+            <div class="wc-stack">
+                <?= Ui::button('Speichern', '', 'primary', 'check') ?>
+                <?= Ui::button('Abbrechen', '', 'secondary', 'close') ?>
+                <?= Ui::button('Löschen', '', 'danger', 'trash') ?>
+                <?= Ui::button('Weitere Aktion', '', 'ghost', 'more') ?>
+                <?= Ui::button('Deaktiviert', '', 'secondary', 'ban', ['disabled' => true]) ?>
+            </div>
+        </section>
+
+        <section class="wc-card wc-catalog-half" id="upload-button">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Upload-Button</h2><p class="wc-card__subtitle">Dateien werden über ein natives Dateifeld innerhalb der globalen Button-Komponente ausgewählt.</p></div><?= Ui::badge('Global aktiv', 'success', 'check') ?></div>
+            <div class="wc-field">
+                <span class="wc-field__label">Dokument</span>
+                <div class="wc-stack">
+                    <label class="wc-button wc-button--secondary wc-upload-button"><input class="wc-upload-button__input" type="file" aria-label="Dokument auswählen"><span uk-icon="upload" aria-hidden="true"></span><span>Datei auswählen</span></label>
+                    <span class="wc-field__help">PDF, DOCX oder XLSX · maximal 25 MB</span>
+                </div>
+            </div>
+            <ul class="wc-guideline-list"><li>Das native <code>input[type=file]</code> füllt die gesamte sichtbare Buttonfläche aus und bleibt fokussierbar.</li><li>Der Button beschreibt die Aktion; ausgewählter Dateiname, erlaubte Formate und Größenlimit stehen separat daneben oder darunter.</li><li>Mehrfachauswahl und akzeptierte Dateitypen werden fachlich über <code>multiple</code> und <code>accept</code> eingeschränkt.</li></ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half" id="icon-buttons">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Icon-Buttons</h2><p class="wc-card__subtitle">Kompakte Tabellen- und Werkzeugaktionen ohne sichtbare Beschriftung.</p></div><?= Ui::badge('44 × 44 px', 'info', 'move') ?></div>
+            <div class="wc-stack">
+                <?= Ui::button('', '', 'secondary', 'pencil', ['type' => 'button', 'class' => 'wc-button--icon', 'aria-label' => 'Bearbeiten', 'title' => 'Bearbeiten']) ?>
+                <?= Ui::button('', '', 'secondary', 'download', ['type' => 'button', 'class' => 'wc-button--icon', 'aria-label' => 'Herunterladen', 'title' => 'Herunterladen']) ?>
+                <?= Ui::button('', '', 'danger', 'trash', ['type' => 'button', 'class' => 'wc-button--icon', 'aria-label' => 'Löschen', 'title' => 'Löschen']) ?>
+            </div>
+            <ul class="wc-guideline-list"><li>Icon-Buttons sind immer quadratisch und mindestens 44 × 44 px groß; <code>wc-button--small</code> darf die Klickfläche nicht verkleinern.</li><li>Jeder Icon-Button benötigt ein eindeutiges <code>aria-label</code> und denselben Text als <code>title</code>.</li><li>Nur allgemein verständliche Icons verwenden. Destruktive Aktionen behalten die negative Farbsemantik und eine Bestätigung.</li><li>Zusammengehörige Tabellenaktionen stehen rechtsbündig in <code>w-table-actions</code>.</li></ul>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Status</h2><p class="wc-card__subtitle">Status beschreibt einen Zustand. Für Entscheidungen werden ausschließlich Aktions-Badges verwendet.</p></div></div>
+            <div class="wc-stack">
+                <?= Ui::badge('Angenommen', 'success', 'check') ?><?= Ui::badge('Warte auf Freigabe', 'warning', 'clock') ?><?= Ui::badge('Abgelehnt', 'danger', 'ban') ?><?= Ui::badge('In Bearbeitung', 'info', 'pencil') ?><?= Ui::badge('Entwurf', 'neutral', 'file-edit') ?><?= Ui::badge('Marke', 'primary', 'bolt') ?>
+            </div>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Formularfelder</h2><p class="wc-card__subtitle">Beschriftung über dem Feld, Hilfetext darunter, Fehler direkt am betroffenen Feld.</p></div></div>
+            <div class="wc-stack wc-stack--vertical">
+                <?= Ui::textField('catalog_company', 'Unternehmen', 'Musterfirma GmbH', ['required' => true], 'Der Firmenname laut Stammdaten.') ?>
+                <?= Ui::textField('catalog_reference', 'Referenz', '', ['placeholder' => 'z. B. Ausschreibung 2026']) ?>
+                <?= Ui::textField('catalog_error', 'E-Mail-Adresse', 'unvollstaendig', ['type' => 'email'], '', 'Bitte eine gültige E-Mail-Adresse eingeben.') ?>
+                <div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option selected>Stückgut</option><option>LTL</option><option>FTL</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>
+            </div>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Auswahlkomponenten</h2><p class="wc-card__subtitle">Große Klickflächen und eindeutig erkennbare Zustände.</p></div></div>
+            <div class="wc-stack wc-stack--vertical">
+                <?= Ui::checkbox('catalog_active', 'Zugang aktiv', true, '1', 'Der externe Anfragezugang kann verwendet werden.') ?>
+                <?= Ui::checkbox('catalog_notify', 'Benachrichtigung senden', false, '1', 'Der zuständige Benutzer erhält eine E-Mail.') ?>
+                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport" checked><span class="wc-radio__text"><strong>Stückgut</strong><small>Standardauswahl mit erklärendem Hilfetext.</small></span></label>
+                <label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>FTL</strong><small>Alternative Transportart.</small></span></label>
+                <label class="wc-switch"><input class="wc-switch__control" type="checkbox" checked><span><strong>Automatische Erinnerung</strong></span></label>
+            </div>
+        </section>
+
+        <section class="wc-card">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Hinweise und Rückmeldungen</h2><p class="wc-card__subtitle">Semantische Hinweise besitzen eine feste, systemweite Bedeutung.</p></div></div>
+            <div class="wc-stack wc-stack--vertical">
+                <?= Ui::alert('Die Änderungen wurden erfolgreich gespeichert.', 'success', 'Gespeichert') ?>
+                <?= Ui::alert('Für dieses Angebot ist noch eine Freigabe erforderlich.', 'warning', 'Prüfung notwendig') ?>
+                <?= Ui::alert('Die Anfrage konnte nicht verarbeitet werden. Fehlerreferenz: DS-2026-001', 'danger', 'Fehler') ?>
+                <?= Ui::alert('Diese Einstellung wirkt sich global auf alle Oberflächen aus.', 'info', 'Information') ?>
+            </div>
+        </section>
+
+        <section class="wc-card">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Registerkarten</h2><p class="wc-card__subtitle">Ein globales Muster für Kundenakt, Leads, Angebote und Einstellungen.</p></div></div>
+            <nav class="wc-tabs" aria-label="Beispiel Registerkarten"><a class="wc-tabs__item is-active" href="#" aria-current="page"><span uk-icon="comment"></span> Leads</a><a class="wc-tabs__item" href="#"><span uk-icon="file-text"></span> Angebote</a><a class="wc-tabs__item" href="#"><span uk-icon="location"></span> Adressen</a><a class="wc-tabs__item" href="#"><span uk-icon="database"></span> Stammdaten</a></nav>
+        </section>
+
+        <section class="wc-card">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Tabellen</h2><p class="wc-card__subtitle">Aktionen rechts, Status als Badge und gleichbleibende Abstände.</p></div><?= Ui::button('Neu anlegen', '', 'primary', 'plus') ?></div>
+            <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Unternehmen</th><th>Ansprechpartner</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>
+                <tr><td><strong>Musterfirma GmbH</strong><div class="wc-field__help">K-10025</div></td><td>Max Mustermann</td><td><?= Ui::badge('Aktiv', 'success') ?></td><td><div class="w-table-actions"><?= Ui::button('Bearbeiten', '', 'secondary', 'pencil', ['class' => 'wc-button--small']) ?></div></td></tr>
+                <tr><td><strong>Beispiel Logistik AG</strong><div class="wc-field__help">K-10026</div></td><td>Anna Beispiel</td><td><?= Ui::badge('Prüfen', 'warning') ?></td><td><div class="w-table-actions"><?= Ui::button('Bearbeiten', '', 'secondary', 'pencil', ['class' => 'wc-button--small']) ?></div></td></tr>
+            </tbody></table></div>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Leerer Zustand</h2><p class="wc-card__subtitle">Ein leerer Bereich erklärt den nächsten sinnvollen Schritt.</p></div></div>
+            <?= Ui::emptyState('Noch keine Angebote vorhanden', 'Erstellen Sie das erste Angebot direkt aus dem Kundenakt.', 'file-text') ?>
+        </section>
+
+        <section class="wc-card wc-catalog-half">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Ladezustand</h2><p class="wc-card__subtitle">Keine springenden Layouts und keine leeren weißen Flächen.</p></div></div>
+            <div class="wc-stack wc-stack--vertical"><div class="wc-skeleton"></div><div class="wc-skeleton"></div><div class="wc-skeleton"></div></div>
+        </section>
+
+        <section class="wc-card" id="regeln">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Verbindliche Entwicklungsregeln</h2><p class="wc-card__subtitle">Eine neue Oberfläche gilt erst als fertig, wenn diese Kriterien erfüllt sind.</p></div></div>
+            <ul class="wc-rule-list">
+                <li><div><strong>Vorhandene Komponente verwenden</strong><div class="wc-field__help">Neue Sonderlösungen sind nur nach Erweiterung des Design-Systems zulässig.</div></div></li>
+                <li><div><strong>Ausschließlich Design-Tokens</strong><div class="wc-field__help">Keine neuen Hex-Farben, Schatten, Radien oder Schriftdefinitionen direkt in Seiten.</div></div></li>
+                <li><div><strong>Keine Inline-Styles</strong><div class="wc-field__help">Gestaltung gehört in die zentrale Design-System-Datei.</div></div></li>
+                <li><div><strong>Desktop, Mobil und Tastatur prüfen</strong><div class="wc-field__help">Klickflächen mindestens 44 px, sichtbarer Fokus und kontrollierte Tabellen.</div></div></li>
+                <li><div><strong>UI-Katalog aktualisieren</strong><div class="wc-field__help">Neue globale Komponenten werden auf dieser Seite dokumentiert.</div></div></li>
+            </ul>
+            <div class="wc-code">php tools/design-system-audit.php --strict &lt;geänderte-ui-dateien&gt;</div>
+        </section>
+    </div>
+</div>
+<?php \page_end(); ?>

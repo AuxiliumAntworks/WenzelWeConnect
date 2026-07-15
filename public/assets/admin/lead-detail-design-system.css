@@ -1,0 +1,127 @@
+/* Lead detail compatibility layer. Only selectors with a concrete visual role live here. */
+.w-lead-workspace {
+  gap: var(--wc-space-4);
+}
+
+.w-lead-workspace :where(
+  .w-lead-card,
+  .w-lead-kpi,
+  .w-lead-sidebar-card,
+  .w-lead-entry,
+  .w-lead-document,
+  .w-lead-detail-box,
+  .w-lead-link-panel,
+  .w-lead-master-section
+) {
+  border-color: var(--wc-color-border);
+}
+
+.w-lead-workspace :where(.uk-input, .uk-select, .uk-textarea) {
+  box-sizing: border-box;
+  min-height: var(--wc-control-height);
+  padding-inline: var(--wc-space-3);
+  border-color: var(--wc-color-border);
+  background: var(--wc-color-surface);
+  color: var(--wc-color-text);
+}
+
+.w-lead-workspace .uk-textarea {
+  padding-block: var(--wc-space-2);
+}
+
+.w-lead-tabs.wc-tabs {
+  margin-bottom: var(--wc-space-3);
+}
+
+.w-lead-tab.wc-tabs__item {
+  cursor: pointer;
+}
+
+.w-lead-tab-count {
+  background: var(--wc-color-neutral-surface);
+  color: var(--wc-color-text-muted);
+}
+
+.w-lead-tab.is-active .w-lead-tab-count {
+  background: var(--wc-color-success-surface);
+  color: var(--wc-color-success);
+}
+
+.w-lead-action-surface .w-lead-badge.type {
+  background: var(--wc-color-primary);
+  color: var(--wc-color-dark);
+}
+
+.w-lead-action-surface .w-lead-badge.status,
+.w-lead-action-surface .w-lead-badge.relation {
+  background: var(--wc-color-surface);
+  color: var(--wc-color-dark);
+}
+
+.w-lead-action-surface .w-lead-badge.status.is-completed {
+  background: var(--wc-color-success-surface);
+  color: var(--wc-color-success);
+}
+
+.w-lead-action-surface .w-lead-badge.status:is(.is-waiting, .is-warning) {
+  background: var(--wc-color-warning-surface);
+  color: var(--wc-color-warning);
+}
+
+.w-lead-action-surface .w-lead-badge.status.is-cancelled {
+  background: var(--wc-color-neutral-surface);
+  color: var(--wc-color-neutral);
+}
+
+.w-lead-kpi.is-overdue {
+  border-color: var(--wc-color-danger);
+  background: var(--wc-color-danger-surface);
+}
+
+.w-lead-kpi.is-overdue .w-lead-kpi-value {
+  color: var(--wc-color-danger);
+}
+
+.w-lead-kpi.is-today {
+  border-color: var(--wc-color-warning);
+  background: var(--wc-color-warning-surface);
+}
+
+.w-lead-kpi.is-upcoming {
+  border-color: var(--wc-color-success);
+  background: var(--wc-color-success-surface);
+}
+
+.w-lead-entry-actions,
+.w-lead-document-actions {
+  align-items: center;
+  gap: var(--wc-space-2);
+}
+
+.w-lead-entry-actions form,
+.w-lead-document-actions form {
+  display: inline-flex;
+  margin: var(--wc-space-0);
+}
+
+.w-lead-document-upload {
+  gap: var(--wc-space-3);
+  padding: var(--wc-space-3);
+  border-color: var(--wc-color-border-strong);
+  background: var(--wc-color-surface-muted);
+}
+
+.w-lead-document-upload .wc-file-picker {
+  min-width: 0;
+}
+
+.w-lead-master-edit-button {
+  backdrop-filter: none;
+}
+
+@media (max-width: 40rem) {
+  .w-lead-document-upload,
+  .w-lead-document {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

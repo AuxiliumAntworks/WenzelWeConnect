@@ -177,41 +177,43 @@ if ($leadIsDeleted) {
 }
 ?>
 <link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1444">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=3">
+<link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=1">
 
 <div class="w-lead-workspace">
-    <section class="w-lead-hero">
-        <div class="w-lead-hero-main">
-            <div class="w-lead-hero-copy">
-                <div class="w-lead-hero-badges">
+    <section class="wc-focus-surface w-lead-action-surface" aria-label="Lead im Überblick">
+        <div class="wc-focus-surface__main w-lead-action-surface__main">
+            <div class="wc-focus-surface__content w-lead-action-surface__copy">
+                <div class="wc-focus-surface__badges w-lead-action-surface__badges">
                     <span class="w-lead-badge type"><span uk-icon="<?= e($leadTypeIcon) ?>"></span><?= e($leadTypeCaption) ?></span>
                     <span class="w-lead-badge status <?= e($statusClass) ?>"><?= e($statusLabel) ?></span>
                     <?php if ($leadIsDeleted): ?><span class="w-lead-badge status is-cancelled">Gelöscht</span><?php endif; ?>
                     <?php if ($leadParent): ?><a class="w-lead-badge relation" href="/admin/leads/show?id=<?= (int)$leadParent['id'] ?>"><span uk-icon="link"></span> Folgelead von #<?= (int)$leadParent['id'] ?></a><?php endif; ?>
                 </div>
-                <h1><?= e((string)$lead['subject']) ?></h1>
-                <div class="w-lead-hero-customer">
+                <h2 class="wc-focus-surface__title">Lead im Überblick</h2>
+                <div class="wc-focus-surface__summary w-lead-action-surface__customer">
                     <span uk-icon="home"></span>
                     <?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>"><?= e($customerName) ?></a><?php else: ?><strong><?= e($customerName) ?></strong><?php endif; ?>
                     <?php if ($contactName !== ''): ?><span>·</span><span><?= e($contactName) ?></span><?php endif; ?>
                 </div>
-                <div class="w-lead-hero-meta">
+                <div class="wc-focus-surface__meta w-lead-action-surface__meta">
                     <span><span uk-icon="user"></span><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></span>
                     <span><span uk-icon="calendar"></span>Angelegt <?= e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—') ?></span>
                     <span><span uk-icon="history"></span>Aktualisiert <?= e(!empty($lead['updated_at']) ? date('d.m.Y H:i', strtotime((string)$lead['updated_at'])) : '—') ?></span>
                     <span><span uk-icon="hashtag"></span>Lead #<?= (int)$leadId ?></span>
                 </div>
             </div>
-            <div class="w-lead-hero-actions">
+            <div class="wc-focus-surface__actions w-lead-action-surface__actions">
                 <?php if (!$leadIsDeleted): ?>
-                    <button class="uk-button w-primary js-lead-open-activity" type="button"><span uk-icon="plus-circle"></span> Aktivität erfassen</button>
+                    <button class="wc-button wc-button--primary js-lead-open-activity" type="button"><span uk-icon="plus-circle"></span> Aktivität erfassen</button>
                 <?php endif; ?>
-                <?php if ($primaryPhone !== ''): ?><a class="uk-button uk-button-default" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
-                <?php if ($primaryEmail !== ''): ?><a class="uk-button uk-button-default" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
-                <a class="uk-button uk-button-default" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
-                <?php if (!$leadIsDeleted): ?><a class="uk-button w-primary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
+                <?php if ($primaryPhone !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
+                <?php if ($primaryEmail !== ''): ?><a class="wc-button wc-button--secondary" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
+                <a class="wc-button wc-button--secondary" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
+                <?php if (!$leadIsDeleted): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
                 <div class="uk-inline">
-                    <button class="uk-button uk-button-default" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
-                    <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-hero">
+                    <button class="wc-button wc-button--secondary" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
+                    <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-action-surface">
                         <ul class="uk-nav uk-dropdown-nav">
                             <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
                             <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a></li><?php endif; ?>
@@ -265,10 +267,10 @@ if ($leadIsDeleted) {
 
     <div class="w-lead-body">
         <main class="w-lead-main">
-            <div class="w-lead-tabs" role="tablist" aria-label="Leadbereiche">
-                <button class="w-lead-tab" type="button" role="tab" aria-selected="true" data-lead-tab="activity"><span uk-icon="comments"></span> Verlauf <span class="w-lead-tab-count"><?= count($leadEntries) ?></span></button>
-                <button class="w-lead-tab" type="button" role="tab" aria-selected="false" data-lead-tab="details"><span uk-icon="info"></span> Details</button>
-                <button class="w-lead-tab" type="button" role="tab" aria-selected="false" data-lead-tab="documents"><span uk-icon="folder"></span> Dokumente <span class="w-lead-tab-count"><?= count($leadDocuments) ?></span></button>
+            <div class="w-lead-tabs wc-tabs" role="tablist" aria-label="Leadbereiche">
+                <button class="w-lead-tab wc-tabs__item is-active" type="button" role="tab" aria-selected="true" tabindex="0" data-lead-tab="activity"><span uk-icon="comments"></span> Verlauf <span class="w-lead-tab-count"><?= count($leadEntries) ?></span></button>
+                <button class="w-lead-tab wc-tabs__item" type="button" role="tab" aria-selected="false" tabindex="-1" data-lead-tab="details"><span uk-icon="info"></span> Details</button>
+                <button class="w-lead-tab wc-tabs__item" type="button" role="tab" aria-selected="false" tabindex="-1" data-lead-tab="documents"><span uk-icon="folder"></span> Dokumente <span class="w-lead-tab-count"><?= count($leadDocuments) ?></span></button>
             </div>
 
             <section class="w-lead-panel" data-lead-panel="activity" id="lead-tab-activity">
@@ -334,10 +336,10 @@ if ($leadIsDeleted) {
                                     <div class="w-lead-entry-head">
                                         <div class="w-lead-entry-meta"><strong><?= e((string)($entry['user_name'] ?: 'System')) ?></strong> · <?= e(date('d.m.Y H:i', strtotime((string)$entry['created_at']))) ?><?= $wasEdited ? ' · bearbeitet' : '' ?></div>
                                         <div class="w-lead-entry-actions">
-                                            <button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-followup-appointment" data-entry-id="<?= $entryId ?>" title="Folgetermin anlegen"><span uk-icon="calendar"></span></button>
-                                            <button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-entry-comment" title="Kommentar hinzufügen"><span uk-icon="comment"></span></button>
-                                            <?php if ($canEditEntry): ?><button type="button" class="uk-button uk-button-default uk-button-small w-icon-button js-lead-entry-edit" title="Eintrag bearbeiten"><span uk-icon="pencil"></span></button><?php endif; ?>
-                                            <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="uk-button uk-button-danger uk-button-small w-icon-button" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
+                                            <button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-followup-appointment" data-entry-id="<?= $entryId ?>" aria-label="Folgetermin anlegen" title="Folgetermin anlegen"><span uk-icon="calendar"></span></button>
+                                            <button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-comment" aria-label="Kommentar hinzufügen" title="Kommentar hinzufügen"><span uk-icon="comment"></span></button>
+                                            <?php if ($canEditEntry): ?><button type="button" class="wc-button wc-button--secondary wc-button--icon js-lead-entry-edit" aria-label="Eintrag bearbeiten" title="Eintrag bearbeiten"><span uk-icon="pencil"></span></button><?php endif; ?>
+                                            <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="wc-button wc-button--danger wc-button--icon" aria-label="Eintrag löschen" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
                                         </div>
                                     </div>
                                     <?php if (!empty($entry['result_code']) || !empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><?php if (!empty($entry['result_code'])): ?><span class="w-lead-entry-tag"><span uk-icon="check"></span><?= e(wenzel_lead_entry_result_label((string)$entry['result_code'])) ?></span><?php endif; ?><?php if (!empty($entry['follow_up_at'])): ?><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span><?php endif; ?></div><?php endif; ?>
@@ -367,8 +369,8 @@ if ($leadIsDeleted) {
                         <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine Outlook-E-Mail samt Anhängen übernehmen.</p></div>
                         <a class="uk-button uk-button-default uk-button-small" href="/admin/leads/email-import?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
                     </div>
-                    <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input class="uk-input" type="file" name="documents[]" multiple required accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx"><button class="uk-button w-primary"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
-                    <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dokumente vorhanden.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="uk-button uk-button-danger uk-button-small"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
+                    <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
+                    <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dokumente vorhanden.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="wc-button wc-button--secondary wc-button--icon" href="/admin/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>" aria-label="Dokument herunterladen" title="Dokument herunterladen"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="wc-button wc-button--danger wc-button--icon" type="submit" aria-label="Dokument löschen" title="Dokument löschen"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
                 </div>
             </section>
         </main>
@@ -553,4 +555,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1445" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1446" defer></script>

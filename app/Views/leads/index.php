@@ -1,0 +1,189 @@
+<?php
+
+use App\Admin\Ui;
+
+/** @var string $pageTitle */
+/** @var string $pageSubtitle */
+/** @var string $query */
+/** @var string $type */
+/** @var string $status */
+/** @var string $completion */
+/** @var string $scope */
+/** @var int $offerId */
+/** @var int $leadTotal */
+/** @var bool $softDeleteEnabled */
+/** @var bool $showDeleted */
+/** @var array<string,int> $pagination */
+/** @var list<array<string,mixed>> $rows */
+
+\page_start($pageTitle, $pageSubtitle);
+\alert_saved();
+?>
+<link rel="stylesheet" href="/assets/admin/leads.css?v=3">
+
+<?php if (isset($_GET['deleted'])): ?>
+    <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
+<?php endif; ?>
+<?php if (isset($_GET['already_deleted'])): ?>
+    <?= Ui::alert('Dieser Lead war bereits gelöscht.', 'warning', 'Bereits gelöscht') ?>
+<?php endif; ?>
+<?php if ($scope === 'mine'): ?>
+    <?php Ui::toast('Es werden nur Leads angezeigt, für die Sie verantwortlich sind oder die Sie angelegt beziehungsweise zuletzt bearbeitet haben.', 'info', 'Meine Leads'); ?>
+<?php endif; ?>
+<?php if ($offerId > 0): ?>
+    <?= Ui::alert('Es werden nur Leads zum Angebot #'.$offerId.' angezeigt.', 'info', 'Angebotsfilter aktiv') ?>
+<?php endif; ?>
+<?php if ($showDeleted): ?>
+    <?= Ui::alert('Diese Einträge sind ausgeblendet und bleiben zur Nachvollziehbarkeit erhalten.', 'warning', 'Gelöschte Leads') ?>
+<?php endif; ?>
+
+<div class="wc-filter-surface">
+    <form method="get" class="wc-filter-surface__form w-filter-grid w-lead-list-filters" id="leadFilterForm">
+        <?php if ($scope === 'mine'): ?><input type="hidden" name="scope" value="mine"><?php endif; ?>
+        <?php if ($offerId > 0): ?><input type="hidden" name="offer_id" value="<?= $offerId ?>"><?php endif; ?>
+        <input type="hidden" name="page" value="1">
+        <input type="hidden" name="per_page" value="<?= (int)$pagination['per_page'] ?>">
+
+        <div class="wc-field w-lead-live-search">
+            <label class="wc-field__label" for="leadLiveSearch">Livesuche</label>
+            <div class="uk-inline uk-width-1-1">
+                <span class="uk-form-icon" uk-icon="search"></span>
+                <input class="wc-input" id="leadLiveSearch" name="q" value="<?= e($query) ?>" placeholder="Kunde, Lead, Angebot oder Kontakt …" autocomplete="off">
+            </div>
+        </div>
+        <div class="wc-field">
+            <label class="wc-field__label" for="leadTypeFilter">Leadart</label>
+            <select class="wc-select" id="leadTypeFilter" name="type">
+                <option value="">Alle</option>
+                <?php foreach (\wenzel_lead_type_options() as $key => $label): ?>
+                    <option value="<?= e($key) ?>"<?= \selected($type, $key) ?>><?= e($label) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="wc-field">
+            <label class="wc-field__label" for="leadStatusFilter">Status</label>
+            <select class="wc-select" id="leadStatusFilter" name="status">
+                <option value="">Alle</option>
+                <?php foreach (\wenzel_lead_status_options() as $key => $label): ?>
+                    <option value="<?= e($key) ?>"<?= \selected($status, $key) ?>><?= e($label) ?></option>
+                <?php endforeach; ?>
+                <?php if ($softDeleteEnabled): ?>
+                    <option value="deleted"<?= \selected($status, 'deleted') ?>>Gelöscht</option>
+                <?php endif; ?>
+            </select>
+        </div>
+        <div class="wc-field">
+            <label class="wc-field__label" for="leadCompletionFilter">Abschluss</label>
+            <select class="wc-select" id="leadCompletionFilter" name="completion">
+                <option value="active"<?= \selected($completion, 'active') ?>>Nicht abgeschlossen</option>
+                <option value="all"<?= \selected($completion, 'all') ?>>Alle Leads</option>
+                <option value="closed"<?= \selected($completion, 'closed') ?>>Nur abgeschlossen</option>
+            </select>
+        </div>
+        <div class="wc-actions">
+            <?= Ui::button('Filtern', '', 'secondary', 'search', ['type' => 'submit']) ?>
+            <?= Ui::button('Zurücksetzen', '/admin/leads?_filter_reset=1', 'ghost', 'close', ['id' => 'leadLiveSearchReset', 'data-filter-reset' => 'true']) ?>
+        </div>
+    </form>
+
+    <div class="wc-actions wc-filter-surface__actions">
+        <span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount"><?= $query !== '' ? $leadTotal.' Treffer im Gesamtbestand' : '' ?></span>
+        <?= $scope === 'mine'
+            ? Ui::button('Alle Leads', '/admin/leads?_filter_reset=1', 'secondary', 'list', ['data-filter-reset' => 'true'])
+            : Ui::button('Meine Leads', '/admin/leads?scope=mine', 'secondary', 'user') ?>
+        <?= Ui::button('Kalender', '/admin/leads/calendar', 'secondary', 'calendar') ?>
+        <?= Ui::button('E-Mail einlesen', '/admin/leads/mail-inbox', 'secondary', 'mail') ?>
+        <?= Ui::button('Neuer Lead', '/admin/leads/create', 'primary', 'plus') ?>
+    </div>
+</div>
+
+<?= \wenzel_admin_pagination_controls($pagination) ?>
+
+<section class="wc-card">
+    <div class="wc-card__header">
+        <div>
+            <h2 class="wc-card__title">Leadübersicht</h2>
+            <p class="wc-card__subtitle"><?= $leadTotal ?> <?= $leadTotal === 1 ? 'Eintrag' : 'Einträge' ?></p>
+        </div>
+        <?= Ui::badge($leadTotal.' Leads', 'primary', 'bolt') ?>
+    </div>
+    <div class="wc-table-wrap">
+        <table class="wc-table" id="leadListTable">
+            <thead>
+                <tr>
+                    <th class="w-lead-type-cell"><span class="uk-hidden">Leadart</span></th>
+                    <th>Datum</th>
+                    <th>Lead</th>
+                    <th>Kunde / Angebot</th>
+                    <th>Verantwortlich</th>
+                    <th>Status</th>
+                    <th class="uk-text-right">Aktionen</th>
+                </tr>
+            </thead>
+            <tbody>
+            <?php foreach ($rows as $row): ?>
+                <?php
+                $isFollowUpDate = (string)($row['list_date_kind'] ?? '') === 'follow_up';
+                $leadDate = $isFollowUpDate
+                    ? \wenzel_lead_datetime_local($row, 'follow_up_at')
+                    : \wenzel_lead_activity_datetime($row);
+                $leadDateTimestamp = $leadDate ? $leadDate->getTimestamp() : time();
+                $typeCode = (string)$row['lead_type_code'];
+                $typeIcon = \wenzel_lead_type_icon($typeCode);
+                $typeLabel = \wenzel_lead_type_label($typeCode);
+                $statusCode = (string)$row['status_code'];
+                $statusVariant = $statusCode === 'waiting_customer' ? 'warning' : ($statusCode === 'completed' ? 'success' : 'neutral');
+                $searchText = implode(' ', array_filter([
+                    (string)$row['subject'],
+                    $typeLabel,
+                    (string)($row['contact_name'] ?? ''),
+                    (string)$row['customer_name'],
+                    (string)($row['offer_number'] ?? ''),
+                    (string)($row['user_name'] ?? ''),
+                    \wenzel_lead_status_label($statusCode),
+                    date('d.m.Y H:i', $leadDateTimestamp),
+                ]));
+                ?>
+                <tr class="js-lead-row" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
+                    <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
+                    <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?><?= $isFollowUpDate ? ' · Nachfassen' : '' ?></div></td>
+                    <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>
+                    <td><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
+                    <td><?= e((string)($row['user_name'] ?: '—')) ?></td>
+                    <td><?= Ui::badge(\wenzel_lead_status_label($statusCode), $statusVariant) ?></td>
+                    <td>
+                        <div class="wc-actions uk-flex-right">
+                            <?= Ui::button('Details', '/admin/leads/show?id='.(int)$row['id'], 'ghost', 'search', ['class' => 'wc-button--small']) ?>
+                            <?php if (!$showDeleted): ?>
+                                <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'], 'secondary', 'pencil', [
+                                    'class' => 'wc-button--small wc-button--icon',
+                                    'aria-label' => 'Lead bearbeiten',
+                                    'title' => 'Lead bearbeiten',
+                                ]) ?>
+                                <form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
+                                    <?= \csrf_field() ?>
+                                    <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                    <?= Ui::button('', '', 'danger', 'trash', [
+                                        'type' => 'submit',
+                                        'class' => 'wc-button--small wc-button--icon',
+                                        'aria-label' => 'Lead löschen',
+                                        'title' => 'Lead löschen',
+                                    ]) ?>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$rows): ?>
+                <tr><td colspan="7"><?= Ui::emptyState('Keine Leads gefunden', 'Filter anpassen oder einen neuen Lead anlegen.', 'bolt') ?></td></tr>
+            <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<?= \wenzel_admin_pagination_controls($pagination) ?>
+<?= \wenzel_admin_server_live_search_script('leadLiveSearch') ?>
+
+<?php \page_end(); ?>

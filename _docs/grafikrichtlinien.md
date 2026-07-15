@@ -9,17 +9,19 @@ scanbar, dicht genug fuer wiederholte Nutzung und fachlich klar sein.
 
 ## SOLL-Referenz
 
-Die Seite `/admin/offers/` ist die aktuelle Referenz fuer das gewuenschte
-Admin-Design.
+Die Seiten `/admin/offers/` und `/admin/leads/edit` sind die aktuellen
+SOLL-Referenzen fuer das gewuenschte Admin-Design:
 
-Die Seite `/admin/settings/design-patterns` ist die interne Musterseite fuer
-benannte UI-Bereiche. Sie uebersetzt die SOLL-Referenz in konkrete Elemente wie
-Seitenkopf, Toolbar, Buttons, Formulare, Tabs, Filter, Tabellen, Hinweise,
-Empty-State, Ladezustand, Diagramme, PDF-Elemente und die Public-Hero-Ausnahme.
+- `/admin/offers/` fuer Uebersichten, Filter, Listen und Tabellen
+- `/admin/leads/edit` fuer Detail- und Formulararbeitsflaechen, gegliederte
+  Arbeitsschritte, Livesuche und eine kompakte Zusammenfassung
 
-Jeder Bereich und jedes Element auf dieser Musterseite ist mit einer
-Namensmarke versehen. Diese Namen sind das gemeinsame Vokabular fuer Review,
-Umsetzung und Fehlerbeschreibung.
+In der Seite `/admin/settings/design-system/`finden sich die definierten Elemente
+
+Die Seite `/admin/settings/design-patterns` ist die interne Musterseite fuer benannte UI-Bereiche. Sie uebersetzt die SOLL-Referenzen in konkrete Elemente wie
+Seitenkopf, Toolbar, Buttons, Formulare, Tabs, Filter, Tabellen, Hinweise, Empty-State, Ladezustand, Diagramme, PDF-Elemente und die Public-Hero-Ausnahme.
+
+Jeder Bereich und jedes Element auf dieser Musterseite ist mit einer Namensmarke versehen. Diese Namen sind das gemeinsame Vokabular fuer Review, Umsetzung und Fehlerbeschreibung.
 
 Neue oder migrierte Admin-Bereiche sollen sich daran orientieren:
 
@@ -89,8 +91,8 @@ PDF-Typografie und Preisformat:
 - Keine verschachtelten UI-Cards. Cards nur fuer wiederholte Einheiten,
   Modale oder klar gerahmte Werkzeuge.
 - Custom-Cards und Panels mit maximal `8px` Radius, ausser das bestehende
-  Designsystem oder die SOLL-Referenz `/admin/offers/` definiert die konkrete
-  Komponente anders.
+  Designsystem oder eine der SOLL-Referenzen `/admin/offers/` und
+  `/admin/leads/edit` definiert die konkrete Komponente anders.
 - Keine sichtbaren Texte, die nur erklaeren, wie eine Oberflaeche zu bedienen
   ist. Beschriftungen, Feldlabels, Status, Fehlermeldungen und echte
   Fachinformationen bleiben erlaubt.
@@ -108,8 +110,8 @@ PDF-Typografie und Preisformat:
   Gibt es nur eine Option, ist diese Option das Ziel. Direkte Klicks auf
   Buttons, Links, Formulare und Eingabefelder bleiben davon ausgenommen.
   Jede verlinkte Zeile muss bei Hover/Mouse-over sichtbar reagieren.
-- Detailseiten mit mehreren fachlichen Aktionen verwenden die dunkle
-  Action-Surface nach dem Muster der Angebotsdetailseite
+- Detailseiten mit mehreren fachlichen Aktionen verwenden den dunklen
+  Fokusbereich `wc-focus-surface` nach dem Muster der Angebotsdetailseite
   `/admin/offers/show/`: Status/Fakten oben, darunter thematisch gruppierte
   Aktionen. Der Seitenkopf bleibt fuer Titel, Kontext und optionales Logo
   reserviert.
@@ -128,6 +130,7 @@ php tools/graphics-guidelines-check.php
 ```
 
 Der Check ersetzt keine visuelle Browser-Pruefung, macht aber die wichtigsten
-Risikosignale sichtbar. Treffer im Umfeld der SOLL-Referenz sind nicht
-automatisch falsch; entscheidend ist, ob das Ergebnis visuell dem
-`/admin/offers/`-Muster entspricht oder davon abweicht.
+Risikosignale sichtbar. Treffer im Umfeld der SOLL-Referenzen sind nicht
+automatisch falsch; entscheidend ist, ob das Ergebnis visuell den Mustern aus
+`/admin/offers/` beziehungsweise `/admin/leads/edit` entspricht oder davon
+abweicht.

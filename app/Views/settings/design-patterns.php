@@ -64,7 +64,10 @@ $nameTag = static function (string $name, string $code = ''): string {
                 <h2 class="wc-card__title">Design-Definitionen</h2>
                 <p class="wc-card__subtitle">Quelle ist `Layout::settings()` mit Werten aus `design_settings` und den globalen Aktionsfarben.</p>
             </div>
-            <?= Ui::badge('SOLL: /admin/offers/', 'primary', 'check') ?>
+            <div class="wc-actions">
+                <?= Ui::badge('SOLL: /admin/offers/', 'primary', 'check') ?>
+                <?= Ui::badge('SOLL: /admin/leads/edit', 'primary', 'check') ?>
+            </div>
         </div>
         <div class="w-design-token-grid">
             <?php foreach ($tokens as $token): ?>

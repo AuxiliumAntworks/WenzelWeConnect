@@ -12731,1246 +12731,6 @@ if ($path === '/admin/leads/link-search') {
 }
 
 
-if ($path === '/admin/leads' || $path === '/admin/leads/calendar' || $path === '/admin/leads/create' || $path === '/admin/leads/edit' || $path === '/admin/leads/show' || $path === '/admin/leads/entry-create' || $path === '/admin/leads/delete') {
-    require_admin();
-    try {
-    $pdo=Database::pdo();
-    $leadSchemaReady = wenzel_leads_schema_ensure($pdo);
-    wenzel_lead_calendar_schema_ensure($pdo);
-    $isEdit=in_array($path,['/admin/leads/create','/admin/leads/edit','/admin/leads/entry-create','/admin/leads/delete'],true);
-    Auth::requirePermission($isEdit ? 'customers.edit' : 'customers.view');
-    if (!$leadSchemaReady) {
-        page_start('Leads – Installation erforderlich','Das Lead-Datenmodell ist auf diesem Server noch nicht vollständig installiert.');
-        echo '<div class="uk-alert-danger" uk-alert><h3>Lead-Datenbankstruktur fehlt</h3><p>Bitte die mitgelieferte Migration <code>_database/migrations/095_lead_001_004.sql und 096_lead_entries.sql</code> in der produktiven Datenbank ausführen.</p><p>Der Bereich wurde abgefangen, damit kein HTTP-500-Fehler mehr entsteht.</p></div>';
-        page_end(); exit;
-    }
-    if ($path === '/admin/leads/delete') {
-        csrf_check();
-        $deleteLeadId=(int)($_POST['id'] ?? $_POST['lead_id'] ?? 0);
-        if($deleteLeadId<1){ http_response_code(400); exit('Lead-ID fehlt.'); }
-        $deleteReason=trim((string)($_POST['delete_reason'] ?? ''));
-        $uid=(int)(current_user_id() ?: 0);
-        $lookup=$pdo->prepare('SELECT id,subject,deleted_at FROM leads WHERE id=:id LIMIT 1');
-        $lookup->execute([':id'=>$deleteLeadId]);
-        $deleteLead=$lookup->fetch();
-        if(!$deleteLead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        if(!empty($deleteLead['deleted_at'])){ redirect('/admin/leads?deleted=1&already_deleted=1'); }
-        $pdo->beginTransaction();
-        try{
-            $pdo->prepare('UPDATE leads SET deleted_at=NOW(),deleted_by=:deleted_by,delete_reason=:delete_reason,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND deleted_at IS NULL')->execute([
-                ':deleted_by'=>$uid?:null,
-                ':delete_reason'=>$deleteReason!==''?$deleteReason:null,
-                ':updated_by'=>$uid?:null,
-                ':id'=>$deleteLeadId,
-            ]);
-            $entryText='Lead wurde gelöscht.'.($deleteReason!==''?"
-Grund: ".$deleteReason:'');
-            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                ':lead_id'=>$deleteLeadId,
-                ':user_id'=>$uid?:null,
-                ':entry_text'=>$entryText,
-            ]);
-            Audit::log('lead.deleted',$uid?:null,'lead',(string)$deleteLeadId,['subject'=>(string)$deleteLead['subject'],'reason'=>$deleteReason]);
-            if($pdo->inTransaction()){$pdo->commit();}
-        }catch(Throwable $e){
-            if($pdo->inTransaction())$pdo->rollBack();
-            http_response_code(500); exit('Lead konnte nicht gelöscht werden: '.$e->getMessage());
-        }
-        wenzel_lead_follow_up_calendar_sync($pdo,$deleteLeadId,false);
-        redirect('/admin/leads?deleted=1');
-    }
-    if ($path === '/admin/leads/calendar') {
-        $tz=new DateTimeZone('Europe/Vienna');
-        $monthRaw=trim((string)($_GET['month'] ?? date('Y-m')));
-        if(!preg_match('/^\d{4}-\d{2}$/',$monthRaw)) $monthRaw=date('Y-m');
-        try{$monthStart=new DateTimeImmutable($monthRaw.'-01 00:00:00',$tz);}catch(Throwable $e){$monthStart=new DateTimeImmutable(date('Y-m-01').' 00:00:00',$tz);}
-        $monthEnd=$monthStart->modify('first day of next month');
-        $gridStart=$monthStart->modify('monday this week');
-        if((int)$monthStart->format('N')===1)$gridStart=$monthStart;
-        $lastDay=$monthEnd->modify('-1 day');
-        $gridEnd=$lastDay->modify('sunday this week')->modify('+1 day');
-        $type=trim((string)($_GET['type'] ?? ''));
-        $status=trim((string)($_GET['status'] ?? ''));
-        $responsible=(int)($_GET['responsible_user_id'] ?? 0);
-        $where=['((l.start_at >= :from_start AND l.start_at < :to_start) OR (l.follow_up_at >= :from_follow AND l.follow_up_at < :to_follow) OR (l.start_at IS NULL AND l.follow_up_at IS NULL AND l.created_at >= :from_created AND l.created_at < :to_created))'];
-        $params=[':from_start'=>$gridStart->format('Y-m-d H:i:s'),':to_start'=>$gridEnd->format('Y-m-d H:i:s'),':from_follow'=>$gridStart->format('Y-m-d H:i:s'),':to_follow'=>$gridEnd->format('Y-m-d H:i:s'),':from_created'=>$gridStart->format('Y-m-d H:i:s'),':to_created'=>$gridEnd->format('Y-m-d H:i:s')];
-        if(db_column_exists('leads','deleted_at')){ $where[]='l.deleted_at IS NULL'; }
-        if($type==='offer_sent'){
-            $where[]='l.source="offer_mail"';
-        }elseif($type==='mail'){
-            $where[]='l.lead_type_code="mail" AND COALESCE(l.source,"")<>"offer_mail"';
-        }elseif($type!==''){
-            $where[]='l.lead_type_code=:type';$params[':type']=$type;
-        }
-        if($status!==''){$where[]='l.status_code=:status';$params[':status']=$status;}
-        if($responsible>0){$where[]='l.responsible_user_id=:responsible';$params[':responsible']=$responsible;}
-        $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.implode(' AND ',$where).' ORDER BY COALESCE(l.start_at,l.follow_up_at,l.created_at) ASC,l.id ASC';
-        $st=$pdo->prepare($sql);$st->execute($params);$calendarRows=$st->fetchAll();
-        $users=$pdo->query('SELECT id,name FROM users WHERE status="active" ORDER BY name ASC')->fetchAll();
-        $byDay=[];$upcoming=[];
-        foreach($calendarRows as $row){
-            $eventDates=[];
-            if(!empty($row['start_at']))$eventDates[]=['at'=>(string)$row['start_at'],'kind'=>'lead'];
-            elseif(empty($row['follow_up_at']))$eventDates[]=['at'=>(string)$row['created_at'],'kind'=>'lead'];
-            if(!empty($row['follow_up_at']) && (empty($row['start_at']) || substr((string)$row['follow_up_at'],0,16)!==substr((string)$row['start_at'],0,16)))$eventDates[]=['at'=>(string)$row['follow_up_at'],'kind'=>'followup'];
-            foreach($eventDates as $eventDate){$ts=strtotime($eventDate['at']);if($ts<=$gridStart->getTimestamp()||$ts>=$gridEnd->getTimestamp())continue;$event=$row;$event['calendar_at']=$eventDate['at'];$event['calendar_kind']=$eventDate['kind'];$event['calendar_type_code']=(string)$event['lead_type_code'];$event['calendar_type_label']=wenzel_lead_type_label((string)$event['lead_type_code']);$event['calendar_href']='/admin/leads/show?id='.(int)$event['id'];if((string)($event['source']??'')==='offer_mail'){$event['calendar_type_code']='offer_sent';$event['calendar_type_label']='Angebot gesendet';$event['subject']='Angebot '.trim((string)($event['offer_number']??'')).' gesendet';$event['calendar_href']=!empty($event['offer_id'])?'/admin/offers/show?id='.(int)$event['offer_id']:'/admin/leads/show?id='.(int)$event['id'];}elseif($eventDate['kind']==='followup'){$event['subject']='Wiedervorlage: '.$event['subject'];}$key=date('Y-m-d',$ts);$byDay[$key][]=$event;if($ts>=time())$upcoming[]=$event;}
-        }
-        $inboxParams=[':inbox_from'=>$gridStart->format('Y-m-d H:i:s'),':inbox_to'=>$gridEnd->format('Y-m-d H:i:s')];$inboxSql='SELECT i.*,u.name user_name FROM lead_outlook_inbox i LEFT JOIN users u ON u.id=i.user_id WHERE i.status="pending" AND i.start_at>=:inbox_from AND i.start_at<:inbox_to';if($responsible>0){$inboxSql.=' AND i.user_id=:inbox_user';$inboxParams[':inbox_user']=$responsible;}$inboxSt=$pdo->prepare($inboxSql);$inboxSt->execute($inboxParams);foreach($inboxSt->fetchAll() as $ir){if($type!==''&&$type!=='outlook_pending')continue;$event=$ir;$event['calendar_at']=$ir['start_at'];$event['calendar_kind']='outlook_pending';$event['calendar_type_code']='outlook_pending';$event['calendar_type_label']='Outlook: zu bearbeiten';$event['calendar_href']='/admin/leads/outlook-inbox/edit?id='.(int)$ir['id'];$event['status_code']='open';$key=date('Y-m-d',strtotime($ir['start_at']));$byDay[$key][]=$event;if(strtotime($ir['start_at'])>=time())$upcoming[]=$event;}
-        foreach($byDay as &$dayEvents){usort($dayEvents,static fn($a,$b)=>strcmp((string)$a['calendar_at'],(string)$b['calendar_at']));}unset($dayEvents);
-        usort($upcoming,static fn($a,$b)=>strcmp((string)$a['calendar_at'],(string)$b['calendar_at']));
-        $prev=$monthStart->modify('-1 month')->format('Y-m');$next=$monthStart->modify('+1 month')->format('Y-m');
-        $keep='&type='.rawurlencode($type).'&status='.rawurlencode($status).'&responsible_user_id='.$responsible;
-        page_start('Lead-Kalender','Alle Termine, Wiedervorlagen, Telefonate, Mails und versendeten Angebote in einer gemeinsamen Kalenderansicht.');
-        echo '<style>
-        .w-lead-calendar-toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.w-lead-calendar-nav{display:flex;align-items:center;gap:6px}.w-lead-calendar-month{min-width:190px;text-align:center;font-size:1.08rem;font-weight:800}.w-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #dfe3e8;border-radius:14px;overflow:visible;background:#fff;box-shadow:0 8px 24px rgba(17,20,41,.06)}.w-calendar-weekday{padding:8px 6px;background:#111429;color:#fff;font-size:.72rem;font-weight:750;text-align:center;text-transform:uppercase;letter-spacing:.05em}.w-calendar-weekday:first-child{border-radius:13px 0 0 0}.w-calendar-weekday:nth-child(7){border-radius:0 13px 0 0}.w-calendar-day{position:relative;min-height:112px;padding:6px;border-right:1px solid #e8ebef;border-top:1px solid #e8ebef;background:#fff;overflow:visible}.w-calendar-day:nth-child(7n){border-right:0}.w-calendar-day.is-outside{background:#f7f8fa;color:#9298a1}.w-calendar-day.is-today{box-shadow:inset 0 0 0 2px #82BC21;z-index:2}.w-calendar-date{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:.82rem;margin-bottom:4px}.w-calendar-count{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#eef1f4;font-size:.66rem;color:#59616d}.w-calendar-event{position:relative;display:flex;align-items:center;gap:5px;min-width:0;padding:4px 6px;margin:3px 0;border-radius:6px;background:#f2f5f7;border-left:3px solid #82BC21;color:#111429;text-decoration:none;font-size:.7rem;line-height:1.15;transition:transform .12s ease,box-shadow .12s ease,background .12s ease;z-index:3}.w-calendar-event:hover,.w-calendar-event:focus{background:#e9eef2;color:#111429;transform:translateY(-1px);box-shadow:0 4px 12px rgba(17,20,41,.12);z-index:40;outline:none}.w-calendar-event.type-appointment{border-left-color:#82BC21}.w-calendar-event.type-phone{border-left-color:#2563eb}.w-calendar-event.type-mail{border-left-color:#d97706}.w-calendar-event.type-request{border-left-color:#0f766e;background:#ecfdf5}.w-calendar-event.type-offer_sent{border-left-color:#7c3aed;background:#f5f1ff}.w-calendar-event.type-outlook_pending{border-left-color:#dc2626;background:#fff1f2}.w-calendar-event.is-completed{opacity:.6}.w-calendar-event-time{font-weight:800;flex:0 0 auto}.w-calendar-event-title{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650}.w-calendar-popover{position:absolute;left:8px;bottom:calc(100% + 8px);width:300px;max-width:calc(100vw - 32px);padding:12px 13px;border-radius:11px;background:#111429;color:#fff;box-shadow:0 16px 36px rgba(17,20,41,.28);opacity:0;visibility:hidden;transform:translateY(5px);pointer-events:none;transition:opacity .14s ease,transform .14s ease,visibility .14s;z-index:1000;text-align:left;font-size:.76rem;line-height:1.38}.w-calendar-popover:after{content:"";position:absolute;left:16px;top:100%;border:7px solid transparent;border-top-color:#111429}.w-calendar-event:hover .w-calendar-popover,.w-calendar-event:focus .w-calendar-popover{opacity:1;visibility:visible;transform:translateY(0)}.w-calendar-popover-title{font-size:.84rem;font-weight:800;margin-bottom:7px;color:#fff}.w-calendar-popover-grid{display:grid;grid-template-columns:76px 1fr;gap:4px 8px}.w-calendar-popover-label{color:#aeb5c1}.w-calendar-popover-value{color:#fff;font-weight:600;overflow-wrap:anywhere}.w-calendar-popover-description{display:block;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.15);color:#e7e9ed;max-height:120px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}.w-calendar-more{display:inline-block;margin-top:3px;font-size:.7rem;font-weight:750;color:#4b5563}.w-calendar-side-list{display:grid;gap:7px}.w-calendar-side-item{display:block;border:1px solid #e1e5ea;border-radius:9px;padding:8px 9px;color:#111429;text-decoration:none}.w-calendar-side-item:hover{border-color:#82BC21;color:#111429;background:#fafcf7}.w-calendar-legend{display:flex;gap:11px;flex-wrap:wrap;font-size:.76rem}.w-calendar-legend span{display:inline-flex;align-items:center;gap:5px}.w-calendar-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.w-calendar-dot.appointment{background:#82BC21}.w-calendar-dot.phone{background:#2563eb}.w-calendar-dot.mail{background:#d97706}.w-calendar-dot.request{background:#0f766e}.w-calendar-dot.offer_sent{background:#7c3aed}.w-calendar-dot.outlook_pending{background:#dc2626}@media(max-width:1199px){.w-calendar-popover{width:270px}}@media(max-width:959px){.w-calendar-grid{min-width:900px}.w-calendar-scroll{overflow-x:auto;padding-bottom:8px}.w-calendar-day{min-height:105px}.w-calendar-popover{display:none}}
-        </style>';
-        echo '<div class="w-lead-calendar-toolbar"><div><div class="w-lead-calendar-nav"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/calendar?month='.e($prev.$keep).'"><span uk-icon="chevron-left"></span></a><div class="w-lead-calendar-month">'.e((['01'=>'Jänner','02'=>'Februar','03'=>'März','04'=>'April','05'=>'Mai','06'=>'Juni','07'=>'Juli','08'=>'August','09'=>'September','10'=>'Oktober','11'=>'November','12'=>'Dezember'][$monthStart->format('m')]??$monthStart->format('m')).' '.$monthStart->format('Y')).'</div><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/calendar?month='.e($next.$keep).'"><span uk-icon="chevron-right"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/calendar">Heute</a></div><div class="w-calendar-legend uk-margin-small-top"><span><i class="w-calendar-dot appointment"></i>Termin</span><span><i class="w-calendar-dot phone"></i>Telefonat</span><span><i class="w-calendar-dot mail"></i>Mail</span><span><i class="w-calendar-dot offer_sent"></i>Angebot gesendet</span><span><i class="w-calendar-dot outlook_pending"></i>Outlook: zu bearbeiten</span></div></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads"><span uk-icon="list"></span> Lead-Liste</a><a class="uk-button w-primary" href="/admin/leads/create"><span uk-icon="plus"></span> Neuer Lead</a></div></div>';
-        echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><input type="hidden" name="month" value="'.e($monthRaw).'"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-1-4@m"><label>Kategorie</label><select class="uk-select" name="type"><option value="">Alle</option>';foreach(['appointment'=>'Termin','phone'=>'Telefonat','mail'=>'Mail','offer_sent'=>'Angebot gesendet','outlook_pending'=>'Outlook: zu bearbeiten'] as $k=>$v)echo '<option value="'.e($k).'"'.selected($type,$k).'>'.e($v).'</option>';echo '</select></div><div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status"><option value="">Alle</option>';foreach(wenzel_lead_status_options() as $k=>$v)echo '<option value="'.e($k).'"'.selected($status,$k).'>'.e($v).'</option>';echo '</select></div><div class="uk-width-1-4@m"><label>Verantwortlich</label><select class="uk-select" name="responsible_user_id"><option value="0">Alle</option>';foreach($users as $u)echo '<option value="'.(int)$u['id'].'"'.selected((string)$responsible,(string)$u['id']).'>'.e($u['name']).'</option>';echo '</select></div><div class="uk-width-1-4@m"><button class="uk-button uk-button-default uk-width-1-1"><span uk-icon="settings"></span> Ansicht aktualisieren</button></div></div></form>';
-        echo '<div class="uk-grid-large" uk-grid><div class="uk-width-expand@m"><div class="w-calendar-scroll"><div class="w-calendar-grid">';foreach(['Mo','Di','Mi','Do','Fr','Sa','So'] as $wd)echo '<div class="w-calendar-weekday">'.$wd.'</div>';
-        for($day=$gridStart;$day<$gridEnd;$day=$day->modify('+1 day')){$key=$day->format('Y-m-d');$events=$byDay[$key]??[];$outside=$day->format('Y-m')!==$monthStart->format('Y-m');$today=$key===date('Y-m-d');echo '<div class="w-calendar-day'.($outside?' is-outside':'').($today?' is-today':'').'"><div class="w-calendar-date"><span>'.(int)$day->format('j').'</span>'.($events?'<span class="w-calendar-count">'.count($events).'</span>':'').'</div>';foreach(array_slice($events,0,5) as $event){$typeCode=(string)($event['calendar_type_code']??($event['lead_type_code']??''));$eventTs=strtotime((string)$event['calendar_at']);$time=date('H:i',$eventTs);$endTime=!empty($event['end_at'])?date('H:i',strtotime((string)$event['end_at'])):'';$href=(string)($event['calendar_href']??('/admin/leads/show?id='.(int)$event['id']));$customer=trim((string)($event['customer_name']??''));$subject=trim((string)($event['subject']??'Termin'));$typeLabel=(string)($event['calendar_type_label']??wenzel_lead_type_label((string)($event['lead_type_code']??'')));$statusLabel=wenzel_lead_status_label((string)($event['status_code']??'open'));$userName=trim((string)($event['user_name']??''));$offerNumber=trim((string)($event['offer_number']??''));$description=trim(wenzel_lead_content_text($event['description']??''));$range=date('d.m.Y',$eventTs).' · '.$time.($endTime!==''?'–'.$endTime:'');echo '<a class="w-calendar-event type-'.e($typeCode).(($event['status_code']??'')==='completed'?' is-completed':'').'" href="'.e($href).'" aria-label="'.e($subject).'"><span class="w-calendar-event-time">'.e($time).'</span><span class="w-calendar-event-title">'.e($subject).'</span><span class="w-calendar-popover" role="tooltip"><span class="w-calendar-popover-title">'.e($subject).'</span><span class="w-calendar-popover-grid"><span class="w-calendar-popover-label">Kunde</span><span class="w-calendar-popover-value">'.e($customer!==''?$customer:'—').'</span><span class="w-calendar-popover-label">Kategorie</span><span class="w-calendar-popover-value">'.e($typeLabel).'</span><span class="w-calendar-popover-label">Zeit</span><span class="w-calendar-popover-value">'.e($range).'</span><span class="w-calendar-popover-label">Status</span><span class="w-calendar-popover-value">'.e($statusLabel).'</span>'.($userName!==''?'<span class="w-calendar-popover-label">Verantwortlich</span><span class="w-calendar-popover-value">'.e($userName).'</span>':'').($offerNumber!==''?'<span class="w-calendar-popover-label">Angebot</span><span class="w-calendar-popover-value">'.e($offerNumber).'</span>':'').'</span>'.($description!==''?'<span class="w-calendar-popover-description">'.e($description).'</span>':'').'</span></a>';}if(count($events)>5)echo '<a class="w-calendar-more" href="/admin/leads?month='.e($monthRaw).'">+'.(count($events)-5).' weitere</a>';echo '</div>';}
-        echo '</div></div></div><aside class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-middle"><h3 class="uk-margin-remove">Nächste Aktivitäten</h3><span class="uk-label">'.count($upcoming).'</span></div><div class="w-calendar-side-list uk-margin-top">';foreach(array_slice($upcoming,0,12) as $event){$ts=strtotime((string)$event['calendar_at']);$href=(string)($event['calendar_href']??('/admin/leads/show?id='.(int)$event['id']));$label=(string)($event['calendar_type_label']??wenzel_lead_type_label((string)$event['lead_type_code']));echo '<a class="w-calendar-side-item" href="'.e($href).'"><div class="w-small w-muted">'.e(date('d.m.Y H:i',$ts)).' · '.e($label).'</div><strong>'.e($event['subject']).'</strong><div class="w-small">'.e($event['customer_name']).($event['user_name']?' · '.e($event['user_name']):'').'</div></a>';}if(!$upcoming)echo '<div class="w-empty">Keine zukünftigen Aktivitäten in diesem Zeitraum.</div>';echo '</div></div></aside></div>';
-        page_end();exit;
-    }
-
-    if ($path === '/admin/leads') {
-        $q=trim((string)($_GET['q'] ?? '')); $type=trim((string)($_GET['type'] ?? '')); $status=trim((string)($_GET['status'] ?? '')); $customerId=(int)($_GET['customer_id'] ?? 0); $offerId=(int)($_GET['offer_id'] ?? 0); $scope=trim((string)($_GET['scope'] ?? ''));
-        $leadSoftDeleteEnabled=db_column_exists('leads','deleted_at');
-        $showDeleted=$leadSoftDeleteEnabled && $status==='deleted';
-        $where=['1=1']; $params=[];
-        if($leadSoftDeleteEnabled){ $where[]=$showDeleted?'l.deleted_at IS NOT NULL':'l.deleted_at IS NULL'; }
-        if($scope==='mine'){ $where[]='(l.responsible_user_id=:scope_responsible_user_id OR l.created_by=:scope_created_user_id OR l.updated_by=:scope_updated_user_id)'; $scopeUid=current_user_id(); $params[':scope_responsible_user_id']=$scopeUid; $params[':scope_created_user_id']=$scopeUid; $params[':scope_updated_user_id']=$scopeUid; }
-        if($q!==''){ $where[]='(l.subject LIKE :q_subject OR l.description LIKE :q_description OR c.name LIKE :q_customer OR o.offer_number LIKE :q_offer)'; $like='%'.$q.'%'; $params[':q_subject']=$like; $params[':q_description']=$like; $params[':q_customer']=$like; $params[':q_offer']=$like; }
-        if($type!==''){ $where[]='l.lead_type_code=:type'; $params[':type']=$type; }
-        if($status!=='' && $status!=='deleted'){ $where[]='l.status_code=:status'; $params[':status']=$status; }
-        if($customerId>0){ $where[]='l.customer_id=:customer_id'; $params[':customer_id']=$customerId; }
-        if($offerId>0){ $where[]='l.offer_id=:offer_id'; $params[':offer_id']=$offerId; }
-        $countSql='SELECT COUNT(*) FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE '.implode(' AND ',$where);
-        $countSt=$pdo->prepare($countSql); $countSt->execute($params); $leadTotal=(int)($countSt->fetchColumn() ?: 0);
-        $pagination=wenzel_admin_pagination_state($leadTotal,25);
-        $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name,CONCAT_WS(" ",cc.first_name,cc.last_name) contact_name FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE '.implode(' AND ',$where).' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
-        $st=$pdo->prepare($sql); $st->execute($params); $rows=$st->fetchAll();
-        $leadPageTitle=$scope==='mine'?'Meine Leads':'Alle Leads';
-        $leadPageSubtitle=$scope==='mine'?'Auf den angemeldeten Benutzer gefilterte Leads.':'Kundenbezogene Telefonate, Termine und Mails zentral erfassen.';
-        page_start($leadPageTitle,$leadPageSubtitle); alert_saved();
-        if(isset($_GET['deleted'])){ echo '<div class="uk-alert-success" uk-alert>Lead wurde gelöscht und aus der aktiven Übersicht entfernt.</div>'; }
-        if(isset($_GET['already_deleted'])){ echo '<div class="uk-alert-warning" uk-alert>Dieser Lead war bereits gelöscht.</div>'; }
-        if($scope==='mine'){ echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Leads“ aktiv:</strong> Es werden Leads angezeigt, bei denen Sie verantwortlich sind oder die Sie angelegt bzw. zuletzt bearbeitet haben. <a href="/admin/leads?_filter_reset=1" data-filter-reset="true">Alle Leads anzeigen</a></div>'; }
-        if($offerId>0){ echo '<div class="uk-alert-primary" uk-alert><strong>Filter Angebot aktiv:</strong> Es werden nur Leads zu Angebot #'.(int)$offerId.' angezeigt. <a href="/admin/leads?_filter_reset=1" data-filter-reset="true">Alle Leads anzeigen</a></div>'; }
-        if(!empty($showDeleted)){ echo '<div class="uk-alert-warning" uk-alert><strong>Gelöschte Leads:</strong> Diese Einträge sind ausgeblendet und bleiben nur zur Nachvollziehbarkeit erhalten. <a href="/admin/leads?_filter_reset=1" data-filter-reset="true">Aktive Leads anzeigen</a></div>'; }
-        echo '<style>.w-lead-type-cell{width:52px;min-width:52px;text-align:center;white-space:nowrap}.w-lead-date-cell{white-space:nowrap;min-width:92px}.w-lead-date-day{font-weight:600;line-height:1.2}.w-lead-date-time{margin-top:3px;line-height:1.15}.w-lead-type-line{display:flex;align-items:center;gap:6px}.w-lead-type-icon{display:inline-flex;align-items:center;justify-content:center;color:#82BC21;flex:0 0 auto}.w-lead-type-cell .w-lead-type-icon svg{width:30px;height:30px}.w-lead-live-search{min-width:280px}.w-lead-live-meta{white-space:nowrap}</style>';
-        echo '<div class="w-actionbar"><form method="get" class="w-filter-grid" id="leadFilterForm">'.($scope==='mine'?'<input type="hidden" name="scope" value="mine">':'').($offerId>0?'<input type="hidden" name="offer_id" value="'.(int)$offerId.'">':'').'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div class="w-lead-live-search"><label for="leadLiveSearch">Livesuche</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="search"></span><input class="uk-input" id="leadLiveSearch" name="q" value="'.e($q).'" placeholder="Kunde, Lead, Angebot oder Kontakt …" autocomplete="off"></div></div><div><label>Leadart</label><select class="uk-select" name="type"><option value="">Alle</option>'; foreach(wenzel_lead_type_options() as $k=>$v) echo '<option value="'.e($k).'"'.selected($type,$k).'>'.e($v).'</option>'; echo '</select></div><div><label>Status</label><select class="uk-select" name="status"><option value="">Alle</option>'; foreach(wenzel_lead_status_options() as $k=>$v) echo '<option value="'.e($k).'"'.selected($status,$k).'>'.e($v).'</option>'; if(!empty($leadSoftDeleteEnabled)) echo '<option value="deleted"'.selected($status,'deleted').'>Gelöscht</option>'; echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="/admin/leads?_filter_reset=1" id="leadLiveSearchReset" data-filter-reset="true" title="Filter zurücksetzen"><span uk-icon="close"></span> Zurücksetzen</a></div></form><div class="w-actions"><span class="w-small w-muted w-lead-live-meta" id="leadLiveSearchCount">'.($q!=='' ? ((int)$leadTotal.' Treffer im Gesamtbestand') : '').'</span>'.($scope==='mine'?'<a class="uk-button uk-button-default" href="/admin/leads?_filter_reset=1" data-filter-reset="true"><span uk-icon="list"></span> Alle Leads</a>':'<a class="uk-button uk-button-default" href="/admin/leads?scope=mine"><span uk-icon="user"></span> Meine Leads</a>').'<a class="uk-button uk-button-default" href="/admin/leads/mail-inbox"><span uk-icon="mail"></span> E-Mail einlesen</a><a class="uk-button w-primary" href="/admin/leads/create"><span uk-icon="plus"></span> Neuer Lead</a></div></div>';
-        echo wenzel_admin_pagination_controls($pagination);
-        echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle" id="leadListTable"><thead><tr><th class="w-lead-type-cell"><span class="uk-hidden">Leadart</span></th><th>Datum</th><th>Lead</th><th>Kunde / Angebot</th><th>Verantwortlich</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-        foreach($rows as $r){
-            $leadDate=wenzel_lead_activity_datetime($r);
-            $leadDateTs=$leadDate ? $leadDate->getTimestamp() : time();
-            $leadTypeCode=(string)$r['lead_type_code'];
-            $leadTypeIcon=wenzel_lead_type_icon($leadTypeCode);
-            $leadTypeLabel=wenzel_lead_type_label($leadTypeCode);
-            $leadSearchText=implode(' ',array_filter([(string)$r['subject'],$leadTypeLabel,(string)($r['contact_name']??''),(string)$r['customer_name'],(string)($r['offer_number']??''),(string)($r['user_name']??''),wenzel_lead_status_label((string)$r['status_code']),date('d.m.Y H:i',$leadDateTs)]));
-            echo '<tr class="js-lead-row" data-search="'.e(mb_strtolower($leadSearchText,'UTF-8')).'"><td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="'.e($leadTypeIcon).'" title="'.e($leadTypeLabel).'" aria-label="'.e($leadTypeLabel).'"></span></td><td class="w-lead-date-cell"><div class="w-lead-date-day">'.e(date('d.m.Y',$leadDateTs)).'</div><div class="w-small w-muted w-lead-date-time">'.e(date('H:i',$leadDateTs)).'</div></td><td><strong>'.e($r['subject']).'</strong><div class="w-small w-muted w-lead-type-line"><span>'.e($leadTypeLabel).($r['contact_name']?' · '.e($r['contact_name']):'').'</span></div></td><td><a href="/admin/customers/show?id='.(int)$r['customer_id'].'">'.e($r['customer_name']).'</a><div class="w-small w-muted">'.e($r['offer_number'] ?: 'ohne Angebotsbezug').'</div></td><td>'.e($r['user_name'] ?: '—').'</td><td><span class="uk-label '.((string)$r['status_code']==='waiting_customer'?'w-badge-waiting-customer':(in_array($r['status_code'],['completed'],true)?'w-badge-active':'w-badge-inactive')).'">'.e(wenzel_lead_status_label((string)$r['status_code'])).'</span></td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/show?id='.(int)$r['id'].'">Details</a>'.(!$showDeleted?'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/leads/edit?id='.(int)$r['id'].'" title="Lead bearbeiten" aria-label="Lead bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/leads/delete" style="display:inline" onsubmit="return confirm(\'Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.\');">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><button class="uk-button uk-button-danger uk-button-small w-icon-button" type="submit" title="Lead löschen" aria-label="Lead löschen"><span uk-icon="trash"></span></button></form>':'').'</div></td></tr>';
-        }
-        if(!$rows) echo '<tr><td colspan="8"><div class="w-empty">Noch keine Leads vorhanden.</div></td></tr>';
-        echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination).wenzel_admin_server_live_search_script('leadLiveSearch'); page_end(); exit;
-    }
-    $leadId=(int)($_GET['id'] ?? $_POST['id'] ?? 0);
-    $lead=null; if($leadId){$st=$pdo->prepare('SELECT l.*,COALESCE(c.name,"Öffentliche Anfrage / Kunde fehlt") customer_name,c.main_customer_number,c.street customer_street,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,c.phone customer_phone,o.offer_number,u.name user_name,u.email user_email,cc.id contact_id,cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.position contact_position,cc.department contact_department,TRIM(CONCAT_WS(" ",NULLIF(cc.title,""),NULLIF(cc.first_name,""),NULLIF(cc.last_name,""))) contact_name,cc.email contact_email,cc.phone contact_phone,cc.mobile contact_mobile FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE l.id=:id LIMIT 1');$st->execute([':id'=>$leadId]);$lead=$st->fetch(); if(!$lead){
-        // Reparatur für alte Outlook-Übernahmen: Durch lastInsertId()/Audit-Wrapper konnte converted_lead_id auf eine Nicht-Lead-ID zeigen.
-        try{
-            if(db_table_exists($pdo,'lead_outlook_inbox')){
-                $inboxFix=$pdo->prepare('SELECT id,outlook_event_id FROM lead_outlook_inbox WHERE converted_lead_id=:bad_id LIMIT 1');
-                $inboxFix->execute([':bad_id'=>$leadId]);
-                $inboxRow=$inboxFix->fetch();
-                if($inboxRow){
-                    $sourceReference=trim((string)($inboxRow['outlook_event_id'] ?? ''));
-                    if($sourceReference===''){$sourceReference='outlook_inbox:'.(int)$inboxRow['id'];}
-                    $actualLead=$pdo->prepare('SELECT id FROM leads WHERE source="outlook_import" AND source_reference=:ref LIMIT 1');
-                    $actualLead->execute([':ref'=>$sourceReference]);
-                    $actualLeadId=(int)($actualLead->fetchColumn()?:0);
-                    if($actualLeadId>0){
-                        $pdo->prepare('UPDATE lead_outlook_inbox SET converted_lead_id=:actual_id,updated_at=NOW() WHERE id=:inbox_id')->execute([':actual_id'=>$actualLeadId,':inbox_id'=>(int)$inboxRow['id']]);
-                        redirect('/admin/leads/show?id='.$actualLeadId.'&saved=1&link_fixed=1');
-                    }
-                }
-            }
-        }catch(Throwable $ignored){}
-        http_response_code(404);exit('Lead nicht gefunden.');}}
-    // v589: Verlaufseinträge werden bevorzugt direkt über die bestehende
-    // Lead-Detailroute gespeichert. Dadurch kann kein Webserver-Rewrite einen
-    // POST auf einen separaten Endpunkt umleiten oder verwerfen.
-    $postedLeadAction=(string)($_POST['lead_action'] ?? '');
-    $isMasterDataUpdateRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        $postedLeadAction === 'update_master_data';
-    if($isMasterDataUpdateRequest){
-        Auth::requirePermission('customers.edit');
-        csrf_check();
-        if($leadId<1 || !$lead){http_response_code(404);exit('Lead nicht gefunden.');}
-        if(!empty($lead['deleted_at']) || (string)($lead['source']??'')==='offer_mail'){http_response_code(403);exit('Diese Lead-Stammdaten dürfen nicht bearbeitet werden.');}
-        $failMaster=static function(string $message) use($leadId):void{redirect('/admin/leads/show?id='.$leadId.'&master_error='.urlencode($message).'#lead-tab-details');};
-        $dt=static function($value):?string{$value=trim((string)$value);if($value==='')return null;$normalized=str_replace('T',' ',$value);return $normalized.(strlen($normalized)===16?':00':'');};
-        $customerId=max(0,(int)($_POST['customer_id']??0));$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
-        $type=trim((string)($_POST['lead_type_code']??'phone'));$status=trim((string)($_POST['status_code']??'open'));$subject=trim((string)($_POST['subject']??''));$description=trim((string)($_POST['description']??''));$resultText=trim((string)($_POST['result_text']??''));
-        $startAt=$dt($_POST['start_at']??'');$endAt=$dt($_POST['end_at']??'');$followUpAt=$dt($_POST['follow_up_at']??'');$isTeamsMeeting=($type==='appointment'&&!empty($_POST['is_teams_meeting']))?1:0;$location=trim((string)($_POST['location']??''));if($isTeamsMeeting)$location='Microsoft Teams';
-        if($customerId<1)$failMaster('Bitte ein Unternehmen auswählen.');
-        if($subject==='')$failMaster('Bitte einen Betreff eintragen.');
-        if(!array_key_exists($type,wenzel_lead_type_options()))$failMaster('Die ausgewählte Leadart ist ungültig.');
-        if(!array_key_exists($status,wenzel_lead_status_options()))$failMaster('Der ausgewählte Status ist ungültig.');
-        if($type==='appointment'&&!$isTeamsMeeting&&$location==='')$failMaster('Bitte für den Termin einen Ort auswählen oder Microsoft Teams aktivieren.');
-        if($startAt!==null&&$endAt!==null&&strtotime($endAt)<strtotime($startAt))$failMaster('Das Terminende darf nicht vor dem Beginn liegen.');
-        if($resultText==='Neuen Termin vereinbaren'&&$followUpAt===null)$failMaster('Bei „Neuen Termin vereinbaren“ ist eine Wiedervorlage erforderlich.');
-        if(wenzel_lead_status_is_closed($status))$followUpAt=null;
-        $customerCheck=$pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');$customerCheck->execute([':id'=>$customerId]);if(!$customerCheck->fetchColumn())$failMaster('Das ausgewählte Unternehmen wurde nicht gefunden.');
-        $oldCustomerId=(int)($lead['customer_id']??0);
-        if($customerId!==$oldCustomerId&&db_column_exists('leads','parent_lead_id')){
-            $chainStmt=$pdo->prepare('SELECT (CASE WHEN parent_lead_id IS NOT NULL THEN 1 ELSE 0 END)+(SELECT COUNT(*) FROM leads child WHERE child.parent_lead_id=leads.id) FROM leads WHERE id=:id');$chainStmt->execute([':id'=>$leadId]);
-            if((int)($chainStmt->fetchColumn()?:0)>0)$failMaster('Das Unternehmen kann bei einem verknüpften Lead nicht geändert werden. Bitte zuerst die Lead-Kette lösen.');
-        }
-        if($contactId>0){$contactStmt=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:id LIMIT 1');$contactStmt->execute([':id'=>$contactId]);if((int)($contactStmt->fetchColumn()?:0)!==$customerId)$failMaster('Der ausgewählte Ansprechpartner gehört nicht zum Unternehmen.');}
-        if($offerId>0){$offerStmt=$pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);if((int)($offerStmt->fetchColumn()?:0)!==$customerId)$failMaster('Das ausgewählte Angebot gehört nicht zum Unternehmen.');}
-        if($responsibleUserId<1)$responsibleUserId=(int)(current_user_id()?:0);
-        if($responsibleUserId>0){$userStmt=$pdo->prepare('SELECT id FROM users WHERE id=:id AND status="active" LIMIT 1');$userStmt->execute([':id'=>$responsibleUserId]);if(!$userStmt->fetchColumn())$failMaster('Der verantwortliche Benutzer ist nicht aktiv.');}
-        $currentUid=(int)(current_user_id()?:0);$snapshotBefore=wenzel_lead_appointment_snapshot($pdo,$leadId);
-        $before=['customer_id'=>$oldCustomerId,'contact_id'=>(int)($lead['customer_contact_id']??0),'offer_id'=>(int)($lead['offer_id']??0),'responsible_user_id'=>(int)($lead['responsible_user_id']??0),'lead_type_code'=>(string)($lead['lead_type_code']??''),'status_code'=>(string)($lead['status_code']??''),'subject'=>(string)($lead['subject']??''),'start_at'=>$lead['start_at']??null,'end_at'=>$lead['end_at']??null,'follow_up_at'=>$lead['follow_up_at']??null,'location'=>(string)($lead['location']??'')];
-        $after=['customer_id'=>$customerId,'contact_id'=>$contactId,'offer_id'=>$offerId,'responsible_user_id'=>$responsibleUserId,'lead_type_code'=>$type,'status_code'=>$status,'subject'=>$subject,'start_at'=>$startAt,'end_at'=>$endAt,'follow_up_at'=>$followUpAt,'location'=>$location];
-        wenzel_lead_calendar_schema_ensure($pdo);
-        try{
-            $pdo->beginTransaction();
-            $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([
-                ':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':offer_id'=>$offerId?:null,':responsible_user_id'=>$responsibleUserId?:null,':lead_type_code'=>$type,':status_code'=>$status,':subject'=>$subject,':description'=>$description,':result_text'=>$resultText,':start_at'=>$startAt,':end_at'=>$endAt,':follow_up_at'=>$followUpAt,':completed_at'=>wenzel_lead_status_is_closed($status)?date('Y-m-d H:i:s'):null,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':keep_teams_url'=>$isTeamsMeeting,':keep_teams_id'=>$isTeamsMeeting,':updated_by'=>$currentUid?:null,':id'=>$leadId,
-            ]);
-            wenzel_lead_attendees_save_from_post($pdo,$leadId,$_POST);
-            Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after]);
-            $pdo->commit();
-        }catch(Throwable $masterSaveError){
-            if($pdo->inTransaction()){$pdo->rollBack();}
-            $failMaster(mb_substr($masterSaveError->getMessage(),0,400));
-        }
-        $snapshotAfter=wenzel_lead_appointment_snapshot($pdo,$leadId);$appointmentRelevant=($type==='appointment'||(($snapshotBefore['lead_type_code']??'')==='appointment'));$appointmentChanged=$appointmentRelevant&&!hash_equals(wenzel_lead_appointment_snapshot_hash($snapshotBefore),wenzel_lead_appointment_snapshot_hash($snapshotAfter));
-        try{wenzel_lead_calendar_sync($pdo,$leadId,false,$appointmentChanged);}catch(Throwable $calendarError){Audit::log('lead.master_data.outlook_sync_failed',$currentUid?:null,'lead',(string)$leadId,['error'=>$calendarError->getMessage()]);}
-        try{wenzel_lead_follow_up_calendar_sync($pdo,$leadId,$followUpAt!==null);}catch(Throwable $followupError){Audit::log('lead.master_data.followup_sync_failed',$currentUid?:null,'lead',(string)$leadId,['error'=>$followupError->getMessage()]);}
-        wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Lead-Stammdaten wurden aktualisiert.');
-        redirect('/admin/leads/show?id='.$leadId.'&master_saved=1#lead-tab-details');
-    }
-
-    $isStatusUpdateRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        $postedLeadAction === 'update_status';
-    if($isStatusUpdateRequest){
-        Auth::requirePermission('customers.edit');
-        csrf_check();
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        $newStatus=trim((string)($_POST['status_code'] ?? 'open'));
-        if(!array_key_exists($newStatus,wenzel_lead_status_options())){$newStatus='open';}
-        $followUpRaw=trim((string)($_POST['follow_up_at'] ?? ''));
-        $newFollowUp=$followUpRaw!==''?str_replace('T',' ',$followUpRaw).(strlen($followUpRaw)===16?':00':''):null;
-        if(wenzel_lead_status_is_closed($newStatus)){$newFollowUp=null;}
-        $completedAt=wenzel_lead_status_is_closed($newStatus)?date('Y-m-d H:i:s'):null;
-        $oldStatus=(string)($lead['status_code']??'open');
-        $oldFollowUp=$lead['follow_up_at']??null;
-        $currentUid=(int)(current_user_id()?:0);
-        $pdo->prepare('UPDATE leads SET status_code=:status_code,follow_up_at=:follow_up_at,completed_at=:completed_at,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([
-            ':status_code'=>$newStatus,
-            ':follow_up_at'=>$newFollowUp,
-            ':completed_at'=>$completedAt,
-            ':updated_by'=>$currentUid?:null,
-            ':lead_id'=>$leadId,
-        ]);
-        Audit::log('lead.status.updated',$currentUid?:null,'lead',(string)$leadId,[
-            'before'=>['status_code'=>$oldStatus,'follow_up_at'=>$oldFollowUp],
-            'after'=>['status_code'=>$newStatus,'follow_up_at'=>$newFollowUp],
-        ]);
-        wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Status geändert: '.wenzel_lead_status_label($newStatus).($newFollowUp!==null?' · Wiedervorlage '.date('d.m.Y H:i',strtotime($newFollowUp)):''));
-        $calendarQuery='';
-        try{
-            if($newStatus==='cancelled'){
-                wenzel_lead_calendar_sync($pdo,$leadId,true,false);
-                $calendarQuery='&calendar_cancelled=1';
-            }else{
-                wenzel_lead_follow_up_calendar_sync($pdo,$leadId,$newFollowUp!==null);
-                if($newFollowUp!==null){$calendarQuery='&followup_calendar_synced=1';}
-            }
-        }catch(Throwable $calendarError){
-            Audit::log('lead.outlook.status_update_sync_failed',$currentUid?:null,'lead',(string)$leadId,['status'=>$newStatus,'error'=>$calendarError->getMessage()]);
-            $calendarQuery='&followup_calendar_error='.urlencode(mb_substr($calendarError->getMessage(),0,500));
-        }
-        redirect('/admin/leads/show?id='.$leadId.'&status_saved=1'.$calendarQuery);
-    }
-    $isLeadRelationRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        in_array($postedLeadAction, ['set_parent_lead','set_child_lead','unlink_parent_lead','unlink_child_lead'], true);
-    if ($isLeadRelationRequest) {
-        Auth::requirePermission('customers.edit');
-        csrf_check();
-        if ($leadId < 1 || !$lead) { http_response_code(404); exit('Lead nicht gefunden.'); }
-        if (!db_column_exists('leads', 'parent_lead_id')) {
-            redirect('/admin/leads/show?id='.$leadId.'&lead_link_error='.urlencode('Die Lead-Verknüpfung ist auf diesem System noch nicht installiert.').'#lead-chain');
-        }
-        $currentUid = (int)(current_user_id() ?: 0);
-        $relatedLeadId = (int)($_POST['related_lead_id'] ?? 0);
-        $activeLeadSql = db_column_exists('leads', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
-        $loadLinkLead = static function(int $id) use ($pdo, $activeLeadSql): ?array {
-            if ($id < 1) { return null; }
-            $stmt = $pdo->prepare('SELECT id,customer_id,parent_lead_id,subject,lead_type_code,status_code,responsible_user_id FROM leads WHERE id=:id'.$activeLeadSql.' LIMIT 1');
-            $stmt->execute([':id' => $id]);
-            $row = $stmt->fetch();
-            return $row ?: null;
-        };
-        $wouldCreateCycle = static function(int $childId, int $newParentId) use ($pdo): bool {
-            if ($childId < 1 || $newParentId < 1 || $childId === $newParentId) { return true; }
-            $cursor = $newParentId;
-            $seen = [];
-            $guard = 0;
-            $stmt = $pdo->prepare('SELECT parent_lead_id FROM leads WHERE id=:id LIMIT 1');
-            while ($cursor > 0 && $guard++ < 500) {
-                if ($cursor === $childId) { return true; }
-                if (isset($seen[$cursor])) { return true; }
-                $seen[$cursor] = true;
-                $stmt->execute([':id' => $cursor]);
-                $cursor = (int)($stmt->fetchColumn() ?: 0);
-            }
-            return $guard >= 500;
-        };
-        try {
-            $currentLinkLead = $loadLinkLead($leadId);
-            if (!$currentLinkLead) { throw new RuntimeException('Der aktuelle Lead ist nicht mehr verfügbar.'); }
-            $childLeadId = 0;
-            $newParentLeadId = 0;
-            if ($postedLeadAction === 'set_parent_lead') {
-                if ($relatedLeadId < 1) { throw new InvalidArgumentException('Bitte einen vorigen Lead auswählen.'); }
-                $childLeadId = $leadId;
-                $newParentLeadId = $relatedLeadId;
-            } elseif ($postedLeadAction === 'set_child_lead') {
-                if ($relatedLeadId < 1) { throw new InvalidArgumentException('Bitte einen bestehenden Folgelead auswählen.'); }
-                $childLeadId = $relatedLeadId;
-                $newParentLeadId = $leadId;
-            } elseif ($postedLeadAction === 'unlink_parent_lead') {
-                $childLeadId = $leadId;
-                $newParentLeadId = 0;
-            } else {
-                if ($relatedLeadId < 1) { throw new InvalidArgumentException('Der zu lösende Folgelead fehlt.'); }
-                $childLeadId = $relatedLeadId;
-                $newParentLeadId = 0;
-            }
-
-            $childLead = $loadLinkLead($childLeadId);
-            if (!$childLead) { throw new RuntimeException('Der ausgewählte Lead wurde nicht gefunden oder ist gelöscht.'); }
-            $oldParentLeadId = (int)($childLead['parent_lead_id'] ?? 0);
-            if ($postedLeadAction === 'unlink_child_lead' && $oldParentLeadId !== $leadId) {
-                throw new RuntimeException('Dieser Lead ist nicht mehr mit dem aktuellen Lead verknüpft.');
-            }
-            $newParentLead = null;
-            if ($newParentLeadId > 0) {
-                $newParentLead = $loadLinkLead($newParentLeadId);
-                if (!$newParentLead) { throw new RuntimeException('Der ausgewählte Bezugslead wurde nicht gefunden oder ist gelöscht.'); }
-                $childCustomerId = (int)($childLead['customer_id'] ?? 0);
-                $parentCustomerId = (int)($newParentLead['customer_id'] ?? 0);
-                if ($childCustomerId < 1 || $parentCustomerId < 1 || $childCustomerId !== $parentCustomerId) {
-                    throw new RuntimeException('Ausgangslead und Folgelead müssen demselben Unternehmen zugeordnet sein.');
-                }
-                if ($wouldCreateCycle($childLeadId, $newParentLeadId)) {
-                    throw new RuntimeException('Diese Zuordnung würde eine Kreisverknüpfung in der Lead-Kette erzeugen und wurde blockiert.');
-                }
-            }
-            if ($oldParentLeadId === $newParentLeadId) {
-                redirect('/admin/leads/show?id='.$leadId.'&lead_link_saved=unchanged#lead-chain');
-            }
-            $oldParentLead = $oldParentLeadId > 0 ? $loadLinkLead($oldParentLeadId) : null;
-            $childSubject = trim((string)($childLead['subject'] ?? '')) ?: ('Lead #'.$childLeadId);
-            $newParentSubject = trim((string)($newParentLead['subject'] ?? '')) ?: ($newParentLeadId > 0 ? 'Lead #'.$newParentLeadId : '');
-            $oldParentSubject = trim((string)($oldParentLead['subject'] ?? '')) ?: ($oldParentLeadId > 0 ? 'Lead #'.$oldParentLeadId : '');
-
-            $pdo->beginTransaction();
-            $pdo->prepare('UPDATE leads SET parent_lead_id=:parent_lead_id,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([
-                ':parent_lead_id' => $newParentLeadId > 0 ? $newParentLeadId : null,
-                ':updated_by' => $currentUid ?: null,
-                ':lead_id' => $childLeadId,
-            ]);
-            $entryInsert = $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');
-            if ($oldParentLeadId > 0) {
-                $oldParentMessage = $newParentLeadId > 0
-                    ? 'Lead-Verknüpfung geändert: „'.$childSubject.'“ (Lead #'.$childLeadId.') wurde einem anderen vorigen Lead zugeordnet.'
-                    : 'Lead-Verknüpfung gelöst: „'.$childSubject.'“ (Lead #'.$childLeadId.') ist nicht mehr als Folgelead zugeordnet.';
-                $entryInsert->execute([':lead_id' => $oldParentLeadId, ':user_id' => $currentUid ?: null, ':entry_text' => $oldParentMessage]);
-                $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by' => $currentUid ?: null, ':lead_id' => $oldParentLeadId]);
-            }
-            if ($newParentLeadId > 0) {
-                $entryInsert->execute([
-                    ':lead_id' => $newParentLeadId,
-                    ':user_id' => $currentUid ?: null,
-                    ':entry_text' => 'Bestehender Folgelead verknüpft: „'.$childSubject.'“ · Lead #'.$childLeadId.'.',
-                ]);
-                $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by' => $currentUid ?: null, ':lead_id' => $newParentLeadId]);
-                $childMessage = 'Nachträglich als Folgelead verknüpft mit Lead #'.$newParentLeadId.' „'.$newParentSubject.'“.';
-                if ($oldParentLeadId > 0) { $childMessage .= ' Vorige Zuordnung: Lead #'.$oldParentLeadId.' „'.$oldParentSubject.'“.'; }
-            } else {
-                $childMessage = 'Verknüpfung zum vorigen Lead #'.$oldParentLeadId.' „'.$oldParentSubject.'“ wurde gelöst.';
-            }
-            $entryInsert->execute([':lead_id' => $childLeadId, ':user_id' => $currentUid ?: null, ':entry_text' => $childMessage]);
-            $pdo->commit();
-
-            Audit::log('lead.relation.updated', $currentUid ?: null, 'lead', (string)$childLeadId, [
-                'trigger_lead_id' => $leadId,
-                'before_parent_lead_id' => $oldParentLeadId ?: null,
-                'after_parent_lead_id' => $newParentLeadId ?: null,
-                'action' => $postedLeadAction,
-            ]);
-            try {
-                wenzel_lead_notify_responsible($pdo, $childLeadId, $currentUid, $newParentLeadId > 0 ? 'Lead-Verknüpfung aktualisiert: voriger Lead #'.$newParentLeadId.'.' : 'Lead-Verknüpfung zum vorigen Lead gelöst.');
-            } catch (Throwable $ignored) {}
-            $savedCode = $newParentLeadId > 0
-                ? ($childLeadId === $leadId ? 'parent_set' : 'child_set')
-                : ($childLeadId === $leadId ? 'parent_removed' : 'child_removed');
-            redirect('/admin/leads/show?id='.$leadId.'&lead_link_saved='.$savedCode.'#lead-chain');
-        } catch (Throwable $relationError) {
-            if ($pdo->inTransaction()) { $pdo->rollBack(); }
-            Audit::log('lead.relation.update_failed', $currentUid ?: null, 'lead', (string)$leadId, [
-                'action' => $postedLeadAction,
-                'related_lead_id' => $relatedLeadId ?: null,
-                'error' => $relationError->getMessage(),
-            ]);
-            redirect('/admin/leads/show?id='.$leadId.'&lead_link_error='.urlencode(mb_substr($relationError->getMessage(), 0, 500)).'#lead-chain');
-        }
-    }
-    $isFollowupAppointmentCreateRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        $postedLeadAction === 'create_followup_appointment';
-    if($isFollowupAppointmentCreateRequest){
-        Auth::requirePermission('customers.edit');
-        csrf_check();
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        $entryId=(int)($_POST['entry_id'] ?? 0);
-        $entryLookup=$pdo->prepare('SELECT id,entry_text,created_at FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id LIMIT 1');
-        $entryLookup->execute([':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        $sourceEntry=$entryLookup->fetch();
-        if(!$sourceEntry){ http_response_code(404); exit('Verlaufseintrag nicht gefunden.'); }
-        $subject=trim((string)($_POST['appointment_subject'] ?? ''));
-        $startRaw=trim((string)($_POST['appointment_start_at'] ?? ''));
-        $endRaw=trim((string)($_POST['appointment_end_at'] ?? ''));
-        $location=trim((string)($_POST['appointment_location'] ?? ''));
-        $note=trim((string)($_POST['appointment_note'] ?? ''));
-        $responsibleUserId=(int)($_POST['appointment_responsible_user_id'] ?? 0);
-        if($responsibleUserId<1){$responsibleUserId=(int)($lead['responsible_user_id'] ?? current_user_id());}
-        $dt=static function(string $value): ?string { $value=trim($value); return $value!==''?str_replace('T',' ',$value).(strlen($value)===16?':00':''):null; };
-        $startAt=$dt($startRaw);$endAt=$dt($endRaw);
-        if($subject==='' || $startAt===null || $endAt===null || $location==='' || strtotime($endAt)<=strtotime($startAt)){
-            redirect('/admin/leads/show?id='.$leadId.'&followup_appointment_error=validation#lead-entry-'.$entryId);
-        }
-        $currentUid=(int)(current_user_id() ?: 0);
-        $sourceReference='lead_followup:'.$leadId.':entry:'.$entryId.':'.bin2hex(random_bytes(8));
-        $metadata=[
-            'source_lead_id'=>$leadId,
-            'source_entry_id'=>$entryId,
-            'source_lead_subject'=>(string)($lead['subject'] ?? ''),
-            'source_entry_created_at'=>(string)($sourceEntry['created_at'] ?? ''),
-        ];
-        wenzel_lead_calendar_schema_ensure($pdo);
-        $pdo->beginTransaction();
-        try{
-            $insert=$pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,source_entry_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"appointment","planned",:subject,:location,0,:description,NULL,:start_at,:end_at,NULL,NULL,"lead_followup",:source_reference,:metadata_json,:parent_lead_id,:source_entry_id,NOW(),NOW())');
-            $insert->execute([
-                ':customer_id'=>(int)$lead['customer_id'],
-                ':contact_id'=>(int)($lead['customer_contact_id']??0)?:null,
-                ':offer_id'=>(int)($lead['offer_id']??0)?:null,
-                ':responsible_user_id'=>$responsibleUserId,
-                ':created_by'=>$currentUid?:null,
-                ':updated_by'=>$currentUid?:null,
-                ':subject'=>$subject,
-                ':location'=>$location,
-                ':description'=>$note,
-                ':start_at'=>$startAt,
-                ':end_at'=>$endAt,
-                ':source_reference'=>$sourceReference,
-                ':metadata_json'=>json_encode($metadata,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-                ':parent_lead_id'=>$leadId,
-                ':source_entry_id'=>$entryId,
-            ]);
-            $resolve=$pdo->prepare('SELECT id FROM leads WHERE source="lead_followup" AND source_reference=:source_reference LIMIT 1');
-            $resolve->execute([':source_reference'=>$sourceReference]);
-            $newLeadId=(int)($resolve->fetchColumn() ?: 0);
-            if($newLeadId<1){throw new RuntimeException('Der Folgetermin wurde gespeichert, konnte aber nicht eindeutig ermittelt werden.');}
-            wenzel_lead_attendees_save_from_post($pdo,$newLeadId,$_POST);
-            $oldLeadEntryText='Folgetermin erstellt: '.$subject.' · '.date('d.m.Y H:i',strtotime($startAt)).'–'.date('H:i',strtotime($endAt)).' · '.$location;
-            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                ':lead_id'=>$leadId,':user_id'=>$currentUid?:null,':entry_text'=>$oldLeadEntryText,
-            ]);
-            $newLeadEntryText='Entstanden aus Lead „'.(string)($lead['subject']??'').'“ und Verlaufseintrag vom '.date('d.m.Y H:i',strtotime((string)$sourceEntry['created_at'])).'.';
-            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                ':lead_id'=>$newLeadId,':user_id'=>$currentUid?:null,':entry_text'=>$newLeadEntryText,
-            ]);
-            $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$leadId]);
-            $pdo->commit();
-        }catch(Throwable $e){
-            if($pdo->inTransaction()){$pdo->rollBack();}
-            Audit::log('lead.followup_appointment.failed',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'error'=>$e->getMessage()]);
-            redirect('/admin/leads/show?id='.$leadId.'&followup_appointment_error='.urlencode(mb_substr($e->getMessage(),0,400)).'#lead-entry-'.$entryId);
-        }
-        Audit::log('lead.followup_appointment.created',$currentUid?:null,'lead',(string)$newLeadId,['source_lead_id'=>$leadId,'source_entry_id'=>$entryId,'start_at'=>$startAt,'end_at'=>$endAt]);
-        try{wenzel_lead_calendar_sync($pdo,$newLeadId,false,true);}catch(Throwable $calendarError){Audit::log('lead.followup_appointment.calendar_failed',$currentUid?:null,'lead',(string)$newLeadId,['error'=>$calendarError->getMessage()]);}
-        wenzel_lead_notify_responsible($pdo,$newLeadId,$currentUid,'Folgetermin aus Lead „'.(string)($lead['subject']??'').'“ angelegt.');
-        redirect('/admin/leads/show?id='.$newLeadId.'&followup_appointment_created=1');
-    }
-
-    $isEntryCreateRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        in_array($path, ['/admin/leads/entry-create', '/admin/leads/show'], true) &&
-        (
-            $postedLeadAction === 'create_entry' ||
-            ($postedLeadAction === '' && array_key_exists('entry_text', $_POST))
-        );
-    if($isEntryCreateRequest){
-        csrf_check();
-        $entryText=trim((string)($_POST['entry_text'] ?? ''));
-        // v1044: Whitespace-only lines and excessive pasted blank lines are normalized.
-        $entryText=preg_replace('/[\t ]+\R/u', "\n", $entryText) ?? $entryText;
-        $entryText=preg_replace('/\R{2,}/u', "\n", $entryText) ?? $entryText;
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        if($entryText===''){ redirect('/admin/leads/show?id='.$leadId.'&entry_error=empty#lead-entry-form'); }
-        $entryResultCode=trim((string)($_POST['entry_result_code'] ?? ''));
-        $entryResultOptions=wenzel_lead_entry_result_options();
-        if(!array_key_exists($entryResultCode,$entryResultOptions)){$entryResultCode='';}
-        $entryFollowUpRaw=trim((string)($_POST['entry_follow_up_at'] ?? ''));
-        $entryFollowUpAt=$entryFollowUpRaw!==''?str_replace('T',' ',$entryFollowUpRaw).(strlen($entryFollowUpRaw)===16?':00':''):null;
-        if($entryResultCode==='new_appointment' && $entryFollowUpAt===null){redirect('/admin/leads/show?id='.$leadId.'&entry_error=followup_required#lead-entry-form');}
-        $entryUserId=current_user_id();
-        $entryInsert=$pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:entry_lead_id,:entry_user_id,:entry_text,:entry_result_code,:entry_follow_up_at,NOW(),NOW())');
-        $entryInsert->execute([':entry_lead_id'=>$leadId,':entry_user_id'=>$entryUserId?:null,':entry_text'=>$entryText,':entry_result_code'=>$entryResultCode!==''?$entryResultCode:null,':entry_follow_up_at'=>$entryFollowUpAt]);
-        $pdo->prepare('UPDATE leads SET updated_by=:entry_updated_by,updated_at=NOW() WHERE id=:entry_update_lead_id')->execute([':entry_updated_by'=>$entryUserId?:null,':entry_update_lead_id'=>$leadId]);
-        if($entryFollowUpAt!==null){
-            // Eine neue Wiedervorlage ist ein offener nächster Arbeitsschritt.
-            $pdo->prepare('UPDATE leads SET completed_at=CASE WHEN status_code IN ("completed","cancelled") THEN NULL ELSE completed_at END,status_code=CASE WHEN status_code IN ("completed","cancelled") THEN "open" ELSE status_code END,updated_at=NOW() WHERE id=:lead_id')->execute([':lead_id'=>$leadId]);
-        }
-        Audit::log('lead.entry.created',$entryUserId,'lead',(string)$leadId,['entry_length'=>mb_strlen($entryText),'result_code'=>$entryResultCode,'follow_up_at'=>$entryFollowUpAt]);
-        $entrySummary=wenzel_editorjs_to_plain_text($entryText);
-        wenzel_lead_notify_responsible($pdo,$leadId,$entryUserId,'Neuer Verlaufseintrag: '.mb_substr($entrySummary,0,450));
-        $calendarQuery='';
-        if($entryFollowUpAt!==null){
-            try{
-                wenzel_lead_follow_up_calendar_sync($pdo,$leadId,true);
-                $calendarQuery='&followup_calendar_synced=1';
-            }catch(Throwable $calendarError){
-                Audit::log('lead.outlook.follow_up_history_create_failed',$entryUserId?:null,'lead',(string)$leadId,['error'=>$calendarError->getMessage()]);
-                $calendarQuery='&followup_calendar_error='.urlencode(mb_substr($calendarError->getMessage(),0,500));
-            }
-        }else{
-            wenzel_lead_follow_up_calendar_sync($pdo,$leadId,false);
-        }
-        redirect('/admin/leads/show?id='.$leadId.'&entry_saved=1'.$calendarQuery.'#lead-history');
-    }
-    $isEntryCommentRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        (string)($_POST['lead_action'] ?? '') === 'add_entry_comment';
-    if($isEntryCommentRequest){
-        csrf_check();
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        $entryId=(int)($_POST['entry_id'] ?? 0);
-        $commentText=trim((string)($_POST['comment_text'] ?? ''));
-        $commentText=preg_replace('/[\t ]+\R/u', "\n", $commentText) ?? $commentText;
-        $commentText=preg_replace('/\R{3,}/u', "\n\n", $commentText) ?? $commentText;
-        if($entryId<1 || $commentText===''){ redirect('/admin/leads/show?id='.$leadId.'&comment_error=empty#lead-entry-'.$entryId); }
-        $entryLookup=$pdo->prepare('SELECT id FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id LIMIT 1');
-        $entryLookup->execute([':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        if(!$entryLookup->fetch()){ http_response_code(404); exit('Verlaufseintrag nicht gefunden.'); }
-        $currentUid=(int)(current_user_id() ?: 0);
-        $pdo->prepare('INSERT INTO lead_entry_comments (lead_entry_id,lead_id,user_id,comment_text,created_at) VALUES (:entry_id,:lead_id,:user_id,:comment_text,NOW())')->execute([':entry_id'=>$entryId,':lead_id'=>$leadId,':user_id'=>$currentUid?:null,':comment_text'=>$commentText]);
-        $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$leadId]);
-        Audit::log('lead.entry.comment.created',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'comment_length'=>mb_strlen($commentText)]);
-        wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Kommentar ergänzt: '.mb_substr(wenzel_editorjs_to_plain_text($commentText),0,450));
-        redirect('/admin/leads/show?id='.$leadId.'&comment_saved=1#lead-entry-'.$entryId);
-    }
-    $isEntryUpdateRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        (string)($_POST['lead_action'] ?? '') === 'update_entry';
-    if($isEntryUpdateRequest){
-        csrf_check();
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        $entryId=(int)($_POST['entry_id'] ?? 0);
-        $entryText=trim((string)($_POST['entry_text'] ?? ''));
-        // Editor.js content is stored unchanged. Legacy plain text is normalized as before.
-        if(!editorjs_is_json($entryText)){
-            $entryText=preg_replace('/[\t ]+\R/u', "\n", $entryText) ?? $entryText;
-            $entryText=preg_replace('/\R{2,}/u', "\n", $entryText) ?? $entryText;
-        }
-        if($entryId<1 || !editorjs_has_visible_content($entryText)){ redirect('/admin/leads/show?id='.$leadId.'&entry_edit_error=validation#lead-entry-'.$entryId); }
-        $entryLookup=$pdo->prepare('SELECT id,lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id LIMIT 1');
-        $entryLookup->execute([':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        $existingEntry=$entryLookup->fetch();
-        if(!$existingEntry){ http_response_code(404); exit('Verlaufseintrag nicht gefunden.'); }
-        $currentUid=(int)(current_user_id() ?: 0);
-        $canEdit=current_user_is_admin() || (int)($existingEntry['user_id'] ?? 0)===$currentUid;
-        if(!$canEdit){ http_response_code(403); exit('Dieser Verlaufseintrag darf nur vom Ersteller oder von einem Administrator bearbeitet werden.'); }
-        $entryResultCode=trim((string)($_POST['entry_result_code'] ?? ''));
-        $entryResultOptions=wenzel_lead_entry_result_options();
-        if(!array_key_exists($entryResultCode,$entryResultOptions)){$entryResultCode='';}
-        $entryFollowUpRaw=trim((string)($_POST['entry_follow_up_at'] ?? ''));
-        $entryFollowUpAt=$entryFollowUpRaw!==''?str_replace('T',' ',$entryFollowUpRaw).(strlen($entryFollowUpRaw)===16?':00':''):null;
-        if($entryResultCode==='new_appointment' && $entryFollowUpAt===null){redirect('/admin/leads/show?id='.$leadId.'&entry_edit_error=followup_required#lead-entry-'.$entryId);}
-        $pdo->prepare('UPDATE lead_entries SET entry_text=:entry_text,result_code=:entry_result_code,follow_up_at=:entry_follow_up_at,updated_at=NOW() WHERE id=:entry_id AND lead_id=:lead_id')->execute([':entry_text'=>$entryText,':entry_result_code'=>$entryResultCode!==''?$entryResultCode:null,':entry_follow_up_at'=>$entryFollowUpAt,':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        $pdo->prepare('UPDATE leads SET updated_by=:entry_updated_by,updated_at=NOW() WHERE id=:entry_update_lead_id')->execute([':entry_updated_by'=>$currentUid?:null,':entry_update_lead_id'=>$leadId]);
-        if($entryFollowUpAt!==null){
-            $pdo->prepare('UPDATE leads SET completed_at=CASE WHEN status_code IN ("completed","cancelled") THEN NULL ELSE completed_at END,status_code=CASE WHEN status_code IN ("completed","cancelled") THEN "open" ELSE status_code END,updated_at=NOW() WHERE id=:lead_id')->execute([':lead_id'=>$leadId]);
-        }
-        Audit::log('lead.entry.updated',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'before'=>['text'=>(string)$existingEntry['entry_text'],'result_code'=>(string)($existingEntry['result_code']??''),'follow_up_at'=>$existingEntry['follow_up_at']??null],'after'=>['text'=>$entryText,'result_code'=>$entryResultCode,'follow_up_at'=>$entryFollowUpAt]]);
-        wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Verlaufseintrag bearbeitet.');
-        $calendarQuery='';
-        $followUpChanged=(string)($existingEntry['follow_up_at']??'')!==(string)($entryFollowUpAt??'');
-        if($followUpChanged){
-            try{
-                wenzel_lead_follow_up_calendar_sync($pdo,$leadId,true);
-                $calendarQuery='&followup_calendar_synced=1';
-            }catch(Throwable $calendarError){
-                Audit::log('lead.outlook.follow_up_history_update_failed',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'error'=>$calendarError->getMessage()]);
-                $calendarQuery='&followup_calendar_error='.urlencode(mb_substr($calendarError->getMessage(),0,500));
-            }
-        }else{
-            wenzel_lead_follow_up_calendar_sync($pdo,$leadId,false);
-        }
-        redirect('/admin/leads/show?id='.$leadId.'&entry_updated=1'.$calendarQuery.'#lead-entry-'.$entryId);
-    }
-    $isEntryDeleteRequest =
-        (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') &&
-        $path === '/admin/leads/show' &&
-        (string)($_POST['lead_action'] ?? '') === 'delete_entry';
-    if($isEntryDeleteRequest){
-        csrf_check();
-        if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
-        if(!current_user_is_admin()){ http_response_code(403); exit('Nur Administratoren dürfen Verlaufseinträge löschen.'); }
-        $entryId=(int)($_POST['entry_id'] ?? 0);
-        $entryLookup=$pdo->prepare('SELECT id,lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id LIMIT 1');
-        $entryLookup->execute([':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        $existingEntry=$entryLookup->fetch();
-        if(!$existingEntry){ http_response_code(404); exit('Verlaufseintrag nicht gefunden.'); }
-        $pdo->prepare('DELETE FROM lead_entries WHERE id=:entry_id AND lead_id=:lead_id')->execute([':entry_id'=>$entryId,':lead_id'=>$leadId]);
-        $currentUid=(int)(current_user_id() ?: 0);
-        $pdo->prepare('UPDATE leads SET updated_by=:entry_updated_by,updated_at=NOW() WHERE id=:entry_update_lead_id')->execute([':entry_updated_by'=>$currentUid?:null,':entry_update_lead_id'=>$leadId]);
-        Audit::log('lead.entry.deleted',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'deleted_text'=>(string)$existingEntry['entry_text'],'created_at'=>(string)$existingEntry['created_at']]);
-        wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Verlaufseintrag gelöscht.');
-        wenzel_lead_follow_up_calendar_sync($pdo,$leadId,false);
-        redirect('/admin/leads/show?id='.$leadId.'&entry_deleted=1#lead-history');
-    }
-    if($path==='/admin/leads/show'){
-        $entryStmt=$pdo->prepare('SELECT le.*,u.name user_name FROM lead_entries le LEFT JOIN users u ON u.id=le.user_id WHERE le.lead_id=:history_lead_id ORDER BY le.created_at DESC,le.id DESC');
-        $entryStmt->execute([':history_lead_id'=>$leadId]);
-        $leadEntries=array_values(array_filter($entryStmt->fetchAll() ?: [], 'wenzel_lead_entry_is_visible'));
-        $leadEntryComments=wenzel_lead_entry_comments($pdo,$leadId);
-        wenzel_lead_documents_schema_ensure($pdo);
-        $leadDocuments=wenzel_lead_documents($pdo,$leadId);
-        $followupUsers=$pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
-        $leadAddressOptionsForCustomer=static function(PDO $pdo,array $customer):array{
-            $addresses=[];
-            $countryLabel=static function(string $code):string{
-                $code=strtoupper(trim($code));
-                if($code===''){return '';}
-                $label=function_exists('country_name_for_code') ? country_name_for_code($code) : $code;
-                $label=preg_replace('/\s*\('.preg_quote($code,'/').'\)\s*$/','',trim((string)$label)) ?? trim((string)$label);
-                return $label!=='' ? $label : $code;
-            };
-            $mainAddressParts=array_values(array_filter([trim((string)($customer['street']??$customer['customer_street']??'')),trim((string)($customer['zip']??$customer['customer_zip']??'').' '.(string)($customer['city']??$customer['customer_city']??'')),$countryLabel((string)($customer['country_code']??$customer['customer_country_code']??''))],static fn($v)=>$v!==''));
-            if($mainAddressParts){$addresses[]=['label'=>'Hauptadresse','value'=>implode(', ',$mainAddressParts)];}
-            $customerId=(int)($customer['id']??$customer['customer_id']??0);
-            if($customerId<1 || !db_table_exists($pdo,'customer_addresses')){return $addresses;}
-            $addressCols=db_table_columns($pdo,'customer_addresses');
-            $addressActiveSql=isset($addressCols['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
-            $addressOrder=isset($addressCols['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
-            $addressStmt=$pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY '.$addressOrder);
-            $addressStmt->execute([':customer_id'=>$customerId]);
-            $typeLabels=['project'=>'Projektadresse','branch'=>'Niederlassung','shipping'=>'Lieferadresse','delivery'=>'Zustelladresse','loading'=>'Abholadresse','billing'=>'Rechnungsadresse','warehouse'=>'Lageradresse','other'=>'Weitere Adresse','main'=>'Hauptadresse'];
-            foreach($addressStmt->fetchAll() ?: [] as $addressRow){
-                $parts=array_values(array_filter([trim((string)($addressRow['street']??'')),trim((string)($addressRow['zip']??'').' '.(string)($addressRow['city']??'')),$countryLabel((string)($addressRow['country_code']??''))],static fn($v)=>$v!==''));
-                if(!$parts)continue;
-                $type=(string)($addressRow['address_type']??'other');
-                $addresses[]=['label'=>$typeLabels[$type]??'Adresse','value'=>implode(', ',$parts)];
-            }
-            return $addresses;
-        };
-        $followupAddressGroups=[];
-        $followupAddressOptions=[];
-        $customerAddressOptions=$leadAddressOptionsForCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
-        $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
-        $followupAddressOptions=$customerAddressOptions;
-        $wenzelCustomer=null;
-        if(db_table_exists($pdo,'customers')){
-            $wenzelStmt=$pdo->prepare('SELECT id,name,street,zip,city,country_code FROM customers WHERE id=:id LIMIT 1');
-            $wenzelStmt->execute([':id'=>1424]);
-            $wenzelCustomer=$wenzelStmt->fetch() ?: null;
-        }
-        if($wenzelCustomer){
-            $wenzelAddressOptions=$leadAddressOptionsForCustomer($pdo,$wenzelCustomer);
-            if($wenzelAddressOptions){
-                $followupAddressGroups[]=['label'=>'Wenzel-Adressen (Kundennummer 1424)','items'=>$wenzelAddressOptions];
-                $followupAddressOptions=array_merge($followupAddressOptions,$wenzelAddressOptions);
-            }
-        }
-        $leadParent=null;
-        $leadChildren=[];
-        if(db_column_exists('leads','parent_lead_id')){
-            $parentLeadId=(int)($lead['parent_lead_id'] ?? 0);
-            if($parentLeadId>0){
-                $parentStmt=$pdo->prepare('SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,c.name customer_name,u.name user_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE l.id=:parent_id LIMIT 1');
-                $parentStmt->execute([':parent_id'=>$parentLeadId]);
-                $leadParent=$parentStmt->fetch() ?: null;
-            }
-            $childWhere='l.parent_lead_id=:lead_id';
-            if(db_column_exists('leads','deleted_at')){$childWhere.=' AND l.deleted_at IS NULL';}
-            $childStmt=$pdo->prepare('SELECT l.id,l.subject,l.lead_type_code,l.status_code,l.start_at,l.created_at,c.name customer_name,u.name user_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$childWhere.' ORDER BY COALESCE(l.start_at,l.created_at) ASC,l.id ASC');
-            $childStmt->execute([':lead_id'=>$leadId]);
-            $leadChildren=$childStmt->fetchAll() ?: [];
-        }
-        $leadEditUsers=$followupUsers;
-        $leadEditContacts=[];
-        if(db_table_exists($pdo,'customer_contacts')){
-            try{
-                $contactCols=db_table_columns($pdo,'customer_contacts');
-                $contactStatusSql=isset($contactCols['status'])?' WHERE (status IS NULL OR status="" OR status="active")':'';
-                $leadEditContactStmt=$pdo->query('SELECT id,customer_id,first_name,last_name,email FROM customer_contacts'.$contactStatusSql.' ORDER BY last_name,first_name,email LIMIT 1000');
-                $leadEditContacts=$leadEditContactStmt?$leadEditContactStmt->fetchAll():[];
-            }catch(Throwable $e){
-                $leadEditContacts=[];
-            }
-        }
-        $leadEditOffers=[];
-        if((int)($lead['customer_id']??0)>0 && db_table_exists($pdo,'offers')){
-            $offerColumns=db_table_columns($pdo,'offers',true);
-            $offerNumberExpr=isset($offerColumns['offer_number'])?'offer_number':"'' AS offer_number";
-            $offerTitleExpr=isset($offerColumns['title'])?'title':"'' AS title";
-            $offerOrder=isset($offerColumns['created_at'])?'created_at DESC':'id DESC';
-            $leadEditOfferStmt=$pdo->prepare('SELECT id,'.$offerNumberExpr.','.$offerTitleExpr.' FROM offers WHERE customer_id=:customer_id ORDER BY '.$offerOrder.' LIMIT 100');
-            $leadEditOfferStmt->execute([':customer_id'=>(int)$lead['customer_id']]);
-            $leadEditOffers=$leadEditOfferStmt->fetchAll()?:[];
-        }
-        $leadEditAddresses=$followupAddressOptions;
-        $leadEditAddressGroups=$followupAddressGroups;
-        $leadChainLocked=(bool)$leadParent || !empty($leadChildren);
-        page_start($lead['subject'],'Lead-Detail');
-        require dirname(__DIR__).'/app/Admin/lead_detail_view.php';
-        page_end();
-        exit;
-    }
-    if($_SERVER['REQUEST_METHOD']==='POST'){
-        csrf_check();
-        $customer=(int)($_POST['customer_id']??0);
-        $contactId=(int)($_POST['customer_contact_id']??0);
-        // v1194: Livesuche kann optisch einen Ansprechpartner enthalten, ohne dass
-        // der versteckte Select-Wert gesetzt ist (z. B. Enter/Tab statt Klick).
-        // Deshalb serverseitig aus dem Suchtext eine eindeutige Kontakt-ID auflösen.
-        $contactLookup=trim((string)($_POST['customer_contact_lookup'] ?? ''));
-        if($contactId<1 && $contactLookup!=='' && db_table_exists($pdo,'customer_contacts')){
-            try{
-                $contactColsForLookup=db_table_columns($pdo,'customer_contacts');
-                $whereLookup=[];$paramsLookup=[];
-                $lookupNeedle=trim(preg_split('/\s+·\s+/u',$contactLookup)[0] ?? $contactLookup);
-                $emailNeedle='';
-                if(preg_match('/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i',$contactLookup,$m)){ $emailNeedle=$m[0]; }
-                if(isset($contactColsForLookup['email']) && $emailNeedle!==''){
-                    $whereLookup[]='LOWER(email)=LOWER(:lookup_email)';
-                    $paramsLookup[':lookup_email']=$emailNeedle;
-                }
-                if(isset($contactColsForLookup['first_name']) && isset($contactColsForLookup['last_name']) && $lookupNeedle!==''){
-                    $whereLookup[]="LOWER(TRIM(CONCAT_WS(' ',first_name,last_name)))=LOWER(:lookup_name)";
-                    $paramsLookup[':lookup_name']=$lookupNeedle;
-                }
-                if($whereLookup){
-                    $sqlLookup='SELECT id,customer_id FROM customer_contacts WHERE ('.implode(' OR ',$whereLookup).')';
-                    if($customer>0){ $sqlLookup.=' AND customer_id=:lookup_customer_id'; $paramsLookup[':lookup_customer_id']=$customer; }
-                    if(isset($contactColsForLookup['status'])){ $sqlLookup.=" AND status='active'"; }
-                    $sqlLookup.=' ORDER BY id DESC LIMIT 2';
-                    $stmtLookup=$pdo->prepare($sqlLookup);
-                    $stmtLookup->execute($paramsLookup);
-                    $lookupRows=$stmtLookup->fetchAll();
-                    if(count($lookupRows)===1){
-                        $contactId=(int)$lookupRows[0]['id'];
-                        if((int)$lookupRows[0]['customer_id']>0){ $customer=(int)$lookupRows[0]['customer_id']; }
-                    }
-                }
-            }catch(Throwable $ignored){}
-        }
-        // v588: Ein direkt gewählter Ansprechpartner bestimmt sein Unternehmen verbindlich.
-        // Dadurch kann die Beziehung Unternehmen ↔ Ansprechpartner weder durch fehlendes
-        // JavaScript noch durch widersprüchliche POST-Daten aufgelöst werden.
-        if($contactId>0 && db_table_exists($pdo,'customer_contacts')){
-            $contactCustomerStmt=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:lead_contact_id LIMIT 1');
-            $contactCustomerStmt->execute([':lead_contact_id'=>$contactId]);
-            $contactCustomerId=(int)($contactCustomerStmt->fetchColumn() ?: 0);
-            if($contactCustomerId>0){ $customer=$contactCustomerId; }
-            else { $contactId=0; }
-        }
-        $parentLeadId=(int)($_POST['parent_lead_id'] ?? 0);
-        if($leadId>0 && $parentLeadId===$leadId){$parentLeadId=0;}
-        $parentLead=null;
-        if($parentLeadId>0 && db_column_exists('leads','parent_lead_id')){
-            $parentStmt=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,subject FROM leads WHERE id=:parent_id LIMIT 1');
-            $parentStmt->execute([':parent_id'=>$parentLeadId]);
-            $parentLead=$parentStmt->fetch() ?: null;
-            if(!$parentLead){
-                $parentLeadId=0;
-            }else{
-                // Ein Folgelead bleibt verbindlich beim Unternehmen des Ausgangsleads.
-                $parentCustomerId=(int)($parentLead['customer_id'] ?? 0);
-                if($parentCustomerId>0){
-                    $customer=$parentCustomerId;
-                    if($contactId>0){
-                        $contactCheck=$pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:contact_id LIMIT 1');
-                        $contactCheck->execute([':contact_id'=>$contactId]);
-                        if((int)($contactCheck->fetchColumn() ?: 0)!==$parentCustomerId){$contactId=0;}
-                    }
-                }
-            }
-        }
-        $type=trim((string)($_POST['lead_type_code']??'phone')); $statusCode=trim((string)($_POST['status_code']??'open')); if(!array_key_exists($statusCode,wenzel_lead_status_options())){$statusCode='open';} $subject=trim((string)($_POST['subject']??''));
-        $postedTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting']));
-        if($customer<1||$subject===''||($type==='appointment' && !$postedTeamsMeeting && trim((string)($_POST['location']??''))==='')){ redirect(($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create').'?error=validation'); }
-        $dt=function($v){$v=trim((string)$v);return $v!==''?str_replace('T',' ',$v).(strlen($v)===16?':00':''):null;};
-        $isTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting'])) ? 1 : 0;
-        $location=trim((string)($_POST['location']??''));
-        if($isTeamsMeeting){ $location='Microsoft Teams'; }
-        $data=[':customer_id'=>$customer,':contact_id'=>$contactId?:null,':offer_id'=>(int)($_POST['offer_id']??0)?:null,':user_id'=>(int)($_POST['responsible_user_id']??0)?:current_user_id(),':type'=>$type,':status'=>$statusCode,':subject'=>$subject,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':description'=>trim((string)($_POST['description']??'')),':result'=>trim((string)($_POST['result_text']??'')),':start_at'=>$dt($_POST['start_at']??''),':end_at'=>$dt($_POST['end_at']??''),':follow_up_at'=>$dt($_POST['follow_up_at']??''),':completed_at'=>wenzel_lead_status_is_closed($statusCode)?date('Y-m-d H:i:s'):null];
-        if(wenzel_lead_status_is_closed($statusCode)){$data[':follow_up_at']=null;}
-        // v618: Ergebnis ist ein definiertes Auswahlfeld. Bei 'Neuen Termin vereinbaren'
-        // ist eine Wiedervorlage fachlich erforderlich, damit der nächste Schritt nicht verloren geht.
-        if($data[':result']==='Neuen Termin vereinbaren' && empty($data[':follow_up_at'])){
-            redirect(($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create').'?error=followup_required');
-        }
-        $wasExistingLead = $leadId > 0;
-        $appointmentSnapshotBefore=$wasExistingLead?wenzel_lead_appointment_snapshot($pdo,$leadId):[];
-        if($leadId){
-            $updateData=$data;
-            $updateData[':uid']=current_user_id();
-            $updateData[':id']=$leadId;
-            $updateData[':is_teams_meeting_keep_url']=$isTeamsMeeting;
-            $updateData[':is_teams_meeting_keep_id']=$isTeamsMeeting;
-            $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:user_id,updated_by=:uid,lead_type_code=:type,status_code=:status,subject=:subject,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :is_teams_meeting_keep_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :is_teams_meeting_keep_id=1 THEN teams_online_meeting_id ELSE NULL END,description=:description,result_text=:result,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,updated_at=NOW() WHERE id=:id')->execute($updateData);
-        }else{
-            $creatorId=current_user_id();
-            $insertData=$data;
-            $insertData[':created_by']=$creatorId;
-            $insertData[':updated_by']=$creatorId;
-            $newLeadSource=$parentLeadId>0?'lead_followup':'manual';
-            $newLeadSourceReference=$parentLeadId>0?'lead_followup:'.$parentLeadId.':'.bin2hex(random_bytes(8)):null;
-            $insertData[':source']=$newLeadSource;
-            $insertData[':source_reference']=$newLeadSourceReference;
-            $insertData[':parent_lead_id']=$parentLeadId?:null;
-            $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,parent_lead_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:user_id,:created_by,:updated_by,:type,:status,:subject,:location,:is_teams_meeting,:description,:result,:start_at,:end_at,:follow_up_at,:completed_at,:source,:source_reference,:parent_lead_id,NOW(),NOW())')->execute($insertData);
-
-            // v585: AuditedPDOStatement schreibt nach dem Lead-INSERT einen Audit-Datensatz.
-            // Dadurch kann PDO::lastInsertId() bereits die Audit-ID statt der Lead-ID liefern.
-            // Den gerade erzeugten Lead deshalb anhand seiner eindeutigen Insert-Signatur
-            // verifizieren und erst danach auf die Detailseite weiterleiten.
-            $candidateId=(int)$pdo->lastInsertId();
-            if($candidateId>0){
-                $verify=$pdo->prepare('SELECT id FROM leads WHERE id=:candidate_id AND customer_id=:candidate_customer AND created_by=:candidate_creator LIMIT 1');
-                $verify->execute([':candidate_id'=>$candidateId,':candidate_customer'=>$customer,':candidate_creator'=>$creatorId]);
-                $verified=$verify->fetchColumn();
-                $leadId=$verified!==false?(int)$verified:0;
-            }
-            if($leadId<1 && $newLeadSourceReference!==null){
-                $resolve=$pdo->prepare('SELECT id FROM leads WHERE source=:resolve_source AND source_reference=:resolve_reference LIMIT 1');
-                $resolve->execute([':resolve_source'=>$newLeadSource,':resolve_reference'=>$newLeadSourceReference]);
-                $leadId=(int)($resolve->fetchColumn() ?: 0);
-            }
-            if($leadId<1){
-                $resolve=$pdo->prepare('SELECT id FROM leads WHERE customer_id=:resolve_customer AND created_by=:resolve_creator AND lead_type_code=:resolve_type AND status_code=:resolve_status AND subject=:resolve_subject AND source=:resolve_source AND created_at >= (NOW() - INTERVAL 2 MINUTE) ORDER BY id DESC LIMIT 1');
-                $resolve->execute([
-                    ':resolve_customer'=>$customer,
-                    ':resolve_creator'=>$creatorId,
-                    ':resolve_type'=>$type,
-                    ':resolve_status'=>$statusCode,
-                    ':resolve_subject'=>$subject,
-                    ':resolve_source'=>$newLeadSource,
-                ]);
-                $leadId=(int)($resolve->fetchColumn() ?: 0);
-            }
-            if($leadId<1){
-                throw new RuntimeException('Der Lead wurde gespeichert, seine Datensatz-ID konnte jedoch nicht verifiziert werden.');
-            }
-        }
-        if(!$wasExistingLead && $parentLeadId>0 && $parentLead){
-            $currentUid=(int)(current_user_id() ?: 0);
-            $typeLabel=wenzel_lead_type_label($type);
-            try{
-                $pdo->beginTransaction();
-                $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                    ':lead_id'=>$parentLeadId,
-                    ':user_id'=>$currentUid?:null,
-                    ':entry_text'=>'Folgelead erstellt: '.$typeLabel.' · '.$subject.' · Lead #'.$leadId,
-                ]);
-                $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
-                    ':lead_id'=>$leadId,
-                    ':user_id'=>$currentUid?:null,
-                    ':entry_text'=>'Entstanden aus Lead #'.$parentLeadId.' „'.(string)($parentLead['subject'] ?? '').'“.',
-                ]);
-                $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$parentLeadId]);
-                $pdo->commit();
-            }catch(Throwable $relationError){
-                if($pdo->inTransaction()){$pdo->rollBack();}
-                Audit::log('lead.followup.link_history_failed',$currentUid?:null,'lead',(string)$leadId,['parent_lead_id'=>$parentLeadId,'error'=>$relationError->getMessage()]);
-            }
-            Audit::log('lead.followup.created',$currentUid?:null,'lead',(string)$leadId,['parent_lead_id'=>$parentLeadId,'type'=>$type,'customer_id'=>$customer]);
-        }
-        $createUploadResult=wenzel_lead_store_uploaded_documents($pdo,$leadId,$_FILES['documents']??null,current_user_id());
-        if($createUploadResult['count']>0 || $createUploadResult['errors']){
-            Audit::log('lead.documents.uploaded',current_user_id(),'lead',(string)$leadId,['count'=>$createUploadResult['count'],'errors'=>$createUploadResult['errors'],'source'=>$leadId?'lead_form':'lead_create']);
-        }
-        wenzel_lead_attendees_save_from_post($pdo,$leadId,$_POST);
-        $appointmentSnapshotAfter=wenzel_lead_appointment_snapshot($pdo,$leadId);
-        $appointmentRelevant=($type==='appointment'||(($appointmentSnapshotBefore['lead_type_code']??'')==='appointment'));
-        $appointmentChanged=!$wasExistingLead || ($appointmentRelevant && !hash_equals(
-            wenzel_lead_appointment_snapshot_hash($appointmentSnapshotBefore),
-            wenzel_lead_appointment_snapshot_hash($appointmentSnapshotAfter)
-        ));
-        wenzel_lead_calendar_sync($pdo,$leadId,false,$appointmentChanged);
-        Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null]);
-        wenzel_lead_notify_responsible($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')));
-        $redirectUrl='/admin/leads/show?id='.$leadId.'&saved=1'.(!$wasExistingLead && $parentLeadId>0?'&followup_lead_created=1':'');
-        if($createUploadResult['count']>0)$redirectUrl.='&documents_uploaded='.(int)$createUploadResult['count'];
-        if($createUploadResult['errors'])$redirectUrl.='&document_error='.urlencode(implode(' | ',$createUploadResult['errors']));
-        redirect($redirectUrl);
-    }
-    // v580: Formular-Daten schema-tolerant laden. Installationen mit älteren
-    // Tabellenständen dürfen nicht durch optionale Filter-/Anzeigespalten mit HTTP 500 abbrechen.
-    // v581: db_table_columns() liefert ein assoziatives Set [spaltenname => true].
-    // Deshalb immer isset() verwenden. in_array() führte dazu, dass vorhandene
-    // Spalten als fehlend galten und ungültige Fallback-SQLs erzeugt wurden.
-    $leadFormErrors=[];
-    $safeFetchAll=function(string $sql, string $context) use ($pdo, &$leadFormErrors): array {
-        try {
-            $stmt=$pdo->query($sql);
-            return $stmt ? $stmt->fetchAll() : [];
-        } catch (Throwable $e) {
-            $leadFormErrors[]=$context.': '.$e->getMessage();
-            error_log('Lead create '.$context.' failed: '.$e->getMessage());
-            return [];
-        }
-    };
-
-    $customerCols=db_table_columns($pdo,'customers');
-    $customerNumberExpr=isset($customerCols['main_customer_number'])?'`main_customer_number`':'NULL AS `main_customer_number`';
-    $customerStreetExpr=isset($customerCols['street'])?'`street`':'NULL AS `street`';
-    $customerZipExpr=isset($customerCols['zip'])?'`zip`':'NULL AS `zip`';
-    $customerCityExpr=isset($customerCols['city'])?'`city`':'NULL AS `city`';
-    $customerCountryExpr=isset($customerCols['country_code'])?'`country_code`':'NULL AS `country_code`';
-    $customerWhere=isset($customerCols['status'])?" WHERE `status`<>'archived'":'';
-    $customerOrder=isset($customerCols['name'])?'`name` ASC':'`id` ASC';
-    $customers=[];
-
-    $offerCols=db_table_columns($pdo,'offers');
-    $offerTitleExpr=isset($offerCols['title'])?'`title`':'NULL AS `title`';
-    $offerNumberExpr=isset($offerCols['offer_number'])?'`offer_number`':'NULL AS `offer_number`';
-    $offerOrder=isset($offerCols['created_at'])?'`created_at` DESC':'`id` DESC';
-    $offers=$safeFetchAll('SELECT `id`,`customer_id`,'.$offerNumberExpr.','.$offerTitleExpr.' FROM `offers` ORDER BY '.$offerOrder.' LIMIT 1000','Angebote laden');
-
-    $userCols=db_table_columns($pdo,'users');
-    $userNameExpr=isset($userCols['name'])?'`name`':(isset($userCols['username'])?'`username` AS `name`':"CONCAT('User #',`id`) AS `name`");
-    $userEmailExpr=isset($userCols['email'])?'`email`':'NULL AS `email`';
-    $userWhere=isset($userCols['status'])?" WHERE `status`='active'":'';
-    $users=$safeFetchAll('SELECT `id`,'.$userNameExpr.','.$userEmailExpr.' FROM `users`'.$userWhere.' ORDER BY `name` ASC','Benutzer laden');
-
-    $contacts=[];
-    if(db_table_exists($pdo,'customer_contacts')){
-        $contactCols=db_table_columns($pdo,'customer_contacts');
-        $contactFirst=isset($contactCols['first_name'])?'`first_name`':'NULL AS `first_name`';
-        $contactLast=isset($contactCols['last_name'])?'`last_name`':'NULL AS `last_name`';
-        $contactEmail=isset($contactCols['email'])?'`email`':'NULL AS `email`';
-        $contactPosition=isset($contactCols['position'])?'`position`':'NULL AS `position`';
-        $contactPhone=isset($contactCols['phone'])?'`phone`':'NULL AS `phone`';
-        $contactMobile=isset($contactCols['mobile'])?'`mobile`':'NULL AS `mobile`';
-        $contactWhere=isset($contactCols['status'])?" WHERE `status`='active'":'';
-        $contactOrder=isset($contactCols['last_name'])?'`last_name`,`first_name`':'`id`';
-        $contacts=[];
-    }
-    $customerAddresses=[];
-    if(db_table_exists($pdo,'customer_addresses')){
-        $addressCols=db_table_columns($pdo,'customer_addresses');
-        $addressLabel=isset($addressCols['label'])?'`label`':'NULL AS `label`';
-        $addressName=isset($addressCols['name'])?'`name`':'NULL AS `name`';
-        $addressStreet=isset($addressCols['street'])?'`street`':'NULL AS `street`';
-        $addressZip=isset($addressCols['zip'])?'`zip`':'NULL AS `zip`';
-        $addressCity=isset($addressCols['city'])?'`city`':'NULL AS `city`';
-        $addressCountry=isset($addressCols['country_code'])?'`country_code`':'NULL AS `country_code`';
-        $addressType=isset($addressCols['address_type'])?'`address_type`':'NULL AS `address_type`';
-        $addressDefault=isset($addressCols['is_default'])?'`is_default`':'0 AS `is_default`';
-        $addressWhere=isset($addressCols['status'])?" WHERE `status`<>'archived'":'';
-        $customerAddresses=[];
-    }
-    $leadAddressPayload=[];
-    $leadAddressTypeLabels=wenzel_customer_address_type_labels();
-    // v1419: Die Hauptadresse liegt direkt in customers und muss ausdrücklich
-    // in die optionale Terminauswahl aufgenommen werden. Bisher enthielt die
-    // Auswahl ausschließlich customer_addresses und funktionierte daher bei
-    // Kunden ohne Subadresse nicht.
-    foreach($customers as $customerRow){
-        $parts=[];
-        $name=trim((string)($customerRow['name']??''));
-        $street=trim((string)($customerRow['street']??''));
-        $zip=trim((string)($customerRow['zip']??''));
-        $city=trim((string)($customerRow['city']??''));
-        $country=trim((string)($customerRow['country_code']??''));
-        if($name!=='')$parts[]=$name;
-        if($street!=='')$parts[]=$street;
-        $place=trim($zip.' '.$city);
-        if($place!=='')$parts[]=$place;
-        if($country!=='')$parts[]=$country;
-        $formatted=implode(', ',$parts);
-        if($formatted!==''){
-            $leadAddressPayload[]=[
-                'id'=>'main-'.(int)($customerRow['id']??0),
-                'customer_id'=>(int)($customerRow['id']??0),
-                'label'=>'Hauptadresse',
-                'type'=>'main',
-                'formatted'=>$formatted,
-                'is_default'=>true,
-            ];
-        }
-    }
-    foreach($customerAddresses as $addr){
-        $parts=[];
-        $name=trim((string)($addr['name']??''));
-        $street=trim((string)($addr['street']??''));
-        $zip=trim((string)($addr['zip']??''));
-        $city=trim((string)($addr['city']??''));
-        $country=trim((string)($addr['country_code']??''));
-        if($name!=='')$parts[]=$name;
-        if($street!=='')$parts[]=$street;
-        $place=trim($zip.' '.$city);
-        if($place!=='')$parts[]=$place;
-        if($country!=='')$parts[]=$country;
-        $formatted=implode(', ',$parts);
-        $label=trim((string)($addr['label']??''));
-        $addressTypeCode=trim((string)($addr['address_type']??''));
-        if($label==='')$label=$leadAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
-        if($label==='')$label=$formatted;
-        $leadAddressPayload[]=[
-            'id'=>(int)($addr['id']??0),
-            'customer_id'=>(int)($addr['customer_id']??0),
-            'label'=>$label,
-            'type'=>$addressTypeCode,
-            'formatted'=>$formatted,
-            'is_default'=>!empty($addr['is_default']),
-        ];
-    }
-    $formParentLead=null;
-    $formParentLeadId=0;
-    if(!$leadId && db_column_exists('leads','parent_lead_id')){
-        $formParentLeadId=(int)($_GET['parent_lead_id'] ?? 0);
-        if($formParentLeadId>0){
-            $formParentStmt=$pdo->prepare('SELECT l.id,l.customer_id,l.customer_contact_id,l.offer_id,l.responsible_user_id,l.subject,l.lead_type_code,l.status_code,c.name customer_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id WHERE l.id=:parent_id LIMIT 1');
-            $formParentStmt->execute([':parent_id'=>$formParentLeadId]);
-            $formParentLead=$formParentStmt->fetch() ?: null;
-            if(!$formParentLead){$formParentLeadId=0;}
-        }
-    }
-    $defaultLeadType=(string)($_GET['type'] ?? ($formParentLeadId>0?'appointment':'phone'));
-    if(!array_key_exists($defaultLeadType,wenzel_lead_type_options())){$defaultLeadType='phone';}
-    $r=$lead?:[
-        'customer_id'=>$formParentLead?(int)$formParentLead['customer_id']:(int)($_GET['customer_id']??0),
-        'customer_contact_id'=>$formParentLead?(int)($formParentLead['customer_contact_id']??0):(int)($_GET['customer_contact_id']??0),
-        'offer_id'=>$formParentLead?(int)($formParentLead['offer_id']??0):(int)($_GET['offer_id']??0),
-        'responsible_user_id'=>$formParentLead?(int)($formParentLead['responsible_user_id']??0):current_user_id(),
-        'lead_type_code'=>$defaultLeadType,
-        'status_code'=>$defaultLeadType==='appointment'?'planned':'open',
-        'subject'=>$formParentLead?('Folgeaktivität zu: '.(string)$formParentLead['subject']):'',
-        'location'=>'','is_teams_meeting'=>0,'teams_join_url'=>null,'description'=>'',
-        'start_at'=>$formParentLeadId>0 && $defaultLeadType==='appointment'?date('Y-m-d 09:00:00',strtotime('+1 day')):date('Y-m-d H:i:s'),
-        'end_at'=>$formParentLeadId>0 && $defaultLeadType==='appointment'?date('Y-m-d 10:00:00',strtotime('+1 day')):'',
-        'follow_up_at'=>'',
-    ];
-    $initialCustomerIds=array_values(array_unique(array_filter([(int)($r['customer_id']??0)], static fn(int $id): bool => $id>0)));
-    if($initialCustomerIds){
-        $customers=$safeFetchAll('SELECT `id`,`name`,'.$customerNumberExpr.','.$customerStreetExpr.','.$customerZipExpr.','.$customerCityExpr.','.$customerCountryExpr.' FROM `customers` WHERE `id` IN ('.implode(',',array_map('intval',$initialCustomerIds)).') ORDER BY '.$customerOrder,'Ausgewählten Kunden laden');
-    }
-    if(db_table_exists($pdo,'customer_contacts')){
-        $initialContactWhere=[];
-        $initialContactIds=array_values(array_unique(array_filter([(int)($r['customer_contact_id']??0)], static fn(int $id): bool => $id>0)));
-        if($initialContactIds){$initialContactWhere[]='`id` IN ('.implode(',',array_map('intval',$initialContactIds)).')';}
-        if((int)($r['customer_id']??0)>0){$initialContactWhere[]='`customer_id`='.(int)$r['customer_id'];}
-        if($initialContactWhere){
-            $contacts=$safeFetchAll('SELECT `id`,`customer_id`,'.$contactFirst.','.$contactLast.','.$contactEmail.','.$contactPosition.','.$contactPhone.','.$contactMobile.' FROM `customer_contacts` WHERE ('.implode(' OR ',$initialContactWhere).') ORDER BY '.$contactOrder.' LIMIT 200','Ausgewählte Ansprechpartner laden');
-        }
-    }
-    if(db_table_exists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
-        $customerAddresses=$safeFetchAll('SELECT `id`,`customer_id`,'.$addressLabel.','.$addressName.','.$addressStreet.','.$addressZip.','.$addressCity.','.$addressCountry.','.$addressType.','.$addressDefault.' FROM `customer_addresses` WHERE `customer_id`='.(int)$r['customer_id'].' ORDER BY `customer_id`, `is_default` DESC, `address_type`, `city`, `label`','Kundenadressen laden');
-    }
-    $leadAttendees=$leadId?wenzel_lead_attendees_load($pdo,$leadId):[];
-    $selectedAttendeeUsers=[];$selectedAttendeeContacts=[];$externalAttendeeLines=[];
-    foreach($leadAttendees as $att){$attType=(string)($att['attendee_type']??'external');if($attType==='internal_user'&&!empty($att['reference_id']))$selectedAttendeeUsers[]=(int)$att['reference_id'];elseif($attType==='customer_contact'&&!empty($att['reference_id']))$selectedAttendeeContacts[]=(int)$att['reference_id'];else{$line=trim((string)($att['display_name']??''));$email=trim((string)($att['email']??''));$externalAttendeeLines[]=$line!==''?$line.' <'.$email.'>':$email;}}
-    page_start($leadId?'Lead bearbeiten':($formParentLeadId>0?'Folgelead erstellen':'Neuer Lead'),$formParentLeadId>0?'Kunde, Ansprechpartner und Bezug aus dem Ausgangslead werden übernommen.':'Telefonat, Termin oder Mail kundenbezogen erfassen.');
-    if(($_GET['error'] ?? '')==='followup_required'){ echo '<div class="uk-alert-danger" uk-alert>Bitte eine Wiedervorlage eintragen, wenn als Ergebnis „Neuen Termin vereinbaren“ gewählt wurde.</div>'; }
-    elseif(($_GET['error'] ?? '')==='validation'){ echo '<div class="uk-alert-danger" uk-alert>Bitte mindestens Unternehmen und Betreff ausfüllen.</div>'; }
-    if($leadFormErrors){
-        echo '<div class="uk-alert-danger" uk-alert><strong>Einige Formulardaten konnten nicht geladen werden.</strong><div class="w-small">'.e(implode(' | ',$leadFormErrors)).'</div></div>';
-    }
-    if($formParentLead){
-        echo '<div class="uk-alert-primary w-lead-parent-banner" uk-alert><div><strong><span uk-icon="link"></span> Folgelead zu Lead #'.(int)$formParentLead['id'].'</strong><div class="w-small">'.e((string)$formParentLead['subject']).' · '.e((string)($formParentLead['customer_name']??'')).'</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/show?id='.(int)$formParentLead['id'].'" target="_blank"><span uk-icon="arrow-right"></span> Ausgangslead öffnen</a></div>';
-    }
-    echo <<<'HTML'
-<style>
-.w-lead-parent-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;border-radius:14px}.w-lead-parent-banner .uk-button{flex:0 0 auto}
-.w-lead-create-shell{--lead-dark:#111429;--lead-green:#82bc21;--lead-soft:#f5f7f2;--lead-line:rgba(17,20,41,.10);--lead-muted:#6b7280;display:grid;gap:18px}
-.w-lead-create-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:25px 28px;border-radius:24px;background:linear-gradient(120deg,#111429 0%,#1b203b 68%,#27314a 100%);color:#fff;box-shadow:0 18px 46px rgba(17,20,41,.18)}
-.w-lead-create-hero:after{content:"";position:absolute;right:-54px;top:-68px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,rgba(130,188,33,.35),rgba(130,188,33,0) 70%);pointer-events:none}
-.w-lead-create-hero__copy,.w-lead-create-hero__actions{position:relative;z-index:1}.w-lead-create-hero__eyebrow{display:flex;align-items:center;gap:7px;color:#a9d45e;font-size:.72rem;font-weight:800;letter-spacing:.11em;text-transform:uppercase}
-.w-lead-create-hero h2{margin:6px 0 7px;color:#fff;font-size:clamp(1.45rem,2vw,2rem);line-height:1.15}.w-lead-create-hero p{margin:0;max-width:700px;color:rgba(255,255,255,.69);font-size:.92rem}
-.w-lead-create-hero__actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}.w-lead-create-hero__actions .uk-button{border-radius:11px;text-transform:none;font-weight:750}.w-lead-create-hero__actions .uk-button-default{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff}.w-lead-create-hero__actions .uk-button-default:hover{background:rgba(255,255,255,.15);color:#fff}
-.w-lead-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px;border:1px solid var(--lead-line);border-radius:16px;background:#fff;box-shadow:0 8px 24px rgba(17,20,41,.04)}
-.w-lead-flow__item{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:11px;color:#727789;transition:.2s ease}.w-lead-flow__number{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#eef0f3;color:#596072;font-weight:850;flex:0 0 auto}.w-lead-flow__item strong{display:block;color:#34394b;font-size:.82rem}.w-lead-flow__item span:last-child{display:block;font-size:.7rem;margin-top:1px}.w-lead-flow__item.is-active{background:#f3f8ea;color:#536534}.w-lead-flow__item.is-active .w-lead-flow__number{background:var(--lead-green);color:var(--lead-dark)}.w-lead-flow__item.is-complete .w-lead-flow__number{background:var(--lead-dark);color:#fff}
-.w-lead-editor-layout{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}.w-lead-editor-main{display:grid;gap:17px}
-.w-lead-stage{overflow:visible;border:1px solid var(--lead-line);border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(17,20,41,.045)}
-.w-lead-stage__head{display:flex;align-items:flex-start;gap:13px;padding:19px 22px;border-bottom:1px solid rgba(17,20,41,.075);background:linear-gradient(180deg,#fff,#fbfcfd);border-radius:20px 20px 0 0}.w-lead-stage__icon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:12px;background:#111429;color:#fff;flex:0 0 auto}.w-lead-stage__head h3{margin:0;color:#111429;font-size:1.04rem}.w-lead-stage__head p{margin:3px 0 0;color:var(--lead-muted);font-size:.8rem;line-height:1.45}.w-lead-stage__body{padding:21px 22px}
-.w-lead-entity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.w-lead-entity-field{position:relative;padding:16px;border:1px solid rgba(17,20,41,.10);border-radius:16px;background:linear-gradient(180deg,#fbfcf9,#fff)}
-.w-lead-field-label{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}.w-lead-field-label label,.w-lead-field>label{display:block;margin:0 0 7px;color:#34394b;font-size:.79rem;font-weight:800}.w-lead-live-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:#eef6df;color:#4c6d17;font-size:.65rem;font-weight:850;letter-spacing:.04em;text-transform:uppercase}
-.w-lead-search-control{position:relative}.w-lead-search-control .uk-input{height:46px;padding-left:42px;padding-right:42px;border:1px solid #d7dce4;border-radius:12px;background:#fff;font-size:.9rem;box-shadow:0 2px 7px rgba(17,20,41,.025)}.w-lead-search-control .uk-input:focus{border-color:var(--lead-green);box-shadow:0 0 0 3px rgba(130,188,33,.14)}.w-lead-search-control__icon{position:absolute;left:14px;top:50%;z-index:2;transform:translateY(-50%);color:#747b8d}.w-lead-search-clear{position:absolute;right:9px;top:50%;z-index:2;transform:translateY(-50%);display:none;width:29px;height:29px;padding:0;border:0;border-radius:8px;background:#f0f2f5;color:#555d6f;cursor:pointer}.w-lead-search-clear.is-visible{display:inline-flex;align-items:center;justify-content:center}.w-lead-search-clear:hover{background:#e4e8ed;color:#111429}
-.w-lead-live-results{position:absolute;z-index:1200;left:16px;right:16px;top:83px;display:none;max-height:310px;overflow:auto;border:1px solid rgba(17,20,41,.14);border-radius:14px;background:#fff;box-shadow:0 22px 50px rgba(17,20,41,.17)}.w-lead-live-results.is-open{display:block}.w-lead-live-result{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border:0;border-bottom:1px solid rgba(17,20,41,.065);background:#fff;text-align:left;color:#111429;cursor:pointer;font:inherit}.w-lead-live-result:last-child{border-bottom:0}.w-lead-live-result:hover,.w-lead-live-result:focus,.w-lead-live-result.is-keyboard-active{background:#f2f8e8;outline:0}.w-lead-live-result__avatar{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:11px;background:#111429;color:#fff;font-size:.72rem;font-weight:850;flex:0 0 auto}.w-lead-live-result__avatar.contact{background:#eaf4da;color:#456315}.w-lead-live-result__copy{min-width:0}.w-lead-live-result strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.86rem}.w-lead-live-result__copy>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;color:#727789;font-size:.74rem}.w-lead-live-empty{padding:14px;color:#747b8d;font-size:.82rem}
-.w-lead-selected-value{display:none;align-items:center;gap:11px;margin-top:10px;padding:10px 11px;border:1px solid rgba(130,188,33,.3);border-radius:12px;background:#f5faed}.w-lead-selected-value.is-active{display:flex}.w-lead-selected-value__mark{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--lead-green);color:var(--lead-dark);font-weight:900;flex:0 0 auto}.w-lead-selected-value__copy{min-width:0;flex:1}.w-lead-selected-value strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#111429;font-size:.84rem}.w-lead-selected-value__copy>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;color:#667149;font-size:.72rem}.w-lead-hidden-select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important}
-.w-lead-core-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}.w-lead-field{grid-column:span 3}.w-lead-field--third{grid-column:span 2}.w-lead-field--full{grid-column:1/-1}.w-lead-field .uk-input,.w-lead-field .uk-select,.w-lead-field .uk-textarea{border-color:#d9dde4;border-radius:11px;background:#fff}.w-lead-field .uk-input,.w-lead-field .uk-select{height:43px}.w-lead-field .uk-input:focus,.w-lead-field .uk-select:focus,.w-lead-field .uk-textarea:focus{border-color:var(--lead-green);box-shadow:0 0 0 3px rgba(130,188,33,.12)}.w-lead-help{margin-top:6px;color:#7a8090;font-size:.72rem;line-height:1.4}
-.w-lead-type-native{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.w-lead-type-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:9px}.w-lead-type-card{display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 11px;border:1px solid #dce0e7;border-radius:13px;background:#fff;color:#41485a;text-align:left;cursor:pointer;font:inherit;transition:.18s ease}.w-lead-type-card:hover{border-color:#a9cf67;transform:translateY(-1px)}.w-lead-type-card.is-active{border-color:#111429;background:#111429;color:#fff;box-shadow:0 8px 20px rgba(17,20,41,.16)}.w-lead-type-card__icon{display:inline-flex;align-items:center;justify-content:center;width:35px;height:35px;border-radius:10px;background:#eef5e3;color:#4c681c;flex:0 0 auto}.w-lead-type-card.is-active .w-lead-type-card__icon{background:var(--lead-green);color:#111429}.w-lead-type-card strong{display:block;font-size:.78rem}.w-lead-type-card strong+span{display:block;margin-top:2px;color:#858b99;font-size:.66rem}.w-lead-type-card.is-active strong+span{color:rgba(255,255,255,.58)}
-.w-lead-location-field{display:none}.w-lead-location-field.is-visible{display:block}.w-lead-appointment-box{padding:15px;border:1px solid rgba(130,188,33,.30);border-radius:15px;background:#f7faF2}.w-lead-appointment-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:13px;align-items:end}.w-teams-toggle{display:flex;align-items:center;gap:8px;min-height:43px;padding:0 3px;color:#303649;font-size:.79rem;font-weight:750;white-space:nowrap}
-.w-lead-followup-field{display:none}.w-lead-followup-field.is-visible{display:block}.w-lead-followup-field.is-required{padding:11px;border:1px solid rgba(245,158,11,.4);border-radius:12px;background:#fff9e6}.w-lead-followup-hint{display:none;margin-top:6px;color:#92400e;font-size:.72rem}.w-lead-followup-field.is-visible .w-lead-followup-hint{display:block}
-.w-lead-optional{overflow:hidden;border:1px solid var(--lead-line);border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(17,20,41,.04)}.w-lead-optional>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 21px;list-style:none;color:#111429;cursor:pointer;font-weight:850}.w-lead-optional>summary::-webkit-details-marker{display:none}.w-lead-optional__summary-copy{display:flex;align-items:center;gap:11px}.w-lead-optional__plus{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#eef5e3;color:#4f6b1e;font-size:1.1rem}.w-lead-optional[open] .w-lead-optional__plus{background:#111429;color:#fff}.w-lead-optional__body{display:grid;gap:15px;padding:0 21px 21px}.w-lead-attendees{padding:16px;border:1px solid rgba(17,20,41,.09);border-radius:15px;background:#f8f9fb}.w-lead-attendees select{min-height:145px;border-radius:10px}.w-lead-attendees-help{margin-top:6px;color:#717888;font-size:.72rem}.w-lead-upload{padding:16px;border:1px dashed rgba(17,20,41,.22);border-radius:14px;background:#fbfcfd}.w-lead-upload .uk-input{height:auto;padding:10px;border:0;background:transparent}
-.w-lead-editor-aside{position:sticky;top:86px;overflow:hidden;border-radius:21px;background:#111429;color:#fff;box-shadow:0 20px 48px rgba(17,20,41,.22)}.w-lead-editor-aside__top{padding:21px 21px 18px;background:linear-gradient(150deg,#111429,#202743)}.w-lead-editor-aside__eyebrow{display:flex;align-items:center;gap:6px;color:#a6d255;font-size:.68rem;font-weight:850;letter-spacing:.1em;text-transform:uppercase}.w-lead-editor-aside h3{margin:6px 0 4px;color:#fff;font-size:1.18rem;line-height:1.25}.w-lead-editor-aside__sub{color:rgba(255,255,255,.54);font-size:.72rem}.w-lead-completion{margin-top:16px}.w-lead-completion__line{display:flex;justify-content:space-between;gap:10px;margin-bottom:6px;color:rgba(255,255,255,.62);font-size:.68rem}.w-lead-completion__track{height:7px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.12)}.w-lead-completion__bar{width:0;height:100%;border-radius:inherit;background:var(--lead-green);transition:width .25s ease}
-.w-lead-editor-summary{display:grid;padding:5px 21px 2px}.w-lead-editor-summary__row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:9px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.09)}.w-lead-editor-summary__row:last-child{border-bottom:0}.w-lead-editor-summary__icon{color:#9cc94e}.w-lead-editor-summary__row div>span{display:block;color:rgba(255,255,255,.46);font-size:.63rem;letter-spacing:.06em;text-transform:uppercase}.w-lead-editor-summary strong{display:block;margin-top:2px;color:#fff;font-size:.8rem;overflow-wrap:anywhere}.w-lead-editor-save{display:grid;gap:8px;padding:17px 21px 21px}.w-lead-editor-save .uk-button{width:100%;margin:0;border-radius:11px;text-transform:none;font-weight:800}.w-lead-editor-save .w-primary{background:var(--lead-green);color:#111429}.w-lead-editor-save .uk-button-default{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff}.w-lead-editor-save .uk-button-default:hover{background:rgba(255,255,255,.12);color:#fff}.w-lead-save-note{text-align:center;color:rgba(255,255,255,.43);font-size:.65rem}
-.w-lead-validation{display:none;margin:0;padding:12px 14px;border:1px solid rgba(220,38,38,.2);border-radius:12px;background:#fff1f2;color:#9f1239;font-size:.82rem}.w-lead-validation.is-visible{display:block}
-@media(max-width:1160px){.w-lead-editor-layout{grid-template-columns:1fr}.w-lead-editor-aside{position:static}.w-lead-editor-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.w-lead-editor-summary__row:nth-last-child(-n+2){border-bottom:0}}
-@media(max-width:780px){.w-lead-create-hero{align-items:flex-start;flex-direction:column;padding:21px}.w-lead-create-hero__actions{justify-content:flex-start}.w-lead-flow{grid-template-columns:1fr}.w-lead-flow__item span:last-child{display:none}.w-lead-entity-grid,.w-lead-appointment-grid{grid-template-columns:1fr}.w-lead-core-grid{grid-template-columns:1fr}.w-lead-field,.w-lead-field--third,.w-lead-field--full{grid-column:1}.w-lead-type-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.w-lead-stage__body{padding:17px}.w-lead-stage__head{padding:17px}.w-lead-editor-summary{grid-template-columns:1fr}.w-lead-editor-summary__row{border-bottom:1px solid rgba(255,255,255,.09)!important}.w-lead-editor-summary__row:last-child{border-bottom:0!important}}
-@media(max-width:480px){.w-lead-type-grid{grid-template-columns:1fr}.w-lead-create-hero__actions{display:grid;width:100%}.w-lead-create-hero__actions .uk-button{width:100%}.w-lead-entity-field{padding:13px}.w-lead-live-results{left:13px;right:13px;top:80px}}
-</style>
-HTML;
-    $leadAddressJson=json_encode($leadAddressPayload, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-    if(!is_string($leadAddressJson))$leadAddressJson='[]';
-    $leadAddressJson=str_replace(['</script','</SCRIPT'],['<\/script','<\/SCRIPT'],$leadAddressJson);
-    echo '<script type="application/json" id="leadCustomerAddressData">'.$leadAddressJson.'</script>';
-
-    $leadCustomerNameMap=[];
-    foreach($customers as $customerRow){$leadCustomerNameMap[(int)($customerRow['id']??0)]=(string)($customerRow['name']??'');}
-    $leadTypeIconMap=['phone'=>'receiver','appointment'=>'calendar','mail'=>'mail','request'=>'file-text','comment'=>'comments','introduction'=>'users','offer_sent'=>'forward'];
-    $leadTypeHelpMap=['phone'=>'Gespräch dokumentieren','appointment'=>'Termin planen','mail'=>'Korrespondenz erfassen','request'=>'Anfrage bearbeiten','comment'=>'Kommentar festhalten','introduction'=>'Vorstellung dokumentieren','offer_sent'=>'Versand protokollieren'];
-
-    echo '<form method="post" enctype="multipart/form-data" class="w-form-panel w-lead-create-shell" id="leadEditorForm">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$leadId.'"><input type="hidden" name="parent_lead_id" value="'.(int)$formParentLeadId.'">';
-    echo '<div class="w-lead-create-hero"><div class="w-lead-create-hero__copy"><div class="w-lead-create-hero__eyebrow"><span uk-icon="icon: bolt; ratio: .8"></span> WeLead · strukturierte Erfassung</div><h2>'.($leadId?'Lead gezielt bearbeiten':($formParentLeadId>0?'Folgelead strukturiert erstellen':'Neuen Lead in wenigen Schritten erfassen')).'</h2><p>'.($formParentLeadId>0?'Unternehmen, Ansprechpartner und Angebotsbezug sind aus dem Ausgangslead vorbelegt. Leadart und nächsten Schritt gezielt festlegen.':'Unternehmen und Ansprechpartner per Livesuche auswählen, Aktivität dokumentieren und den nächsten Schritt verbindlich planen.').'</p></div><div class="w-lead-create-hero__actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads"><span uk-icon="list"></span> Lead-Liste</a><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/calendar"><span uk-icon="calendar"></span> Kalender</a></div></div>';
-    echo '<div class="w-lead-validation" id="leadFormValidation" role="alert" aria-live="assertive"></div>';
-    echo '<nav class="w-lead-flow" aria-label="Schritte der Lead-Erfassung"><div class="w-lead-flow__item is-active" data-flow-step="customer"><span class="w-lead-flow__number">1</span><div><strong>Kunde & Kontakt</strong><span>Geschäftsbeziehung zuordnen</span></div></div><div class="w-lead-flow__item" data-flow-step="activity"><span class="w-lead-flow__number">2</span><div><strong>Aktivität</strong><span>Inhalt und Leadart erfassen</span></div></div><div class="w-lead-flow__item" data-flow-step="planning"><span class="w-lead-flow__number">3</span><div><strong>Nächster Schritt</strong><span>Zeit und Status festlegen</span></div></div></nav>';
-    echo '<div class="w-lead-editor-layout"><main class="w-lead-editor-main">';
-
-    echo '<section class="w-lead-stage" data-stage="customer"><header class="w-lead-stage__head"><span class="w-lead-stage__icon" uk-icon="users"></span><div><h3>Kunde und Ansprechpartner</h3><p>Die Auswahl steuert Angebote, Adressen und die spätere Kundenhistorie. Beide Felder arbeiten als Livesuche.</p></div></header><div class="w-lead-stage__body"><div class="w-lead-entity-grid">';
-    echo '<div class="w-lead-entity-field" id="leadCustomerPicker"><div class="w-lead-field-label"><label for="leadCustomerFilter">Unternehmen *</label><span class="w-lead-live-badge"><span uk-icon="icon: search; ratio: .65"></span> Livesuche</span></div><div class="w-lead-search-control"><span class="w-lead-search-control__icon" uk-icon="search"></span><input class="uk-input" type="search" id="leadCustomerFilter" autocomplete="off" placeholder="Firmenname, Kundennummer oder Ort …" aria-autocomplete="list" aria-controls="leadCustomerResults" aria-required="true"'.($formParentLead?' readonly aria-readonly="true"':'').'><button class="w-lead-search-clear" type="button" id="leadCustomerClear" aria-label="Unternehmen entfernen"'.($formParentLead?' disabled':'').'><span uk-icon="close"></span></button></div><div class="w-lead-live-results" id="leadCustomerResults" role="listbox"></div><div class="w-lead-selected-value" id="leadCustomerSelected" aria-live="polite"></div><select class="w-lead-hidden-select" name="customer_id" id="leadCustomer" aria-hidden="true" tabindex="-1"><option value="">Bitte wählen</option>';
-    foreach($customers as $x){
-        $customerName=trim((string)($x['name']??''));$customerNumber=trim((string)($x['main_customer_number']??''));$customerCity=trim((string)($x['city']??''));$customerStreet=trim((string)($x['street']??''));$customerZip=trim((string)($x['zip']??''));$customerCountry=trim((string)($x['country_code']??''));
-        $customerLabel=$customerName.($customerNumber!==''?' · '.$customerNumber:'');$customerAddress=trim($customerStreet.' · '.trim($customerZip.' '.$customerCity),' ·');$customerSearch=mb_strtolower(implode(' ',array_filter([$customerName,$customerNumber,$customerStreet,$customerZip,$customerCity,$customerCountry])),'UTF-8');
-        echo '<option value="'.(int)$x['id'].'" data-search="'.e($customerSearch).'" data-name="'.e($customerName).'" data-number="'.e($customerNumber).'" data-city="'.e($customerCity).'" data-address="'.e($customerAddress).'"'.selected((string)$r['customer_id'],(string)$x['id']).'>'.e($customerLabel).'</option>';
-    }
-    echo '</select><div class="w-lead-help">'.($formParentLead?'Das Unternehmen ist durch den Ausgangslead verbindlich vorgegeben.':'Tippen genügt. Die Trefferliste reagiert sofort.').'</div></div>';
-
-    echo '<div class="w-lead-entity-field" id="leadContactPicker"><div class="w-lead-field-label"><label for="leadContactFilter">Ansprechpartner</label><span class="w-lead-live-badge"><span uk-icon="icon: search; ratio: .65"></span> Livesuche</span></div><div class="w-lead-search-control"><span class="w-lead-search-control__icon" uk-icon="user"></span><input class="uk-input" type="search" id="leadContactFilter" name="customer_contact_lookup" autocomplete="off" placeholder="Name, E-Mail oder Telefon …" aria-autocomplete="list" aria-controls="leadContactResults"><button class="w-lead-search-clear" type="button" id="leadContactClear" aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div><div class="w-lead-live-results" id="leadContactResults" role="listbox"></div><div class="w-lead-selected-value" id="leadContactSelected" aria-live="polite"></div><select class="w-lead-hidden-select" name="customer_contact_id" id="leadContact" aria-hidden="true" tabindex="-1"><option value="">Keiner</option>';
-    foreach($contacts as $x){
-        $contactName=trim((string)($x['first_name']??'').' '.(string)($x['last_name']??''));$contactEmail=trim((string)($x['email']??''));$contactPosition=trim((string)($x['position']??''));$contactPhone=trim((string)(($x['mobile']??'')?:($x['phone']??'')));$contactCustomerName=$leadCustomerNameMap[(int)($x['customer_id']??0)]??'';
-        $contactLabel=$contactName.($contactEmail!==''?' · '.$contactEmail:'');$contactSearch=mb_strtolower(implode(' ',array_filter([$contactName,$contactEmail,$contactPosition,$contactPhone,$contactCustomerName])),'UTF-8');
-        echo '<option data-customer="'.(int)$x['customer_id'].'" data-customer-name="'.e($contactCustomerName).'" data-search="'.e($contactSearch).'" data-name="'.e($contactName).'" data-email="'.e($contactEmail).'" data-position="'.e($contactPosition).'" data-phone="'.e($contactPhone).'" value="'.(int)$x['id'].'"'.selected((string)$r['customer_contact_id'],(string)$x['id']).'>'.e($contactLabel).'</option>';
-    }
-    echo '</select><div class="w-lead-help">Die Kontaktwahl setzt das zugehörige Unternehmen automatisch.</div></div></div>';
-    echo '<div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field"><label for="leadOffer">Angebot zuordnen</label><select class="uk-select" name="offer_id" id="leadOffer"><option value="">Kein Angebot</option>';
-    foreach($offers as $x){$offerLabel=trim((string)($x['offer_number']??'').' · '.(string)($x['title']??''),' ·');echo '<option data-customer="'.(int)$x['customer_id'].'" value="'.(int)$x['id'].'"'.selected((string)$r['offer_id'],(string)$x['id']).'>'.e($offerLabel).'</option>';}
-    echo '</select><div class="w-lead-help">Nach Auswahl eines Unternehmens werden nur passende Angebote gezeigt.</div></div><div class="w-lead-field"><label for="leadResponsibleUser">Verantwortlicher User *</label><select class="uk-select" name="responsible_user_id" id="leadResponsibleUser">';
-    foreach($users as $x){echo '<option value="'.(int)$x['id'].'"'.selected((string)$r['responsible_user_id'],(string)$x['id']).'>'.e($x['name']).'</option>';}
-    echo '</select><div class="w-lead-help">Dieser Benutzer erhält die Zuordnung und interne Benachrichtigung.</div></div></div></div></section>';
-
-    echo '<section class="w-lead-stage" data-stage="activity"><header class="w-lead-stage__head"><span class="w-lead-stage__icon" uk-icon="comments"></span><div><h3>Aktivität erfassen</h3><p>Leadart, Betreff und Inhalt so dokumentieren, dass der Vorgang später sofort verständlich ist.</p></div></header><div class="w-lead-stage__body"><div class="w-lead-field w-lead-field--full"><label>Leadart *</label><select class="w-lead-type-native" name="lead_type_code" id="leadTypeSelect" tabindex="-1" aria-hidden="true">';
-    foreach(wenzel_lead_type_options() as $k=>$v){echo '<option value="'.e($k).'"'.selected($r['lead_type_code'],$k).'>'.e($v).'</option>';}
-    echo '</select><div class="w-lead-type-grid" id="leadTypeCards">';
-    foreach(wenzel_lead_type_options() as $k=>$v){$icon=$leadTypeIconMap[$k]??'bolt';$help=$leadTypeHelpMap[$k]??'Aktivität erfassen';echo '<button type="button" class="w-lead-type-card'.(((string)$r['lead_type_code']===(string)$k)?' is-active':'').'" data-lead-type="'.e($k).'" aria-pressed="'.(((string)$r['lead_type_code']===(string)$k)?'true':'false').'"><span class="w-lead-type-card__icon" uk-icon="'.e($icon).'"></span><span><strong>'.e($v).'</strong><span>'.e($help).'</span></span></button>';}
-    echo '</div></div><div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadSubject">Betreff *</label><input class="uk-input" id="leadSubject" name="subject" value="'.e($r['subject']).'" aria-required="true" placeholder="z. B. Angebotsnachfassung Stückgut Österreich"></div><div class="w-lead-field w-lead-field--full"><label for="leadDescription">Beschreibung / Gesprächsnotiz</label><textarea class="uk-textarea" id="leadDescription" name="description" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Gespräch, Bedarf, Vereinbarung und nächste Schritte festhalten …">'.e(wenzel_lead_content_text($r['description']??'')).'</textarea></div></div></div></section>';
-
-    echo '<section class="w-lead-stage" data-stage="planning"><header class="w-lead-stage__head"><span class="w-lead-stage__icon" uk-icon="clock"></span><div><h3>Zeit, Status und nächster Schritt</h3><p>Planung und Wiedervorlage bilden die Grundlage für den verbindlichen Vertriebsprozess.</p></div></header><div class="w-lead-stage__body"><div class="w-lead-core-grid">';
-    foreach(['start_at'=>'Beginn','end_at'=>'Ende'] as $k=>$v){$val=!empty($r[$k])?date('Y-m-d\TH:i',strtotime($r[$k])):'';echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="lead'.ucfirst($k).'">'.e($v).'</label><input class="uk-input" id="lead'.ucfirst($k).'" type="datetime-local" name="'.e($k).'" value="'.e($val).'"></div></div>';}
-    echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="leadStatusSelect">Status *</label><select class="uk-select" name="status_code" id="leadStatusSelect">';foreach(wenzel_lead_status_options() as $k=>$v){echo '<option value="'.e($k).'"'.selected($r['status_code'],$k).'>'.e($v).'</option>';}echo '</select></div></div>';
-    $followVal=!empty($r['follow_up_at'])?date('Y-m-d\TH:i',strtotime($r['follow_up_at'])):'';
-    echo '<div class="w-lead-field--full"><div class="w-lead-followup-field'.(((string)$r['status_code']==='waiting_customer'||$followVal!=='')?' is-visible':'').'" id="leadFollowupField"><div class="w-lead-field"><label for="leadFollowupAt">Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at" id="leadFollowupAt" value="'.e($followVal).'"><div class="w-lead-followup-hint">Bei „Warte auf Kunde“ empfiehlt sich ein konkreter Wiedervorlagetermin. Der Eintrag wird nach Wenzel WeLead synchronisiert.</div></div></div></div>';
-    echo '<div class="w-lead-field--full"><div id="leadLocationField" class="w-lead-location-field"><div class="w-lead-appointment-box"><div class="w-lead-appointment-grid"><div><div class="w-lead-field"><label for="leadLocation">Terminort / Adresse *</label><div class="w-lead-core-grid"><div class="w-lead-field"><select class="uk-select" id="leadCustomerAddressPicker"><option value="">Freitext verwenden</option></select></div><div class="w-lead-field"><input class="uk-input" type="text" name="location" id="leadLocation" value="'.e((string)($r['location']??'')).'" placeholder="Adresse auswählen oder freien Ort eingeben"></div></div><div class="w-lead-help">Haupt-, Niederlassungs-, Projekt- oder Lieferadresse übernehmen und bei Bedarf anpassen.</div></div></div><label class="w-teams-toggle"><input class="uk-checkbox" type="checkbox" name="is_teams_meeting" id="leadTeamsMeeting" value="1"'.(!empty($r['is_teams_meeting'])?' checked':'').'> Microsoft-Teams-Besprechung</label></div><div id="leadTeamsInfo" class="w-lead-help">Der Teams-Link wird nach erfolgreicher Outlook-Synchronisierung automatisch erzeugt.</div>'.(!empty($r['teams_join_url'])?'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="'.e((string)$r['teams_join_url']).'" target="_blank" rel="noopener"><span uk-icon="video-camera"></span> Teams-Besprechung öffnen</a></div>':'').'</div></div></div>';
-    echo '</div></div></section>';
-
-    $optionalOpen=($selectedAttendeeUsers||$selectedAttendeeContacts||$externalAttendeeLines)?' open':'';
-    echo '<details class="w-lead-optional"'.$optionalOpen.'><summary><span class="w-lead-optional__summary-copy"><span class="w-lead-optional__plus">+</span><span>Teilnehmer und Dokumente <span class="w-small w-muted">optional</span></span></span><span uk-icon="chevron-down"></span></summary><div class="w-lead-optional__body"><div class="w-lead-attendees"><div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><strong>Teilnehmer einladen</strong><div class="w-small w-muted">Einladungen werden über Outlook versendet. Automatische Erinnerungen bleiben deaktiviert.</div></div><span uk-icon="users"></span></div><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-2@m"><label>Interne Ansprechpartner</label><select class="uk-select" name="attendee_user_ids[]" multiple size="6">';foreach($users as $x){$email=trim((string)($x['email']??''));if($email==='')continue;echo '<option value="'.(int)$x['id'].'"'.(in_array((int)$x['id'],$selectedAttendeeUsers,true)?' selected':'').'>'.e($x['name'].' · '.$email).'</option>';}echo '</select><div class="w-lead-attendees-help">Mehrfachauswahl mit Strg bzw. ⌘.</div></div>';
-    echo '<div class="uk-width-1-2@m"><label>Kundenkontakte</label><select class="uk-select" name="attendee_contact_ids[]" multiple size="6">';foreach($contacts as $x){$email=trim((string)($x['email']??''));if($email==='')continue;$contactLabel=trim((string)$x['first_name'].' '.(string)$x['last_name']).' · '.$email;echo '<option data-customer="'.(int)$x['customer_id'].'" value="'.(int)$x['id'].'"'.(in_array((int)$x['id'],$selectedAttendeeContacts,true)?' selected':'').'>'.e($contactLabel).'</option>';}echo '</select><div class="w-lead-attendees-help">Kontakte anderer Unternehmen können ebenfalls eingeladen werden.</div></div>';
-    echo '<div class="uk-width-1-1"><label>Externe Teilnehmer</label><textarea class="uk-textarea" name="external_attendees" rows="3" data-editorjs="off" data-plain-text="1" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="name@firma.at oder Name &lt;name@firma.at&gt; – eine Adresse pro Zeile">'.e(implode("\n",$externalAttendeeLines)).'</textarea><div class="w-lead-attendees-help">Externe Teilnehmer werden als erforderliche Outlook-Teilnehmer eingeladen.</div></div></div></div>';
-    echo '<div class="w-lead-upload"><label>Dokumente'.($leadId?' ergänzen':' hochladen').'</label><input class="uk-input" type="file" name="documents[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx"><div class="w-lead-help">Mehrere Dateien möglich, maximal 20 MB je Dokument. Die Zuordnung erfolgt nach erfolgreichem Speichern.</div></div></div></details>';
-
-    echo '</main><aside class="w-lead-editor-aside"><div class="w-lead-editor-aside__top"><div class="w-lead-editor-aside__eyebrow"><span uk-icon="icon: check; ratio: .7"></span> Lead im Überblick</div><h3 id="leadSummaryTitle">'.e(trim((string)($r['subject']??''))?:'Neuer Lead').'</h3><div class="w-lead-editor-aside__sub">Die Zusammenfassung aktualisiert sich während der Eingabe.</div><div class="w-lead-completion"><div class="w-lead-completion__line"><span>Vollständigkeit</span><strong id="leadCompletionValue">0 %</strong></div><div class="w-lead-completion__track"><div class="w-lead-completion__bar" id="leadCompletionBar"></div></div></div></div><div class="w-lead-editor-summary"><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="home"></span><div><span>Unternehmen</span><strong id="leadSummaryCustomer">Noch nicht gewählt</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="user"></span><div><span>Ansprechpartner</span><strong id="leadSummaryContact">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="bolt"></span><div><span>Leadart</span><strong id="leadSummaryType">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="users"></span><div><span>Verantwortlich</span><strong id="leadSummaryOwner">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="tag"></span><div><span>Status</span><strong id="leadSummaryStatus">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="calendar"></span><div><span>Beginn</span><strong id="leadSummaryDate">—</strong></div></div></div><div class="w-lead-editor-save"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> '.($leadId?'Änderungen speichern':'Lead speichern').'</button><a class="uk-button uk-button-default" href="/admin/leads">Abbrechen</a><div class="w-lead-save-note">Pflichtfelder: Unternehmen und Betreff</div></div></aside></div></form>';
-
-    echo <<<'HTML'
-<script>
-(function(){
-'use strict';
-var form=document.getElementById('leadEditorForm');if(!form)return;
-var customer=document.getElementById('leadCustomer'),contact=document.getElementById('leadContact'),offer=document.getElementById('leadOffer'),customerFilter=document.getElementById('leadCustomerFilter'),contactFilter=document.getElementById('leadContactFilter'),customerResults=document.getElementById('leadCustomerResults'),contactResults=document.getElementById('leadContactResults'),customerSelected=document.getElementById('leadCustomerSelected'),contactSelected=document.getElementById('leadContactSelected'),customerClear=document.getElementById('leadCustomerClear'),contactClear=document.getElementById('leadContactClear'),leadTypeSelect=document.getElementById('leadTypeSelect'),leadLocationField=document.getElementById('leadLocationField'),leadLocation=document.getElementById('leadLocation'),leadTeamsMeeting=document.getElementById('leadTeamsMeeting'),leadTeamsInfo=document.getElementById('leadTeamsInfo'),leadAddressPicker=document.getElementById('leadCustomerAddressPicker'),leadStatusSelect=document.getElementById('leadStatusSelect'),leadFollowupField=document.getElementById('leadFollowupField'),leadFollowupAt=document.getElementById('leadFollowupAt'),validation=document.getElementById('leadFormValidation');
-	var leadCustomerAddresses=[];try{var addressNode=document.getElementById('leadCustomerAddressData');leadCustomerAddresses=addressNode?JSON.parse(addressNode.textContent||'[]'):[];}catch(e){leadCustomerAddresses=[];}
-	var customerSearchTimer=null,contactSearchTimer=null;
-function norm(v){return String(v||'').toLocaleLowerCase('de-DE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();}
-function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c];});}
-function initials(v){var p=String(v||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'U').charAt(0)+(p.length>1?p[p.length-1].charAt(0):'')).toUpperCase();}
-function selectedOption(select){return select&&select.selectedOptions&&select.selectedOptions[0]&&select.selectedOptions[0].value?select.selectedOptions[0]:null;}
-function closeResults(box){if(box){box.classList.remove('is-open');box.innerHTML='';}}
-function setValidation(message,focusEl){if(!validation)return;validation.textContent=message||'';validation.classList.toggle('is-visible',!!message);if(message&&focusEl){focusEl.setAttribute('aria-invalid','true');focusEl.focus();}else{[customerFilter,document.getElementById('leadSubject')].forEach(function(el){if(el)el.removeAttribute('aria-invalid');});}}
-function renderSelectedCards(){
-  var c=selectedOption(customer),p=selectedOption(contact);
-  if(c){var cmeta=[c.dataset.number,c.dataset.address||c.dataset.city].filter(Boolean).join(' · ');customerSelected.innerHTML='<span class="w-lead-selected-value__mark">'+esc(initials(c.dataset.name||c.textContent))+'</span><span class="w-lead-selected-value__copy"><strong>'+esc(c.dataset.name||c.textContent)+'</strong><span>'+esc(cmeta||'Unternehmen ausgewählt')+'</span></span><span uk-icon="check"></span>';customerSelected.classList.add('is-active');customerClear.classList.add('is-visible');}else{customerSelected.innerHTML='';customerSelected.classList.remove('is-active');customerClear.classList.remove('is-visible');}
-  if(p){var pmeta=[p.dataset.position,p.dataset.email,p.dataset.phone].filter(Boolean).join(' · ');contactSelected.innerHTML='<span class="w-lead-selected-value__mark">'+esc(initials(p.dataset.name||p.textContent))+'</span><span class="w-lead-selected-value__copy"><strong>'+esc(p.dataset.name||p.textContent)+'</strong><span>'+esc(pmeta||p.dataset.customerName||'Ansprechpartner ausgewählt')+'</span></span><span uk-icon="check"></span>';contactSelected.classList.add('is-active');contactClear.classList.add('is-visible');}else{contactSelected.innerHTML='';contactSelected.classList.remove('is-active');contactClear.classList.remove('is-visible');}
-}
-	function ensureCustomerOption(item){if(!item||!item.id)return null;var o=Array.from(customer.options).find(function(x){return x.value===String(item.id);});if(!o){o=document.createElement('option');o.value=String(item.id);customer.appendChild(o);}var name=String(item.name||item.display||'Unternehmen #'+item.id);o.textContent=name;o.dataset.name=name;o.dataset.number=String(item.number||item.main_customer_number||'');o.dataset.city=String(item.city||'');o.dataset.address=String(item.place||item.subline||item.city||'');o.dataset.search=norm([name,o.dataset.number,o.dataset.city,o.dataset.address].join(' '));return o;}
-	function ensureContactOption(item){if(!item||!item.id)return null;var o=Array.from(contact.options).find(function(x){return x.value===String(item.id);});if(!o){o=document.createElement('option');o.value=String(item.id);contact.appendChild(o);}var name=String(item.name||'Kontakt #'+item.id);o.textContent=[name,item.email||''].filter(Boolean).join(' · ');o.dataset.customer=String(item.customer_id||'');o.dataset.customerName=String(item.customer_name||'');o.dataset.name=name;o.dataset.email=String(item.email||'');o.dataset.position=String(item.role||item.position||'');o.dataset.phone=String(item.phone||'');o.dataset.search=norm([name,o.dataset.email,o.dataset.position,o.dataset.phone,o.dataset.customerName].join(' '));return o;}
-	function resultButton(option,type,onPick){var name=option.dataset.name||String(option.textContent||'').split(' · ')[0],meta='';if(type==='customer'){meta=[option.dataset.number,option.dataset.address||option.dataset.city].filter(Boolean).join(' · ');}else{meta=[option.dataset.position,option.dataset.email,option.dataset.customerName].filter(Boolean).join(' · ');}var b=document.createElement('button');b.type='button';b.className='w-lead-live-result';b.setAttribute('role','option');b.innerHTML='<span class="w-lead-live-result__avatar '+(type==='contact'?'contact':'')+'">'+esc(initials(name))+'</span><span class="w-lead-live-result__copy"><strong>'+esc(name)+'</strong><span>'+esc(meta||(type==='customer'?'Unternehmen':'Ansprechpartner'))+'</span></span>';b.addEventListener('click',function(){onPick(option);});return b;}
-	function renderFetchedResults(box,items,type,onPick,emptyText){box.innerHTML='';if(!items.length){box.innerHTML='<div class="w-lead-live-empty">'+esc(emptyText)+'</div>';box.classList.add('is-open');return;}items.forEach(function(item){var option=type==='customer'?ensureCustomerOption(item):ensureContactOption(item);if(option)box.appendChild(resultButton(option,type,onPick));});box.classList.add('is-open');}
-	function state(box,text){if(!box)return;box.innerHTML='<div class="w-lead-live-empty">'+esc(text)+'</div>';box.classList.add('is-open');}
-	function fetchJson(url){return fetch(url,{credentials:'same-origin',headers:{'Accept':'application/json'}}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();});}
-	function applyOfferFilter(){if(!offer||!customer)return;var cid=customer.value;Array.from(offer.options).forEach(function(o,i){if(i===0)return;var visible=!cid||o.dataset.customer===cid;o.hidden=!visible&&o.value!==offer.value;o.disabled=!visible&&o.value!==offer.value;});if(offer.selectedOptions[0]&&offer.selectedOptions[0].dataset.customer&&cid&&offer.selectedOptions[0].dataset.customer!==cid){offer.value='';}}
-function addressesForSelectedCustomer(){var cid=customer&&customer.value?String(customer.value):'';return leadCustomerAddresses.filter(function(a){return cid&&String(a.customer_id)===cid&&String(a.formatted||'').trim()!=='';});}
-	function fillAddressPicker(rows){if(!leadAddressPicker)return;var current=leadAddressPicker.value;leadAddressPicker.innerHTML='<option value="">Freitext verwenden</option>';rows.sort(function(a,b){if(a.type==='main'&&b.type!=='main')return -1;if(b.type==='main'&&a.type!=='main')return 1;return String(a.label||'').localeCompare(String(b.label||''),'de');});rows.forEach(function(a,idx){var formatted=String(a.formatted||a.value||'');var o=document.createElement('option');o.value=String(a.id||idx);o.textContent=(a.label?String(a.label)+' · ':'')+formatted;o.dataset.formatted=formatted;leadAddressPicker.appendChild(o);});if(Array.from(leadAddressPicker.options).some(function(o){return o.value===current;}))leadAddressPicker.value=current;}
-	function fillOffers(rows){if(!offer)return;var current=offer.value;offer.innerHTML='<option value="">Kein Angebot</option>';(rows||[]).forEach(function(row){var o=document.createElement('option');o.value=String(row.id||'');o.dataset.customer=customer.value;o.textContent=String(row.label||('Angebot #'+row.id));offer.appendChild(o);});if(Array.from(offer.options).some(function(o){return o.value===current;}))offer.value=current;}
-	function loadCustomerContext(){var cid=customer.value;if(!cid){fillOffers([]);fillAddressPicker([]);return Promise.resolve();}return fetchJson('/admin/leads/customer-context?customer_id='+encodeURIComponent(cid)).then(function(data){if(data&&data.ok){fillOffers(data.offers||[]);fillAddressPicker(data.addresses||[]);}}).catch(function(){fillAddressPicker(addressesForSelectedCustomer());});}
-	function chooseCustomer(o){customer.value=o?o.value:'';customerFilter.value=o?(o.dataset.name||o.textContent):'';var co=selectedOption(contact);if(co&&co.dataset.customer&&co.dataset.customer!==customer.value){contact.value='';contactFilter.value='';}closeResults(customerResults);applyOfferFilter();loadCustomerContext().then(function(){renderSelectedCards();refresh();});renderSelectedCards();refresh();}
-	function chooseContact(o){contact.value=o?o.value:'';contactFilter.value=o?(o.dataset.name||o.textContent):'';if(o&&o.dataset.customer){customer.value=o.dataset.customer;var customerOption=selectedOption(customer);if(!customerOption){customerOption=ensureCustomerOption({id:o.dataset.customer,name:o.dataset.customerName||('Unternehmen #'+o.dataset.customer)});}customerFilter.value=customerOption?(customerOption.dataset.name||customerOption.textContent):'';}closeResults(contactResults);applyOfferFilter();loadCustomerContext().then(function(){renderSelectedCards();refresh();});renderSelectedCards();refresh();}
-	function renderCustomers(){var q=customerFilter.value.trim();if(q.length<2){state(customerResults,'Mindestens zwei Zeichen eingeben.');return;}state(customerResults,'Unternehmen werden gesucht ...');fetchJson('/admin/leads/customer-search?q='+encodeURIComponent(q)).then(function(data){renderFetchedResults(customerResults,(data&&data.items)||[],'customer',chooseCustomer,'Keine passenden Unternehmen gefunden.');}).catch(function(){state(customerResults,'Unternehmenssuche derzeit nicht verfügbar.');});}
-	function renderContacts(){var cid=customer.value,q=contactFilter.value.trim();if(!cid&&q.length<2){state(contactResults,'Mindestens zwei Zeichen eingeben oder zuerst ein Unternehmen auswählen.');return;}state(contactResults,'Ansprechpartner werden gesucht ...');fetchJson('/admin/leads/contact-search?customer_id='+encodeURIComponent(cid||'')+'&q='+encodeURIComponent(q)).then(function(data){renderFetchedResults(contactResults,(data&&data.items)||[],'contact',chooseContact,cid?'Keine passenden Ansprechpartner bei diesem Unternehmen gefunden.':'Keine passenden Ansprechpartner gefunden.');}).catch(function(){state(contactResults,'Kontaktsuche derzeit nicht verfügbar.');});}
-function bindKeyboard(input,box){input.addEventListener('keydown',function(e){var buttons=Array.from(box.querySelectorAll('button.w-lead-live-result'));if(!buttons.length)return;var current=box.querySelector('.is-keyboard-active'),idx=buttons.indexOf(current);if(e.key==='ArrowDown'){e.preventDefault();idx=Math.min(buttons.length-1,idx+1);buttons.forEach(function(b){b.classList.remove('is-keyboard-active');});buttons[idx].classList.add('is-keyboard-active');buttons[idx].scrollIntoView({block:'nearest'});}else if(e.key==='ArrowUp'){e.preventDefault();idx=idx<=0?0:idx-1;buttons.forEach(function(b){b.classList.remove('is-keyboard-active');});buttons[idx].classList.add('is-keyboard-active');buttons[idx].scrollIntoView({block:'nearest'});}else if(e.key==='Enter'&&current){e.preventDefault();current.click();}else if(e.key==='Escape'){closeResults(box);}});}
-function syncLocationField(){var isAppointment=leadTypeSelect&&leadTypeSelect.value==='appointment',isTeams=isAppointment&&leadTeamsMeeting&&leadTeamsMeeting.checked;if(leadLocationField)leadLocationField.classList.toggle('is-visible',isAppointment);if(leadAddressPicker)leadAddressPicker.disabled=!isAppointment||isTeams;if(leadLocation){leadLocation.required=!!isAppointment&&!isTeams;leadLocation.readOnly=!!isTeams;if(isTeams){leadLocation.value='Microsoft Teams';}else if(leadLocation.value==='Microsoft Teams'){leadLocation.value='';}}if(leadTeamsInfo)leadTeamsInfo.style.display=isTeams?'block':'none';}
-function syncLeadFollowupField(){if(!leadFollowupField)return;var status=leadStatusSelect?leadStatusSelect.value:'',closed=status==='completed'||status==='cancelled',show=!closed&&(status==='waiting_customer'||!!(leadFollowupAt&&leadFollowupAt.value));leadFollowupField.classList.toggle('is-visible',show);if(leadFollowupAt){leadFollowupAt.required=false;leadFollowupAt.disabled=closed;}}
-function applyCustomerAddressToLocation(){if(!leadLocation||!leadAddressPicker)return;var s=leadAddressPicker.selectedOptions&&leadAddressPicker.selectedOptions[0];if(s&&s.value&&String(s.dataset.formatted||'').trim()){leadLocation.value=s.dataset.formatted;leadLocation.dispatchEvent(new Event('input',{bubbles:true}));}}
-function fieldText(sel,fallback){var el=form.querySelector(sel);if(!el)return fallback||'—';if(el.tagName==='SELECT'){return el.selectedOptions[0]?el.selectedOptions[0].textContent:(fallback||'—');}return el.value&&el.value.trim()?el.value.trim():(fallback||'—');}
-function refresh(){var c=selectedOption(customer),p=selectedOption(contact),subject=document.getElementById('leadSubject'),start=form.querySelector('[name="start_at"]');document.getElementById('leadSummaryCustomer').textContent=c?(c.dataset.name||c.textContent):'Noch nicht gewählt';document.getElementById('leadSummaryContact').textContent=p?(p.dataset.name||p.textContent):'—';document.getElementById('leadSummaryType').textContent=fieldText('#leadTypeSelect');document.getElementById('leadSummaryOwner').textContent=fieldText('[name="responsible_user_id"]');document.getElementById('leadSummaryStatus').textContent=fieldText('#leadStatusSelect');var d=start&&start.value?start.value:'';if(d){try{d=new Intl.DateTimeFormat('de-AT',{dateStyle:'medium',timeStyle:'short'}).format(new Date(d));}catch(e){}}document.getElementById('leadSummaryDate').textContent=d||'—';document.getElementById('leadSummaryTitle').textContent=subject&&subject.value.trim()?subject.value.trim():'Neuer Lead';var score=0;if(c)score+=30;if(subject&&subject.value.trim())score+=25;if(leadTypeSelect&&leadTypeSelect.value)score+=15;if(form.querySelector('[name="responsible_user_id"]')&&form.querySelector('[name="responsible_user_id"]').value)score+=10;if(leadStatusSelect&&leadStatusSelect.value)score+=10;if(start&&start.value)score+=10;document.getElementById('leadCompletionValue').textContent=score+' %';document.getElementById('leadCompletionBar').style.width=score+'%';var customerStep=document.querySelector('[data-flow-step="customer"]'),activityStep=document.querySelector('[data-flow-step="activity"]'),planningStep=document.querySelector('[data-flow-step="planning"]');customerStep.classList.toggle('is-complete',!!c);activityStep.classList.toggle('is-complete',!!(subject&&subject.value.trim()));planningStep.classList.toggle('is-complete',!!(leadStatusSelect&&leadStatusSelect.value&&start&&start.value));[customerStep,activityStep,planningStep].forEach(function(x){x.classList.remove('is-active');});if(!c)customerStep.classList.add('is-active');else if(!(subject&&subject.value.trim()))activityStep.classList.add('is-active');else planningStep.classList.add('is-active');}
-Array.from(document.querySelectorAll('[data-lead-type]')).forEach(function(btn){btn.addEventListener('click',function(){leadTypeSelect.value=btn.dataset.leadType;leadTypeSelect.dispatchEvent(new Event('change',{bubbles:true}));Array.from(document.querySelectorAll('[data-lead-type]')).forEach(function(b){var active=b===btn;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',active?'true':'false');});});});
-	function scheduleCustomerSearch(){clearTimeout(customerSearchTimer);customerSearchTimer=setTimeout(renderCustomers,180);}
-	function scheduleContactSearch(){clearTimeout(contactSearchTimer);contactSearchTimer=setTimeout(renderContacts,180);}
-	customerFilter.addEventListener('input',function(){if(selectedOption(customer)&&norm(customerFilter.value)!==norm(selectedOption(customer).dataset.name||selectedOption(customer).textContent)){customer.value='';if(contact.value){contact.value='';contactFilter.value='';}renderSelectedCards();applyOfferFilter();fillAddressPicker([]);refresh();}scheduleCustomerSearch();});customerFilter.addEventListener('focus',scheduleCustomerSearch);
-	contactFilter.addEventListener('input',function(){if(selectedOption(contact)&&norm(contactFilter.value)!==norm(selectedOption(contact).dataset.name||selectedOption(contact).textContent)){contact.value='';renderSelectedCards();refresh();}scheduleContactSearch();});contactFilter.addEventListener('focus',scheduleContactSearch);
-customerClear.addEventListener('click',function(){chooseCustomer(null);customerFilter.focus();});contactClear.addEventListener('click',function(){chooseContact(null);contactFilter.focus();});
-bindKeyboard(customerFilter,customerResults);bindKeyboard(contactFilter,contactResults);
-document.addEventListener('click',function(e){if(!document.getElementById('leadCustomerPicker').contains(e.target))closeResults(customerResults);if(!document.getElementById('leadContactPicker').contains(e.target))closeResults(contactResults);});
-if(leadTypeSelect)leadTypeSelect.addEventListener('change',function(){syncLocationField();refresh();});if(leadTeamsMeeting)leadTeamsMeeting.addEventListener('change',function(){syncLocationField();refresh();});if(leadAddressPicker)leadAddressPicker.addEventListener('change',applyCustomerAddressToLocation);if(leadStatusSelect)leadStatusSelect.addEventListener('change',function(){syncLeadFollowupField();refresh();});if(leadFollowupAt)leadFollowupAt.addEventListener('input',syncLeadFollowupField);
-form.addEventListener('input',refresh);form.addEventListener('change',refresh);form.addEventListener('submit',function(e){var subject=document.getElementById('leadSubject');if(!customer.value){e.preventDefault();setValidation('Bitte zuerst ein Unternehmen über die Livesuche auswählen.',customerFilter);return;}if(!subject.value.trim()){e.preventDefault();setValidation('Bitte einen aussagekräftigen Betreff eintragen.',subject);return;}setValidation('');});
-	var initialCustomer=selectedOption(customer),initialContact=selectedOption(contact);if(initialCustomer)customerFilter.value=initialCustomer.dataset.name||initialCustomer.textContent;if(initialContact)contactFilter.value=initialContact.dataset.name||initialContact.textContent;applyOfferFilter();fillAddressPicker(addressesForSelectedCustomer());if(initialCustomer)loadCustomerContext();renderSelectedCards();syncLocationField();syncLeadFollowupField();refresh();
-})();
-</script>
-HTML;
-    page_end(); exit;
-
-    } catch (Throwable $e) {
-        try {
-            $errorRef = 'LEAD-' . date('Ymd-His') . '-' . substr(bin2hex(random_bytes(4)), 0, 8);
-        } catch (Throwable $ignored) {
-            $errorRef = 'LEAD-' . date('Ymd-His');
-        }
-        error_log($errorRef . ' ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString());
-        http_response_code(200);
-        header('Content-Type: text/html; charset=utf-8');
-        $esc = static fn($v): string => htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lead-Diagnose</title><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"></head><body><main class="uk-container uk-margin-large-top"><div class="uk-alert-danger" uk-alert><h2>Lead-Anlage konnte nicht geladen werden</h2><p><strong>Fehlerreferenz:</strong> <code>'.$esc($errorRef).'</code></p><p><strong>Fehlertyp:</strong> <code>'.$esc(get_class($e)).'</code></p><p><strong>Meldung:</strong><br><code style="white-space:pre-wrap">'.$esc($e->getMessage()).'</code></p><p><strong>Datei/Zeile:</strong><br><code>'.$esc($e->getFile()).':'.(int)$e->getLine().'</code></p><p>Der vollständige Stacktrace wurde im PHP-Error-Log unter derselben Referenz gespeichert.</p><a class="uk-button uk-button-default" href="/admin/leads">Zur Lead-Übersicht</a></div></main></body></html>';
-        exit;
-    }
-
-}
 
 if ($path === '/admin/customers') {
     require_admin(); Auth::requirePermission('customers.view');
@@ -17466,6 +16226,12 @@ function wenzel_dashboard_greeting_schema_ready(PDO $pdo): bool {
     return db_table_exists($pdo, 'dashboard_greeting_quotes');
 }
 
+function wenzel_dashboard_greeting_trigger_schema_ready(): bool {
+    return db_column_exists('dashboard_greeting_quotes', 'weekday_scope')
+        && db_column_exists('dashboard_greeting_quotes', 'month_scope')
+        && db_column_exists('dashboard_greeting_quotes', 'season_scope');
+}
+
 function wenzel_dashboard_greeting_timezone(): DateTimeZone {
     $timezone = defined('WENZEL_APP_TIMEZONE') ? (string)WENZEL_APP_TIMEZONE : 'Europe/Vienna';
     try {
@@ -17475,12 +16241,62 @@ function wenzel_dashboard_greeting_timezone(): DateTimeZone {
     }
 }
 
+function wenzel_dashboard_greeting_time_defaults(): array {
+    return [
+        'morning' => '05:00',
+        'midday' => '10:00',
+        'afternoon' => '14:00',
+        'evening' => '18:00',
+    ];
+}
+
+function wenzel_dashboard_greeting_time_settings(): array {
+    $settings = [];
+    foreach (wenzel_dashboard_greeting_time_defaults() as $scope => $default) {
+        $value = trim((string)offer_setting_value('dashboard_greeting_time_'.$scope.'_start', $default));
+        $settings[$scope] = preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value) ? $value : $default;
+    }
+    return $settings;
+}
+
+function wenzel_dashboard_greeting_time_minutes(string $value): int {
+    if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value)) {
+        return -1;
+    }
+    [$hour, $minute] = array_map('intval', explode(':', $value, 2));
+    return $hour * 60 + $minute;
+}
+
+function wenzel_dashboard_greeting_validate_time_settings(array $values): array {
+    $validated = [];
+    foreach (wenzel_dashboard_greeting_time_defaults() as $scope => $default) {
+        $value = trim((string)($values[$scope] ?? ''));
+        if (wenzel_dashboard_greeting_time_minutes($value) < 0) {
+            throw new RuntimeException('Bitte für jede Tageszeit eine gültige Uhrzeit im Format HH:MM angeben.');
+        }
+        $validated[$scope] = $value;
+    }
+    $minutes = array_map('wenzel_dashboard_greeting_time_minutes', $validated);
+    if (!($minutes['morning'] < $minutes['midday']
+        && $minutes['midday'] < $minutes['afternoon']
+        && $minutes['afternoon'] < $minutes['evening'])) {
+        throw new RuntimeException('Die Startzeiten müssen in der Reihenfolge Morgen, Mittag, Nachmittag und Abend aufsteigend sein.');
+    }
+    return $validated;
+}
+
+function wenzel_dashboard_greeting_time_format_minutes(int $minutes): string {
+    $minutes = ($minutes + 1440) % 1440;
+    return sprintf('%02d:%02d', intdiv($minutes, 60), $minutes % 60);
+}
+
 function wenzel_dashboard_greeting_time_scope(?DateTimeInterface $now = null): string {
     $now = $now ?: new DateTimeImmutable('now', wenzel_dashboard_greeting_timezone());
-    $hour = (int)$now->format('G');
-    if ($hour >= 5 && $hour < 10) { return 'morning'; }
-    if ($hour >= 10 && $hour < 14) { return 'midday'; }
-    if ($hour >= 14 && $hour < 18) { return 'afternoon'; }
+    $minuteOfDay = (int)$now->format('G') * 60 + (int)$now->format('i');
+    $settings = array_map('wenzel_dashboard_greeting_time_minutes', wenzel_dashboard_greeting_time_settings());
+    if ($minuteOfDay >= $settings['morning'] && $minuteOfDay < $settings['midday']) { return 'morning'; }
+    if ($minuteOfDay >= $settings['midday'] && $minuteOfDay < $settings['afternoon']) { return 'midday'; }
+    if ($minuteOfDay >= $settings['afternoon'] && $minuteOfDay < $settings['evening']) { return 'afternoon'; }
     return 'evening';
 }
 
@@ -17505,13 +16321,87 @@ function wenzel_dashboard_greeting_scope_label(string $scope): string {
 }
 
 function wenzel_dashboard_greeting_scopes(): array {
+    $settings = wenzel_dashboard_greeting_time_settings();
+    $minutes = array_map('wenzel_dashboard_greeting_time_minutes', $settings);
     return [
         'all' => 'Immer',
-        'morning' => 'Morgen',
-        'midday' => 'Mittag',
-        'afternoon' => 'Nachmittag',
-        'evening' => 'Abend',
+        'morning' => 'Morgen ('.$settings['morning'].'–'.wenzel_dashboard_greeting_time_format_minutes($minutes['midday'] - 1).')',
+        'midday' => 'Mittag ('.$settings['midday'].'–'.wenzel_dashboard_greeting_time_format_minutes($minutes['afternoon'] - 1).')',
+        'afternoon' => 'Nachmittag ('.$settings['afternoon'].'–'.wenzel_dashboard_greeting_time_format_minutes($minutes['evening'] - 1).')',
+        'evening' => 'Abend ('.$settings['evening'].'–'.wenzel_dashboard_greeting_time_format_minutes($minutes['morning'] - 1).')',
     ];
+}
+
+function wenzel_dashboard_greeting_weekday_scopes(): array {
+    return [
+        'all' => 'Alle Wochentage',
+        '1' => 'Montag',
+        '2' => 'Dienstag',
+        '3' => 'Mittwoch',
+        '4' => 'Donnerstag',
+        '5' => 'Freitag',
+        '6' => 'Samstag',
+        '7' => 'Sonntag',
+    ];
+}
+
+function wenzel_dashboard_greeting_month_scopes(): array {
+    return [
+        'all' => 'Alle Monate',
+        '1' => 'Jänner',
+        '2' => 'Februar',
+        '3' => 'März',
+        '4' => 'April',
+        '5' => 'Mai',
+        '6' => 'Juni',
+        '7' => 'Juli',
+        '8' => 'August',
+        '9' => 'September',
+        '10' => 'Oktober',
+        '11' => 'November',
+        '12' => 'Dezember',
+    ];
+}
+
+function wenzel_dashboard_greeting_season_scopes(): array {
+    return [
+        'all' => 'Alle Jahreszeiten',
+        'spring' => 'Frühling',
+        'summer' => 'Sommer',
+        'autumn' => 'Herbst',
+        'winter' => 'Winter',
+    ];
+}
+
+function wenzel_dashboard_greeting_weekday_scope(?DateTimeInterface $now = null): string {
+    $now = $now ?: new DateTimeImmutable('now', wenzel_dashboard_greeting_timezone());
+    return $now->format('N');
+}
+
+function wenzel_dashboard_greeting_month_scope(?DateTimeInterface $now = null): string {
+    $now = $now ?: new DateTimeImmutable('now', wenzel_dashboard_greeting_timezone());
+    return $now->format('n');
+}
+
+function wenzel_dashboard_greeting_season_scope(?DateTimeInterface $now = null): string {
+    $month = (int)wenzel_dashboard_greeting_month_scope($now);
+    return match (true) {
+        $month >= 3 && $month <= 5 => 'spring',
+        $month >= 6 && $month <= 8 => 'summer',
+        $month >= 9 && $month <= 11 => 'autumn',
+        default => 'winter',
+    };
+}
+
+function wenzel_dashboard_greeting_trigger_label(string $dimension, string $scope): string {
+    $options = match ($dimension) {
+        'time' => wenzel_dashboard_greeting_scopes(),
+        'weekday' => wenzel_dashboard_greeting_weekday_scopes(),
+        'month' => wenzel_dashboard_greeting_month_scopes(),
+        'season' => wenzel_dashboard_greeting_season_scopes(),
+        default => [],
+    };
+    return (string)($options[$scope] ?? $scope);
 }
 
 function wenzel_dashboard_greeting_ai_crypto_key(): string {
@@ -17544,13 +16434,46 @@ function wenzel_dashboard_greeting_ai_decrypt(string $payload): string {
     return is_string($plain) ? $plain : '';
 }
 
-function wenzel_dashboard_greeting_pick(PDO $pdo, int $userId, string $scope): ?array {
+function wenzel_dashboard_greeting_pick(PDO $pdo, int $userId, string $scope, ?DateTimeInterface $now = null): ?array {
     if (!wenzel_dashboard_greeting_schema_ready($pdo)) { return null; }
     try {
-        $today = new DateTimeImmutable('now', wenzel_dashboard_greeting_timezone());
+        $today = $now ?: new DateTimeImmutable('now', wenzel_dashboard_greeting_timezone());
         $seed = (int)($today->format('Ymd') . substr((string)max(0, $userId), -2));
-        $stmt = $pdo->prepare("SELECT * FROM dashboard_greeting_quotes WHERE is_active=1 AND time_scope IN (:scope,'all') ORDER BY CASE WHEN time_scope=:scope_rank THEN 0 ELSE 1 END, RAND(:seed) LIMIT 1");
-        $stmt->execute([':scope'=>$scope, ':scope_rank'=>$scope, ':seed'=>$seed]);
+        if (!wenzel_dashboard_greeting_trigger_schema_ready()) {
+            $stmt = $pdo->prepare("SELECT * FROM dashboard_greeting_quotes WHERE is_active=1 AND time_scope IN (:scope,'all') ORDER BY CASE WHEN time_scope=:scope_rank THEN 0 ELSE 1 END, RAND(:seed) LIMIT 1");
+            $stmt->execute([':scope'=>$scope, ':scope_rank'=>$scope, ':seed'=>$seed]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        }
+        $weekday = wenzel_dashboard_greeting_weekday_scope($today);
+        $month = wenzel_dashboard_greeting_month_scope($today);
+        $season = wenzel_dashboard_greeting_season_scope($today);
+        $stmt = $pdo->prepare(
+            "SELECT * FROM dashboard_greeting_quotes
+             WHERE is_active=1
+               AND time_scope IN (:time_scope,'all')
+               AND weekday_scope IN (:weekday_scope,'all')
+               AND month_scope IN (:month_scope,'all')
+               AND season_scope IN (:season_scope,'all')
+             ORDER BY (
+                 (CASE WHEN time_scope=:time_rank THEN 1 ELSE 0 END) +
+                 (CASE WHEN weekday_scope=:weekday_rank THEN 1 ELSE 0 END) +
+                 (CASE WHEN month_scope=:month_rank THEN 1 ELSE 0 END) +
+                 (CASE WHEN season_scope=:season_rank THEN 1 ELSE 0 END)
+             ) DESC, RAND(:seed)
+             LIMIT 1"
+        );
+        $stmt->execute([
+            ':time_scope'=>$scope,
+            ':weekday_scope'=>$weekday,
+            ':month_scope'=>$month,
+            ':season_scope'=>$season,
+            ':time_rank'=>$scope,
+            ':weekday_rank'=>$weekday,
+            ':month_rank'=>$month,
+            ':season_rank'=>$season,
+            ':seed'=>$seed,
+        ]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
         return $row ?: null;
     } catch (Throwable) {
@@ -17564,7 +16487,7 @@ function wenzel_dashboard_greeting_render(PDO $pdo, array $user): void {
     $name = trim((string)($user['name'] ?? $user['username'] ?? ''));
     $firstName = trim((string)preg_split('/\s+/u', $name)[0]);
     $greeting = wenzel_dashboard_greeting_label($scope) . ($firstName !== '' ? ', ' . $firstName : '');
-    $quote = wenzel_dashboard_greeting_pick($pdo, (int)($user['id'] ?? 0), $scope);
+    $quote = wenzel_dashboard_greeting_pick($pdo, (int)($user['id'] ?? 0), $scope, $now);
     $quoteText = trim((string)($quote['quote_text'] ?? ''));
     if ($quoteText === '') {
         $quoteText = 'Heute ist ein guter Tag, um Dinge klarer, schneller und besser zu machen.';
@@ -17596,20 +16519,37 @@ function wenzel_dashboard_european_holidays_render(PDO $pdo): void {
     echo '</tbody></table></div></section>';
 }
 
-function wenzel_dashboard_greeting_save_quote(PDO $pdo, int $id, string $quoteText, string $timeScope, string $category, bool $isActive): void {
+function wenzel_dashboard_greeting_save_quote(
+    PDO $pdo,
+    int $id,
+    string $quoteText,
+    string $timeScope,
+    string $weekdayScope,
+    string $monthScope,
+    string $seasonScope,
+    string $category,
+    bool $isActive
+): void {
     if (!wenzel_dashboard_greeting_schema_ready($pdo)) { throw new RuntimeException('Die Tabelle dashboard_greeting_quotes fehlt. Bitte Migration 194 ausführen.'); }
+    if (!wenzel_dashboard_greeting_trigger_schema_ready()) { throw new RuntimeException('Die Begrüßungs-Trigger fehlen. Bitte Migration 200 ausführen.'); }
     $quoteText = trim($quoteText);
     if ($quoteText === '') { throw new RuntimeException('Bitte einen Spruch erfassen.'); }
     $allowed = array_keys(wenzel_dashboard_greeting_scopes());
     if (!in_array($timeScope, $allowed, true)) { $timeScope = 'all'; }
+    $allowed = array_keys(wenzel_dashboard_greeting_weekday_scopes());
+    if (!in_array($weekdayScope, $allowed, true)) { $weekdayScope = 'all'; }
+    $allowed = array_keys(wenzel_dashboard_greeting_month_scopes());
+    if (!in_array($monthScope, $allowed, true)) { $monthScope = 'all'; }
+    $allowed = array_keys(wenzel_dashboard_greeting_season_scopes());
+    if (!in_array($seasonScope, $allowed, true)) { $seasonScope = 'all'; }
     $category = trim($category) !== '' ? trim($category) : 'Alltag';
     if ($id > 0) {
-        $stmt = $pdo->prepare('UPDATE dashboard_greeting_quotes SET quote_text=:quote_text, time_scope=:time_scope, category=:category, is_active=:is_active, updated_at=NOW() WHERE id=:id');
-        $stmt->execute([':quote_text'=>$quoteText, ':time_scope'=>$timeScope, ':category'=>$category, ':is_active'=>$isActive ? 1 : 0, ':id'=>$id]);
+        $stmt = $pdo->prepare('UPDATE dashboard_greeting_quotes SET quote_text=:quote_text, time_scope=:time_scope, weekday_scope=:weekday_scope, month_scope=:month_scope, season_scope=:season_scope, category=:category, is_active=:is_active, updated_at=NOW() WHERE id=:id');
+        $stmt->execute([':quote_text'=>$quoteText, ':time_scope'=>$timeScope, ':weekday_scope'=>$weekdayScope, ':month_scope'=>$monthScope, ':season_scope'=>$seasonScope, ':category'=>$category, ':is_active'=>$isActive ? 1 : 0, ':id'=>$id]);
         return;
     }
-    $stmt = $pdo->prepare('INSERT INTO dashboard_greeting_quotes (quote_text, time_scope, category, is_active, sort_order, created_by, created_at, updated_at) VALUES (:quote_text,:time_scope,:category,:is_active,100,:created_by,NOW(),NOW())');
-    $stmt->execute([':quote_text'=>$quoteText, ':time_scope'=>$timeScope, ':category'=>$category, ':is_active'=>$isActive ? 1 : 0, ':created_by'=>(int)(current_user_id() ?? 0)]);
+    $stmt = $pdo->prepare('INSERT INTO dashboard_greeting_quotes (quote_text, time_scope, weekday_scope, month_scope, season_scope, category, is_active, sort_order, created_by, created_at, updated_at) VALUES (:quote_text,:time_scope,:weekday_scope,:month_scope,:season_scope,:category,:is_active,100,:created_by,NOW(),NOW())');
+    $stmt->execute([':quote_text'=>$quoteText, ':time_scope'=>$timeScope, ':weekday_scope'=>$weekdayScope, ':month_scope'=>$monthScope, ':season_scope'=>$seasonScope, ':category'=>$category, ':is_active'=>$isActive ? 1 : 0, ':created_by'=>(int)(current_user_id() ?? 0)]);
 }
 
 function wenzel_dashboard_greeting_extract_json_array(string $content): array {
@@ -17640,7 +16580,7 @@ function wenzel_dashboard_greeting_ai_generate(PDO $pdo, int $count, string $ton
         'temperature' => 0.85,
         'messages' => [
             ['role'=>'system', 'content'=>'Du erzeugst kurze deutsche Begrüßungssprüche für WENZEL WeConnect, ein internes Logistiksystem. Schreibe professionell, charmant, motivierend, ohne Emojis, ohne Pathos. Gib ausschließlich JSON zurück.'],
-            ['role'=>'user', 'content'=>'Erzeuge '.$count.' verschiedene Sprüche. Ton: '.$tone.'. Jeder Eintrag braucht quote_text, time_scope und category. time_scope ist einer von all, morning, midday, afternoon, evening. JSON-Format: [{"quote_text":"...","time_scope":"all","category":"Alltag"}].'],
+            ['role'=>'user', 'content'=>'Erzeuge '.$count.' verschiedene Sprüche. Ton: '.$tone.'. Jeder Eintrag braucht quote_text, time_scope, weekday_scope, month_scope, season_scope und category. Erlaubt: time_scope all|morning|midday|afternoon|evening; weekday_scope all|1|2|3|4|5|6|7 (Montag=1); month_scope all|1 bis 12; season_scope all|spring|summer|autumn|winter. Nutze spezielle Trigger nur, wenn der Text wirklich dazu passt. JSON-Format: [{"quote_text":"...","time_scope":"all","weekday_scope":"all","month_scope":"all","season_scope":"all","category":"Alltag"}].'],
         ],
     ];
     $ch = curl_init($endpoint);
@@ -17671,7 +16611,10 @@ function wenzel_dashboard_greeting_ai_generate(PDO $pdo, int $count, string $ton
         $scope = trim((string)($item['time_scope'] ?? 'all'));
         if (!in_array($scope, $allowed, true)) { $scope = 'all'; }
         $category = trim((string)($item['category'] ?? 'KI'));
-        wenzel_dashboard_greeting_save_quote($pdo, 0, $text, $scope, $category !== '' ? $category : 'KI', true);
+        $weekdayScope = trim((string)($item['weekday_scope'] ?? 'all'));
+        $monthScope = trim((string)($item['month_scope'] ?? 'all'));
+        $seasonScope = trim((string)($item['season_scope'] ?? 'all'));
+        wenzel_dashboard_greeting_save_quote($pdo, 0, $text, $scope, $weekdayScope, $monthScope, $seasonScope, $category !== '' ? $category : 'KI', true);
         $inserted++;
     }
     if ($inserted === 0) { throw new RuntimeException('Die KI-Antwort enthielt keine verwendbaren Sprüche.'); }
@@ -45580,90 +44523,6 @@ if ($path === '/admin/tools/european-holidays') {
     page_end(); exit;
 }
 
-if ($path === '/admin/settings/dashboard-greetings') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo();
-    $error = '';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        csrf_check();
-        try {
-            $action = (string)($_POST['action'] ?? 'save_quote');
-            if ($action === 'save_ai_settings') {
-                wenzel_offer_setting_save('dashboard_greeting_ai_endpoint', trim((string)($_POST['dashboard_greeting_ai_endpoint'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Endpunkt', 'OpenAI-kompatibler Chat-Completions-Endpunkt.');
-                wenzel_offer_setting_save('dashboard_greeting_ai_model', trim((string)($_POST['dashboard_greeting_ai_model'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Modell', 'Modellname für die KI-Befüllung der Startseiten-Sprüche.');
-                $apiKey = trim((string)($_POST['dashboard_greeting_ai_api_key'] ?? ''));
-                if ($apiKey !== '') {
-                    wenzel_offer_setting_save('dashboard_greeting_ai_api_key_encrypted', wenzel_dashboard_greeting_ai_encrypt($apiKey), 'text', 'Startseiten-Begrüßung KI API-Key', 'Verschlüsselter API-Key für die KI-Befüllung.');
-                }
-                Audit::log('dashboard.greetings.ai_settings_updated', current_user_id(), 'offer_settings', 'dashboard_greetings_ai');
-                redirect('/admin/settings/dashboard-greetings?saved=1');
-            }
-            if ($action === 'ai_generate') {
-                $created = wenzel_dashboard_greeting_ai_generate($pdo, (int)($_POST['ai_count'] ?? 12), (string)($_POST['ai_tone'] ?? ''));
-                Audit::log('dashboard.greetings.ai_generated', current_user_id(), 'dashboard_greeting_quotes', 'ai', ['created'=>$created]);
-                redirect('/admin/settings/dashboard-greetings?saved=1&created='.$created);
-            }
-            if ($action === 'deactivate_quote') {
-                if (!wenzel_dashboard_greeting_schema_ready($pdo)) { throw new RuntimeException('Die Tabelle dashboard_greeting_quotes fehlt. Bitte Migration 194 ausführen.'); }
-                $id = (int)($_POST['id'] ?? 0);
-                if ($id > 0) {
-                    $pdo->prepare('UPDATE dashboard_greeting_quotes SET is_active=0, updated_at=NOW() WHERE id=:id')->execute([':id'=>$id]);
-                    Audit::log('dashboard.greetings.deactivated', current_user_id(), 'dashboard_greeting_quotes', (string)$id);
-                }
-                redirect('/admin/settings/dashboard-greetings?saved=1');
-            }
-            wenzel_dashboard_greeting_save_quote($pdo, (int)($_POST['id'] ?? 0), (string)($_POST['quote_text'] ?? ''), (string)($_POST['time_scope'] ?? 'all'), (string)($_POST['category'] ?? ''), isset($_POST['is_active']));
-            Audit::log('dashboard.greetings.saved', current_user_id(), 'dashboard_greeting_quotes', (string)((int)($_POST['id'] ?? 0)));
-            redirect('/admin/settings/dashboard-greetings?saved=1');
-        } catch (Throwable $e) {
-            $error = $e->getMessage();
-        }
-    }
-
-    $editId = (int)($_GET['edit'] ?? 0);
-    $edit = ['id'=>0,'quote_text'=>'','time_scope'=>'all','category'=>'Alltag','is_active'=>1];
-    $quotes = [];
-    if (wenzel_dashboard_greeting_schema_ready($pdo)) {
-        if ($editId > 0) {
-            $stmt = $pdo->prepare('SELECT * FROM dashboard_greeting_quotes WHERE id=:id LIMIT 1');
-            $stmt->execute([':id'=>$editId]);
-            $edit = $stmt->fetch(PDO::FETCH_ASSOC) ?: $edit;
-        }
-        $stmt = $pdo->query('SELECT * FROM dashboard_greeting_quotes ORDER BY is_active DESC, time_scope, category, sort_order, id DESC');
-        $quotes = $stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
-    }
-    page_start('Startseite & Begrüßung', 'Charmante Begrüßung nach dem Login, tageszeitabhängig und über KI befüllbar.');
-    alert_saved();
-    if (isset($_GET['created'])) {
-        echo '<div class="uk-alert-success" uk-alert><strong>'.(int)$_GET['created'].' Sprüche wurden aus der KI übernommen.</strong></div>';
-    }
-    if ($error !== '') {
-        echo '<div class="uk-alert-danger" uk-alert><strong>Aktion fehlgeschlagen.</strong><br>'.e($error).'</div>';
-    }
-    if (!wenzel_dashboard_greeting_schema_ready($pdo)) {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Funktion noch nicht bereit.</strong><br>Bitte zuerst <code>_database/migrations/194_dashboard_greetings.sql</code> ausführen.</div>';
-    }
-    $endpoint = offer_setting_value('dashboard_greeting_ai_endpoint', 'https://api.openai.com/v1/chat/completions');
-    $model = offer_setting_value('dashboard_greeting_ai_model', '');
-    $apiConfigured = trim((string)offer_setting_value('dashboard_greeting_ai_api_key_encrypted', offer_setting_value('dashboard_greeting_ai_api_key', ''))) !== '';
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Startseiten-Begrüßung</h2><p class="w-card-subtitle">Die Startseite liest aus einer zentralen Sprüche-Liste. Die KI erzeugt nur neue Einträge, entscheidet aber nicht live beim Login.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin"><span uk-icon="home"></span> Startseite</a></div></div>';
-    echo '<div class="uk-grid-large" uk-grid><div class="uk-width-1-3@l">';
-    echo '<form method="post" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="save_quote"><input type="hidden" name="id" value="'.(int)($edit['id'] ?? 0).'"><h3 class="w-section-title">'.((int)($edit['id'] ?? 0)>0?'Spruch bearbeiten':'Spruch anlegen').'</h3><label>Spruch</label><textarea class="uk-textarea" rows="4" name="quote_text" data-editorjs="off" required>'.e((string)($edit['quote_text'] ?? '')).'</textarea><div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-2"><label>Tageszeit</label><select class="uk-select" name="time_scope">';
-    foreach (wenzel_dashboard_greeting_scopes() as $scopeKey => $scopeLabel) {
-        echo '<option value="'.e($scopeKey).'"'.selected((string)($edit['time_scope'] ?? 'all'), $scopeKey).'>'.e($scopeLabel).'</option>';
-    }
-    echo '</select></div><div class="uk-width-1-2"><label>Kategorie</label><input class="uk-input" name="category" value="'.e((string)($edit['category'] ?? 'Alltag')).'"></div><div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="is_active" value="1"'.checked(!empty($edit['is_active'])).'> aktiv</label></div></div><button class="uk-button w-primary uk-width-1-1 uk-margin-top"><span uk-icon="check"></span> Speichern</button></form>';
-    echo '<form method="post" class="w-form-panel uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="save_ai_settings"><h3 class="w-section-title">KI-Zugang</h3><label>Endpunkt</label><input class="uk-input" name="dashboard_greeting_ai_endpoint" value="'.e($endpoint).'"><label class="uk-margin-small-top">Modell</label><input class="uk-input" name="dashboard_greeting_ai_model" value="'.e($model).'" placeholder="z. B. gpt-4o-mini"><label class="uk-margin-small-top">API-Key</label><input class="uk-input" type="password" name="dashboard_greeting_ai_api_key" value="" autocomplete="new-password" placeholder="'.($apiConfigured?'API-Key ist gespeichert':'API-Key eintragen').'"><div class="w-small w-muted uk-margin-small-top">Leer lassen, um den gespeicherten Key beizubehalten. Der Key wird verschlüsselt gespeichert.</div><button class="uk-button uk-button-default uk-width-1-1 uk-margin-top"><span uk-icon="lock"></span> KI-Zugang speichern</button></form>';
-    echo '<form method="post" class="w-form-panel uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="ai_generate"><h3 class="w-section-title">Sprüche mit KI befüllen</h3><div class="uk-grid-small" uk-grid><div class="uk-width-1-3"><label>Anzahl</label><input class="uk-input" type="number" min="3" max="40" name="ai_count" value="12"></div><div class="uk-width-2-3"><label>Ton</label><input class="uk-input" name="ai_tone" value="charmant, professionell, kurz, logistiknah"></div></div><button class="uk-button w-primary uk-width-1-1 uk-margin-top"'.(!$apiConfigured||$model===''?' disabled':'').'><span uk-icon="bolt"></span> KI-Sprüche erzeugen</button><div class="w-small w-muted uk-margin-small-top">Die generierten Sprüche werden als normale Einträge gespeichert und können danach bearbeitet oder deaktiviert werden.</div></form>';
-    echo '</div><div class="uk-width-2-3@l"><div class="uk-card uk-card-default w-card w-table-card"><div class="uk-card-header"><h3 class="w-card-title uk-margin-remove">Sprüche</h3></div><div class="w-table-wrap"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Spruch</th><th>Tageszeit</th><th>Kategorie</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    foreach ($quotes as $quote) {
-        $qid = (int)$quote['id'];
-        echo '<tr><td><strong>'.e((string)$quote['quote_text']).'</strong></td><td>'.e(wenzel_dashboard_greeting_scope_label((string)$quote['time_scope'])).'</td><td>'.e((string)$quote['category']).'</td><td>'.(!empty($quote['is_active'])?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">inaktiv</span>').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/dashboard-greetings?edit='.$qid.'"><span uk-icon="pencil"></span></a> <form method="post" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="action" value="deactivate_quote"><input type="hidden" name="id" value="'.$qid.'"><button class="uk-button uk-button-default uk-button-small" type="submit"><span uk-icon="ban"></span></button></form></td></tr>';
-    }
-    if (!$quotes) { echo '<tr><td colspan="5"><div class="w-empty">Noch keine Sprüche vorhanden.</div></td></tr>'; }
-    echo '</tbody></table></div></div></div></div>';
-    page_end(); exit;
-}
-
 if ($path === '/admin/settings/offers') {
     require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
     page_start('Einstellungen', 'Zentrale Systemstruktur für Grundeinstellungen, Design, Kontaktdaten, Bausteine, Preise und Systemfunktionen.');
@@ -54938,117 +53797,6 @@ if ($path === '/admin/networks' || $path === '/admin/settings/trusted-networks')
 
 
 
-if ($path === '/admin/settings/design-system') {
-    require_admin();
-    Auth::requirePermission('settings.design');
-
-    page_start('WeConnect Design-System', 'Verbindliche Design-Tokens, UI-Komponenten und Interaktionsmuster für alle bestehenden und zukünftigen Oberflächen.');
-    $actionColors = wenzel_portal_action_colors();
-
-    echo '<div class="wc-stack wc-stack--vertical">';
-    echo Ui::alert(
-        'Neue Oberflächen werden aus den hier definierten Komponenten aufgebaut. Einzelne Seiten dürfen keine eigenen Button-, Formular-, Status- oder Registerkartenstile mehr einführen.',
-        'info',
-        'Verbindlicher Entwicklungsstandard'
-    );
-
-    echo '<div class="wc-actionbar"><div><h2 class="wc-card__title">Komponenten-Katalog</h2><p class="wc-card__subtitle">Referenz, Qualitätssicherung und visuelle Abnahme des globalen Systems.</p></div><div class="wc-actions">';
-    echo Ui::button('Markenwerte bearbeiten', '/admin/settings/design', 'secondary', 'paint-bucket');
-    echo Ui::button('Design-Regeln lesen', '/admin/settings/design-system#regeln', 'ghost', 'file-text');
-    echo '</div></div>';
-
-    echo '<div class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Globale Design-Tokens</h2><p class="wc-card__subtitle">Markenwerte sind administrierbar. Abstände, Radien, Höhen, Fokus und Statusfarben bleiben technisch verbindlich.</p></div>'.Ui::badge('Design-System 1.0', 'primary', 'check').'</div>';
-    echo '<div class="wc-token-grid">';
-    foreach ([
-        ['Primärfarbe', '--wc-color-primary', 'primary'],
-        ['Dunkle Markenfarbe', '--wc-color-dark', 'dark'],
-        ['Hintergrund', '--wc-color-background', 'background'],
-        ['Oberfläche', '--wc-color-surface', 'surface'],
-        ['Erfolg', '--wc-color-success', 'success'],
-        ['Warnung', '--wc-color-warning', 'warning'],
-        ['Fehler', '--wc-color-danger', 'danger'],
-        ['Information', '--wc-color-info', 'info'],
-    ] as [$label, $token, $swatch]) {
-        echo '<div class="wc-token"><span class="wc-token__swatch wc-token__swatch--'.e($swatch).'"></span><div><strong>'.e($label).'</strong><code>'.e($token).'</code></div></div>';
-    }
-    echo '</div></div>';
-
-    echo '<section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Globale Aktionsfarben</h2><p class="wc-card__subtitle">Diese administrierbaren Ampelfarben kennzeichnen Entscheidungen. Sie sind keine frei austauschbaren Dekorationsfarben.</p></div>'.Ui::button('Aktionsfarben bearbeiten', '/admin/settings/project-colors', 'secondary', 'paint-bucket').'</div>';
-    echo '<div class="wc-token-grid">';
-    foreach ([
-        ['Positiv / Annehmen', '--wc-action-positive', 'positive', $actionColors['accepted']],
-        ['Prüfen / Änderung', '--wc-action-review', 'review', $actionColors['change_requested']],
-        ['Negativ / Ablehnen', '--wc-action-negative', 'negative', $actionColors['rejected']],
-    ] as [$label, $token, $swatch, $value]) {
-        echo '<div class="wc-token wc-token--action"><span class="wc-token__swatch wc-token__swatch--action-'.e($swatch).'"></span><div><strong>'.e($label).'</strong><code>'.e($token).' · '.e($value).'</code></div></div>';
-    }
-    echo '</div><div class="wc-stack uk-margin-top">'.Ui::actionBadge('Annehmen', 'positive', 'check').Ui::actionBadge('Änderung anfordern', 'review', 'pencil').Ui::actionBadge('Ablehnen', 'negative', 'close').'</div></section>';
-
-    echo '<div class="wc-catalog-grid">';
-
-    echo '<section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Seiten-Header</h2><p class="wc-card__subtitle">Jede Administrationsseite beginnt mit genau einem ruhigen, wiedererkennbaren Seitenkopf.</p></div>'.Ui::badge('Global aktiv', 'success', 'check').'</div><div class="wc-page-header wc-page-header--catalog"><div class="wc-page-header__content"><div class="wc-page-header__kicker">Admin-Bereich</div><h3 class="wc-page-header__title">Unternehmen</h3><p class="wc-page-header__subtitle">Kundendaten, Kontakte und Vertriebsaktivitäten zentral verwalten.</p></div><div class="wc-page-header__actions">'.Ui::button('Kunde anlegen', '', 'primary', 'plus').'</div></div><ul class="wc-guideline-list"><li>Genau eine H1 pro Seite; Kicker, Titel und Untertitel haben feste Hierarchie.</li><li>Primäre Aktionen stehen rechts beziehungsweise mobil unter dem Titel.</li><li>Keine Statusmeldungen, Filter oder Tabellen direkt in den Header legen.</li></ul></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Aktions-Badges</h2><p class="wc-card__subtitle">Kompakte Kennzeichnung einer Entscheidung mit den globalen Aktionsfarben.</p></div></div><div class="wc-stack">'.Ui::actionBadge('Annehmen', 'positive', 'check').Ui::actionBadge('Änderung anfordern', 'review', 'pencil').Ui::actionBadge('Ablehnen', 'negative', 'close').Ui::actionBadge('Keine Aktion', 'neutral', 'minus').'</div><ul class="wc-guideline-list"><li>Immer Verb und Icon verwenden; Farbe allein genügt nicht.</li><li>Badges zeigen eine Aktion oder Entscheidung, ersetzen aber keinen primären Button.</li><li>Positiv, Prüfung und negativ behalten systemweit dieselbe Bedeutung.</li></ul></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Paginierung</h2><p class="wc-card__subtitle">Gesamtmenge, Seitengröße und Navigation folgen überall demselben Muster.</p></div></div><div class="wc-pagination wc-pagination--catalog"><div class="wc-pagination__meta">26–50 von 143</div><div class="wc-pagination__size"><label>Einträge pro Seite</label><select class="wc-select wc-pagination__select"><option>25</option><option>50</option><option>100</option></select></div><nav class="wc-pagination__links" aria-label="Beispiel Seitennavigation"><a class="wc-pagination__link wc-pagination__link--direction" href="#">‹ <span>Zurück</span></a><a class="wc-pagination__link" href="#">1</a><span class="wc-pagination__link is-active" aria-current="page">2</span><a class="wc-pagination__link" href="#">3</a><span class="wc-pagination__ellipsis">…</span><a class="wc-pagination__link" href="#">6</a><a class="wc-pagination__link wc-pagination__link--direction" href="#"><span>Weiter</span> ›</a></nav></div><ul class="wc-guideline-list"><li>Die Suche filtert zuerst den Gesamtbestand; erst danach wird paginiert.</li><li>Die aktive Seite ist dunkel, nicht grün, damit sie nicht wie eine Aktion wirkt.</li><li>Klickflächen sind mindestens 44 px groß; mobil stapelt sich die Leiste.</li></ul></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Toast-Meldungen</h2><p class="wc-card__subtitle">Kurzlebige Rückmeldungen für abgeschlossene Aktionen; keine dauerhaften Fachhinweise.</p></div></div><div class="wc-stack"><button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="success">Erfolg anzeigen</button><button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="warning">Warnung anzeigen</button><button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="danger">Fehler anzeigen</button><button type="button" class="wc-button wc-button--secondary" data-wc-toast-demo="info">Info anzeigen</button></div><ul class="wc-guideline-list"><li>Unten rechts, mobil über die gesamte verfügbare Breite.</li><li>Maximal vier Meldungen gleichzeitig; neueste Meldung unten.</li><li>Fehler verwenden <code>role=alert</code>; Hover und Tastaturfokus pausieren den Timer.</li></ul></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Buttons</h2><p class="wc-card__subtitle">Eine primäre Aktion pro Bereich. Löschen immer eindeutig und mit Bestätigung.</p></div></div><div class="wc-stack">';
-    echo Ui::button('Speichern', '', 'primary', 'check');
-    echo Ui::button('Abbrechen', '', 'secondary', 'close');
-    echo Ui::button('Löschen', '', 'danger', 'trash');
-    echo Ui::button('Weitere Aktion', '', 'ghost', 'more');
-    echo Ui::button('Deaktiviert', '', 'secondary', 'ban', ['disabled' => true]);
-    echo '</div></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Status</h2><p class="wc-card__subtitle">Status beschreibt einen Zustand. Für Entscheidungen werden ausschließlich Aktions-Badges verwendet.</p></div></div><div class="wc-stack">';
-    echo Ui::badge('Angenommen', 'success', 'check');
-    echo Ui::badge('Warte auf Freigabe', 'warning', 'clock');
-    echo Ui::badge('Abgelehnt', 'danger', 'ban');
-    echo Ui::badge('In Bearbeitung', 'info', 'pencil');
-    echo Ui::badge('Entwurf', 'neutral', 'file-edit');
-    echo Ui::badge('Marke', 'primary', 'bolt');
-    echo '</div></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Formularfelder</h2><p class="wc-card__subtitle">Beschriftung über dem Feld, Hilfetext darunter, Fehler direkt am betroffenen Feld.</p></div></div><div class="wc-stack wc-stack--vertical">';
-    echo Ui::textField('catalog_company', 'Unternehmen', 'Musterfirma GmbH', ['required' => true], 'Der Firmenname laut Stammdaten.');
-    echo Ui::textField('catalog_reference', 'Referenz', '', ['placeholder' => 'z. B. Ausschreibung 2026']);
-    echo Ui::textField('catalog_error', 'E-Mail-Adresse', 'unvollstaendig', ['type' => 'email'], '', 'Bitte eine gültige E-Mail-Adresse eingeben.');
-    echo '<div class="wc-field"><label class="wc-field__label" for="catalog-select">Auswahlfeld</label><select class="wc-select" id="catalog-select"><option>Bitte auswählen</option><option ausgewählt>Stückgut</option><option>LTL</option><option>FTL</option></select><div class="wc-field__help">Auswahllisten verwenden dieselbe Höhe und Fokusdarstellung.</div></div>';
-    echo '</div></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Auswahlkomponenten</h2><p class="wc-card__subtitle">Große Klickflächen und eindeutig erkennbare Zustände.</p></div></div><div class="wc-stack wc-stack--vertical">';
-    echo Ui::checkbox('catalog_active', 'Zugang aktiv', true, '1', 'Der externe Anfragezugang kann verwendet werden.');
-    echo Ui::checkbox('catalog_notify', 'Benachrichtigung senden', false, '1', 'Der zuständige Benutzer erhält eine E-Mail.');
-    echo '<label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport" checked><span class="wc-radio__text"><strong>Stückgut</strong><small>Standardauswahl mit erklärendem Hilfetext.</small></span></label>';
-    echo '<label class="wc-radio"><input class="wc-radio__control" type="radio" name="catalog_transport"><span class="wc-radio__text"><strong>FTL</strong><small>Alternative Transportart.</small></span></label>';
-    echo '<label class="wc-switch"><input class="wc-switch__control" type="checkbox" checked><span><strong>Automatische Erinnerung</strong></span></label>';
-    echo '</div></section>';
-
-    echo '<section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Hinweise und Rückmeldungen</h2><p class="wc-card__subtitle">Semantische Hinweise besitzen eine feste, systemweite Bedeutung.</p></div></div><div class="wc-stack wc-stack--vertical">';
-    echo Ui::alert('Die Änderungen wurden erfolgreich gespeichert.', 'success', 'Gespeichert');
-    echo Ui::alert('Für dieses Angebot ist noch eine Freigabe erforderlich.', 'warning', 'Prüfung notwendig');
-    echo Ui::alert('Die Anfrage konnte nicht verarbeitet werden. Fehlerreferenz: DS-2026-001', 'danger', 'Fehler');
-    echo Ui::alert('Diese Einstellung wirkt sich global auf alle Oberflächen aus.', 'info', 'Information');
-    echo '</div></section>';
-
-    echo '<section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Registerkarten</h2><p class="wc-card__subtitle">Ein globales Muster für Kundenakt, Leads, Angebote und Einstellungen.</p></div></div><nav class="wc-tabs" aria-label="Beispiel Registerkarten"><a class="wc-tabs__item is-active" href="#" aria-current="page"><span uk-icon="comment"></span> Leads</a><a class="wc-tabs__item" href="#"><span uk-icon="file-text"></span> Angebote</a><a class="wc-tabs__item" href="#"><span uk-icon="location"></span> Adressen</a><a class="wc-tabs__item" href="#"><span uk-icon="database"></span> Stammdaten</a></nav></section>';
-
-    echo '<section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Tabellen</h2><p class="wc-card__subtitle">Aktionen rechts, Status als Badge und gleichbleibende Abstände.</p></div>'.Ui::button('Neu anlegen', '', 'primary', 'plus').'</div><div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Unternehmen</th><th>Ansprechpartner</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody><tr><td><strong>Musterfirma GmbH</strong><div class="wc-field__help">K-10025</div></td><td>Max Mustermann</td><td>'.Ui::badge('Aktiv', 'success').'</td><td><div class="wc-actions uk-flex-right">'.Ui::button('Bearbeiten', '', 'secondary', 'pencil', ['class' => 'wc-button--small']).'</div></td></tr><tr><td><strong>Beispiel Logistik AG</strong><div class="wc-field__help">K-10026</div></td><td>Anna Beispiel</td><td>'.Ui::badge('Prüfen', 'warning').'</td><td><div class="wc-actions uk-flex-right">'.Ui::button('Bearbeiten', '', 'secondary', 'pencil', ['class' => 'wc-button--small']).'</div></td></tr></tbody></table></div></section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Leerer Zustand</h2><p class="wc-card__subtitle">Ein leerer Bereich erklärt den nächsten sinnvollen Schritt.</p></div></div>'.Ui::emptyState('Noch keine Angebote vorhanden', 'Erstellen Sie das erste Angebot direkt aus dem Kundenakt.', 'file-text').'</section>';
-
-    echo '<section class="wc-card wc-catalog-half"><div class="wc-card__header"><div><h2 class="wc-card__title">Ladezustand</h2><p class="wc-card__subtitle">Keine springenden Layouts und keine leeren weißen Flächen.</p></div></div><div class="wc-stack wc-stack--vertical"><div class="wc-skeleton"></div><div class="wc-skeleton"></div><div class="wc-skeleton"></div></div></section>';
-
-    echo '<section class="wc-card" id="regeln"><div class="wc-card__header"><div><h2 class="wc-card__title">Verbindliche Entwicklungsregeln</h2><p class="wc-card__subtitle">Eine neue Oberfläche gilt erst als fertig, wenn diese Kriterien erfüllt sind.</p></div></div><ul class="wc-rule-list"><li><div><strong>Vorhandene Komponente verwenden</strong><div class="wc-field__help">Neue Sonderlösungen sind nur nach Erweiterung des Design-Systems zulässig.</div></div></li><li><div><strong>Ausschließlich Design-Tokens</strong><div class="wc-field__help">Keine neuen Hex-Farben, Schatten, Radien oder Schriftdefinitionen direkt in Seiten.</div></div></li><li><div><strong>Keine Inline-Styles</strong><div class="wc-field__help">Gestaltung gehört in die zentrale Design-System-Datei.</div></div></li><li><div><strong>Desktop, Mobil und Tastatur prüfen</strong><div class="wc-field__help">Klickflächen mindestens 44 px, sichtbarer Fokus und kontrollierte Tabellen.</div></div></li><li><div><strong>UI-Katalog aktualisieren</strong><div class="wc-field__help">Neue globale Komponenten werden auf dieser Seite dokumentiert.</div></div></li></ul><div class="wc-code">php tools/design-system-audit.php --strict &lt;geänderte-ui-dateien&gt;</div></section>';
-
-    echo '</div>';
-    echo '</div>';
-
-    page_end();
-    exit;
-}
 
 if ($path === '/admin/settings/upload-info') {
     require_admin(); Auth::requirePermission('settings.design');

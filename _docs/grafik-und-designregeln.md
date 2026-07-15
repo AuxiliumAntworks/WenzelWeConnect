@@ -21,6 +21,15 @@ Diese Datei fasst die zentralen grafischen und gestalterischen Vorgaben aus `_do
 
 Neue Oberflächen werden nicht isoliert gestaltet. Zuerst ist zu prüfen, welche globale Komponente, welches Token oder welche bestehende Seitenstruktur verwendet werden kann.
 
+Verbindliche SOLL-Referenzen fuer Adminoberflaechen:
+
+- `/admin/offers/` fuer Uebersichten, Filter, Listen und Tabellen
+- `/admin/leads/edit` fuer Detail- und Formulararbeitsflaechen, gegliederte
+  Arbeitsschritte, Livesuche und eine kompakte Zusammenfassung
+
+Die interne Musterseite `/admin/settings/design-patterns` uebersetzt diese
+Referenzen in benannte, wiederverwendbare UI-Elemente.
+
 - Neue UI-Komponenten verwenden bevorzugt `wc-*`.
 - Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel, sollen aber bei fachlichen Änderungen schrittweise an das globale Design-System angeglichen werden.
 - Neue Inline-Styles, neue Einzel-Hexfarben und seitenlokale Sonderlösungen sind zu vermeiden.
@@ -104,14 +113,15 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
 - Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.
 
-### Aktionsflächen
+### Fokusbereiche
 
-Wichtige Arbeitsseiten dürfen eine dunkle Aktionsfläche als visuellen und funktionalen Schwerpunkt verwenden.
+Wichtige Detailseiten dürfen genau einen dunklen Fokusbereich als visuellen und funktionalen Schwerpunkt verwenden. Die globale Komponente heißt `wc-focus-surface`.
 
-- Status, Sperren, Freigaben und zentrale Kennzahlen sind dort direkt sichtbar.
+- Identität, Status und wenige zentrale Kernfakten sind dort direkt sichtbar.
 - Hauptaktionen bleiben dauerhaft sichtbar.
 - Administrative Sonderfunktionen werden eingeklappt oder separat gruppiert.
-- Aktionsflächen müssen auf Tablet und Mobil sauber umbrechen.
+- Der Fokusbereich ersetzt weder den Seiten-Header noch den dunklen Filterbereich.
+- Fokusbereiche müssen auf Tablet und Mobil sauber umbrechen.
 
 ### Button- und Aktionssemantik
 
