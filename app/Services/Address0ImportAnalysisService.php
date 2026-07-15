@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 
+use App\Support\CountryNormalizer;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -1908,15 +1909,7 @@ final class Address0ImportAnalysisService
     private static function addressPartsFromKey(string $key): array
     {
         [$street, $zip, $city, $country] = array_pad(explode('|', $key), 4, '');
-        $country = mb_strtoupper(self::clean($country), 'UTF-8');
-        $countryAliases = [
-            'Ö'=>'AT','O'=>'AT','OE'=>'AT','A'=>'AT','AT'=>'AT','AUT'=>'AT',
-            'ÖSTERREICH'=>'AT','OESTERREICH'=>'AT','AUSTRIA'=>'AT',
-            'SLOVENSKO'=>'SK','SLOVAKIA'=>'SK','SLOWAKEI'=>'SK',
-            'SLOVENIJA'=>'SI','SLOVENIA'=>'SI','SLOWENIEN'=>'SI',
-        ];
-        $country = $countryAliases[$country] ?? mb_substr($country, 0, 2, 'UTF-8');
-        if ($country === 'EL') { $country = 'GR'; }
+        $country = CountryNormalizer::normalize(self::clean($country));
         return [
             'street' => self::clean($street),
             'zip' => self::clean($zip),
@@ -1927,9 +1920,10 @@ final class Address0ImportAnalysisService
 
     private static function formatAddressParts(array $address): string
     {
+        $country = CountryNormalizer::normalize(self::clean($address['country_code'] ?? ''));
         return trim(implode(', ', array_filter([
             self::clean($address['street'] ?? ''),
-            trim(self::clean($address['country_code'] ?? '').' '.self::clean($address['zip'] ?? '').' '.self::clean($address['city'] ?? '')),
+            trim($country.' '.self::clean($address['zip'] ?? '').' '.self::clean($address['city'] ?? '')),
         ], static fn(string $value): bool => $value !== '')));
     }
 

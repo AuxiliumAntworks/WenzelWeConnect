@@ -20,6 +20,7 @@ use App\Services\PublicRequestTransitTimeService;
 use App\Services\EuropeanHolidayService;
 use App\Services\TrustedNetworkService;
 use App\Services\MssqlAddressJobService;
+use App\Support\CountryNormalizer;
 use App\Http\Router;
 use App\Views\ViewRenderer;
 
@@ -2679,6 +2680,70 @@ function wenzel_customer_default_days(string $key, int $fallback = 30): int {
     return max(0, min(3650, (int)$value));
 }
 
+function wenzel_offer_payment_terms_block_code(): string {
+    return 'logistics.payment_terms';
+}
+
+function wenzel_offer_is_payment_terms_block(array $block): bool {
+    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+    return $code === wenzel_offer_payment_terms_block_code();
+}
+
+/**
+ * Erstellt die angebotsbezogene Momentaufnahme der Zahlungsbedingungen.
+ * Kundenwerte haben Vorrang; nur vollständig fehlende Werte fallen auf die
+ * zentral wartbaren Standardtage zurück.
+ */
+function wenzel_offer_payment_terms_snapshot(PDO $pdo, int $offerId): array {
+    $defaultNetDays = wenzel_customer_default_days('customer_default_payment_terms_days', 30);
+    $defaultInvoiceCycleDays = wenzel_customer_default_days('customer_default_invoice_cycle_days', 30);
+    $customerId = 0;
+    $customerNetDays = null;
+    $customerInvoiceCycle = '';
+    $tiers = [];
+
+    if ($offerId > 0 && db_table_exists($pdo, 'offers') && db_table_exists($pdo, 'customers')) {
+        $paymentSelect = db_column_exists('customers', 'payment_terms_days') ? 'c.payment_terms_days' : 'NULL';
+        $invoiceSelect = db_column_exists('customers', 'invoice_cycle') ? 'c.invoice_cycle' : 'NULL';
+        $stmt = $pdo->prepare('SELECT o.customer_id, '.$paymentSelect.' AS payment_terms_days, '.$invoiceSelect.' AS invoice_cycle FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:offer_id LIMIT 1');
+        $stmt->execute([':offer_id'=>$offerId]);
+        $row = $stmt->fetch() ?: [];
+        $customerId = (int)($row['customer_id'] ?? 0);
+        if (($row['payment_terms_days'] ?? null) !== null && trim((string)$row['payment_terms_days']) !== '') {
+            $customerNetDays = max(0, min(3650, (int)$row['payment_terms_days']));
+        }
+        $customerInvoiceCycle = trim((string)($row['invoice_cycle'] ?? ''));
+    }
+
+    if ($customerId > 0) {
+        try { $tiers = wenzel_customer_payment_discount_tiers($pdo, $customerId); }
+        catch (Throwable $e) { error_log('Offer payment discount tiers snapshot failed: '.$e->getMessage()); }
+    }
+
+    $hasCustomerPaymentTerms = $customerNetDays !== null || $tiers !== [];
+    $netDays = $hasCustomerPaymentTerms ? $customerNetDays : $defaultNetDays;
+    $paymentTermsText = wenzel_customer_payment_terms_display($netDays, $tiers);
+    $invoiceCycleRaw = $customerInvoiceCycle !== '' ? $customerInvoiceCycle : (string)$defaultInvoiceCycleDays;
+    $invoiceCycleText = preg_match('/^\d+$/', $invoiceCycleRaw)
+        ? 'alle '.(int)$invoiceCycleRaw.' Tage'
+        : $invoiceCycleRaw;
+    $isDailyPrice = $offerId > 0 && function_exists('wenzel_offer_is_pure_daily_price_offer')
+        ? wenzel_offer_is_pure_daily_price_offer($pdo, $offerId)
+        : false;
+
+    $lines = ['Zahlungsbedingungen: '.$paymentTermsText];
+    if (!$isDailyPrice) { $lines[] = 'Fakturenlauf: '.$invoiceCycleText; }
+
+    return [
+        'content'=>implode("\n", $lines),
+        'payment_terms_text'=>$paymentTermsText,
+        'invoice_cycle_text'=>$isDailyPrice ? '' : $invoiceCycleText,
+        'payment_terms_source'=>$hasCustomerPaymentTerms ? 'customer' : 'settings',
+        'invoice_cycle_source'=>$customerInvoiceCycle !== '' ? 'customer' : 'settings',
+        'daily_price'=>$isDailyPrice,
+    ];
+}
+
 
 /**
  * v1332: Gesellschaftsbeziehungen als schlanke Parent-Child-Hierarchie.
@@ -3422,6 +3487,7 @@ function wenzel_offer_block_is_primary_daily_price(array $block): bool {
 
 function wenzel_offer_block_counts_against_pure_daily_price(array $block): bool {
     if (wenzel_offer_block_is_primary_daily_price($block)) { return false; }
+    if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return false; }
     if (function_exists('offer_validation_is_daily_terms_block') && offer_validation_is_daily_terms_block($block)) { return false; }
     $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
     $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
@@ -8211,39 +8277,8 @@ function customer_vat_country_aliases(): array {
     static $aliases = null;
     if (is_array($aliases)) { return $aliases; }
 
-    $definitions = [
-        'AT'=>['AT','AUT','Ö','OE','Österreich','Oesterreich','Austria'],
-        'BE'=>['BE','Belgien','Belgium','België','Belgique'],
-        'BG'=>['BG','Bulgarien','Bulgaria','България'],
-        'HR'=>['HR','Kroatien','Croatia','Hrvatska'],
-        'CY'=>['CY','Zypern','Cyprus','Κύπρος'],
-        'CZ'=>['CZ','Tschechien','Czechia','Czech Republic','Česko','Česká republika'],
-        'DK'=>['DK','Dänemark','Denmark','Danmark'],
-        'EE'=>['EE','Estland','Estonia','Eesti'],
-        'FI'=>['FI','Finnland','Finland','Suomi'],
-        'FR'=>['FR','Frankreich','France'],
-        'DE'=>['DE','Deutschland','Germany','Allemagne'],
-        'GR'=>['GR','EL','Griechenland','Greece','Ελλάδα'],
-        'HU'=>['HU','Ungarn','Hungary','Magyarország'],
-        'IE'=>['IE','Irland','Ireland','Éire'],
-        'IT'=>['IT','Italien','Italy','Italia'],
-        'LV'=>['LV','Lettland','Latvia','Latvija'],
-        'LT'=>['LT','Litauen','Lithuania','Lietuva'],
-        'LU'=>['LU','Luxemburg','Luxembourg','Lëtzebuerg'],
-        'MT'=>['MT','Malta'],
-        'NL'=>['NL','Niederlande','Netherlands','Nederland'],
-        'PL'=>['PL','Polen','Poland','Polska'],
-        'PT'=>['PT','Portugal'],
-        'RO'=>['RO','Rumänien','Romania','România'],
-        'SK'=>['SK','Slowakei','Slovakia','Slovensko'],
-        'SI'=>['SI','Slowenien','Slovenia','Slovenija'],
-        'ES'=>['ES','Spanien','Spain','España'],
-        'SE'=>['SE','Schweden','Sweden','Sverige'],
-        'GB'=>['GB','UK','Großbritannien','Great Britain','United Kingdom','Vereinigtes Königreich'],
-    ];
-
     $aliases = [];
-    foreach ($definitions as $code => $labels) {
+    foreach (CountryNormalizer::definitions() as $code => $labels) {
         foreach ($labels as $label) {
             $normalized = customer_vat_compare_normalize($label);
             if ($normalized !== '') { $aliases[$normalized] = $code; }
@@ -8253,13 +8288,7 @@ function customer_vat_country_aliases(): array {
 }
 
 function customer_vat_country_code_normalize(string $value): string {
-    $value = str_replace(['Ã–','Ã¶'], ['Ö','ö'], trim($value));
-    if ($value === '') { return ''; }
-    $normalized = customer_vat_compare_normalize($value);
-    $aliases = customer_vat_country_aliases();
-    if (isset($aliases[$normalized])) { return $aliases[$normalized]; }
-    if (preg_match('/^[A-Z]{2}$/', $normalized)) { return $normalized === 'UK' ? 'GB' : ($normalized === 'EL' ? 'GR' : $normalized); }
-    return strtoupper($value);
+    return CountryNormalizer::normalize($value);
 }
 
 /**
@@ -29903,6 +29932,16 @@ function offer_block_reload_instance_from_current_library(PDO $pdo, int $offerId
     }
 
     $data = offer_block_current_library_snapshot($block);
+    $content = (string)($block['library_default_content'] ?? '');
+    if (wenzel_offer_is_payment_terms_block($block)) {
+        $paymentSnapshot = wenzel_offer_payment_terms_snapshot($pdo, $offerId);
+        $data = array_replace($data, $paymentSnapshot, [
+            'editor'=>'free_text',
+            'default_edit_status'=>'complete',
+            'loaded_from_block'=>true,
+        ]);
+        $content = (string)$paymentSnapshot['content'];
+    }
     $dataJson = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
     if ($dataJson === false) {
         throw new RuntimeException('Aktuelle Bausteinvorlage konnte nicht serialisiert werden: '.json_last_error_msg());
@@ -29910,7 +29949,6 @@ function offer_block_reload_instance_from_current_library(PDO $pdo, int $offerId
 
     $title = trim((string)($block['library_default_title'] ?? ''));
     if ($title === '') { $title = trim((string)($block['library_name'] ?? $block['title'] ?? '')); }
-    $content = (string)($block['library_default_content'] ?? '');
 
     $set = ['title=:title', 'content=:content', 'data_json=:data_json', 'updated_by=:updated_by', 'updated_at=NOW()'];
     $params = [
@@ -35085,7 +35123,7 @@ function offer_block_default_edit_status(array $block): string {
     // System-/Rahmenbausteine werden in Angeboten nicht fachlich bearbeitet.
     // Sie gelten beim Laden als fertig, sofern in den Einstellungen nichts anderes definiert wurde.
     if (in_array($editor, ['contact_group','contact_placeholder','logistics_group'], true)) { return 'complete'; }
-    if (in_array($code, ['cover.customer','terms.conditions','logistics.services','logistics.bundle','logistik.leistungen','wenzel.contact_group','wenzel.contact_placeholder','wenzel.booking_contact_placeholder'], true)) { return 'complete'; }
+    if (in_array($code, ['cover.customer','terms.conditions','logistics.services','logistics.bundle','logistik.leistungen','logistics.payment_terms','wenzel.contact_group','wenzel.contact_placeholder','wenzel.booking_contact_placeholder'], true)) { return 'complete'; }
     if (str_starts_with($code, 'terms.')) { return 'complete'; }
     if ($type === 'terms') { return 'complete'; }
     if (in_array($group, ['cover','terms','bedingungen','conditions','contact','contacts','company_contact','booking_contact','contact_group','contacts_group','kontakt_gesamt','logistics_group','logistik_leistungen'], true)) { return 'complete'; }
@@ -36328,6 +36366,16 @@ function insert_offer_block_instance_safe(array $block, int $offerId, int $sort,
     ];
 
     $instanceDefaultData = offer_block_default_data($block);
+    $instanceContent = $block['default_content'] ?? null;
+    if (wenzel_offer_is_payment_terms_block($block)) {
+        $paymentSnapshot = wenzel_offer_payment_terms_snapshot($pdo, $offerId);
+        $instanceContent = (string)$paymentSnapshot['content'];
+        $instanceDefaultData = array_replace($instanceDefaultData, $paymentSnapshot, [
+            'editor'=>'free_text',
+            'default_edit_status'=>'complete',
+            'loaded_from_block'=>true,
+        ]);
+    }
     if (offer_is_contact_group_block($block)) {
         $instanceDefaultData['editor'] = 'contact_group';
         $instanceDefaultData['loaded_from_block'] = true;
@@ -36367,7 +36415,7 @@ function insert_offer_block_instance_safe(array $block, int $offerId, int $sort,
         ':block_id' => (int)$block['id'],
         ':block_code' => (string)$block['code'],
         ':title' => ($block['default_title'] ?: $block['name']),
-        ':content' => $block['default_content'] ?? null,
+        ':content' => $instanceContent,
         ':data_json' => json_encode($instanceDefaultData, JSON_UNESCAPED_UNICODE),
         ':page_hint' => $pageHint,
         ':sort_order' => $sort,
@@ -36579,6 +36627,26 @@ function offer_renumber_offer_blocks_by_group_prefix(int $offerId): int {
 function offer_block_template_sets_ready(): bool {
     $pdo = Database::pdo();
     return db_table_exists($pdo, 'offer_block_template_sets') && db_table_exists($pdo, 'offer_block_template_items');
+}
+
+/** @return list<string> */
+function wenzel_offer_mandatory_template_block_codes(): array {
+    // Der Zahlungsbedingungs-Baustein benötigt seinen Logistik-Überbaustein,
+    // damit er in Vorlage, Angebotsansicht und PDF tatsächlich als Unterpunkt erscheint.
+    return ['logistics.services', wenzel_offer_payment_terms_block_code()];
+}
+
+/** @param list<array<string,mixed>> $blocks @return list<array<string,mixed>> */
+function wenzel_offer_template_with_mandatory_blocks(PDO $pdo, array $blocks): array {
+    $present = [];
+    foreach ($blocks as $block) { $present[(string)($block['code'] ?? $block['library_code'] ?? '')] = true; }
+    $missing = array_values(array_filter(wenzel_offer_mandatory_template_block_codes(), static fn(string $code): bool => empty($present[$code])));
+    if (!$missing || !db_table_exists($pdo, 'offer_blocks')) { return $blocks; }
+    $placeholders = implode(',', array_fill(0, count($missing), '?'));
+    $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
+    $stmt->execute($missing);
+    foreach ($stmt->fetchAll() ?: [] as $block) { $blocks[] = $block; }
+    return $blocks;
 }
 
 
@@ -36942,6 +37010,7 @@ function offer_structure_area(array $block): string {
     // Wert zuerst ausgewertet, verlieren Logistik-Children ihre Hierarchie, Nummerierung
     // und die bereichsbezogene Pfeil-Reihung.
     if (function_exists('offer_block_is_numbering_exempt') && offer_block_is_numbering_exempt($block)) { return 'front'; }
+    if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return 'logistics_payment_terms'; }
     if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
     if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
     if ($kind === 'contact_placeholder' && function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($block)) { return 'contact_company'; }
@@ -40859,7 +40928,7 @@ if ($path === '/admin/offers/load-block-template') {
         WHERE ti.template_id=:template_id AND b.is_active=1
         ORDER BY ti.sort_order, b.sort_order, b.id');
     $itemStmt->execute([':template_id'=>$templateId]);
-    $blocks = offer_sort_block_templates($itemStmt->fetchAll() ?: []);
+    $blocks = offer_sort_block_templates(wenzel_offer_template_with_mandatory_blocks($pdo, $itemStmt->fetchAll() ?: []));
 
     $presentStmt = $pdo->prepare('SELECT block_code FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
     $presentStmt->execute([':offer_id'=>$offerId]);
@@ -40947,6 +41016,13 @@ if ($path === '/admin/offers/block-templates' || $path === '/admin/settings/bloc
         $sortOrder = (int)($_POST['sort_order'] ?? 100);
         $isActive = isset($_POST['is_active']) ? 1 : 0;
         $blockIds = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['block_ids'] ?? [])), static fn($v) => $v > 0)));
+        if (db_table_exists($pdo, 'offer_blocks')) {
+            $mandatoryCodes = wenzel_offer_mandatory_template_block_codes();
+            $mandatoryPlaceholders = implode(',', array_fill(0, count($mandatoryCodes), '?'));
+            $mandatoryStmt = $pdo->prepare('SELECT id FROM offer_blocks WHERE code IN ('.$mandatoryPlaceholders.') AND is_active=1');
+            $mandatoryStmt->execute($mandatoryCodes);
+            $blockIds = array_values(array_unique(array_merge($blockIds, array_map('intval', $mandatoryStmt->fetchAll(PDO::FETCH_COLUMN) ?: []))));
+        }
         if ($name === '') { $name = 'Neue Vorlage'; }
 
         try {
@@ -41140,12 +41216,13 @@ if ($path === '/admin/offers/block-templates' || $path === '/admin/settings/bloc
     $selectedSet = array_flip($selected);
     foreach($blocks as $b){
         $blockId = (int)$b['id'];
-        $checked = isset($selectedSet[$blockId]) ? ' checked' : '';
+        $isMandatoryTemplateBlock = in_array((string)$b['code'], wenzel_offer_mandatory_template_block_codes(), true);
+        $checked = (isset($selectedSet[$blockId]) || $isMandatoryTemplateBlock) ? ' checked' : '';
         $meta = $templateNumberMap[$blockId] ?? ['number'=>'—','is_child'=>false,'parent_label'=>''];
         $isChild = !empty($meta['is_child']);
         $rowClass = $isChild ? ' class="w-template-child-row"' : '';
         $childHint = $isChild ? '<div class="w-small w-muted"><span class="w-child-arrow">↳</span> Unterbaustein von '.e((string)$meta['parent_label']).'</div>' : '';
-        echo '<tr'.$rowClass.'><td><input class="uk-checkbox" type="checkbox" name="block_ids[]" value="'.$blockId.'"'.$checked.'></td><td><strong>'.e((string)$meta['number']).'</strong></td><td><strong>'.e($b['name']).'</strong><div class="w-small w-muted">'.e($b['code']).'</div>'.$childHint.'</td><td>'.e($b['group_name'] ?: ($b['group_code'] ?: '—')).'</td><td>'.e(offer_block_sector_names_for_block($b)).'</td></tr>';
+        echo '<tr'.$rowClass.'><td><input class="uk-checkbox" type="checkbox" name="block_ids[]" value="'.$blockId.'"'.$checked.($isMandatoryTemplateBlock?' disabled':'').'>'.($isMandatoryTemplateBlock?'<input type="hidden" name="block_ids[]" value="'.$blockId.'">':'').'</td><td><strong>'.e((string)$meta['number']).'</strong></td><td><strong>'.e($b['name']).'</strong>'.($isMandatoryTemplateBlock?' <span class="uk-label w-badge-active">Pflicht</span>':'').'<div class="w-small w-muted">'.e($b['code']).'</div>'.$childHint.'</td><td>'.e($b['group_name'] ?: ($b['group_code'] ?: '—')).'</td><td>'.e(offer_block_sector_names_for_block($b)).'</td></tr>';
     }
     if(!$blocks){ echo '<tr><td colspan="5"><div class="w-empty">Keine aktiven Bausteine vorhanden.</div></td></tr>'; }
     echo '</tbody></table><div class="uk-padding-small"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Auswahl speichern</button></div></div></div></div></form>';
@@ -55691,6 +55768,100 @@ if ($path === '/admin/system/address0-import-test') {
             'Ort' => 'city',
             'Entscheidung' => 'decision',
         ]);
+    }
+    page_end(); exit;
+}
+
+if ($path === '/admin/tools/customer-data-compare') {
+    require_admin(); Auth::requirePermission('customers.view');
+    page_start('MSSQL-Firmenkontrolle', 'Einzelne Unternehmen in MSSQL und WeConnect suchen und direkt gegenüberstellen.');
+    $q = trim((string)($_GET['q'] ?? ''));
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Firmenkontrolle</h2><p class="w-card-subtitle">Rein lesender Vergleich für einzelne Firmen. Suche nach SN, TL, UID oder Firmenname.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/customers"><span uk-icon="database"></span> Unternehmen</a></div></div>';
+    echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><label for="customerDataCompareQuery">SN, TL, UID oder Firmenname</label><input id="customerDataCompareQuery" class="uk-input" type="search" name="q" value="'.e($q).'" placeholder="z. B. 4711, ATU12345678 oder Firmenname" autocomplete="off" autofocus></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Firma kontrollieren</button></div></div><div class="w-small w-muted uk-margin-small-top">Durchsucht SN-/TL-Kunden- und Adressnummern, UID und Firmenname in der MSSQL-Quelle sowie in WeConnect. Es werden keine Daten verändert.</div></form>';
+
+    if ($q !== '') {
+        try {
+            $comparison = MssqlContacts::lookupCompanyComparison(Database::pdo(), $q, 25);
+            $rows = $comparison['rows'] ?? [];
+            echo '<div class="uk-alert-primary" uk-alert><strong>'.count($rows).' Treffer</strong> · MSSQL-Quelle: <code>'.e((string)($comparison['source_object'] ?? 'ADDRESS0')).'</code></div>';
+            $statusLabels = [
+                'matched'=>['Eindeutig zugeordnet','w-badge-active'],
+                'ambiguous'=>['Mehrere WeConnect-Treffer','uk-label-warning'],
+                'mssql_only'=>['Nur in MSSQL gefunden','w-badge-inactive'],
+                'weconnect_only'=>['Nur in WeConnect gefunden','w-badge-inactive'],
+            ];
+            $externalValues = static function (array $customer, string $source, string $field): string {
+                $values = [];
+                foreach (($customer['external'][$source] ?? []) as $pair) {
+                    $value = trim((string)($pair[$field] ?? ''));
+                    if ($value === '') { continue; }
+                    $label = trim((string)($pair['address_label'] ?? ''));
+                    $values[$value.'|'.$label] = $value.($label !== '' ? ' · '.$label : '');
+                }
+                return implode("\n", array_values($values));
+            };
+            $address = static function (?array $row): string {
+                if (!$row) { return ''; }
+                return trim(implode(', ', array_filter([
+                    trim((string)($row['street'] ?? '')),
+                    trim(trim((string)($row['country'] ?? '')).' '.trim((string)($row['zip'] ?? ''))),
+                    trim((string)($row['city'] ?? '')),
+                ], static fn(string $value): bool => $value !== '')));
+            };
+            $comparableAddress = static function (?array $row) use ($address): string {
+                if (!$row) { return ''; }
+                $normalized = $row;
+                $normalized['country'] = CountryNormalizer::normalize((string)($row['country'] ?? ''));
+                return $address($normalized);
+            };
+            foreach ($rows as $index => $row) {
+                [$statusLabel, $statusClass] = $statusLabels[(string)($row['status'] ?? '')] ?? ['Treffer','w-badge-inactive'];
+                $source = is_array($row['mssql'] ?? null) ? $row['mssql'] : null;
+                $targets = is_array($row['weconnect'] ?? null) ? $row['weconnect'] : [];
+                echo '<section class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><div><h3 class="w-card-title uk-margin-remove">'.e((string)($source['name'] ?? ($targets[0]['name'] ?? ('Treffer '.($index + 1))))).'</h3>'.(!empty($row['match_method']) ? '<div class="w-small w-muted">Zuordnung über '.e((string)$row['match_method']).'</div>' : '').'</div><span class="uk-label '.e($statusClass).'">'.e($statusLabel).'</span></div>';
+                if (!$targets) { $targets = [null]; }
+                foreach ($targets as $targetIndex => $target) {
+                    if (is_array($target) && count($targets) > 1) {
+                        echo '<h4 class="uk-margin-top uk-margin-small-bottom">WeConnect-Kandidat '.($targetIndex + 1).': <a href="/admin/customers/show?id='.(int)$target['id'].'">'.e((string)$target['name']).'</a></h4>';
+                    }
+                    $targetName = is_array($target) ? trim((string)$target['name'].(((string)($target['legal_name'] ?? '') !== '' && (string)$target['legal_name'] !== (string)$target['name']) ? ' / '.(string)$target['legal_name'] : '')) : '';
+                    $fields = [
+                        ['Firmenname',(string)($source['name'] ?? ''),$targetName],
+                        ['UID',(string)($source['uid'] ?? ''),(string)($target['uid'] ?? '')],
+                        ['Adresse',$address($source),$address(is_array($target) ? $target : null),$comparableAddress($source),$comparableAddress(is_array($target) ? $target : null)],
+                        ['SN-Kundennummer',(string)($source['sn_customer'] ?? ''),is_array($target) ? $externalValues($target,'shippingnet','customer_number') : ''],
+                        ['SN-Adressnummer',(string)($source['sn_address'] ?? ''),is_array($target) ? $externalValues($target,'shippingnet','address_id') : ''],
+                        ['TL-Kundennummer',(string)($source['tl_customer'] ?? ''),is_array($target) ? $externalValues($target,'translogica','customer_number') : ''],
+                        ['TL-Adressnummer',(string)($source['tl_address'] ?? ''),is_array($target) ? $externalValues($target,'translogica','address_id') : ''],
+                    ];
+                    echo '<div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:20%">Feld</th><th style="width:40%">MSSQL</th><th style="width:40%">WeConnect'.(is_array($target) ? ' · <a href="/admin/customers/show?id='.(int)$target['id'].'">Kunde #'.(int)$target['id'].'</a>' : '').'</th></tr></thead><tbody>';
+                    foreach ($fields as $fieldComparison) {
+                        [$label,$mssqlValue,$weconnectValue] = $fieldComparison;
+                        $normalize = static fn(string $value): string => mb_strtolower(preg_replace('/\s+/u','',trim($value)) ?? trim($value),'UTF-8');
+                        $sourceComparable = $normalize((string)($fieldComparison[3] ?? $mssqlValue));
+                        $weconnectComparable = (string)($fieldComparison[4] ?? $weconnectValue);
+                        $targetComparables = [];
+                        foreach (preg_split('/\R/u', $weconnectComparable) ?: [] as $targetLine) {
+                            $targetComparables[] = $normalize((string)(explode(' · ', $targetLine, 2)[0] ?? $targetLine));
+                        }
+                        $same = $sourceComparable !== '' && in_array($sourceComparable, $targetComparables, true);
+                        $comparisonBadge = '';
+                        if ($same) { $comparisonBadge = ' <span class="uk-label w-badge-active">gleich</span>'; }
+                        elseif (trim($mssqlValue) !== '' && trim($weconnectValue) === '') { $comparisonBadge = ' <span class="uk-label uk-label-warning">fehlt in WeConnect</span>'; }
+                        elseif (trim($mssqlValue) !== '' && trim($weconnectValue) !== '') { $comparisonBadge = ' <span class="uk-label uk-label-warning">abweichend</span>'; }
+                        elseif (trim($mssqlValue) === '' && trim($weconnectValue) !== '') { $comparisonBadge = ' <span class="uk-label w-badge-inactive">nur WeConnect</span>'; }
+                        echo '<tr><th>'.e($label).'</th><td>'.($mssqlValue !== '' ? nl2br(e($mssqlValue)) : '<span class="w-muted">–</span>').'</td><td>'.($weconnectValue !== '' ? nl2br(e($weconnectValue)) : '<span class="w-muted">–</span>').$comparisonBadge.'</td></tr>';
+                    }
+                    echo '</tbody></table></div>';
+                }
+                echo '</section>';
+            }
+            if (!$rows) { echo '<div class="w-empty">Keine Firma zu „'.e($q).'“ in MSSQL oder WeConnect gefunden.</div>'; }
+        } catch (Throwable $e) {
+            echo '<div class="uk-alert-danger" uk-alert><strong>Firmenkontrolle nicht möglich.</strong><br>'.e($e->getMessage()).'</div>';
+        }
+    } else {
+        echo '<div class="w-empty">Suchbegriff eingeben, um eine einzelne Firma in beiden Systemen zu kontrollieren.</div>';
     }
     page_end(); exit;
 }

@@ -294,8 +294,11 @@ final class Layout
             ['/admin/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
             ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
-            ['/anfrage', 'Anfrageformular', 'file-edit'],
         ];
+        if (Auth::can('customers.view')) {
+            $toolItems[] = ['/admin/tools/customer-data-compare', 'MSSQL-Firmenkontrolle', 'database'];
+        }
+        $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];
 
         $leadSections = [
             'Leads' => [

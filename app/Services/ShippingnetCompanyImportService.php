@@ -2,6 +2,7 @@
 namespace App\Services;
 
 use App\Core\AuditedPDO;
+use App\Support\CountryNormalizer;
 use DateTimeImmutable;
 use PDO;
 use RuntimeException;
@@ -964,16 +965,16 @@ final class ShippingnetCompanyImportService
 
     private static function addressCountryCode(string $sourceCountry, string $uidCountry = ''): string
     {
-        $country = strtoupper(substr(preg_replace('/[^A-Z]/', '', $sourceCountry) ?: '', 0, 2));
-        if ($country === '') { $country = strtoupper(substr($uidCountry, 0, 2)); }
-        return $country === 'EL' ? 'GR' : ($country !== '' ? $country : 'AT');
+        $country = CountryNormalizer::normalize($sourceCountry);
+        if ($country === '') { $country = CountryNormalizer::normalize($uidCountry); }
+        return $country !== '' ? $country : 'AT';
     }
 
     private static function countryMismatchMessage(array $row): string
     {
-        $source=strtoupper(trim((string)($row['CountryID']??'')));$uid=(string)($row['_uid_country']??'');
-        $sourceCompare=$source==='GR'?'EL':$source;
-        $uidCompare=$uid==='GR'?'EL':$uid;
+        $source=CountryNormalizer::normalize((string)($row['CountryID']??''));$uid=CountryNormalizer::normalize((string)($row['_uid_country']??''));
+        $sourceCompare=$source;
+        $uidCompare=$uid;
         if($sourceCompare!==''&&$uidCompare!==''&&$sourceCompare!==$uidCompare){return 'Warnung: Land der Adresse '.$source.' weicht vom UID-Länderkennzeichen '.$uid.' ab.';}return '';
     }
 

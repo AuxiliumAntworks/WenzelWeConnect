@@ -2,6 +2,7 @@
 namespace App\External;
 
 use App\Core\Env;
+use App\Support\CountryNormalizer;
 use PDO;
 use Throwable;
 use RuntimeException;
@@ -348,6 +349,208 @@ final class MssqlContacts
             ];
         }
         return $result;
+    }
+
+    /**
+     * Rein lesende Einzelkontrolle eines Unternehmens in MSSQL und WeConnect.
+     * Gesucht wird in beiden Systemen; es werden keine Zuordnungen oder
+     * technischen Prüfabschlüsse gespeichert.
+     */
+    public static function lookupCompanyComparison(PDO $localPdo, string $search, int $limit = 25): array
+    {
+        if (self::mode() !== 'sqlsrv') {
+            throw new RuntimeException('Die Firmenkontrolle ist nur mit der direkten MSSQL-Verbindung (sqlsrv) verfügbar.');
+        }
+        $search = trim($search);
+        if (mb_strlen($search, 'UTF-8') < 2) {
+            throw new RuntimeException('Bitte mindestens zwei Zeichen eingeben.');
+        }
+        $limit = max(1, min(50, $limit));
+
+        $customers = [];
+        $uidMap = [];
+        $nameMap = [];
+        $externalMap = [];
+        $localSearchIds = [];
+        $numberNeedle = self::comparisonNumber($search);
+
+        $customerStmt = $localPdo->query('SELECT id,main_customer_number,name,legal_name,uid_number,street,zip,city,country_code FROM customers ORDER BY name,id');
+        foreach (($customerStmt ? $customerStmt->fetchAll() : []) ?: [] as $row) {
+            $id = (int)($row['id'] ?? 0);
+            if ($id < 1) { continue; }
+            $customers[$id] = [
+                'id'=>$id,
+                'customer_number'=>(string)($row['main_customer_number'] ?? ''),
+                'name'=>(string)($row['name'] ?? ''),
+                'legal_name'=>(string)($row['legal_name'] ?? ''),
+                'uid'=>(string)($row['uid_number'] ?? ''),
+                'street'=>(string)($row['street'] ?? ''),
+                'zip'=>(string)($row['zip'] ?? ''),
+                'city'=>(string)($row['city'] ?? ''),
+                'country'=>(string)($row['country_code'] ?? ''),
+                'external'=>['shippingnet'=>[], 'translogica'=>[]],
+            ];
+            $uid = self::comparisonUid((string)($row['uid_number'] ?? ''));
+            if ($uid !== '') { $uidMap[$uid][$id] = true; }
+            foreach ([(string)($row['name'] ?? ''), (string)($row['legal_name'] ?? '')] as $name) {
+                $nameKey = self::comparisonName($name);
+                if ($nameKey !== '') { $nameMap[$nameKey][$id] = true; }
+            }
+            foreach (['main_customer_number','name','legal_name','uid_number'] as $field) {
+                if (mb_stripos((string)($row[$field] ?? ''), $search, 0, 'UTF-8') !== false) {
+                    $localSearchIds[$id] = true;
+                    break;
+                }
+            }
+        }
+
+        try {
+            $externalStmt = $localPdo->query("SELECT e.customer_id,e.source,e.source_customer_number,e.external_address_id,e.customer_address_id,COALESCE(NULLIF(a.label,''),NULLIF(a.name,''),'Hauptadresse') AS address_label FROM customer_external_ids e LEFT JOIN customer_addresses a ON a.id=e.customer_address_id WHERE e.is_active=1 AND e.source IN ('shippingnet','translogica') ORDER BY e.customer_id,e.source,e.id");
+            foreach (($externalStmt ? $externalStmt->fetchAll() : []) ?: [] as $row) {
+                $id = (int)($row['customer_id'] ?? 0);
+                $source = strtolower((string)($row['source'] ?? ''));
+                if (!isset($customers[$id]) || !isset($customers[$id]['external'][$source])) { continue; }
+                $pair = [
+                    'customer_number'=>trim((string)($row['source_customer_number'] ?? '')),
+                    'address_id'=>trim((string)($row['external_address_id'] ?? '')),
+                    'address_label'=>(string)($row['address_label'] ?? 'Hauptadresse'),
+                ];
+                $customers[$id]['external'][$source][] = $pair;
+                foreach (['customer_number','address_id'] as $field) {
+                    $number = self::comparisonNumber((string)$pair[$field]);
+                    if ($number !== '') { $externalMap[$source][$field][$number][$id] = true; }
+                    if ($numberNeedle !== '' && str_contains($number, $numberNeedle)) { $localSearchIds[$id] = true; }
+                }
+            }
+        } catch (Throwable) {
+            // Auch ältere Stände ohne externe ID-Tabelle bleiben nach UID/Name prüfbar.
+        }
+
+        $sourcePdo = self::pdo();
+        $sourceObject = self::address0Metadata($sourcePdo);
+        $quotedSchema = self::quoteSqlServerIdentifier((string)$sourceObject['schema_name']);
+        $quotedObject = self::quoteSqlServerIdentifier((string)$sourceObject['object_name']);
+        $like = '%'.$search.'%';
+        $params = [
+            ':company_search'=>$like, ':uid_search'=>$like,
+            ':sn_customer_search'=>$like, ':sn_address_search'=>$like,
+            ':tl_customer_search'=>$like, ':tl_address_search'=>$like,
+        ];
+        $sourcePredicates = [
+            'COMPNAME LIKE :company_search',
+            'TURNOVERTAXID LIKE :uid_search',
+            'CONVERT(nvarchar(255),S_SHIPPINGNET_KDNR) LIKE :sn_customer_search',
+            'CONVERT(nvarchar(255),S_ID_SHIPPINGNET) LIKE :sn_address_search',
+            'CONVERT(nvarchar(255),S_TRANSLOG_KDNR) LIKE :tl_customer_search',
+            'CONVERT(nvarchar(255),S_ID_TRANSLOGICA) LIKE :tl_address_search',
+        ];
+        $localLookupValues = [
+            'company'=>[], 'uid'=>[], 'sn_customer'=>[], 'sn_address'=>[],
+            'tl_customer'=>[], 'tl_address'=>[],
+        ];
+        foreach (array_slice(array_keys($localSearchIds), 0, 10) as $localId) {
+            $localCustomer = $customers[(int)$localId] ?? null;
+            if (!$localCustomer) { continue; }
+            foreach (['name','legal_name'] as $field) {
+                $value = trim((string)($localCustomer[$field] ?? ''));
+                if ($value !== '') { $localLookupValues['company'][$value] = true; }
+            }
+            $uid = trim((string)($localCustomer['uid'] ?? ''));
+            if ($uid !== '') { $localLookupValues['uid'][$uid] = true; }
+            foreach ([
+                ['shippingnet','sn_customer','customer_number'], ['shippingnet','sn_address','address_id'],
+                ['translogica','tl_customer','customer_number'], ['translogica','tl_address','address_id'],
+            ] as [$externalSource,$bucket,$field]) {
+                foreach (($localCustomer['external'][$externalSource] ?? []) as $pair) {
+                    $value = trim((string)($pair[$field] ?? ''));
+                    if ($value !== '') { $localLookupValues[$bucket][$value] = true; }
+                }
+            }
+        }
+        foreach ([
+            ['company','COMPNAME'], ['uid','TURNOVERTAXID'],
+            ['sn_customer','CONVERT(nvarchar(255),S_SHIPPINGNET_KDNR)'],
+            ['sn_address','CONVERT(nvarchar(255),S_ID_SHIPPINGNET)'],
+            ['tl_customer','CONVERT(nvarchar(255),S_TRANSLOG_KDNR)'],
+            ['tl_address','CONVERT(nvarchar(255),S_ID_TRANSLOGICA)'],
+        ] as [$bucket,$column]) {
+            $placeholders = [];
+            foreach (array_slice(array_keys($localLookupValues[$bucket]), 0, 20) as $index => $value) {
+                $placeholder = ':local_'.$bucket.'_'.$index;
+                $placeholders[] = $placeholder;
+                $params[$placeholder] = $value;
+            }
+            if ($placeholders) { $sourcePredicates[] = $column.' IN ('.implode(',', $placeholders).')'; }
+        }
+        $sql = "SELECT TOP ({$limit}) COMPNAME,TURNOVERTAXID,STREET1,COUNTRY1,ZIP1,TOWN1,
+                    S_SHIPPINGNET_KDNR,S_ID_SHIPPINGNET,S_TRANSLOG_KDNR,S_ID_TRANSLOGICA
+                FROM {$quotedSchema}.{$quotedObject}
+                WHERE GWISCOMPANY=1 AND (".implode(' OR ', $sourcePredicates).")
+                ORDER BY COMPNAME,TURNOVERTAXID";
+        $sourceStmt = $sourcePdo->prepare($sql);
+        $sourceStmt->execute($params);
+
+        $rows = [];
+        $matchedLocalIds = [];
+        foreach (($sourceStmt->fetchAll() ?: []) as $sourceRow) {
+            $candidateIds = [];
+            $methods = [];
+            foreach ([
+                ['shippingnet','customer_number','S_SHIPPINGNET_KDNR','SN-Kundennummer'],
+                ['shippingnet','address_id','S_ID_SHIPPINGNET','SN-Adressnummer'],
+                ['translogica','customer_number','S_TRANSLOG_KDNR','TL-Kundennummer'],
+                ['translogica','address_id','S_ID_TRANSLOGICA','TL-Adressnummer'],
+            ] as [$source, $field, $sourceField, $label]) {
+                $number = self::comparisonNumber((string)($sourceRow[$sourceField] ?? ''));
+                if ($number === '') { continue; }
+                foreach (array_keys($externalMap[$source][$field][$number] ?? []) as $id) {
+                    $candidateIds[(int)$id] = true;
+                    $methods[$label] = true;
+                }
+            }
+            if (!$candidateIds) {
+                $uid = self::comparisonUid((string)($sourceRow['TURNOVERTAXID'] ?? ''));
+                foreach (array_keys($uidMap[$uid] ?? []) as $id) { $candidateIds[(int)$id] = true; }
+                if ($candidateIds) { $methods['UID'] = true; }
+            }
+            if (!$candidateIds) {
+                $name = self::comparisonName((string)($sourceRow['COMPNAME'] ?? ''));
+                foreach (array_keys($nameMap[$name] ?? []) as $id) { $candidateIds[(int)$id] = true; }
+                if ($candidateIds) { $methods['Firmenname'] = true; }
+            }
+            $targets = [];
+            foreach (array_keys($candidateIds) as $id) {
+                if (isset($customers[$id])) { $targets[] = $customers[$id]; $matchedLocalIds[$id] = true; }
+            }
+            $rows[] = [
+                'status'=>count($targets) === 1 ? 'matched' : (count($targets) > 1 ? 'ambiguous' : 'mssql_only'),
+                'match_method'=>implode(', ', array_keys($methods)),
+                'mssql'=>[
+                    'name'=>(string)($sourceRow['COMPNAME'] ?? ''),
+                    'uid'=>(string)($sourceRow['TURNOVERTAXID'] ?? ''),
+                    'street'=>(string)($sourceRow['STREET1'] ?? ''),
+                    'zip'=>(string)($sourceRow['ZIP1'] ?? ''),
+                    'city'=>(string)($sourceRow['TOWN1'] ?? ''),
+                    'country'=>(string)($sourceRow['COUNTRY1'] ?? ''),
+                    'sn_customer'=>(string)($sourceRow['S_SHIPPINGNET_KDNR'] ?? ''),
+                    'sn_address'=>(string)($sourceRow['S_ID_SHIPPINGNET'] ?? ''),
+                    'tl_customer'=>(string)($sourceRow['S_TRANSLOG_KDNR'] ?? ''),
+                    'tl_address'=>(string)($sourceRow['S_ID_TRANSLOGICA'] ?? ''),
+                ],
+                'weconnect'=>$targets,
+            ];
+        }
+        foreach (array_keys($localSearchIds) as $id) {
+            if (isset($matchedLocalIds[$id]) || !isset($customers[$id]) || count($rows) >= $limit) { continue; }
+            $rows[] = ['status'=>'weconnect_only','match_method'=>'Suche in WeConnect','mssql'=>null,'weconnect'=>[$customers[$id]]];
+        }
+
+        return [
+            'search'=>$search,
+            'source_object'=>(string)$sourceObject['schema_name'].'.'.(string)$sourceObject['object_name'],
+            'rows'=>$rows,
+            'limit'=>$limit,
+        ];
     }
 
     /**
@@ -1413,14 +1616,7 @@ final class MssqlContacts
 
     private static function comparisonAddressPart(string $field, string $value): string
     {
-        if ($field === 'country') {
-            // Auch fehlerhaft als UTF-8 interpretierte Altdaten aus CAS abfangen.
-            $value = str_replace(
-                ['Ã–','Ã¶','Ã„','Ã¤','Ãœ','Ã¼','ÃŸ'],
-                ['Ö','ö','Ä','ä','Ü','ü','ß'],
-                $value
-            );
-        }
+        if ($field === 'country') { return CountryNormalizer::normalize($value); }
         $value = mb_strtoupper(trim($value), 'UTF-8');
         $value = strtr($value, ['Ä'=>'AE','Ö'=>'OE','Ü'=>'UE','ẞ'=>'SS','ß'=>'SS']);
         if ($field === 'street') {
@@ -1434,41 +1630,6 @@ final class MssqlContacts
             $value = str_replace('/', ' ', $value);
             $value = preg_replace('/\b(AM|AN|DER)\b/u', ' ', $value) ?: $value;
             $value = preg_replace('/\bA\.\s*(D\.)?\s*/u', ' ', $value) ?: $value;
-        } elseif ($field === 'country') {
-            $compact = preg_replace('/[^A-Z0-9]/', '', $value) ?? $value;
-            $aliases = [
-                'A'=>'AT','O'=>'AT','OE'=>'AT','AT'=>'AT','AUT'=>'AT','AUSTRIA'=>'AT',
-                'OESTERREICH'=>'AT','OSTERREICH'=>'AT','STERREICH'=>'AT',
-                'D'=>'DE','DE'=>'DE','DEU'=>'DE','GER'=>'DE',
-                'DEUTSCHLAND'=>'DE','GERMANY'=>'DE',
-                'CH'=>'CH','CHE'=>'CH','SC'=>'CH','SCHWEIZ'=>'CH','SWITZERLAND'=>'CH','SUISSE'=>'CH','SVIZZERA'=>'CH',
-                'IT'=>'IT','ITA'=>'IT','ITALIEN'=>'IT','ITALIA'=>'IT','ITALY'=>'IT',
-                'NL'=>'NL','NLD'=>'NL','NI'=>'NL','NIEDERLANDE'=>'NL','NEDERLAND'=>'NL','NETHERLANDS'=>'NL',
-                'SI'=>'SI','SLO'=>'SI','SLOVENIA'=>'SI','SLOWENIEN'=>'SI','SLOVENIJA'=>'SI',
-            ];
-            if (str_contains($compact, 'OESTERREICH')
-                || str_contains($compact, 'OSTERREICH')
-                || str_contains($compact, 'STERREICH')
-                || str_contains($compact, 'AUSTRIA')) {
-                return 'AT';
-            }
-            if (str_contains($compact, 'DEUTSCHLAND') || str_contains($compact, 'GERMANY')) {
-                return 'DE';
-            }
-            if (str_contains($compact, 'SCHWEIZ') || str_contains($compact, 'SWITZERLAND')
-                || str_contains($compact, 'SUISSE') || str_contains($compact, 'SVIZZERA')) {
-                return 'CH';
-            }
-            if (str_contains($compact, 'ITALIEN') || str_contains($compact, 'ITALIA') || str_contains($compact, 'ITALY')) {
-                return 'IT';
-            }
-            if (str_contains($compact, 'NIEDERLANDE') || str_contains($compact, 'NEDERLAND') || str_contains($compact, 'NETHERLANDS')) {
-                return 'NL';
-            }
-            if (str_contains($compact, 'SLOVENIA') || str_contains($compact, 'SLOWENIEN') || str_contains($compact, 'SLOVENIJA')) {
-                return 'SI';
-            }
-            return $aliases[$compact] ?? $compact;
         }
         return preg_replace('/[^A-Z0-9]/', '', $value) ?? '';
     }
