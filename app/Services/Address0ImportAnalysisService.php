@@ -1908,7 +1908,14 @@ final class Address0ImportAnalysisService
     private static function addressPartsFromKey(string $key): array
     {
         [$street, $zip, $city, $country] = array_pad(explode('|', $key), 4, '');
-        $country = strtoupper(substr(self::clean($country), 0, 2));
+        $country = mb_strtoupper(self::clean($country), 'UTF-8');
+        $countryAliases = [
+            'Ö'=>'AT','O'=>'AT','OE'=>'AT','A'=>'AT','AT'=>'AT','AUT'=>'AT',
+            'ÖSTERREICH'=>'AT','OESTERREICH'=>'AT','AUSTRIA'=>'AT',
+            'SLOVENSKO'=>'SK','SLOVAKIA'=>'SK','SLOWAKEI'=>'SK',
+            'SLOVENIJA'=>'SI','SLOVENIA'=>'SI','SLOWENIEN'=>'SI',
+        ];
+        $country = $countryAliases[$country] ?? mb_substr($country, 0, 2, 'UTF-8');
         if ($country === 'EL') { $country = 'GR'; }
         return [
             'street' => self::clean($street),

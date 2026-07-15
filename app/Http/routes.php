@@ -12,6 +12,7 @@ use App\Http\Controller\LeadController;
 use App\Http\Controller\LeadLookupController;
 use App\Http\Controller\LeadMailInboxController;
 use App\Http\Controller\LeadOutlookInboxController;
+use App\Http\Controller\LeadStatusController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Controller\SignatureSettingsController;
@@ -39,6 +40,8 @@ $router->post('/admin/settings/dashboard-greetings', [DashboardGreetingControlle
 $router->get('/admin/settings/design-patterns', [DesignPatternController::class, 'show']);
 $router->get('/admin/settings/design-system', [DesignSystemController::class, 'show']);
 $router->post('/admin/settings/design-system/spacing', [DesignSystemController::class, 'saveSpacing']);
+$router->get('/admin/settings/lead-statuses', [LeadStatusController::class, 'index']);
+$router->post('/admin/settings/lead-statuses', [LeadStatusController::class, 'index']);
 $router->get('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index']);
 $router->get('/admin/signature', [UserSignatureController::class, 'index']);

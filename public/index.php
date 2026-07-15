@@ -2440,6 +2440,32 @@ function wenzel_save_shippingnet_address_numbers(PDO $pdo, int $customerId, ?int
     RevenueService::saveMapping($pdo, 'shippingnet', $addressNumber, $customerId, $customerAddressId, $customerNumber, $customerName, $userId, false);
 }
 
+/**
+ * Translogica-Nummern werden wie die Shipping.net-Nummern je interner Adresse gespeichert.
+ * customer_address_id = NULL bezeichnet die Hauptadresse aus dem Kundenstamm.
+ */
+function wenzel_translogica_address_numbers(PDO $pdo, int $customerId, ?int $customerAddressId): array {
+    $empty = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    if ($customerId <= 0 || !db_table_exists($pdo, 'customer_external_ids')) { return $empty; }
+    try {
+        $row = RevenueService::addressMapping($pdo, 'translogica', $customerId, $customerAddressId);
+        return $row ? array_merge($empty, $row) : $empty;
+    } catch (Throwable $e) {
+        error_log('Translogica address numbers load failed: '.$e->getMessage());
+        return $empty;
+    }
+}
+
+function wenzel_save_translogica_address_numbers(PDO $pdo, int $customerId, ?int $customerAddressId, string $customerNumber, string $addressNumber, string $customerName, int $userId): void {
+    $customerNumber = trim($customerNumber);
+    $addressNumber = trim($addressNumber);
+    if ($customerNumber === '' && $addressNumber === '') {
+        RevenueService::clearAddressMapping($pdo, 'translogica', $customerId, $customerAddressId, $userId);
+        return;
+    }
+    RevenueService::saveMapping($pdo, 'translogica', $addressNumber, $customerId, $customerAddressId, $customerNumber, $customerName, $userId, false);
+}
+
 function wenzel_customer_contacts_schema_ensure(PDO $pdo): void {
     if (!db_table_exists($pdo, 'customer_contacts')) { return; }
 
@@ -2544,6 +2570,113 @@ function wenzel_customer_default_offer_contacts_schema_ensure(PDO $pdo): void {
         $idx = $pdo->query("SHOW INDEX FROM customers WHERE Key_name='idx_customers_default_sales_contact'");
         if (!$idx || !$idx->fetch()) { $pdo->exec('ALTER TABLE customers ADD INDEX idx_customers_default_sales_contact (default_sales_contact_id)'); }
     } catch (Throwable) {}
+}
+
+/** Stellt die frei staffelbaren Skontostufen je Unternehmen bereit. */
+function wenzel_customer_payment_terms_schema_ensure(PDO $pdo): void {
+    if (!db_table_exists($pdo, 'customers')) { return; }
+    $pdo->exec("CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        customer_id INT UNSIGNED NOT NULL,
+        sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 10,
+        days INT UNSIGNED NOT NULL,
+        discount_percent DECIMAL(5,2) NOT NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NOT NULL,
+        UNIQUE KEY uq_customer_payment_discount_sort (customer_id, sort_order),
+        INDEX idx_customer_payment_discount_customer (customer_id)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+}
+
+/** @return list<array{days:int,discount_percent:float}> */
+function wenzel_customer_payment_discount_tiers(PDO $pdo, int $customerId): array {
+    if ($customerId <= 0 || !db_table_exists($pdo, 'customer_payment_discount_tiers')) { return []; }
+    $stmt = $pdo->prepare('SELECT days, discount_percent FROM customer_payment_discount_tiers WHERE customer_id=:customer_id ORDER BY sort_order, days, id');
+    $stmt->execute([':customer_id'=>$customerId]);
+    return array_map(static fn(array $row): array => [
+        'days'=>(int)$row['days'],
+        'discount_percent'=>(float)$row['discount_percent'],
+    ], $stmt->fetchAll() ?: []);
+}
+
+/**
+ * @return list<array{days:int,discount_percent:float}>
+ */
+function wenzel_customer_payment_discount_tiers_from_input(array $daysInput, array $percentInput, ?int $netDays): array {
+    $tiers = [];
+    $rowCount = max(count($daysInput), count($percentInput));
+    if ($rowCount > 10) { throw new RuntimeException('Skonto: Es sind maximal 10 Stufen zulässig.'); }
+    for ($i=0; $i<$rowCount; $i++) {
+        $daysRaw = trim((string)($daysInput[$i] ?? ''));
+        $percentRaw = trim((string)($percentInput[$i] ?? ''));
+        if ($daysRaw === '' && $percentRaw === '') { continue; }
+        if ($daysRaw === '' || $percentRaw === '') { throw new RuntimeException('Skonto: Jede Stufe benötigt Tage und Prozentsatz.'); }
+        if (!preg_match('/^\d+$/', $daysRaw)) { throw new RuntimeException('Skonto: Die Frist muss eine ganze Anzahl von Tagen sein.'); }
+        $days = (int)$daysRaw;
+        $normalizedPercent = str_replace(',', '.', $percentRaw);
+        if (!is_numeric($normalizedPercent)) { throw new RuntimeException('Skonto: Der Prozentsatz ist ungültig.'); }
+        $percent = round((float)$normalizedPercent, 2);
+        if ($days < 0 || $days > 3650) { throw new RuntimeException('Skonto: Die Frist muss zwischen 0 und 3650 Tagen liegen.'); }
+        if ($percent <= 0 || $percent > 100) { throw new RuntimeException('Skonto: Der Prozentsatz muss größer als 0 und höchstens 100 sein.'); }
+        if ($netDays !== null && $days >= $netDays) { throw new RuntimeException('Skonto: Jede Skontofrist muss vor dem Netto-Zahlungsziel liegen.'); }
+        $tiers[] = ['days'=>$days, 'discount_percent'=>$percent];
+    }
+    usort($tiers, static fn(array $a, array $b): int => $a['days'] <=> $b['days']);
+    $previousDays = null;
+    $previousPercent = null;
+    foreach ($tiers as $tier) {
+        if ($previousDays !== null && $tier['days'] <= $previousDays) { throw new RuntimeException('Skonto: Jede Stufe benötigt eine eigene, aufsteigende Frist.'); }
+        if ($previousPercent !== null && $tier['discount_percent'] >= $previousPercent) { throw new RuntimeException('Skonto: Der Prozentsatz muss mit jeder späteren Stufe sinken.'); }
+        $previousDays = $tier['days'];
+        $previousPercent = $tier['discount_percent'];
+    }
+    return $tiers;
+}
+
+/** @param list<array{days:int,discount_percent:float}> $tiers */
+function wenzel_customer_payment_discount_tiers_save(PDO $pdo, int $customerId, array $tiers): void {
+    $pdo->prepare('DELETE FROM customer_payment_discount_tiers WHERE customer_id=:customer_id')->execute([':customer_id'=>$customerId]);
+    if (!$tiers) { return; }
+    $stmt = $pdo->prepare('INSERT INTO customer_payment_discount_tiers (customer_id, sort_order, days, discount_percent, created_at, updated_at) VALUES (:customer_id,:sort_order,:days,:discount_percent,NOW(),NOW())');
+    foreach ($tiers as $index=>$tier) {
+        $stmt->execute([
+            ':customer_id'=>$customerId,
+            ':sort_order'=>($index + 1) * 10,
+            ':days'=>(int)$tier['days'],
+            ':discount_percent'=>number_format((float)$tier['discount_percent'], 2, '.', ''),
+        ]);
+    }
+}
+
+function wenzel_customer_payment_percent_display(float $percent): string {
+    return rtrim(rtrim(number_format($percent, 2, ',', ''), '0'), ',');
+}
+
+/** @param list<array{days:int,discount_percent:float}> $tiers */
+function wenzel_customer_payment_terms_display(?int $netDays, array $tiers): string {
+    $parts = [];
+    foreach ($tiers as $tier) {
+        $parts[] = wenzel_customer_payment_percent_display((float)$tier['discount_percent']).' % Skonto in '.(int)$tier['days'].' Tagen';
+    }
+    if ($netDays !== null) { $parts[] = 'netto '.$netDays.' Tage'; }
+    return $parts ? implode(', ', $parts) : '—';
+}
+
+/** Legt die zentral wartbaren Vorbelegungen für neue Unternehmen an. */
+function wenzel_customer_defaults_ensure(PDO $pdo): void {
+    if (!db_table_exists($pdo, 'offer_settings')) { return; }
+    foreach ([
+        ['customer_default_payment_terms_days', '30', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.'],
+        ['customer_default_invoice_cycle_days', '30', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.'],
+    ] as [$key, $value, $label, $description]) {
+        upsert_offer_setting_compat($pdo, $key, $value, 'number', $label, $description);
+    }
+}
+
+function wenzel_customer_default_days(string $key, int $fallback = 30): int {
+    $value = offer_setting($key, (string)$fallback);
+    if (!preg_match('/^\d+$/', $value)) { return $fallback; }
+    return max(0, min(3650, (int)$value));
 }
 
 
@@ -3946,7 +4079,7 @@ function country_options(bool $activeOnly = true): array {
 }
 
 function country_select_html(string $name, ?string $selected = 'AT', bool $required = false, bool $includeEmpty = false, string $emptyLabel = 'Alle Länder', string $extraAttrs = ''): string {
-    $selected = strtoupper(trim((string)$selected));
+    $selected = customer_vat_country_code_normalize((string)$selected);
     $attrs = trim($extraAttrs);
     $html = '<select class="uk-select js-country-select" data-country-select="1" name="'.e($name).'"'.($required ? ' required' : '').($attrs !== '' ? ' '.$attrs : '').'>';
     if ($includeEmpty) {
@@ -3964,7 +4097,7 @@ function country_select_html(string $name, ?string $selected = 'AT', bool $requi
 }
 
 function country_name_for_code(?string $code): string {
-    $code = strtoupper(trim((string)$code));
+    $code = customer_vat_country_code_normalize((string)$code);
     if ($code === '') { return ''; }
     $options = country_options(false);
     if (isset($options[$code])) { return (string)$options[$code]; }
@@ -8067,6 +8200,88 @@ function customer_vat_compare_normalize(string $value): string {
     return $value;
 }
 
+/**
+ * Mehrsprachige Länderbezeichnungen, wie sie von VIES und Altsystemen
+ * geliefert werden, auf den fachlich eindeutigen ISO-Code abbilden.
+ * Die Schlüssel werden mit derselben Logik wie der Adressvergleich erzeugt.
+ *
+ * @return array<string,string>
+ */
+function customer_vat_country_aliases(): array {
+    static $aliases = null;
+    if (is_array($aliases)) { return $aliases; }
+
+    $definitions = [
+        'AT'=>['AT','AUT','Ö','OE','Österreich','Oesterreich','Austria'],
+        'BE'=>['BE','Belgien','Belgium','België','Belgique'],
+        'BG'=>['BG','Bulgarien','Bulgaria','България'],
+        'HR'=>['HR','Kroatien','Croatia','Hrvatska'],
+        'CY'=>['CY','Zypern','Cyprus','Κύπρος'],
+        'CZ'=>['CZ','Tschechien','Czechia','Czech Republic','Česko','Česká republika'],
+        'DK'=>['DK','Dänemark','Denmark','Danmark'],
+        'EE'=>['EE','Estland','Estonia','Eesti'],
+        'FI'=>['FI','Finnland','Finland','Suomi'],
+        'FR'=>['FR','Frankreich','France'],
+        'DE'=>['DE','Deutschland','Germany','Allemagne'],
+        'GR'=>['GR','EL','Griechenland','Greece','Ελλάδα'],
+        'HU'=>['HU','Ungarn','Hungary','Magyarország'],
+        'IE'=>['IE','Irland','Ireland','Éire'],
+        'IT'=>['IT','Italien','Italy','Italia'],
+        'LV'=>['LV','Lettland','Latvia','Latvija'],
+        'LT'=>['LT','Litauen','Lithuania','Lietuva'],
+        'LU'=>['LU','Luxemburg','Luxembourg','Lëtzebuerg'],
+        'MT'=>['MT','Malta'],
+        'NL'=>['NL','Niederlande','Netherlands','Nederland'],
+        'PL'=>['PL','Polen','Poland','Polska'],
+        'PT'=>['PT','Portugal'],
+        'RO'=>['RO','Rumänien','Romania','România'],
+        'SK'=>['SK','Slowakei','Slovakia','Slovensko'],
+        'SI'=>['SI','Slowenien','Slovenia','Slovenija'],
+        'ES'=>['ES','Spanien','Spain','España'],
+        'SE'=>['SE','Schweden','Sweden','Sverige'],
+        'GB'=>['GB','UK','Großbritannien','Great Britain','United Kingdom','Vereinigtes Königreich'],
+    ];
+
+    $aliases = [];
+    foreach ($definitions as $code => $labels) {
+        foreach ($labels as $label) {
+            $normalized = customer_vat_compare_normalize($label);
+            if ($normalized !== '') { $aliases[$normalized] = $code; }
+        }
+    }
+    return $aliases;
+}
+
+function customer_vat_country_code_normalize(string $value): string {
+    $value = str_replace(['Ã–','Ã¶'], ['Ö','ö'], trim($value));
+    if ($value === '') { return ''; }
+    $normalized = customer_vat_compare_normalize($value);
+    $aliases = customer_vat_country_aliases();
+    if (isset($aliases[$normalized])) { return $aliases[$normalized]; }
+    if (preg_match('/^[A-Z]{2}$/', $normalized)) { return $normalized === 'UK' ? 'GB' : ($normalized === 'EL' ? 'GR' : $normalized); }
+    return strtoupper($value);
+}
+
+/**
+ * Nur eine Länderbezeichnung am Ende der Adresse wird ersetzt. Dadurch
+ * bleiben gleichlautende Bestandteile in Firma, Straße oder Ort unverändert.
+ */
+function customer_vat_compare_normalize_address(string $value): string {
+    $normalized = customer_vat_compare_normalize($value);
+    if ($normalized === '') { return ''; }
+
+    $aliases = customer_vat_country_aliases();
+    uksort($aliases, static fn(string $a, string $b): int => strlen($b) <=> strlen($a));
+    foreach ($aliases as $alias => $code) {
+        if ($normalized === $alias) { return $code; }
+        $suffix = ' '.$alias;
+        if (str_ends_with($normalized, $suffix)) {
+            return substr($normalized, 0, -strlen($suffix)).' '.$code;
+        }
+    }
+    return $normalized;
+}
+
 
 function customer_vat_compare_score(string $systemValue, string $viesValue): int {
     $a = customer_vat_compare_normalize($systemValue);
@@ -8123,7 +8338,7 @@ function customer_vat_customer_address_string(array $customer): string {
         (string)($customer['zip'] ?? ''),
         (string)($customer['city'] ?? ''),
     ], static fn($v): bool => trim((string)$v) !== '')));
-    $country = strtoupper(trim((string)($customer['country_code'] ?? '')));
+    $country = customer_vat_country_code_normalize((string)($customer['country_code'] ?? ''));
 
     // Strukturierter Snapshot für künftige Prüfberichte. Der Vergleich bleibt
     // unverändert, da die Normalisierung Zeilenumbrüche wie Leerzeichen behandelt.
@@ -8131,9 +8346,7 @@ function customer_vat_customer_address_string(array $customer): string {
 }
 
 function customer_vat_report_country_label(string $countryCode): string {
-    $countryCode = strtoupper(trim($countryCode));
-    if ($countryCode === 'EL') { $countryCode = 'GR'; }
-    if ($countryCode === 'UK') { $countryCode = 'GB'; }
+    $countryCode = customer_vat_country_code_normalize($countryCode);
     if ($countryCode === '') { return ''; }
     $label = function_exists('country_name_for_code') ? trim((string)country_name_for_code($countryCode)) : $countryCode;
     if ($label === '') { return $countryCode; }
@@ -8153,8 +8366,7 @@ function customer_vat_report_format_address(string $address, string $countryCode
     $address = html_entity_decode(trim($address), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     if ($address === '') { return '—'; }
 
-    $countryCode = strtoupper(trim($countryCode));
-    if ($countryCode === 'EL') { $countryCode = 'GR'; }
+    $countryCode = customer_vat_country_code_normalize($countryCode);
     $address = preg_replace('/\r\n?|<br\s*\/?\s*>/iu', "\n", $address) ?: $address;
     $lines = array_values(array_filter(array_map(static fn($v): string => trim((string)$v), preg_split('/\n+/', $address) ?: []), static fn(string $v): bool => $v !== ''));
     if (!$lines) { return '—'; }
@@ -8268,7 +8480,10 @@ function customer_vat_compare_customer_with_vies(array $customer, array $result)
         }
         $addressComparisonLimited = true;
     } else {
-        $addressScore = customer_vat_compare_score($systemAddress, $registryAddress);
+        $addressScore = customer_vat_compare_score(
+            customer_vat_compare_normalize_address($systemAddress),
+            customer_vat_compare_normalize_address($registryAddress)
+        );
         $addressStatus = customer_vat_compare_status($addressScore, $systemAddress !== '', $registryAddress !== '');
     }
 
@@ -12937,7 +13152,7 @@ if ($path === '/admin/customers/check-vat') {
     csrf_check();
 
     $uid = trim((string)($_POST['uid_number'] ?? ''));
-    $country = trim((string)($_POST['country_code'] ?? ''));
+    $country = customer_vat_country_code_normalize((string)($_POST['country_code'] ?? ''));
     $customerIdForVatCheck = (int)($_POST['customer_id'] ?? 0);
 
     try {
@@ -13055,17 +13270,23 @@ function wenzel_customer_form_page(): string {
     try {
     require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
+    try { wenzel_customer_defaults_ensure($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
+    try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>'','invoice_cycle'=>'','status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
+    $paymentDiscountTiers = [];
     if ($id) {
         $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $customer=$stmt->fetch() ?: $customer;
         if (db_table_exists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT system_code, customer_number FROM customer_system_numbers WHERE customer_id=:id AND system_code='TL'"); $stmt->execute([':id'=>$id]); foreach($stmt->fetchAll() as $n) $numbers[$n['system_code']]=$n['customer_number']; }
         $shippingnetMain = wenzel_shippingnet_address_numbers($pdo, $id, null);
+        $translogicaMain = wenzel_translogica_address_numbers($pdo, $id, null);
+        if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
+        try { $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
         try { $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery'])) {
@@ -13076,6 +13297,8 @@ function wenzel_customer_form_page(): string {
             if (array_key_exists('system_TL', $recovery)) { $numbers['TL'] = (string)$recovery['system_TL']; }
             if (array_key_exists('shippingnet_customer_number', $recovery)) { $shippingnetMain['source_customer_number'] = (string)$recovery['shippingnet_customer_number']; }
             if (array_key_exists('shippingnet_address_number', $recovery)) { $shippingnetMain['external_address_id'] = (string)$recovery['shippingnet_address_number']; }
+            if (array_key_exists('translogica_address_number', $recovery)) { $translogicaMain['external_address_id'] = (string)$recovery['translogica_address_number']; }
+            if (array_key_exists('payment_discount_tiers', $recovery) && is_array($recovery['payment_discount_tiers'])) { $paymentDiscountTiers = $recovery['payment_discount_tiers']; }
         }
     }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
@@ -13126,6 +13349,31 @@ function wenzel_customer_form_page(): string {
             'created_by'=>current_user_id(),
             'updated_by'=>current_user_id(),
         ];
+        $paymentTermsDaysRaw = trim((string)($_POST['payment_terms_days'] ?? ''));
+        if ($paymentTermsDaysRaw !== '' && (!preg_match('/^\d+$/', $paymentTermsDaysRaw) || (int)$paymentTermsDaysRaw > 3650)) {
+            $_SESSION['customer_upload_error'] = 'Das Netto-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.';
+            $_SESSION['customer_form_recovery'] = [
+                'customer_id'=>$id,
+                'customer'=>$customerData,
+                'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($_POST['payment_discount_days'] ?? []), (array)($_POST['payment_discount_percent'] ?? [])),
+            ];
+            redirect($id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms');
+        }
+        try {
+            $paymentDiscountTiers = wenzel_customer_payment_discount_tiers_from_input(
+                (array)($_POST['payment_discount_days'] ?? []),
+                (array)($_POST['payment_discount_percent'] ?? []),
+                $paymentTermsDaysRaw !== '' ? (int)$paymentTermsDaysRaw : null
+            );
+        } catch (RuntimeException $paymentTermsException) {
+            $_SESSION['customer_upload_error'] = $paymentTermsException->getMessage();
+            $_SESSION['customer_form_recovery'] = [
+                'customer_id'=>$id,
+                'customer'=>$customerData,
+                'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($_POST['payment_discount_days'] ?? []), (array)($_POST['payment_discount_percent'] ?? [])),
+            ];
+            redirect($id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms');
+        }
         if (($customerData['financial_data'] ?? '') !== '' && ($customerData['financial_data_source'] ?? '') === '') {
             $customerData['financial_data_source'] = 'Manuell';
         }
@@ -13144,9 +13392,11 @@ function wenzel_customer_form_page(): string {
         }
         $shippingnetCustomerNumberPosted = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
         $shippingnetAddressNumberPosted = trim((string)($_POST['shippingnet_address_number'] ?? ''));
-        if (($shippingnetCustomerNumberPosted !== '' || $shippingnetAddressNumberPosted !== '') && $shippingnetSchemaError !== null) {
-            $_SESSION['customer_upload_error'] = 'Die Shipping.net-Nummern konnten wegen eines nicht aktuellen Datenbankstands nicht gespeichert werden. '.$shippingnetSchemaError;
-            $_SESSION['customer_form_recovery'] = ['customer_id'=>$id,'customer'=>$customerData,'system_TL'=>(string)($_POST['system_TL'] ?? ''),'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,'shippingnet_address_number'=>$shippingnetAddressNumberPosted];
+        $translogicaCustomerNumberPosted = trim((string)($_POST['system_TL'] ?? ''));
+        $translogicaAddressNumberPosted = trim((string)($_POST['translogica_address_number'] ?? ''));
+        if (($shippingnetCustomerNumberPosted !== '' || $shippingnetAddressNumberPosted !== '' || $translogicaCustomerNumberPosted !== '' || $translogicaAddressNumberPosted !== '') && $shippingnetSchemaError !== null) {
+            $_SESSION['customer_upload_error'] = 'Die Logistikportal-Nummern konnten wegen eines nicht aktuellen Datenbankstands nicht gespeichert werden. '.$shippingnetSchemaError;
+            $_SESSION['customer_form_recovery'] = ['customer_id'=>$id,'customer'=>$customerData,'system_TL'=>$translogicaCustomerNumberPosted,'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,'shippingnet_address_number'=>$shippingnetAddressNumberPosted,'translogica_address_number'=>$translogicaAddressNumberPosted];
             redirect($id ? '/admin/customers/edit?id='.$id.'&error=shippingnet-schema' : '/admin/customers/create?error=shippingnet-schema');
         }
         if ($shippingnetCustomerNumberPosted !== '') {
@@ -13226,6 +13476,8 @@ function wenzel_customer_form_page(): string {
         }
         if ($id > 0) {
             wenzel_save_shippingnet_address_numbers($pdo, $id, null, $shippingnetCustomerNumberPosted, $shippingnetAddressNumberPosted, (string)$customerData['name'], current_user_id());
+            wenzel_save_translogica_address_numbers($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], current_user_id());
+            wenzel_customer_payment_discount_tiers_save($pdo, $id, $paymentDiscountTiers);
         }
         if (db_table_exists($pdo, 'customer_system_numbers')) {
             $numCols = db_table_columns($pdo, 'customer_system_numbers');
@@ -13252,10 +13504,13 @@ function wenzel_customer_form_page(): string {
                 'system_TL'=>(string)($_POST['system_TL'] ?? ''),
                 'shippingnet_customer_number'=>$shippingnetCustomerNumberPosted,
                 'shippingnet_address_number'=>$shippingnetAddressNumberPosted,
+                'translogica_address_number'=>$translogicaAddressNumberPosted,
+                'payment_discount_tiers'=>$paymentDiscountTiers,
             ];
             $safeMessage = $saveException instanceof RuntimeException ? trim($saveException->getMessage()) : '';
             $allowSpecificMessage = $safeMessage !== '' && (
                 str_starts_with($safeMessage, 'Die SN-Kundennummer')
+                || str_starts_with($safeMessage, 'Die TL-Kundennummer')
                 || str_starts_with($safeMessage, 'Die Shipping.net')
                 || str_starts_with($safeMessage, 'Die Umsatz-')
                 || str_starts_with($safeMessage, 'Die Tabelle customer_external_ids')
@@ -13287,7 +13542,7 @@ function wenzel_customer_form_page(): string {
     echo '<div class="w-customer-edit-toolbar"><div class="w-customer-edit-context"><span class="w-customer-edit-kicker">'.($id ? 'Kundendaten bearbeiten' : 'Kunde anlegen').'</span><strong>'.e($customerFormName).'</strong><span>'.($customerFormNumber !== '' ? e($customerFormNumber) : 'Noch keine Kundennummer').'</span></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'"><span uk-icon="arrow-left"></span> Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
     echo '<div class="w-customer-edit-source" id="customerEditSectionSource">';
     $fieldGroups = [
-        ['key'=>'master','title'=>'Stammdaten & Nummern','description'=>'Unternehmensbezeichnung und interne Kundennummern.','icon'=>'database','fields'=>['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','system_TL'=>'TL - Translogica']],
+        ['key'=>'master','title'=>'Stammdaten & Nummern','description'=>'Unternehmensbezeichnung und interne Hauptkundennummer.','icon'=>'database','fields'=>['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name']],
         ['key'=>'address','title'=>'Hauptadresse & Kontakt','description'=>'Postanschrift und allgemeine Kommunikationsdaten.','icon'=>'location','fields'=>['street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
     ];
     foreach ($fieldGroups as $fieldGroup) {
@@ -13320,21 +13575,56 @@ function wenzel_customer_form_page(): string {
     echo '</div></div>';
     $industryOptions = wenzel_customer_industry_options();
     $selectedIndustry = trim((string)($customer['industry'] ?? ''));
-    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="profile" data-section-title="Unternehmensprofil & Finanzen" data-section-description="Branche, allgemeine Informationen, Zahlungsdaten und dokumentierte Finanzdaten." data-section-icon="info"><h3 class="w-section-title">Unternehmensprofil & Finanzen</h3><div class="w-small w-muted">Branche, allgemeine Informationen, Zahlungsdaten und dokumentierte Finanzdaten.</div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="profile" data-section-title="Unternehmensprofil & Finanzen" data-section-description="Branche, allgemeine Informationen und dokumentierte Finanzdaten." data-section-icon="info"><h3 class="w-section-title">Unternehmensprofil & Finanzen</h3><div class="w-small w-muted">Branche, allgemeine Informationen und dokumentierte Finanzdaten.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Branche</label><input class="uk-input" name="industry" id="customerIndustrySelect" list="customerIndustryOptions" value="'.e($selectedIndustry).'" placeholder="Branche auswählen oder eintragen"><datalist id="customerIndustryOptions">';
     foreach ($industryOptions as $industryValue=>$industryLabel) { if ($industryValue !== '') { echo '<option value="'.e($industryValue).'">'.e($industryLabel).'</option>'; } }
     echo '</datalist><div class="w-small w-muted uk-margin-small-top">Vorschlagsliste mit freier Eingabe für zusätzliche Branchen.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>BMD-Debitorennummer</label><input class="uk-input" name="bmd_debitor_number" value="'.e((string)($customer['bmd_debitor_number'] ?? '')).'" placeholder="BMD Kto-Nr."><div class="w-small w-muted uk-margin-small-top">Wird beim BMD-Import aus der BMD-Kto-Nr. übernommen.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>Finanzdaten Quelle</label><input class="uk-input" name="financial_data_source" value="'.e((string)($customer['financial_data_source'] ?? '')).'" placeholder="z. B. OpenFirmenbuch.at, Jahresabschluss, manuell"><div class="w-small w-muted uk-margin-small-top">Letzte Aktualisierung: '.(!empty($customer['financial_data_updated_at']) ? e(date('d.m.Y H:i', strtotime((string)$customer['financial_data_updated_at']))) : 'noch nicht dokumentiert').'</div></div>';
-    echo '<div class="uk-width-1-4@m"><label>Zahlungsziel Tage</label><input class="uk-input" type="number" min="0" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 14"></div>';
-    echo '<div class="uk-width-1-4@m"><label>Fakturenlauf</label><input class="uk-input" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. monatlich"></div>';
     echo '<div class="uk-width-1-1"><label>Allgemeine Infos</label><textarea class="uk-textarea" name="general_info" rows="4" placeholder="Geschäftsmodell, Standorte, Besonderheiten, Ansprechpartner-Hinweise">'.e(wenzel_customer_profile_plain_text($customer['general_info'] ?? '')).'</textarea></div>';
     $openFirmenbuchUrl = $companyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($companyRegisterNumber) : '';
     echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" name="financial_data" rows="5" placeholder="Umsatz, Bilanzsumme, Mitarbeiter, Eigenkapital, Bonitätshinweise, Quelle und Jahr">'.e(wenzel_customer_profile_plain_text($customer['financial_data'] ?? '')).'</textarea><div class="uk-margin-small-top">'.($openFirmenbuchUrl !== '' ? '<a class="uk-button uk-button-default uk-button-small" href="'.e($openFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="search"></span> OpenFirmenbuch öffnen</a> ' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled><span uk-icon="search"></span> OpenFirmenbuch öffnen</button> ').'<span class="w-small w-muted">Für den Link muss die Firmenbuchnummer gespeichert sein. Automatischer Import ist vorbereitet, aber noch nicht an eine externe Schnittstelle angebunden.</span></div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="payment-terms" data-section-title="Zahlungsbedingungen" data-section-description="Netto-Zahlungsziel, Fakturenlauf und mehrstufige Skontoregeln." data-section-icon="credit-card"><h3 class="w-section-title">Zahlungsbedingungen</h3><div class="w-small w-muted">Netto-Zahlungsziel, Fakturenlauf und mehrstufige Skontoregeln.</div></div>';
+    echo '<div class="uk-width-1-4@m"><label>Netto-Zahlungsziel</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Fälligkeit ohne Abzug.</div></div>';
+    echo '<div class="uk-width-1-4@m"><label>Fakturenlauf (Tage)</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" inputmode="numeric" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Abstand zwischen Fakturenläufen.</div></div>';
+    echo '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><label class="uk-margin-remove">Skontostaffel</label><div class="w-small w-muted">Optional mehrere Stufen, z. B. 2 % in 10 Tagen und 1 % in 20 Tagen.</div></div><button class="uk-button uk-button-default uk-button-small" type="button" id="customerPaymentDiscountAdd"><span uk-icon="plus"></span> Skontostufe</button></div><div id="customerPaymentDiscountTiers" class="uk-margin-small-top">';
+    foreach ($paymentDiscountTiers as $paymentDiscountTier) {
+        $paymentDiscountPercentValue = $paymentDiscountTier['discount_percent'] ?? '';
+        if (is_float($paymentDiscountPercentValue) || is_int($paymentDiscountPercentValue)) { $paymentDiscountPercentValue = number_format((float)$paymentDiscountPercentValue, 2, '.', ''); }
+        echo '<div class="uk-grid-small uk-flex-middle w-payment-discount-row uk-margin-small-top" uk-grid><div class="uk-width-expand@m"><label class="w-small">Skonto</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">%</span><input class="uk-input" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" name="payment_discount_percent[]" value="'.e((string)$paymentDiscountPercentValue).'" placeholder="z. B. 2"></div></div><div class="uk-width-expand@m"><label class="w-small">bei Zahlung innerhalb</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_discount_days[]" value="'.e((string)($paymentDiscountTier['days'] ?? '')).'" placeholder="z. B. 10"></div></div><div class="uk-width-auto@m"><button class="uk-button uk-button-default w-payment-discount-remove" type="button" aria-label="Skontostufe entfernen" title="Skontostufe entfernen"><span uk-icon="trash"></span></button></div></div>';
+    }
+    echo '</div></div></div>';
+    echo <<<'HTML'
+<script id="w-customer-payment-discounts-js">
+(function(){
+  var list=document.getElementById('customerPaymentDiscountTiers');
+  var add=document.getElementById('customerPaymentDiscountAdd');
+  if(!list||!add){return;}
+  function row(){
+    var item=document.createElement('div');
+    item.className='uk-grid-small uk-flex-middle w-payment-discount-row uk-margin-small-top';
+    item.setAttribute('uk-grid','');
+    item.innerHTML='<div class="uk-width-expand@m"><label class="w-small">Skonto</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">%</span><input class="uk-input" type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" name="payment_discount_percent[]" placeholder="z. B. 2"></div></div><div class="uk-width-expand@m"><label class="w-small">bei Zahlung innerhalb</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_discount_days[]" placeholder="z. B. 10"></div></div><div class="uk-width-auto@m"><button class="uk-button uk-button-default w-payment-discount-remove" type="button" aria-label="Skontostufe entfernen" title="Skontostufe entfernen"><span uk-icon="trash"></span></button></div>';
+    return item;
+  }
+  add.addEventListener('click',function(){
+    if(list.querySelectorAll('.w-payment-discount-row').length>=10){return;}
+    list.appendChild(row());
+    if(window.UIkit&&typeof window.UIkit.update==='function'){window.UIkit.update(list);}
+  });
+  list.addEventListener('click',function(event){
+    var button=event.target.closest('.w-payment-discount-remove');
+    if(button){button.closest('.w-payment-discount-row').remove();}
+  });
+})();
+</script>
+HTML;
     echo wenzel_region_select_script();
-    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="shippingnet" data-section-title="Shipping.net" data-section-description="Externe Nummern der Hauptadresse für Umsatzimporte und Zuordnung." data-section-icon="link"><h3 class="w-section-title">Shipping.net · Hauptadresse</h3><div class="w-small w-muted">Die SN-Kundennummer ist der Primärschlüssel für Umsatzimporte. Die SN-Adressnummer wird nur informativ gespeichert.</div></div>';
+    echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="logistics-portals" data-section-title="Logistikportale" data-section-description="Kunden- und Adressnummern aus Translogica und Shipping.net." data-section-icon="link"><h3 class="w-section-title">Logistikportale</h3><div class="w-small w-muted">Zentrale Zuordnungsnummern des Unternehmens für Translogica und Shipping.net.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
     echo '<div class="uk-width-1-2@m"><label>SN-Adressnummer</label><input class="uk-input" name="shippingnet_address_number" value="'.e((string)($shippingnetMain['external_address_id'] ?? '')).'" placeholder="Nur zur Information"><div class="w-small w-muted">Keine automatische Zuordnungswirkung.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>TL-Kundennummer</label><input class="uk-input" name="system_TL" value="'.e((string)($numbers['TL'] ?? '')).'" placeholder="Translogica-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>TL-Adressnummer</label><input class="uk-input" name="translogica_address_number" value="'.e((string)($translogicaMain['external_address_id'] ?? '')).'" placeholder="Translogica-Adressnummer der Hauptadresse"><div class="w-small w-muted">Adressnummer der Hauptadresse in Translogica.</div></div>';
 
 
     $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);
@@ -14061,12 +14351,14 @@ function wenzel_customer_show_page(): string {
     try {
     require_admin(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
+    try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms show init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy show init failed: '.$e->getMessage()); }
     try { wenzel_customer_addresses_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses show init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access show init failed: '.$e->getMessage()); }
     $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $c=$stmt->fetch(); if(!$c){http_response_code(404); exit('Kunde nicht gefunden.');}
     $companyHierarchy = wenzel_customer_company_hierarchy($pdo, $id);
     $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id);
+    $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id);
     $numbers=[]; $contacts=[]; $addresses=[];
     if (db_table_exists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT * FROM customer_system_numbers WHERE customer_id=:id AND system_code<>'SN' ORDER BY system_code"); $stmt->execute([':id'=>$id]); $numbers=$stmt->fetchAll(); }
     if (db_table_exists($pdo, 'customer_contacts')) { $contactArchiveWhere=db_column_exists('customer_contacts','status')?" AND COALESCE(status,'active')<>'archived'":''; $stmt=$pdo->prepare('SELECT * FROM customer_contacts WHERE customer_id=:id'.$contactArchiveWhere.' ORDER BY is_primary DESC,last_name,first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }
@@ -14391,12 +14683,14 @@ function wenzel_customer_show_page(): string {
         echo '</select></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
     }
     echo '</div>';
-    $customerPaymentTermsDisplay = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'].' Tage' : '—';
-    $customerInvoiceCycleDisplay = trim((string)($c['invoice_cycle'] ?? '')) !== '' ? trim((string)$c['invoice_cycle']) : '—';
+    $customerPaymentNetDays = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'] : null;
+    $customerPaymentTermsDisplay = wenzel_customer_payment_terms_display($customerPaymentNetDays, $paymentDiscountTiers);
+    $customerInvoiceCycleRaw = trim((string)($c['invoice_cycle'] ?? ''));
+    $customerInvoiceCycleDisplay = $customerInvoiceCycleRaw !== '' ? (preg_match('/^\d+$/', $customerInvoiceCycleRaw) ? (int)$customerInvoiceCycleRaw.' Tage' : $customerInvoiceCycleRaw) : '—';
     echo '<div id="customer-tab-panel-financial" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="financial" role="tabpanel" aria-labelledby="customer-tab-button-financial" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Finanzdaten</h3><div class="w-small w-muted">UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Daten bearbeiten</a></div></div>';
     echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
     echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Registerdaten</h4><dl class="uk-description-list uk-margin-remove"><dt>UID-Nummer</dt><dd>'.e(($c['uid_number'] ?? '') ?: '—').'</dd><dt>Firmenbuchnummer</dt><dd>'.($customerCompanyRegisterNumber !== '' ? e($customerCompanyRegisterNumber).'<br><a class="w-small" href="'.e($customerOpenFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> OpenFirmenbuch öffnen</a>' : '—').'</dd><dt>ZVR-Zahl / Vereinsregister</dt><dd>'.($customerZvrNumber !== '' ? e($customerZvrNumber).'<br>' : '—<br>').'<a class="w-small" href="'.e($customerZvrSearchUrl).'" target="_blank" rel="noopener"><span uk-icon="link"></span> Vereinsregister öffnen</a></dd></dl></div></div>';
-    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>BMD-Debitorennummer</dt><dd>'.($customerBmdDebitorNumber !== '' ? '<code>'.e($customerBmdDebitorNumber).'</code>' : '—').'</dd><dt>Zahlungsziel</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
+    echo '<div class="uk-width-1-2@m"><div class="w-soft uk-padding-small"><h4 class="uk-margin-small-bottom">Abrechnung</h4><dl class="uk-description-list uk-margin-remove"><dt>BMD-Debitorennummer</dt><dd>'.($customerBmdDebitorNumber !== '' ? '<code>'.e($customerBmdDebitorNumber).'</code>' : '—').'</dd><dt>Zahlungsbedingung</dt><dd>'.e($customerPaymentTermsDisplay).'</dd><dt>Fakturenlauf</dt><dd>'.e($customerInvoiceCycleDisplay).'</dd></dl></div></div>';
     echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" rows="5" readonly>'.e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—').'</textarea><div class="w-small w-muted uk-margin-small-top">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div>';
     echo '</div>';
     echo '<div id="vat-check-log" class="uk-margin-top"><h4 class="uk-margin-small-bottom">UID-Prüfprotokoll</h4><div class="w-small w-muted uk-margin-small-bottom">Chronologische Liste aller VIES-Prüfungen zu diesem Kunden.</div><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Datum/Uhrzeit</th><th>UID</th><th>UID</th><th>Firmenname</th><th>Adresse</th><th>VIES-Daten</th><th>Meldung</th></tr></thead><tbody>';
@@ -14536,31 +14830,34 @@ function wenzel_customer_show_page(): string {
     echo '</tbody></table></div></div>';
 
     $customerOfferStatusLabels = wenzel_offer_status_options($pdo);
-    $customerOfferStatusOptions = [];
-    foreach ($customerOffers as $offerFilterRow) {
-        $offerStatusCode = wenzel_offer_status_key((string)($offerFilterRow['status'] ?? ''));
-        if ($offerStatusCode !== '') { $customerOfferStatusOptions[$offerStatusCode] = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode; }
-    }
-    echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerOfferCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Angebote</h3><div class="w-small w-muted">Aktuelle Angebote dieses Unternehmens, nach letzter Änderung gereiht. Maximal 100 Einträge werden direkt geladen.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a><a class="uk-button w-primary uk-button-small" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
+    $customerOfferStatusOptions = $customerOfferStatusLabels;
+    echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerOfferCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div><h3 class="uk-margin-remove">Angebote</h3><div class="w-small w-muted">Aktuelle Angebote dieses Unternehmens, nach letzter Änderung gereiht. Maximal 100 Einträge werden direkt geladen.</div></div>';
     if ($customerOffers) {
-        echo '<div class="w-customer-offer-filter uk-margin-top"><div><label for="customerOfferLiveSearch">Schnellfilter</label><input class="uk-input" id="customerOfferLiveSearch" type="search" autocomplete="off" placeholder="Geladene Angebote filtern …"></div><div><label for="customerOfferStatusFilter">Status</label><select class="uk-select" id="customerOfferStatusFilter"><option value="">Alle Status</option>';
+        echo '<div class="w-actionbar w-offers-actionbar uk-margin-top"><div class="w-filter-grid"><div><label for="customerOfferLiveSearch">Livesuche</label><input class="uk-input" id="customerOfferLiveSearch" type="search" autocomplete="off" placeholder="Angebotsnummer, Titel, Projekt, Status"></div><div><label for="customerOfferStatusFilter">Status</label><select class="uk-select" id="customerOfferStatusFilter"><option value="">Alle Stati</option>';
         foreach ($customerOfferStatusOptions as $offerStatusCode=>$offerStatusLabel) { echo '<option value="'.e($offerStatusCode).'">'.e($offerStatusLabel).'</option>'; }
-        echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="close"></span> Zurücksetzen</button></div></div><div class="w-customer-offer-filter-meta"><span class="w-customer-offer-filter-count" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</span><span class="w-small w-muted">Filtert nur die geladene Vorschau. Vollständige Suche über die Angebotsliste.</span></div>';
-        echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Angebot</th><th>Titel / Projekt</th><th>Datum</th><th>Gültig bis</th><th>Status</th><th>Letzte Änderung</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+        echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="refresh"></span> Zurücksetzen</button></div></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</div>';
+        echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         foreach ($customerOffers as $offerRow) {
             $offerStatusCode = wenzel_offer_status_key((string)($offerRow['status'] ?? 'draft'));
             $offerStatusLabel = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode;
             $offerDate = !empty($offerRow['offer_date']) ? date('d.m.Y', strtotime((string)$offerRow['offer_date'])) : '—';
             $offerValidUntil = !empty($offerRow['valid_until']) ? date('d.m.Y', strtotime((string)$offerRow['valid_until'])) : '—';
-            $offerUpdated = !empty($offerRow['updated_at']) ? date('d.m.Y H:i', strtotime((string)$offerRow['updated_at'])) : (!empty($offerRow['created_at']) ? date('d.m.Y H:i', strtotime((string)$offerRow['created_at'])) : '—');
             $offerTitle = trim((string)($offerRow['title'] ?? ''));
             $offerProject = trim((string)($offerRow['project_name'] ?? ''));
-            $offerSearch = mb_strtolower(trim((string)($offerRow['offer_number'] ?? '').' '.$offerTitle.' '.$offerProject.' '.$offerStatusLabel.' '.$offerStatusCode),'UTF-8');
-            echo '<tr class="w-customer-offer-row" data-status="'.e($offerStatusCode).'" data-search="'.e($offerSearch).'"><td><a href="/admin/offers/show?id='.(int)$offerRow['id'].'"><strong>'.e((string)($offerRow['offer_number'] ?: 'Angebot #'.$offerRow['id'])).'</strong></a></td><td>'.e($offerTitle !== '' ? $offerTitle : '—').($offerProject !== ''?'<div class="w-small w-muted">'.e($offerProject).'</div>':'').'</td><td>'.e($offerDate).'</td><td>'.e($offerValidUntil).'</td><td>'.offer_status_label($offerStatusCode).'</td><td>'.e($offerUpdated).'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offerRow['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offerRow['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
+            $offerSearch = mb_strtolower(trim((string)($offerRow['offer_number'] ?? '').' '.$offerTitle.' '.$offerProject.' '.$offerDate.' '.$offerValidUntil.' '.$offerStatusLabel.' '.$offerStatusCode),'UTF-8');
+            $versionNumber = max(1, (int)($offerRow['version_number'] ?? 1));
+            $versionRootId = (int)($offerRow['version_root_id'] ?? 0);
+            $versionMeta = '';
+            if ($versionNumber > 1) {
+                $versionMeta = '<div class="w-small"><span class="uk-label w-badge-active">Version '.(int)$versionNumber.'</span>'.($versionRootId > 0 ? ' <a class="w-muted" href="/admin/offers/show?id='.$versionRootId.'">Basisangebot</a>' : '').'</div>';
+            } elseif ($versionRootId === (int)$offerRow['id'] && $versionRootId > 0) {
+                $versionMeta = '<div class="w-small"><span class="uk-label">Version 1</span></div>';
+            }
+            echo '<tr id="customer-offer-'.(int)$offerRow['id'].'" class="w-customer-offer-row js-offer-row" data-status="'.e($offerStatusCode).'" data-search="'.e($offerSearch).'"><td><strong>'.e((string)($offerRow['offer_number'] ?: 'Angebot #'.$offerRow['id'])).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html($offerTitle !== '' ? $offerTitle : '—').'</div></td><td>'.e($offerProject !== '' ? $offerProject : '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($offerValidUntil).'</div></td><td>'.offer_status_label($offerStatusCode).'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerRow['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offerRow['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offerRow['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerRow['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
         }
         echo '</tbody></table></div><div class="w-empty uk-margin-small-top" id="customerOfferNoMatches" hidden>Keine passenden Angebote gefunden.</div>';
     } else {
-        echo '<div class="w-empty uk-margin-top">Für dieses Unternehmen ist noch kein Angebot vorhanden.</div>';
+        echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch kein Angebot vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Lege das erste Angebot direkt mit diesem Unternehmen als Kunde an.</div></div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div>';
     }
     echo '</div>';
 
@@ -43510,6 +43807,52 @@ if ($path === '/admin/offers/freight') {
     }
 }
 
+if ($path === '/admin/settings/customer-defaults') {
+    require_admin();
+    Auth::requirePermission('settings.view');
+    $pdo = Database::pdo();
+    wenzel_customer_defaults_ensure($pdo);
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        Auth::requirePermission('settings.edit');
+        csrf_check();
+        $paymentTermsDays = trim((string)($_POST['customer_default_payment_terms_days'] ?? ''));
+        $invoiceCycleDays = trim((string)($_POST['customer_default_invoice_cycle_days'] ?? ''));
+        $errors = [];
+        if (!preg_match('/^\d+$/', $paymentTermsDays) || (int)$paymentTermsDays > 3650) { $errors[] = 'Das Standard-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.'; }
+        if (!preg_match('/^\d+$/', $invoiceCycleDays) || (int)$invoiceCycleDays > 3650) { $errors[] = 'Der Standard-Fakturenlauf muss zwischen 0 und 3650 Tagen liegen.'; }
+        if ($errors) {
+            $_SESSION['customer_defaults_error'] = implode(' ', $errors);
+            redirect('/admin/settings/customer-defaults?error=validation');
+        }
+        wenzel_offer_setting_save('customer_default_payment_terms_days', (string)(int)$paymentTermsDays, 'number', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.');
+        wenzel_offer_setting_save('customer_default_invoice_cycle_days', (string)(int)$invoiceCycleDays, 'number', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.');
+        Audit::log('settings.customer_defaults.updated', current_user_id(), 'settings', 'customer_defaults', [
+            'payment_terms_days'=>(int)$paymentTermsDays,
+            'invoice_cycle_days'=>(int)$invoiceCycleDays,
+        ]);
+        redirect('/admin/settings/customer-defaults?saved=1');
+    }
+
+    page_start('Unternehmen · Standardwerte', 'Standard-Zahlungsbedingungen für neu angelegte Unternehmen zentral verwalten.');
+    alert_saved();
+    if (!empty($_SESSION['customer_defaults_error'])) {
+        echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['customer_defaults_error']).'</div>';
+        unset($_SESSION['customer_defaults_error']);
+    }
+    $paymentTermsDays = wenzel_customer_default_days('customer_default_payment_terms_days', 30);
+    $invoiceCycleDays = wenzel_customer_default_days('customer_default_invoice_cycle_days', 30);
+    echo '<form method="post" class="w-form-panel">'.csrf_field();
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Standardwerte für Unternehmen</h2><p class="w-card-subtitle">Diese Werte werden bei neuen Unternehmen vorbelegt. Bestehende Unternehmen und individuell geänderte Zahlungsbedingungen bleiben unverändert.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers"><span uk-icon="arrow-left"></span> Einstellungen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<div class="uk-grid-small uk-child-width-1-1 uk-child-width-1-2@m" uk-grid>';
+    echo '<div><label>Standard-Zahlungsziel in Tagen</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" required name="customer_default_payment_terms_days" value="'.(int)$paymentTermsDays.'"></div><div class="w-small w-muted uk-margin-small-top">Netto-Fälligkeit ohne Abzug bei neu angelegten Unternehmen.</div></div>';
+    echo '<div><label>Standard-Fakturenlauf in Tagen</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" required name="customer_default_invoice_cycle_days" value="'.(int)$invoiceCycleDays.'"></div><div class="w-small w-muted uk-margin-small-top">Standardabstand zwischen Fakturenläufen bei neu angelegten Unternehmen.</div></div>';
+    echo '</div><div class="uk-alert-primary uk-margin-top" uk-alert><strong>Wirkung:</strong> Die Standards dienen nur als Vorbelegung. In der Kundenbearbeitung können Netto-Zahlungsziel, Fakturenlauf und Skontostaffel weiterhin je Unternehmen angepasst werden.</div>';
+    echo '<div class="uk-text-right"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Standardwerte speichern</button></div></form>';
+    page_end(); exit;
+}
+
+
 if ($path === '/admin/settings') {
     redirect('/admin/settings/offers');
 }
@@ -44604,6 +44947,7 @@ if ($path === '/admin/settings/offers') {
     // v391: Einstellungszentrum nach MENU.xlsx neu gruppiert.
     $settingsGroups = [
         'Grundeinstellungen' => [
+            ['/admin/settings/customer-defaults', 'Unternehmen', 'Standard-Zahlungsziel und Standard-Fakturenlauf für neue Unternehmen pflegen.', 'credit-card'],
             ['/admin/settings/offer-numbering', 'Nummernkreise', 'Angebotsnummern mit Variablen wie yy, yyyy, yymm administrieren.', 'hashtag'],
             ['/admin/settings/offer-validation', 'Angebotsprüfung', 'Globale Grundprüfungen, Schweregrade und modulare Prüfungslogik administrieren.', 'check'],
             ['/admin/settings/tariff-countries', 'Länder', 'Länder als Basis für länderspezifische Zonenmodelle pflegen.', 'world'],
@@ -44675,67 +45019,6 @@ if ($path === '/admin/settings/offers') {
     page_end(); exit;
 }
 
-
-
-if ($path === '/admin/settings/lead-statuses') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
-    $pdo = Database::pdo();
-    wenzel_leads_schema_ensure($pdo);
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        csrf_check();
-        $codes = (array)($_POST['code'] ?? []);
-        $names = (array)($_POST['name'] ?? []);
-        $sorts = (array)($_POST['sort_order'] ?? []);
-        $closed = (array)($_POST['is_closed'] ?? []);
-        $active = (array)($_POST['is_active'] ?? []);
-        $max = max(count($codes), count($names));
-        $stmt = $pdo->prepare('INSERT INTO lead_statuses (code,name,sort_order,is_closed,is_active,created_at,updated_at)
-            VALUES (:code,:name,:sort_order,:is_closed,:is_active,NOW(),NOW())
-            ON DUPLICATE KEY UPDATE name=VALUES(name), sort_order=VALUES(sort_order), is_closed=VALUES(is_closed), is_active=VALUES(is_active), updated_at=NOW()');
-        for ($i=0; $i<$max; $i++) {
-            $name = trim((string)($names[$i] ?? ''));
-            $code = wenzel_lead_status_key((string)($codes[$i] ?? ''));
-            if ($code === '' && $name !== '') { $code = wenzel_lead_status_key($name); }
-            if ($code === '' || $name === '') { continue; }
-            $stmt->execute([
-                ':code'=>$code,
-                ':name'=>$name,
-                ':sort_order'=>max(0, (int)($sorts[$i] ?? (($i + 1) * 10))),
-                ':is_closed'=>isset($closed[$i]) ? 1 : 0,
-                ':is_active'=>isset($active[$i]) ? 1 : 0,
-            ]);
-        }
-        Audit::log('lead_statuses.updated', current_user_id(), 'settings', 'lead_statuses', ['rows'=>$max]);
-        redirect('/admin/settings/lead-statuses?saved=1');
-    }
-
-    $rows = [];
-    try { $rows = $pdo->query('SELECT * FROM lead_statuses ORDER BY sort_order,name')->fetchAll() ?: []; } catch (Throwable $e) {}
-    page_start('Leadstati', 'Statuswerte für Leads zentral verwalten.');
-    alert_saved();
-    echo '<form method="post" class="w-form-panel">'.csrf_field();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Leadstati</h2><p class="w-card-subtitle">Diese Werte erscheinen in Lead-Liste, Kalender, Leadformular und Statuswechsel. Deaktivierte Stati bleiben bei bestehenden Leads lesbar.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/leads">Leads</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
-    echo '<div class="uk-alert-primary" uk-alert><strong>Hinweis:</strong> „Abgeschlossen“ steuert, ob ein Lead als fachlich beendet gilt. Für bestehende historische Leads wird die Bezeichnung weiterhin angezeigt, auch wenn ein Status deaktiviert wird.</div>';
-    echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small w-admin-table"><thead><tr><th style="width:90px">Sort.</th><th>Technischer Schlüssel</th><th>Bezeichnung</th><th>Aktiv</th><th>Abgeschlossen</th></tr></thead><tbody>';
-    $i = 0;
-    foreach ($rows as $row) {
-        echo '<tr>';
-        echo '<td><input class="uk-input" type="number" min="0" name="sort_order[]" value="'.e((string)($row['sort_order'] ?? 100)).'"></td>';
-        echo '<td><input class="uk-input" name="code[]" value="'.e((string)($row['code'] ?? '')).'" placeholder="waiting_customer"></td>';
-        echo '<td><input class="uk-input" name="name[]" value="'.e((string)($row['name'] ?? '')).'" placeholder="Warte auf Kunde"></td>';
-        echo '<td><input class="uk-checkbox" type="checkbox" name="is_active['.$i.']"'.checked((int)($row['is_active'] ?? 1) === 1).'></td>';
-        echo '<td><input class="uk-checkbox" type="checkbox" name="is_closed['.$i.']"'.checked((int)($row['is_closed'] ?? 0) === 1).'></td>';
-        echo '</tr>';
-        $i++;
-    }
-    for ($j=0; $j<3; $j++, $i++) {
-        echo '<tr class="w-muted-row"><td><input class="uk-input" type="number" min="0" name="sort_order[]" value="'.(100 + $j * 10).'"></td><td><input class="uk-input" name="code[]" placeholder="neuer_status"></td><td><input class="uk-input" name="name[]" placeholder="Neuer Status"></td><td><input class="uk-checkbox" type="checkbox" name="is_active['.$i.']" checked></td><td><input class="uk-checkbox" type="checkbox" name="is_closed['.$i.']"></td></tr>';
-    }
-    echo '</tbody></table></div>';
-    echo '<div class="uk-alert-warning" uk-alert><strong>Technischer Schlüssel:</strong> Bitte nach dem ersten Einsatz eines Status nicht mehr umbenennen. Die Leads speichern diesen Schlüssel in <code>leads.status_code</code>.</div>';
-    echo '</form>';
-    page_end(); exit;
-}
 
 
 if ($path === '/admin/settings/offer-statuses') {

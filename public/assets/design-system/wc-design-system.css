@@ -1,6 +1,6 @@
 /*
  * WeConnect LogisticCRM Design System
- * Version: 1.6 / Build v1366
+ * Version: 1.7 / Build v1367
  *
  * Verbindliche Quelle für Design-Tokens und wiederverwendbare UI-Komponenten.
  * Neue Oberflächen verwenden wc-* Komponenten. Bestehende w-* und UIkit-Komponenten
@@ -648,6 +648,50 @@
   line-height: var(--wc-line-height-normal);
 }
 
+.wc-lead-status-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--wc-gap-block);
+}
+
+.wc-lead-status-summary__item {
+  display: grid;
+  gap: var(--wc-gap-inline);
+}
+
+.wc-lead-status-summary__item strong {
+  color: var(--wc-color-dark);
+  font-size: var(--wc-font-size-xl);
+  line-height: var(--wc-line-height-tight);
+}
+
+.wc-lead-status-table__sort {
+  width: 7rem;
+}
+
+.wc-lead-status-table td:nth-child(2) {
+  min-width: 14rem;
+}
+
+.wc-lead-status-table td:nth-child(3) {
+  min-width: 15rem;
+}
+
+.wc-lead-status-table td:nth-child(4),
+.wc-lead-status-table td:nth-child(5) {
+  min-width: 13rem;
+}
+
+.wc-lead-status-table__new > td {
+  background: var(--wc-color-surface-subtle);
+}
+
+@media (max-width: 50rem) {
+  .wc-lead-status-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Section: fachlich abgegrenzter Inhaltsblock mit eigenem Ueberschriftenbereich. */
 .wc-section {
   display: grid;
@@ -718,15 +762,142 @@
   padding: var(--wc-space-4);
 }
 
+/* Akkordeon: ein- und ausklappbare Variante der globalen Section. */
+.wc-accordion {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface);
+  box-shadow: var(--wc-shadow-sm);
+}
+
+.wc-accordion + .wc-accordion {
+  margin-top: var(--wc-gap-block);
+}
+
+.wc-accordion__summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--wc-control-height) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--wc-space-4);
+  min-width: 0;
+  min-height: var(--wc-click-target-min);
+  padding: var(--wc-space-4) var(--wc-space-5);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface-muted);
+  color: var(--wc-color-dark);
+  cursor: pointer;
+  list-style: none;
+  transition: background-color var(--wc-transition-fast), color var(--wc-transition-fast);
+}
+
+.wc-accordion__summary::-webkit-details-marker {
+  display: none;
+}
+
+.wc-accordion__summary::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--wc-space-1);
+  border-radius: var(--wc-radius-sm) 0 0 var(--wc-radius-sm);
+  background: var(--wc-color-primary);
+  content: "";
+}
+
+.wc-accordion__summary:hover {
+  background: var(--wc-color-surface-subtle);
+}
+
+.wc-accordion[open] > .wc-accordion__summary {
+  border-bottom: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-sm) var(--wc-radius-sm) 0 0;
+}
+
+.wc-accordion[open] > .wc-accordion__summary::before {
+  border-radius: var(--wc-radius-sm) 0 0 0;
+}
+
+.wc-accordion__heading {
+  display: grid;
+  gap: var(--wc-space-1);
+  min-width: 0;
+}
+
+.wc-accordion__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wc-control-height);
+  height: var(--wc-control-height);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-dark);
+  color: var(--wc-color-primary);
+  box-shadow: var(--wc-shadow-sm);
+}
+
+.wc-accordion__title {
+  margin: 0;
+  color: var(--wc-color-dark);
+  font-size: var(--wc-font-size-lg);
+  font-weight: var(--wc-font-weight-heavy);
+  line-height: var(--wc-line-height-tight);
+}
+
+.wc-accordion__subtitle {
+  margin: 0;
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-sm);
+  line-height: var(--wc-line-height-normal);
+}
+
+.wc-accordion__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wc-click-target-min);
+  height: var(--wc-click-target-min);
+  color: var(--wc-color-text-muted);
+  transition: transform var(--wc-transition-normal), color var(--wc-transition-fast);
+}
+
+.wc-accordion__summary:hover .wc-accordion__chevron {
+  color: var(--wc-color-dark);
+}
+
+.wc-accordion[open] > .wc-accordion__summary .wc-accordion__chevron {
+  transform: rotate(180deg);
+}
+
+.wc-accordion__body {
+  min-width: 0;
+  padding: var(--wc-space-4);
+}
+
 @media (max-width: 40rem) {
-  .wc-section__header {
+  .wc-section__header,
+  .wc-accordion__summary {
     align-items: flex-start;
     gap: var(--wc-space-3);
     padding: var(--wc-space-3) var(--wc-space-4);
   }
 
-  .wc-section__title {
+  .wc-accordion__summary {
+    grid-template-columns: var(--wc-control-height) minmax(0, 1fr) var(--wc-click-target-min);
+  }
+
+  .wc-section__title,
+  .wc-accordion__title {
     font-size: var(--wc-font-size-md);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wc-accordion__summary,
+  .wc-accordion__chevron {
+    transition: none;
   }
 }
 

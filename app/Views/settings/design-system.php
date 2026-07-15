@@ -37,7 +37,7 @@ use App\Admin\Ui;
                 <h2 class="wc-card__title">Globale Design-Tokens</h2>
                 <p class="wc-card__subtitle">Markenwerte sind administrierbar. Abstände, Radien, Höhen, Fokus und Statusfarben bleiben technisch verbindlich.</p>
             </div>
-            <?= Ui::badge('Design-System 1.6', 'primary', 'check') ?>
+            <?= Ui::badge('Design-System 1.7', 'primary', 'check') ?>
         </div>
         <div class="wc-token-grid">
             <?php foreach ($tokens as $token): ?>
@@ -239,6 +239,53 @@ use App\Admin\Ui;
                 <li>Die Überschrift beschreibt den gesamten nachfolgenden Inhalt; dekorative oder leere Sections sind nicht zulässig.</li>
                 <li>Zusammengehörige Formularfelder und Detailinformationen werden in einer Section gebündelt. Für wiederholte Einzeldatensätze bleiben Karten zuständig.</li>
                 <li>Sections dürfen verschachtelte Layouts enthalten, werden aber nicht ineinander verschachtelt.</li>
+            </ul>
+        </section>
+
+        <section class="wc-card" id="akkordeon">
+            <div class="wc-card__header">
+                <div>
+                    <h2 class="wc-card__title">Akkordeon</h2>
+                    <p class="wc-card__subtitle">Ein- und ausklappbare Inhaltsbereiche auf Basis der globalen Section.</p>
+                </div>
+                <?= Ui::badge('Global aktiv', 'success', 'check') ?>
+            </div>
+            <details class="wc-accordion" open>
+                <summary class="wc-accordion__summary">
+                    <span class="wc-accordion__icon" aria-hidden="true" uk-icon="credit-card"></span>
+                    <span class="wc-accordion__heading">
+                        <span class="wc-accordion__title">Zahlungsbedingungen</span>
+                        <span class="wc-accordion__subtitle">Netto-Zahlungsziel, Fakturenlauf und mehrstufige Skontoregeln.</span>
+                    </span>
+                    <span class="wc-accordion__chevron" aria-hidden="true" uk-icon="chevron-down"></span>
+                </summary>
+                <div class="wc-accordion__body">
+                    <div class="wc-stack wc-stack--vertical">
+                        <?= Ui::textField('catalog_accordion_payment_days', 'Netto-Zahlungsziel', '30', ['inputmode' => 'numeric'], 'Fälligkeit ohne Abzug in Tagen.') ?>
+                        <?= Ui::textField('catalog_accordion_invoice_cycle', 'Fakturenlauf', '30', ['inputmode' => 'numeric'], 'Abstand zwischen Fakturenläufen in Tagen.') ?>
+                    </div>
+                </div>
+            </details>
+            <details class="wc-accordion">
+                <summary class="wc-accordion__summary">
+                    <span class="wc-accordion__icon" aria-hidden="true" uk-icon="info"></span>
+                    <span class="wc-accordion__heading">
+                        <span class="wc-accordion__title">Unternehmensprofil</span>
+                        <span class="wc-accordion__subtitle">Geschlossene Ausgangsdarstellung mit weiterhin sichtbarer fachlicher Einordnung.</span>
+                    </span>
+                    <span class="wc-accordion__chevron" aria-hidden="true" uk-icon="chevron-down"></span>
+                </summary>
+                <div class="wc-accordion__body">
+                    <p class="uk-margin-remove">Der Inhalt wird erst nach bewusster Aktivierung sichtbar.</p>
+                </div>
+            </details>
+            <ul class="wc-guideline-list">
+                <li>Das Akkordeon verwendet natives <code>details</code>/<code>summary</code> mit <code>wc-accordion</code>, <code>wc-accordion__summary</code>, <code>wc-accordion__heading</code> und <code>wc-accordion__body</code>.</li>
+                <li>Gestaltung und Überschriftenhierarchie entsprechen der Section; Icon, Titel und kurze Beschreibung bleiben auch im geschlossenen Zustand sichtbar.</li>
+                <li>Das Chevron ist die verbindliche Zustandsanzeige. Der gesamte Summary-Bereich ist mindestens 44 px hoch und per Tastatur bedienbar.</li>
+                <li>Beim Erstaufruf ist höchstens der wichtigste Bereich geöffnet. Bereiche mit Validierungsfehlern oder einem direkten Sprungziel werden automatisch geöffnet.</li>
+                <li>Inhalte, die gleichzeitig verglichen werden müssen, gehören nicht in getrennte Akkordeons. Akkordeons werden weder ineinander noch in Sections verschachtelt.</li>
+                <li>Buttons, Links und Formularfelder gehören in den Body, nicht in den klickbaren Summary-Bereich.</li>
             </ul>
         </section>
 
