@@ -63,20 +63,14 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             <div class="w-lead-empty w-lead-empty--compact">Für diesen Lead wurde keine zusätzliche Beschreibung hinterlegt.</div>
         <?php endif; ?>
 
-        <div class="w-lead-master-subhead">Zuordnung</div>
+        <div class="w-lead-master-subhead">Angebot und Ergebnis</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Unternehmen</div><div class="w-lead-detail-box-value"><?= e($customerName) ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ansprechpartner</div><div class="w-lead-detail-box-value"><?= e($contactName !== '' ? $contactName : '—') ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Verantwortlich</div><div class="w-lead-detail-box-value"><?= e((string)($lead['user_name'] ?: '—')) ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Angebot</div><div class="w-lead-detail-box-value"><?php if ($currentOfferId > 0): ?><a href="/admin/offers/show?id=<?= $currentOfferId ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
         </div>
 
-        <div class="w-lead-master-subhead">Aktivität und Planung</div>
+        <div class="w-lead-master-subhead">Planung</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Leadart</div><div class="w-lead-detail-box-value"><?= e($leadTypeCaption) ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Status</div><div class="w-lead-detail-box-value"><?= e($statusLabel) ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Quelle</div><div class="w-lead-detail-box-value"><?= e($sourceLabel) ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Beginn</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ende</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'end_at')) ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Wiedervorlage</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'follow_up_at')) ?></div></div>

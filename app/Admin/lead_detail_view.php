@@ -180,9 +180,15 @@ if (isset($_GET['document_deleted'])) $renderAlert('uk-alert-success', 'Dokument
 if (!empty($_GET['document_error'])) $renderAlert('uk-alert-warning', e((string)$_GET['document_error']));
 if (isset($_GET['lead_mail_sent'])) $renderAlert('uk-alert-success', 'Leaddaten und Dokumente wurden intern versendet.');
 if (!empty($_GET['lead_mail_error'])) $renderAlert('uk-alert-danger', 'Interner Versand fehlgeschlagen: '.e((string)$_GET['lead_mail_error']));
-if (isset($_GET['created_from_mail'])) $renderAlert('uk-alert-success', '<strong>Lead aus Outlook-E-Mail angelegt.</strong> Mailtext und ausgewählte Anhänge wurden übernommen.');
+$mailImportMode = wenzel_lead_mail_import_mode((string)($_GET['import_mode'] ?? ''), true);
+$mailImportModeLabel = match ($mailImportMode) {
+    'mail_only' => 'Nur der Mailtext wurde übernommen.',
+    'attachments_only' => 'Nur die ausgewählten Anhänge wurden übernommen.',
+    default => 'Mailtext und ausgewählte Anhänge wurden übernommen.',
+};
+if (isset($_GET['created_from_mail'])) $renderAlert('uk-alert-success', '<strong>Lead aus Outlook-E-Mail angelegt.</strong> '.$mailImportModeLabel);
 if (isset($_GET['mail_already_imported'])) $renderAlert('uk-alert-primary', 'Diese Outlook-E-Mail wurde bereits als Lead übernommen. Der vorhandene Lead wurde geöffnet.');
-if (isset($_GET['email_imported'])) $renderAlert('uk-alert-success', 'Outlook-E-Mail wurde zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : ''));
+if (isset($_GET['email_imported'])) $renderAlert('uk-alert-success', $mailImportMode === 'attachments_only' ? 'Outlook-Anhänge wurden zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : '') : 'Outlook-E-Mail wurde zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : ''));
 if (isset($_GET['email_import_warning'])) $renderAlert('uk-alert-warning', e((string)$_GET['email_import_warning']));
 if ($leadIsDeleted) {
     $renderAlert('uk-alert-warning', '<strong>Dieser Lead ist gelöscht.</strong><br>Gelöscht am '.e(date('d.m.Y H:i', strtotime((string)$lead['deleted_at']))).(!empty($lead['delete_reason']) ? '<br>Grund: '.e((string)$lead['delete_reason']) : ''));
@@ -216,12 +222,14 @@ if ($leadIsDeleted) {
                 <?php if ($primaryPhone !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
                 <?php if ($primaryEmailHref !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($primaryEmailHref) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
+                <a class="wc-button wc-button--secondary" href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="copy"></span> PDF mit Dokumenten</a>
                 <?php if (!$leadIsDeleted): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
                 <div class="uk-inline">
                     <button class="wc-button wc-button--secondary" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
                     <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-action-surface">
                         <ul class="uk-nav uk-dropdown-nav">
                             <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
+                            <li><a href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
                             <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a></li><?php endif; ?>
                             <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
@@ -264,22 +272,12 @@ if ($leadIsDeleted) {
             <div class="w-lead-kpi-value"><?= e((string)($lead['user_name'] ?: 'Nicht zugeordnet')) ?></div>
             <div class="w-lead-kpi-sub"><?= e($sourceLabel) ?></div>
         </div>
-        <div class="w-lead-kpi">
-            <div class="w-lead-kpi-label">Status</div>
-            <div class="w-lead-kpi-value"><?= e($statusLabel) ?></div>
-            <div class="w-lead-kpi-sub">Aktueller Bearbeitungsstand</div>
-        </div>
-        <div class="w-lead-kpi <?= e($nextActionState) ?>">
+        <div class="w-lead-kpi w-lead-kpi--span-2 <?= e($nextActionState) ?>">
             <div class="w-lead-kpi-label"><?= e($nextActionCaption) ?></div>
             <div class="w-lead-kpi-value"><?= e($nextActionText) ?></div>
             <div class="w-lead-kpi-sub"><?= $nextActionState === 'is-overdue' ? 'Überfällig' : ($nextActionState === 'is-today' ? 'Heute fällig' : ($nextActionAt !== '' ? 'Geplant' : 'Noch offen')) ?></div>
         </div>
-        <div class="w-lead-kpi">
-            <div class="w-lead-kpi-label">Leadart</div>
-            <div class="w-lead-kpi-value"><?= e($leadTypeCaption) ?></div>
-            <div class="w-lead-kpi-sub"><?= e($sourceLabel) ?></div>
-        </div>
-        <div class="w-lead-kpi">
+        <div class="w-lead-kpi w-lead-kpi--span-2">
             <div class="w-lead-kpi-label">Letzte Aktivität</div>
             <div class="w-lead-kpi-value"><?= e($lastActivityAt !== '' ? date('d.m.Y H:i', strtotime($lastActivityAt)) : '—') ?></div>
             <div class="w-lead-kpi-sub"><?= count($leadEntries) ?> Verlaufseinträge · <?= count($leadDocuments) ?> Dokumente</div>

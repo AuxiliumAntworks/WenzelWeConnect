@@ -18,7 +18,7 @@ final class DesignSettingsController extends AbstractController
         'font_family', 'header_logo_height', 'login_logo_height', 'public_request_logo_height',
         'public_request_logo_height_mobile', 'main_nav_item_spacing', 'toast_duration_ms', 'admin_brand_title',
         'admin_brand_subtitle', 'login_brand_subtitle', 'tab_design_style', 'tab_design_alignment',
-        'tab_design_size', 'seo_noindex_nofollow',
+        'tab_design_size', 'admin_footer_company_name', 'admin_footer_template', 'seo_noindex_nofollow',
     ];
 
     private const OFFER_KEYS = [
@@ -131,6 +131,8 @@ final class DesignSettingsController extends AbstractController
                 'tab_design_style' => in_array($value, ['modern', 'underline', 'cards'], true) ? $value : 'modern',
                 'tab_design_alignment' => in_array($value, ['left', 'stretch'], true) ? $value : 'left',
                 'tab_design_size' => in_array($value, ['compact', 'standard'], true) ? $value : 'standard',
+                'admin_footer_company_name' => mb_substr($value !== '' ? $value : 'Wenzel Kalkulation', 0, 190),
+                'admin_footer_template' => mb_substr($value !== '' ? $value : '{company} · Professioneller Admin-Bereich · {username} · {date} · {time}', 0, 1000),
                 default => $value,
             };
             [$type, $label, $description] = $metadata[$key] ?? ['text', $key, 'Globale Design-Einstellung'];
@@ -342,6 +344,8 @@ final class DesignSettingsController extends AbstractController
         $metadata['tab_design_style'] = ['text', 'Registerkarten: Stil', 'Globaler Darstellungsstil.'];
         $metadata['tab_design_alignment'] = ['text', 'Registerkarten: Ausrichtung', 'Globale Ausrichtung.'];
         $metadata['tab_design_size'] = ['text', 'Registerkarten: Größe', 'Globale Höhe und Innenabstände.'];
+        $metadata['admin_footer_company_name'] = ['text', 'Admin-Fußzeile: Firmenname', 'Firmenname für die Variable {company}.'];
+        $metadata['admin_footer_template'] = ['text', 'Admin-Fußzeile: Vorlage', 'Vorlage mit {company}, {username}, {date} und {time}; doppelte geschweifte Klammern sind ebenfalls zulässig.'];
         return $metadata;
     }
 

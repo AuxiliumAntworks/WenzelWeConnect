@@ -128,6 +128,29 @@ final class Auth
         return $path.($query !== '' ? '?'.$query : '');
     }
 
+    public static function isSysadmin(?int $userId = null): bool
+    {
+        $userId = $userId ?: (int)($_SESSION['user_id'] ?? 0);
+        if ($userId <= 0) {
+            return false;
+        }
+
+        $sql = 'SELECT 1
+            FROM user_roles ur
+            JOIN roles r ON r.id = ur.role_id
+            WHERE ur.user_id = :uid
+              AND (LOWER(r.code) = "sysadmin" OR LOWER(r.name) = "sysadmin")
+            LIMIT 1';
+
+        $stmt = Database::pdo()->prepare($sql);
+        $stmt->execute([':uid' => $userId]);
+        return (bool)$stmt->fetchColumn();
+    }
+
+    /**
+     * Sysadmins stehen in der Rollen-Hierarchie über Superadmins und erben
+     * deshalb alle bestehenden Superadmin-Prüfungen.
+     */
     public static function isSuperadmin(?int $userId = null): bool
     {
         $userId = $userId ?: (int)($_SESSION['user_id'] ?? 0);
@@ -139,7 +162,8 @@ final class Auth
             FROM user_roles ur
             JOIN roles r ON r.id = ur.role_id
             WHERE ur.user_id = :uid
-              AND (r.code = "superadmin" OR r.name = "Superadmin")
+              AND (LOWER(r.code) IN ("superadmin", "sysadmin")
+                   OR LOWER(r.name) IN ("superadmin", "sysadmin"))
             LIMIT 1';
 
         $stmt = Database::pdo()->prepare($sql);
@@ -259,7 +283,7 @@ final class Auth
             return (bool)$stmt->fetchColumn();
         }
 
-        // Superadmin erhält bewusst Vollzugriff.
+        // Superadmin und der übergeordnete Sysadmin erhalten bewusst Vollzugriff.
         // Damit blockieren neue Module nicht, wenn eine neue Permission zwar existiert,
         // aber noch nicht explizit einer Rolle zugeordnet wurde.
         if (self::isSuperadmin((int)$user['id'])) {

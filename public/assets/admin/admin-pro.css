@@ -11,6 +11,14 @@
   --w-shadow-hover:0 24px 64px rgba(17,20,41,.14);
   --w-focus:rgba(130,188,33,.18);
 }
+
+/* Zentrales Formular für Verbesserungen aus der Admin-Fußzeile. */
+.w-footer-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.w-improvement-dialog{width:min(920px,calc(100vw - 32px));border-radius:18px;overflow:hidden}
+.w-improvement-screenshot-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.w-improvement-preview{margin-top:12px;padding:10px;border:1px solid rgba(17,20,41,.12);border-radius:14px;background:#f7f8fa}
+.w-improvement-preview img{display:block;width:100%;max-height:460px;object-fit:contain;border-radius:9px;background:#fff}
+.w-improvement-open{white-space:nowrap}
 *{box-sizing:border-box}
 html{background:#f5f6f8}
 body{
@@ -113,6 +121,17 @@ a:hover{color:#224604}
 .uk-grid-large > * > .uk-card{
   height:100%;
 }
+.w-improvement-detail-grid{
+  align-items:flex-start;
+}
+.w-improvement-detail-grid > *{
+  align-self:flex-start;
+}
+.w-improvement-detail-grid > * > .w-card,
+.w-improvement-detail-grid > * > .uk-card{
+  height:auto;
+  min-height:0;
+}
 .w-dashboard-card{
   height:100%;
   text-decoration:none!important;
@@ -174,8 +193,15 @@ label{font-weight:750;font-size:13px;color:#20263a}
 .uk-table td{vertical-align:middle}
 .uk-table-divider>:first-child>tr:not(:first-child),.uk-table-divider>:not(:first-child)>tr,.uk-table-divider>tr:not(:first-child){border-top-color:#eef1f4}
 .uk-table-hover tbody tr:hover,.uk-table-hover>tr:hover{background:rgba(130,188,33,.06)}
+.w-table-card .uk-table tbody tr.w-offer-list-row--accepted>td{
+  background:var(--wc-color-success-surface);
+}
+.w-table-card .uk-table tbody tr.w-offer-list-row--rejected>td{
+  background:var(--wc-color-danger-surface);
+}
 .w-soft{background:#f7f8fa;border:1px solid var(--w-border);border-radius:18px}
 .w-footer-note{font-size:12px;color:#8690a4}
+.w-footer-live-clock{font:inherit;color:inherit;font-variant-numeric:tabular-nums}
 .w-badge-active{background:#82BC21;color:#111429}.w-badge-locked,.w-badge-blocked{background:#f59e0b;color:#111429}.w-badge-disabled,.w-badge-archived{background:#6b7280;color:white}.w-badge-invited,.w-badge-inactive{background:#d1d5db;color:#111429}
 .w-auth-shell{
   min-height:100vh;
@@ -1853,6 +1879,7 @@ details.w-form-panel[open] > summary:after{content:"schließen";}
 .w-row-main span{font-size:11px;color:#6b7280;font-weight:800;white-space:nowrap;}
 .w-row-edit-grid{display:grid;grid-template-columns:58px 1fr 58px;gap:6px;align-items:end;}
 .w-row-edit-grid label{display:block;margin:0;}
+.w-row-edit-grid label:nth-child(6){grid-column:1/-1;}
 .w-row-edit-grid span{display:block;font-size:10px;line-height:1.1;color:#6b7280;font-weight:800;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px;}
 .w-row-delete{margin-top:7px;width:100%;}
 .w-matrix-price-cell{background:#fff;}
@@ -4523,3 +4550,17 @@ tbody tr.w-row-link-enabled label{cursor:auto}
     padding:0 9px;
   }
 }
+.w-debug-panel{margin-top:16px;padding:18px;border:1px solid rgba(130,188,33,.45);border-radius:16px;background:#111429;color:#eef2f6;box-shadow:0 14px 36px rgba(17,20,41,.2)}
+.w-debug-panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.w-debug-panel-head h2{margin:2px 0 4px;color:#fff;font-size:1.35rem}
+.w-debug-panel-head p{margin:0;color:#b9c3d0}
+.w-debug-eyebrow{color:#a9d36a;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.w-debug-card{height:100%;padding:14px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.055)}
+.w-debug-card h3{margin:0 0 10px;color:#fff;font-size:.95rem}
+.w-debug-list{margin:0}
+.w-debug-list>div{display:grid;grid-template-columns:minmax(120px,34%) minmax(0,1fr);gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.w-debug-list>div:last-child{border-bottom:0}
+.w-debug-list dt{color:#9eabb9;font-size:.75rem;font-weight:700}
+.w-debug-list dd{margin:0;color:#f7f9fb;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:.76rem;overflow-wrap:anywhere}
+.w-debug-card pre{max-height:320px;margin:0;padding:11px;border-radius:9px;background:#090b18;color:#dce4ed;white-space:pre-wrap;overflow:auto;font-size:.74rem}
+@media (max-width:640px){.w-debug-panel-head{display:block}.w-debug-panel-head .w-actions{margin-top:12px}.w-debug-list>div{grid-template-columns:1fr;gap:2px}}

@@ -88,6 +88,8 @@ final class Layout
             'admin_brand_title' => 'Wenzel Admin',
             'admin_brand_subtitle' => 'Angebots- und Kalkulationstool',
             'login_brand_subtitle' => 'Einheitlicher Backend-Zugang',
+            'admin_footer_company_name' => 'Wenzel Kalkulation',
+            'admin_footer_template' => '{company} · Professioneller Admin-Bereich · {username} · {date} · {time}',
             'tab_design_style' => 'modern',
             'tab_design_alignment' => 'left',
             'tab_design_size' => 'standard',
@@ -147,6 +149,17 @@ final class Layout
         $absolutePath = dirname(__DIR__, 2) . '/public/' . ltrim($publicPath, '/');
         $modifiedAt = @filemtime($absolutePath);
         return $modifiedAt !== false ? (string)$modifiedAt : $fallback;
+    }
+
+    private static function sysadminDebugModeActive(): bool
+    {
+        if (empty($_SESSION['sysadmin_debug_mode'])) { return false; }
+        try {
+            $user = Auth::user();
+            return $user && Auth::isSysadmin((int)($user['id'] ?? 0));
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public static function htmlStart(string $title = 'Wenzel Admin'): void
@@ -249,9 +262,12 @@ final class Layout
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
-        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1453">';
+        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1455">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
+        if (self::sysadminDebugModeActive()) {
+            echo '<script>(function(){var events=[];window.__wDebugEvents=events;function cleanUrl(value){try{var url=new URL(String(value||""),window.location.href);return url.origin+url.pathname;}catch(e){return String(value||"").slice(0,500);}}function add(type,message,source,line,column,stack){events.push({time:new Date().toISOString(),type:type,message:String(message||"").slice(0,1000),source:cleanUrl(source),line:Number(line||0),column:Number(column||0),stack:String(stack||"").slice(0,1800)});if(events.length>30)events.shift();}window.addEventListener("error",function(event){if(event.target&&event.target!==window){var source=event.target.src||event.target.href||event.target.tagName||"Ressource";add("resource","Ressource konnte nicht geladen werden",source,0,0,"");return;}add("javascript",event.message,event.filename,event.lineno,event.colno,event.error&&event.error.stack);},true);window.addEventListener("unhandledrejection",function(event){var reason=event.reason;add("promise",reason&&reason.message?reason.message:reason,"",0,0,reason&&reason.stack);});})();</script>';
+        }
         $filterMemoryRoute = trim((string)($GLOBALS['wenzel_admin_filter_memory_route'] ?? ''));
         $filterMemoryAttribute = $filterMemoryRoute !== '' ? ' data-w-filter-memory-route="' . e($filterMemoryRoute) . '"' : '';
         echo '</head><body class="wc-design-system ' . e($tabBodyClasses) . '"' . $filterMemoryAttribute . '>';
@@ -263,7 +279,11 @@ final class Layout
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=2"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script></body></html>';
+        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1265"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=2"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
+        if (self::sysadminDebugModeActive()) {
+            echo '<script src="/assets/admin/debug-mode.js?v=' . self::staticAssetVersion('assets/admin/debug-mode.js', '1') . '"></script>';
+        }
+        echo '</body></html>';
 
         if (self::$htmlBufferActive) {
             $html = (string)ob_get_clean();
@@ -275,6 +295,7 @@ final class Layout
     public static function nav(?array $user = null, string $activePath = ''): void
     {
         $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH) ?: '/admin');
+        $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
 
         $mainItems = [
             ['/admin', 'Dashboard', 'home'],
@@ -327,7 +348,7 @@ final class Layout
         // als eigene dritte Spalte im Angebots-Mega-Menü geführt.
         $offerSections = [
             'Angebote' => [
-                ['/admin/offers', 'Alle Angebote', 'list'],
+                ['/admin/offers?scope=all', 'Alle Angebote', 'list'],
                 ['/admin/offers?scope=mine', 'Meine Angebote', 'user'],
                 ['/admin/offers/cooperations', 'Kooperationsvereinbarungen', 'file-text'],
                 ['/admin/offers?scope=approvals', 'Meine Freigaben', 'check'],
@@ -355,7 +376,7 @@ final class Layout
                 ['/admin/settings/zone-model-import', 'Zonenmodelle importieren', 'upload'],
                 ['/admin/settings/package-sizes', 'Lademittel', 'grid'],
                 ['/admin/settings/weight-classes', 'Gewichte', 'database'],
-                ['/admin/settings/global-variables', 'Variablen', 'code'],
+                ['/admin/settings/global-variables', 'Zentrale Variablen', 'code'],
                 ['/admin/settings/offer-statuses', 'Angebotsstati', 'tag'],
                 ['/admin/settings/lead-statuses', 'Leadstati', 'tag'],
             ],
@@ -406,9 +427,22 @@ final class Layout
                 ['/admin/networks', 'Sicherheit', 'shield'],
                 ['/admin/settings/trusted-networks', 'Standort-IP-Adressen', 'location'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
+                ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
         ];
+        if (!$isSysadmin && isset($settingsSections['System & Kontrolle'])) {
+            $sysadminOnlyPaths = [
+                '/admin/system/test-500',
+                '/admin/system/mssql-drivers',
+                '/admin/settings/improvement-suggestions',
+                '/admin/system',
+            ];
+            $settingsSections['System & Kontrolle'] = array_values(array_filter(
+                $settingsSections['System & Kontrolle'],
+                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), $sysadminOnlyPaths, true)
+            ));
+        }
         $settingsItems = [];
         foreach ($settingsSections as $sectionItems) {
             foreach ($sectionItems as $item) { $settingsItems[] = $item; }
@@ -561,7 +595,8 @@ final class Layout
             echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
             echo '<li' . ($isActive('/admin/signature') ? ' class="uk-active"' : '') . '><a href="/admin/signature"><span uk-icon="pencil"></span><span>Signaturgenerator</span></a></li>';
             echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
-            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
+            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; }
+            if ($isSysadmin) { echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
             echo '</ul>';
             echo '</div></details>';
@@ -652,13 +687,143 @@ final class Layout
             echo '<div class="wc-page-header__actions w-page-header-aside">'.$headerAsideHtml.'</div>';
         }
         echo '</header>';
+        if (isset($_GET['improvement_saved'])) {
+            $sysadminMailFailed = isset($_GET['improvement_mail_failed']);
+            $confirmationFailed = isset($_GET['improvement_confirmation_failed']);
+            if ($sysadminMailFailed || $confirmationFailed) {
+                $failedDeliveries = [];
+                if ($sysadminMailFailed) { $failedDeliveries[] = 'die Sysadmin-Benachrichtigung'; }
+                if ($confirmationFailed) { $failedDeliveries[] = 'Ihre Eingangsbestätigung'; }
+                echo '<div class="uk-alert-warning" uk-alert><strong>Verbesserungsvorschlag gespeichert.</strong> '.e(ucfirst(implode(' und ', $failedDeliveries))).' konnte nicht zugestellt werden. Der Fehler ist in der Verwaltung protokolliert.</div>';
+            } else {
+                echo '<div class="uk-alert-success" uk-alert><strong>Verbesserungsvorschlag gesendet.</strong> Die Sysadmins wurden informiert und Sie erhalten eine Eingangsbestätigung per E-Mail.</div>';
+            }
+        }
+    }
+
+    private static function renderSysadminDebugPanel(array $user): void
+    {
+        $requestUri = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
+        $route = (string)(parse_url($requestUri, PHP_URL_PATH) ?: '/admin');
+        $query = (string)(parse_url($requestUri, PHP_URL_QUERY) ?: '');
+        $queryKeys = [];
+        if ($query !== '') {
+            parse_str($query, $queryValues);
+            $queryKeys = array_map('strval', array_keys($queryValues));
+        }
+        $startedAt = (float)($GLOBALS['__wenzel_request_started'] ?? $_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
+        $durationMs = max(0, (microtime(true) - $startedAt) * 1000);
+        $peakMemoryMb = memory_get_peak_usage(true) / 1024 / 1024;
+        $databaseStatus = 'nicht geprüft';
+        try {
+            Database::pdo()->query('SELECT 1')->fetchColumn();
+            $databaseStatus = 'erreichbar';
+        } catch (Throwable) {
+            $databaseStatus = 'nicht erreichbar';
+        }
+        $lastError = error_get_last();
+        $lastErrorText = 'Kein PHP-Fehler in dieser Anfrage erfasst';
+        if (is_array($lastError)) {
+            $message = (string)($lastError['message'] ?? 'Unbekannter PHP-Fehler');
+            foreach (array_filter([dirname(__DIR__, 2), (string)($_SERVER['DOCUMENT_ROOT'] ?? '')]) as $privatePath) {
+                $message = str_replace($privatePath, '[APP]', $message);
+            }
+            $lastErrorText = 'Typ '.(int)($lastError['type'] ?? 0).' · '.$message;
+        }
+        $requestId = strtoupper(substr(hash('sha256', $route.'|'.$startedAt.'|'.(int)($user['id'] ?? 0)), 0, 12));
+        $serverRows = [
+            'Request-ID' => $requestId,
+            'Route' => $route,
+            'Methode / HTTP' => (string)($_SERVER['REQUEST_METHOD'] ?? 'GET').' / '.(string)(http_response_code() ?: 200),
+            'Query-Felder' => $queryKeys ? implode(', ', $queryKeys) : 'keine',
+            'Build-ID' => defined('WENZEL_BUILD_ID') ? (string)constant('WENZEL_BUILD_ID') : 'nicht definiert',
+            'Seitenarchitektur' => PageRuntime::architectureLabel(),
+            'PHP / SAPI' => PHP_VERSION.' / '.PHP_SAPI,
+            'PDO-Treiber' => class_exists(\PDO::class) ? (implode(', ', \PDO::getAvailableDrivers()) ?: 'keine') : 'PDO fehlt',
+            'OPcache' => function_exists('opcache_get_status') && (bool)((opcache_get_status(false)['opcache_enabled'] ?? false)) ? 'aktiv' : 'inaktiv / unbekannt',
+            'Datenbank' => $databaseStatus,
+            'Laufzeit bisher' => number_format($durationMs, 1, ',', '.').' ms',
+            'Peak Memory' => number_format($peakMemoryMb, 1, ',', '.').' MB',
+            'Serverzeit' => date('d.m.Y H:i:s T'),
+            'Benutzer-ID' => (string)((int)($user['id'] ?? 0)),
+        ];
+        echo '<section class="w-debug-panel" id="sysadmin-debug" data-debug-panel><div class="w-debug-panel-head"><div><div class="w-debug-eyebrow">Nur für Sysadmins · Sitzung aktiv</div><h2>Debug-Modus</h2><p>Technische Diagnose ohne Passwörter, Tokens, Cookies und Parameterwerte.</p></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-debug-refresh><span uk-icon="refresh"></span> Clientdaten aktualisieren</button><button class="uk-button uk-button-default uk-button-small" type="button" data-debug-copy><span uk-icon="copy"></span> Diagnose kopieren</button></div></div>';
+        echo '<div class="uk-grid-small uk-child-width-1-2@l" uk-grid><div><div class="w-debug-card"><h3>Server & Anfrage</h3><dl class="w-debug-list">';
+        foreach ($serverRows as $label=>$value) { echo '<div><dt>'.e($label).'</dt><dd>'.e($value).'</dd></div>'; }
+        echo '</dl></div></div><div><div class="w-debug-card"><h3>Browser & Darstellung</h3><dl class="w-debug-list"><div><dt>Seite</dt><dd data-debug-client="page">wird ermittelt</dd></div><div><dt>Vorherige Seite</dt><dd data-debug-client="referrer">wird ermittelt</dd></div><div><dt>Viewport / Bildschirm</dt><dd data-debug-client="viewport">wird ermittelt</dd></div><div><dt>Browser</dt><dd data-debug-client="user_agent">wird ermittelt</dd></div><div><dt>Sprache / Zeitzone</dt><dd data-debug-client="locale">wird ermittelt</dd></div><div><dt>Netzwerkstatus</dt><dd data-debug-client="network">wird ermittelt</dd></div><div><dt>Navigation</dt><dd data-debug-client="navigation">wird ermittelt</dd></div><div><dt>DOM-Elemente</dt><dd data-debug-client="dom">wird ermittelt</dd></div></dl></div></div></div>';
+        echo '<div class="w-debug-card uk-margin-small-top"><div class="uk-flex uk-flex-between uk-flex-middle"><h3>Erfasste Browserfehler</h3><span class="uk-label w-badge-inactive" data-debug-error-count>0</span></div><pre data-debug-errors>Keine JavaScript-, Promise- oder Ressourcenfehler seit Beginn dieser Seitenanfrage erfasst.</pre></div>';
+        echo '<div class="w-debug-card uk-margin-small-top"><h3>Letzter PHP-Hinweis dieser Anfrage</h3><pre>'.e($lastErrorText).'</pre></div><textarea data-debug-copy-source hidden></textarea></section>';
+    }
+
+    private static function adminFooterTextHtml(array $settings, ?array $user): string
+    {
+        $company = trim((string)($settings['admin_footer_company_name'] ?? 'Wenzel Kalkulation')) ?: 'Wenzel Kalkulation';
+        $template = trim((string)($settings['admin_footer_template'] ?? ''));
+        if ($template === '') {
+            $template = '{company} · Professioneller Admin-Bereich · {username} · {date} · {time}';
+        }
+        $username = trim((string)($user['username'] ?? '')) ?: '—';
+        $timezone = defined('WENZEL_APP_TIMEZONE') ? (string)constant('WENZEL_APP_TIMEZONE') : 'Europe/Vienna';
+        $aliases = [
+            'company'=>'company', 'company_name'=>'company', 'firmenname'=>'company',
+            'username'=>'username', 'user'=>'username', 'benutzername'=>'username',
+            'date'=>'date', 'datum'=>'date', 'time'=>'time', 'uhrzeit'=>'time',
+        ];
+        $template = preg_replace_callback(
+            '/\{\{\s*([a-z_]+)\s*\}\}|\{\s*([a-z_]+)\s*\}/i',
+            static function (array $match) use ($aliases): string {
+                $name = strtolower((string)(($match[1] ?? '') !== '' ? $match[1] : ($match[2] ?? '')));
+                return isset($aliases[$name]) ? '{'.$aliases[$name].'}' : (string)$match[0];
+            },
+            $template
+        ) ?? $template;
+        $parts = preg_split('/(\{(?:company|username|date|time)\})/i', $template, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$template];
+        $html = '';
+        foreach ($parts as $part) {
+            $key = preg_match('/^\{(company|username|date|time)\}$/i', $part, $placeholderMatch)
+                ? strtolower((string)$placeholderMatch[1])
+                : '';
+            $html .= match ($key) {
+                'company' => e($company),
+                'username' => e($username),
+                'date' => '<time class="w-footer-live-clock" data-admin-footer-date data-timezone="'.e($timezone).'" datetime="'.e(date(DATE_ATOM)).'">'.e(date('d.m.Y')).'</time>',
+                'time' => '<time class="w-footer-live-clock" data-admin-footer-clock data-timezone="'.e($timezone).'" datetime="'.e(date(DATE_ATOM)).'">'.e(date('H:i:s')).'</time>',
+                default => e($part),
+            };
+        }
+        return $html;
     }
 
     public static function pageEnd(): void
     {
         $isNewStructure = PageRuntime::isNewStructure();
         $architectureClass = $isNewStructure ? 'uk-label-success' : 'uk-label-warning';
-        echo '<div class="uk-margin-large-top w-footer-note">Wenzel Kalkulation · Professioneller Admin-Bereich · <span class="uk-label '.$architectureClass.'" title="Technische Seitenarchitektur">'.PageRuntime::architectureLabel().'</span></div></main>';
+        $architectureStatus = '';
+        $user = null;
+        $isSysadmin = false;
+        try {
+            $user = Auth::user();
+            $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
+            if ($isSysadmin) {
+                $architectureStatus = ' · <span class="uk-label '.$architectureClass.'" title="Technische Seitenarchitektur">'.PageRuntime::architectureLabel().'</span>';
+            }
+        } catch (Throwable) {
+            $architectureStatus = '';
+            $user = null;
+            $isSysadmin = false;
+        }
+        $debugActive = $isSysadmin && self::sysadminDebugModeActive();
+        $footerTextHtml = self::adminFooterTextHtml(self::settings(), is_array($user) ? $user : null);
+        $csrf = htmlspecialchars(\csrf_token(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $returnPath = htmlspecialchars((string)($_SERVER['REQUEST_URI'] ?? '/admin'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        echo '<div class="uk-margin-large-top w-footer-note"><span>'.$footerTextHtml.$architectureStatus.'</span><div class="w-actions">';
+        if ($isSysadmin) {
+            echo '<form method="post" action="/admin/system/debug-mode" class="uk-display-inline"><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="enabled" value="'.($debugActive ? '0' : '1').'"><input type="hidden" name="return_path" value="'.$returnPath.'"><button class="uk-button uk-button-small '.($debugActive ? 'uk-button-danger' : 'uk-button-default').'" type="submit"><span uk-icon="'.($debugActive ? 'close' : 'bug').'"></span> Debug-Modus '.($debugActive ? 'beenden' : 'aktivieren').'</button></form>';
+        }
+        echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button></div></div>';
+        if ($debugActive && is_array($user)) { self::renderSysadminDebugPanel($user); }
+        echo '</main>';
+        echo '<div id="w-improvement-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-margin-auto-vertical w-improvement-dialog"><button class="uk-modal-close-default" type="button" uk-close aria-label="Schließen"></button><form id="w-improvement-form" method="post" action="/admin/improvement-suggestions/create" enctype="multipart/form-data" data-improvement-form><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="page_url" data-improvement-page-url><input type="hidden" name="page_path" data-improvement-page-path><input type="hidden" name="return_path" data-improvement-return-path><input type="hidden" name="client_metadata" data-improvement-metadata><input type="hidden" name="description_payload" data-improvement-description-payload><div class="uk-modal-header"><h2 class="uk-modal-title">Verbesserung vorschlagen</h2><p class="w-card-subtitle uk-margin-remove">Seitenlink und technische Browserdaten werden automatisch ergänzt.</p></div><div class="uk-modal-body" uk-overflow-auto><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Kategorie</label><select class="uk-select" name="category"><option value="improvement">Verbesserung</option><option value="bug">Fehler</option><option value="usability">Bedienung</option><option value="other">Sonstiges</option></select></div><div class="uk-width-2-3@m"><label>Titel *</label><input class="uk-input" name="subject" maxlength="190" required placeholder="Kurze Zusammenfassung"></div><div class="uk-width-1-1"><label>Beschreibung *</label><textarea class="uk-textarea" name="description" rows="7" maxlength="10000" required data-editorjs="off" data-plain-text="1" data-improvement-description placeholder="Was soll verbessert werden? Wie sollte es funktionieren?"></textarea></div><div class="uk-width-1-1"><label>Aufgerufen von</label><input class="uk-input" readonly data-improvement-page-display></div><div class="uk-width-1-1"><div class="w-improvement-screenshot-head"><div><strong>Screenshot der gesamten Seite</strong><div class="w-small w-muted" data-improvement-capture-status>Beim Öffnen wird der aktuelle Tab vollständig von oben bis unten aufgenommen.</div></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-improvement-recapture><span uk-icon="camera"></span> Neu aufnehmen</button><button class="uk-button uk-button-text uk-button-small" type="button" data-improvement-remove hidden>Entfernen</button></div></div><input class="uk-input uk-margin-small-top" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" data-improvement-file><div class="w-improvement-preview" data-improvement-preview-wrap hidden><img data-improvement-preview alt="Automatisch erstellter vollständiger Seitenscreenshot"><p class="w-small w-muted uk-margin-small-top">Bitte prüfen: Der Screenshot enthält die gesamte Webseite und damit möglicherweise sichtbare vertrauliche Daten.</p></div></div></div></div><div class="uk-modal-footer uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button w-primary" type="submit" form="w-improvement-form"><span uk-icon="check"></span> Vorschlag senden</button></div></form></div></div>';
         self::htmlEnd();
     }
 

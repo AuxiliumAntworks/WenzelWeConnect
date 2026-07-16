@@ -111,6 +111,13 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
                 <div class="wc-design-tabs-preview" id="tab-design-preview"><button type="button" class="is-active">Übersicht</button><button type="button">Leads <span>12</span></button><button type="button">Angebote <span>5</span></button><button type="button">Adressen <span>3</span></button></div>
 
                 <hr>
+                <h3 class="wc-card__title">Admin-Fußzeile</h3>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <label class="wc-design-field"><span>Firmenname</span><input class="wc-input" name="admin_footer_company_name" value="<?= e($designValue('admin_footer_company_name', 'Wenzel Kalkulation')) ?>"><small>Wert der Variable <code>{company}</code>.</small></label>
+                    <label class="wc-design-field wc-design-field--wide"><span>Fußzeilen-Vorlage</span><input class="wc-input" name="admin_footer_template" value="<?= e($designValue('admin_footer_template', '{company} · Professioneller Admin-Bereich · {username} · {date} · {time}')) ?>"><small>Variablen: <code>{company}</code>, <code>{username}</code>, <code>{date}</code>, <code>{time}</code>. Auch <code>{{variable}}</code> ist zulässig. Datum und Uhrzeit werden live aktualisiert.</small></label>
+                </div>
+
+                <hr>
                 <?= Ui::checkbox('seo_noindex_nofollow', 'Suchmaschinen ausschließen', $designValue('seo_noindex_nofollow', '1') === '1', '1', 'Setzt noindex, nofollow, X-Robots-Tag und robots.txt. Für das interne System empfohlen.') ?>
             </div>
         </details>

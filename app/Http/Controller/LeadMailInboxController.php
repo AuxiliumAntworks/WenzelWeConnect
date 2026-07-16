@@ -20,6 +20,7 @@ final class LeadMailInboxController extends AbstractController
         $mailboxId = (int)$selection['mailbox_id'];
         $folderId = (string)$selection['folder_id'];
         $mailbox = $selection['mailbox'];
+        $requestedCustomerId = max(0, (int)($_GET['customer_id'] ?? 0));
 
         $q = trim((string)($_GET['q'] ?? ''));
         $onlyAttachments = !empty($_GET['has_attachments']);
@@ -105,8 +106,9 @@ final class LeadMailInboxController extends AbstractController
         if ($error !== '') {
             echo '<div class="uk-alert-warning" uk-alert><strong>Microsoft-Zugriff nicht möglich.</strong><br>'.\e($error).'<div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Mailkonten verwalten</a></div><div class="w-small w-muted uk-margin-small-top">Für persönliche Postfächer wird Mail.Read, für Shared Mailboxes Mail.Read.Shared benötigt.</div></div>';
         }
-        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Neuen Lead aus E-Mail erstellen</h2><p class="w-card-subtitle">Mehrere Microsoft-Konten und Shared Mailboxes können als Quelle gewählt werden.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads"><span uk-icon="list"></span> Lead-Liste</a><a class="uk-button uk-button-default" href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Mailkonten verwalten</a><a class="uk-button w-primary" href="/admin/leads/microsoft/connect?mode=personal_mail&return='.\rawurlencode('/admin/leads/mail-inbox').'"><span uk-icon="plus"></span> Konto verbinden</a></div></div>';
-        echo \wenzel_m365_mail_render_selection($selection, $folders, $q, $onlyAttachments, '/admin/leads/mail-inbox', '<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'">');
+        $mailInboxReturn = '/admin/leads/mail-inbox'.($requestedCustomerId > 0 ? '?customer_id='.$requestedCustomerId : '');
+        echo '<div class="w-actionbar"><div><h2 class="w-card-title">Neuen Lead aus E-Mail erstellen</h2><p class="w-card-subtitle">Mehrere Microsoft-Konten und Shared Mailboxes können als Quelle gewählt werden.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/create'.($requestedCustomerId > 0 ? '?customer_id='.$requestedCustomerId : '').'"><span uk-icon="arrow-left"></span> Zur Lead-Erfassung</a><a class="uk-button uk-button-default" href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Mailkonten verwalten</a><a class="uk-button w-primary" href="/admin/leads/microsoft/connect?mode=personal_mail&return='.\rawurlencode($mailInboxReturn).'"><span uk-icon="plus"></span> Konto verbinden</a></div></div>';
+        echo \wenzel_m365_mail_render_selection($selection, $folders, $q, $onlyAttachments, '/admin/leads/mail-inbox', '<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'">'.($requestedCustomerId > 0 ? '<input type="hidden" name="customer_id" value="'.$requestedCustomerId.'">' : ''));
         if ($connected) {
             echo $this->paginationControls($pagination, $hasNextPage);
             echo '<style>.w-mail-inbox-table{table-layout:fixed}.w-mail-inbox-table th:nth-child(1){width:58%}.w-mail-inbox-table th:nth-child(2){width:150px}.w-mail-inbox-table th:nth-child(3){width:92px}.w-mail-inbox-table th:nth-child(4){width:170px}.w-mail-inbox-from{font-weight:800;color:#111429;margin-bottom:3px}.w-mail-inbox-subject{font-weight:650;color:#273044;line-height:1.35}.w-mail-inbox-preview{color:#687080;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.w-mail-inbox-date{font-weight:700;color:#273044}.w-mail-inbox-attachment{white-space:nowrap}.w-mail-inbox-actions{white-space:nowrap}</style>';
@@ -124,7 +126,7 @@ final class LeadMailInboxController extends AbstractController
                     if ($leadId > 0) {
                         echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/leads/show?id='.$leadId.'"><span uk-icon="check"></span> Bereits übernommen</a>';
                     } else {
-                        echo '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox/create?message_id='.\rawurlencode((string)($message['id'] ?? '')).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'"><span uk-icon="download"></span> Als Lead übernehmen</a>';
+                        echo '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox/create?message_id='.\rawurlencode((string)($message['id'] ?? '')).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : '').'"><span uk-icon="download"></span> Als Lead übernehmen</a>';
                     }
                     echo '</td></tr>';
                 }
@@ -147,9 +149,10 @@ final class LeadMailInboxController extends AbstractController
         $mailboxId = (int)$selection['mailbox_id'];
         $folderId = (string)$selection['folder_id'];
         $mailbox = $selection['mailbox'];
+        $requestedCustomerId = max(0, (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0));
         $messageId = trim((string)($_GET['message_id'] ?? $_POST['message_id'] ?? ''));
         if ($messageId === '') {
-            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('Keine E-Mail ausgewählt.'));
+            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('Keine E-Mail ausgewählt.').($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
         }
 
         try {
@@ -184,14 +187,14 @@ final class LeadMailInboxController extends AbstractController
             if (isset($_GET['error'])) {
                 echo '<div class="uk-alert-danger" uk-alert>Bitte Unternehmen und Betreff vollständig auswählen.</div>';
             }
-            echo '<div class="w-actionbar"><div><h2 class="w-card-title">E-Mail als neuen Lead übernehmen</h2><p class="w-card-subtitle">'.\e((string)$mailbox['mailbox_address']).' · '.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox?connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'"><span uk-icon="arrow-left"></span> Zurück</a></div></div>';
+            echo '<div class="w-actionbar"><div><h2 class="w-card-title">E-Mail als neuen Lead übernehmen</h2><p class="w-card-subtitle">'.\e((string)$mailbox['mailbox_address']).' · '.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/mail-inbox?connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : '').'"><span uk-icon="arrow-left"></span> Zurück</a></div></div>';
             $this->renderCreateForm($message, $messageId, $mailbox, $sender, $match, $customers, $contacts, $users, $currentUserId, $connectionId, $mailboxId, $folderId, $bodyText);
             \page_end();
             return (string)ob_get_clean();
         } catch (Throwable $e) {
             $ref = 'LEADMAIL-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
             error_log($ref.' '.$e->getMessage()."\n".$e->getTraceAsString());
-            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('E-Mail konnte nicht geladen werden. Fehlerreferenz: '.$ref));
+            $this->redirect('/admin/leads/mail-inbox?error='.\urlencode('E-Mail konnte nicht geladen werden. Fehlerreferenz: '.$ref).($requestedCustomerId > 0 ? '&customer_id='.$requestedCustomerId : ''));
         }
     }
 
@@ -210,9 +213,9 @@ final class LeadMailInboxController extends AbstractController
         }
         $followUpRaw = trim((string)($_POST['follow_up_at'] ?? ''));
         $followUp = $followUpRaw !== '' ? str_replace('T', ' ', $followUpRaw).(strlen($followUpRaw) === 16 ? ':00' : '') : null;
-        $withAttachments = !empty($_POST['with_attachments']);
+        $importMode = \wenzel_lead_mail_import_mode((string)($_POST['import_mode'] ?? ''), true);
         if ($customerId < 1 || $subject === '') {
-            $this->redirect('/admin/leads/mail-inbox/create?message_id='.\rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'&error=validation');
+            $this->redirect('/admin/leads/mail-inbox/create?message_id='.\rawurlencode($messageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'&customer_id='.$customerId.'&error=validation');
         }
         if ($contactId > 0) {
             $contactCheck = $pdo->prepare('SELECT customer_id FROM customer_contacts WHERE id=:contact_id LIMIT 1');
@@ -233,6 +236,7 @@ final class LeadMailInboxController extends AbstractController
             'conversation_id' => (string)($message['conversationId'] ?? ''),
             'sender_name' => (string)$sender['name'],
             'sender_email' => (string)$sender['email'],
+            'import_mode' => $importMode,
             'datetime_schema_version' => 2,
             'datetime_timezone' => defined('WENZEL_APP_TIMEZONE') ? WENZEL_APP_TIMEZONE : 'Europe/Vienna',
         ];
@@ -245,7 +249,7 @@ final class LeadMailInboxController extends AbstractController
             ':updated_by' => $currentUserId ?: null,
             ':status_code' => $status,
             ':subject' => $subject,
-            ':description' => $bodyText,
+            ':description' => $importMode === 'attachments_only' ? '' : $bodyText,
             ':start_at' => $mailDate,
             ':follow_up_at' => $followUp,
             ':completed_at' => \wenzel_lead_status_is_closed($status) ? date('Y-m-d H:i:s') : null,
@@ -261,7 +265,7 @@ final class LeadMailInboxController extends AbstractController
 
         $warning = '';
         try {
-            $importResult = \wenzel_lead_import_outlook_message($pdo, $leadId, $messageId, $withAttachments, $connectionId, $mailboxId, $folderId);
+            $importResult = \wenzel_lead_import_outlook_message($pdo, $leadId, $messageId, $importMode !== 'mail_only', $connectionId, $mailboxId, $folderId, $importMode);
             if (!empty($importResult['errors'])) {
                 $warning = implode(' | ', $importResult['errors']);
             }
@@ -269,14 +273,26 @@ final class LeadMailInboxController extends AbstractController
             $warning = 'Lead wurde angelegt, die vollständige E-Mail konnte jedoch nicht als Verlauf importiert werden: '.$importError->getMessage();
             error_log('Lead mail inbox import '.$leadId.': '.$importError->getMessage());
         }
-        Audit::log('lead.created_from_outlook_mail', $currentUserId ?: null, 'lead', (string)$leadId, ['message_id' => $messageId, 'connection_id' => $connectionId, 'mailbox_id' => $mailboxId, 'mailbox' => (string)$mailbox['mailbox_address'], 'sender_email' => $sender['email'], 'customer_id' => $customerId, 'contact_id' => $contactId]);
-        $this->redirect('/admin/leads/show?id='.$leadId.'&created_from_mail=1'.($warning !== '' ? '&mail_warning='.\urlencode($warning) : ''));
+        Audit::log('lead.created_from_outlook_mail', $currentUserId ?: null, 'lead', (string)$leadId, ['message_id' => $messageId, 'connection_id' => $connectionId, 'mailbox_id' => $mailboxId, 'mailbox' => (string)$mailbox['mailbox_address'], 'sender_email' => $sender['email'], 'customer_id' => $customerId, 'contact_id' => $contactId, 'import_mode' => $importMode]);
+        $this->redirect('/admin/leads/show?id='.$leadId.'&created_from_mail=1&import_mode='.\rawurlencode($importMode).($warning !== '' ? '&mail_warning='.\urlencode($warning) : ''));
     }
 
     private function renderCreateForm(array $message, string $messageId, array $mailbox, array $sender, array $match, array $customers, array $contacts, array $users, int $currentUserId, int $connectionId, int $mailboxId, string $folderId, string $bodyText): void
     {
-        $selectedCustomer = (int)($_POST['customer_id'] ?? $match['customer_id']);
+        $selectedCustomer = (int)($_POST['customer_id'] ?? $_GET['customer_id'] ?? $match['customer_id']);
         $selectedContact = (int)($_POST['customer_contact_id'] ?? $match['contact_id']);
+        if ($selectedContact > 0) {
+            $selectedContactCustomerId = 0;
+            foreach ($contacts as $contact) {
+                if ((int)($contact['id'] ?? 0) === $selectedContact) {
+                    $selectedContactCustomerId = (int)($contact['customer_id'] ?? 0);
+                    break;
+                }
+            }
+            if ($selectedContactCustomerId !== $selectedCustomer) {
+                $selectedContact = 0;
+            }
+        }
         echo '<div class="uk-alert-primary" uk-alert><strong>Quelle:</strong> '.\e((string)$mailbox['mailbox_address']).' · '.\e((string)$sender['email']).'<br>'.\e((string)$match['label']).'</div><form method="post" class="uk-card uk-card-default uk-card-body w-card">'.\csrf_field().'<input type="hidden" name="message_id" value="'.\e($messageId).'"><input type="hidden" name="connection_id" value="'.$connectionId.'"><input type="hidden" name="mailbox_id" value="'.$mailboxId.'"><input type="hidden" name="folder_id" value="'.\e($folderId).'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Unternehmen *</label><select class="uk-select" name="customer_id" id="mailLeadCustomer" required><option value="">Bitte wählen</option>';
         foreach ($customers as $customer) {
             echo '<option value="'.(int)$customer['id'].'"'.\selected($selectedCustomer, (int)$customer['id']).'>'.\e((string)$customer['name']).'</option>';
@@ -293,7 +309,8 @@ final class LeadMailInboxController extends AbstractController
         foreach (\wenzel_lead_status_options() as $statusCode => $statusLabel) {
             echo '<option value="'.\e($statusCode).'">'.\e($statusLabel).'</option>';
         }
-        echo '</select></div><div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" required value="'.\e((string)($message['subject'] ?? '')).'"></div><div class="uk-width-1-3@m"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div><div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="with_attachments" value="1" checked> E-Mail-Anhänge als Lead-Dokumente übernehmen</label></div></div><div class="uk-margin-top uk-flex uk-flex-between uk-flex-middle"><div class="w-small w-muted">Konto, Postfach, Ordner, Message-ID und Conversation-ID werden protokolliert.</div><button class="uk-button w-primary"><span uk-icon="download"></span> Lead aus E-Mail anlegen</button></div></form><div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Mailinhalt</h3><div class="w-mail-body">'.\e($bodyText !== '' ? $bodyText : (string)($message['bodyPreview'] ?? '')).'</div></div><script>(function(){var customer=document.getElementById("mailLeadCustomer"),contact=document.getElementById("mailLeadContact");function filter(){if(!customer||!contact)return;Array.from(contact.options).forEach(function(o,i){if(i===0)return;var show=!customer.value||o.dataset.customer===customer.value;o.hidden=!show;o.disabled=!show;});if(contact.selectedOptions[0]&&contact.selectedOptions[0].disabled)contact.value="";}customer&&customer.addEventListener("change",filter);filter();})();</script>';
+        $hasAttachments = !empty($message['hasAttachments']);
+        echo '</select></div><div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" required value="'.\e((string)($message['subject'] ?? '')).'"></div><div class="uk-width-1-3@m"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div><div class="uk-width-1-1"><fieldset><legend><strong>Was soll eingelesen werden?</strong></legend><div class="uk-grid-small uk-child-width-1-3@m" uk-grid><label><input class="uk-radio" type="radio" name="import_mode" value="mail_with_attachments"'.($hasAttachments?' checked':' disabled').'> Mail mit Anhängen</label><label><input class="uk-radio" type="radio" name="import_mode" value="mail_only"'.(!$hasAttachments?' checked':'').'> Nur Mail</label><label><input class="uk-radio" type="radio" name="import_mode" value="attachments_only"'.($hasAttachments?'':' disabled').'> Nur Anhänge</label></div></fieldset></div></div><div class="uk-margin-top uk-flex uk-flex-between uk-flex-middle"><div class="w-small w-muted">Konto, Postfach, Ordner, Message-ID, Conversation-ID und Importart werden protokolliert.</div><button class="uk-button w-primary"><span uk-icon="download"></span> Lead aus E-Mail anlegen</button></div></form><div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Mailinhalt</h3><div class="w-mail-body">'.\e($bodyText !== '' ? $bodyText : (string)($message['bodyPreview'] ?? '')).'</div></div><script>(function(){var customer=document.getElementById("mailLeadCustomer"),contact=document.getElementById("mailLeadContact");function filter(){if(!customer||!contact)return;Array.from(contact.options).forEach(function(o,i){if(i===0)return;var show=!customer.value||o.dataset.customer===customer.value;o.hidden=!show;o.disabled=!show;});if(contact.selectedOptions[0]&&contact.selectedOptions[0].disabled)contact.value="";}customer&&customer.addEventListener("change",filter);filter();})();</script>';
     }
 
     private function existingLeadMap(mixed $pdo, array $rows, int $currentUserId, int $mailboxId, ?array $mailbox): array
