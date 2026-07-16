@@ -45,8 +45,20 @@ $customerPhone = trim((string)($lead['customer_phone'] ?? ''));
 $customerEmail = trim((string)($lead['customer_email'] ?? ''));
 $contactPhone = trim((string)(($lead['contact_mobile'] ?? '') ?: ($lead['contact_phone'] ?? '')));
 $contactEmail = trim((string)($lead['contact_email'] ?? ''));
+$normalizeEmailAddress = static function(string $value): string {
+    $value = html_entity_decode(trim($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $value = preg_replace('/^mailto:\s*/i', '', $value) ?? $value;
+    if (preg_match('/[A-Z0-9.!#$%&\'*+\/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', $value, $match)) {
+        $value = (string)$match[0];
+    }
+    return filter_var($value, FILTER_VALIDATE_EMAIL) ? $value : '';
+};
+$customerEmailAddress = $normalizeEmailAddress($customerEmail);
+$contactEmailAddress = $normalizeEmailAddress($contactEmail);
+$customerEmailHref = $customerEmailAddress !== '' ? 'mailto:'.$customerEmailAddress : '';
+$contactEmailHref = $contactEmailAddress !== '' ? 'mailto:'.$contactEmailAddress : '';
 $primaryPhone = $contactPhone !== '' ? $contactPhone : $customerPhone;
-$primaryEmail = $contactEmail !== '' ? $contactEmail : $customerEmail;
+$primaryEmailHref = $contactEmailHref !== '' ? $contactEmailHref : $customerEmailHref;
 
 $detailAttendees = wenzel_lead_attendees_load($pdo, (int)$leadId);
 $leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
@@ -202,7 +214,7 @@ if ($leadIsDeleted) {
                     <button class="wc-button wc-button--primary js-lead-open-activity" type="button"><span uk-icon="plus-circle"></span> Aktivität erfassen</button>
                 <?php endif; ?>
                 <?php if ($primaryPhone !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($normalizePhoneHref($primaryPhone)) ?>"><span uk-icon="receiver"></span> Anrufen</a><?php endif; ?>
-                <?php if ($primaryEmail !== ''): ?><a class="wc-button wc-button--secondary" href="mailto:<?= e($primaryEmail) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
+                <?php if ($primaryEmailHref !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($primaryEmailHref) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
                 <?php if (!$leadIsDeleted): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
                 <div class="uk-inline">
@@ -245,7 +257,7 @@ if ($leadIsDeleted) {
         <div class="w-lead-kpi">
             <div class="w-lead-kpi-label">Ansprechpartner</div>
             <div class="w-lead-kpi-value"><?= e($contactName !== '' ? $contactName : 'Nicht zugeordnet') ?></div>
-            <div class="w-lead-kpi-sub"><?= e($contactMeta ? implode(' · ', $contactMeta) : ($contactEmail !== '' ? $contactEmail : ($contactPhone !== '' ? $contactPhone : 'Keine Kontaktdaten'))) ?></div>
+            <div class="w-lead-kpi-sub"><?php if ($contactEmailHref !== '' && !$contactMeta): ?><a href="<?= e($contactEmailHref) ?>"><?= e($contactEmailAddress) ?></a><?php else: ?><?= e($contactMeta ? implode(' · ', $contactMeta) : ($contactEmail !== '' ? $contactEmail : ($contactPhone !== '' ? $contactPhone : 'Keine Kontaktdaten'))) ?><?php endif; ?></div>
         </div>
         <div class="w-lead-kpi">
             <div class="w-lead-kpi-label">Verantwortlich</div>
@@ -464,12 +476,12 @@ if ($leadIsDeleted) {
                 <div class="w-lead-contact-block">
                     <div class="w-lead-contact-title"><strong><?= e($customerName) ?></strong><?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>">Kundenakt</a><?php endif; ?></div>
                     <?php if ($customerAddress !== ''): ?><div class="w-lead-contact-meta"><?= e($customerAddress) ?></div><?php endif; ?>
-                    <div class="w-lead-contact-actions"><?php if ($customerPhone !== ''): ?><a href="<?= e($normalizePhoneHref($customerPhone)) ?>"><span uk-icon="receiver"></span><?= e($customerPhone) ?></a><?php endif; ?><?php if ($customerEmail !== ''): ?><a href="mailto:<?= e($customerEmail) ?>"><span uk-icon="mail"></span>E-Mail</a><?php endif; ?></div>
+                    <div class="w-lead-contact-actions"><?php if ($customerPhone !== ''): ?><a href="<?= e($normalizePhoneHref($customerPhone)) ?>"><span uk-icon="receiver"></span><?= e($customerPhone) ?></a><?php endif; ?><?php if ($customerEmailHref !== ''): ?><a href="<?= e($customerEmailHref) ?>"><span uk-icon="mail"></span><?= e($customerEmailAddress) ?></a><?php endif; ?></div>
                 </div>
                 <div class="w-lead-contact-block">
                     <div class="w-lead-contact-title"><strong><?= e($contactName !== '' ? $contactName : 'Kein Ansprechpartner') ?></strong><?php if ($contactId > 0): ?><a href="/admin/customer-contact/edit?customer_id=<?= $customerId ?>&id=<?= $contactId ?>">Öffnen</a><?php endif; ?></div>
                     <?php if ($contactMeta): ?><div class="w-lead-contact-meta"><?= e(implode(' · ', $contactMeta)) ?></div><?php endif; ?>
-                    <div class="w-lead-contact-actions"><?php if ($contactPhone !== ''): ?><a href="<?= e($normalizePhoneHref($contactPhone)) ?>"><span uk-icon="receiver"></span><?= e($contactPhone) ?></a><?php endif; ?><?php if ($contactEmail !== ''): ?><a href="mailto:<?= e($contactEmail) ?>"><span uk-icon="mail"></span>E-Mail</a><?php endif; ?></div>
+                    <div class="w-lead-contact-actions"><?php if ($contactPhone !== ''): ?><a href="<?= e($normalizePhoneHref($contactPhone)) ?>"><span uk-icon="receiver"></span><?= e($contactPhone) ?></a><?php endif; ?><?php if ($contactEmailHref !== ''): ?><a href="<?= e($contactEmailHref) ?>"><span uk-icon="mail"></span><?= e($contactEmailAddress) ?></a><?php endif; ?></div>
                 </div>
             </div>
 

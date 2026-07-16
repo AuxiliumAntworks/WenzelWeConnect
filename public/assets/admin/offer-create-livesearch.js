@@ -7,6 +7,8 @@
 
   var customerSelect = document.getElementById('offer-customer-select');
   var contactSelect = document.getElementById('offer-contact-select');
+  var addressSelect = document.getElementById('offer-address-select');
+  var modalAddressSelect = document.getElementById('new-contact-address-select');
   var customerInput = document.getElementById('offer-customer-search');
   var contactInput = document.getElementById('offer-contact-search');
   var customerResults = document.getElementById('offer-customer-results');
@@ -22,11 +24,13 @@
   var contactPicker = document.getElementById('offerContactPicker');
   var customerUrl = form.getAttribute('data-customer-search-url') || '/admin/offers/customer-search';
   var contactUrl = form.getAttribute('data-contact-search-url') || '/admin/offers/contact-search';
+  var addressUrl = form.getAttribute('data-address-search-url') || '/admin/offers/address-search';
 
   if (!customerSelect || !contactSelect || !customerInput || !contactInput) return;
 
   var customerAbort = null;
   var contactAbort = null;
+  var addressAbort = null;
   var customerTimer = null;
   var contactTimer = null;
   var customerActiveIndex = -1;
@@ -104,8 +108,10 @@
     }
     option.textContent = [text(item.name), text(item.role), text(item.email)].filter(Boolean).join(' · ');
     option.dataset.customerId = String(Number(item.customer_id || 0));
+    option.dataset.customerAddressId = String(Number(item.customer_address_id || 0));
+    option.dataset.branchLabel = text(item.branch_label);
     option.dataset.contactName = text(item.name);
-    option.dataset.contactMeta = text(item.role);
+    option.dataset.contactMeta = [text(item.role), text(item.branch_label) ? 'Niederlassung: ' + text(item.branch_label) : ''].filter(Boolean).join(' · ');
     option.dataset.contactEmail = text(item.email);
     option.dataset.contactPhone = text(item.phone);
     return option;
@@ -223,10 +229,47 @@
     clearContact(false);
     dispatchSelection(customerSelect);
     closeResults(customerResults);
+    renderAddressOptions([], 0);
     renderSelected();
   }
 
-  function chooseCustomer(item, preserveContact) {
+  function renderAddressOptions(items, preferredAddressId) {
+    [addressSelect, modalAddressSelect].forEach(function (select) {
+      if (!select) return;
+      var current = String(preferredAddressId || 0);
+      select.innerHTML = '';
+      var main = document.createElement('option');
+      main.value = '0';
+      main.textContent = select === addressSelect ? 'Hauptadresse des Unternehmens' : 'Hauptadresse / keine feste Niederlassung';
+      select.appendChild(main);
+      (items || []).forEach(function (item) {
+        var option = document.createElement('option');
+        option.value = String(item.id);
+        option.textContent = text(item.display || item.label);
+        select.appendChild(option);
+      });
+      select.value = Array.prototype.some.call(select.options, function (option) { return option.value === current; }) ? current : '0';
+      dispatchSelection(select);
+    });
+  }
+
+  function loadAddresses(customerId, preferredAddressId) {
+    if (!addressSelect && !modalAddressSelect) return Promise.resolve();
+    if (addressAbort) addressAbort.abort();
+    if (!customerId) { renderAddressOptions([], 0); return Promise.resolve(); }
+    addressAbort = new AbortController();
+    return fetchJson(addressUrl + '?customer_id=' + encodeURIComponent(String(customerId)), addressAbort)
+      .then(function (data) {
+        if (!data || data.ok !== true) throw new Error('Ungültige Antwort');
+        renderAddressOptions(Array.isArray(data.items) ? data.items : [], preferredAddressId || 0);
+      })
+      .catch(function (error) {
+        if (error && error.name === 'AbortError') return;
+        renderAddressOptions([], 0);
+      });
+  }
+
+  function chooseCustomer(item, preserveContact, preferredAddressId) {
     if (!item || !item.id) {
       clearCustomer(false);
       return;
@@ -237,6 +280,7 @@
     customerInput.value = text(option.dataset.customerName || option.textContent);
     if (!preserveContact && previousCustomerId !== String(option.value)) clearContact(false);
     dispatchSelection(customerSelect);
+    loadAddresses(Number(option.value), Number(preferredAddressId || 0));
     closeResults(customerResults);
     renderSelected();
   }
@@ -257,12 +301,13 @@
         internal_note: item.customer_internal_note || '',
         default_processor_contact_id: item.default_processor_contact_id || 0,
         default_sales_contact_id: item.default_sales_contact_id || 0
-      }, true);
+      }, true, Number(item.customer_address_id || 0));
     }
     var option = ensureContactOption(item);
     contactSelect.value = String(option.value);
     contactInput.value = text(option.dataset.contactName || option.textContent);
     dispatchSelection(contactSelect);
+    loadAddresses(Number(customerSelect.value || 0), Number(option.dataset.customerAddressId || 0));
     closeResults(contactResults);
     renderSelected();
   }
@@ -352,7 +397,7 @@
     var url = customerUrl + '?q=' + encodeURIComponent(text(customerInput.value));
     fetchJson(url, customerAbort).then(function (data) {
       if (!data || data.ok !== true) throw new Error('Ungültige Antwort');
-      renderResults(customerResults, Array.isArray(data.items) ? data.items : [], 'customer', function (item) { chooseCustomer(item, false); });
+      renderResults(customerResults, Array.isArray(data.items) ? data.items : [], 'customer', function (item) { chooseCustomer(item, false, 0); });
     }).catch(function (error) {
       if (error && error.name === 'AbortError') return;
       state(customerResults, 'Die Unternehmenssuche konnte nicht geladen werden.', 'error', false);
@@ -451,6 +496,11 @@
   contactClear.addEventListener('click', function () {
     clearContact(false);
     contactInput.focus();
+  });
+
+  customerSelect.addEventListener('change', function () {
+    var currentAddressId = addressSelect ? Number(addressSelect.value || 0) : 0;
+    loadAddresses(Number(customerSelect.value || 0), currentAddressId);
   });
 
   if (newContactButton) {

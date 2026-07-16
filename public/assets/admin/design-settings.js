@@ -1,0 +1,31 @@
+(function () {
+    'use strict';
+
+    var seconds = document.querySelector('[name="toast_duration_seconds"]');
+    var milliseconds = document.getElementById('toast-duration-ms');
+    function syncToastDuration() {
+        if (!seconds || !milliseconds) return;
+        var value = parseFloat(String(seconds.value).replace(',', '.'));
+        if (!Number.isFinite(value)) value = 5;
+        milliseconds.value = String(Math.round(Math.max(1.5, Math.min(30, value)) * 1000));
+    }
+    if (seconds) {
+        seconds.addEventListener('input', syncToastDuration);
+        if (seconds.form) seconds.form.addEventListener('submit', syncToastDuration);
+        syncToastDuration();
+    }
+
+    document.querySelectorAll('.wc-file-picker__input[data-preview-target]').forEach(function (input) {
+        input.addEventListener('change', function () {
+            var file = input.files && input.files[0];
+            var target = document.getElementById(input.getAttribute('data-preview-target'));
+            if (!file || !target) return;
+            var url = URL.createObjectURL(file);
+            var image = document.createElement('img');
+            image.alt = 'Neue Icon-Vorschau';
+            image.src = url;
+            image.onload = function () { URL.revokeObjectURL(url); };
+            target.replaceChildren(image);
+        });
+    });
+}());

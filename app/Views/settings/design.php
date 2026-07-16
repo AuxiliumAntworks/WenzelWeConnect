@@ -1,0 +1,219 @@
+<?php
+
+use App\Admin\Ui;
+
+/** @var array<string,array<string,mixed>> $settings */
+/** @var array<string,array<string,mixed>> $offerSettings */
+/** @var array<string,array<string,mixed>> $assets */
+/** @var list<string> $errors */
+/** @var array<string,string> $savedPdfValues */
+
+$designValue = static fn(string $key, string $fallback = ''): string => (string)($settings[$key]['setting_value'] ?? $fallback);
+$offerValue = static fn(string $key, string $fallback = ''): string => (string)($offerSettings[$key]['setting_value'] ?? $fallback);
+$assetPath = static fn(string $key, string $fallback = ''): string => (string)($assets[$key]['file_path'] ?? $fallback);
+$chartDefaults = [
+    'chart_revenue_color' => '#82BC21', 'chart_margin_color' => '#111429',
+    'chart_team_color_1' => '#82BC21', 'chart_team_color_2' => '#111429', 'chart_team_color_3' => '#2F6FA3',
+    'chart_team_color_4' => '#E7A73D', 'chart_team_color_5' => '#8B5FBF', 'chart_team_color_6' => '#2A9D8F',
+    'chart_team_color_7' => '#D96C6C', 'chart_team_color_8' => '#65758B',
+];
+$footerTemplate = $offerValue('pdf_footer_left_template', '{{offer_number}} / {{customer_name}} / {{offer_date}}');
+$footerAccent = $offerValue('pdf_footer_accent_color', '#82BC21');
+$footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
+
+\page_start('Design & PDF', 'Globale Gestaltung, Markenmedien und PDF-Ausgabe zentral verwalten.');
+?>
+<link rel="stylesheet" href="/assets/admin/design-settings.css?v=1">
+<div class="wc-stack wc-stack--vertical wc-design-settings">
+    <?php Ui::alertSaved(); ?>
+    <?php if ($savedPdfValues): ?>
+        <?php Ui::toast(
+            'Offertbedingungen: '.($savedPdfValues['pdf_font_size_offer_terms'] ?? '—').' pt · Icon Bedingungen: '.($savedPdfValues['pdf_terms_list_icon_size_mm'] ?? '—').' mm · Icons global: '.($savedPdfValues['pdf_list_icon_size_mm'] ?? '—').' mm · Frachtmatrix: '.($savedPdfValues['pdf_freight_matrix_row_padding_mm'] ?? '—').' mm',
+            'success',
+            'PDF-Werte gespeichert'
+        ); ?>
+    <?php endif; ?>
+    <?php if ($errors): ?>
+        <?= Ui::alert(implode(' · ', array_map(static fn($error): string => (string)$error, $errors)), 'danger', 'Speichern nicht vollständig erfolgreich') ?>
+    <?php endif; ?>
+
+    <form method="post" action="/admin/settings/design/" enctype="multipart/form-data" class="wc-stack wc-stack--vertical" novalidate>
+        <?= \csrf_field() ?>
+        <input type="hidden" name="MAX_FILE_SIZE" value="20971520">
+
+        <div class="wc-actionbar wc-design-settings__actionbar">
+            <div>
+                <h2 class="wc-card__title">Designsystem</h2>
+                <p class="wc-card__subtitle">Die Bereiche sind thematisch gegliedert und können unabhängig geöffnet werden.</p>
+            </div>
+            <div class="wc-actions">
+                <?= Ui::button('UI-Katalog', '/admin/settings/design-system', 'secondary', 'thumbnails') ?>
+                <?= Ui::button('Upload-Info', '/admin/settings/upload-info', 'secondary', 'info') ?>
+                <?= Ui::button('Speichern', '', 'primary', 'check', ['type' => 'submit']) ?>
+            </div>
+        </div>
+
+        <nav class="wc-design-jump" aria-label="Bereiche">
+            <?php foreach (['farben' => 'Farben', 'oberflaeche' => 'Oberfläche', 'medien' => 'Medien', 'dokumente' => 'Dokumente', 'pdf' => 'PDF'] as $id => $label): ?>
+                <a href="#<?= e($id) ?>"><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
+
+        <details class="wc-card wc-design-section" id="farben" open>
+            <summary><span><strong>Farben und Diagramme</strong><small>Globale Design-Tokens sowie Umsatz-, Deckungsbeitrags- und Teamfarben</small></span><span uk-icon="chevron-down"></span></summary>
+            <div class="wc-design-section__body">
+                <h3 class="wc-card__title">Globale Design-Tokens</h3>
+                <div class="wc-design-grid wc-design-grid--colors">
+                    <?php foreach (['color_primary' => ['Logofarbe / Primärfarbe', '#82BC21'], 'color_background_dark' => ['Navbar dunkel', '#111429'], 'color_background_light' => ['Hintergrund dezent', '#F5F5F5'], 'color_text' => ['Schriftfarbe', '#000000'], 'color_surface' => ['Oberfläche', '#FFFFFF'], 'color_success' => ['Erfolg', '#2E7D32'], 'color_warning' => ['Warnung', '#9A5B00'], 'color_danger' => ['Fehler', '#B42318'], 'color_info' => ['Information', '#175CD3']] as $key => [$label, $fallback]): ?>
+                        <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input wc-color-input" type="color" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>"><small><?= e($designValue($key, $fallback)) ?></small></label>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">Diagrammfarben</h3>
+                <div class="wc-design-grid wc-design-grid--colors">
+                    <?php foreach (['chart_revenue_color' => 'Umsatz', 'chart_margin_color' => 'Deckungsbeitrag'] as $key => $label): ?>
+                        <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input wc-color-input" type="color" name="<?= e($key) ?>" value="<?= e($designValue($key, $chartDefaults[$key])) ?>"><small><?= e($designValue($key, $chartDefaults[$key])) ?></small></label>
+                    <?php endforeach; ?>
+                    <?php for ($index = 1; $index <= 8; $index++): $key = 'chart_team_color_'.$index; ?>
+                        <label class="wc-design-field"><span>Teamfarbe <?= $index ?></span><input class="wc-input wc-color-input" type="color" name="<?= e($key) ?>" value="<?= e($designValue($key, $chartDefaults[$key])) ?>"><small><?= e($designValue($key, $chartDefaults[$key])) ?></small></label>
+                    <?php endfor; ?>
+                </div>
+            </div>
+        </details>
+
+        <details class="wc-card wc-design-section" id="oberflaeche" open>
+            <summary><span><strong>Schrift, Navigation und Registerkarten</strong><small>Globale Texte, Abstände und Darstellung der Admin-Oberfläche</small></span><span uk-icon="chevron-down"></span></summary>
+            <div class="wc-design-section__body">
+                <div class="wc-design-grid wc-design-grid--two">
+                    <?php foreach ([
+                        ['font_family', 'Schriftart', 'text', 'Montserrat', '', '', ''],
+                        ['admin_brand_title', 'Header Haupttitel', 'text', 'Wenzel Admin', '', '', ''],
+                        ['admin_brand_subtitle', 'Header Untertitel', 'text', 'Angebots- und Kalkulationstool', '', '', ''],
+                        ['login_brand_subtitle', 'Login Untertitel', 'text', 'Einheitlicher Backend-Zugang', '', '', ''],
+                        ['header_logo_height', 'Navbar-Logohöhe in px', 'number', '44', '24', '120', '1'],
+                        ['login_logo_height', 'Login-Logohöhe in px', 'number', '92', '40', '260', '1'],
+                        ['public_request_logo_height', 'Anfrageformular-Logohöhe Desktop in px', 'number', '88', '48', '180', '1'],
+                        ['public_request_logo_height_mobile', 'Anfrageformular-Logohöhe mobil in px', 'number', '58', '36', '120', '1'],
+                        ['main_nav_item_spacing', 'Abstand Hauptmenüpunkte in px', 'number', '9', '2', '24', '1'],
+                    ] as [$key, $label, $type, $fallback, $min, $max, $step]): ?>
+                        <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input" type="<?= e($type) ?>" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>"<?= $min !== '' ? ' min="'.e($min).'"' : '' ?><?= $max !== '' ? ' max="'.e($max).'"' : '' ?><?= $step !== '' ? ' step="'.e($step).'"' : '' ?>></label>
+                    <?php endforeach; ?>
+                    <label class="wc-design-field"><span>Anzeigedauer Toast-Meldungen in Sekunden</span><input class="wc-input" type="number" min="1.5" max="30" step="0.5" name="toast_duration_seconds" value="<?= e(number_format(((int)$designValue('toast_duration_ms', '5000')) / 1000, 1, '.', '')) ?>"><input type="hidden" name="toast_duration_ms" id="toast-duration-ms" value="<?= e($designValue('toast_duration_ms', '5000')) ?>"><small>Empfohlen: 5 Sekunden</small></label>
+                </div>
+
+                <hr>
+                <h3 class="wc-card__title">Registerkarten</h3>
+                <div class="wc-design-grid wc-design-grid--three">
+                    <label class="wc-design-field"><span>Stil</span><?= Ui::dropdown('tab_design_style', ['modern' => 'Modern / segmentiert', 'underline' => 'Linie / reduziert', 'cards' => 'Karten / hervorgehoben'], $designValue('tab_design_style', 'modern'), 'tab-design-style') ?></label>
+                    <label class="wc-design-field"><span>Ausrichtung</span><?= Ui::dropdown('tab_design_alignment', ['left' => 'Links, natürliche Breite', 'stretch' => 'Gesamte Breite'], $designValue('tab_design_alignment', 'left'), 'tab-design-alignment') ?></label>
+                    <label class="wc-design-field"><span>Größe</span><?= Ui::dropdown('tab_design_size', ['standard' => 'Standard', 'compact' => 'Kompakt'], $designValue('tab_design_size', 'standard'), 'tab-design-size') ?></label>
+                </div>
+                <div class="wc-design-tabs-preview" id="tab-design-preview"><button type="button" class="is-active">Übersicht</button><button type="button">Leads <span>12</span></button><button type="button">Angebote <span>5</span></button><button type="button">Adressen <span>3</span></button></div>
+
+                <hr>
+                <?= Ui::checkbox('seo_noindex_nofollow', 'Suchmaschinen ausschließen', $designValue('seo_noindex_nofollow', '1') === '1', '1', 'Setzt noindex, nofollow, X-Robots-Tag und robots.txt. Für das interne System empfohlen.') ?>
+            </div>
+        </details>
+
+        <details class="wc-card wc-design-section" id="medien">
+            <summary><span><strong>Markenmedien</strong><small>Logos, Icon, Login-Hintergrund und Browser-Icon</small></span><span uk-icon="chevron-down"></span></summary>
+            <div class="wc-design-section__body">
+                <div class="wc-design-grid wc-design-grid--three">
+                    <?php foreach ([
+                        ['main_logo', 'Logo Standard', '.svg,.png,.jpg,.jpeg,.webp'],
+                        ['main_logo_dark', 'Logo dunkle Navbar', '.svg,.png,.jpg,.jpeg,.webp'],
+                        ['main_icon', 'Icon', '.svg,.png,.jpg,.jpeg,.webp'],
+                    ] as [$key, $label, $accept]): ?>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="image; ratio:2"></span><strong><?= e($label) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, $accept) ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?></small></div>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--login"<?= $assetPath('login_background_image') !== '' ? ' style="background-image:linear-gradient(rgba(17,20,41,.35),rgba(17,20,41,.35)),url(/asset/login-background)"' : '' ?>><span uk-icon="image; ratio:2"></span><strong>Login-Hintergrund</strong></div><label>Hintergrundbild Login</label><?= Ui::filePicker('login_background_image', 'design-login-background', false, '.svg,.png,.jpg,.jpeg,.webp') ?><small>Aktuell: <?= e($assetPath('login_background_image', 'nicht hinterlegt')) ?> · maximal 5 MB</small></div>
+                    <div class="wc-design-upload"><div class="wc-design-upload__preview"><?php if ($assetPath('site_favicon') !== ''): ?><img src="/asset/favicon?v=<?= rawurlencode((string)($assets['site_favicon']['updated_at'] ?? '')) ?>" alt="Favicon"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong>Browser-Icon</strong></div><label>Favicon</label><?= Ui::filePicker('site_favicon', 'design-favicon', false, '.ico,.png,.svg') ?><small>Aktuell: <?= e($assetPath('site_favicon', 'nicht hinterlegt')) ?> · maximal 5 MB</small></div>
+                </div>
+            </div>
+        </details>
+
+        <details class="wc-card wc-design-section" id="dokumente">
+            <summary><span><strong>Briefpapier</strong><small>Angebote, Kooperationsvereinbarungen und Berichte</small></span><span uk-icon="chevron-down"></span></summary>
+            <div class="wc-design-section__body">
+                <div class="wc-design-grid wc-design-grid--three">
+                    <?php foreach ([
+                        ['offer_letterhead_pdf', 'Angebotsdokumente', 'Briefpapier für Angebote'],
+                        ['cooperation_letterhead_pdf', 'Kooperationsvereinbarungen', 'Eigenes KV-Briefpapier'],
+                        ['report_letterhead_pdf', 'Berichtsdokumente', 'Eigenes Berichtsbriefpapier'],
+                    ] as [$key, $title, $label]): ?>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong><?= e($title) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, 'application/pdf,.pdf') ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?> · maximal 20 MB</small><?php if ($assetPath($key) !== ''): ?><?= Ui::button('PDF öffnen', '/admin/asset?key='.$key, 'ghost', 'file-pdf', ['target' => '_blank']) ?><?php endif; ?></div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="wc-design-checks"><?= Ui::checkbox('report_pdf_use_letterhead', 'Berichtsbriefpapier als Hintergrund verwenden', $offerValue('report_pdf_use_letterhead', '1') === '1') ?></div>
+            </div>
+        </details>
+
+        <details class="wc-card wc-design-section" id="pdf" open>
+            <summary><span><strong>PDF-Ausgabe</strong><small>Seitenränder, Schrift, Icons, Engine und Fußzeile</small></span><span uk-icon="chevron-down"></span></summary>
+            <div class="wc-design-section__body">
+                <h3 class="wc-card__title">Seitenränder</h3>
+                <div class="wc-design-grid wc-design-grid--four">
+                    <?php foreach (['pdf_margin_left_mm' => ['Links', '15'], 'pdf_margin_right_mm' => ['Rechts', '15'], 'pdf_margin_top_mm' => ['Oben', '20'], 'pdf_margin_bottom_mm' => ['Unten', '20']] as $key => [$label, $fallback]): ?>
+                        <label class="wc-design-field"><span><?= e($label) ?> mm</span><input class="wc-input" type="number" step="0.1" min="0" max="100" name="<?= e($key) ?>" value="<?= e($offerValue($key, $fallback)) ?>"></label>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">PDF-Schrift</h3>
+                <div class="wc-design-grid wc-design-grid--three">
+                    <label class="wc-design-field"><span>PDF-Schriftart</span><?= Ui::dropdown('pdf_font_family', ['Helvetica' => 'Helvetica', 'Times-Roman' => 'Times', 'Courier' => 'Courier', 'Montserrat' => 'Montserrat / Webfont'], $offerValue('pdf_font_family', 'Helvetica'), 'pdf-font-family') ?></label>
+                    <?php foreach ([
+                        ['pdf_font_size_base', 'Standardtextgröße pt', '10', '6', '18', '0.5'],
+                        ['pdf_font_size_heading', 'Überschriftgröße pt', '16', '10', '30', '0.5'],
+                        ['pdf_font_size_description', 'Beschreibungstext pt', '9', '5', '18', '0.5'],
+                        ['pdf_font_size_offer_terms', 'Offertbedingungen pt', $offerValue('pdf_font_size_base', '10'), '5', '18', '0.1'],
+                        ['pdf_terms_list_icon_size_mm', 'Icongröße Offert- und Lieferbedingungen mm', $offerValue('pdf_list_icon_size_mm', '3.2'), '1', '12', '0.1'],
+                        ['pdf_font_size_footer', 'Fußzeile pt', '7.5', '5', '12', '0.5'],
+                        ['pdf_list_icon_size_mm', 'Icongröße Aufzählungen mm', '3.2', '1', '12', '0.1'],
+                    ] as [$key, $label, $fallback, $min, $max, $step]): ?>
+                        <?php $localeDecimal = in_array($key, ['pdf_font_size_offer_terms', 'pdf_terms_list_icon_size_mm', 'pdf_list_icon_size_mm'], true); ?>
+                        <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input" type="<?= $localeDecimal ? 'text' : 'number' ?>"<?= $localeDecimal ? ' inputmode="decimal"' : '' ?> step="<?= e($step) ?>" min="<?= e($min) ?>" max="<?= e($max) ?>" name="<?= e($key) ?>" value="<?= e($offerValue($key, $fallback)) ?>"><?php if ($key === 'pdf_font_size_offer_terms'): ?><small>Gilt auch für den Text innerhalb der Aufzählungen.</small><?php elseif ($key === 'pdf_terms_list_icon_size_mm'): ?><small>Nur für Aufzählungen in den Offert- und Lieferbedingungen.</small><?php elseif ($key === 'pdf_list_icon_size_mm'): ?><small>Globale Icongröße für alle anderen Aufzählungen.</small><?php endif; ?></label>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">Frachtmatrix</h3>
+                <div class="wc-design-grid wc-design-grid--three">
+                    <label class="wc-design-field"><span>Zeilenabstand Frachtmatrix mm</span><input class="wc-input" type="text" inputmode="decimal" name="pdf_freight_matrix_row_padding_mm" value="<?= e($offerValue('pdf_freight_matrix_row_padding_mm', '2')) ?>"><small>Werte von 0 bis 10 mm; Komma und Punkt sind zulässig. Gilt ober- und unterhalb des Inhalts jeder Matrixzeile.</small></label>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">Destinationen-Icons</h3>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <?php foreach ([
+                        ['pdf_destination_pickup_icon_file', 'pdf_destination_pickup_icon_asset', 'Icon Abholung / ausgehend', 'pickup'],
+                        ['pdf_destination_delivery_icon_file', 'pdf_destination_delivery_icon_asset', 'Icon Lieferung / eintreffend', 'delivery'],
+                    ] as [$fileKey, $assetKey, $label, $fallbackType]): ?>
+                        <div class="wc-design-upload wc-destination-icon-setting"><div class="wc-destination-icon-preview" id="preview-<?= e($fallbackType) ?>"><?php if ($assetPath($assetKey) !== ''): ?><img src="/admin/asset?key=<?= e($assetKey) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$assetKey]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>"><?php else: ?><span><?= e(\offer_destination_icon_fallback_glyph($fallbackType)) ?></span><?php endif; ?></div><label><?= e($label) ?></label><?= Ui::filePicker($fileKey, 'design-'.$fileKey, false, '.svg,.png,.jpg,.jpeg,.webp', ['data-preview-target' => 'preview-'.$fallbackType]) ?><small>Aktuell: <?= e($assetPath($assetKey, 'Fallback-Symbol aktiv')) ?> · maximal 1 MB</small></div>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">Engine und Ausgabe</h3>
+                <div class="wc-design-grid wc-design-grid--two">
+                    <label class="wc-design-field"><span>PDF-Engine</span><?= Ui::dropdown('pdf_engine', ['auto' => 'Automatisch: mPDF, sonst Fallback', 'mpdf' => 'mPDF erzwingen', 'native' => 'Native Ausgabe'], $offerValue('pdf_engine', 'auto'), 'pdf-engine') ?></label>
+                    <div class="wc-design-checks">
+                        <?= Ui::checkbox('pdf_use_letterhead', 'Briefpapier als Hintergrund verwenden', $offerValue('pdf_use_letterhead', '1') === '1') ?>
+                        <?= Ui::checkbox('pdf_toc_enabled', 'Inhaltsverzeichnis nach Deckblatt / Einleitung', $offerValue('pdf_toc_enabled', '0') === '1') ?>
+                    </div>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">PDF-Fußzeile</h3>
+                <div class="wc-design-checks"><?= Ui::checkbox('pdf_footer_enabled', 'Fußzeile in Angebots-PDFs anzeigen', $offerValue('pdf_footer_enabled', '1') === '1') ?></div>
+                <div class="wc-design-grid wc-design-grid--three">
+                    <label class="wc-design-field wc-design-field--wide"><span>Linker Fußzeilentext</span><input class="wc-input" name="pdf_footer_left_template" value="<?= e($footerTemplate) ?>"><small>Platzhalter: {{offer_number}}, {{customer_name}}, {{offer_date}}</small></label>
+                    <label class="wc-design-field"><span>Akzentfarbe</span><input class="wc-input wc-color-input" type="color" name="pdf_footer_accent_color" value="<?= e($footerAccent) ?>"></label>
+                </div>
+                <div class="wc-footer-preview" style="--wc-footer-accent:<?= e($footerAccent) ?>;font-size:<?= e($footerFontSize) ?>pt"><span><?= e(str_replace(['{{offer_number}}', '{{customer_name}}', '{{offer_date}}'], ['AN-2026-001', 'Musterkunde GmbH', date('d.m.Y')], $footerTemplate)) ?></span><span>Seite 1 von 3</span></div>
+            </div>
+        </details>
+
+        <div class="wc-design-settings__footer"><?= Ui::button('Design & PDF speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
+    </form>
+</div>
+<script src="/assets/admin/design-settings.js?v=1"></script>
+<?php \page_end(); ?>

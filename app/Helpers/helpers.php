@@ -171,13 +171,16 @@ function editorjs_default_unordered_list_icon_src(): string
     return '/admin/asset?key=main_icon&fallback=/asset/public-logo';
 }
 
-function editorjs_unordered_list_icon_html(?string $src = null, ?float $sizeMm = null): string
+function editorjs_unordered_list_icon_html(?string $src = null, ?float $sizeMm = null, ?float $baselineOffsetMm = null): string
 {
     $src = trim((string)($src ?? editorjs_default_unordered_list_icon_src()));
     $sizeMm = $sizeMm ?? 3.2;
     $sizeMm = max(1.0, min(12.0, $sizeMm));
     $size = number_format($sizeMm, 2, '.', '');
-    $marginTop = number_format(max(0.0, ($sizeMm < 3.2 ? 0.75 : 0.55)), 2, '.', '');
+    $marginTopMm = $baselineOffsetMm === null
+        ? max(0.0, ($sizeMm < 3.2 ? 0.75 : 0.55))
+        : max(0.0, min(6.0, $baselineOffsetMm));
+    $marginTop = number_format($marginTopMm, 2, '.', '');
     if ($src === '') {
         return '<span style="display:inline-block;width:' . e($size) . 'mm;color:#82BC21;font-weight:bold;line-height:1;">•</span>';
     }
@@ -260,7 +263,22 @@ function editorjs_html(?string $value, array $options = []): string
     $unorderedIconSizeMm = isset($options['unordered_list_icon_size_mm']) ? (float)$options['unordered_list_icon_size_mm'] : 3.2;
     $unorderedIconSizeMm = max(1.0, min(12.0, $unorderedIconSizeMm));
     $unorderedIconCellWidth = number_format($unorderedIconSizeMm + 2.3, 2, '.', '');
-    $renderList = static function (array $items, string $tag) use (&$renderList, $cleanInline, $unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconCellWidth): string {
+    $unorderedListFontSizePt = isset($options['unordered_list_font_size_pt']) ? (float)$options['unordered_list_font_size_pt'] : 0.0;
+    $unorderedListFontSizePt = $unorderedListFontSizePt > 0
+        ? max(5.0, min(18.0, $unorderedListFontSizePt))
+        : 0.0;
+    $unorderedListFontStyle = $unorderedListFontSizePt > 0
+        ? 'font-size:'.number_format($unorderedListFontSizePt, 2, '.', '').'pt;'
+        : '';
+    // mPDF setzt die Textgrundlinie bei rund 0,85 em. Für die Offertbedingungen,
+    // die eine eigene Schriftgröße übergeben, wird das Icon daran ausgerichtet.
+    // Beide Zellen beginnen dabei mit demselben oberen Innenabstand; dadurch addiert
+    // sich kein zweiter, von der Grundlinie unabhängiger Versatz mehr.
+    $unorderedIconBaselineOffsetMm = $unorderedListFontSizePt > 0
+        ? max(0.0, ($unorderedListFontSizePt * 25.4 / 72 * 0.85) - $unorderedIconSizeMm)
+        : null;
+    $unorderedIconCellPaddingTop = $unorderedListFontSizePt > 0 ? '0.7' : '0.9';
+    $renderList = static function (array $items, string $tag) use (&$renderList, $cleanInline, $unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconCellWidth, $unorderedListFontStyle, $unorderedIconBaselineOffsetMm, $unorderedIconCellPaddingTop): string {
         if (!$items) {
             return '';
         }
@@ -283,15 +301,15 @@ function editorjs_html(?string $value, array $options = []): string
 
         // Ungeordnete Aufzählungen werden als Tabelle gerendert, damit das Design-Icon
         // sowohl im Admin/HTML als auch in mPDF zuverlässig statt des Standard-Bullets erscheint.
-        $out = '<table class="w-icon-list" style="width:100%;border-collapse:collapse;margin:2.5mm 0 3mm 0;">';
+        $out = '<table class="w-icon-list" style="width:100%;border-collapse:collapse;margin:2.5mm 0 3mm 0;'.$unorderedListFontStyle.'">';
         foreach ($items as $item) {
             $txt = editorjs_list_item_text($item);
             if ($txt === '' && (!is_array($item) || empty($item['items']))) {
                 continue;
             }
             $out .= '<tr>';
-            $out .= '<td style="width:' . e($unorderedIconCellWidth) . 'mm;vertical-align:top;padding:0.9mm 1.4mm 0.9mm 0;">' . editorjs_unordered_list_icon_html($unorderedIconSrc, $unorderedIconSizeMm) . '</td>';
-            $out .= '<td style="vertical-align:top;padding:0.7mm 0 0.9mm 0;">' . $cleanInline($txt);
+            $out .= '<td style="width:' . e($unorderedIconCellWidth) . 'mm;vertical-align:top;padding:' . e($unorderedIconCellPaddingTop) . 'mm 1.4mm 0.9mm 0;">' . editorjs_unordered_list_icon_html($unorderedIconSrc, $unorderedIconSizeMm, $unorderedIconBaselineOffsetMm) . '</td>';
+            $out .= '<td style="vertical-align:top;padding:0.7mm 0 0.9mm 0;'.$unorderedListFontStyle.'">' . $cleanInline($txt);
             if (is_array($item) && !empty($item['items']) && is_array($item['items'])) {
                 $out .= $renderList($item['items'], $tag);
             }
