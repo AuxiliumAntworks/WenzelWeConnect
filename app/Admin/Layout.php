@@ -4,6 +4,7 @@ namespace App\Admin;
 use App\Core\PageRuntime;
 use App\Core\Database;
 use App\Auth\Auth;
+use App\Help\HelpService;
 use Throwable;
 
 final class Layout
@@ -263,6 +264,7 @@ final class Layout
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
+        echo '<link rel="stylesheet" href="/assets/admin/helpdesk.css?v=' . self::staticAssetVersion('assets/admin/helpdesk.css', '1') . '">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
         if (self::sysadminDebugModeActive()) {
@@ -426,6 +428,7 @@ final class Layout
                 ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
                 ['/admin/networks', 'Sicherheit', 'shield'],
                 ['/admin/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
+                ['/admin/settings/help', 'Hilfesystem', 'question'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
                 ['/admin/system', 'Systemstatus', 'server'],
@@ -436,6 +439,7 @@ final class Layout
                 '/admin/system/test-500',
                 '/admin/system/mssql-drivers',
                 '/admin/settings/improvement-suggestions',
+                '/admin/settings/help',
                 '/admin/system',
             ];
             $settingsSections['System & Kontrolle'] = array_values(array_filter(
@@ -582,6 +586,9 @@ final class Layout
 
         echo '</ul>';
 
+        $helpVisible = false;
+        try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
+
         if ($user) {
             $name = trim((string)($user['name'] ?? $user['username'] ?? 'A'));
             $initial = mb_strtoupper(mb_substr($name !== '' ? $name : 'A', 0, 1));
@@ -595,6 +602,7 @@ final class Layout
             echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
             echo '<li' . ($isActive('/admin/signature') ? ' class="uk-active"' : '') . '><a href="/admin/signature"><span uk-icon="pencil"></span><span>Signaturgenerator</span></a></li>';
             echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
+            if ($helpVisible) { echo '<li' . ($isActive('/admin/help') ? ' class="uk-active"' : '') . '><a href="/admin/help"><span uk-icon="question"></span><span>Hilfe &amp; Handbuch</span></a></li>'; }
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; }
             if ($isSysadmin) { echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
@@ -608,7 +616,9 @@ final class Layout
         echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
-            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/signature"><span uk-icon="pencil"></span> Signaturgenerator</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div></div>';
+            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/signature"><span uk-icon="pencil"></span> Signaturgenerator</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div>';
+            if ($helpVisible) { echo '<div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/help"><span uk-icon="question"></span> Hilfe &amp; Handbuch</a></div>'; }
+            echo '</div>';
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
         foreach ($mainItems as [$href, $label, $icon]) {
@@ -677,6 +687,13 @@ final class Layout
         }
         $headerAsideHtml = trim((string)($GLOBALS['wenzel_page_header_aside_html'] ?? ''));
         unset($GLOBALS['wenzel_page_header_aside_html']);
+        $helpVisible = false;
+        try { $helpVisible = HelpService::canView($user); } catch (Throwable) { $helpVisible = false; }
+        if ($helpVisible) {
+            $helpPath = (string)($_SERVER['REQUEST_URI'] ?? '/admin');
+            $helpButton = '<a class="w-help-context-button" href="/admin/help/context?path=' . rawurlencode($helpPath) . '" data-help-context-open aria-label="Hilfe zu dieser Seite öffnen" title="Hilfe zu dieser Seite"><span class="w-help-context-symbol" aria-hidden="true">?</span></a>';
+            $headerAsideHtml = trim($headerAsideHtml . ' ' . $helpButton);
+        }
         echo '<main class="uk-container w-container uk-margin-large-top uk-margin-large-bottom">';
         echo '<header class="w-page-hero wc-page-header"><div class="wc-page-header__content"><div class="w-page-kicker wc-page-header__kicker">' . e($kicker) . '</div><h1 class="w-page-title wc-page-header__title">' . e($title) . '</h1>';
         if ($subtitle !== '') {
@@ -823,6 +840,11 @@ final class Layout
         echo '<button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Verbesserung vorschlagen</button></div></div>';
         if ($debugActive && is_array($user)) { self::renderSysadminDebugPanel($user); }
         echo '</main>';
+        $helpVisible = false;
+        try { $helpVisible = HelpService::canView(is_array($user) ? $user : null); } catch (Throwable) { $helpVisible = false; }
+        if ($helpVisible) {
+            echo '<div class="w-help-drawer-backdrop" data-help-drawer-backdrop hidden></div><aside class="w-help-drawer" data-help-drawer aria-hidden="true" aria-label="Kontextbezogene Hilfe"><div class="w-help-drawer__head"><div><span class="w-help-drawer__eyebrow">Hilfe zu dieser Seite</span><h2 data-help-drawer-title>Hilfe</h2></div><button class="uk-button uk-button-text" type="button" data-help-drawer-close aria-label="Hilfe schließen"><span uk-icon="close"></span></button></div><div class="w-help-drawer__body" data-help-drawer-body><div class="w-help-loading">Hilfe wird geladen …</div></div><div class="w-help-drawer__foot"><a class="uk-button w-primary" href="/admin/help" data-help-full-article>Vollständigen Artikel öffnen</a><button class="uk-button uk-button-text w-improvement-open" type="button" data-improvement-open>Problem melden</button></div></aside><script src="/assets/admin/helpdesk.js?v=' . self::staticAssetVersion('assets/admin/helpdesk.js', '1') . '"></script>';
+        }
         echo '<div id="w-improvement-modal" class="uk-flex-top" uk-modal><div class="uk-modal-dialog uk-margin-auto-vertical w-improvement-dialog"><button class="uk-modal-close-default" type="button" uk-close aria-label="Schließen"></button><form id="w-improvement-form" method="post" action="/admin/improvement-suggestions/create" enctype="multipart/form-data" data-improvement-form><input type="hidden" name="_csrf" value="'.$csrf.'"><input type="hidden" name="page_url" data-improvement-page-url><input type="hidden" name="page_path" data-improvement-page-path><input type="hidden" name="return_path" data-improvement-return-path><input type="hidden" name="client_metadata" data-improvement-metadata><input type="hidden" name="description_payload" data-improvement-description-payload><div class="uk-modal-header"><h2 class="uk-modal-title">Verbesserung vorschlagen</h2><p class="w-card-subtitle uk-margin-remove">Seitenlink und technische Browserdaten werden automatisch ergänzt.</p></div><div class="uk-modal-body" uk-overflow-auto><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Kategorie</label><select class="uk-select" name="category"><option value="improvement">Verbesserung</option><option value="bug">Fehler</option><option value="usability">Bedienung</option><option value="other">Sonstiges</option></select></div><div class="uk-width-2-3@m"><label>Titel *</label><input class="uk-input" name="subject" maxlength="190" required placeholder="Kurze Zusammenfassung"></div><div class="uk-width-1-1"><label>Beschreibung *</label><textarea class="uk-textarea" name="description" rows="7" maxlength="10000" required data-editorjs="off" data-plain-text="1" data-improvement-description placeholder="Was soll verbessert werden? Wie sollte es funktionieren?"></textarea></div><div class="uk-width-1-1"><label>Aufgerufen von</label><input class="uk-input" readonly data-improvement-page-display></div><div class="uk-width-1-1"><div class="w-improvement-screenshot-head"><div><strong>Screenshot der gesamten Seite</strong><div class="w-small w-muted" data-improvement-capture-status>Beim Öffnen wird der aktuelle Tab vollständig von oben bis unten aufgenommen.</div></div><div class="w-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-improvement-recapture><span uk-icon="camera"></span> Neu aufnehmen</button><button class="uk-button uk-button-text uk-button-small" type="button" data-improvement-remove hidden>Entfernen</button></div></div><input class="uk-input uk-margin-small-top" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" data-improvement-file><div class="w-improvement-preview" data-improvement-preview-wrap hidden><img data-improvement-preview alt="Automatisch erstellter vollständiger Seitenscreenshot"><p class="w-small w-muted uk-margin-small-top">Bitte prüfen: Der Screenshot enthält die gesamte Webseite und damit möglicherweise sichtbare vertrauliche Daten.</p></div></div></div></div><div class="uk-modal-footer uk-text-right"><button class="uk-button uk-button-default uk-modal-close" type="button">Abbrechen</button><button class="uk-button w-primary" type="submit" form="w-improvement-form"><span uk-icon="check"></span> Vorschlag senden</button></div></form></div></div>';
         self::htmlEnd();
     }

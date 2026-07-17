@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <filter id="shadow"><feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#111429" flood-opacity=".12"/></filter>
+    <style>text{font-family:Arial,sans-serif;fill:#111429}.small{font-size:16px;fill:#687083}.label{font-size:17px;font-weight:700}.call{font-size:18px;font-weight:700;fill:white}.title{font-size:38px;font-weight:800}.nav{font-size:16px;font-weight:700;fill:white}</style>
+  </defs>
+  <rect width="1440" height="900" fill="#f4f6f8"/>
+  <rect width="1440" height="82" fill="#111429"/>
+  <rect x="38" y="21" width="178" height="40" rx="8" fill="#82BC21"/>
+  <text x="58" y="47" font-size="20" font-weight="800">WENZEL</text>
+  <text class="nav" x="585" y="49">Dashboard</text><text class="nav" x="695" y="49">Kunden</text><text class="nav" x="785" y="49">Leads</text><text class="nav" x="860" y="49">Angebote</text><text class="nav" x="970" y="49">Tools</text><text class="nav" x="1045" y="49">Einstellungen</text>
+  <circle cx="1310" cy="41" r="20" fill="#82BC21"/><text x="1302" y="47" font-size="16" font-weight="800">WM</text>
+  <path d="M1342 37 l6 7 6-7" fill="none" stroke="white" stroke-width="2"/>
+  <g filter="url(#shadow)"><rect x="70" y="130" width="1300" height="690" rx="24" fill="white"/></g>
+  <text class="title" x="115" y="202">Angebot bearbeiten</text>
+  <text class="small" x="115" y="235">Kundendaten, Ansprechpartner, Zuständigkeiten und Angebotsinhalt bearbeiten</text>
+  <circle cx="1300" cy="185" r="25" fill="#82BC21"/><text x="1293" y="194" font-size="27" font-weight="900">?</text>
+  <rect x="115" y="278" width="790" height="90" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
+  <text class="label" x="145" y="316">Kunde und Ansprechpartner</text><text class="small" x="145" y="343">Hauptkontakt und weitere Ansprechpartner für PDF und E-Mail festlegen</text>
+  <rect x="115" y="392" width="790" height="90" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
+  <text class="label" x="145" y="430">Interne Zuständigkeiten</text><text class="small" x="145" y="457">Außendienst, Innendienst, Disponenten und Bereichsleiter zuordnen</text>
+  <rect x="115" y="506" width="790" height="172" rx="16" fill="#f7f8fa" stroke="#e7e9ee"/>
+  <text class="label" x="145" y="545">Angebotsbausteine</text><rect x="145" y="568" width="320" height="76" rx="12" fill="white" stroke="#dfe3e8"/><text x="168" y="600" font-size="16" font-weight="700">Frachtkosten LTL/FTL</text><text class="small" x="168" y="626">Baustein bearbeiten</text>
+  <circle cx="1234" cy="185" r="24" fill="#111429"/><text class="call" x="1228" y="192">1</text><path d="M1258 185 L1275 185" stroke="#82BC21" stroke-width="5"/>
+  <rect x="975" y="252" width="345" height="138" rx="18" fill="#111429"/>
+  <text x="1005" y="292" font-size="20" font-weight="800" fill="white">Kontext-Hilfe öffnen</text>
+  <text x="1005" y="325" font-size="16" fill="white">Das ?-Icon steht im Seitenkopf</text><text x="1005" y="350" font-size="16" fill="white">immer an derselben Stelle.</text>
+  <circle cx="936" cy="470" r="24" fill="#82BC21"/><text class="call" x="930" y="477">2</text><path d="M960 470 L1005 470" stroke="#82BC21" stroke-width="5"/>
+  <rect x="975" y="420" width="345" height="156" rx="18" fill="#eaf5d8"/>
+  <text x="1005" y="460" font-size="20" font-weight="800">Direkt zum Thema</text>
+  <text class="small" x="1005" y="494">Die Route und der Bausteintyp</text><text class="small" x="1005" y="520">bestimmen Artikel und Abschnitt.</text><text class="small" x="1005" y="546">Eingaben auf der Seite bleiben erhalten.</text>
+  <text x="70" y="865" font-size="15" fill="#687083">Abbildung 1 · Kontextbezogener Hilfeaufruf im Wenzel-Seitenkopf</text>
+</svg>

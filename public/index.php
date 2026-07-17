@@ -24,6 +24,7 @@ use App\Services\MssqlAddressJobService;
 use App\Support\CountryNormalizer;
 use App\Http\Router;
 use App\Views\ViewRenderer;
+use App\Help\HelpService;
 
 require __DIR__ . '/../app/bootstrap.php';
 Env::load(__DIR__ . '/../.env');
@@ -110,7 +111,7 @@ if (in_array($path, ['/index.php', '/public/index.php'], true)) {
 
 // v1228: eindeutiger Deploy-/Build-Marker fuer Fehleranalyse auf Plesk/fcgid.
 if (!defined('WENZEL_BUILD_ID')) {
-    define('WENZEL_BUILD_ID', 'v1443_browser_test_access');
+    define('WENZEL_BUILD_ID', 'v1444_help_system');
 }
 if (!headers_sent()) {
     header('X-Wenzel-Build: ' . WENZEL_BUILD_ID);
@@ -57053,6 +57054,136 @@ if ($path === '/admin/roles/edit') {
         echo '</div></div>';
     }
     echo '</div><div class="uk-margin"><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button> <a class="uk-button uk-button-default" href="/admin/roles">Abbrechen</a></div></form>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/settings/help') {
+    require_admin();
+    if (!current_user_is_sysadmin()) {
+        http_response_code(403);
+        exit('Das Hilfesystem darf ausschließlich von Sysadmins konfiguriert werden.');
+    }
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        csrf_check();
+        $mode = strtolower(trim((string)($_POST['help_visibility_mode'] ?? '')));
+        try {
+            HelpService::saveMode($mode);
+            Audit::log('settings.help_system.saved', current_user_id(), 'offer_settings', 'help_visibility_mode', ['mode'=>$mode]);
+            redirect('/admin/settings/help?saved=1');
+        } catch (Throwable $e) {
+            error_log('Hilfesystem-Einstellung konnte nicht gespeichert werden: '.$e->getMessage());
+            redirect('/admin/settings/help?error=save');
+        }
+    }
+    $helpMode = HelpService::mode();
+    page_start('Hilfesystem', 'Kontextbezogene Hilfe und Hilfe-Center kontrolliert freischalten.', null, 'System & Kontrolle');
+    if (isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Die Sichtbarkeit des Hilfesystems wurde gespeichert.</div>';
+    if (isset($_GET['error'])) echo '<div class="uk-alert-danger" uk-alert>Die Einstellung konnte nicht gespeichert werden.</div>';
+    echo '<div class="uk-grid-medium" uk-grid><div class="uk-width-2-3@m"><form method="post" class="w-form-panel">'.csrf_field().'<h2 class="w-card-title">Sichtbarkeit</h2><p class="w-card-subtitle">Die Auswahl gilt serverseitig für Hilfe-Button, Hilfe-Center, Kontext-Endpunkt und direkte Artikel-URLs.</p><div class="w-help-mode-options uk-margin-top">';
+    $helpModes = [
+        HelpService::MODE_OFF => ['Aus', 'Das Hilfesystem ist für alle Benutzer deaktiviert. Die Einstellungsseite bleibt für Sysadmins erreichbar.'],
+        HelpService::MODE_SYSADMIN => ['Nur Sysadmin', 'Sysadmins können Inhalte und Zuordnungen prüfen; alle anderen Benutzer sehen keine Hilfe.'],
+        HelpService::MODE_ALL => ['Alle angemeldeten Benutzer', 'Die kontextbezogene Hilfe ist produktiv sichtbar. Sysadmin-Artikel bleiben geschützt.'],
+    ];
+    foreach ($helpModes as $value=>$meta) {
+        echo '<label class="w-help-mode-option"><input class="uk-radio" type="radio" name="help_visibility_mode" value="'.e($value).'"'.checked($helpMode===$value).'><span><strong>'.e($meta[0]).'</strong><small>'.e($meta[1]).'</small></span></label>';
+    }
+    echo '</div><div class="uk-margin"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Einstellung speichern</button></div></form></div><div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h3 class="w-card-title">Aktueller Zustand</h3><p><span class="uk-label '.($helpMode===HelpService::MODE_ALL?'w-badge-active':($helpMode===HelpService::MODE_OFF?'w-badge-inactive':'w-badge-locked')).'">'.e($helpModes[$helpMode][0] ?? $helpMode).'</span></p><p class="w-muted">Empfehlung: zunächst im Modus <strong>Nur Sysadmin</strong> prüfen und erst nach fachlicher Freigabe für alle Benutzer aktivieren.</p>'.(HelpService::canView()?'<a class="uk-button uk-button-default uk-width-1-1" href="/admin/help"><span uk-icon="question"></span> Hilfe-Center öffnen</a>':'').'</div></div></div>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/help/context') {
+    Auth::requireLogin();
+    if (!HelpService::canView()) {
+        http_response_code(404);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error'=>'not_available'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $sourcePath = trim((string)($_GET['path'] ?? '/admin'));
+    $article = HelpService::contextArticle($sourcePath);
+    if (!$article) {
+        http_response_code(404);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error'=>'article_missing'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'title'=>(string)$article['title'],
+        'html'=>(string)$article['html'],
+        'article_url'=>'/admin/help/article?slug='.rawurlencode((string)$article['slug']),
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+if ($path === '/admin/help/asset') {
+    Auth::requireLogin();
+    if (!HelpService::canView()) { http_response_code(404); exit; }
+    $file = trim((string)($_GET['file'] ?? ''));
+    if (!preg_match('/^[a-z0-9._-]+\.svg$/i', $file)) { http_response_code(404); exit; }
+    $assetPath = dirname(__DIR__).'/docs/helpdesk/screenshots/'.$file;
+    if (!is_file($assetPath)) { http_response_code(404); exit; }
+    header('Content-Type: image/svg+xml; charset=utf-8');
+    header('Cache-Control: private, max-age=3600');
+    header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+    readfile($assetPath);
+    exit;
+}
+
+if ($path === '/admin/help/article') {
+    Auth::requireLogin();
+    if (!HelpService::canView()) { http_response_code(404); exit('Hilfe nicht verfügbar.'); }
+    $slug = trim((string)($_GET['slug'] ?? ''));
+    $article = HelpService::article($slug);
+    if (!$article || !HelpService::articleAllowed($article)) { http_response_code(404); exit('Hilfethema nicht gefunden.'); }
+    $category = trim((string)($article['category'] ?? 'Hilfe')) ?: 'Hilfe';
+    $categoryArticles = array_values(array_filter(HelpService::articles(), static fn(array $item): bool => (string)($item['category'] ?? '')===$category && HelpService::articleAllowed($item)));
+    page_start((string)$article['title'], (string)($article['summary'] ?? ''), null, 'Hilfe & Handbuch');
+    echo '<div class="w-help-article-layout"><nav class="w-help-article-nav" aria-label="Hilfethemen in '.e($category).'"><strong>'.e($category).'</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
+    foreach ($categoryArticles as $item) echo '<li'.((string)$item['slug']===$slug?' class="uk-active"':'').'><a href="/admin/help/article?slug='.rawurlencode((string)$item['slug']).'">'.e((string)$item['title']).'</a></li>';
+    echo '</ul><hr><a href="/admin/help"><span uk-icon="arrow-left"></span> Hilfe-Center</a></nav><article class="w-help-article"><div class="w-help-meta"><span>'.e($category).'</span>'.(!empty($article['verified_build'])?'<span>Geprüft: '.e((string)$article['verified_build']).'</span>':'').(!empty($article['verified_at'])?'<span>'.e((string)$article['verified_at']).'</span>':'').'</div>'.(string)$article['html'];
+    $relatedArticles=[];
+    foreach ((array)($article['related'] ?? []) as $relatedSlug) {
+        $related=HelpService::article((string)$relatedSlug);
+        if ($related && HelpService::articleAllowed($related)) $relatedArticles[]=$related;
+    }
+    if ($relatedArticles) {
+        echo '<section class="w-help-related"><h2>Verwandte Themen</h2><div class="w-help-results">';
+        foreach ($relatedArticles as $related) echo '<a class="w-help-result" href="/admin/help/article?slug='.rawurlencode((string)$related['slug']).'"><strong>'.e((string)$related['title']).'</strong><span>'.e((string)($related['summary'] ?? '')).'</span></a>';
+        echo '</div></section>';
+    }
+    echo '<hr><div class="w-actionbar"><strong>War diese Anleitung hilfreich?</strong><button class="uk-button uk-button-default uk-button-small w-improvement-open" type="button" data-improvement-open><span uk-icon="comment"></span> Fehler oder Ergänzung melden</button></div></article></div>';
+    page_end(); exit;
+}
+
+if ($path === '/admin/help') {
+    Auth::requireLogin();
+    if (!HelpService::canView()) { http_response_code(404); exit('Hilfe nicht verfügbar.'); }
+    $query = trim((string)($_GET['q'] ?? ''));
+    $articles = HelpService::search($query, 100);
+    $categories = [];
+    foreach (HelpService::search('', 200) as $article) $categories[(string)($article['category'] ?? 'Weitere Themen')][]=$article;
+    ksort($categories);
+    page_start('Hilfe & Handbuch', 'Antworten nach Arbeitsablauf, Rolle oder aktueller Systemseite finden.', null, 'Wenzel-Hilfesystem');
+    echo '<form method="get" class="w-help-center-search"><input class="uk-input" type="search" name="q" value="'.e($query).'" placeholder="Hilfethemen durchsuchen, z. B. Disponent Tagespreis" autofocus><button class="uk-button w-primary" type="submit"><span uk-icon="search"></span> Suchen</button></form>';
+    if ($query !== '') {
+        echo '<div class="w-actionbar uk-margin-large-top"><div><h2 class="w-card-title">Suchergebnisse</h2><p class="w-card-subtitle">'.count($articles).' passende Themen für „'.e($query).'“</p></div><a href="/admin/help" class="uk-button uk-button-default">Suche zurücksetzen</a></div><div class="w-help-results">';
+        foreach ($articles as $article) echo '<a class="w-help-result" href="/admin/help/article?slug='.rawurlencode((string)$article['slug']).'"><strong>'.e((string)$article['title']).'</strong><span>'.e((string)($article['summary'] ?? '')).'</span></a>';
+        if (!$articles) echo '<div class="w-empty">Kein passendes Hilfethema gefunden. Verwenden Sie „Verbesserung vorschlagen“, um das fehlende Thema zu melden.</div>';
+        echo '</div>';
+    } else {
+        echo '<h2 class="w-card-title uk-margin-large-top">Themenbereiche</h2><div class="w-help-category-grid">';
+        foreach ($categories as $category=>$items) {
+            $first=$items[0] ?? null;
+            if (!$first) continue;
+            echo '<a class="w-help-category-card" href="/admin/help/article?slug='.rawurlencode((string)$first['slug']).'"><strong>'.e($category).'</strong><span>'.count($items).' '.(count($items)===1?'Thema':'Themen').'</span></a>';
+        }
+        echo '</div><h2 class="w-card-title uk-margin-large-top">Alle Hilfethemen</h2><div class="w-help-results">';
+        foreach ($articles as $article) echo '<a class="w-help-result" href="/admin/help/article?slug='.rawurlencode((string)$article['slug']).'"><strong>'.e((string)$article['title']).'</strong><span>'.e((string)($article['summary'] ?? '')).'</span></a>';
+        echo '</div>';
+    }
     page_end(); exit;
 }
 

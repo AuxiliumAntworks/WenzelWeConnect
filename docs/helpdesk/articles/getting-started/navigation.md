@@ -1,0 +1,33 @@
+---
+slug: getting-started/navigation
+title: Navigation und persönlicher Bereich
+summary: Hauptbereiche, Benutzermenü und kontextbezogene Hilfe sicher verwenden.
+category: Erste Schritte
+keywords:
+  - Dashboard
+  - Navigation
+  - Benutzermenü
+  - Hilfe
+verified_build: v1443
+verified_at: 2026-07-17
+---
+# Navigation und persönlicher Bereich
+
+Das Hauptmenü führt zu **Dashboard**, **Kunden**, **Leads**, **Angeboten**, **Tools** und **Einstellungen**. Welche Einträge sichtbar sind, hängt von Ihrer Rolle ab.
+
+![Position des kontextbezogenen Hilfeaufrufs](helpdesk:01-navigation-help-entry.svg)
+
+## Hilfe zur aktuellen Seite öffnen
+
+1. Klicken Sie im Seitenkopf auf das grüne **?**-Icon.
+2. Lesen Sie die Kurzschritte im seitlichen Hilfe-Panel.
+3. Öffnen Sie bei Bedarf den vollständigen Artikel.
+4. Schließen Sie das Panel. Ungespeicherte Eingaben auf der Arbeitsseite bleiben erhalten.
+
+Die vollständige Hilfe mit Suche und allen Themen öffnen Sie über **Hilfe & Handbuch** im Benutzermenü.
+
+## Persönlicher Bereich
+
+Im Benutzermenü finden Sie Ihre Benutzerdaten, den Signaturgenerator, Microsoft-Mailkonten, **Hilfe & Handbuch** und die Abmeldung.
+
+> Menüpunkte, die Ihre Rolle nicht verwenden darf, werden nicht angezeigt.

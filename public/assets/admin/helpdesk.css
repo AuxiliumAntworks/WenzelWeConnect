@@ -1,0 +1,26 @@
+.w-help-context-button{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;flex:0 0 46px;border-radius:50%;background:#82bc21;border:1px solid rgba(17,20,41,.16);box-shadow:0 8px 20px rgba(17,20,41,.14);color:#111429!important;font-weight:900;text-decoration:none}
+.w-help-context-button:hover,.w-help-context-button:focus{background:#111429;color:#fff!important;text-decoration:none;transform:translateY(-1px)}
+.w-help-context-symbol{font-size:25px;line-height:1;font-family:Arial,sans-serif;font-weight:900}
+.wc-page-header__actions>.w-help-context-button{width:46px}
+.w-help-drawer-backdrop{position:fixed;inset:0;background:rgba(17,20,41,.38);z-index:1090}
+.w-help-drawer{position:fixed;top:0;right:0;width:min(560px,100vw);height:100vh;background:#fff;z-index:1100;box-shadow:-18px 0 56px rgba(17,20,41,.22);transform:translateX(105%);transition:transform .22s ease;display:flex;flex-direction:column;border-top:7px solid #82bc21}
+.w-help-drawer.is-open{transform:translateX(0)}
+.w-help-drawer__head{display:flex;justify-content:space-between;gap:20px;padding:27px 30px 20px;border-bottom:1px solid #e7e9ee}
+.w-help-drawer__head h2{margin:4px 0 0;font-size:28px;font-weight:900;color:#111429}
+.w-help-drawer__eyebrow{font-size:12px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#687083}
+.w-help-drawer__body{padding:26px 30px;overflow:auto;flex:1;line-height:1.65}
+.w-help-drawer__body h2,.w-help-drawer__body h3,.w-help-drawer__body h4{color:#111429;font-weight:900;margin-top:1.3em}
+.w-help-drawer__body blockquote,.w-help-article blockquote{background:#eaf5d8;border-left:4px solid #82bc21;border-radius:0 12px 12px 0;padding:14px 18px;margin:18px 0;color:#111429}
+.w-help-drawer__foot{display:flex;align-items:center;gap:18px;padding:18px 30px;border-top:1px solid #e7e9ee;background:#f7f8fa}
+.w-help-loading{color:#687083;padding:20px 0}
+.w-help-center-search{display:flex;gap:10px;background:#fff;padding:14px;border:1px solid #e7e9ee;border-radius:18px;box-shadow:var(--w-shadow-soft)}
+.w-help-center-search .uk-input{border:0;background:transparent;font-size:18px}
+.w-help-category-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.w-help-category-card{display:block;padding:24px;border-radius:18px;border:1px solid #e7e9ee;background:#fff;color:#111429!important;text-decoration:none!important;box-shadow:var(--w-shadow-soft)}
+.w-help-category-card:hover{border-color:#82bc21;transform:translateY(-2px)}
+.w-help-category-card strong{display:block;font-size:19px;margin-bottom:8px}.w-help-category-card span{color:#687083}
+.w-help-results{display:grid;gap:12px}.w-help-result{display:block;padding:19px 22px;background:#fff;border:1px solid #e7e9ee;border-radius:15px;color:#111429!important;text-decoration:none!important}.w-help-result:hover{border-color:#82bc21}.w-help-result strong{display:block;font-size:18px}.w-help-result span{display:block;color:#687083;margin-top:5px}
+.w-help-article-layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px}.w-help-article-nav{align-self:start;position:sticky;top:18px;padding:20px;background:#fff;border:1px solid #e7e9ee;border-radius:18px}.w-help-article{padding:30px 36px;background:#fff;border:1px solid #e7e9ee;border-radius:20px;line-height:1.72}.w-help-article h2,.w-help-article h3,.w-help-article h4{font-weight:900;color:#111429}.w-help-meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}.w-help-meta span{background:#f1f3f5;border-radius:999px;padding:5px 10px;font-size:12px;color:#687083}.w-help-figure{margin:22px 0}.w-help-figure img{display:block;width:100%;height:auto;border:1px solid #e7e9ee;border-radius:16px;background:#f7f8fa}.w-help-figure figcaption{margin-top:8px;color:#687083;font-size:13px}
+.w-help-mode-options{display:grid;gap:12px}.w-help-mode-option{display:flex;gap:14px;align-items:flex-start;padding:18px;border:1px solid #e7e9ee;border-radius:14px;background:#fff}.w-help-mode-option:has(input:checked){border-color:#82bc21;box-shadow:0 0 0 3px rgba(130,188,33,.14)}.w-help-mode-option strong{display:block}.w-help-mode-option small{display:block;color:#687083;margin-top:4px}
+.w-help-related{margin-top:34px;padding-top:10px}.w-help-related .w-help-result{background:#f7f8fa}
+@media(max-width:900px){.w-help-context-button{width:42px;height:42px;flex-basis:42px}.wc-page-header__actions>.w-help-context-button{width:42px}.w-help-article-layout{grid-template-columns:1fr}.w-help-article-nav{position:static}.w-help-center-search{flex-direction:column}}

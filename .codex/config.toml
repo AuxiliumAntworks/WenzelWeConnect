@@ -1,0 +1,2 @@
+[mcp_servers.codegraph-analyzer]
+url = "http://localhost:6010/mcp"
