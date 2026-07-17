@@ -262,7 +262,7 @@ final class Layout
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
         echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
-        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=1455">';
+        echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
         echo '<style>.uk-navbar-container.w-top,.w-top{background:' . $dark . ' !important;background-color:' . $dark . ' !important}.w-top .w-logo{height:' . $headerLogoHeight . 'px !important;width:auto !important;max-height:none !important;max-width:none !important}</style>';
         if (self::sysadminDebugModeActive()) {
@@ -425,7 +425,7 @@ final class Layout
                 ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
                 ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
                 ['/admin/networks', 'Sicherheit', 'shield'],
-                ['/admin/settings/trusted-networks', 'Standort-IP-Adressen', 'location'],
+                ['/admin/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
                 ['/admin/system', 'Systemstatus', 'server'],

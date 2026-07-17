@@ -309,6 +309,19 @@ html body .uk-offcanvas-bar{
   background:#fff;border:1px solid rgba(231,233,238,.95);border-radius:22px;
   box-shadow:var(--w-shadow-soft);padding:24px;
 }
+
+/* Angebotsbaustein Zusatzleistungen:
+   Die allgemeine Grid-Kartenregel setzt verschachtelte .w-card/.uk-card sonst
+   auf height:100%. Bei mehreren Leistungen wächst dadurch bereits die erste
+   Karte auf die Höhe des gesamten Formulars und alle weiteren Einträge werden
+   scheinbar ausgeblendet. */
+[data-service-options]{display:grid;gap:12px;align-items:start;}
+[data-service-options] > .w-service-option-row{
+  height:auto !important;
+  min-height:0;
+  align-self:start;
+  margin-top:0 !important;
+}
 .w-form-section{
   background:#fafbfc;border:1px solid #edf0f3;border-radius:18px;padding:18px;margin-bottom:16px;
 }

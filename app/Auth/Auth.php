@@ -2,6 +2,7 @@
 namespace App\Auth;
 
 use App\Core\Database;
+use App\Services\BrowserTestAccessService;
 
 final class Auth
 {
@@ -19,7 +20,10 @@ final class Auth
 
     public static function check(): bool
     {
-        return self::user() !== null && !empty($_SESSION['2fa_passed']) && self::deviceCredentialStillValid();
+        return self::user() !== null
+            && !empty($_SESSION['2fa_passed'])
+            && self::deviceCredentialStillValid()
+            && BrowserTestAccessService::sessionStillValid($_SESSION, $_SERVER);
     }
 
     /**

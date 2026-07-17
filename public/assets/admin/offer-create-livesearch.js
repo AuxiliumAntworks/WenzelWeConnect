@@ -7,6 +7,7 @@
 
   var customerSelect = document.getElementById('offer-customer-select');
   var contactSelect = document.getElementById('offer-contact-select');
+  var contactIdsSelect = document.getElementById('offer-contact-ids-select');
   var addressSelect = document.getElementById('offer-address-select');
   var modalAddressSelect = document.getElementById('new-contact-address-select');
   var customerInput = document.getElementById('offer-customer-search');
@@ -26,7 +27,7 @@
   var contactUrl = form.getAttribute('data-contact-search-url') || '/admin/offers/contact-search';
   var addressUrl = form.getAttribute('data-address-search-url') || '/admin/offers/address-search';
 
-  if (!customerSelect || !contactSelect || !customerInput || !contactInput) return;
+  if (!customerSelect || !contactSelect || !contactIdsSelect || !customerInput || !contactInput) return;
 
   var customerAbort = null;
   var contactAbort = null;
@@ -117,6 +118,44 @@
     return option;
   }
 
+  function ensureSelectedContactOption(item) {
+    var option = Array.prototype.find.call(contactIdsSelect.options, function (entry) {
+      return String(entry.value) === String(item.id);
+    });
+    if (!option) {
+      option = document.createElement('option');
+      option.value = String(item.id);
+      contactIdsSelect.appendChild(option);
+    }
+    option.textContent = text(item.name || item.display);
+    option.dataset.customerId = String(Number(item.customer_id || 0));
+    option.dataset.customerAddressId = String(Number(item.customer_address_id || 0));
+    option.dataset.contactName = text(item.name);
+    option.dataset.contactMeta = text(item.role);
+    option.dataset.contactEmail = text(item.email);
+    option.dataset.contactPhone = text(item.phone);
+    option.dataset.receiveEmail = String(item.receive_email == null ? 1 : Number(item.receive_email));
+    option.selected = true;
+    return option;
+  }
+
+  function selectedContactOptions() {
+    return Array.prototype.filter.call(contactIdsSelect.options, function (option) { return option.selected; });
+  }
+
+  function contactItemFromOption(option) {
+    return {
+      id: Number(option.value || 0),
+      customer_id: Number(option.dataset.customerId || customerSelect.value || 0),
+      customer_address_id: Number(option.dataset.customerAddressId || 0),
+      name: text(option.dataset.contactName || option.textContent),
+      role: text(option.dataset.contactMeta),
+      email: text(option.dataset.contactEmail),
+      phone: text(option.dataset.contactPhone),
+      receive_email: Number(option.dataset.receiveEmail == null ? 1 : option.dataset.receiveEmail)
+    };
+  }
+
   function icon(name) {
     var span = document.createElement('span');
     span.setAttribute('uk-icon', name);
@@ -205,10 +244,47 @@
       }
     }
 
-    if (contactOption) {
-      var contactName = text(contactOption.dataset.contactName || contactOption.textContent);
-      var contactMeta = [text(contactOption.dataset.contactMeta), text(contactOption.dataset.contactEmail), text(contactOption.dataset.contactPhone)].filter(Boolean).join(' · ');
-      contactSelected.appendChild(selectedCard('contact', contactName, contactMeta, clearContact, '/admin/customer-contact/edit?customer_id=' + encodeURIComponent(contactOption.dataset.customerId || customerSelect.value) + '&id=' + encodeURIComponent(contactSelect.value)));
+    var selectedContacts = selectedContactOptions();
+    if (selectedContacts.length) {
+      selectedContacts.forEach(function (selectedContact) {
+        var isPrimary = contactOption && String(contactOption.value) === String(selectedContact.value);
+        var contactName = text(selectedContact.dataset.contactName || selectedContact.textContent);
+        var contactMetaParts = [text(selectedContact.dataset.contactMeta), text(selectedContact.dataset.contactEmail), text(selectedContact.dataset.contactPhone)].filter(Boolean);
+        if (isPrimary) contactMetaParts.unshift('Hauptansprechpartner');
+        var card = selectedCard(
+          'contact',
+          contactName,
+          contactMetaParts.join(' · '),
+          function () { removeContact(selectedContact.value); },
+          '/admin/customer-contact/edit?customer_id=' + encodeURIComponent(selectedContact.dataset.customerId || customerSelect.value) + '&id=' + encodeURIComponent(selectedContact.value)
+        );
+        if (!isPrimary) {
+          var actions = card.querySelector('.w-offer-selected-card__actions');
+          var emailLabel = document.createElement('label');
+          emailLabel.className = 'w-offer-selected-card__email';
+          emailLabel.setAttribute('title', 'Beim Versand als CC vorschlagen');
+          var emailCheckbox = document.createElement('input');
+          emailCheckbox.type = 'checkbox';
+          emailCheckbox.name = 'customer_contact_email_ids[]';
+          emailCheckbox.value = String(selectedContact.value);
+          emailCheckbox.checked = Number(selectedContact.dataset.receiveEmail == null ? 1 : selectedContact.dataset.receiveEmail) === 1;
+          emailCheckbox.addEventListener('change', function () { selectedContact.dataset.receiveEmail = emailCheckbox.checked ? '1' : '0'; });
+          emailLabel.appendChild(emailCheckbox);
+          var emailText = document.createElement('span');
+          emailText.textContent = 'CC';
+          emailLabel.appendChild(emailText);
+          actions.insertBefore(emailLabel, actions.lastElementChild);
+          var primary = document.createElement('button');
+          primary.type = 'button';
+          primary.className = 'w-offer-selected-card__action';
+          primary.setAttribute('aria-label', 'Als Hauptansprechpartner festlegen');
+          primary.setAttribute('title', 'Als Hauptansprechpartner festlegen');
+          primary.appendChild(icon('star'));
+          primary.addEventListener('click', function () { makePrimaryContact(selectedContact.value); });
+          actions.insertBefore(primary, actions.lastElementChild);
+        }
+        contactSelected.appendChild(card);
+      });
       contactClear.classList.add('is-visible');
     } else {
       contactClear.classList.remove('is-visible');
@@ -217,9 +293,41 @@
 
   function clearContact(keepText) {
     contactSelect.value = '';
+    Array.prototype.forEach.call(contactIdsSelect.options, function (option) { option.selected = false; });
     if (!keepText) contactInput.value = '';
     dispatchSelection(contactSelect);
     closeResults(contactResults);
+    renderSelected();
+  }
+
+  function makePrimaryContact(contactId) {
+    var selectedContact = Array.prototype.find.call(contactIdsSelect.options, function (option) {
+      return option.selected && String(option.value) === String(contactId);
+    });
+    if (!selectedContact) return;
+    var option = ensureContactOption(contactItemFromOption(selectedContact));
+    contactSelect.value = String(option.value);
+    dispatchSelection(contactSelect);
+    loadAddresses(Number(customerSelect.value || 0), Number(selectedContact.dataset.customerAddressId || 0));
+    renderSelected();
+  }
+
+  function removeContact(contactId) {
+    var selectedContact = Array.prototype.find.call(contactIdsSelect.options, function (option) {
+      return String(option.value) === String(contactId);
+    });
+    if (selectedContact) selectedContact.selected = false;
+    if (String(contactSelect.value || '') === String(contactId)) {
+      var replacement = selectedContactOptions()[0] || null;
+      if (replacement) {
+        var option = ensureContactOption(contactItemFromOption(replacement));
+        contactSelect.value = String(option.value);
+        loadAddresses(Number(customerSelect.value || 0), Number(replacement.dataset.customerAddressId || 0));
+      } else {
+        contactSelect.value = '';
+      }
+      dispatchSelection(contactSelect);
+    }
     renderSelected();
   }
 
@@ -301,13 +409,16 @@
         internal_note: item.customer_internal_note || '',
         default_processor_contact_id: item.default_processor_contact_id || 0,
         default_sales_contact_id: item.default_sales_contact_id || 0
-      }, true, Number(item.customer_address_id || 0));
+      }, false, Number(item.customer_address_id || 0));
     }
     var option = ensureContactOption(item);
-    contactSelect.value = String(option.value);
-    contactInput.value = text(option.dataset.contactName || option.textContent);
-    dispatchSelection(contactSelect);
-    loadAddresses(Number(customerSelect.value || 0), Number(option.dataset.customerAddressId || 0));
+    ensureSelectedContactOption(item);
+    if (!contactSelect.value) {
+      contactSelect.value = String(option.value);
+      dispatchSelection(contactSelect);
+      loadAddresses(Number(customerSelect.value || 0), Number(option.dataset.customerAddressId || 0));
+    }
+    contactInput.value = '';
     closeResults(contactResults);
     renderSelected();
   }
@@ -481,9 +592,6 @@
   customerInput.addEventListener('keydown', function (event) { keyboard(event, customerResults, 'customer'); });
 
   contactInput.addEventListener('input', function () {
-    var option = selectedOption(contactSelect);
-    var selectedName = option ? text(option.dataset.contactName || option.textContent) : '';
-    if (option && text(contactInput.value) !== selectedName) clearContact(true);
     scheduleContactSearch();
   });
   contactInput.addEventListener('focus', scheduleContactSearch);
@@ -538,6 +646,8 @@
   var initialCustomer = selectedOption(customerSelect);
   var initialContact = selectedOption(contactSelect);
   if (initialCustomer) customerInput.value = text(initialCustomer.dataset.customerName || initialCustomer.textContent);
-  if (initialContact) contactInput.value = text(initialContact.dataset.contactName || initialContact.textContent);
+  if (initialContact && !selectedContactOptions().length) {
+    ensureSelectedContactOption(contactItemFromOption(initialContact));
+  }
   renderSelected();
 }());

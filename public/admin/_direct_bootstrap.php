@@ -198,7 +198,13 @@ function direct_finalize_login(array $user): void
 function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCredentialId = null): string
 {
     $userId = (int)$user['id'];
-    unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
+    unset(
+        $_SESSION['pre_2fa_user_id'],
+        $_SESSION['pre_device_user_id'],
+        $_SESSION['browser_test_access_id'],
+        $_SESSION['browser_test_access_bound_ip'],
+        $_SESSION['browser_test_access_session_expires_at']
+    );
     if ($deviceCredentialId !== null) {
         $_SESSION['device_credential_id'] = $deviceCredentialId;
     } else {

@@ -260,7 +260,12 @@
   animation: w-offer-spin .7s linear infinite;
 }
 @keyframes w-offer-spin { to { transform: rotate(360deg); } }
-.w-offer-selected-value { margin-top: 10px; }
+.w-offer-selected-value {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
 .w-offer-selected-card {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
@@ -317,6 +322,20 @@
   cursor: pointer;
 }
 .w-offer-selected-card__action:hover { background: #111429; color: #fff; }
+.w-offer-selected-card__email {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  background: rgba(17, 20, 41, .065);
+  color: #51596c;
+  font-size: .66rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.w-offer-selected-card__email input { margin: 0; }
 .w-offer-contact-help {
   display: flex;
   align-items: flex-start;
