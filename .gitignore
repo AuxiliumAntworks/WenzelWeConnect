@@ -1,5 +1,6 @@
 .vscode
 .env
 .htaccess
+/_checkups/
 **/.DS_Store
 .vscode/sftp.json
