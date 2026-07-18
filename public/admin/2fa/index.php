@@ -2,6 +2,7 @@
 use App\Core\Database;
 use App\Core\Audit;
 use App\Auth\Totp;
+use App\Auth\TwoFactorSessionThrottle;
 
 require __DIR__ . '/../_direct_bootstrap.php';
 direct_verify_csrf();
@@ -12,6 +13,7 @@ $debugMessage = '';
 try {
     $uid = $_SESSION['pre_2fa_user_id'] ?? null;
     if (!$uid) {
+        direct_clear_two_factor();
         direct_redirect('/admin/login/');
     }
 
@@ -19,7 +21,7 @@ try {
     $stmt->execute([':id' => (int)$uid]);
     $user = $stmt->fetch();
     if (!$user) {
-        unset($_SESSION['pre_2fa_user_id']);
+        direct_clear_two_factor();
         direct_redirect('/admin/login/');
     }
 
@@ -29,12 +31,24 @@ try {
         $secret = (string)($user['two_factor_secret_encrypted'] ?? '');
 
         if (!$twoFactorEnabled || ($secret !== '' && Totp::verify($secret, $code))) {
-            unset($_SESSION['pre_2fa_user_id']);
+            direct_clear_two_factor();
             Audit::log('login.2fa_success', (int)$user['id']);
             direct_finalize_login($user);
         }
 
-        Audit::log('login.2fa_failed', (int)$user['id']);
+        $attempts = direct_record_two_factor_failure();
+        Audit::log('login.2fa_failed', (int)$user['id'], 'users', (string)$user['id'], [
+            'attempt'=>$attempts,
+            'attempt_limit'=>TwoFactorSessionThrottle::ATTEMPT_LIMIT,
+        ]);
+        direct_two_factor_failure_delay();
+        if (TwoFactorSessionThrottle::isExhausted($attempts)) {
+            Audit::log('login.2fa_locked', (int)$user['id'], 'users', (string)$user['id'], [
+                'attempt_limit'=>TwoFactorSessionThrottle::ATTEMPT_LIMIT,
+            ]);
+            direct_clear_two_factor();
+            direct_redirect('/admin/login/?two_factor_locked=1');
+        }
         $error = '2FA-Code ungültig.';
     }
 } catch (Throwable $e) {

@@ -16,11 +16,9 @@ try {
         $login = trim((string)($_POST['login'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
 
-        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE username = :username OR email = :email LIMIT 1');
-        $stmt->execute([':username' => $login, ':email' => $login]);
-        $user = $stmt->fetch();
+        $user = direct_password_login_user($login, $password);
 
-        if ($user && (string)$user['status'] === 'active' && password_verify($password, (string)$user['password_hash'])) {
+        if ($user) {
             if (session_status() === PHP_SESSION_ACTIVE) {
                 @session_regenerate_id(true);
             }
@@ -28,7 +26,7 @@ try {
             $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
 
             if ($twoFactorEnabled) {
-                $_SESSION['pre_2fa_user_id'] = (int)$user['id'];
+                direct_begin_two_factor((int)$user['id']);
                 direct_redirect('/admin/2fa/');
             }
 
@@ -49,6 +47,9 @@ echo '<main class="uk-section uk-section-muted uk-flex uk-flex-center uk-flex-mi
 echo '<div class="uk-card uk-card-default uk-card-body w-card w-auth-card">';
 direct_auth_brand();
 echo '<h2 class="uk-margin-remove-bottom">Login mit Benutzername</h2><p class="w-muted uk-margin-small-top">Wenzel Angebots- und Kalkulationstool</p>';
+if (!empty($_GET['two_factor_locked'])) {
+    echo '<div class="uk-alert-danger" uk-alert>Zu viele ungültige 2FA-Codes. Bitte melden Sie sich erneut mit Ihrem Passwort an.</div>';
+}
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }

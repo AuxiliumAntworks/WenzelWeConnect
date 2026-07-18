@@ -153,6 +153,16 @@ final class ContactDataCompletionService
 
         $settings = self::settings();
         $scan = self::collectIncompleteContacts($pdo);
+        if (count($scan['rows']) === 0) {
+            return [
+                'ok' => true,
+                'skipped' => true,
+                'reason' => 'no_open_contacts',
+                'to' => $to,
+                'total_contacts' => $scan['total_contacts'],
+                'incomplete_contacts' => 0,
+            ];
+        }
         $map = [
             '{month}' => date('Y-m'),
             '{total.contacts}' => (string)$scan['total_contacts'],
@@ -409,6 +419,9 @@ final class ContactDataCompletionService
 
     private static function sendSuperadminReport(PDO $pdo, int $runId, array $scan, array $creatorReport, array $settings): array
     {
+        if (count($scan['rows'] ?? []) === 0) {
+            return ['status' => 'none', 'sent' => 0, 'failed' => 0, 'recipients' => [], 'reason' => 'no_open_contacts'];
+        }
         $recipients = self::superadminRecipients($pdo, (string)($settings['report_recipients'] ?? ''));
         if (!$recipients) {
             self::logMail($pdo, $runId, null, '(keine Empfänger)', 'superadmin', $settings['superadmin_subject'], '', 'failed', 'Kein gültiger Empfänger für den Kontaktdaten-Gesamtbericht gefunden.');

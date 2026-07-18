@@ -304,6 +304,15 @@ final class Audit
     private static function insertChangeLog(PDO $pdo, string $entityType, string $entityId, ?array $before, ?array $after, ?int $userId, string $eventType, array $meta, array $diff, ?string $url = null, ?string $method = null): void
     {
         self::ensureChangeLogCompatible($pdo);
+        // Zentrale letzte Schutzschicht: Auch manuell erzeugte Snapshots dürfen
+        // keine Passwörter, Tokens, Secrets oder technische Felder persistieren.
+        $before = is_array($before) ? self::filterAuditRow($before, array_keys($before), true) : null;
+        $after = is_array($after) ? self::filterAuditRow($after, array_keys($after), true) : null;
+        $diff = array_filter(
+            $diff,
+            static fn (mixed $value, string|int $field): bool => self::isMeaningfulAuditField((string)$field),
+            ARRAY_FILTER_USE_BOTH
+        );
         $stmt = $pdo->prepare('INSERT INTO change_logs (user_id,event_type,entity_type,entity_id,table_name,record_id,url,method,ip_address,user_agent,before_data,after_data,changed_fields,meta_data,created_at) VALUES (:uid,:event,:etype,:eid,:table_name,:record_id,:url,:method,:ip,:ua,:before_data,:after_data,:changed_fields,:meta,NOW())');
         $stmt->execute([
             ':uid'=>$userId,
@@ -487,7 +496,7 @@ final class Audit
                 'insert_columns' => $insertColumns,
                 'url' => substr((string)($_SERVER['REQUEST_URI'] ?? ''), 0, 500),
                 'method' => (string)($_SERVER['REQUEST_METHOD'] ?? ''),
-                'params' => self::sanitizeAuditParams($params),
+                'params' => self::sanitizeAuditParams($params, $sql),
             ];
         } catch (Throwable $e) {
             error_log('Audit SQL before failed: '.$e->getMessage());
@@ -543,7 +552,7 @@ final class Audit
                     $after = self::filterAuditRow($afterFull, $setColumns, false);
                     [$changed, $diff] = self::diffDbRows($before, $after);
                     if (!$changed) { return; }
-                    self::insertChangeLog($pdo, $entityType, (string)$recordId, $beforeFull, $afterFull, $userId, $eventType, [
+                    self::insertChangeLog($pdo, $entityType, (string)$recordId, $before, $after, $userId, $eventType, [
                         'table_name'=>$table,
                         'record_id'=>(string)$recordId,
                         'change_kind'=>'field_exact_db_audit',
@@ -584,7 +593,7 @@ final class Audit
                     'sql_operation'=>$type,
                     'affected_rows'=>$affectedRows,
                     'sql'=>self::redactSqlForAudit($sql),
-                    'params'=>self::sanitizeAuditParams($params),
+                    'params'=>self::sanitizeAuditParams($params, $sql),
                     'note'=>'Technische Sammeländerung ohne eindeutig ermittelbare Datensatz-ID. Keine Feldänderungen ausgewiesen, damit nichts Falsches angezeigt wird.',
                 ], [], $url, $method);
             }
@@ -694,9 +703,20 @@ final class Audit
 
     private static function extractRecordId(string $sql, array $params = []): int|string|null
     {
-        foreach ([':id','id',':log_id','log_id',':offer_id','offer_id',':customer_id','customer_id',':user_id','user_id',':role_id','role_id'] as $key) {
-            if (array_key_exists($key, $params) && is_scalar($params[$key]) && ctype_digit((string)$params[$key])) {
-                return (string)$params[$key];
+        // Der WHERE-Platzhalter ist verlässlicher als die Reihenfolge der Parameter:
+        // UPDATEs enthalten oft zusätzlich updated_by oder andere Fremdschlüssel.
+        if (preg_match('/\bWHERE\b[\s\S]*?\b`?id`?\s*=\s*:([a-zA-Z_][a-zA-Z0-9_]*)/i', $sql, $whereMatch)) {
+            foreach ([':'.$whereMatch[1], $whereMatch[1]] as $key) {
+                if (array_key_exists($key, $params) && is_scalar($params[$key]) && (string)$params[$key] !== '') {
+                    return (string)$params[$key];
+                }
+            }
+        }
+        foreach ($params as $key => $value) {
+            $normalized = ltrim((string)$key, ':');
+            if (($normalized === 'id' || str_ends_with($normalized, '_id'))
+                && is_scalar($value) && (string)$value !== '') {
+                return (string)$value;
             }
         }
         if (preg_match('/\bWHERE\b[\s\S]*?\bid\s*=\s*(\d+)\b/i', $sql, $m)) { return $m[1]; }
@@ -728,12 +748,46 @@ final class Audit
         return $map[$table] ?? $table;
     }
 
-    private static function sanitizeAuditParams(array $params): array
+    /** @return array<string,string> Param name without colon => SQL column */
+    private static function extractAuditParamColumns(string $sql): array
+    {
+        $map = [];
+        if (preg_match('/\bSET\b([\s\S]*?)(?:\bWHERE\b|$)/i', $sql, $updateMatch)) {
+            foreach (self::splitSqlList($updateMatch[1]) as $part) {
+                if (preg_match('/^\s*`?([a-zA-Z0-9_]+)`?\s*=\s*:([a-zA-Z_][a-zA-Z0-9_]*)\s*$/u', trim($part), $match)) {
+                    $map[$match[2]] = $match[1];
+                }
+            }
+            return $map;
+        }
+
+        if (preg_match('/^\s*INSERT\s+INTO\s+`?[a-zA-Z0-9_]+`?\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)/i', $sql, $insertMatch)) {
+            $columns = self::splitSqlList($insertMatch[1]);
+            $values = self::splitSqlList($insertMatch[2]);
+            foreach ($values as $index => $valueExpression) {
+                if (!isset($columns[$index]) || !preg_match('/^\s*:([a-zA-Z_][a-zA-Z0-9_]*)\s*$/', trim($valueExpression), $match)) {
+                    continue;
+                }
+                $column = trim(trim((string)$columns[$index]), '`');
+                if ($column !== '') { $map[$match[1]] = $column; }
+            }
+        }
+        return $map;
+    }
+
+    private static function sanitizeAuditParams(array $params, string $sql = ''): array
     {
         $out = [];
+        $paramColumns = $sql !== '' ? self::extractAuditParamColumns($sql) : [];
         foreach ($params as $k=>$v) {
             $key = (string)$k;
-            if (preg_match('/password|secret|token|csrf|key/i', $key)) { $out[$key] = '[geschützt]'; continue; }
+            $normalizedKey = ltrim($key, ':');
+            $column = $paramColumns[$normalizedKey] ?? null;
+            if (($column !== null && !self::isMeaningfulAuditField($column))
+                || preg_match('/(^|_)(password|passwd|secret|token|csrf|key|hash|credential|remember)(_|$)/i', $normalizedKey)) {
+                $out[$key] = '[geschützt]';
+                continue;
+            }
             if (is_scalar($v) || $v === null) { $out[$key] = $v; }
             else { $out[$key] = '[komplexer Wert]'; }
         }

@@ -27,11 +27,9 @@ try {
         $login = trim((string)($_POST['login'] ?? ''));
         $password = (string)($_POST['password'] ?? '');
 
-        $stmt = Database::pdo()->prepare('SELECT * FROM users WHERE username = :username OR email = :email LIMIT 1');
-        $stmt->execute([':username' => $login, ':email' => $login]);
-        $user = $stmt->fetch();
+        $user = direct_password_login_user($login, $password);
 
-        if ($user && (string)$user['status'] === 'active' && password_verify($password, (string)$user['password_hash'])) {
+        if ($user) {
             // Session-Regeneration kann auf manchen Hosts Probleme machen. Daher nur optional versuchen.
             if (session_status() === PHP_SESSION_ACTIVE) {
                 @session_regenerate_id(true);
@@ -40,7 +38,7 @@ try {
             $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
 
             if ($twoFactorEnabled) {
-                $_SESSION['pre_2fa_user_id'] = (int)$user['id'];
+                direct_begin_two_factor((int)$user['id']);
                 direct_redirect('/admin/2fa/');
             }
 
@@ -66,6 +64,9 @@ if (!empty($_GET['oauth_error'])) {
 }
 if (!empty($_GET['device_error'])) {
     echo '<div class="uk-alert-danger" uk-alert>' . e((string)$_GET['device_error']) . '</div>';
+}
+if (!empty($_GET['two_factor_locked'])) {
+    echo '<div class="uk-alert-danger" uk-alert>Zu viele ungültige 2FA-Codes. Bitte melden Sie sich erneut mit Ihrem Passwort an.</div>';
 }
 if (!empty($_GET['device_paired'])) {
     echo '<div class="uk-alert-success" uk-alert>Gerät wurde erfolgreich registriert. Sie können sich jetzt anmelden.</div>';

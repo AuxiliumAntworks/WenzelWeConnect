@@ -3600,7 +3600,6 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | `recovery_codes_json` | `longtext` | YES | `NULL` |  |  |  |
 | `force_password_change` | `tinyint(1)` | NO | `0` |  |  |  |
 | `force_two_factor_setup` | `tinyint(1)` | NO | `1` |  |  |  |
-| `external_access_allowed` | `tinyint(1)` | NO | `0` |  |  |  |
 | `failed_login_count` | `int(10) unsigned` | NO | `0` |  |  |  |
 | `locked_until` | `datetime` | YES | `NULL` |  |  |  |
 | `last_login_at` | `datetime` | YES | `NULL` |  |  |  |
@@ -3894,4 +3893,3 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | --- | --- | --- | --- |
 | `PRIMARY` | ja | BTREE | `id` |
 | `uq_wenzel_contact_roles_code` | ja | BTREE | `code` |
-

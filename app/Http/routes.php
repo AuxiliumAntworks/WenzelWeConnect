@@ -15,6 +15,7 @@ use App\Http\Controller\LeadMailInboxController;
 use App\Http\Controller\LeadOutlookInboxController;
 use App\Http\Controller\LeadStatusController;
 use App\Http\Controller\OfferBlockTemplateController;
+use App\Http\Controller\OfferController;
 use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Controller\SignatureSettingsController;
@@ -82,6 +83,8 @@ $router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cla
 $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit']);
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore']);
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh']);
+$router->get('/admin/offers', [OfferController::class, 'index']);
+$router->get('/admin/offers/cooperations', [OfferController::class, 'cooperations']);
 
 $tenderGetRoutes = [
     '/admin/tenders' => 'index',

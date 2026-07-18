@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS users (
     recovery_codes_json JSON NULL,
     force_password_change TINYINT(1) NOT NULL DEFAULT 0,
     force_two_factor_setup TINYINT(1) NOT NULL DEFAULT 1,
-    external_access_allowed TINYINT(1) NOT NULL DEFAULT 0,
     failed_login_count INT UNSIGNED NOT NULL DEFAULT 0,
     locked_until DATETIME NULL,
     last_login_at DATETIME NULL,

@@ -549,6 +549,7 @@ final class LeadController extends AbstractController
                     ($postedLeadAction === '' && array_key_exists('entry_text', $_POST))
                 );
             if($isEntryCreateRequest){
+                Auth::requirePermission('customers.edit');
                 csrf_check();
                 $entryText=trim((string)($_POST['entry_text'] ?? ''));
                 // v1044: Whitespace-only lines and excessive pasted blank lines are normalized.
@@ -592,6 +593,7 @@ final class LeadController extends AbstractController
                 $path === '/admin/leads/show' &&
                 (string)($_POST['lead_action'] ?? '') === 'add_entry_comment';
             if($isEntryCommentRequest){
+                Auth::requirePermission('customers.edit');
                 csrf_check();
                 if($leadId<1 || !$lead){ http_response_code(404); exit('Lead nicht gefunden.'); }
                 $entryId=(int)($_POST['entry_id'] ?? 0);

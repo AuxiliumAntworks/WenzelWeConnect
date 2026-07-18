@@ -1841,6 +1841,8 @@ function wenzel_lead_pdf_with_documents_binary(\PDO $pdo, int $leadId): array
 
 function wenzel_mail_build_multi_mime(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $includeHeaders=true,bool $html=true): array
 {
+    $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
+    $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
     $boundary='=_wenzel_multi_'.bin2hex(random_bytes(12)); $headers=['MIME-Version: 1.0','From: '.mb_encode_mimeheader($fromName?:$fromEmail,'UTF-8').' <'.$fromEmail.'>','To: '.$to];
     if($replyTo!=='')$headers[]='Reply-To: '.$replyTo;if($cc!=='')$headers[]='Cc: '.$cc;if($bcc!==''&&$includeHeaders)$headers[]='Bcc: '.$bcc;$headers[]='Subject: '.mb_encode_mimeheader($subject,'UTF-8');$headers[]='Date: '.date('r');$headers[]='Content-Type: multipart/mixed; boundary="'.$boundary.'"';
     $message=implode("\r\n",array_values(array_filter($headers,static fn($h)=>$includeHeaders||!str_starts_with($h,'Bcc: '))))."\r\n\r\n";
@@ -1851,6 +1853,8 @@ function wenzel_mail_build_multi_mime(string $to,string $subject,string $body,st
 
 function wenzel_send_mail_with_attachments(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $html=true,?array $m365Sender=null): bool
 {
+    $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
+    $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
     [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
     $transport=offer_setting_value('offer_mail_transport','php_mail');
     if($m365Sender!==null||$transport==='microsoft_graph_system'||$transport==='microsoft_graph_delegated'){
@@ -8803,7 +8807,7 @@ if ($path === '/' || $path === '/admin') {
             echo '<div class="w-empty">Noch keine UID-/VAT-Prüfung vorhanden.</div>';
         }
         echo '</div></div>';
-        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/system/address0-import-test">Importseite</a></div>';
+        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><span class="uk-label w-badge-disabled">deaktiviert</span></div>';
         echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
         echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
         if ($dashboardBmdRuns) {
@@ -8814,8 +8818,7 @@ if ($path === '/' || $path === '/admin') {
                 $processed = max(0, (int)($run['processed_candidates'] ?? 0));
                 $percent = $total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100;
                 $fileName = basename((string)($run['source_file'] ?? 'BMD-Liste'));
-                $actionUrl = $status === 'running' ? '/admin/system/address0-import-test?bmd_run='.(int)$run['id'] : '/admin/system/address0-import-test';
-                echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtDash($processed).' / '.$fmtDash($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtDash($run['created_count'] ?? 0).' · Übersprungen '.$fmtDash($run['skipped_count'] ?? 0).' · Fehler '.$fmtDash($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.($status === 'running' ? 'Fortsetzen' : 'Details').'</a></div></div>';
+                echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtDash($processed).' / '.$fmtDash($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtDash($run['created_count'] ?? 0).' · Übersprungen '.$fmtDash($run['skipped_count'] ?? 0).' · Fehler '.$fmtDash($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div></div>';
             }
             echo '</div>';
         } elseif ($dashboardBmdStatusMessage !== '') {
@@ -26007,68 +26010,6 @@ if ($path === '/admin/offers/cooperation-delete') {
     }
 }
 
-if ($path === '/admin/offers/cooperations') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
-    wenzel_cooperation_schema_ensure($pdo);
-    $canDeleteCooperations = Auth::can('offers.edit');
-    $q = trim((string)($_GET['q'] ?? ''));
-    $where = [];
-    $params = [];
-    if ($q !== '') {
-        $like = '%'.$q.'%';
-        $where[] = '(ca.agreement_number LIKE :q_agreement OR ca.original_offer_number LIKE :q_offer OR o.offer_number LIKE :q_offer_current OR o.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_customer_number)';
-        $params[':q_agreement'] = $like;
-        $params[':q_offer'] = $like;
-        $params[':q_offer_current'] = $like;
-        $params[':q_title'] = $like;
-        $params[':q_customer'] = $like;
-        $params[':q_customer_number'] = $like;
-    }
-    $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
-    $fromSql = ' FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id JOIN customers c ON c.id=o.customer_id LEFT JOIN users u ON u.id=ca.created_by';
-    $countStmt = $pdo->prepare('SELECT COUNT(*)'.$fromSql.$whereSql);
-    $countStmt->execute($params);
-    $total = (int)($countStmt->fetchColumn() ?: 0);
-    $pagination = wenzel_admin_pagination_state($total, 25);
-    $sql = 'SELECT ca.*, o.offer_number, o.title AS offer_title, o.status AS offer_status, c.name AS customer_name, c.main_customer_number, u.name AS created_by_name'
-        .$fromSql.$whereSql.' ORDER BY ca.created_at DESC, ca.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute($params);
-    $agreements = $stmt->fetchAll() ?: [];
-
-    page_start('Kooperationsvereinbarungen', 'Aus angenommenen Angeboten erzeugte Kooperationsvereinbarungen mit eigenem Nummernkreis.');
-    if (isset($_GET['deleted'])) {
-        echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>';
-    }
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Kooperationsvereinbarungen</h2><p class="w-card-subtitle">'.(int)$total.' Vereinbarung(en) im System.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers"><span uk-icon="list"></span> Angebote</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering"><span uk-icon="settings"></span> Nummernkreis</a></div></div>';
-    echo '<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid><div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="KV-Nummer, Angebot, Kunde"></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Suchen</button></div><div class="uk-width-auto@m"><a class="uk-button uk-button-default" href="/admin/offers/cooperations?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
-    echo wenzel_admin_pagination_controls($pagination);
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Kooperationsvereinbarung</th><th>Kunde</th><th>Referenzangebot</th><th>Unterschriften</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    foreach ($agreements as $row) {
-        $agreementNumber = (string)($row['agreement_number'] ?? '');
-        $pdfUrl = '/admin/offers/cooperation-pdf?number='.rawurlencode($agreementNumber).'&v='.time();
-        $offerIdForRow = (int)($row['offer_id'] ?? 0);
-        $customerLine = trim((string)($row['main_customer_number'] ?? ''));
-        echo '<tr>';
-        echo '<td><strong>'.e($agreementNumber).'</strong><div class="w-small w-muted">Referenz: '.e((string)($row['original_offer_number'] ?? '')).'</div></td>';
-        echo '<td>'.e((string)($row['customer_name'] ?? '')).($customerLine !== '' ? '<div class="w-small w-muted">'.e($customerLine).'</div>' : '').'</td>';
-        echo '<td><a href="/admin/offers/show?id='.$offerIdForRow.'">'.e((string)($row['offer_number'] ?? $row['original_offer_number'] ?? '')).'</a><div class="w-small w-muted">'.e((string)($row['offer_title'] ?? '')).'</div></td>';
-        echo '<td><div class="w-small"><strong>Kunde:</strong> '.e((string)($row['customer_signatory_name'] ?? '')).'</div><div class="w-small"><strong>Wenzel:</strong> '.e((string)($row['wenzel_signatory_name'] ?? '')).'</div></td>';
-        echo '<td>'.(!empty($row['created_at']) ? e(date('d.m.Y H:i', strtotime((string)$row['created_at']))) : '—').'<div class="w-small w-muted">'.e((string)($row['created_by_name'] ?? '')).'</div></td>';
-        echo '<td class="uk-text-right"><div class="w-table-actions"><a class="uk-button w-primary uk-button-small" href="'.e($pdfUrl).'" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.$offerIdForRow.'"><span uk-icon="file-text"></span> Angebot</a>';
-        if ($canDeleteCooperations) {
-            echo '<form method="post" action="/admin/offers/cooperation-delete" class="uk-display-inline" onsubmit="return confirm(&quot;Kooperationsvereinbarung '.e($agreementNumber).' wirklich löschen? Das ursprüngliche Angebot bleibt erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="agreement_id" value="'.(int)($row['id'] ?? 0).'"><input type="hidden" name="return_to" value="cooperations"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Kooperationsvereinbarung löschen"><span uk-icon="trash"></span></button></form>';
-        }
-        echo '</div></td>';
-        echo '</tr>';
-    }
-    if (!$agreements) {
-        echo '<tr><td colspan="6"><div class="w-empty">Noch keine Kooperationsvereinbarungen gefunden.</div></td></tr>';
-    }
-    echo '</tbody></table></div>';
-    echo wenzel_admin_pagination_controls($pagination);
-    page_end(); exit;
-}
 
 if ($path === '/admin/offers/pdf') {
     require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
@@ -26621,137 +26562,6 @@ if ($path === '/admin/offers/trash' || $path === '/admin/offers/trash/') {
     page_end(); exit;
 }
 
-if ($path === '/admin/offers') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_visibility_schema_ensure($pdo);
-    $q = trim($_GET['q'] ?? '');
-    $status = trim($_GET['status'] ?? '');
-    $offerStatusOptions = wenzel_offer_status_options($pdo);
-    $scope = trim((string)($_GET['scope'] ?? ''));
-    if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
-    wenzel_offer_approval_schema_ensure($pdo);
-    $approvalScopeActive = $scope === 'approvals';
-    $approvalSchemaReady = db_column_exists('offers', 'approval_status') && db_column_exists('offers', 'approval_responsible_contact_id');
-    $approvalContactIds = [];
-    $approvalContactLabels = [];
-    $sql = 'SELECT o.*, c.name AS customer_name, c.main_customer_number FROM offers o JOIN customers c ON c.id=o.customer_id';
-    $where=[]; $params=[];
-    if (db_column_exists('offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
-    $offerListScope = null;
-    if ($scope === 'mine') {
-        $offerListScope = dashboard_offer_scope($pdo, Auth::user() ?: [], 'o');
-        $where[] = '(' . implode(' OR ', $offerListScope['where']) . ')';
-        $params = array_merge($params, $offerListScope['params']);
-    } elseif ($approvalScopeActive) {
-        $approvalContactIds = wenzel_offer_current_user_approval_contact_ids($pdo, Auth::user() ?: []);
-        $approvalContactLabels = wenzel_offer_contact_labels($pdo, $approvalContactIds);
-        if ($approvalSchemaReady && $approvalContactIds) {
-            $ph=[];
-            foreach ($approvalContactIds as $idx=>$contactId) {
-                $key=':approval_contact_'.$idx;
-                $ph[]=$key;
-                $params[$key]=$contactId;
-            }
-            $where[] = "COALESCE(o.approval_status,'not_requested') = 'requested'";
-            $where[] = 'o.approval_responsible_contact_id IN ('.implode(',', $ph).')';
-        } else {
-            $where[] = '1=0';
-        }
-    }
-    if ($q !== '') {
-        $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number)';
-        $like = '%'.$q.'%';
-        $params[':q_offer']=$like; $params[':q_title']=$like; $params[':q_project']=$like; $params[':q_customer']=$like; $params[':q_number']=$like;
-    }
-    if ($status !== '') { $where[] = 'o.status=:status'; $params[':status']=$status; }
-    if ($where) $sql .= ' WHERE '.implode(' AND ', $where);
-    $countSql='SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id'.($where ? ' WHERE '.implode(' AND ', $where) : '');
-    $countStmt=$pdo->prepare($countSql); $countStmt->execute($params); $offerTotal=(int)($countStmt->fetchColumn() ?: 0);
-    $pagination=wenzel_admin_pagination_state($offerTotal,25);
-    $sql .= ' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
-    $stmt=$pdo->prepare($sql); $stmt->execute($params); $offers=$stmt->fetchAll();
-
-    $offerPageTitle = 'Angebote';
-    $offerPageSubtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';
-    if ($scope === 'mine' && $offerListScope) {
-        $offerPageTitle = 'Meine Angebote';
-        $offerPageSubtitle = 'Vorgefiltert auf den angemeldeten Benutzer: ' . (string)($offerListScope['label'] ?? 'Benutzerbezug') . '.';
-    } elseif ($approvalScopeActive) {
-        $offerPageTitle = 'Meine Freigaben';
-        $offerPageSubtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
-    }
-    page_start($offerPageTitle, $offerPageSubtitle);
-    alert_saved();
-    $offerListReturnTo = wenzel_admin_list_return_url($_SERVER['REQUEST_URI'] ?? '/admin/offers', ['/admin/offers'], '/admin/offers');
-    $offerListReturnParam = rawurlencode($offerListReturnTo);
-    if ($scope === 'mine' && $offerListScope) { echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Angebote“ aktiv:</strong> '.e((string)($offerListScope['description'] ?? 'eigene Angebote')).'. <a href="/admin/offers?scope=all">Alle Angebote anzeigen</a></div>'; }
-    if ($approvalScopeActive) {
-        if (!$approvalSchemaReady) {
-            echo '<div class="uk-alert-warning" uk-alert><strong>Freigabespalten fehlen.</strong><br>Die Freigabeliste kann erst nach angewendeter Freigabe-Migration vollständig genutzt werden.</div>';
-        } elseif (!$approvalContactIds) {
-            echo '<div class="uk-alert-warning" uk-alert><strong>Kein Wenzel-Ansprechpartner verknüpft.</strong><br>Der angemeldete Benutzer ist keinem aktiven Wenzel-Ansprechpartner zugeordnet. Verknüpfung bitte in der Benutzerverwaltung setzen oder E-Mail-Adresse angleichen.</div>';
-        } else {
-            echo '<div class="uk-alert-primary" uk-alert><strong>Filter „Meine Freigaben“ aktiv:</strong> Freigaben für '.e(implode(', ', $approvalContactLabels) ?: ('Kontakt #'.implode(', #', $approvalContactIds))).'. <a href="/admin/offers?scope=all">Alle Angebote anzeigen</a></div>';
-        }
-    }
-    $offerScopeButtons = '';
-    if ($scope !== '') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=all"><span uk-icon="list"></span> Alle Angebote</a>'; }
-    if ($scope !== 'mine') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=mine"><span uk-icon="user"></span> Meine Angebote</a>'; }
-    if ($scope !== 'approvals') { $offerScopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
-    $scopeHidden = in_array($scope, ['mine','approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
-    $offerResetUrl = '/admin/offers?'.http_build_query(array_filter([
-        'scope' => in_array($scope, ['mine','approvals'], true) ? $scope : null,
-        '_filter_reset' => 1,
-    ], static fn(mixed $value): bool => $value !== null));
-    echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="offersFilterForm">'.$scopeHidden.'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div><label>Livesuche</label><input class="uk-input" id="offersLiveSearch" name="q" placeholder="Angebotsnummer, Titel, Projekt, Kunde, Status" value="'.e($q).'" autocomplete="off"></div><div><label>Status</label><select class="uk-select" name="status" id="offersStatusFilter"><option value="">Alle Stati</option>';
-    foreach($offerStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($status,(string)$k).'>'.e((string)$l).'</option>';
-    echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="'.e($offerResetUrl).'" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$offerScopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create?return_to='.$offerListReturnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="offersLiveSearchInfo">'.($q!=='' ? ((int)$offerTotal.' Treffer im Gesamtbestand') : '').'</div>';
-
-    echo wenzel_admin_pagination_controls($pagination);
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-    $offerStatusLabels = $offerStatusOptions;
-    foreach($offers as $o) {
-        $rowSearch = trim(implode(' ', array_filter([
-            (string)($o['offer_number'] ?? ''),
-            (string)($o['main_customer_number'] ?? ''),
-            (string)($o['customer_name'] ?? ''),
-            (string)($o['title'] ?? ''),
-            (string)($o['project_name'] ?? ''),
-            (string)($o['offer_date'] ?? ''),
-            (string)($o['valid_until'] ?? ''),
-            (string)($o['status'] ?? ''),
-            (string)($offerStatusLabels[(string)($o['status'] ?? '')] ?? ''),
-        ])));
-        $approvalBadge = '';
-        $approvalAction = '';
-        if ($approvalScopeActive) {
-            $approvalMeta = wenzel_offer_approval_status_meta(wenzel_offer_approval_status($o));
-            $approvalBadge = '<div class="uk-margin-small-top"><span class="uk-label '.e((string)$approvalMeta['class']).'">Freigabe: '.e((string)$approvalMeta['label']).'</span></div>';
-            $approvalAction = '<a class="uk-button uk-button-primary uk-button-small" href="/admin/offers/approval?id='.(int)$o['id'].'"><span uk-icon="check"></span> Freigabe</a>';
-        }
-        $versionNumber = max(1, (int)($o['version_number'] ?? 1));
-        $versionRootId = (int)($o['version_root_id'] ?? 0);
-        $versionMeta = '';
-        if ($versionNumber > 1) {
-            $versionMeta = '<div class="w-small"><span class="uk-label w-badge-active">Version '.(int)$versionNumber.'</span>'
-                .($versionRootId > 0 ? ' <a class="w-muted" href="/admin/offers/show?id='.$versionRootId.'">Basisangebot</a>' : '').'</div>';
-        } elseif ($versionRootId === (int)$o['id'] && $versionRootId > 0) {
-            $versionMeta = '<div class="w-small"><span class="uk-label">Version 1</span></div>';
-        }
-        $offerDateLabel = !empty($o['offer_date']) ? date('d.m.Y', strtotime((string)$o['offer_date'])) : '—';
-        $validUntilLabel = !empty($o['valid_until']) ? date('d.m.Y', strtotime((string)$o['valid_until'])) : '—';
-        $offerStatusKey = wenzel_offer_status_key((string)($o['status'] ?? ''));
-        $offerRowStateClass = match ($offerStatusKey) {
-            'accepted' => ' w-offer-list-row--accepted',
-            'rejected' => ' w-offer-list-row--rejected',
-            default => '',
-        };
-        echo '<tr id="offer-'.(int)$o['id'].'" class="js-offer-row'.$offerRowStateClass.'" data-search="'.e(mb_strtolower($rowSearch)).'"><td><strong>'.e($o['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($o['main_customer_number'] ?: '—').'</div></td><td>'.wenzel_truncated_tooltip_html((string)($o['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($o['title'] ?? '')).'</div></td><td>'.e($o['project_name'] ?: '—').'</td><td>'.e($offerDateLabel).'<div class="w-small w-muted">gültig bis '.e($validUntilLabel).'</div></td><td>'.offer_status_label($o['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$o['id'].'&return_to='.$offerListReturnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
-    }
-    if (!$offers) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>';
-    echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
-    echo wenzel_admin_server_live_search_script('offersLiveSearch');
-    page_end(); exit;
-}
 
 
 if ($path === '/admin/offers/customer-contact/create') {
@@ -26813,6 +26623,7 @@ if ($path === '/admin/offers/customer-contact/create') {
 
 if ($path === '/admin/offers/customer-internal-note') {
     require_admin();
+    Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     $customerId = (int)($_GET['customer_id'] ?? 0);
     if ($customerId <= 0) {
@@ -47239,6 +47050,9 @@ if ($path === '/admin/settings/contact-data-completion/report-to-me') {
     csrf_check();
     try {
         $result = ContactDataCompletionService::sendReportToUser(Database::pdo(), current_user_id());
+        if (!empty($result['skipped'])) {
+            redirect('/admin/settings/contact-data-completion?report_skipped=1&open=0');
+        }
         redirect('/admin/settings/contact-data-completion?report_sent=1&to='.urlencode((string)($result['to'] ?? '')).'&open='.(int)($result['incomplete_contacts'] ?? 0));
     } catch (Throwable $e) {
         redirect('/admin/settings/contact-data-completion?report_error='.urlencode($e->getMessage()));
@@ -47321,7 +47135,7 @@ if ($path === '/admin/settings/address-data-quality') {
     };
 
     page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung zentral überwachen.');
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Adressdaten-Kontrolle</h2><p class="w-card-subtitle">Importe, Stammdatenprüfung und UID-Prüfläufe sind hier zusammengefasst. Die Detailseiten bleiben für Konfiguration, manuelle Läufe und Berichte erreichbar.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/address0-import-test"><span uk-icon="upload"></span> ADDRESS0-Import</a><a class="uk-button uk-button-default" href="/admin/settings/monthly-vat-check"><span uk-icon="check"></span> UID-Prüfung</a><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="file-text"></span> Berichte</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Adressdaten-Kontrolle</h2><p class="w-card-subtitle">Stammdatenprüfung und UID-Prüfläufe sind hier zusammengefasst.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/monthly-vat-check"><span uk-icon="check"></span> UID-Prüfung</a><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="file-text"></span> Berichte</a></div></div>';
 
     $latestVatRun = $vatRuns[0] ?? [];
     $latestBmdRun = $bmdRuns[0] ?? [];
@@ -47356,10 +47170,8 @@ if ($path === '/admin/settings/address-data-quality') {
 
     echo '<div class="uk-grid-medium uk-child-width-1-3@l" uk-grid>';
     $overviewCards = [
-        ['/admin/system/address0-import-test', 'Adressimport', 'ADDRESS0/BMD-Import prüfen, UID-Kandidaten verarbeiten und Importläufe kontrollieren.', 'upload'],
         ['/admin/settings/contact-data-completion', 'Adressprüfung', 'Ansprechpartner und Kontaktdaten monatlich auf Pflichtfelder prüfen.', 'receiver'],
         ['/admin/settings/monthly-vat-check', 'UID-Prüfung', 'UID-/VAT-Prüfung über VIES und HMRC konfigurieren und manuelle Läufe starten.', 'check'],
-        ['/admin/settings/shippingnet-company-import', 'Shipping.net-Abgleich', 'Shipping.net-Firmenimport und Berichtsversand verwalten.', 'database'],
         ['/admin/vat-checks', 'UID-Prüfberichte', 'Ergebnisse, Adressabweichungen und Stammdatenkorrekturen bearbeiten.', 'file-text'],
     ];
     foreach ($overviewCards as $card) {
@@ -47394,7 +47206,7 @@ if ($path === '/admin/settings/address-data-quality') {
     }
     echo '</div></div>';
 
-    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/system/address0-import-test">Importseite</a></div>';
+    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><span class="uk-label w-badge-disabled">deaktiviert</span></div>';
     echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
     echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($cronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
     if ($bmdRuns) {
@@ -47405,8 +47217,7 @@ if ($path === '/admin/settings/address-data-quality') {
             $processed = max(0, (int)($run['processed_candidates'] ?? 0));
             $percent = $total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100;
             $fileName = basename((string)($run['source_file'] ?? 'BMD-Liste'));
-            $actionUrl = $status === 'running' ? '/admin/system/address0-import-test?bmd_run='.(int)$run['id'] : '/admin/system/address0-import-test';
-            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtQuality($processed).' / '.$fmtQuality($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtQuality($run['created_count'] ?? 0).' · Übersprungen '.$fmtQuality($run['skipped_count'] ?? 0).' · Fehler '.$fmtQuality($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($actionUrl).'">'.($status === 'running' ? 'Fortsetzen' : 'Details').'</a></div></div>';
+            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtQuality($processed).' / '.$fmtQuality($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtQuality($run['created_count'] ?? 0).' · Übersprungen '.$fmtQuality($run['skipped_count'] ?? 0).' · Fehler '.$fmtQuality($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div></div>';
         }
         echo '</div>';
     } elseif ($bmdStatusMessage !== '') {
@@ -47515,6 +47326,7 @@ if ($path === '/admin/settings/contact-data-completion') {
     if (isset($_GET['test_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Testmail versendet.</strong><br>Empfänger: '.e((string)($_GET['to'] ?? '')).'</div>'; }
     if (isset($_GET['test_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Testmail fehlgeschlagen.</strong><br>'.e((string)$_GET['test_error']).'</div>'; }
     if (isset($_GET['report_sent'])) { echo '<div class="uk-alert-success" uk-alert><strong>Prüfbericht versendet.</strong><br>Empfänger: '.e((string)($_GET['to'] ?? '')).' · Offene Kontakte: '.(int)($_GET['open'] ?? 0).'</div>'; }
+    if (isset($_GET['report_skipped'])) { echo '<div class="uk-alert-primary" uk-alert><strong>Keine E-Mail versendet.</strong><br>Es sind keine offenen Kontakte vorhanden.</div>'; }
     if (isset($_GET['report_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Prüfbericht fehlgeschlagen.</strong><br>'.e((string)$_GET['report_error']).'</div>'; }
     if (isset($_GET['recipient_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Berichtsempfänger ungültig.</strong><br>'.e((string)$_GET['recipient_error']).'</div>'; }
     if (!ContactDataCompletionService::isReady($pdo)) {
@@ -47686,6 +47498,8 @@ if ($path === '/admin/settings/monthly-vat-check') {
 }
 
 if ($path === '/admin/settings/shippingnet-company-import') {
+    http_response_code(404); exit;
+    /* deaktiviert */
     require_admin(); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -47888,7 +47702,6 @@ if ($path === '/admin/settings/offers') {
             ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'Ansprechpartner monatlich auf Pflichtfeld E-Mail prüfen.', 'receiver'],
             ['/admin/settings/monthly-vat-check', 'Monatliche UID-/VAT-Prüfung', 'EU-UIDs über VIES und britische VAT IDs über HMRC prüfen; Berichte und Verteiler verwalten.', 'check'],
             ['/admin/vat-checks', 'UID-/VAT-Prüfberichte', 'Ergebnisse aus VIES und HMRC sowie adressbezogene Korrekturen bearbeiten.', 'file-text'],
-            ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'Empfänger und Betreff der automatischen UID- und Firmenimportberichte verwalten.', 'database'],
             ['/admin/settings/mail-templates', 'Mailvorlagen', 'Textvorlagen für PDF-Versand, Linkversand und Reminder verwalten.', 'file-text'],
             ['/admin/settings/dashboard-greetings', 'Startseiten-Begrüßung', 'Login-Begrüßung und Sprüche zentral pflegen und per KI befüllen.', 'happy'],
             ['/admin/system/oauth-login', 'Microsoft Login', 'Microsoft-365-Anmeldung und OAuth-Verbindung konfigurieren.', 'sign-in'],
@@ -56724,7 +56537,7 @@ if ($path === '/admin/users/edit') {
     $u = [
         'username'=>'', 'email'=>'', 'reply_to_email'=>'', 'send_as_email'=>'',
         'send_as_name'=>'', 'name'=>'', 'first_name'=>'', 'last_name'=>'', 'signature_text'=>'', 'status'=>'active',
-        'two_factor_enabled'=>1, 'external_access_allowed'=>0, 'device_pairing_required'=>0,
+        'two_factor_enabled'=>1, 'device_pairing_required'=>0,
         'two_factor_secret_encrypted'=>null, 'wenzel_contact_id'=>null,
     ];
     $userRoles = [];
@@ -56822,7 +56635,6 @@ if ($path === '/admin/users/edit') {
             'signature_text'=>trim((string)($_POST['signature_text'] ?? '')),
             'status'=>$status,
             'two_factor_enabled'=>isset($_POST['two_factor_enabled']) ? 1 : 0,
-            'external_access_allowed'=>isset($_POST['external_access_allowed']) ? 1 : 0,
             'device_pairing_required'=>isset($_POST['device_pairing_required']) ? 1 : 0,
             'wenzel_contact_id'=>($hasContactLink && (int)($_POST['wenzel_contact_id'] ?? 0) > 0) ? (int)$_POST['wenzel_contact_id'] : null,
         ]);
@@ -56887,7 +56699,6 @@ if ($path === '/admin/users/edit') {
                     $setValue('last_name', $lastName);
                     $setValue('status', $status);
                     $setValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
-                    $setValue('external_access_allowed', isset($_POST['external_access_allowed']) ? 1 : 0);
                     $setValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
                     $setValue('two_factor_secret_encrypted', $secret);
                     $setValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
@@ -56919,7 +56730,6 @@ if ($path === '/admin/users/edit') {
                     $addValue('status', $status);
                     $addValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
                     $addValue('two_factor_secret_encrypted', $secret);
-                    $addValue('external_access_allowed', isset($_POST['external_access_allowed']) ? 1 : 0);
                     $addValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
                     $addValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
                     $addValue('send_as_email', wenzel_valid_email_or_empty((string)$u['send_as_email']) ?: null);
@@ -57077,9 +56887,6 @@ if ($path === '/admin/users/edit') {
 
     $totpConfigured = trim((string)($u['two_factor_secret_encrypted'] ?? '')) !== '';
     echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="two_factor_enabled"'.checked(!empty($u['two_factor_enabled'])).'> 2FA aktiv</label>';
-    if (isset($userColumns['external_access_allowed'])) {
-        echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="external_access_allowed"'.checked(!empty($u['external_access_allowed'])).'> Zugriff außerhalb vertrauenswürdiger IPs erlauben</label>';
-    }
     echo ' &nbsp; <label><input class="uk-checkbox" type="checkbox" name="reset_totp"> 2FA zurücksetzen</label><div class="w-small w-muted uk-margin-small-top">2FA eingerichtet: '.($totpConfigured ? 'ja' : 'nein').'. Beim Zurücksetzen wird ein neuer Secret erzeugt und nur einmalig nach dem Speichern angezeigt.</div>';
     echo '<label class="uk-margin-small-top uk-display-block"><input class="uk-checkbox" type="checkbox" name="device_pairing_required"'.checked(!empty($u['device_pairing_required'])).'> Geräte-Authentifizierung erforderlich (zusätzlich zum Login muss ein registriertes Gerät bestätigt werden)</label>';
     if (!empty($u['device_pairing_required']) && $id > 0) {
@@ -58252,6 +58059,8 @@ if ($path === '/admin/system/address0-bmd-import-process') {
 }
 
 if ($path === '/admin/system/address0-import-test') {
+    http_response_code(404); exit;
+    /* deaktiviert */
     require_admin(); Auth::requirePermission('settings.view');
     $address0ImportDirectoryCandidates = [
         dirname(__DIR__) . '/import/import_adressen',

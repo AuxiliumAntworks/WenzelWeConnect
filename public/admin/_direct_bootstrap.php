@@ -13,6 +13,8 @@ use App\Core\Database;
 use App\Core\Audit;
 use App\Admin\Layout;
 use App\Auth\Auth;
+use App\Auth\PasswordLoginThrottle;
+use App\Auth\TwoFactorSessionThrottle;
 use App\Services\TrustedNetworkService;
 
 register_shutdown_function(static function (): void {
@@ -137,6 +139,79 @@ function direct_auth_brand(): void
     Layout::authBrand();
 }
 
+/**
+ * Gemeinsamer Passwort-Login fuer beide physischen Loginrouten.
+ * Fehlertexte bleiben absichtlich identisch, damit keine Konten ermittelt werden können.
+ */
+function direct_password_login_user(string $login, string $password): ?array
+{
+    $pdo = Database::pdo();
+    $stmt = $pdo->prepare('SELECT * FROM users WHERE username=:username OR email=:email LIMIT 1');
+    $stmt->execute([':username'=>trim($login), ':email'=>trim($login)]);
+    $user = $stmt->fetch() ?: null;
+    $dummyHash = '$2y$12$cR3F5wVhaMhFwa478ZCBQe79JFzTnYaPdPQ2tJkH3sjB19KqmQigi';
+
+    if (!$user || (string)($user['status'] ?? '') !== 'active') {
+        password_verify($password, $dummyHash);
+        direct_password_login_failure_delay();
+        return null;
+    }
+    if (PasswordLoginThrottle::isLocked($user)) {
+        password_verify($password, $dummyHash);
+        direct_password_login_failure_delay();
+        return null;
+    }
+    if (!password_verify($password, (string)$user['password_hash'])) {
+        $state = PasswordLoginThrottle::nextFailureState((int)($user['failed_login_count'] ?? 0));
+        $pdo->prepare('UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,updated_at=NOW() WHERE id=:id')
+            ->execute([
+                ':failed_count'=>$state['failed_login_count'],
+                ':locked_until'=>$state['locked_until'],
+                ':id'=>(int)$user['id'],
+            ]);
+        try {
+            Audit::log('login.password_failed', (int)$user['id'], 'users', (string)$user['id'], [
+                'failed_login_count'=>$state['failed_login_count'],
+                'temporarily_locked'=>$state['lock_seconds'] > 0,
+                'lock_seconds'=>$state['lock_seconds'],
+                'ip'=>TrustedNetworkService::resolveClientIp($_SERVER) ?: null,
+            ]);
+        } catch (Throwable) {}
+        direct_password_login_failure_delay();
+        return null;
+    }
+    return $user;
+}
+
+function direct_password_login_failure_delay(): void
+{
+    // Ergänzende Bremse pro Request/IP ohne dauerhafte Fremdsperre unbekannter Konten.
+    usleep(random_int(180000, 320000));
+}
+
+function direct_begin_two_factor(int $userId): void
+{
+    $_SESSION['pre_2fa_user_id'] = $userId;
+    $_SESSION['2fa_attempts'] = 0;
+}
+
+function direct_clear_two_factor(): void
+{
+    unset($_SESSION['pre_2fa_user_id'], $_SESSION['2fa_attempts']);
+}
+
+function direct_record_two_factor_failure(): int
+{
+    $attempts = TwoFactorSessionThrottle::nextAttempt((int)($_SESSION['2fa_attempts'] ?? 0));
+    $_SESSION['2fa_attempts'] = $attempts;
+    return $attempts;
+}
+
+function direct_two_factor_failure_delay(): void
+{
+    usleep(random_int(180000, 320000));
+}
+
 function direct_admin_html_end(): void
 {
     Layout::htmlEnd();
@@ -156,7 +231,8 @@ function direct_finalize_login(array $user): void
     if ($deviceRequired) {
         $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
         if ($clientIp !== '' && TrustedNetworkService::isTrusted($clientIp)) {
-            unset($_SESSION['pre_2fa_user_id'], $_SESSION['pre_device_user_id']);
+            direct_clear_two_factor();
+            unset($_SESSION['pre_device_user_id']);
             $_SESSION['device_trusted_network_ip'] = $clientIp;
             try {
                 Audit::log('login.device_trusted_network_bypass', $userId, 'users', (string)$userId, ['ip' => $clientIp]);
@@ -172,12 +248,12 @@ function direct_finalize_login(array $user): void
         $hasCredential = (bool)$stmt->fetchColumn();
 
         if (!$hasCredential) {
-            unset($_SESSION['pre_2fa_user_id']);
+            direct_clear_two_factor();
             Audit::log('login.device_required_blocked', $userId);
             direct_redirect('/admin/login/?device_error=' . rawurlencode('Für dieses Konto ist eine Geräte-Registrierung erforderlich. Bitte einen Administrator um einen Registrierungslink bitten.'));
         }
 
-        unset($_SESSION['pre_2fa_user_id']);
+        direct_clear_two_factor();
         $_SESSION['pre_device_user_id'] = $userId;
         direct_redirect('/admin/device-verify/');
     }
@@ -200,6 +276,7 @@ function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCr
     $userId = (int)$user['id'];
     unset(
         $_SESSION['pre_2fa_user_id'],
+        $_SESSION['2fa_attempts'],
         $_SESSION['pre_device_user_id'],
         $_SESSION['browser_test_access_id'],
         $_SESSION['browser_test_access_bound_ip'],
@@ -214,7 +291,7 @@ function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCr
     $_SESSION['2fa_passed'] = true;
 
     try {
-        Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, updated_at=NOW() WHERE id=:id')
+        Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, locked_until=NULL, updated_at=NOW() WHERE id=:id')
             ->execute([':ip' => TrustedNetworkService::resolveClientIp($_SERVER) ?: null, ':id' => $userId]);
     } catch (Throwable $ignored) {
         // Login darf nicht an einer optionalen Statistik scheitern.

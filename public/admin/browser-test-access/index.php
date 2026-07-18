@@ -23,6 +23,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         @session_regenerate_id(true);
         unset(
             $_SESSION['pre_2fa_user_id'],
+            $_SESSION['2fa_attempts'],
             $_SESSION['pre_device_user_id'],
             $_SESSION['device_credential_id'],
             $_SESSION['device_trusted_network_ip']

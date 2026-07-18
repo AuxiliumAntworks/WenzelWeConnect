@@ -6,6 +6,7 @@
     "php": ">=8.3",
     "ext-pdo": "*",
     "ext-json": "*",
+    "ext-dom": "*",
     "ext-mbstring": "*",
     "spomky-labs/otphp": "^11.3",
     "endroid/qr-code": "^5.0",

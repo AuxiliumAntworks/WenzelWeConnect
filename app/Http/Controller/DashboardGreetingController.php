@@ -2,6 +2,7 @@
 
 namespace App\Http\Controller;
 
+use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use PDO;
@@ -12,6 +13,7 @@ final class DashboardGreetingController extends AbstractController
     public function index(): string
     {
         \require_admin();
+        Auth::requirePermission('settings.dashboard');
         \require_offers_ready();
 
         $pdo = Database::pdo();

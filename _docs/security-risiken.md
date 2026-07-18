@@ -410,6 +410,9 @@ Header Injection.
 
 Mail-Felder mit `\r\nBcc:` werden abgelehnt oder neutralisiert.
 
+Status 18.07.2026: umgesetzt. Die zentrale Bereinigung und der automatisierte Regressionstest
+`tests/mail_header_injection_test.php` decken die Header-Konstruktion aller Versandwege ab.
+
 ## 13. Mittel: FTP durch SFTP/SSH ersetzen
 
 ### Risiko

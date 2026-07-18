@@ -422,8 +422,6 @@ final class Layout
                 ['/admin/settings/address-data-quality', 'Adressdaten & UID', 'database'],
                 ['/admin/settings/monthly-vat-check', 'Monatliche UID-Prüfung', 'check'],
                 ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
-                ['/admin/settings/shippingnet-company-import', 'Shipping.net-Firmenimport', 'database'],
-                ['/admin/system/address0-import-test', 'ADDRESS0-Importtest', 'list'],
                 ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
                 ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
                 ['/admin/networks', 'Sicherheit', 'shield'],

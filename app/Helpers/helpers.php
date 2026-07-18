@@ -73,6 +73,73 @@ function editorjs_clean_text(?string $value): string
 }
 
 /**
+ * Sanitizes Editor.js inline markup without preserving user-controlled attributes.
+ *
+ * Editor.js stores formatting as a small HTML subset. Unknown elements are
+ * unwrapped so that their readable text remains, while attributes and comments
+ * are always discarded. Entity-encoded markup deliberately remains text.
+ */
+function editorjs_clean_inline_html(string $raw): string
+{
+    if ($raw === '') {
+        return '';
+    }
+
+    $raw = str_replace(["\xC2\xA0", '&nbsp;'], ' ', $raw);
+    $dom = new DOMDocument('1.0', 'UTF-8');
+    $previousLibxmlState = libxml_use_internal_errors(true);
+    try {
+        $loaded = $dom->loadHTML(
+            '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div id="editorjs-inline-root">'.$raw.'</div></body></html>',
+            LIBXML_HTML_NODEFDTD
+        );
+    } finally {
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousLibxmlState);
+    }
+    if (!$loaded) {
+        return e($raw);
+    }
+
+    $root = $dom->getElementById('editorjs-inline-root');
+    if (!$root instanceof DOMElement) {
+        return e($raw);
+    }
+
+    $allowedTags = ['b', 'i', 'strong', 'em', 'u', 'br'];
+    $sanitizeNode = static function (DOMNode $node) use (&$sanitizeNode, $allowedTags): void {
+        foreach (iterator_to_array($node->childNodes) as $child) {
+            if ($child instanceof DOMComment) {
+                $node->removeChild($child);
+                continue;
+            }
+            if (!$child instanceof DOMElement) {
+                continue;
+            }
+
+            $sanitizeNode($child);
+            if (!in_array(strtolower($child->tagName), $allowedTags, true)) {
+                while ($child->firstChild) {
+                    $node->insertBefore($child->firstChild, $child);
+                }
+                $node->removeChild($child);
+                continue;
+            }
+            foreach (iterator_to_array($child->attributes) as $attribute) {
+                $child->removeAttribute($attribute->name);
+            }
+        }
+    };
+    $sanitizeNode($root);
+
+    $clean = '';
+    foreach ($root->childNodes as $child) {
+        $clean .= $dom->saveHTML($child);
+    }
+    return trim($clean);
+}
+
+/**
  * Converts inline HTML from Editor.js to readable multiline plain text.
  *
  * Important: strip_tags() alone removes <br> without inserting whitespace.
@@ -254,9 +321,7 @@ function editorjs_html(?string $value, array $options = []): string
     $cleanInline = static function (string $text): string {
         // Editor.js speichert Absatzumbrüche teilweise als echte Zeilenumbrüche.
         // Für mPDF müssen diese explizit als <br> ausgegeben werden.
-        $clean = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $clean = str_replace(["\xC2\xA0", '&nbsp;'], ' ', $clean);
-        $clean = trim(strip_tags($clean, '<b><i><strong><em><u><br>'));
+        $clean = editorjs_clean_inline_html($text);
         return nl2br($clean, false);
     };
     $unorderedIconSrc = isset($options['unordered_list_icon_src']) ? (string)$options['unordered_list_icon_src'] : editorjs_default_unordered_list_icon_src();
