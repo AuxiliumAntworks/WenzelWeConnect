@@ -318,7 +318,7 @@ final class Layout
             ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
         ];
-        if (Auth::can('customers.view')) {
+        if (\current_user_is_superadmin()) {
             $toolItems[] = ['/admin/tools/customer-data-compare', 'MSSQL-Firmenkontrolle', 'database'];
         }
         $toolItems[] = ['/anfrage', 'Anfrageformular', 'file-edit'];

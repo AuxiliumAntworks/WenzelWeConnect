@@ -23946,6 +23946,41 @@ function wenzel_graph_request(string $method, string $url, string $accessToken, 
     return is_array($json) ? $json : [];
 }
 
+function wenzel_graph_request_raw(string $url, string $accessToken, string $accept='application/octet-stream'): string {
+    if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.'); }
+    $ch=curl_init($url);
+    curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPGET=>true,CURLOPT_TIMEOUT=>60,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$accessToken,'Accept: '.$accept]]);
+    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$error=curl_error($ch);curl_close($ch);
+    if($body===false){throw new RuntimeException('Graph-HTTP-Fehler: '.$error);}
+    if($status<200||$status>=300){throw new RuntimeException('Microsoft Graph MIME-Export fehlgeschlagen (HTTP '.$status.').');}
+    if((string)$body===''){throw new RuntimeException('Microsoft Graph hat eine leere MIME-Datei geliefert.');}
+    return (string)$body;
+}
+
+function wenzel_offer_store_source_mail(PDO $pdo,int $offerId,string $mime,string $subject=''): array {
+    if($offerId<1||$mime===''){throw new RuntimeException('Originalmail kann nicht gespeichert werden.');}
+    if(!db_table_exists($pdo,'offer_documents')){throw new RuntimeException('Tabelle offer_documents fehlt.');}
+    $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Vienna'));
+    $safeSubject=preg_replace('/[^A-Za-z0-9ÄÖÜäöüß_-]+/u','-',trim($subject)) ?: 'Kundenmail';
+    $safeSubject=trim(mb_substr($safeSubject,0,80,'UTF-8'),'-_');
+    $hash=hash('sha256',$mime);$filename=$now->format('Ymd-His').'-'.$safeSubject.'-'.substr($hash,0,10).'.eml';
+    $relative='storage/offer_mail_originals/'.$now->format('Y/m').'/'.$offerId.'/'.$filename;
+    $absolute=dirname(__DIR__).'/'.$relative;$dir=dirname($absolute);
+    if(!is_dir($dir)&&!@mkdir($dir,0770,true)&&!is_dir($dir)){throw new RuntimeException('Ablageordner für Originalmails konnte nicht erstellt werden.');}
+    $tmp=$absolute.'.tmp-'.bin2hex(random_bytes(5));
+    if(file_put_contents($tmp,$mime,LOCK_EX)!==strlen($mime)){@unlink($tmp);throw new RuntimeException('Originalmail konnte nicht vollständig geschrieben werden.');}
+    if(!@rename($tmp,$absolute)){@unlink($tmp);throw new RuntimeException('Originalmail konnte nicht finalisiert werden.');}
+    try{
+        $cols=db_table_columns($pdo,'offer_documents');
+        $data=['offer_id'=>$offerId,'document_type'=>'attachment','file_name'=>$filename,'file_path'=>$relative,'mime_type'=>'message/rfc822','file_size'=>strlen($mime),'sha256'=>$hash,'is_immutable'=>1,'created_by'=>(int)(current_user_id() ?: 0) ?: null];
+        $keys=array_values(array_intersect(array_keys($data),array_keys($cols)));$sqlCols=[];$sqlVals=[];$params=[];
+        foreach($keys as $key){$sqlCols[]='`'.$key.'`';$sqlVals[]=':'.$key;$params[':'.$key]=$data[$key];}
+        if(isset($cols['created_at'])){$sqlCols[]='`created_at`';$sqlVals[]='NOW()';}
+        $pdo->prepare('INSERT INTO offer_documents ('.implode(',',$sqlCols).') VALUES ('.implode(',',$sqlVals).')')->execute($params);
+        return ['id'=>(int)$pdo->lastInsertId(),'file_name'=>$filename,'file_path'=>$relative,'sha256'=>$hash,'size'=>strlen($mime)];
+    }catch(Throwable $e){@unlink($absolute);throw $e;}
+}
+
 function wenzel_m365_exchange_code(string $code): array {
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
     $clientSecret = (string)offer_setting_value('offer_mail_m365_client_secret', '');
@@ -25646,6 +25681,66 @@ if ($path === '/admin/offers/pdf-archives') {
     page_end(); exit;
 }
 
+
+if ($path === '/admin/offers/blocks-finish-all') {
+    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();csrf_check();
+    $offerId=(int)($_POST['offer_id'] ?? 0);
+    $offerStmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);$finishOffer=$offerStmt->fetch();
+    if(!$finishOffer){http_response_code(404);exit('Angebot nicht gefunden');}
+    if(wenzel_offer_status_is_edit_locked((string)($finishOffer['status'] ?? 'draft'))||wenzel_offer_sent_edit_is_locked($finishOffer)){redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
+    if(!db_table_exists($pdo,'offer_block_instances')||!db_column_exists('offer_block_instances','edit_status')){redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
+    $params=[':offer_id'=>$offerId,':updated_by'=>(int)(current_user_id() ?: 0) ?: null];
+    $stmt=$pdo->prepare('UPDATE offer_block_instances SET edit_status="complete",updated_by=:updated_by,updated_at=NOW() WHERE offer_id=:offer_id AND is_enabled=1 AND COALESCE(edit_status,"open")<>"complete"');$stmt->execute($params);$changed=(int)$stmt->rowCount();
+    Audit::log('offer.blocks.finished_all',current_user_id(),'offer',(string)$offerId,['changed'=>$changed]);
+    redirect('/admin/offers/show?id='.$offerId.'&blocks_finished='.$changed.'#offer-blocks');
+}
+
+if ($path === '/admin/offers/source-mail-attach') {
+    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    $offerId=(int)($_GET['offer_id'] ?? 0);$messageId=trim((string)($_GET['mail_message_id'] ?? ''));
+    try {
+        $offerStmt=$pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);
+        if(!$offerStmt->fetchColumn()||$messageId===''){throw new RuntimeException('Angebot oder Nachricht wurde nicht gefunden.');}
+        $selection=wenzel_m365_mail_selection($pdo,(int)(current_user_id() ?: 0),(int)($_GET['connection_id'] ?? 0),(int)($_GET['mailbox_id'] ?? 0),trim((string)($_GET['folder_id'] ?? '')));
+        $mailbox=$selection['mailbox'] ?? null;if(!$mailbox){throw new RuntimeException('Das Quellpostfach ist nicht verfügbar.');}
+        $access=wenzel_m365_mail_access_token($pdo,(int)(current_user_id() ?: 0),(int)$selection['connection_id']);
+        $meta=wenzel_graph_request('GET',wenzel_m365_mail_message_url($mailbox,$messageId).'?%24select='.rawurlencode('subject'),$access);
+        $mime=wenzel_graph_request_raw(wenzel_m365_mail_message_url($mailbox,$messageId,'/$value'),$access,'message/rfc822');
+        $stored=wenzel_offer_store_source_mail($pdo,$offerId,$mime,(string)($meta['subject'] ?? 'Kundenmail'));
+        Audit::log('offer.source_mail.saved',current_user_id(),'offer',(string)$offerId,['message_id'=>$messageId,'document_id'=>(int)$stored['id'],'sha256'=>(string)$stored['sha256'],'size'=>(int)$stored['size']]);
+        redirect('/admin/offers/documents?id='.$offerId.'&mail_saved=1');
+    } catch(Throwable $e) { redirect('/admin/offers/documents?id='.$offerId.'&mail_error='.rawurlencode($e->getMessage())); }
+}
+
+if ($path === '/admin/offers/documents') {
+    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();$offerId=(int)($_GET['id'] ?? 0);
+    $offerStmt=$pdo->prepare('SELECT o.id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);$documentOffer=$offerStmt->fetch();
+    if(!$documentOffer){http_response_code(404);exit('Angebot nicht gefunden');}
+    $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');$documentStmt->execute([':offer_id'=>$offerId]);$offerDocuments=$documentStmt->fetchAll() ?: [];
+    page_start('Dokumente zum Angebot','Originalmails und weitere Angebotsdokumente zentral verwalten.');
+    if(isset($_GET['mail_saved'])){echo '<div class="uk-alert-success" uk-alert>Originalmail einschließlich Anhängen wurde als .eml gespeichert.</div>';}
+    if(isset($_GET['mail_error'])){echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['mail_error']).'</div>';}
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">'.e((string)$documentOffer['offer_number']).' · Dokumente</h2><p class="w-card-subtitle">'.e((string)$documentOffer['customer_name']).' · '.e((string)$documentOffer['title']).'</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/leads/mail-inbox?target=offer_document&offer_id='.$offerId.'"><span uk-icon="mail"></span> Kundenmail hinzufügen</a><a class="uk-button uk-button-default" href="/admin/offers/show?id='.$offerId.'"><span uk-icon="arrow-left"></span> Zum Angebot</a></div></div>';
+    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-middle"><thead><tr><th>Dokument</th><th>Typ</th><th>Größe</th><th>Gespeichert</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    foreach($offerDocuments as $doc){$isMail=(string)($doc['mime_type'] ?? '')==='message/rfc822';$isArchive=(string)($doc['document_type'] ?? '')==='pdf'&&!empty($doc['archive_event']);$download=$isMail?'/admin/offers/source-mail-download?id='.(int)$doc['id']:($isArchive?'/admin/offers/pdf-archive-download?id='.(int)$doc['id']:'');echo '<tr><td><strong>'.e((string)$doc['file_name']).'</strong>'.($isMail?'<div class="w-small w-muted">Originale MIME-Mail inklusive Anhängen</div>':'').'</td><td>'.($isMail?'<span class="uk-label">E-Mail (.eml)</span>':e((string)$doc['document_type'])).'</td><td>'.number_format(((int)($doc['file_size'] ?? 0))/1024,1,',','.').' KB</td><td>'.e(date('d.m.Y H:i',strtotime((string)$doc['created_at']))).'</td><td class="uk-text-right">'.($download!==''?'<a class="uk-button uk-button-default uk-button-small" href="'.e($download).'"><span uk-icon="download"></span> Herunterladen</a>':'<span class="w-muted">—</span>').'</td></tr>';}
+    if(!$offerDocuments){echo '<tr><td colspan="5"><div class="w-empty">Noch keine Dokumente gespeichert.</div></td></tr>';}
+    echo '</tbody></table></div>';page_end();exit;
+}
+
+if ($path === '/admin/offers/source-mail-download') {
+    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    $documentId=(int)($_GET['id'] ?? 0);
+    try {
+        $st=$pdo->prepare('SELECT * FROM offer_documents WHERE id=:id AND document_type="attachment" AND mime_type="message/rfc822" LIMIT 1');
+        $st->execute([':id'=>$documentId]);$doc=$st->fetch();
+        if(!$doc){throw new RuntimeException('Originalmail nicht gefunden.');}
+        $relative=ltrim(str_replace('\\','/',(string)$doc['file_path']),'/');
+        $root=realpath(dirname(__DIR__));$absolute=realpath(dirname(__DIR__).'/'.$relative);
+        if(!$root||!$absolute||!str_starts_with($absolute,$root.DIRECTORY_SEPARATOR)||!is_file($absolute)){throw new RuntimeException('Originalmail-Datei nicht gefunden.');}
+        if(!empty($doc['sha256'])&&!hash_equals((string)$doc['sha256'],hash_file('sha256',$absolute))){throw new RuntimeException('Prüfsumme der Originalmail ist ungültig.');}
+        header('Content-Type: message/rfc822');header('Content-Length: '.filesize($absolute));header('Content-Disposition: attachment; filename="'.str_replace('"','',(string)$doc['file_name']).'"');header('X-Content-Type-Options: nosniff');readfile($absolute);exit;
+    } catch(Throwable $e) { http_response_code(404); page_start('Originalmail nicht verfügbar','Die gespeicherte E-Mail konnte nicht geladen werden.');echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div>';page_end();exit; }
+}
 
 if ($path === '/admin/offers/pdf-archive-download') {
     require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
@@ -27656,6 +27751,47 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     $offerReturnTo=wenzel_admin_list_return_url($_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/offers'], '/admin/offers');
     wenzel_sent_offer_edit_schema_ensure($pdo);
     $offer=['offer_number'=>build_offer_number(),'customer_id'=>(int)($_GET['customer_id'] ?? 0),'customer_address_id'=>(int)($_GET['customer_address_id'] ?? 0),'customer_contact_id'=>(int)($_GET['customer_contact_id'] ?? 0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d', strtotime('+'.(int)offer_setting('default_validity_days','14').' days')),'currency'=>offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','customer_reminder_days'=>wenzel_customer_reminder_days_default(),'customer_reminder_due_at'=>null,'customer_reminder_sent_at'=>null,'customer_reminder_last_error'=>'','sales_reminder_days'=>wenzel_sales_reminder_days_default(),'sales_reminder_due_at'=>null,'sales_reminder_sent_at'=>null,'sales_reminder_last_error'=>''];
+    $offerMailImportNotice='';
+    $offerMailImportError='';
+    $offerMailMessageId=trim((string)($_POST['mail_message_id'] ?? $_GET['mail_message_id'] ?? ''));
+    $offerMailConnectionId=(int)($_POST['mail_connection_id'] ?? $_GET['connection_id'] ?? 0);
+    $offerMailMailboxId=(int)($_POST['mail_mailbox_id'] ?? $_GET['mailbox_id'] ?? 0);
+    $offerMailFolderId=trim((string)($_POST['mail_folder_id'] ?? $_GET['folder_id'] ?? ''));
+    $offerMailSubject=trim((string)($_POST['mail_subject'] ?? ''));
+    if (!$id && $_SERVER['REQUEST_METHOD'] !== 'POST' && $offerMailMessageId !== '') {
+        try {
+            wenzel_m365_mail_schema_ensure($pdo);
+            $mailUserId=(int)(current_user_id() ?: 0);
+            $mailConnectionId=$offerMailConnectionId;
+            $mailMailboxId=$offerMailMailboxId;
+            $mailFolderId=$offerMailFolderId;
+            $mailSelection=wenzel_m365_mail_selection($pdo,$mailUserId,$mailConnectionId,$mailMailboxId,$mailFolderId);
+            $mailbox=$mailSelection['mailbox'] ?? null;
+            if (!$mailbox) { throw new RuntimeException('Das ausgewählte Microsoft-Postfach ist nicht mehr verfügbar.'); }
+            $mailAccess=wenzel_m365_mail_access_token($pdo,$mailUserId,(int)$mailSelection['connection_id']);
+            $mailSelect='id,subject,from,receivedDateTime,bodyPreview,body,hasAttachments';
+            $mailMessage=wenzel_graph_request('GET',wenzel_m365_mail_message_url($mailbox,$offerMailMessageId).'?%24select='.rawurlencode($mailSelect),$mailAccess);
+            $mailSender=wenzel_graph_mail_address_parts(is_array($mailMessage['from'] ?? null) ? $mailMessage['from'] : null);
+            $mailMatch=wenzel_lead_mail_customer_match($pdo,(string)($mailSender['email'] ?? ''));
+            $mailSubject=trim((string)($mailMessage['subject'] ?? ''));
+            $offerMailSubject=$mailSubject;
+            $mailBody=is_array($mailMessage['body'] ?? null) ? $mailMessage['body'] : [];
+            $mailBodyContent=(string)($mailBody['content'] ?? '');
+            $mailBodyText=strtolower((string)($mailBody['contentType'] ?? '')) === 'html' ? wenzel_html_to_plain_text($mailBodyContent) : trim($mailBodyContent);
+            if ($mailBodyText === '') { $mailBodyText=trim((string)($mailMessage['bodyPreview'] ?? '')); }
+            $mailReceived=wenzel_graph_mail_date_to_db((string)($mailMessage['receivedDateTime'] ?? ''));
+            if ((int)($mailMatch['customer_id'] ?? 0) > 0) {
+                $offer['customer_id']=(int)$mailMatch['customer_id'];
+                $offer['customer_contact_id']=(int)($mailMatch['contact_id'] ?? 0);
+            }
+            if ($mailSubject !== '') { $offer['title']=$mailSubject; }
+            $mailHeader='Übernommene Kundenmail'."\n".'Von: '.trim((string)($mailSender['name'] ?? '').((string)($mailSender['email'] ?? '') !== '' ? ' <'.(string)$mailSender['email'].'>' : ''))."\n".'Empfangen: '.($mailReceived ?: '—')."\n".'Betreff: '.($mailSubject !== '' ? $mailSubject : '(ohne Betreff)');
+            $offer['internal_note']=trim($mailHeader."\n\n".$mailBodyText);
+            $offerMailImportNotice='Kundenmail wurde übernommen. '.(string)($mailMatch['label'] ?? 'Kundenzuordnung bitte prüfen.');
+        } catch (Throwable $mailImportException) {
+            $offerMailImportError='Die Kundenmail konnte nicht übernommen werden: '.$mailImportException->getMessage();
+        }
+    }
     if ($id) { $stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id'); $stmt->execute([':id'=>$id]); $offer=$stmt->fetch() ?: $offer; }
     if ($id && $_SERVER['REQUEST_METHOD'] !== 'POST' && !wenzel_offer_status_is_edit_locked((string)($offer['status'] ?? 'draft'))) {
         wenzel_handle_sent_edit_unlock_param($pdo, $id);
@@ -27985,6 +28121,23 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
         }
         }
 
+        if (!$id || $offerMailMessageId === '') {
+            // no original source mail to persist
+        } else {
+            try {
+                $mailSelection=wenzel_m365_mail_selection($pdo,(int)(current_user_id() ?: 0),$offerMailConnectionId,$offerMailMailboxId,$offerMailFolderId);
+                $mailbox=$mailSelection['mailbox'] ?? null;
+                if(!$mailbox){throw new RuntimeException('Das Quellpostfach ist nicht mehr verfügbar.');}
+                $mailAccess=wenzel_m365_mail_access_token($pdo,(int)(current_user_id() ?: 0),(int)$mailSelection['connection_id']);
+                $mailMime=wenzel_graph_request_raw(wenzel_m365_mail_message_url($mailbox,$offerMailMessageId,'/$value'),$mailAccess,'message/rfc822');
+                wenzel_offer_store_source_mail($pdo,(int)$id,$mailMime,$offerMailSubject);
+                Audit::log('offer.source_mail.saved',current_user_id(),'offer',(string)$id,['message_id'=>$offerMailMessageId,'sha256'=>hash('sha256',$mailMime),'size'=>strlen($mailMime)]);
+            } catch(Throwable $sourceMailError) {
+                error_log('Offer source mail save failed for offer '.$id.': '.$sourceMailError->getMessage());
+                redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($sourceMailError->getMessage()));
+            }
+        }
+
         Audit::log('offer.saved', current_user_id(), 'offer', (string)$id);
         if ((string)($_POST['save_action'] ?? 'save') === 'save_close') {
             redirect(wenzel_admin_url_with_query($offerReturnTo, ['saved'=>'1']).'#offer-'.$id);
@@ -27994,6 +28147,15 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
 
     page_start($id?'Angebot bearbeiten':'Angebot anlegen','Angebotsdaten, Kunde und Ansprechpartner sauber erfassen.');
     alert_saved();
+    if ($offerMailImportNotice !== '') {
+        echo '<div class="uk-alert-success" uk-alert><strong>Kundenmail übernommen.</strong><br>'.e($offerMailImportNotice).' Unternehmen, Ansprechpartner, Titel und interne Notiz können vor dem Speichern geändert werden.</div>';
+    }
+    if ($offerMailImportError !== '') {
+        echo '<div class="uk-alert-danger" uk-alert>'.e($offerMailImportError).'</div>';
+    }
+    if (isset($_GET['mail_document_error'])) {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, die Originalmail jedoch nicht.</strong><br>'.e((string)$_GET['mail_document_error']).'</div>';
+    }
     if ((int)($_GET['contact_error'] ?? 0) === 1) {
         echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, Ansprechpartner konnten jedoch nicht zugeordnet werden.</strong><br>Bitte Ansprechpartner erneut auswählen und speichern. Der technische Fehler wurde protokolliert.</div>';
     }
@@ -28009,7 +28171,7 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     }
     echo '<link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=1430">';
     echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
-    echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search" data-address-search-url="/admin/offers/address-search">'.csrf_field().'<input type="hidden" name="return_to" value="'.e($offerReturnTo).'"><input type="hidden" name="customer_contacts_present" value="1">';
+    echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search" data-address-search-url="/admin/offers/address-search">'.csrf_field().'<input type="hidden" name="return_to" value="'.e($offerReturnTo).'"><input type="hidden" name="customer_contacts_present" value="1">'.($offerMailMessageId!==''?'<input type="hidden" name="mail_message_id" value="'.e($offerMailMessageId).'"><input type="hidden" name="mail_connection_id" value="'.$offerMailConnectionId.'"><input type="hidden" name="mail_mailbox_id" value="'.$offerMailMailboxId.'"><input type="hidden" name="mail_folder_id" value="'.e($offerMailFolderId).'"><input type="hidden" name="mail_subject" value="'.e($offerMailSubject).'">':'');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Angebotsdaten</h2><p class="w-card-subtitle">Kunde, Ansprechpartner, Gültigkeit und Notizen sind die Basis des Angebotsdokuments.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit" name="save_action" value="save"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" type="submit" name="save_action" value="save_close"><span uk-icon="check"></span> Speichern &amp; schließen</button><a class="uk-button uk-button-default" href="'.e($offerReturnTo).'">Abbrechen</a></div></div>';
 
     echo '<div class="w-form-section w-offer-party-section"><div class="w-offer-party-heading"><div><span class="w-offer-party-eyebrow"><span uk-icon="users"></span> Angebotsempfänger</span><h3 class="w-section-title">Unternehmen & Ansprechpartner</h3><p>Unternehmen über die Livesuche auswählen. Danach werden ausschließlich die zugehörigen Ansprechpartner angeboten.</p></div><span class="w-offer-live-indicator"><span class="w-offer-live-indicator__dot"></span> Live verbunden</span></div><div class="w-offer-live-grid">';
@@ -28048,7 +28210,7 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
         }
         echo '</select><div class="w-offer-contact-help"><span uk-icon="info"></span><span>Die gewählte Adresse erscheint als Empfängeranschrift im Angebot und PDF.</span></div></div>';
     }
-    echo '</div><div class="w-offer-party-actions"><a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="#new-customer-contact-modal" uk-toggle><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/admin/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
+    echo '</div><div class="w-offer-party-actions">'.(!$id ? '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox?target=offer"><span uk-icon="mail"></span> Kundenmail aus Posteingang</a>' : '').'<a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="#new-customer-contact-modal" uk-toggle><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/admin/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
 
     echo '<div class="uk-alert-primary" uk-alert><strong>Wenzel-Ansprechpartner</strong><br>Innendienst und Außendienst werden über Einleitung/Anschreiben geführt. Zusätzliche Ansprechpartner werden im Baustein „Ansprechpartner“ am Ende des Angebots ergänzt.</div>';
 
@@ -44709,11 +44871,21 @@ if ($path === '/admin/offers/show') {
         echo '<span class="w-offer-action-button is-disabled" title="Kundenversand erst nach Freigabe möglich"><span uk-icon="lock"></span><span>PDF senden</span></span>';
         echo '<span class="w-offer-action-button is-disabled" title="Kundenversand erst nach Freigabe möglich"><span uk-icon="lock"></span><span>Link senden</span></span>';
     }
+    if ($offerPortalReady) {
+        echo '<a class="w-offer-action-button" href="'.e($offerPortalUrl).'" target="_blank" rel="noopener noreferrer"><span uk-icon="world"></span><span>Kundenlink</span></a>';
+    } else {
+        echo '<span class="w-offer-action-button is-disabled" title="Kundenportal nicht verfügbar"><span uk-icon="world"></span><span>Kundenlink</span></span>';
+    }
     echo '</div></div>';
 
+    $offerDocumentCount=0;
+    if(db_table_exists($pdo,'offer_documents')){
+        try{$documentCountStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_documents WHERE offer_id=:offer_id');$documentCountStmt->execute([':offer_id'=>(int)$o['id']]);$offerDocumentCount=(int)$documentCountStmt->fetchColumn();}catch(Throwable){}
+    }
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="folder"></span><span>Dokumente &amp; Portal</span></div><div class="w-offer-action-cluster__buttons">';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf?id='.(int)$o['id'].'" target="_blank" rel="noopener noreferrer"><span uk-icon="file-pdf"></span><span>PDF öffnen</span></a>';
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-download?id='.(int)$o['id'].'"><span uk-icon="download"></span><span>Download</span></a>';
+    echo '<a class="w-offer-action-button is-primary" href="/admin/offers/documents?id='.(int)$o['id'].'"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$offerDocumentCount.'</b></a>';
     echo '<a class="w-offer-action-button" href="/admin/offers/download-log?id='.(int)$o['id'].'"><span uk-icon="history"></span><span>Download-Protokoll</span><b>'.(int)$offerPublicPdfAccessCount.'</b></a>';
     if ($offerCanCreateCooperation) {
         if ($cooperationAgreementNumber !== '') {
@@ -44728,11 +44900,6 @@ if ($path === '/admin/offers/show') {
         echo '<span class="w-offer-action-button is-disabled" title="Erst möglich, wenn das Angebot angenommen wurde"><span uk-icon="lock"></span><span>Kooperationsvereinbarung</span></span>';
     }
     echo '<a class="w-offer-action-button" href="/admin/offers/pdf-archives?id='.(int)$o['id'].'"><span uk-icon="album"></span><span>Originalstände</span><b>'.(int)$offerPdfArchiveCount.'</b></a>';
-    if ($offerPortalReady) {
-        echo '<a class="w-offer-action-button" href="'.e($offerPortalUrl).'" target="_blank" rel="noopener noreferrer"><span uk-icon="world"></span><span>Kundenlink</span></a>';
-    } else {
-        echo '<span class="w-offer-action-button is-disabled" title="Kundenportal nicht verfügbar"><span uk-icon="world"></span><span>Kundenlink</span></span>';
-    }
     echo '</div></div>';
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="comment"></span><span>Kommunikation</span></div><div class="w-offer-action-cluster__buttons">';
@@ -44930,9 +45097,16 @@ if ($path === '/admin/offers/show') {
         if ($offerBlocksLocked) {
             echo wenzel_offer_block_lock_warning_html((int)$o['id'], true);
         }
-        echo '<div class="uk-grid-small uk-margin-large-top" uk-grid>';
+        if (isset($_GET['blocks_finished'])) {
+            echo '<div class="uk-alert-success uk-margin-top" uk-alert>'.((int)$_GET['blocks_finished'] > 0 ? (int)$_GET['blocks_finished'].' Baustein(e) wurden als fertig markiert.' : 'Alle Bausteine waren bereits als fertig markiert.').'</div>';
+        }
+        if (isset($_GET['blocks_finish_error'])) {
+            echo '<div class="uk-alert-danger uk-margin-top" uk-alert>Die Bausteine konnten nicht gesammelt als fertig markiert werden.'.((string)$_GET['blocks_finish_error']==='locked'?' Das Angebot ist für Bearbeitungen gesperrt.':'').'</div>';
+        }
+        $unfinishedBlockCount=count(array_filter($blockInstances,static fn(array $block): bool => !empty($block['is_enabled']) && (string)($block['edit_status'] ?? 'open') !== 'complete'));
+        echo '<div id="offer-blocks" class="uk-grid-small uk-margin-large-top" uk-grid>';
 
-        echo '<div class="uk-width-2-3@m"><div class="uk-card uk-card-default w-card w-table-card '.($offerBlocksLocked ? 'w-blocks-locked-table' : '').'"><table class="uk-table uk-table-divider uk-table-hover"><thead><tr><th>Nr.</th><th>Baustein</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+        echo '<div class="uk-width-2-3@m"><div class="uk-card uk-card-default w-card w-table-card '.($offerBlocksLocked ? 'w-blocks-locked-table' : '').'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-card-title">Angebotsbausteine</h3><p class="w-card-subtitle">'.(int)$unfinishedBlockCount.' Baustein(e) noch nicht fertig.</p></div><div class="w-actions">'.(!$offerBlocksLocked&&$unfinishedBlockCount>0?'<form method="post" action="/admin/offers/blocks-finish-all" onsubmit="return confirm(&quot;Wirklich alle Bausteine dieses Angebots als fertig markieren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Alle als fertig markieren</button></form>':'').'</div></div><table class="uk-table uk-table-divider uk-table-hover"><thead><tr><th>Nr.</th><th>Baustein</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
         $logisticsOverviewNumberMap = offer_logistics_group_admin_number_map($blockInstances);
         $contactOverviewNumberMap = offer_contact_group_admin_number_map($blockInstances);
         foreach ($blockInstances as $b) {
@@ -58940,7 +59114,13 @@ if ($path === '/admin/system/address0-import-test') {
 }
 
 if ($path === '/admin/tools/customer-data-compare') {
-    require_admin(); Auth::requirePermission('customers.view');
+    require_admin();
+    if (!current_user_is_superadmin()) {
+        http_response_code(403);
+        page_start('Zugriff verweigert', 'Die MSSQL-Firmenkontrolle ist ausschließlich für Superadmins verfügbar.');
+        echo '<div class="uk-alert-danger" uk-alert>Diese Funktion ist ausschließlich für Superadmins verfügbar.</div>';
+        page_end(); exit;
+    }
     page_start('MSSQL-Firmenkontrolle', 'Einzelne Unternehmen in MSSQL und WeConnect suchen und direkt gegenüberstellen.');
     $q = trim((string)($_GET['q'] ?? ''));
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Firmenkontrolle</h2><p class="w-card-subtitle">Rein lesender Vergleich für einzelne Firmen. Suche nach SN, TL, UID oder Firmenname.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/customers"><span uk-icon="database"></span> Unternehmen</a></div></div>';
