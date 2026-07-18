@@ -13,6 +13,35 @@ verified_at: 2026-07-17
 ---
 # Schnell-Preisanfragen bearbeiten
 
+![Live-Ansicht: Schnell-Preisanfragen bearbeiten](helpdesk:live-price-request-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Liste zeigt Schnell-, Spot- und Tagespreisanfragen mit Typ und Bearbeitungsstatus.
+- Öffnen zeigt Inhalt und Antworten; Bearbeiten ändert noch bearbeitbare Grunddaten.
+- Neue Preisanfrage startet die vollständige Transporterfassung.
+
+### Funktionen und Schaltflächen
+
+- **Filtern** wendet Status und Transporttyp gemeinsam an.
+- **Zurücksetzen** zeigt wieder alle Anfragen.
+- **Öffnen**, **Bearbeiten** und **Neue Preisanfrage** führen in die jeweilige Unterseite.
+
+### Filter und Auswahlmöglichkeiten
+
+- **Status**: Alle, Neu, In Bearbeitung, Beantwortet, Abgelehnt oder Storniert.
+- **Typ**: Alle, LTL, Stückgut oder FTL.
+- Beide Filter sind kombinierbar; für die Übernahme ins Angebot ist regelmäßig **Beantwortet** relevant.
+
+### Querverweise
+
+- [Preisanfrage anlegen](/admin/help/article?slug=price-requests%2Fcreate)
+- [Preisanfrage beantworten](/admin/help/article?slug=price-requests%2Frespond)
+- [Antwort übernehmen](/admin/help/article?slug=price-requests%2Fapply)
+
+
 ## Preisanfrage anlegen
 
 1. Öffnen Sie **Angebote → Neue Preisanfrage**.

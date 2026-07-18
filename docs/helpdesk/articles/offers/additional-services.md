@@ -13,6 +13,34 @@ verified_at: 2026-07-17
 ---
 # Zusatzleistungen angebotsspezifisch bearbeiten
 
+![Live-Ansicht: Zusatzleistungen angebotsspezifisch bearbeiten](helpdesk:live-offer-edit-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Zentrale Zusatzleistungen werden als Angebotskopie übernommen und danach angebotsspezifisch bearbeitet.
+- Titel, Parameter, Aufpreis, Mindestwert, Staffel und Länder wirken auf Kalkulation und PDF.
+- Änderungen an der Angebotskopie verändern nicht die zentrale Vorlage.
+
+### Funktionen und Schaltflächen
+
+- **Leistungen übernehmen und bearbeiten** erzeugt die editierbare Kopie.
+- Leistung hinzufügen ergänzt, Entfernen löscht eine Leistung aus diesem Angebot.
+- Speichern übernimmt die angebotsspezifische Konfiguration.
+
+### Filter und Auswahlmöglichkeiten
+
+- Leistungssuche beziehungsweise Kategorie grenzt zentrale Leistungen ein.
+- Länder, Staffelbereiche und Aktiv-Status wirken je Leistung und können kombiniert werden.
+
+### Querverweise
+
+- [Angebotsbausteine](/admin/help/article?slug=offers%2Fblocks)
+- [Angebotsprüfung](/admin/help/article?slug=offers%2Fpdf-validation)
+- [Bedingungen](/admin/help/article?slug=offers%2Fconditions)
+
+
 ## Zentrale Leistungen übernehmen
 
 1. Öffnen Sie den Baustein **Zusatzleistungen**.

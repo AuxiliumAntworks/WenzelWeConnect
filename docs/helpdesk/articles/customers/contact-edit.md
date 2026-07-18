@@ -15,6 +15,34 @@ verified_at: 2026-07-17
 ---
 # Kunden-Ansprechpartner anlegen und pflegen
 
+![Live-Ansicht: Kunden-Ansprechpartner anlegen und pflegen](helpdesk:live-contact-create-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Maske erfasst Person, Funktion, Kommunikationskanäle, Kontaktrollen und Status.
+- **Hauptkontakt** kennzeichnet den bevorzugten Ansprechpartner des Unternehmens.
+- Die Rollen **Angebote**, **Rechnungen** und **Dispo / Operativ** steuern fachliche Verwendungsvorschläge.
+
+### Funktionen und Schaltflächen
+
+- **Ansprechpartner anlegen** beziehungsweise Speichern übernimmt den Kontakt.
+- **Zum Unternehmen** öffnet die Kundenakte; **Abbrechen** kehrt ohne Speichern zurück.
+
+### Filter und Auswahlmöglichkeiten
+
+- **Anrede**: Frau, Herr, Divers oder Firma; **Bitte wählen** lässt die Anrede offen.
+- **Status**: Aktiv wird vorgeschlagen, Inaktiv bleibt gespeichert, Archiviert ist nur historisch.
+- Die Rollen sind kombinierbare Auswahlfelder und keine gegenseitig ausschließenden Filter.
+
+### Querverweise
+
+- [Ansprechpartnerliste](/admin/help/article?slug=customers%2Fcontacts)
+- [Kundenunternehmen bearbeiten](/admin/help/article?slug=customers%2Fcreate-edit)
+- [Angebotskontakte](/admin/help/article?slug=offers%2Fcustomer-contacts)
+
+
 ## Ansprechpartner erfassen
 
 1. Wählen Sie das zugehörige Kundenunternehmen.

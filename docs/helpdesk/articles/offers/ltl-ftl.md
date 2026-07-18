@@ -13,6 +13,34 @@ verified_at: 2026-07-17
 ---
 # Frachtkosten LTL/FTL bearbeiten
 
+![Live-Ansicht: Frachtkosten LTL/FTL bearbeiten](helpdesk:live-offer-edit-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Jede Relation beschreibt Absender, Empfänger, Leistungsart, Preis, Einheit und Bedingungen.
+- Mehrere Relationen werden getrennt gespeichert und im PDF ausgegeben.
+- Unvollständige Positionen erzeugen eine blockierende Angebotsprüfung.
+
+### Funktionen und Schaltflächen
+
+- Relation hinzufügen ergänzt eine Strecke; Entfernen löscht nur diese Relation.
+- Speichern übernimmt alle Relationen; PDF öffnen prüft die Ausgabe.
+
+### Filter und Auswahlmöglichkeiten
+
+- Leistungsart unterscheidet LTL und FTL; Ladeart umfasst seitlich, Heck, kombiniert oder Kran.
+- ADR, B2C, Aviso, Ladebordwand und Lademitteltausch sind kombinierbare Leistungsmerkmale.
+- Länderauswahl und Lademittel grenzen die zulässigen Eingaben ein.
+
+### Querverweise
+
+- [Angebotsbausteine](/admin/help/article?slug=offers%2Fblocks)
+- [Schnell-Preisanfrage](/admin/help/article?slug=price-requests%2Fcreate)
+- [Angebotsprüfung](/admin/help/article?slug=offers%2Fpdf-validation)
+
+
 ## Relation erfassen
 
 1. Öffnen Sie den Baustein **Frachtkosten LTL/FTL**.

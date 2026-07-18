@@ -13,6 +13,33 @@ verified_at: 2026-07-17
 ---
 # Offertbedingungen und Zahlungsbedingungen pflegen
 
+![Live-Ansicht: Offertbedingungen und Zahlungsbedingungen pflegen](helpdesk:live-offer-edit-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Bedingungen gelten für den angebotenen Leistungsumfang und können Variablen enthalten.
+- Die Zahlungsbedingungsvariable zieht die kundenspezifische Regel aus dem Kundenstamm.
+- Tagespreis-, LTL/FTL- und Zusatzleistungsbedingungen müssen fachlich zusammenpassen.
+
+### Funktionen und Schaltflächen
+
+- Speichern übernimmt den Bedingungsbaustein; PDF öffnen zeigt die aufgelöste Ausgabe.
+- Variablen einfügen übernimmt nur unterstützte Platzhalter.
+
+### Filter und Auswahlmöglichkeiten
+
+- Baustein- oder Variablenauswahl grenzt die verfügbaren Bedingungen ein.
+- Eine leere Variable kann auf fehlende Kundenstammdaten hinweisen und ist vor Versand zu prüfen.
+
+### Querverweise
+
+- [Kundenunternehmen bearbeiten](/admin/help/article?slug=customers%2Fcreate-edit)
+- [Angebotsbausteine](/admin/help/article?slug=offers%2Fblocks)
+- [Angebotsprüfung](/admin/help/article?slug=offers%2Fpdf-validation)
+
+
 ## Bedingungen bearbeiten
 
 1. Öffnen Sie den verwendeten Baustein für Offert- und Übernahmebedingungen.

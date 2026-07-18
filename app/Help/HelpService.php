@@ -267,7 +267,9 @@ final class HelpService
             if (preg_match('/^!\[([^\]]+)\]\(helpdesk:([a-z0-9._-]+)\)$/iu', trim($line), $m)) {
                 $flushParagraph();
                 $closeList();
-                $html .= '<figure class="w-help-figure"><img src="/admin/help/asset?file=' . rawurlencode((string)$m[2]) . '" alt="' . htmlspecialchars((string)$m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" loading="lazy"><figcaption>' . htmlspecialchars((string)$m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</figcaption></figure>';
+                $assetUrl = '/admin/help/asset?file=' . rawurlencode((string)$m[2]);
+                $alt = htmlspecialchars((string)$m[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+                $html .= '<figure class="w-help-figure"><button class="w-help-image-trigger" type="button" data-help-image-open data-help-image-src="' . $assetUrl . '" data-help-image-alt="' . $alt . '" aria-label="Bild vergrößern: ' . $alt . '" aria-haspopup="dialog"><img src="' . $assetUrl . '" alt="' . $alt . '" loading="lazy"><span class="w-help-image-trigger__hint" aria-hidden="true">Vergrößern</span></button><figcaption>' . $alt . '</figcaption></figure>';
                 continue;
             }
             if (preg_match('/^(#{1,4})\s+(.+)$/u', $line, $m)) {

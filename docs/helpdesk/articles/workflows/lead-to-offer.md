@@ -17,6 +17,34 @@ verified_at: 2026-07-17
 ---
 # Vom Lead zum versendeten Angebot
 
+![Live-Ansicht: Vom Lead zum versendeten Angebot](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Der Gesamtprozess verbindet Kundenstamm, Lead, Angebot, Kalkulation, Prüfung, Freigabe und Versand.
+- Jeder Abschnitt verlinkt auf die detaillierte Bedienreferenz der jeweiligen Unterseite.
+- Status und Zuständigkeiten müssen an den Übergabepunkten vollständig sein.
+
+### Funktionen und Schaltflächen
+
+- Kunde öffnen/anlegen startet den Stammprozess; Lead speichern dokumentiert Bedarf und nächsten Schritt.
+- Angebot anlegen übernimmt qualifizierte Daten; Prüf-, Freigabe- und Versandaktionen schließen den Prozess ab.
+
+### Filter und Auswahlmöglichkeiten
+
+- Kunden-, Lead- und Angebotsfilter werden nicht global angewendet: jede Unterseite besitzt eigene Filter.
+- Nutzen Sie die Querverweise, um Suchfelder, Statuswerte und Zurücksetzen der jeweiligen Liste nachzulesen.
+
+### Querverweise
+
+- [Kundenfilter](/admin/help/article?slug=customers%2Foverview)
+- [Leadfilter](/admin/help/article?slug=leads%2Foverview)
+- [Angebotsfilter](/admin/help/article?slug=offers%2Foverview)
+- [Versand](/admin/help/article?slug=offers%2Fsend)
+
+
 ## 1. Kundenstamm prüfen
 
 1. Suchen Sie das Kundenunternehmen.

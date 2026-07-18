@@ -16,6 +16,34 @@ verified_at: 2026-07-17
 ---
 # Schnell-Preisanfrage beantworten
 
+![Live-Ansicht: Schnell-Preisanfrage beantworten](helpdesk:live-price-request-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Antwort ergänzt Preis, Währung, Gültigkeit, Leistungsumfang und Bedingungen zur Anfrage.
+- Der Bearbeiter wird als zuständiger Disponent für eine spätere Übernahme vorgemerkt.
+- Ablehnung und Rückfrage sind Alternativen zur Preisabgabe.
+
+### Funktionen und Schaltflächen
+
+- **Antwort speichern/senden** gibt den Preis zur Verwendung frei.
+- **Rückfrage** dokumentiert fehlende Angaben; **Ablehnen** beendet die Anfrage für den Bearbeiter.
+- Zurück öffnet die Anfragenliste.
+
+### Filter und Auswahlmöglichkeiten
+
+- Status grenzt Neu, In Bearbeitung, Beantwortet, Abgelehnt und Storniert ein.
+- Antwortauswahl kann bei mehreren Disponenten nach Bearbeiter und Gültigkeit unterschieden werden.
+
+### Querverweise
+
+- [Preisanfrage anlegen](/admin/help/article?slug=price-requests%2Fcreate)
+- [Antwort übernehmen](/admin/help/article?slug=price-requests%2Fapply)
+- [Tagespreisbaustein](/admin/help/article?slug=offers%2Fspot-price)
+
+
 ## Anfrage prüfen
 
 1. Kontrollieren Sie Strecke, Termine und Sendungsdaten.

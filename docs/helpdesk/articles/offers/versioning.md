@@ -13,6 +13,34 @@ verified_at: 2026-07-17
 ---
 # Angebotsversion oder Duplikat erstellen
 
+![Live-Ansicht: Angebotsversion oder Duplikat erstellen](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Eine neue Version bleibt mit dem Ausgangsangebot verbunden; ein Duplikat ist ein eigenständiger Vorgang.
+- Kopierte Kontakte, Preise, Gültigkeit und Bausteine müssen immer neu geprüft werden.
+- Versand- und Freigabestatus werden nicht als Ersatz für die neue Prüfung übernommen.
+
+### Funktionen und Schaltflächen
+
+- **Neue Version** erzeugt die nächste Fassung in der Versionskette.
+- **Duplizieren** erstellt ein unabhängiges Angebot.
+- Versionsanzeige öffnet ältere oder neuere Fassungen.
+
+### Filter und Auswahlmöglichkeiten
+
+- Versionsfilter grenzt die Fassungskette ein; Statusfilter unterscheidet aktive und historische Fassungen.
+- Bei Duplikaten gelten die normalen Angebotsfilter.
+
+### Querverweise
+
+- [Angebotsdetail](/admin/help/article?slug=offers%2Fdetail)
+- [Angebot bearbeiten](/admin/help/article?slug=offers%2Fedit)
+- [Angebotsprüfung](/admin/help/article?slug=offers%2Fpdf-validation)
+
+
 ## Neue Version
 
 Verwenden Sie eine neue Version, wenn dasselbe Kundenangebot fachlich weitergeführt wird. Die Verbindung zum Ausgangsangebot bleibt nachvollziehbar.

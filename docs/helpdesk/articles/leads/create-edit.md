@@ -18,6 +18,35 @@ verified_at: 2026-07-17
 ---
 # Lead erfassen und bearbeiten
 
+![Live-Ansicht: Lead erfassen und bearbeiten](helpdesk:live-lead-create-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Der Lead verbindet Unternehmen, Ansprechpartner, optionales Angebot, Verantwortlichen, Aktivitätsart, Termine, Status, Wiedervorlage und Inhalt.
+- Die Aktivitätsart passt die Bedeutung des Vorgangs an, ohne Kunde oder Verlauf zu verlieren.
+- Wiedervorlagen erscheinen im persönlichen Arbeitsvorrat und Kalender.
+
+### Funktionen und Schaltflächen
+
+- Die Aktivitätsbuttons **Telefonat**, **Termin**, **Mail**, **Anfrage**, **Kommentar** und **Vorstellung** wählen die Art.
+- **Lead speichern** speichert und bleibt im Arbeitsablauf; **Speichern & schließen** kehrt anschließend zur Übersicht zurück.
+- Bei Terminbezug kann die Teams-/Kalenderfunktion zusätzliche Angaben verwenden.
+
+### Filter und Auswahlmöglichkeiten
+
+- Die Kundensuche findet Firma, Kundennummer oder Ort; danach wird die Kontaktsuche auf den Kunden begrenzt.
+- **Status** umfasst Offen, Geplant, Kontakt-/Rückmeldestatus, Erledigt, Nachfassen, Angebot legen und Auftrag erhalten.
+- Verantwortlicher, Beginn, Ende und Wiedervorlage sind Auswahlkriterien für persönliche und kalendarische Ansichten.
+
+### Querverweise
+
+- [Leadübersicht und Filter](/admin/help/article?slug=leads%2Foverview)
+- [Aktivitäten dokumentieren](/admin/help/article?slug=leads%2Fdetail-activities)
+- [Angebot erstellen](/admin/help/article?slug=offers%2Fcreate)
+
+
 ## Grunddaten erfassen
 
 1. Wählen Sie Kundenunternehmen und Ansprechpartner.

@@ -16,6 +16,35 @@ verified_at: 2026-07-17
 ---
 # Angebotsfreigabe anfordern und bearbeiten
 
+![Live-Ansicht: Angebotsfreigabe anfordern und bearbeiten](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Freigabe trennt Bearbeitung und verbindliche Kundenabgabe.
+- Anfordern übergibt die aktuelle Fassung; spätere Änderungen können eine erneute Freigabe erfordern.
+- Ablehnung und Änderungsanforderung brauchen eine nachvollziehbare Begründung.
+
+### Funktionen und Schaltflächen
+
+- **Freigabe anfordern** sendet den Vorgang an die vorgesehenen Prüfer.
+- **Genehmigen** gibt die geprüfte Fassung frei.
+- **Ablehnen/Änderung erforderlich** sperrt den Versand bis zur Überarbeitung.
+- PDF öffnen zeigt die zu prüfende Fassung.
+
+### Filter und Auswahlmöglichkeiten
+
+- Freigabestatus filtert offene, genehmigte und zurückgewiesene Vorgänge in persönlichen Freigabelisten.
+- Prüfer- oder Rollenfilter begrenzen auf die zuständige Personengruppe.
+
+### Querverweise
+
+- [Angebotsprüfung](/admin/help/article?slug=offers%2Fpdf-validation)
+- [Angebotsdetail](/admin/help/article?slug=offers%2Fdetail)
+- [Angebot versenden](/admin/help/article?slug=offers%2Fsend)
+
+
 ## Freigabe anfordern
 
 1. Schließen Sie Angebotsprüfung und PDF-Kontrolle ab.

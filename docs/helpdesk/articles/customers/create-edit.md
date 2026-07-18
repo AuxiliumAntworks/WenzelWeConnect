@@ -15,6 +15,37 @@ verified_at: 2026-07-17
 ---
 # Kundenunternehmen anlegen und bearbeiten
 
+![Live-Ansicht: Kundenunternehmen anlegen und bearbeiten](helpdesk:live-customer-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Maske gliedert Stammdaten, Hauptadresse, Registerdaten, Unternehmensprofil, Zahlungsbedingungen, externe Nummern, Konzernstruktur, Angebotsvorgaben und Status.
+- Eine leere Hauptkundennummer wird aus dem Nummernkreis erzeugt.
+- Standard-Innen- und Außendienst werden bei neuen Angeboten dieses Kunden vorgeschlagen.
+
+### Funktionen und Schaltflächen
+
+- **Speichern** beziehungsweise **Änderungen speichern** validiert und übernimmt die Eingaben.
+- **Prüfen** führt die UID-/Stammdatenprüfung aus.
+- **Verein suchen** und **OpenFirmenbuch öffnen** unterstützen die Registerprüfung.
+- **Skontostufe** ergänzt eine weitere Skontoregel.
+- **Abbrechen** verwirft nicht gespeicherte Änderungen.
+
+### Filter und Auswahlmöglichkeiten
+
+- **Land suchen** grenzt die Länderauswahl ein; die Region hängt vom gewählten Land ab.
+- Die Unternehmenssuche bei der Muttergesellschaft verhindert Dubletten in der Konzernstruktur.
+- **Status**: aktiv ist regulär nutzbar; inaktiv wird nicht mehr vorgeschlagen; gesperrt verhindert operative Verwendung; archiviert kennzeichnet abgeschlossene Altbestände.
+
+### Querverweise
+
+- [Kundenliste und Filter](/admin/help/article?slug=customers%2Foverview)
+- [Zusätzliche Adresse](/admin/help/article?slug=customers%2Faddress-edit)
+- [Ansprechpartner anlegen](/admin/help/article?slug=customers%2Fcontact-edit)
+
+
 ## Vor dem Anlegen
 
 1. Suchen Sie unter **Kunden → Unternehmen** nach Firmenname, Ort und Kundennummer.

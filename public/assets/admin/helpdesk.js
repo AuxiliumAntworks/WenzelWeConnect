@@ -42,5 +42,64 @@
     if (trigger) { event.preventDefault(); open(trigger); return; }
     if (event.target.closest('[data-help-drawer-close]') || event.target === backdrop) close();
   });
-  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && drawer.classList.contains('is-open')) close(); });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && document.querySelector('.w-help-image-modal.is-open')) return;
+    if (event.key === 'Escape' && drawer.classList.contains('is-open')) close();
+  });
+})();
+
+(function () {
+  'use strict';
+  var modal = null;
+  var modalImage = null;
+  var modalTitle = null;
+  var modalClose = null;
+  var imageLastFocus = null;
+
+  function ensureModal() {
+    if (modal) return;
+    modal = document.createElement('div');
+    modal.className = 'w-help-image-modal';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = '<div class="w-help-image-modal__backdrop" data-help-image-close></div><div class="w-help-image-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="w-help-image-modal-title"><div class="w-help-image-modal__head"><h2 class="w-help-image-modal__title" id="w-help-image-modal-title"></h2><button class="w-help-image-modal__close" type="button" data-help-image-close aria-label="Bildansicht schließen">&times;</button></div><div class="w-help-image-modal__viewport"><img class="w-help-image-modal__image" alt=""></div></div>';
+    document.body.appendChild(modal);
+    modalImage = modal.querySelector('.w-help-image-modal__image');
+    modalTitle = modal.querySelector('.w-help-image-modal__title');
+    modalClose = modal.querySelector('.w-help-image-modal__close');
+  }
+
+  function openImage(trigger) {
+    ensureModal();
+    imageLastFocus = trigger;
+    var src = trigger.getAttribute('data-help-image-src') || trigger.querySelector('img').getAttribute('src');
+    var alt = trigger.getAttribute('data-help-image-alt') || trigger.querySelector('img').getAttribute('alt') || 'Hilfebild';
+    modalImage.src = src;
+    modalImage.alt = alt;
+    modalTitle.textContent = alt;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('w-help-image-modal-open');
+    modalClose.focus();
+  }
+
+  function closeImage() {
+    if (!modal || !modal.classList.contains('is-open')) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('w-help-image-modal-open');
+    modalImage.removeAttribute('src');
+    if (imageLastFocus && typeof imageLastFocus.focus === 'function') imageLastFocus.focus();
+  }
+
+  document.addEventListener('click', function (event) {
+    var trigger = event.target.closest('[data-help-image-open]');
+    if (trigger) { event.preventDefault(); openImage(trigger); return; }
+    if (event.target.closest('[data-help-image-close]')) closeImage();
+  });
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && modal && modal.classList.contains('is-open')) {
+      event.preventDefault();
+      closeImage();
+    }
+  });
 })();

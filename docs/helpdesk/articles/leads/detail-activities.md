@@ -14,6 +14,34 @@ verified_at: 2026-07-17
 ---
 # Lead-Aktivitäten und Folgeschritte dokumentieren
 
+![Live-Ansicht: Lead-Aktivitäten und Folgeschritte dokumentieren](helpdesk:live-lead-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Leadakte zeigt Grunddaten, Verlauf, Ergebnis, Folgetermine, Dokumente und Verknüpfungen.
+- Neue Verlaufseinträge ergänzen die Historie, ohne ältere Einträge zu überschreiben.
+- Ein verknüpftes Angebot bleibt aus Lead und Kundenakte erreichbar.
+
+### Funktionen und Schaltflächen
+
+- **Bearbeiten** öffnet die Grunddaten.
+- Aktionsschaltflächen fügen Aktivität, Kommentar oder Folgetermin hinzu.
+- **Angebot anlegen** übernimmt geeignete Kunden- und Kontaktdaten in einen Angebotsentwurf.
+
+### Filter und Auswahlmöglichkeiten
+
+- Verlaufs- und Statusauswahlen grenzen Aktivitäten nach Art oder Bearbeitungsstand ein, sofern sie auf der aktuellen Rolle sichtbar sind.
+- Ein Filter verändert nur die Anzeige; gespeicherte Verlaufseinträge bleiben erhalten.
+
+### Querverweise
+
+- [Lead bearbeiten](/admin/help/article?slug=leads%2Fcreate-edit)
+- [Lead-Kalender](/admin/help/article?slug=leads%2Fcalendar-followup)
+- [Angebot anlegen](/admin/help/article?slug=offers%2Fcreate)
+
+
 ## Neue Aktivität hinzufügen
 
 1. Öffnen Sie den Bereich für einen neuen Verlaufseintrag.

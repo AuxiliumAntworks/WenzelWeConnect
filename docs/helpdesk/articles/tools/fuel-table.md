@@ -16,6 +16,32 @@ verified_at: 2026-07-17
 ---
 # Treibstofftabelle und Preisentwicklung
 
+![Live-Ansicht: Treibstofftabelle und Preisentwicklung](helpdesk:live-fuel-table.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Seite zeigt Treibstoffpreise, Datenquelle, Einlesezeitpunkt und Cachezustand.
+- Aktuelle Werte stammen aus der zentral angebundenen Quelle; Fallback kennzeichnet gespeicherte Werte.
+- Preisentwicklung ist nach Stichtag und Kraftstoffart zu lesen.
+
+### Funktionen und Schaltflächen
+
+- **Aktualisieren** lädt die Quelle unabhängig vom Cachealter neu.
+- **Quelle** öffnet die fachliche Ursprungsquelle.
+
+### Filter und Auswahlmöglichkeiten
+
+- Die Tabelle selbst hat derzeit keine Eingabefilter. Stichtag, Kraftstoffart und Sortierung werden über die dargestellten Tabellenbereiche beziehungsweise Spalten gelesen.
+- Bei fehlenden Tagen immer Datenstand und Fallbackhinweis prüfen.
+
+### Querverweise
+
+- [Navigation](/admin/help/article?slug=getting-started%2Fnavigation)
+- [Angebotsbausteine](/admin/help/article?slug=offers%2Fblocks)
+
+
 Die Treibstofftabelle zeigt die österreichischen Preiswerte der zentralen BMWET-Datenquelle für die letzten zwei Jahre. Diesel, Eurosuper 95, Super Plus und Heizöl werden tabellarisch sowie als zeitlicher Verlauf dargestellt.
 
 ## Datenstand prüfen

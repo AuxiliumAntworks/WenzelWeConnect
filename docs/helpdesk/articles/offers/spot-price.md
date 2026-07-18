@@ -16,6 +16,34 @@ verified_at: 2026-07-17
 ---
 # Tagespreis und Disponent bearbeiten
 
+![Live-Ansicht: Tagespreis und Disponent bearbeiten](helpdesk:live-offer-edit-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Der Tagespreis kann aus einer beantworteten Preisanfrage übernommen oder manuell erfasst werden.
+- Der tatsächlich zuständige Disponent muss für die spätere Auftragsinformation gespeichert sein.
+- Gültigkeit und Bedingungen sind bei Tagespreisen besonders prüfkritisch.
+
+### Funktionen und Schaltflächen
+
+- **Werte aus Schnell-Preisanfrage übernehmen** öffnet die Auswahl beantworteter Anfragen.
+- **Übernehmen** kopiert Strecke, Preis und Zuordnung; Speichern übernimmt den Baustein.
+- Manuelle Disponentenauswahl ersetzt nur die Zuordnung, nicht die fachliche Preisprüfung.
+
+### Filter und Auswahlmöglichkeiten
+
+- Statusfilter zeigt nur beantwortete beziehungsweise übernahmefähige Anfragen.
+- Typfilter unterscheidet LTL, Stückgut und FTL; Kunde oder Relation grenzen Treffer weiter ein.
+
+### Querverweise
+
+- [Preisanfrage übernehmen](/admin/help/article?slug=price-requests%2Fapply)
+- [Schnell-Preisanfrage](/admin/help/article?slug=price-requests%2Fcreate)
+- [Spot bis Auftrag](/admin/help/article?slug=workflows%2Fspot-to-order)
+
+
 ## Werte aus einer Schnell-Preisanfrage übernehmen
 
 1. Öffnen Sie **Werte aus Schnell-Preisanfrage übernehmen**.

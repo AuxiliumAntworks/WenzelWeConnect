@@ -13,6 +13,34 @@ verified_at: 2026-07-17
 ---
 # Outlook-Termin als Lead übernehmen
 
+![Live-Ansicht: Outlook-Termin als Lead übernehmen](helpdesk:live-lead-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Outlook-Ansicht zeigt noch nicht zugeordnete Termine.
+- Importieren erzeugt oder ergänzt einen Lead; Ignorieren markiert den Termin bewusst als nicht zu übernehmen.
+- Kunde und Ansprechpartner müssen vor dem Import fachlich geprüft werden.
+
+### Funktionen und Schaltflächen
+
+- **Übernehmen/Importieren** erstellt die Lead-Verknüpfung.
+- **Ignorieren** entfernt den Eintrag aus der offenen Arbeitsliste, ohne den Outlook-Termin zu löschen.
+- **Bearbeiten** öffnet die Zuordnungsmaske.
+
+### Filter und Auswahlmöglichkeiten
+
+- Postfach beziehungsweise Kalender bestimmt die Quelle; Zeitraum und Status begrenzen offene Einträge.
+- Suchtext kann Betreff, Ort oder Teilnehmer eingrenzen. Filter können kombiniert werden.
+
+### Querverweise
+
+- [Mailkonten konfigurieren](/admin/help/article?slug=leads%2Fmail-accounts)
+- [Lead-Kalender](/admin/help/article?slug=leads%2Fcalendar-followup)
+- [Lead erfassen](/admin/help/article?slug=leads%2Fcreate-edit)
+
+
 ## Offenen Termin bearbeiten
 
 1. Öffnen Sie **Leads → Outlook-Termine**.

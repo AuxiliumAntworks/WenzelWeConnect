@@ -18,6 +18,36 @@ verified_at: 2026-07-17
 ---
 # Angebot als PDF oder Kundenlink versenden
 
+![Live-Ansicht: Angebot als PDF oder Kundenlink versenden](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- PDF-Versand sendet ein Dokument; Linkversand führt zum Kundenportal; interner Versand bleibt innerhalb Wenzel.
+- Empfänger entstehen aus Hauptkontakt und aktivierten CC-Kontakten.
+- Nur erlaubte Absenderkonten und freigegebene Fassungen dürfen verwendet werden.
+
+### Funktionen und Schaltflächen
+
+- **PDF senden** versendet die aktuelle PDF-Fassung.
+- **Link senden** verschickt den Kundenportal-Link.
+- **Intern senden** öffnet die interne Nachricht.
+- Vorschau beziehungsweise PDF öffnen dient der letzten Kontrolle; endgültiges Senden protokolliert den Versand.
+
+### Filter und Auswahlmöglichkeiten
+
+- Absenderfilter zeigt verbundene und für Versand zugelassene Konten.
+- Empfängerauswahl unterscheidet An, CC und gegebenenfalls interne Empfänger.
+- Vorlagenfilter wählt den Mailtext; Anhänge beziehungsweise Versandart ergänzen die Auswahl.
+
+### Querverweise
+
+- [Mailkonten](/admin/help/article?slug=leads%2Fmail-accounts)
+- [Angebotskontakte](/admin/help/article?slug=offers%2Fcustomer-contacts)
+- [Kundenreaktion](/admin/help/article?slug=offers%2Fcustomer-response)
+
+
 ## Vor dem Versand
 
 1. Prüfen Sie, ob eine erforderliche Freigabe erteilt wurde.

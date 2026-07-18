@@ -16,6 +16,39 @@ verified_at: 2026-07-17
 ---
 # Schnell-Preisanfrage anlegen
 
+![Live-Ansicht: Schnell-Preisanfrage anlegen](helpdesk:live-price-request-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Anfrage erfasst Kunde, Kontakt, Transporttyp, Ladezeitraum, Relation, Positionen, Sondermerkmale, Notiz und Disponenten.
+- LTL/Stückgut verwendet Positionen und Lademittel; FTL verwendet Fahrzeug-/Ladeangaben.
+- Mehrere Relationen, Absender, Empfänger und Positionen sind möglich.
+
+### Funktionen und Schaltflächen
+
+- **Ohne Kunde** erlaubt eine noch nicht zugeordnete Anfrage.
+- **LTL-/Stückgut-Relation hinzufügen** und **FTL-Relation hinzufügen** ergänzen Strecken.
+- **Absender/Empfänger auswählen** nutzt Kundenadressen; **hinzufügen** erfasst weitere Stopps.
+- **Position hinzufügen** ergänzt Lademittel; **×** entfernt das jeweilige Element.
+- **Preisanfrage an Disposition senden** speichert und benachrichtigt die gewählten Disponenten.
+
+### Filter und Auswahlmöglichkeiten
+
+- Kundensuche findet Firma; danach wird der Kontakt auswählbar.
+- Transporttyp: LTL, Stückgut oder FTL. Ladezeit von/bis bildet das gewünschte Fenster.
+- ADR, B2C, Aviso, Ladebordwand und Lademitteltausch sind kombinierbare Merkmale.
+- Lademittel: Palette, Halbpalette, Einwegpalette, Gitterbox, Paket oder Sonderformat.
+- Ladeart FTL: seitlich, Heck, kombiniert oder Kran. Mehrere Disponenten können gewählt werden.
+
+### Querverweise
+
+- [Preisanfragen filtern](/admin/help/article?slug=price-requests%2Foverview)
+- [Preisanfrage beantworten](/admin/help/article?slug=price-requests%2Frespond)
+- [Antwort übernehmen](/admin/help/article?slug=price-requests%2Fapply)
+
+
 ## Anfrage vorbereiten
 
 1. Wählen Sie den Kunden und bei Bedarf eine gespeicherte Kundenadresse.

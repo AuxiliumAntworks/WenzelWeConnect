@@ -14,6 +14,33 @@ verified_at: 2026-07-17
 ---
 # Kundenannahme, Ablehnung und Änderungswunsch verarbeiten
 
+![Live-Ansicht: Kundenannahme, Ablehnung und Änderungswunsch verarbeiten](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Im Kundenportal kann der Kunde annehmen, ablehnen oder eine Änderung anfordern.
+- Die Reaktion wird mit Zeitpunkt und Angebot protokolliert.
+- Bei Annahme werden die vorgesehenen internen Zuständigen informiert.
+
+### Funktionen und Schaltflächen
+
+- **Annehmen** bestätigt das Angebot; **Ablehnen** dokumentiert die Absage; **Änderung anfordern** eröffnet die Überarbeitung.
+- Interne Detailaktionen öffnen Angebot, Kommentar und nächste Bearbeitung.
+
+### Filter und Auswahlmöglichkeiten
+
+- Reaktionsstatus kann Angebotslisten auf Angenommen, Abgelehnt oder Änderung angefordert begrenzen.
+- Zeit- und Zuständigkeitsfilter helfen bei offenen Folgeaktionen.
+
+### Querverweise
+
+- [Angebot versenden](/admin/help/article?slug=offers%2Fsend)
+- [Interne Zuständigkeiten](/admin/help/article?slug=offers%2Finternal-assignments)
+- [Spot bis Auftrag](/admin/help/article?slug=workflows%2Fspot-to-order)
+
+
 ## Mögliche Kundenaktionen
 
 - **Annehmen:** Der Kunde bestätigt das Angebot.

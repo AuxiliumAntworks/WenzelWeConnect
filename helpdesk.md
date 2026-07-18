@@ -1,11 +1,11 @@
 # Wenzel-Hilfesystem – Aufbau und Funktionsumfang
 
-Status: Produktiver technischer Grundstand umgesetzt; Inhaltsausbau und PDF-Ausgabe folgen  
+Status: Produktiver Hilfebestand mit Schritt-für-Schritt-Anleitungen und Live-Screenshots; PDF-Ausgabe folgt
 Geltungsbereich: Wenzel WeConnect – Angebots- und Kalkulationstool  
 Dokumentationssprache: Deutsch  
 Verantwortung: Fachverantwortliche, Systemadministration und Entwicklung gemeinsam
 
-> Die in diesem Konzept eingebundenen Abbildungen sind datenschutzsichere, annotierte UI-Entwürfe auf Basis des bestehenden Wenzel-Layouts. Sobald das Hilfesystem umgesetzt und eine freigegebene Testumgebung automatisiert erreichbar ist, werden sie nach demselben Bildplan durch reale Live-Screenshots ersetzt. Reale Kunden-, Preis- und Personendaten dürfen in Hilfebildern nicht vorkommen.
+> Die Hilfsartikel verwenden reale Live-Screenshots aus dem freigegebenen Dummy-Unternehmen **Muster GmbH** sowie leere Erfassungsmasken. Produktive Kunden-, Preis- und Personendaten dürfen in Hilfebildern nicht vorkommen.
 
 ## Aktueller Implementierungsstand
 
@@ -20,11 +20,19 @@ Umgesetzt sind:
 - Filterung nach Sysadmin-Status und Artikelberechtigungen,
 - Einstellungsmodi **Aus**, **Nur Sysadmin** und **Alle angemeldeten Benutzer**,
 - Rückkanal über das vorhandene Verbesserungsvorschlags-System,
-- erster Satz von Kernartikeln,
+- 42 geprüfte Kernartikel mit nummerierten Schritt-für-Schritt-Anleitungen,
+- einheitliche Bedienreferenzen zu Seitenzweck, Funktionen, Schaltflächen, Filtern und Auswahlmöglichkeiten,
+- klickbare Querverweise zwischen vorherigen, nachfolgenden und fachlich verwandten Prozessschritten,
+- Live-Screenshots für jeden Artikel aus freigegebenen Dummy-Datensätzen oder leeren Erfassungsmasken,
 - detaillierte Arbeitsabläufe für Kundenstammdaten, Leads, Outlook-/E-Mail-Import, Angebotskontakte, Zuständigkeiten, Bausteine, Prüfung, Freigabe, Versand, Kundenreaktionen, Preisanfragen und Ausschreibungen,
 - automatische Anzeige verwandter Prozessschritte am Ende eines Artikels.
 
-Noch offen sind die PDF-Gesamtausgabe, Nutzungsstatistik, Suchfehlertreffer-Auswertung sowie reale Screenshots aus einer bereinigten Testumgebung.
+Noch offen sind die PDF-Gesamtausgabe, Nutzungsstatistik und Suchfehlertreffer-Auswertung.
+
+Bewusst außerhalb des aktuellen Dokumentationsumfangs bleiben:
+
+- die **MSSQL-Firmenkontrolle**,
+- sämtliche Seiten unter **Einstellungen** mit Ausnahme der bereits dokumentierten Hilfesystem- und Sicherheitsfunktionen.
 
 ## 1. Ziel
 

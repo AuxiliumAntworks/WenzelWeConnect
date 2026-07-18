@@ -13,6 +13,34 @@ verified_at: 2026-07-17
 ---
 # Preisantwort in den Tagespreisbaustein übernehmen
 
+![Live-Ansicht: Preisantwort in den Tagespreisbaustein übernehmen](helpdesk:live-price-request-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Übernahme kopiert nur eine konkrete beantwortete Preisantwort in den Tagespreisbaustein.
+- Relation, Preis, Währung, Gültigkeit und Disponent müssen nach der Übernahme geprüft werden.
+- Die Ursprungsanfrage bleibt als Nachweis verknüpft.
+
+### Funktionen und Schaltflächen
+
+- **Werte übernehmen** öffnet die Auswahl; **Übernehmen** kopiert die gewählte Antwort.
+- Speichern übernimmt den Baustein; Abbrechen lässt ihn unverändert.
+
+### Filter und Auswahlmöglichkeiten
+
+- Statusfilter sollte auf Beantwortet stehen; Typ grenzt LTL, Stückgut oder FTL ein.
+- Kunde, Relation und Disponent helfen bei mehreren ähnlichen Antworten.
+- Nur fachlich passende und noch gültige Antworten verwenden.
+
+### Querverweise
+
+- [Preisanfragen filtern](/admin/help/article?slug=price-requests%2Foverview)
+- [Tagespreis bearbeiten](/admin/help/article?slug=offers%2Fspot-price)
+- [Spot bis Auftrag](/admin/help/article?slug=workflows%2Fspot-to-order)
+
+
 ## Voraussetzungen
 
 - Die Preisanfrage ist beantwortet.

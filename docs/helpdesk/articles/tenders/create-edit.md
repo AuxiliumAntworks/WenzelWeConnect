@@ -13,6 +13,36 @@ verified_at: 2026-07-17
 ---
 # Ausschreibung anlegen und bearbeiten
 
+![Live-Ansicht: Ausschreibung anlegen und bearbeiten](helpdesk:live-tender-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Ausschreibung verbindet Kunde, Ansprechpartner, Titel, Portalzugang, Mailtext, Status, Priorität, Frist und interne Zuständigkeiten.
+- Portalpasswörter nur in das vorgesehene geschützte Feld eintragen.
+- Bearbeiter und Vertrieb haben getrennte Verantwortlichkeiten.
+
+### Funktionen und Schaltflächen
+
+- **Ausschreibung speichern** validiert und übernimmt den Vorgang.
+- **Zurück** kehrt zur Liste zurück.
+- Kunden- und Kontaktsuche wählen bestehende Stammdaten.
+
+### Filter und Auswahlmöglichkeiten
+
+- Kundensuche: Firmenname, Kundennummer oder Ort; Kontaktsuche: Name, Funktion, E-Mail oder Telefon.
+- Status umfasst den gesamten Ausschreibungszyklus von Entwurf bis Gewonnen/Verloren/Abgebrochen.
+- Priorität: Niedrig, Normal, Hoch oder Kritisch.
+- Einreichfrist und Erinnerungstage steuern Terminüberwachung; Bearbeiter und Vertrieb sind separate Auswahlen.
+
+### Querverweise
+
+- [Ausschreibungsübersicht](/admin/help/article?slug=tenders%2Foverview)
+- [Ausschreibung freigeben](/admin/help/article?slug=tenders%2Fdetail-approval)
+- [Kundenkontakte](/admin/help/article?slug=customers%2Fcontacts)
+
+
 ## Grunddaten
 
 1. Wählen Sie Kundenunternehmen und Ansprechpartner.

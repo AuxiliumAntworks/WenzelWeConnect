@@ -14,6 +14,31 @@ verified_at: 2026-07-17
 ---
 # Hilfesystem konfigurieren
 
+![Live-Ansicht: Hilfesystem konfigurieren](helpdesk:live-help-settings.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- **Aus** blendet Hilfe-Center und kontextbezogene Hilfe für alle Benutzer aus.
+- **Nur Sysadmin** eignet sich zur redaktionellen Prüfung vor der Freigabe.
+- **Alle angemeldeten Benutzer** veröffentlicht die freigegebenen Artikel rollenabhängig.
+
+### Funktionen und Schaltflächen
+
+- **Einstellung speichern** übernimmt den gewählten Sichtbarkeitsmodus.
+- **Hilfe-Center öffnen** zeigt unmittelbar den für das aktuelle Konto sichtbaren Artikelbestand.
+
+### Filter und Auswahlmöglichkeiten
+
+- Es gibt keine Listenfilter. Die drei Optionsfelder sind gegenseitig ausschließende Betriebsmodi.
+
+### Querverweise
+
+- [Navigation und persönlicher Bereich](/admin/help/article?slug=getting-started%2Fnavigation)
+- [Sicherheit und Testzugang](/admin/help/article?slug=administration%2Fsecurity)
+
+
 Unter **Einstellungen → Hilfesystem** legen Sysadmins die Sichtbarkeit fest.
 
 ![Aufbau des zentralen Hilfe-Centers](helpdesk:03-help-center.svg)

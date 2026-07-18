@@ -13,6 +13,38 @@ verified_at: 2026-07-17
 ---
 # Angebotsdetail prüfen und Aktionen ausführen
 
+![Live-Ansicht: Angebotsdetail prüfen und Aktionen ausführen](helpdesk:live-offer-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Detailseite bündelt Status, Freigabe, Kundenversand, Dokumente, Portal, Kommunikation, Ansprechpartner, Angebotsprüfung und Bausteine.
+- Aktionsgruppen werden abhängig von Status und Berechtigung aktiviert oder gesperrt.
+- Die Angebotsprüfung unterscheidet blockierende Fehler, Warnungen und Hinweise.
+
+### Funktionen und Schaltflächen
+
+- **Übernehmen** setzt den gewählten zulässigen Status.
+- **Bearbeiten**, **Freigabe**, **PDF öffnen**, **Download**, **Kundenlink** und **Intern senden** starten die jeweiligen Prozesse.
+- **Notiz anzeigen** öffnet interne Hinweise; **Kommentare** den Verlauf.
+- Pfeile verschieben Bausteine; Bearbeiten öffnet den Baustein; Papierkorb entfernt ihn nach Bestätigung.
+- **Vorlage einfügen** und **Baustein hinzufügen** erweitern die Struktur.
+
+### Filter und Auswahlmöglichkeiten
+
+- Statusauswahl enthält nur zulässige Zustände für den aktuellen Vorgang.
+- Bausteinsuche findet Bezeichnung, Sparte, Typ oder Code; Sparten- und Typauswahl grenzen die Treffer ein.
+- Die Angebotsprüfung ist kein Filter: rote Punkte blockieren, Warnungen verlangen Fachprüfung, Hinweise informieren.
+
+### Querverweise
+
+- [Angebot bearbeiten](/admin/help/article?slug=offers%2Fedit)
+- [Angebotsprüfung und PDF](/admin/help/article?slug=offers%2Fpdf-validation)
+- [Freigabe](/admin/help/article?slug=offers%2Fapproval)
+- [Versand](/admin/help/article?slug=offers%2Fsend)
+
+
 Die Detailseite zeigt den aktuellen Gesamtzustand eines Angebots.
 
 ## Vor einer Aktion prüfen

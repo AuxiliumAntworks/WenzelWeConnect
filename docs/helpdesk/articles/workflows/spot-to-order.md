@@ -18,6 +18,34 @@ verified_at: 2026-07-17
 ---
 # Von der Schnell-Preisanfrage zur Auftragsannahme
 
+![Live-Ansicht: Von der Schnell-Preisanfrage zur Auftragsannahme](helpdesk:live-price-request-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Der Prozess verbindet Preisanfrage, Disponentenantwort, Tagespreisbaustein, Angebot, Kundenannahme und interne Übergabe.
+- Die gespeicherte Disponentenzuordnung ist für die Benachrichtigung nach Annahme wesentlich.
+- Gültigkeit, Relation und Bedingungen müssen in Anfrage, Baustein und PDF übereinstimmen.
+
+### Funktionen und Schaltflächen
+
+- Preisanfrage senden, Antwort speichern, Werte übernehmen, Angebot prüfen/freigeben/senden und Kundenreaktion verarbeiten sind die Hauptaktionen.
+- Jede Aktion ist im verlinkten Einzelartikel mit Buttons und Status beschrieben.
+
+### Filter und Auswahlmöglichkeiten
+
+- Preisanfragen: Status plus Typ; Antworten: Bearbeiter und Gültigkeit; Angebote: Status und Zuständigkeit.
+- Filter wirken nur auf die jeweilige Liste und verändern keine gespeicherten Daten.
+
+### Querverweise
+
+- [Preisanfrage anlegen](/admin/help/article?slug=price-requests%2Fcreate)
+- [Antwort übernehmen](/admin/help/article?slug=price-requests%2Fapply)
+- [Tagespreis](/admin/help/article?slug=offers%2Fspot-price)
+- [Kundenreaktion](/admin/help/article?slug=offers%2Fcustomer-response)
+
+
 ## 1. Preisanfrage erstellen
 
 1. Erfassen Sie Kunde, Strecke, Termine und vollständige Sendungsdaten.

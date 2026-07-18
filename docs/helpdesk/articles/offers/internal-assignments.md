@@ -13,6 +13,33 @@ verified_at: 2026-07-17
 ---
 # Disponenten und Bereichsleiter im Angebot zuordnen
 
+![Live-Ansicht: Disponenten und Bereichsleiter im Angebot zuordnen](helpdesk:live-offer-edit-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Innendienst, Außendienst, Disponenten und Bereichsleiter erfüllen unterschiedliche Zuständigkeitsrollen.
+- Bereichsleiter können aus den gewählten Leistungsbereichen automatisch abgeleitet werden.
+- Auftragskontakte werden nach Annahme für die operative Übergabe verwendet.
+
+### Funktionen und Schaltflächen
+
+- Auswahlfelder fügen interne Kontakte hinzu oder entfernen sie.
+- Speichern übernimmt Zuständigkeiten; Kundenstamm öffnen zeigt mögliche Standardvorgaben.
+
+### Filter und Auswahlmöglichkeiten
+
+- Kontaktlisten lassen sich nach Funktion, Bereich oder Rolle eingrenzen, sofern die jeweilige Auswahl eine Suche anbietet.
+- Mehrere Disponenten sind möglich, wenn mehrere Leistungsbereiche angeboten werden.
+
+### Querverweise
+
+- [Angebot bearbeiten](/admin/help/article?slug=offers%2Fedit)
+- [Tagespreis und Disponent](/admin/help/article?slug=offers%2Fspot-price)
+- [Kundenreaktion](/admin/help/article?slug=offers%2Fcustomer-response)
+
+
 ## Disponenten auswählen
 
 1. Wählen Sie nur jene Disponenten, deren Bereiche für das Angebot benötigt werden.

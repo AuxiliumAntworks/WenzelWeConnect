@@ -15,6 +15,33 @@ verified_at: 2026-07-17
 ---
 # Zusätzliche Kundenadresse erfassen
 
+![Live-Ansicht: Zusätzliche Kundenadresse erfassen](helpdesk:live-address-create-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Adresse wird einem Kunden und einem fachlichen Adresstyp zugeordnet.
+- Länderauswahl und Region bestimmen die geografische Zuordnung.
+- Externe Systemnummern verbinden die Adresse mit Vorsystemen.
+
+### Funktionen und Schaltflächen
+
+- **Speichern** übernimmt die Adresse; **Abbrechen** verwirft die Eingaben.
+
+### Filter und Auswahlmöglichkeiten
+
+- **Adresstyp**: Haupt-, Projekt-, Rechnungs-, Versand-, Lade-, Zustell-, Lager-, Niederlassungs- oder sonstige Adresse.
+- **Land suchen** grenzt Länder ein; die Regionsliste wird passend zum Land aktualisiert.
+- **Standardadresse für diesen Typ** macht die Adresse zur bevorzugten Auswahl für diesen Zweck.
+
+### Querverweise
+
+- [Kundendetail](/admin/help/article?slug=customers%2Fdetail)
+- [Kundenunternehmen bearbeiten](/admin/help/article?slug=customers%2Fcreate-edit)
+- [Schnell-Preisanfrage](/admin/help/article?slug=price-requests%2Fcreate)
+
+
 ## Adresse anlegen
 
 1. Wählen Sie das Kundenunternehmen.

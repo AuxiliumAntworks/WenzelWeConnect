@@ -13,6 +13,35 @@ verified_at: 2026-07-17
 ---
 # Ausschreibung prüfen, freigeben und versenden
 
+![Live-Ansicht: Ausschreibung prüfen, freigeben und versenden](helpdesk:live-tender-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Detailseite bündelt Grunddaten, Unterlagen, Preisabfragen, Kalkulation, Freigabe und Versand.
+- Statuswechsel bilden den tatsächlichen Bearbeitungsstand ab.
+- Nur finale, geprüfte Dokumente dürfen in die Freigabe und den Kundenversand.
+
+### Funktionen und Schaltflächen
+
+- Bearbeiten ändert Grunddaten; Preisabfrage startet oder öffnet Teilkalkulationen.
+- **Zur Freigabe senden**, **Genehmigen** und **Ablehnen** steuern den Prüfprozess.
+- Dokument öffnen/downloaden kontrolliert Fassungen; Senden startet den Kundenversand.
+
+### Filter und Auswahlmöglichkeiten
+
+- Dokumentfilter trennt Arbeits-, Prüf- und finale Fassungen.
+- Preisabfragestatus grenzt offene und abgeschlossene Teilanfragen ein.
+- Freigabestatus und verantwortliche Person helfen bei offenen Prüfungen.
+
+### Querverweise
+
+- [Ausschreibung anlegen](/admin/help/article?slug=tenders%2Fcreate-edit)
+- [Ausschreibungsübersicht](/admin/help/article?slug=tenders%2Foverview)
+- [Angebotsfreigabe](/admin/help/article?slug=offers%2Fapproval)
+
+
 ## Vor der Freigabe
 
 1. Prüfen Sie, ob alle Preisabfragen abgeschlossen sind.

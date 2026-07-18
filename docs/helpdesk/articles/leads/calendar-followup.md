@@ -13,6 +13,33 @@ verified_at: 2026-07-17
 ---
 # Lead-Kalender und Wiedervorlagen verwenden
 
+![Live-Ansicht: Lead-Kalender und Wiedervorlagen verwenden](helpdesk:live-lead-detail-muster.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Der Kalender ordnet Leads und Outlook-Einträge nach Datum und Uhrzeit.
+- Monatsnavigation ändert nur den sichtbaren Zeitraum.
+- Ein Klick auf einen Eintrag öffnet den zugrunde liegenden Lead oder Outlook-Datensatz.
+
+### Funktionen und Schaltflächen
+
+- **Heute** springt zum aktuellen Datum; Pfeile wechseln den Zeitraum.
+- Eintrag öffnen zeigt Details; Bearbeiten ändert den verknüpften Vorgang.
+
+### Filter und Auswahlmöglichkeiten
+
+- Kategorie filtert Aktivitätsarten, Status den Bearbeitungszustand und Verantwortlicher den zuständigen Benutzer.
+- Die Filter sind kombinierbar; ein leerer Kalender kann daher durch eine zu enge Kombination entstehen.
+
+### Querverweise
+
+- [Leadübersicht](/admin/help/article?slug=leads%2Foverview)
+- [Lead erfassen](/admin/help/article?slug=leads%2Fcreate-edit)
+- [Outlook-Termin übernehmen](/admin/help/article?slug=leads%2Foutlook-import)
+
+
 ## Kalender filtern
 
 1. Wählen Sie den Monat.

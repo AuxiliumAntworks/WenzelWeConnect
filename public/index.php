@@ -1480,10 +1480,17 @@ function wenzel_lead_activity_datetime(array $lead): ?DateTimeImmutable
 
 function wenzel_html_to_plain_text(string $html): string
 {
+    // strip_tags() removes the tags themselves, but otherwise leaves the
+    // contents of style/script blocks in the visible mail text.
+    $html=preg_replace('/<(style|script|head|template|noscript)\b[^>]*>.*?<\/\1\s*>/is','',$html) ?? $html;
+    $html=preg_replace('/<!--.*?-->/s','',$html) ?? $html;
     $html=preg_replace('/<\s*br\s*\/?\s*>/i',"\n",$html) ?? $html;
     $html=preg_replace('/<\/(p|div|li|tr|h[1-6])\s*>/i',"\n",$html) ?? $html;
+    $html=preg_replace('/<\/(td|th)\s*>/i',"\t",$html) ?? $html;
     $text=html_entity_decode(strip_tags($html),ENT_QUOTES|ENT_HTML5,'UTF-8');
+    $text=str_replace(["\r\n","\r","\u{00A0}"],["\n","\n",' '],$text);
     $text=preg_replace('/[ \t]+/',' ',$text) ?? $text;
+    $text=preg_replace('/ *\n */',"\n",$text) ?? $text;
     $text=preg_replace('/\n{3,}/',"\n\n",$text) ?? $text;
     return trim($text);
 }
@@ -57121,10 +57128,24 @@ if ($path === '/admin/help/asset') {
     Auth::requireLogin();
     if (!HelpService::canView()) { http_response_code(404); exit; }
     $file = trim((string)($_GET['file'] ?? ''));
-    if (!preg_match('/^[a-z0-9._-]+\.svg$/i', $file)) { http_response_code(404); exit; }
+    if (!preg_match('/^[a-z0-9._-]+\.(?:svg|png|jpe?g|webp)$/i', $file)) { http_response_code(404); exit; }
     $assetPath = dirname(__DIR__).'/docs/helpdesk/screenshots/'.$file;
     if (!is_file($assetPath)) { http_response_code(404); exit; }
-    header('Content-Type: image/svg+xml; charset=utf-8');
+    $extension = strtolower((string)pathinfo($assetPath, PATHINFO_EXTENSION));
+    $contentType = match ($extension) {
+        'svg' => 'image/svg+xml; charset=utf-8',
+        'png' => 'image/png',
+        'jpg', 'jpeg' => 'image/jpeg',
+        'webp' => 'image/webp',
+        default => '',
+    };
+    if ($contentType === '') { http_response_code(404); exit; }
+    $detectedType = (new finfo(FILEINFO_MIME_TYPE))->file($assetPath) ?: '';
+    if (!in_array($detectedType, ['image/svg+xml', 'image/png', 'image/jpeg', 'image/webp'], true)) {
+        http_response_code(404);
+        exit;
+    }
+    header('Content-Type: ' . $detectedType . ($detectedType === 'image/svg+xml' ? '; charset=utf-8' : ''));
     header('Cache-Control: private, max-age=3600');
     header('X-Content-Type-Options: nosniff');
     header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; img-src data:");

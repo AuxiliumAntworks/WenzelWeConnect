@@ -13,6 +13,35 @@ verified_at: 2026-07-17
 ---
 # Ausschreibungen verwalten
 
+![Live-Ansicht: Ausschreibungen verwalten](helpdesk:live-tender-create.png)
+
+## Bedienreferenz
+
+### Auf dieser Seite
+
+- Die Liste zeigt Ausschreibungen mit Kunde, Titel, Fristen, Status und nächsten Aktionen.
+- Reminder prüfen identifiziert fällige Erinnerungen.
+- Öffnen führt zur Detail-, Kalkulations- und Freigabeansicht.
+
+### Funktionen und Schaltflächen
+
+- **Filtern** wendet Suchtext und Status an.
+- **Reminder prüfen** aktualisiert fällige Erinnerungen.
+- **Neue Ausschreibung** öffnet die Erfassung; **Öffnen** die Ausschreibungsakte.
+
+### Filter und Auswahlmöglichkeiten
+
+- Suche berücksichtigt Kunde, Titel und Kundennummer.
+- Status: Alle, Entwurf, In Prüfung, Preisabfrage läuft, Rückfragen offen, Kalkulation läuft, Angebot in Erstellung, Zur Freigabe gesendet, Fertig, Abgegeben, Gewonnen, Verloren oder Abgebrochen.
+- Suchtext und Status sind kombinierbar.
+
+### Querverweise
+
+- [Ausschreibung anlegen](/admin/help/article?slug=tenders%2Fcreate-edit)
+- [Prüfen und freigeben](/admin/help/article?slug=tenders%2Fdetail-approval)
+- [Preisanfragen](/admin/help/article?slug=price-requests%2Foverview)
+
+
 ## Typischer Ablauf
 
 1. Neue Ausschreibung anlegen.
