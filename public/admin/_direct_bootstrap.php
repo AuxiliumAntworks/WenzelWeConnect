@@ -146,41 +146,61 @@ function direct_auth_brand(): void
 function direct_password_login_user(string $login, string $password): ?array
 {
     $pdo = Database::pdo();
-    $stmt = $pdo->prepare('SELECT * FROM users WHERE username=:username OR email=:email LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id,status FROM users WHERE username=:username OR email=:email LIMIT 1');
     $stmt->execute([':username'=>trim($login), ':email'=>trim($login)]);
-    $user = $stmt->fetch() ?: null;
+    $candidate = $stmt->fetch() ?: null;
     $dummyHash = '$2y$12$cR3F5wVhaMhFwa478ZCBQe79JFzTnYaPdPQ2tJkH3sjB19KqmQigi';
 
-    if (!$user || (string)($user['status'] ?? '') !== 'active') {
+    if (!$candidate || (string)($candidate['status'] ?? '') !== 'active') {
         password_verify($password, $dummyHash);
         direct_password_login_failure_delay();
         return null;
     }
-    if (PasswordLoginThrottle::isLocked($user)) {
-        password_verify($password, $dummyHash);
-        direct_password_login_failure_delay();
-        return null;
-    }
-    if (!password_verify($password, (string)$user['password_hash'])) {
+
+    $state = null;
+    $user = null;
+    $pdo->beginTransaction();
+    try {
+        $lockedUser = $pdo->prepare('SELECT * FROM users WHERE id=:id LIMIT 1 FOR UPDATE');
+        $lockedUser->execute([':id'=>(int)$candidate['id']]);
+        $user = $lockedUser->fetch() ?: null;
+        if (!$user || (string)($user['status'] ?? '') !== 'active' || PasswordLoginThrottle::isLocked($user)) {
+            $pdo->rollBack();
+            password_verify($password, $dummyHash);
+            direct_password_login_failure_delay();
+            return null;
+        }
+        if (password_verify($password, (string)$user['password_hash'])) {
+            $pdo->commit();
+            return $user;
+        }
+
         $state = PasswordLoginThrottle::nextFailureState((int)($user['failed_login_count'] ?? 0));
-        $pdo->prepare('UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,updated_at=NOW() WHERE id=:id')
-            ->execute([
-                ':failed_count'=>$state['failed_login_count'],
-                ':locked_until'=>$state['locked_until'],
-                ':id'=>(int)$user['id'],
-            ]);
-        try {
-            Audit::log('login.password_failed', (int)$user['id'], 'users', (string)$user['id'], [
-                'failed_login_count'=>$state['failed_login_count'],
-                'temporarily_locked'=>$state['lock_seconds'] > 0,
-                'lock_seconds'=>$state['lock_seconds'],
-                'ip'=>TrustedNetworkService::resolveClientIp($_SERVER) ?: null,
-            ]);
-        } catch (Throwable) {}
+        $update = $pdo->prepare('UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,updated_at=NOW() WHERE id=:id');
+        $update->execute([
+            ':failed_count'=>$state['failed_login_count'],
+            ':locked_until'=>$state['locked_until'],
+            ':id'=>(int)$user['id'],
+        ]);
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        throw $exception;
+    }
+
+    try {
+        Audit::log('login.password_failed', (int)$user['id'], 'users', (string)$user['id'], [
+            'failed_login_count'=>$state['failed_login_count'],
+            'temporarily_locked'=>$state['lock_seconds'] > 0,
+            'lock_seconds'=>$state['lock_seconds'],
+            'ip'=>TrustedNetworkService::resolveClientIp($_SERVER) ?: null,
+        ]);
+    } catch (Throwable) {}
+    if ($state !== null) {
         direct_password_login_failure_delay();
         return null;
     }
-    return $user;
+    return null;
 }
 
 function direct_password_login_failure_delay(): void

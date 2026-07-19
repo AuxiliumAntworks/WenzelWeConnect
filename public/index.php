@@ -5506,7 +5506,7 @@ function wenzel_admin_filter_memory_routes(): array
         '/admin/settings/zone-models' => ['country','q','status','page','per_page'],
         '/admin/settings/contacts' => ['q','status','department','role','page','per_page'],
         '/admin/offers/contacts' => ['q','status','department','role','page','per_page'],
-        '/admin/settings/logging' => ['q','event_type','entity_type','user_id','from','to','page','per_page'],
+        '/admin/settings/logging' => ['q','action','entity','date_from','date_to','before_id','per_page'],
     ];
 
     foreach ($routes as $route => $params) {
@@ -7544,6 +7544,27 @@ function wenzel_device_pairing_required_redirect(array $user): ?string {
 
 function wenzel_auth_m365_complete_login(array $user, string $email, array $graphUser = []): void {
     if (session_status() === PHP_SESSION_ACTIVE) { @session_regenerate_id(true); }
+    $userId = (int)$user['id'];
+    $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
+    if ($twoFactorEnabled) {
+        unset(
+            $_SESSION['user_id'],
+            $_SESSION['2fa_passed'],
+            $_SESSION['pre_device_user_id'],
+            $_SESSION['device_credential_id'],
+            $_SESSION['browser_test_access_id'],
+            $_SESSION['browser_test_access_bound_ip'],
+            $_SESSION['browser_test_access_session_expires_at']
+        );
+        $_SESSION['pre_2fa_user_id'] = $userId;
+        $_SESSION['2fa_attempts'] = 0;
+        Audit::log('login.microsoft_2fa_required', $userId, 'users', (string)$userId, ['email'=>$email]);
+        redirect('/admin/2fa/');
+    }
+
+    $deviceRedirect = wenzel_device_pairing_required_redirect($user);
+    if ($deviceRedirect !== null) { redirect($deviceRedirect); }
+
     unset(
         $_SESSION['pre_2fa_user_id'],
         $_SESSION['device_credential_id'],
@@ -7551,9 +7572,9 @@ function wenzel_auth_m365_complete_login(array $user, string $email, array $grap
         $_SESSION['browser_test_access_bound_ip'],
         $_SESSION['browser_test_access_session_expires_at']
     );
-    $_SESSION['user_id'] = (int)$user['id'];
+    $_SESSION['user_id'] = $userId;
     $_SESSION['2fa_passed'] = true;
-    Audit::log('login.microsoft_success', (int)$user['id'], 'users', (string)$user['id'], ['email'=>$email]);
+    Audit::log('login.microsoft_success', $userId, 'users', (string)$userId, ['email'=>$email]);
 }
 
 function wenzel_after_login_redirect_path(string $default = '/admin'): string {
@@ -7615,11 +7636,6 @@ if ($path === '/admin/login/microsoft/callback') {
         $user = wenzel_auth_m365_find_user_by_email($email);
         if (!$user) { throw new RuntimeException('Für '.$email.' existiert kein aktiver Benutzer im System.'); }
         wenzel_auth_m365_record_login($user, $email, $me);
-
-        $deviceRedirect = wenzel_device_pairing_required_redirect($user);
-        if ($deviceRedirect !== null) {
-            redirect($deviceRedirect);
-        }
 
         wenzel_auth_m365_complete_login($user, $email, $me);
         redirect(wenzel_after_login_redirect_path('/admin'));
@@ -47850,7 +47866,6 @@ if ($path === '/admin/settings/offer-statuses') {
 
 if ($path === '/admin/settings/logging') {
     require_admin(); Auth::requirePermission('logging.view'); $pdo = Database::pdo();
-    Audit::ensureChangeLogStorage($pdo);
     if (($_POST['action'] ?? '') === 'revert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requirePermission('logging.revert');
         $ok = Audit::restore((int)($_POST['log_id'] ?? 0), current_user_id());
@@ -47862,32 +47877,66 @@ if ($path === '/admin/settings/logging') {
     $action = trim((string)($_GET['action'] ?? ''));
     $dateFrom = trim((string)($_GET['date_from'] ?? ''));
     $dateTo = trim((string)($_GET['date_to'] ?? ''));
+    $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
 
     $where = ['1=1']; $params = [];
     if ($q !== '') {
-        $where[] = '(cl.entity_id LIKE :q OR cl.url LIKE :q OR cl.changed_fields LIKE :q OR cl.event_type LIKE :q OR cl.table_name LIKE :q OR u.name LIKE :q OR u.email LIKE :q)';
+        // Keine Suche in LONGTEXT-Snapshots: Das blockiert bei großen Audit-Tabellen.
+        $where[] = '(cl.entity_id LIKE :q OR cl.record_id LIKE :q OR cl.url LIKE :q OR cl.event_type LIKE :q OR cl.table_name LIKE :q OR u.name LIKE :q OR u.email LIKE :q)';
         $params[':q'] = '%'.$q.'%';
     }
     if ($entity !== '') { $where[] = 'cl.entity_type = :entity'; $params[':entity'] = $entity; }
     if ($action !== '') { $where[] = 'cl.event_type = :action'; $params[':action'] = $action; }
     if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) { $where[] = 'cl.created_at >= :date_from'; $params[':date_from'] = $dateFrom.' 00:00:00'; }
     if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) { $where[] = 'cl.created_at <= :date_to'; $params[':date_to'] = $dateTo.' 23:59:59'; }
+    if ($beforeId > 0) { $where[] = 'cl.id < :before_id'; $params[':before_id'] = $beforeId; }
 
     $logs = [];
     $loggingError = '';
-    $sql = 'SELECT cl.*, u.name AS user_name, u.email AS user_email FROM change_logs cl LEFT JOIN users u ON u.id=cl.user_id WHERE '.implode(' AND ', $where).' ORDER BY cl.created_at DESC LIMIT 200';
+    $perPage = (int)($_GET['per_page'] ?? 25);
+    if (!in_array($perPage, [25,50,100], true)) { $perPage = 25; }
+    $hasMoreLogs = false;
+    $nextBeforeId = 0;
     try {
+        // Die Übersicht bleibt bewusst klein: große Vorher-/Nachher-Snapshots
+        // werden ausschließlich von restore() anhand einer konkreten ID gelesen.
+        $sql = 'SELECT cl.id, cl.user_id, cl.event_type, cl.entity_type, cl.entity_id, cl.table_name, cl.record_id, '
+            .'cl.url, cl.method, cl.ip_address, (cl.before_data IS NOT NULL AND cl.before_data <> "") AS has_before_data, '
+            .'LEFT(cl.changed_fields, 16384) AS changed_fields, '
+            .'cl.reverted_by, cl.reverted_at, cl.created_at, u.name AS user_name, u.email AS user_email '
+            .'FROM change_logs cl LEFT JOIN users u ON u.id=cl.user_id WHERE '.implode(' AND ', $where)
+            .' ORDER BY cl.id DESC LIMIT '.(int)($perPage + 1);
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $logs = $stmt->fetchAll();
+        $hasMoreLogs = count($logs) > $perPage;
+        if ($hasMoreLogs) { array_pop($logs); }
+        if ($logs) { $nextBeforeId = (int)($logs[array_key_last($logs)]['id'] ?? 0); }
     } catch (Throwable $e) {
-        $loggingError = 'Das Änderungsprotokoll konnte nicht geladen werden. Die Tabelle wurde geprüft; bitte Seite neu laden, falls die Datenbankstruktur gerade aktualisiert wurde.';
+        $loggingError = 'Das Änderungsprotokoll konnte nicht geladen werden. Bitte die Datenbankverbindung und den Migrationsstand prüfen.';
         error_log('Logging page query failed: '.$e->getMessage());
     }
     $entities = [];
     $actions = [];
-    try { $entities = $pdo->query('SELECT DISTINCT entity_type FROM change_logs WHERE entity_type IS NOT NULL AND entity_type <> "" ORDER BY entity_type')->fetchAll(PDO::FETCH_COLUMN); } catch (Throwable) {}
-    try { $actions = $pdo->query('SELECT DISTINCT event_type FROM change_logs WHERE event_type IS NOT NULL AND event_type <> "" ORDER BY event_type')->fetchAll(PDO::FETCH_COLUMN); } catch (Throwable) {}
+    try {
+        $recentFacets = $pdo->query('SELECT entity_type,event_type FROM change_logs ORDER BY id DESC LIMIT 1000')->fetchAll();
+        foreach ($recentFacets as $facet) {
+            $facetEntity = trim((string)($facet['entity_type'] ?? ''));
+            $facetAction = trim((string)($facet['event_type'] ?? ''));
+            if ($facetEntity !== '') { $entities[$facetEntity] = true; }
+            if ($facetAction !== '') { $actions[$facetAction] = true; }
+        }
+        $entities = array_keys($entities); sort($entities, SORT_NATURAL|SORT_FLAG_CASE);
+        $actions = array_keys($actions); sort($actions, SORT_NATURAL|SORT_FLAG_CASE);
+    } catch (Throwable) { $entities = []; $actions = []; }
+
+    $loggingUrl = static function (array $changes = []): string {
+        $query = array_merge($_GET, $changes);
+        foreach ($query as $key => $value) {
+            if ($value === null || $value === '') { unset($query[$key]); }
+        }
+        return '/admin/settings/logging'.($query ? '?'.http_build_query($query) : '');
+    };
 
     $decodeLogJson = static function ($value): array {
         if ($value === null || $value === '') { return []; }
@@ -47983,26 +48032,30 @@ if ($path === '/admin/settings/logging') {
         if ($table !== '' && $recordId !== '') { return $table.' #'.$recordId; }
         return $recordId !== '' ? '#'.$recordId : '—';
     };
+    $safeAuditUrl = static fn (mixed $url): string => Audit::redactUrl((string)$url);
 
     page_start('Protokollierung', 'Nachverfolgung von Änderungen: was, wann, wo, wie und durch wen. Der Stand vor dem Speichern dient als Rückgängig-Basis.');
     if (isset($_GET['reverted'])) { echo $_GET['reverted']==='1' ? '<div class="uk-alert-success" uk-alert>Änderung wurde rückgängig gemacht.</div>' : '<div class="uk-alert-danger" uk-alert>Änderung konnte nicht rückgängig gemacht werden. Es fehlt vermutlich der Vorher-Stand des Datensatzes.</div>'; }
     if ($loggingError !== '') { echo '<div class="uk-alert-warning" uk-alert>'.e($loggingError).'</div>'; }
-    echo '<div class="w-form-panel w-logging-page"><div class="w-actionbar"><div><h2 class="w-card-title">Änderungsprotokoll</h2><p class="w-card-subtitle">Klare Audit-Ansicht mit Vorher/Nachher-Werten, Detailansicht und dezenter Wiederherstellung.</p></div>';
+    echo '<div class="w-form-panel w-logging-page"><div class="w-actionbar"><div><h2 class="w-card-title">Aktivitätsprotokoll</h2><p class="w-card-subtitle">Die neuesten Änderungen zuerst – schnell filterbar und mit sicherer Wiederherstellung, sofern ein Vorher-Stand vorhanden ist.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/logging"><span uk-icon="refresh"></span> Neueste laden</a></div>';
     echo '</div>';
-    echo '<form method="get" class="w-log-filter uk-grid-small uk-flex-middle" uk-grid>';
-    echo '<div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Benutzer, Feld, URL, Datensatz …"></div>';
+    echo '<form method="get" class="w-log-filter uk-grid-small uk-flex-middle" uk-grid><input type="hidden" name="per_page" value="'.(int)$perPage.'">';
+    echo '<div class="uk-width-expand@m"><label>Suche</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Benutzer, ID, Tabelle oder URL …"></div>';
     echo '<div class="uk-width-1-5@m"><label>Bereich</label><select class="uk-select" name="entity"><option value="">Alle Bereiche</option>'; foreach($entities as $en){ echo '<option value="'.e((string)$en).'"'.selected($entity,$en).'>'.e((string)$en).'</option>'; } echo '</select></div>';
     echo '<div class="uk-width-1-5@m"><label>Aktion</label><select class="uk-select" name="action"><option value="">Alle Aktionen</option>'; foreach($actions as $ac){ echo '<option value="'.e((string)$ac).'"'.selected($action,$ac).'>'.e((string)$ac).'</option>'; } echo '</select></div>';
     echo '<div class="uk-width-1-6@m"><label>Von</label><input class="uk-input" type="date" name="date_from" value="'.e($dateFrom).'"></div>';
     echo '<div class="uk-width-1-6@m"><label>Bis</label><input class="uk-input" type="date" name="date_to" value="'.e($dateTo).'"></div>';
     echo '<div class="uk-width-auto@m"><label>&nbsp;</label><button class="uk-button w-primary w-log-filter-button"><span uk-icon="search"></span> Filtern</button></div>';
     echo '</form>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-top"><div class="w-small w-muted">'.count($logs).' Einträge geladen'.($beforeId > 0 ? ' · ältere Ergebnisse' : ' · neuester Stand').'</div><form method="get" class="uk-flex uk-flex-middle" style="gap:8px">';
+    foreach (['q'=>$q,'entity'=>$entity,'action'=>$action,'date_from'=>$dateFrom,'date_to'=>$dateTo] as $key=>$value) { if ($value !== '') { echo '<input type="hidden" name="'.e($key).'" value="'.e($value).'">'; } }
+    echo '<label class="w-small w-muted">Einträge</label><select class="uk-select uk-form-small" name="per_page" onchange="this.form.submit()">'; foreach ([25,50,100] as $size) { echo '<option value="'.$size.'"'.selected($perPage,$size).'>'.$size.'</option>'; } echo '</select></form></div>';
     echo '<div class="uk-card uk-card-default w-card w-table-card w-log-table-card uk-margin-top"><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle w-log-table"><thead><tr><th>Zeitpunkt</th><th>Benutzer</th><th>Bereich</th><th>Aktion</th><th>Datensatz</th><th>Änderungen</th><th class="uk-text-right">Rückgängig</th></tr></thead><tbody>';
     foreach($logs as $log){
         $area = $humanArea($log['entity_type'] ?? '', $log['url'] ?? '', $log['table_name'] ?? '');
         $changes = $buildChanges($log);
         $changeCount = count($changes);
-        $canRevert = !empty($log['table_name']) && !empty($log['record_id']) && !empty($log['before_data']) && empty($log['reverted_at']) && Auth::can('logging.revert');
+        $canRevert = !empty($log['table_name']) && !empty($log['record_id']) && !empty($log['has_before_data']) && empty($log['reverted_at']) && Auth::can('logging.revert');
         $detailId = 'log-detail-'.(int)$log['id'];
         $userLabel = (string)($log['user_name'] ?: $log['user_email'] ?: 'System');
         echo '<tr class="w-log-row">';
@@ -48019,10 +48072,10 @@ if ($path === '/admin/settings/logging') {
                 echo '<div class="w-log-change-item"><div class="w-log-field">'.e((string)$change['field']).'</div><div class="w-log-values"><span>'.e((string)$change['old']).'</span><span class="w-log-arrow">→</span><strong>'.e((string)$change['new']).'</strong></div></div>';
             }
             if ($changeCount > 20) { echo '<div class="w-small w-muted">Weitere Änderungen ausgeblendet.</div>'; }
-            echo '<div class="w-log-meta"><span>URL: '.e((string)($log['url'] ?: '—')).'</span><span>IP: '.e((string)($log['ip_address'] ?: '—')).'</span></div></div>';
+            echo '<div class="w-log-meta"><span>URL: '.e($safeAuditUrl($log['url'] ?: '—')).'</span><span>IP: '.e((string)($log['ip_address'] ?: '—')).'</span></div></div>';
         } else {
             echo '<span class="w-log-muted-pill">Grundprotokoll</span>';
-            echo '<div class="w-small w-muted">'.e((string)($log['url'] ?: '—')).'</div>';
+            echo '<div class="w-small w-muted">'.e($safeAuditUrl($log['url'] ?: '—')).'</div>';
         }
         echo '</td><td class="uk-text-right">';
         if ($canRevert) { echo '<form method="post" class="uk-display-inline" onsubmit="return confirm(\'Diese Änderung wirklich rückgängig machen?\')">'.csrf_field().'<input type="hidden" name="action" value="revert"><input type="hidden" name="log_id" value="'.(int)$log['id'].'"><button class="uk-button uk-button-default uk-button-small w-log-revert"><span uk-icon="history"></span> Wiederherstellen</button></form>'; }
@@ -48031,6 +48084,10 @@ if ($path === '/admin/settings/logging') {
     }
     if(!$logs){ echo '<tr><td colspan="7"><div class="w-empty">Noch keine Protokolle vorhanden.</div></td></tr>'; }
     echo '</tbody></table></div></div>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-top"><a class="uk-button uk-button-default'.($beforeId <= 0 ? ' uk-disabled' : '').'" href="'.e($loggingUrl(['before_id'=>null])).'"><span uk-icon="chevron-double-left"></span> Neueste</a>';
+    if ($hasMoreLogs && $nextBeforeId > 0) { echo '<a class="uk-button w-primary" href="'.e($loggingUrl(['before_id'=>$nextBeforeId])).'">Ältere Einträge <span uk-icon="chevron-right"></span></a>'; }
+    else { echo '<span class="w-small w-muted">Keine weiteren Einträge</span>'; }
+    echo '</div>';
     echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Hinweis:</strong> Eine Formularspeicherung kann mehrere Feldänderungen enthalten. Der Stand vor dem Speichern wird direkt im Änderungsprotokoll erfasst; ein separater System-Snapshot ist nicht erforderlich.</div>';
     echo '</div>';
     page_end(); exit;
@@ -49119,6 +49176,29 @@ function wenzel_mail_settings_status_box(): void {
     }
 }
 
+function wenzel_require_mail_credentials_superadmin(): void {
+    if (current_user_is_superadmin()) { return; }
+    http_response_code(403);
+    exit('Keine Berechtigung für Mail-Zugangsdaten.');
+}
+
+function wenzel_mail_smtp_credentials_change_requested(): bool {
+    if (trim((string)($_POST['offer_mail_m365_client_secret'] ?? '')) !== ''
+        || trim((string)($_POST['offer_mail_smtp_password'] ?? '')) !== '') {
+        return true;
+    }
+    foreach ([
+        'offer_mail_smtp_host', 'offer_mail_smtp_port', 'offer_mail_smtp_encryption',
+        'offer_mail_smtp_username', 'offer_mail_smtp_helo', 'offer_mail_smtp_timeout',
+    ] as $key) {
+        if (array_key_exists($key, $_POST)
+            && trim((string)$_POST[$key]) !== trim(offer_setting_value($key, ''))) {
+            return true;
+        }
+    }
+    return false;
+}
+
 
 function wenzel_mail_template_textarea_value(string $value): string {
     $value = trim($value);
@@ -49223,7 +49303,7 @@ if ($path === '/admin/settings/mail-html-check') {
 
 
 if ($path === '/admin/settings/mail/oauth/start') {
-    require_admin(); require_offers_ready();
+    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
     $clientSecret = wenzel_offer_mail_m365_client_secret();
     if ($clientId === '' || $clientSecret === '') { redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.')); }
@@ -49242,7 +49322,7 @@ if ($path === '/admin/settings/mail/oauth/start') {
 }
 
 if ($path === '/admin/settings/mail/oauth/callback') {
-    require_admin(); require_offers_ready();
+    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     try {
         $state = (string)($_GET['state'] ?? '');
         if ($state === '' || !hash_equals((string)($_SESSION['wenzel_m365_oauth_state'] ?? ''), $state)) { throw new RuntimeException('OAuth-State ist ungültig. Bitte Verbindung erneut starten.'); }
@@ -49269,7 +49349,7 @@ if ($path === '/admin/settings/mail/oauth/callback') {
 }
 
 if ($path === '/admin/settings/mail/oauth/disconnect') {
-    require_admin(); require_offers_ready();
+    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     foreach (['offer_mail_m365_access_token','offer_mail_m365_refresh_token','offer_mail_m365_token_expires_at','offer_mail_m365_connected_email'] as $key) {
         wenzel_offer_setting_save($key, '', 'text', $key, 'Zurückgesetzt.');
     }
@@ -49295,7 +49375,7 @@ if ($path === '/cron/sales-reminders') {
 }
 
 if ($path === '/admin/settings/mail/run-sales-reminders') {
-    require_admin(); Auth::requirePermission('offers.mail');
+    require_admin(); Auth::requirePermission('settings.mail'); Auth::requirePermission('offers.mail');
     $result = wenzel_process_due_offer_reminders(50);
     redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
 }
@@ -49425,7 +49505,7 @@ if ($path === '/admin/settings/mail-templates') {
 }
 
 if ($path === '/admin/settings/mail') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo();
+    require_admin(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         if (!db_table_exists($pdo, 'offer_settings')) {
@@ -49434,6 +49514,9 @@ if ($path === '/admin/settings/mail') {
             page_end(); exit;
         }
         $mailSettingsAction = (string)($_POST['mail_settings_action'] ?? $_POST['action'] ?? 'save_mail_settings');
+        if ($mailSettingsAction === 'test_smtp_connection' || wenzel_mail_smtp_credentials_change_requested()) {
+            wenzel_require_mail_credentials_superadmin();
+        }
         $save = function(string $key, string $value, string $type, string $label, string $description='') use ($pdo) {
             $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()')
                 ->execute([':k'=>$key, ':v'=>$value, ':t'=>wenzel_offer_setting_type($type), ':l'=>$label, ':d'=>$description]);
@@ -56687,9 +56770,13 @@ if ($path === '/admin/users/edit') {
             $totpSetup = null;
             if ($resetTotp || $id <= 0 || (!empty($u['two_factor_enabled']) && $currentSecret === '')) {
                 $totpSetup = Totp::createSecret($email);
-                $secret = (string)$totpSetup['secret'];
+                $secret = Totp::encryptSecret((string)$totpSetup['secret']);
             } else {
-                $secret = $currentSecret !== '' ? $currentSecret : null;
+                // Auch ein noch nicht migrierter Bestandswert wird beim nächsten
+                // Speichern des Benutzers opportunistisch verschlüsselt.
+                $secret = $currentSecret !== ''
+                    ? Totp::encryptSecret(Totp::decryptSecret($currentSecret))
+                    : null;
             }
 
             try {
@@ -57547,6 +57634,16 @@ if ($path === '/admin/settings/design') {
                     default => 'Unbekannter Upload-Fehler.',
                 };
             };
+            $storeBrandingUpload = static function(string $tmpName, string $target, string $extension): bool {
+                try {
+                    return $extension === 'svg'
+                        ? file_put_contents($target, \App\Services\SvgSanitizer::sanitizeFile($tmpName), LOCK_EX) !== false
+                        : move_uploaded_file($tmpName, $target);
+                } catch (Throwable $exception) {
+                    error_log('Branding SVG rejected: '.$exception->getMessage());
+                    return false;
+                }
+            };
 
             foreach(['main_logo'=>['type'=>'logo','label'=>'Wenzel Hauptlogo'],'main_logo_dark'=>['type'=>'logo','label'=>'Wenzel Logo dunkel'],'main_icon'=>['type'=>'icon','label'=>'Wenzel Icon'],'site_favicon'=>['type'=>'icon','label'=>'Favicon'],'login_background_image'=>['type'=>'background','label'=>'Login-Hintergrundbild']] as $key=>$meta){
                 if(isset($_FILES[$key]) && ($_FILES[$key]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE){
@@ -57573,7 +57670,7 @@ if ($path === '/admin/settings/design') {
                             $dir=__DIR__.'/../storage/branding/'.$subDir;
                             if(!is_dir($dir)) mkdir($dir,0775,true);
                             $filename=$key.'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$ext;
-                            if(move_uploaded_file($_FILES[$key]['tmp_name'],$dir.'/'.$filename)){
+                            if($storeBrandingUpload((string)$_FILES[$key]['tmp_name'],$dir.'/'.$filename,$ext)){
                                 $pdo->prepare('INSERT INTO branding_assets (asset_key, asset_type, name, file_path, mime_type, is_svg, is_active, created_at, updated_at) VALUES (:k,:t,:n,:p,:m,:s,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE asset_type=VALUES(asset_type), name=VALUES(name), file_path=VALUES(file_path), mime_type=VALUES(mime_type), is_svg=VALUES(is_svg), is_active=1, updated_at=NOW()')
                                     ->execute([':k'=>$key,':t'=>$meta['type'],':n'=>$meta['label'],':p'=>'storage/branding/'.$subDir.'/'.$filename,':m'=>$mime,':s'=>$ext==='svg'?1:0]);
                             } else {
@@ -57612,7 +57709,7 @@ if ($path === '/admin/settings/design') {
                             $dir=__DIR__.'/../storage/branding/destination-icons';
                             if(!is_dir($dir)) mkdir($dir,0775,true);
                             $filename=$meta['asset_key'].'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$ext;
-                            if(move_uploaded_file($_FILES[$fileKey]['tmp_name'],$dir.'/'.$filename)){
+                            if($storeBrandingUpload((string)$_FILES[$fileKey]['tmp_name'],$dir.'/'.$filename,$ext)){
                                 $pdo->prepare('INSERT INTO branding_assets (asset_key, asset_type, name, file_path, mime_type, is_svg, is_active, created_at, updated_at) VALUES (:k,"icon",:n,:p,:m,:s,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE asset_type=VALUES(asset_type), name=VALUES(name), file_path=VALUES(file_path), mime_type=VALUES(mime_type), is_svg=VALUES(is_svg), is_active=1, updated_at=NOW()')
                                     ->execute([':k'=>$meta['asset_key'],':n'=>$meta['label'],':p'=>'storage/branding/destination-icons/'.$filename,':m'=>$mime,':s'=>$ext==='svg'?1:0]);
                             } else {

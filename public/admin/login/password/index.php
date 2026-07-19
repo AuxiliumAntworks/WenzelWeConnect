@@ -7,7 +7,6 @@ require __DIR__ . '/../../_direct_bootstrap.php';
 direct_verify_csrf();
 
 $error = '';
-$debugMessage = '';
 
 try {
     Database::pdo()->query('SELECT 1');
@@ -36,10 +35,14 @@ try {
         $error = 'Login fehlgeschlagen. Bitte Benutzername/E-Mail und Passwort prüfen.';
     }
 } catch (Throwable $e) {
-    error_log('Admin password login failed: ' . $e->getMessage());
+    error_log(sprintf(
+        'Admin password login failed: %s in %s:%d',
+        $e->getMessage(),
+        $e->getFile(),
+        $e->getLine()
+    ));
     http_response_code(500);
     $error = 'Technischer Fehler im Login.';
-    $debugMessage = $e->getMessage() . "\n" . $e->getFile() . ':' . $e->getLine();
 }
 
 direct_admin_html_start('Admin Login');
@@ -52,9 +55,6 @@ if (!empty($_GET['two_factor_locked'])) {
 }
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
-}
-if ($debugMessage !== '') {
-    echo '<div class="w-debug">' . e($debugMessage) . '</div>';
 }
 echo '<form method="post" action="/admin/login/password/">' . direct_csrf_field();
 echo '<div class="uk-margin"><label>Benutzername oder E-Mail</label><input class="uk-input" name="login" required autofocus autocomplete="username"></div>';

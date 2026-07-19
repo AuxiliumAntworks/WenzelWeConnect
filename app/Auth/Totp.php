@@ -13,24 +13,45 @@ final class Totp
         return ['secret' => $secret, 'uri' => $uri];
     }
 
-    public static function verify(string $secret, string $code): bool
+    public static function verify(string $secret, string $code, ?string $keyMaterial = null): bool
     {
         $code = preg_replace('/\D+/', '', $code);
         if ($code === '' || strlen($code) !== 6) {
             return false;
         }
+        $plainSecret = self::decryptSecret($secret, $keyMaterial);
         $timeSlice = (int)floor(time() / 30);
         for ($i = -1; $i <= 1; $i++) {
-            if (hash_equals(self::code($secret, $timeSlice + $i), $code)) {
+            if (hash_equals(self::codeForPlainSecret($plainSecret, $timeSlice + $i), $code)) {
                 return true;
             }
         }
         return false;
     }
 
-    public static function code(string $secret, int $timeSlice = null): string
+    public static function code(string $secret, ?int $timeSlice = null, ?string $keyMaterial = null): string
     {
         $timeSlice ??= (int)floor(time() / 30);
+        return self::codeForPlainSecret(self::decryptSecret($secret, $keyMaterial), $timeSlice);
+    }
+
+    public static function encryptSecret(string $secret, ?string $keyMaterial = null): string
+    {
+        return TotpSecretCrypto::encrypt($secret, $keyMaterial);
+    }
+
+    public static function decryptSecret(string $secret, ?string $keyMaterial = null): string
+    {
+        return TotpSecretCrypto::decrypt($secret, $keyMaterial);
+    }
+
+    public static function isSecretEncrypted(string $secret): bool
+    {
+        return TotpSecretCrypto::isEncrypted($secret);
+    }
+
+    private static function codeForPlainSecret(string $secret, int $timeSlice): string
+    {
         $secretKey = self::base32Decode($secret);
         $time = pack('N*', 0) . pack('N*', $timeSlice);
         $hash = hash_hmac('sha1', $time, $secretKey, true);

@@ -149,6 +149,24 @@ final class Audit
         }
     }
 
+    public static function redactUrl(string $url): string
+    {
+        $url = trim($url);
+        if ($url === '' || !str_contains($url, '?')) { return $url; }
+        [$path, $query] = array_pad(explode('?', $url, 2), 2, '');
+        if ($query === '') { return $path; }
+        $parts = [];
+        foreach (explode('&', $query) as $part) {
+            [$rawKey, $rawValue] = array_pad(explode('=', $part, 2), 2, '');
+            $key = strtolower(urldecode($rawKey));
+            if (preg_match('/(?:^|_)(?:secret|token|password|api[_-]?key|credential|auth|code|key)(?:$|_)/i', $key)) {
+                $rawValue = rawurlencode('[REDACTED]');
+            }
+            $parts[] = $rawKey.($rawValue !== '' ? '='.$rawValue : '');
+        }
+        return $path.'?'.implode('&', $parts);
+    }
+
 
 
     public static function beforePostChangeLog(?int $userId = null): void
@@ -321,7 +339,7 @@ final class Audit
             ':eid'=>$entityId,
             ':table_name'=>$meta['table_name'] ?? null,
             ':record_id'=>$meta['record_id'] ?? null,
-            ':url'=>substr((string)($url ?? ($_SERVER['REQUEST_URI'] ?? '')),0,500),
+            ':url'=>substr(self::redactUrl((string)($url ?? ($_SERVER['REQUEST_URI'] ?? ''))),0,500),
             ':method'=>(string)($method ?? ($_SERVER['REQUEST_METHOD'] ?? '')),
             ':ip'=>$_SERVER['REMOTE_ADDR'] ?? null,
             ':ua'=>$_SERVER['HTTP_USER_AGENT'] ?? null,

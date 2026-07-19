@@ -14,6 +14,7 @@ final class TenderController extends AbstractController
     {
         [$pdo] = $this->adminContext();
         if (isset($_GET['send_reminders'])) {
+            Auth::requirePermission('tenders.edit');
             $result = \wenzel_tender_send_due_reminders($pdo);
             $this->redirect('/admin/tenders?reminders_sent='.(int)$result['sent'].'&reminders_failed='.(int)$result['failed']);
         }
@@ -67,7 +68,7 @@ final class TenderController extends AbstractController
 
     public function create(): void
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         \wenzel_tender_schema_ensure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
@@ -97,7 +98,7 @@ final class TenderController extends AbstractController
 
     public function edit(): void
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         \wenzel_tender_schema_ensure($pdo);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $tender = \wenzel_tender_full($pdo, $id);
@@ -130,6 +131,7 @@ final class TenderController extends AbstractController
     public function credentials(): never
     {
         [$pdo, $uid] = $this->adminContext();
+        Auth::requirePermission('tenders.credentials.reveal');
         \wenzel_tender_schema_ensure($pdo);
         \csrf_check();
         $id=(int)($_POST['id'] ?? 0);
@@ -154,7 +156,7 @@ final class TenderController extends AbstractController
 
     public function delete(): void
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         if (!\current_user_is_superadmin()) {
             http_response_code(403);
             \page_start('Zugriff verweigert', 'Nur Superadmins dürfen Ausschreibungen löschen.');
@@ -183,7 +185,7 @@ final class TenderController extends AbstractController
 
     public function sendApproval(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         $result = \wenzel_tender_send_for_approval($pdo, $id, (array)($_POST['approval_recipients'] ?? []));
@@ -214,7 +216,7 @@ final class TenderController extends AbstractController
 
     public function sendFinalDocuments(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         if (empty($_POST['mail_form'])) {
@@ -238,7 +240,7 @@ final class TenderController extends AbstractController
 
     public function documentPortalUpload(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         \wenzel_tender_full($pdo, $id);
@@ -250,7 +252,7 @@ final class TenderController extends AbstractController
 
     public function documentUpload(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         \wenzel_tender_full($pdo, $id);
@@ -260,7 +262,7 @@ final class TenderController extends AbstractController
 
     public function documentDelete(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
         $documentId = (int)($_POST['document_id'] ?? 0);
@@ -295,7 +297,7 @@ final class TenderController extends AbstractController
 
     public function requestCreate(): never
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         \wenzel_tender_full($pdo, $id);
@@ -352,7 +354,7 @@ final class TenderController extends AbstractController
 
     public function requestResend(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
@@ -367,7 +369,7 @@ final class TenderController extends AbstractController
 
     public function requestDelete(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         if (!\current_user_is_superadmin()) {
             http_response_code(403);
             \page_start('Zugriff verweigert', 'Nur Superadmins dürfen Preisanfragen löschen.');
@@ -439,7 +441,7 @@ final class TenderController extends AbstractController
 
     public function requestUpdate(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
@@ -477,7 +479,7 @@ final class TenderController extends AbstractController
 
     public function requestDocumentsUpdate(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
@@ -491,7 +493,7 @@ final class TenderController extends AbstractController
 
     public function requestMessage(): never
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $text = trim((string)($_POST['message_text'] ?? ''));
@@ -511,7 +513,7 @@ final class TenderController extends AbstractController
 
     public function requestResult(): never
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $messageId = (int)($_POST['message_id'] ?? 0);
@@ -527,7 +529,7 @@ final class TenderController extends AbstractController
 
     public function reminderSave(): void
     {
-        [$pdo, $uid] = $this->adminContext();
+        [$pdo, $uid] = $this->adminContext(true);
         try {
             \csrf_check();
             $tenderId = (int)($_POST['tender_id'] ?? 0);
@@ -565,7 +567,7 @@ final class TenderController extends AbstractController
 
     public function reminderDelete(): never
     {
-        [$pdo] = $this->adminContext();
+        [$pdo] = $this->adminContext(true);
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
         $reminderId = (int)($_POST['reminder_id'] ?? 0);
@@ -718,7 +720,9 @@ final class TenderController extends AbstractController
     public function statusSettings(): string
     {
         \require_admin();
+        Auth::requirePermission('tenders.view');
         Auth::requirePermission('offers.templates');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { Auth::requirePermission('tenders.edit'); }
         \require_offers_ready();
         $pdo = Database::pdo();
         \wenzel_tender_schema_ensure($pdo);
@@ -748,9 +752,11 @@ final class TenderController extends AbstractController
     }
 
     /** @return array{0:PDO,1:int} */
-    private function adminContext(): array
+    private function adminContext(bool $write = false): array
     {
         \require_admin();
+        Auth::requirePermission('tenders.view');
+        if ($write) { Auth::requirePermission('tenders.edit'); }
         $pdo = Database::pdo();
         \wenzel_tender_schema_ensure($pdo);
         return [$pdo, (int)(\current_user_id() ?: 0)];

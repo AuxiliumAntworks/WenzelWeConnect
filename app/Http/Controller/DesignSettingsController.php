@@ -5,6 +5,7 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\SvgSanitizer;
 use PDO;
 use Throwable;
 
@@ -268,7 +269,16 @@ final class DesignSettingsController extends AbstractController
             return;
         }
         $filename = preg_replace('/[^a-z0-9_-]+/i', '-', $assetKey).'-'.date('YmdHis').'-'.bin2hex(random_bytes(4)).'.'.$extension;
-        if (!move_uploaded_file($tmpName, $dir.'/'.$filename)) {
+        $target = $dir.'/'.$filename;
+        try {
+            $stored = $extension === 'svg'
+                ? file_put_contents($target, SvgSanitizer::sanitizeFile($tmpName), LOCK_EX) !== false
+                : move_uploaded_file($tmpName, $target);
+        } catch (Throwable $exception) {
+            error_log('Branding SVG rejected ('.$assetKey.'): '.$exception->getMessage());
+            $stored = false;
+        }
+        if (!$stored) {
             $errors[] = $label.': Datei konnte nicht gespeichert werden.';
             return;
         }
