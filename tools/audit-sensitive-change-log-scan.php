@@ -10,6 +10,7 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__);
 require $root.'/app/bootstrap.php';
 
+use App\Core\Audit;
 use App\Core\Database;
 use App\Core\Env;
 
@@ -81,12 +82,21 @@ try {
 function scanSensitiveAuditValue(mixed $value, string $path, array &$findings, int $logId): void
 {
     if (!is_array($value)) { return; }
+    $settingKey = $value['setting_key'] ?? null;
+    if (is_scalar($settingKey) && Audit::isSensitiveOfferSettingKey((string)$settingKey)
+        && array_key_exists('setting_value', $value)) {
+        $findings[] = ['id'=>$logId, 'path'=>$path.'.setting_value'];
+    }
     foreach ($value as $key => $child) {
         $keyText = (string)$key;
         $childPath = $path.'.'.$keyText;
         $sensitiveKey = preg_match('/(^|_)(password_hash|passwd_hash|secret|access_token|refresh_token|api_key|private_key|credential|csrf_token|remember_token)(_|$)/i', $keyText) === 1;
         $hashValue = is_string($child) && preg_match('/^\$(?:2[aby]|argon2(?:i|id))\$/', $child) === 1;
-        if ($sensitiveKey || $hashValue) {
+        $sensitiveSettingValue = $keyText === 'setting_value'
+            && is_scalar($settingKey)
+            && Audit::isSensitiveOfferSettingKey((string)$settingKey);
+        if ($sensitiveKey || $hashValue || $sensitiveSettingValue) {
+            if ($sensitiveSettingValue) { continue; }
             $findings[] = ['id'=>$logId, 'path'=>$childPath];
             continue;
         }

@@ -10506,6 +10506,16 @@ function wenzel_m365_token_decrypt(string $payload): string {
     $plain=openssl_decrypt($cipher,'aes-256-gcm',wenzel_m365_token_key(),OPENSSL_RAW_DATA,$iv,$tag,'wenzel-m365-token');
     return is_string($plain)?$plain:'';
 }
+function wenzel_offer_mail_m365_client_secret(): string {
+    $encrypted=trim((string)offer_setting_value('offer_mail_m365_client_secret_encrypted',''));
+    if($encrypted!==''){
+        $plain=wenzel_m365_token_decrypt($encrypted);
+        if($plain==='')throw new RuntimeException('Das verschlüsselte Microsoft-365-Client-Secret ist ungültig oder nicht mehr entschlüsselbar.');
+        return $plain;
+    }
+    // Nur als Übergang bis zur kontrollierten Ausführung des Migrationswerkzeugs.
+    return (string)offer_setting_value('offer_mail_m365_client_secret','');
+}
 function wenzel_m365_token_claims(string $access): array {
     $parts=explode('.',$access);if(count($parts)<2)return [];
     $body=$parts[1];$body.=str_repeat('=',(4-strlen($body)%4)%4);
@@ -23986,7 +23996,7 @@ function wenzel_offer_store_source_mail(PDO $pdo,int $offerId,string $mime,strin
 
 function wenzel_m365_exchange_code(string $code): array {
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-    $clientSecret = (string)offer_setting_value('offer_mail_m365_client_secret', '');
+    $clientSecret = wenzel_offer_mail_m365_client_secret();
     if ($clientId === '' || $clientSecret === '') { throw new RuntimeException('Client ID und Client Secret müssen gespeichert sein.'); }
     return wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/token', [
         'client_id' => $clientId,
@@ -24000,7 +24010,7 @@ function wenzel_m365_exchange_code(string $code): array {
 
 function wenzel_m365_refresh_token(): string {
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-    $clientSecret = (string)offer_setting_value('offer_mail_m365_client_secret', '');
+    $clientSecret = wenzel_offer_mail_m365_client_secret();
     $refresh = (string)offer_setting_value('offer_mail_m365_refresh_token', '');
     if ($clientId === '' || $clientSecret === '' || $refresh === '') { throw new RuntimeException('Microsoft Graph OAuth ist nicht vollständig verbunden.'); }
     $token = wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/token', [
@@ -49215,7 +49225,7 @@ if ($path === '/admin/settings/mail-html-check') {
 if ($path === '/admin/settings/mail/oauth/start') {
     require_admin(); require_offers_ready();
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-    $clientSecret = (string)offer_setting_value('offer_mail_m365_client_secret', '');
+    $clientSecret = wenzel_offer_mail_m365_client_secret();
     if ($clientId === '' || $clientSecret === '') { redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.')); }
     $state = bin2hex(random_bytes(16));
     $_SESSION['wenzel_m365_oauth_state'] = $state;
@@ -49463,9 +49473,11 @@ if ($path === '/admin/settings/mail') {
         $save('offer_mail_m365_client_id', trim((string)($_POST['offer_mail_m365_client_id'] ?? '')), 'text', 'Microsoft 365 Client ID', 'Microsoft Entra App Registration / Application Client ID.');
         $postedM365Secret = (string)($_POST['offer_mail_m365_client_secret'] ?? '');
         if ($postedM365Secret !== '') {
-            $save('offer_mail_m365_client_secret', $postedM365Secret, 'text', 'Microsoft 365 Client Secret', 'Client Secret Value aus Microsoft Entra, nicht Secret-ID.');
-        } elseif (offer_setting_value('offer_mail_m365_client_secret', '') === '') {
-            $save('offer_mail_m365_client_secret', '', 'text', 'Microsoft 365 Client Secret', 'Client Secret Value aus Microsoft Entra, nicht Secret-ID.');
+            $save('offer_mail_m365_client_secret_encrypted', wenzel_m365_token_encrypt($postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
+            $save('offer_mail_m365_client_secret', '', 'text', 'Microsoft 365 Client Secret (veraltet)', 'Klartextfeld nach erfolgreicher Verschlüsselung geleert.');
+        } elseif (offer_setting_value('offer_mail_m365_client_secret_encrypted', '') === ''
+            && offer_setting_value('offer_mail_m365_client_secret', '') === '') {
+            $save('offer_mail_m365_client_secret_encrypted', '', 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
         }
         $save('offer_mail_m365_tenant_hint', trim((string)($_POST['offer_mail_m365_tenant_hint'] ?? 'common')), 'text', 'Microsoft 365 Tenant-ID', 'Tenant-ID oder common.');
         $save('offer_mail_m365_connected_email', trim((string)($_POST['offer_mail_m365_connected_email'] ?? '')), 'email', 'Verbundenes Microsoft-Konto', 'Vorbereitung für User-Login.');

@@ -625,7 +625,16 @@ final class Audit
             if (!self::isMeaningfulAuditField($col)) { continue; }
             $out[$col] = $row[$col];
         }
+        if (isset($out['setting_key']) && self::isSensitiveOfferSettingKey((string)$out['setting_key'])
+            && array_key_exists('setting_value', $out)) {
+            $out['setting_value'] = '[geschützt]';
+        }
         return $out;
+    }
+
+    public static function isSensitiveOfferSettingKey(string $key): bool
+    {
+        return preg_match('/(^|_)(secret|token|password|api_key|credential)(_|$)/i', trim($key)) === 1;
     }
 
     private static function isMeaningfulAuditField(string $field): bool
@@ -779,11 +788,35 @@ final class Audit
     {
         $out = [];
         $paramColumns = $sql !== '' ? self::extractAuditParamColumns($sql) : [];
+        $sensitiveOfferSetting = false;
+        if (strcasecmp((string)self::extractMutationTable($sql), 'offer_settings') === 0) {
+            foreach ($params as $paramKey => $paramValue) {
+                $normalizedParamKey = ltrim((string)$paramKey, ':');
+                if (($paramColumns[$normalizedParamKey] ?? null) === 'setting_key'
+                    && is_scalar($paramValue)
+                    && self::isSensitiveOfferSettingKey((string)$paramValue)) {
+                    $sensitiveOfferSetting = true;
+                    break;
+                }
+            }
+            if (!$sensitiveOfferSetting
+                && preg_match('/\bsetting_key\b\s*=\s*:([a-zA-Z_][a-zA-Z0-9_]*)/i', $sql, $settingKeyMatch)) {
+                foreach ([':'.$settingKeyMatch[1], $settingKeyMatch[1]] as $settingKeyParam) {
+                    if (array_key_exists($settingKeyParam, $params)
+                        && is_scalar($params[$settingKeyParam])
+                        && self::isSensitiveOfferSettingKey((string)$params[$settingKeyParam])) {
+                        $sensitiveOfferSetting = true;
+                        break;
+                    }
+                }
+            }
+        }
         foreach ($params as $k=>$v) {
             $key = (string)$k;
             $normalizedKey = ltrim($key, ':');
             $column = $paramColumns[$normalizedKey] ?? null;
-            if (($column !== null && !self::isMeaningfulAuditField($column))
+            if (($sensitiveOfferSetting && $column === 'setting_value')
+                || ($column !== null && !self::isMeaningfulAuditField($column))
                 || preg_match('/(^|_)(password|passwd|secret|token|csrf|key|hash|credential|remember)(_|$)/i', $normalizedKey)) {
                 $out[$key] = '[geschützt]';
                 continue;
