@@ -306,7 +306,7 @@ HTML;
 
     private function context(): array
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
         $pdo = Database::pdo();
         \wenzel_leads_schema_ensure($pdo);

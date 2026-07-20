@@ -18,7 +18,7 @@ if ($routeStart === false || $routeEnd === false) {
 }
 
 $route = substr($source, $routeStart, $routeEnd - $routeStart);
-$loginGuard = strpos($route, 'require_admin();');
+$loginGuard = strpos($route, 'require_login();');
 $permissionGuard = strpos($route, "Auth::requirePermission('customers.view');");
 $responseStart = strpos($route, "header('Content-Type: application/json; charset=utf-8');");
 $databaseAccess = strpos($route, 'Database::pdo()');

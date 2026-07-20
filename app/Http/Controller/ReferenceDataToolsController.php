@@ -9,7 +9,7 @@ final class ReferenceDataToolsController extends AbstractController
 {
     public function fuelTable(): string
     {
-        \require_admin();
+        \require_login();
 
         $canRefresh = \current_user_is_superadmin();
         $fuelData = DashboardReferenceDataService::fuelPrices(
@@ -25,7 +25,7 @@ final class ReferenceDataToolsController extends AbstractController
 
     public function exchangeRates(): string
     {
-        \require_admin();
+        \require_login();
 
         $canRefresh = \current_user_is_superadmin();
         $rateData = DashboardReferenceDataService::exchangeRates(

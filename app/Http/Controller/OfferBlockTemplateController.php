@@ -13,7 +13,7 @@ final class OfferBlockTemplateController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('offers.edit');
         \require_offers_ready();
         \require_offer_blocks_ready();

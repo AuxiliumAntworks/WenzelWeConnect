@@ -13,7 +13,7 @@ final class CustomerController extends AbstractController
 {
     public function show(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         return \wenzel_customer_show_page();
@@ -21,7 +21,7 @@ final class CustomerController extends AbstractController
 
     public function edit(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
 
         return \wenzel_customer_form_page();
@@ -29,7 +29,7 @@ final class CustomerController extends AbstractController
 
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
 

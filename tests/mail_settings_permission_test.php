@@ -25,7 +25,7 @@ foreach ($routes as $route) {
     $start = strpos($source, "if (\$path === '".$route."')");
     if ($start === false) { $fail('mail route missing: '.$route); }
     $block = substr($source, $start, 700);
-    $login = strpos($block, 'require_admin();');
+    $login = strpos($block, 'require_login();');
     $permission = strpos($block, "Auth::requirePermission('settings.mail');");
     if ($login === false || $permission === false || $login > $permission) {
         $fail('settings.mail guard missing or misplaced: '.$route);

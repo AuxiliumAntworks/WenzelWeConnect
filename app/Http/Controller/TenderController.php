@@ -719,7 +719,7 @@ final class TenderController extends AbstractController
 
     public function statusSettings(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('tenders.view');
         Auth::requirePermission('offers.templates');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { Auth::requirePermission('tenders.edit'); }
@@ -754,7 +754,7 @@ final class TenderController extends AbstractController
     /** @return array{0:PDO,1:int} */
     private function adminContext(bool $write = false): array
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('tenders.view');
         if ($write) { Auth::requirePermission('tenders.edit'); }
         $pdo = Database::pdo();

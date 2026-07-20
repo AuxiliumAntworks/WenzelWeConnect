@@ -52,7 +52,7 @@ final class LeadController extends AbstractController
 
     private function dispatch(string $path): void
     {
-            require_admin();
+            require_login();
             try {
             $pdo=Database::pdo();
             $leadSchemaReady = wenzel_leads_schema_ensure($pdo);

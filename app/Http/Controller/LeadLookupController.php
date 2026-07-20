@@ -11,7 +11,7 @@ final class LeadLookupController extends AbstractController
 {
     public function customerSearch(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {
@@ -71,7 +71,7 @@ final class LeadLookupController extends AbstractController
 
     public function contactSearch(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {
@@ -186,7 +186,7 @@ final class LeadLookupController extends AbstractController
 
     public function customerContext(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {

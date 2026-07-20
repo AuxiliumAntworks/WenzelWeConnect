@@ -11,7 +11,7 @@ final class CustomerAddressController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
         \wenzel_customer_addresses_schema_ensure($pdo);
@@ -52,7 +52,7 @@ final class CustomerAddressController extends AbstractController
 
     public function search(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
         \wenzel_customer_addresses_schema_ensure($pdo);

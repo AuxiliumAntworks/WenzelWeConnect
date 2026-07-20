@@ -1,5 +1,13 @@
 <?php
+// Secure default even if bootstrap/environment loading itself fails. APP_DEBUG
+// is applied explicitly once Env is available below.
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+
 use App\Core\Env;
+use App\Core\ErrorDisplay;
+use App\Core\SecurityHeaders;
 use App\Core\Database;
 use App\Core\Audit;
 use App\Auth\Auth;
@@ -28,6 +36,8 @@ use App\Help\HelpService;
 
 require __DIR__ . '/../app/bootstrap.php';
 Env::load(__DIR__ . '/../.env');
+ErrorDisplay::configureFromEnvironment();
+SecurityHeaders::send();
 
 // Einheitliche Anwendungszeitzone: sämtliche lokalen Geschäftszeiten werden
 // unabhängig von PHP-FPM-, CLI- oder Hosting-Standardeinstellungen in Wien geführt.
@@ -5755,7 +5765,7 @@ function permission_category_label(string $category): string
 
 function status_label(string $status): string { return Ui::statusLabel($status); }
 
-function require_admin(): void { Auth::requireLogin(); }
+function require_login(): void { Auth::requireLogin(); }
 
 function improvement_suggestion_sysadmin_recipients(PDO $pdo): array {
     $stmt = $pdo->query('SELECT DISTINCT LOWER(TRIM(u.email)) AS email
@@ -5918,7 +5928,7 @@ function improvement_suggestion_notify_submitter(PDO $pdo, array $suggestion): a
 }
 
 if ($path === '/admin/improvement-suggestions/create') {
-    require_admin();
+    require_login();
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); exit('Methode nicht erlaubt.'); }
     csrf_check();
     $pdo = Database::pdo();
@@ -6125,7 +6135,7 @@ if ($path === '/admin/improvement-suggestions/create') {
 }
 
 if ($path === '/admin/settings/improvement-suggestions/screenshot') {
-    require_admin();
+    require_login();
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die Verbesserungsvorschläge sind nur für Sysadmins verfügbar.'); }
     $pdo = Database::pdo();
     $id = (int)($_GET['id'] ?? 0);
@@ -6148,7 +6158,7 @@ if ($path === '/admin/settings/improvement-suggestions/screenshot') {
 }
 
 if ($path === '/admin/settings/improvement-suggestions/show') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die Verbesserungsvorschläge sind nur für Sysadmins verfügbar.'); }
     $pdo = Database::pdo();
     $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -6212,7 +6222,7 @@ if ($path === '/admin/settings/improvement-suggestions/show') {
 }
 
 if ($path === '/admin/settings/improvement-suggestions') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die Verbesserungsvorschläge sind nur für Sysadmins verfügbar.'); }
     $pdo = Database::pdo();
     page_start('Verbesserungsvorschläge', 'Gesendete Formulare, Screenshots, Zustellung und Bearbeitungsstatus zentral verwalten.');
@@ -7652,7 +7662,7 @@ if ($path === '/admin/2fa') {
 if ($path === '/admin/logout') { Audit::log('logout', current_user_id()); session_destroy(); redirect('/admin/login'); }
 
 if ($path === '/admin/system/debug-mode') {
-    require_admin();
+    require_login();
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Der Debug-Modus ist nur für Sysadmins verfügbar.'); }
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { http_response_code(405); exit('Methode nicht erlaubt.'); }
     csrf_check();
@@ -7668,7 +7678,7 @@ if ($path === '/admin/system/debug-mode') {
 }
 
 if ($path === '/admin/system/test-500') {
-    require_admin();
+    require_login();
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Nur Sysadmins dürfen die 500-Fehlerseite testen.'); }
 
     if (isset($_GET['preview']) && (string)$_GET['preview'] === '1') {
@@ -7703,7 +7713,7 @@ if ($path === '/admin/system/test-500') {
 
 
 if ($path === '/admin/system/build-check') {
-    require_admin();
+    require_login();
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Nur Sysadmins dürfen den Build-Check öffnen.'); }
     $opcacheMessage = '';
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'invalidate_opcache') {
@@ -7788,7 +7798,7 @@ if ($path === '/admin/system/build-check') {
 
 
 if ($path === '/admin/system/impersonate') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Nutzer impersonieren.'); }
     $pdo = Database::pdo();
 
@@ -7834,7 +7844,7 @@ if ($path === '/admin/system/impersonate') {
 }
 
 if ($path === '/admin/system/impersonate/stop') {
-    require_admin();
+    require_login();
     $originUserId = (int)($_SESSION['superadmin_impersonation_origin_user_id'] ?? 0);
     $targetUserId = (int)($_SESSION['superadmin_impersonated_user_id'] ?? 0);
     if ($originUserId > 0) {
@@ -7849,7 +7859,7 @@ if ($path === '/admin/system/impersonate/stop') {
 }
 
 if ($path === '/admin/system/view-as-role') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die Rollenansicht verwenden.'); }
     $pdo = Database::pdo();
     $viewRoleWhere = current_user_is_sysadmin() ? '' : ' WHERE LOWER(r.code) <> "sysadmin"';
@@ -8511,8 +8521,13 @@ if ($path === '/cron/contact-data-completion') {
 }
 
 if ($path === '/admin/dashboard/monthly-vat-progress') {
-    require_admin();
+    require_login();
     header('Content-Type: application/json; charset=utf-8');
+    if (!current_user_is_superadmin()) {
+        http_response_code(403);
+        echo json_encode(['ok'=>false,'error'=>'forbidden'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
     $pdo = Database::pdo();
     $ids = [];
     foreach (preg_split('/\s*,\s*/', (string)($_GET['ids'] ?? ''), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $rawId) {
@@ -8563,7 +8578,7 @@ if ($path === '/admin/dashboard/monthly-vat-progress') {
 if (RevenueModule::handle($path)) { exit; }
 
 if ($path === '/' || $path === '/admin') {
-    require_admin();
+    require_login();
     $pdo = Database::pdo();
     $currentUserId = (int)(current_user_id() ?? 0);
 
@@ -8905,7 +8920,7 @@ if ($path === '/' || $path === '/admin') {
 
 
 if ($path === '/admin/customers/logo') {
-    require_admin(); Auth::requirePermission('customers.view');
+    require_login(); Auth::requirePermission('customers.view');
     $id = (int)($_GET['id'] ?? 0);
     $stmt = Database::pdo()->prepare('SELECT id, customer_logo_path FROM customers WHERE id=:id');
     $stmt->execute([':id'=>$id]);
@@ -13838,7 +13853,7 @@ if($path==='/cron/lead-calendar-sync'){
     try{$r=wenzel_lead_calendar_auto_run(Database::pdo(),!empty($_GET['force']));echo json_encode(['ok'=>true,'result'=>$r,'time'=>date('c')],JSON_UNESCAPED_UNICODE);}catch(Throwable $e){http_response_code(500);echo json_encode(['ok'=>false,'error'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}exit;
 }
 if($path==='/admin/leads/calendar/pull-all'){
-    require_admin(); csrf_check(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check(); $pdo=Database::pdo();
     $r=['updated'=>0,'unchanged'=>0,'conflict'=>0,'deleted'=>0,'failed'=>0,'imported'=>0,'processed'=>0];
     $connections=$pdo->query('SELECT user_id FROM user_m365_calendar_connections WHERE connection_status="connected" ORDER BY user_id')->fetchAll();
     foreach($connections as $connection){try{$d=wenzel_lead_calendar_apply_delta($pdo,(int)$connection['user_id'],true,true);foreach(array_keys($r) as $k){if(isset($d[$k]))$r[$k]+=(int)$d[$k];}}catch(Throwable $e){$r['failed']++;}}
@@ -13846,11 +13861,11 @@ if($path==='/admin/leads/calendar/pull-all'){
     redirect('/admin/system/oauth-login?calendar_pull_all=1&calendar_imported='.(int)$r['imported'].'&calendar_updated='.(int)$r['updated'].'&calendar_unchanged='.(int)$r['unchanged'].'&calendar_conflicts='.(int)$r['conflict'].'&calendar_deleted='.(int)$r['deleted'].'&calendar_failed='.(int)$r['failed']);
 }
 if($path==='/admin/leads/pull'){
-    require_admin();$leadId=(int)($_GET['id']??$_POST['id']??0);try{$status=wenzel_lead_calendar_pull(Database::pdo(),$leadId,true);redirect('/admin/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status));}catch(Throwable $e){redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($e->getMessage()));}
+    require_login();Auth::requirePermission('customers.edit');$leadId=(int)($_GET['id']??$_POST['id']??0);try{$status=wenzel_lead_calendar_pull(Database::pdo(),$leadId,true);redirect('/admin/leads/show?id='.$leadId.'&calendar_pulled='.urlencode($status));}catch(Throwable $e){redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($e->getMessage()));}
 }
 
 if($path==='/admin/leads/calendar/sync-all'){
-    require_admin(); csrf_check(); $pdo=Database::pdo(); wenzel_lead_calendar_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check(); $pdo=Database::pdo(); wenzel_lead_calendar_schema_ensure($pdo);
     $syncAllSql='SELECT id FROM leads'.(db_column_exists('leads','deleted_at')?' WHERE deleted_at IS NULL':'').' ORDER BY id ASC';
     $rows=$pdo->query($syncAllSql)->fetchAll();
     $ok=0; $failed=0; foreach($rows as $row){ if(wenzel_lead_calendar_sync($pdo,(int)$row['id'],false))$ok++;else$failed++; }
@@ -13859,7 +13874,7 @@ if($path==='/admin/leads/calendar/sync-all'){
 }
 
 if($path==='/admin/leads/calendar/resync-appointments'){
-    require_admin(); csrf_check(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check(); $pdo=Database::pdo();
     try{
         $r=wenzel_lead_calendar_resync_existing_appointments($pdo,null);
         redirect('/admin/system/oauth-login?calendar_resync_appointments=1&calendar_resync_processed='.(int)$r['processed'].'&calendar_resync_moved='.(int)$r['moved'].'&calendar_resync_resynced='.(int)$r['resynced'].'&calendar_resync_recreated='.(int)$r['recreated'].'&calendar_resync_old_deleted='.(int)$r['old_deleted'].'&calendar_resync_skipped='.(int)$r['skipped'].'&calendar_resync_failed='.(int)$r['failed']);
@@ -13869,7 +13884,7 @@ if($path==='/admin/leads/calendar/resync-appointments'){
 }
 
 if(in_array($path,['/admin/leads/mail-accounts','/admin/leads/mail-accounts/add-mailbox','/admin/leads/mail-accounts/update-mailbox','/admin/leads/mail-accounts/remove-mailbox','/admin/leads/mail-accounts/set-default','/admin/leads/mail-accounts/set-default-sender','/admin/leads/mail-accounts/disconnect'],true)){
-    require_admin();Auth::requirePermission('customers.edit');$pdo=Database::pdo();$userId=(int)current_user_id();wenzel_m365_mail_schema_ensure($pdo);wenzel_m365_mail_migrate_legacy($pdo,$userId);
+    require_login();Auth::requirePermission('customers.edit');$pdo=Database::pdo();$userId=(int)current_user_id();wenzel_m365_mail_schema_ensure($pdo);wenzel_m365_mail_migrate_legacy($pdo,$userId);
     if($path==='/admin/leads/mail-accounts/add-mailbox'&&($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
         csrf_check();$connectionId=(int)($_POST['connection_id']??0);$address=mb_strtolower(trim((string)($_POST['mailbox_address']??'')),'UTF-8');$name=trim((string)($_POST['display_name']??''));$canRead=!empty($_POST['can_read']);$canSend=!empty($_POST['can_send']);$sendMode=(string)($_POST['send_mode']??'send_as');if(!in_array($sendMode,['send_as','send_on_behalf'],true))$sendMode='send_as';
         try{
@@ -13972,7 +13987,7 @@ if(in_array($path,['/admin/leads/mail-accounts','/admin/leads/mail-accounts/add-
     page_end();exit;
 }
 if($path==='/admin/leads/microsoft/connect'){
-    require_admin();$mode=(string)($_GET['mode']??'calendar');if($mode==='mail')$mode='personal_mail';if(!in_array($mode,['calendar','profile','personal_mail','shared_mail','renew'],true))$mode='calendar';
+    require_login();$mode=(string)($_GET['mode']??'calendar');if($mode==='mail')$mode='personal_mail';if(!in_array($mode,['calendar','profile','personal_mail','shared_mail','renew'],true))$mode='calendar';
     $clientId=wenzel_lead_m365_client_id();if($clientId==='')redirect(($mode==='profile'?'/admin/profile?m365_error=':'/admin/system/oauth-login?calendar_error=').urlencode('Microsoft Client ID fehlt.'));
     $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/admin/profile?m365_connected=1':($isMailMode?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/admin/'))$return='/admin/leads/mail-accounts';
     $requestedScope=wenzel_lead_m365_scope_for_mode($mode);$renewConnectionId=0;$renewExpectedMicrosoftId='';$renewExpectedEmail='';$renewSyncCalendar=false;
@@ -13985,7 +14000,7 @@ if($path==='/admin/leads/microsoft/connect'){
     redirect('https://login.microsoftonline.com/'.wenzel_lead_m365_tenant().'/oauth2/v2.0/authorize?'.http_build_query($params));
 }
 if($path==='/admin/leads/microsoft/callback'){
-    require_admin();$pdo=Database::pdo();
+    require_login();$pdo=Database::pdo();
     try{$oauth=is_array($_SESSION['lead_m365_oauth']??null)?$_SESSION['lead_m365_oauth']:[];$state=(string)($_GET['state']??'');$expected=(string)($oauth['state']??$_SESSION['lead_m365_state']??'');if($state===''||$expected===''||!hash_equals($expected,$state))throw new RuntimeException('OAuth-State ist ungültig.');unset($_SESSION['lead_m365_oauth'],$_SESSION['lead_m365_state']);if(!empty($_GET['error']))throw new RuntimeException((string)($_GET['error_description']??$_GET['error']));$code=(string)($_GET['code']??'');if($code==='')throw new RuntimeException('Microsoft hat keinen Autorisierungscode geliefert.');$requestedScope=(string)($oauth['scope']??wenzel_lead_m365_scope_for_mode((string)($oauth['mode']??'calendar')));$token=wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_lead_m365_tenant().'/oauth2/v2.0/token',['client_id'=>wenzel_lead_m365_client_id(),'client_secret'=>wenzel_lead_m365_client_secret(),'grant_type'=>'authorization_code','code'=>$code,'redirect_uri'=>wenzel_lead_m365_redirect_uri(),'scope'=>$requestedScope]);$access=(string)($token['access_token']??'');if($access==='')throw new RuntimeException('Microsoft hat kein Access Token geliefert.');$me=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me?$select=id,mail,userPrincipalName,displayName',$access);$mode=(string)($oauth['mode']??'calendar');
         if($mode==='renew'){
             $expectedId=trim((string)($oauth['expected_microsoft_user_id']??''));$expectedEmail=mb_strtolower(trim((string)($oauth['expected_email']??'')),'UTF-8');$actualId=trim((string)($me['id']??''));$actualEmail=mb_strtolower(trim((string)($me['mail']??$me['userPrincipalName']??'')),'UTF-8');
@@ -14000,13 +14015,13 @@ if($path==='/admin/leads/microsoft/callback'){
     }
 }
 if($path==='/admin/leads/microsoft/disconnect'){
-    require_admin();csrf_check();$pdo=Database::pdo();wenzel_lead_calendar_schema_ensure($pdo);$pdo->prepare('DELETE FROM user_m365_calendar_connections WHERE user_id=:user_id')->execute([':user_id'=>current_user_id()]);redirect('/admin/system/oauth-login?calendar_disconnected=1');
+    require_login();csrf_check();$pdo=Database::pdo();wenzel_lead_calendar_schema_ensure($pdo);$pdo->prepare('DELETE FROM user_m365_calendar_connections WHERE user_id=:user_id')->execute([':user_id'=>current_user_id()]);redirect('/admin/system/oauth-login?calendar_disconnected=1');
 }
 if($path==='/admin/leads/sync'){
-    require_admin(); $leadId=(int)($_GET['id']??$_POST['id']??0); try{wenzel_lead_calendar_sync(Database::pdo(),$leadId,true,true);redirect('/admin/leads/show?id='.$leadId.'&calendar_synced=1');}catch(Throwable $e){redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($e->getMessage()));}
+    require_login(); Auth::requirePermission('customers.edit'); $leadId=(int)($_GET['id']??$_POST['id']??0); try{wenzel_lead_calendar_sync(Database::pdo(),$leadId,true,true);redirect('/admin/leads/show?id='.$leadId.'&calendar_synced=1');}catch(Throwable $e){redirect('/admin/leads/show?id='.$leadId.'&calendar_error='.urlencode($e->getMessage()));}
 }
 if($path==='/admin/leads/recreate-outlook'){
-    require_admin(); csrf_check(); $pdo=Database::pdo(); wenzel_lead_calendar_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check(); $pdo=Database::pdo(); wenzel_lead_calendar_schema_ensure($pdo);
     $leadId=(int)($_POST['id']??$_GET['id']??0);
     if($leadId<1){http_response_code(400);exit('Lead-ID fehlt.');}
     try{
@@ -14030,7 +14045,7 @@ if($path==='/admin/leads/recreate-outlook'){
 
 
 if (in_array($path,['/admin/leads/document-upload','/admin/leads/document-download','/admin/leads/document-delete','/admin/leads/pdf','/admin/leads/pdf-with-documents','/admin/leads/send-internal'],true)) {
-    require_admin(); Auth::requirePermission('customers.view'); $pdo=Database::pdo(); wenzel_leads_schema_ensure($pdo); wenzel_lead_documents_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('customers.view'); $pdo=Database::pdo(); wenzel_leads_schema_ensure($pdo); wenzel_lead_documents_schema_ensure($pdo);
     $leadId=(int)($_GET['id']??$_POST['lead_id']??0); if($leadId<1){http_response_code(400);exit('Lead-ID fehlt.');}$lead=wenzel_lead_full($pdo,$leadId);
     if($path==='/admin/leads/document-upload'){
         Auth::requirePermission('customers.edit');csrf_check();
@@ -14150,7 +14165,7 @@ Freundliche Grüße
 
 
 if($path==='/admin/leads/email-import'){
-    require_admin();Auth::requirePermission('customers.edit');$pdo=Database::pdo();wenzel_lead_email_import_schema_ensure($pdo);wenzel_m365_mail_schema_ensure($pdo);$userId=(int)current_user_id();$leadId=(int)($_GET['id']??$_POST['lead_id']??0);try{$lead=$leadId>0?wenzel_lead_full($pdo,$leadId):null;}catch(Throwable $e){$lead=null;}if(!$lead){http_response_code(404);exit('Lead nicht gefunden.');}
+    require_login();Auth::requirePermission('customers.edit');$pdo=Database::pdo();wenzel_lead_email_import_schema_ensure($pdo);wenzel_m365_mail_schema_ensure($pdo);$userId=(int)current_user_id();$leadId=(int)($_GET['id']??$_POST['lead_id']??0);try{$lead=$leadId>0?wenzel_lead_full($pdo,$leadId):null;}catch(Throwable $e){$lead=null;}if(!$lead){http_response_code(404);exit('Lead nicht gefunden.');}
     $connectionId=(int)($_GET['connection_id']??$_POST['connection_id']??0);$mailboxId=(int)($_GET['mailbox_id']??$_POST['mailbox_id']??0);$folderId=trim((string)($_GET['folder_id']??$_POST['folder_id']??''));$selection=wenzel_m365_mail_selection($pdo,$userId,$connectionId,$mailboxId,$folderId);$connectionId=(int)$selection['connection_id'];$mailboxId=(int)$selection['mailbox_id'];$folderId=(string)$selection['folder_id'];$mailbox=$selection['mailbox'];
     if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){csrf_check();$messageId=trim((string)($_POST['message_id']??''));$importMode=wenzel_lead_mail_import_mode((string)($_POST['import_mode']??''),true);if($messageId==='')redirect('/admin/leads/email-import?id='.$leadId.'&error='.urlencode('Keine E-Mail ausgewählt.'));try{$result=wenzel_lead_import_outlook_message($pdo,$leadId,$messageId,$importMode!=='mail_only',$connectionId,$mailboxId,$folderId,$importMode);$url='/admin/leads/show?id='.$leadId.'&email_imported=1&attachments='.(int)$result['attachments'].'&import_mode='.rawurlencode($importMode);if(!empty($result['errors']))$url.='&email_import_warning='.urlencode(implode(' | ',$result['errors']));redirect($url.'#lead-history');}catch(Throwable $e){redirect('/admin/leads/email-import?id='.$leadId.'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'&error='.urlencode($e->getMessage()));}}
     $q=trim((string)($_GET['q']??''));$onlyAttachments=!empty($_GET['has_attachments']);$rows=[];$error='';$connected=false;$folders=[];$folderName='Posteingang';try{if(!$mailbox)throw new RuntimeException('Noch kein lesbares Microsoft-Postfach eingerichtet.');$access=wenzel_m365_mail_access_token($pdo,$userId,$connectionId);$folders=wenzel_m365_mail_folders($pdo,$userId,$mailbox);$folderValid=false;foreach($folders as $f){if((string)$f['id']===$folderId){$folderValid=true;$folderName=(string)($f['displayName']??$folderName);break;}}if(!$folderValid&&$folders){$folderId=(string)$folders[0]['id'];$folderName=(string)($folders[0]['displayName']??'Posteingang');}$connected=true;$select='id,subject,from,toRecipients,receivedDateTime,bodyPreview,hasAttachments,internetMessageId,conversationId';$base=wenzel_m365_mailbox_graph_base($mailbox);if($q!==''){$safe=str_replace('"','',$q);$url=$base.'/messages?%24search='.rawurlencode('"'.$safe.'"').'&%24top=25&%24select='.rawurlencode($select);}else{$url=$base.'/mailFolders/'.rawurlencode($folderId).'/messages?%24top=25&%24orderby=receivedDateTime%20desc&%24select='.rawurlencode($select);}$res=wenzel_graph_request('GET',$url,$access);foreach(($res['value']??[]) as $m){if($onlyAttachments&&empty($m['hasAttachments']))continue;$rows[]=$m;}wenzel_m365_mail_save_last_selection($pdo,$userId,$connectionId,$mailboxId,$folderId,$folderName);}catch(Throwable $e){$error=$e->getMessage();}
@@ -14164,7 +14179,7 @@ if($path==='/admin/leads/email-import'){
 // v1440: Serverseitige Livesuche für die nachträgliche Parent-/Child-Zuordnung.
 // Es werden ausschließlich aktive Leads desselben Unternehmens angeboten.
 if ($path === '/admin/leads/link-search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -14294,7 +14309,7 @@ if ($path === '/admin/leads/link-search') {
 
 
 if ($path === '/admin/customers') {
-    require_admin(); Auth::requirePermission('customers.view');
+    require_login(); Auth::requirePermission('customers.view');
     $pdo = Database::pdo();
     $q = trim($_GET['q'] ?? ''); $status = trim($_GET['status'] ?? '');
     $revenueOnly = trim((string)($_GET['revenue_only'] ?? '1')) !== '0';
@@ -14427,7 +14442,7 @@ if ($path === '/admin/customers') {
 
 
 if ($path === '/admin/customers/check-vat') {
-    require_admin(); Auth::requirePermission('customers.edit'); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('customers.edit'); $pdo = Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { customer_vies_json_response(['ok'=>false,'valid'=>false,'message'=>'Ungültige Anfrage.']); }
     csrf_check();
 
@@ -14518,7 +14533,7 @@ if ($path === '/admin/customers/check-vat') {
 
 
 if ($path === '/admin/customers/default-offer-contacts') {
-    require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/customers'); }
     wenzel_customer_default_offer_contacts_schema_ensure($pdo);
     $customerId = (int)($_POST['customer_id'] ?? 0);
@@ -14548,7 +14563,7 @@ if ($path === '/admin/customers/default-offer-contacts') {
 function wenzel_customer_form_page(): string {
     ob_start();
     try {
-    require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
+    require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
     try { wenzel_customer_defaults_ensure($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
@@ -15558,7 +15573,7 @@ function wenzel_route_distance_customer_section(PDO $pdo, int $customerId): void
 }
 
 if ($path === '/admin/customers/request-access/generate') {
-    require_admin(); Auth::requirePermission('customers.edit'); csrf_check();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check();
     $customerId=(int)($_POST['customer_id'] ?? 0);
     try {
         $pdo=Database::pdo();
@@ -15574,7 +15589,7 @@ if ($path === '/admin/customers/request-access/generate') {
     }
 }
 if ($path === '/admin/customers/request-access/update') {
-    require_admin(); Auth::requirePermission('customers.edit'); csrf_check();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check();
     $customerId=(int)($_POST['customer_id'] ?? 0);
     try {
         $pdo=Database::pdo();
@@ -15594,7 +15609,7 @@ if ($path === '/admin/customers/request-access/update') {
 }
 
 if ($path === '/admin/customers/open-by-phone') {
-    require_admin(); Auth::requirePermission('customers.view'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('customers.view'); $pdo=Database::pdo();
     $phone = trim((string)($_GET['phone'] ?? $_GET['tel'] ?? $_GET['number'] ?? ''));
     $matches = $phone !== '' ? wenzel_customer_matches_by_phone($pdo, $phone) : [];
     $bestScore = (int)($matches[0]['score'] ?? 0);
@@ -15629,7 +15644,7 @@ if ($path === '/admin/customers/open-by-phone') {
 function wenzel_customer_show_page(): string {
     ob_start();
     try {
-    require_admin(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
     try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms show init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy show init failed: '.$e->getMessage()); }
@@ -16478,7 +16493,7 @@ if ($path === '/admin/customers/show') {
 
 
 if ($path === '/admin/customer-contact/introduction') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     $pdo = Database::pdo();
     if (!db_table_exists($pdo, 'customers') || !db_table_exists($pdo, 'customer_contacts')) {
@@ -16524,7 +16539,7 @@ if ($path === '/admin/customer-contact/introduction') {
 }
 
 if ($path === '/admin/customers/search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     $pdo = Database::pdo();
@@ -16599,7 +16614,7 @@ if ($path === '/admin/customers/search') {
 
 
 if ($path === '/admin/customer-contacts/search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -16719,7 +16734,7 @@ if ($path === '/admin/customer-contacts/search') {
 }
 
 if ($path === '/admin/customer-contacts') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     $pdo = Database::pdo();
     wenzel_customer_contacts_schema_ensure($pdo);
@@ -16849,7 +16864,7 @@ if ($path === '/admin/customer-contacts') {
 }
 
 if ($path === '/admin/customer-contact/edit') {
-    require_admin(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); wenzel_customer_contacts_schema_ensure($pdo); $customerId=(int)($_GET['customer_id'] ?? 0); $id=(int)($_GET['id'] ?? 0);
+    require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); wenzel_customer_contacts_schema_ensure($pdo); $customerId=(int)($_GET['customer_id'] ?? 0); $id=(int)($_GET['id'] ?? 0);
     $hasContactAddressColumn = db_column_exists('customer_contacts', 'customer_address_id');
     $branchAddresses = wenzel_customer_branch_addresses($pdo, $customerId);
     $r=['customer_address_id'=>0,'salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','email'=>'','phone'=>'','mobile'=>'','is_primary'=>0,'is_offer_contact'=>0,'is_invoice_contact'=>0,'is_operations_contact'=>0,'note'=>'','cas_notes'=>'','status'=>'active'];
@@ -16889,7 +16904,7 @@ if ($path === '/admin/customer-contact/edit') {
 
 
 if ($path === '/admin/customer-addresses') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     $pdo = Database::pdo();
     wenzel_customer_addresses_schema_ensure($pdo);
@@ -16932,7 +16947,7 @@ if ($path === '/admin/customer-addresses') {
 }
 
 if ($path === '/admin/customer-address/edit') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.edit');
     $pdo = Database::pdo();
     wenzel_customer_addresses_schema_ensure($pdo);
@@ -17036,7 +17051,7 @@ if ($path === '/admin/customer-address/edit') {
 
 
 if ($path === '/admin/customer-addresses/search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     $pdo = Database::pdo();
@@ -25574,7 +25589,7 @@ function wenzel_pdf_stream_clean(string $binary, string $filename, bool $inline 
 
 
 if ($path === '/admin/offers/download-log') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     $offerId=(int)($_GET['id'] ?? 0);
     try {
         if ($offerId <= 0) { throw new RuntimeException('Angebot fehlt.'); }
@@ -25669,7 +25684,7 @@ if ($path === '/admin/offers/download-log') {
 
 
 if ($path === '/admin/offers/pdf-archives') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
     $offerId=(int)($_GET['id'] ?? 0);
     try {
         if ($offerId <= 0) { throw new RuntimeException('Angebot fehlt.'); }
@@ -25712,7 +25727,7 @@ if ($path === '/admin/offers/pdf-archives') {
 
 
 if ($path === '/admin/offers/blocks-finish-all') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();csrf_check();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();csrf_check();
     $offerId=(int)($_POST['offer_id'] ?? 0);
     $offerStmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);$finishOffer=$offerStmt->fetch();
     if(!$finishOffer){http_response_code(404);exit('Angebot nicht gefunden');}
@@ -25725,7 +25740,7 @@ if ($path === '/admin/offers/blocks-finish-all') {
 }
 
 if ($path === '/admin/offers/source-mail-attach') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
     $offerId=(int)($_GET['offer_id'] ?? 0);$messageId=trim((string)($_GET['mail_message_id'] ?? ''));
     try {
         $offerStmt=$pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);
@@ -25742,7 +25757,7 @@ if ($path === '/admin/offers/source-mail-attach') {
 }
 
 if ($path === '/admin/offers/documents') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();$offerId=(int)($_GET['id'] ?? 0);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();$offerId=(int)($_GET['id'] ?? 0);
     $offerStmt=$pdo->prepare('SELECT o.id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);$documentOffer=$offerStmt->fetch();
     if(!$documentOffer){http_response_code(404);exit('Angebot nicht gefunden');}
     $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');$documentStmt->execute([':offer_id'=>$offerId]);$offerDocuments=$documentStmt->fetchAll() ?: [];
@@ -25757,7 +25772,7 @@ if ($path === '/admin/offers/documents') {
 }
 
 if ($path === '/admin/offers/source-mail-download') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     $documentId=(int)($_GET['id'] ?? 0);
     try {
         $st=$pdo->prepare('SELECT * FROM offer_documents WHERE id=:id AND document_type="attachment" AND mime_type="message/rfc822" LIMIT 1');
@@ -25772,7 +25787,7 @@ if ($path === '/admin/offers/source-mail-download') {
 }
 
 if ($path === '/admin/offers/pdf-archive-download') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     $documentId=(int)($_GET['id'] ?? 0);
     try {
         if ($documentId <= 0 || !db_table_exists($pdo,'offer_documents')) { throw new RuntimeException('PDF-Archivstand nicht gefunden.'); }
@@ -25805,7 +25820,7 @@ if ($path === '/admin/offers/pdf-archive-download') {
 
 
 if ($path === '/admin/offers/pdf-download') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
     $id = (int)($_GET['id'] ?? 0);
     try {
         [$offerFull, $filename, $pdf] = wenzel_offer_pdf_binary_for_mail($id);
@@ -25825,7 +25840,7 @@ if ($path === '/admin/offers/pdf-download') {
 }
 
 if ($path === '/admin/offers/cooperation-create') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
     wenzel_cooperation_schema_ensure($pdo);
     $offerId = (int)($_POST['offer_id'] ?? ($_GET['offer_id'] ?? 0));
     $offer = wenzel_cooperation_offer($pdo, $offerId);
@@ -25949,7 +25964,7 @@ if ($path === '/admin/offers/cooperation-create') {
 }
 
 if ($path === '/admin/offers/cooperation-pdf') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     wenzel_cooperation_schema_ensure($pdo);
     $id = (int)($_GET['id'] ?? 0);
     $number = trim((string)($_GET['number'] ?? ''));
@@ -25992,7 +26007,7 @@ if ($path === '/admin/offers/cooperation-pdf') {
 }
 
 if ($path === '/admin/offers/cooperation-delete') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
     csrf_check();
     wenzel_cooperation_schema_ensure($pdo);
     $agreementId = (int)($_POST['agreement_id'] ?? 0);
@@ -26038,7 +26053,7 @@ if ($path === '/admin/offers/cooperation-delete') {
 
 
 if ($path === '/admin/offers/pdf') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     $id = (int)($_GET['id'] ?? 0);
 
     $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
@@ -26395,7 +26410,7 @@ if ($path === '/admin/offers/pdf') {
 
 
 if ($path === '/admin/offers/freight-pdf-check') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
     $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -26520,7 +26535,7 @@ function wenzel_offer_contact_labels(PDO $pdo, array $ids): array {
 
 
 if ($path === '/admin/offers/hide' || $path === '/admin/offers/hide/') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
     $pdo = Database::pdo();
     $offerId = (int)($_POST['offer_id'] ?? 0);
     $reason = trim((string)($_POST['hidden_reason'] ?? ''));
@@ -26538,7 +26553,7 @@ if ($path === '/admin/offers/hide' || $path === '/admin/offers/hide/') {
 }
 
 if ($path === '/admin/offers/restore' || $path === '/admin/offers/restore/') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); csrf_check();
     $pdo = Database::pdo();
     $offerId = (int)($_POST['offer_id'] ?? 0);
     try {
@@ -26553,7 +26568,7 @@ if ($path === '/admin/offers/restore' || $path === '/admin/offers/restore/') {
 }
 
 if ($path === '/admin/offers/trash' || $path === '/admin/offers/trash/') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo = Database::pdo(); wenzel_offer_visibility_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo = Database::pdo(); wenzel_offer_visibility_schema_ensure($pdo);
     $q = trim((string)($_GET['q'] ?? ''));
     $status = trim((string)($_GET['status'] ?? ''));
     $offerStatusOptions = wenzel_offer_status_options($pdo);
@@ -26591,7 +26606,7 @@ if ($path === '/admin/offers/trash' || $path === '/admin/offers/trash/') {
 
 
 if ($path === '/admin/offers/customer-contact/create') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         redirect('/admin/offers');
@@ -26648,7 +26663,7 @@ if ($path === '/admin/offers/customer-contact/create') {
 
 
 if ($path === '/admin/offers/customer-internal-note') {
-    require_admin();
+    require_login();
     Auth::requirePermission('customers.view');
     header('Content-Type: application/json; charset=utf-8');
     $customerId = (int)($_GET['customer_id'] ?? 0);
@@ -26687,7 +26702,7 @@ if ($path === '/admin/offers/customer-internal-note') {
  * Die Endpunkte liefern bewusst nur kleine, strukturierte Ergebnismengen.
  */
 if ($path === '/admin/offers/customer-search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
@@ -26760,7 +26775,7 @@ if ($path === '/admin/offers/customer-search') {
 }
 
 if ($path === '/admin/offers/address-search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
@@ -26791,7 +26806,7 @@ if ($path === '/admin/offers/address-search') {
 }
 
 if ($path === '/admin/offers/contact-search') {
-    require_admin();
+    require_login();
     Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
@@ -27583,7 +27598,7 @@ function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = '
 
 if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     try {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_customer_default_offer_contacts_schema_ensure($pdo); wenzel_offer_customer_contacts_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_customer_default_offer_contacts_schema_ensure($pdo); wenzel_offer_customer_contacts_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
     $offerReturnTo=wenzel_admin_list_return_url($_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/offers'], '/admin/offers');
     wenzel_sent_offer_edit_schema_ensure($pdo);
@@ -41301,7 +41316,7 @@ function offer_checklist(int $offerId): array {
 
 
 if ($path === '/admin/offers/load-block-check') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     page_start('Baustein-Ladeprüfung', 'Diagnose für Routing und Baustein-Laden.');
     echo '<div class="w-form-panel">';
     echo '<h2 class="w-card-title">Route OK</h2>';
@@ -41328,7 +41343,7 @@ if (!function_exists('offer_validation_return_url')) {
 }
 
 if ($path === '/admin/offers/load-block-group') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/offers'); }
     csrf_check();
     $offerId=(int)($_POST['offer_id'] ?? 0);
@@ -41371,7 +41386,7 @@ if ($path === '/admin/offers/load-block-group') {
 }
 
 if ($path === '/admin/offers/load-block') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         page_start('Baustein konnte nicht geladen werden', 'Der Baustein-Ladehandler wurde ohne POST-Daten aufgerufen.');
         echo '<div class="uk-alert-danger" uk-alert><h3>POST-Daten fehlen</h3><p>Das passiert meist durch einen Server-Redirect von <code>/admin/offers/load-block</code> auf <code>/admin/offers/load-block/</code>. In v40 wurden die Formular-Actions auf die Slash-Variante korrigiert.</p></div>';
@@ -41412,7 +41427,7 @@ if ($path === '/admin/offers/load-block') {
 }
 
 if ($path === '/admin/offers/ensure-default-blocks') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready();
     $offerId=(int)($_GET['offer_id'] ?? 0);
     if ($offerId) {
         ensure_default_offer_blocks($offerId);
@@ -41422,7 +41437,7 @@ if ($path === '/admin/offers/ensure-default-blocks') {
 }
 
 if ($path === '/admin/offers/remove-block') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
     $offerId=(int)($_GET['offer_id'] ?? 0);
     $id=(int)($_GET['id'] ?? 0);
     if ($offerId && wenzel_offer_block_edit_locked($pdo, $offerId)) {
@@ -41470,7 +41485,7 @@ if ($path === '/admin/offers/remove-block') {
 }
 
 if ($path === '/admin/offers/clear-blocks') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         redirect('/admin/offers');
     }
@@ -41507,7 +41522,7 @@ if ($path === '/admin/offers/clear-blocks') {
 
 
 if ($path === '/admin/offers/renumber-blocks') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
     $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0);
     if ($offerId) { offer_structure_apply_auto($pdo, $offerId, false); }
     redirect('/admin/offers/show?id='.$offerId.'&saved=1');
@@ -41580,7 +41595,7 @@ function offer_structure_next_block_id(PDO $pdo, int $offerId, int $currentBlock
 
 
 if ($path === '/admin/offers/move-block') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
     $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
     $blockId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
     $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
@@ -41592,7 +41607,7 @@ if ($path === '/admin/offers/move-block') {
 }
 
 if ($path === '/admin/offers/price-requests/customer-master-address' || $path === '/admin/offers/price-requests/customer-master-address/') {
-    require_admin(); require_offers_ready(); $pdo = Database::pdo();
+    require_login(); require_offers_ready(); $pdo = Database::pdo();
     header('Content-Type: application/json; charset=utf-8');
     try {
         $customerId = (int)($_GET['customer_id'] ?? 0);
@@ -41611,7 +41626,7 @@ if ($path === '/admin/offers/price-requests/customer-master-address' || $path ==
 
 
 if ($path === '/admin/offers/price-requests/create' || $path === '/admin/offers/price-requests/create/') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $customers = [];
     try {
         $customerNumberExpr = db_column_exists('customers', 'customer_number') ? 'customer_number' : (db_column_exists('customers', 'main_customer_number') ? 'main_customer_number' : '""');
@@ -41647,7 +41662,7 @@ if ($path === '/admin/offers/price-requests/create' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/create-save' || $path === '/admin/offers/price-requests/create-save/') {
-    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     try {
         $payload = wenzel_spot_price_request_payload_from_post([]);
         $dispatchers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['spot_dispatcher_user_ids'] ?? [])), static fn($v)=>$v>0)));
@@ -41674,7 +41689,7 @@ if ($path === '/admin/offers/price-requests/create-save' || $path === '/admin/of
 }
 
 if ($path === '/admin/offers/price-requests' || $path === '/admin/offers/price-requests/') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $status = trim((string)($_GET['status'] ?? ''));
     $typeRaw = strtolower(trim((string)($_GET['type'] ?? '')));
     $type = in_array($typeRaw, ['ltl','piecegut','ftl','stueckgut','stückgut','sg'], true) ? wenzel_spot_request_type_normalize($typeRaw) : '';
@@ -41700,7 +41715,7 @@ if ($path === '/admin/offers/price-requests' || $path === '/admin/offers/price-r
 
 
 if ($path === '/admin/offers/price-requests/edit' || $path === '/admin/offers/price-requests/edit/') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -41754,7 +41769,7 @@ if ($path === '/admin/offers/price-requests/edit' || $path === '/admin/offers/pr
 }
 
 if ($path === '/admin/offers/price-requests/update' || $path === '/admin/offers/price-requests/update/') {
-    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
     try {
         $payload=wenzel_spot_price_request_payload_from_post((array)($r['payload'] ?? []));
@@ -41786,7 +41801,7 @@ if ($path === '/admin/offers/price-requests/update' || $path === '/admin/offers/
 
 
 if ($path === '/admin/offers/price-requests/delete' || $path === '/admin/offers/price-requests/delete/') {
-    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     if (!current_user_is_superadmin()) {
         http_response_code(403);
         page_start('Zugriff verweigert', 'Nur Superadmins dürfen Preisanfragen löschen.');
@@ -41807,7 +41822,7 @@ if ($path === '/admin/offers/price-requests/delete' || $path === '/admin/offers/
 
 
 if ($path === '/admin/offers/price-requests/reject' || $path === '/admin/offers/price-requests/reject/') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)(($_POST['id'] ?? $_GET['id'] ?? 0));
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -41827,7 +41842,7 @@ if ($path === '/admin/offers/price-requests/reject' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/unlock' || $path === '/admin/offers/price-requests/unlock/') {
-    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0);
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){redirect('/admin/offers/price-requests');}
@@ -41838,7 +41853,7 @@ if ($path === '/admin/offers/price-requests/unlock' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/price-requests/show/') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
     $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
     $typeLabel = wenzel_spot_request_type_label((string)($r['request_type'] ?? ($payload['type'] ?? 'ltl')));
@@ -41860,7 +41875,7 @@ if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/pr
 }
 
 if ($path === '/admin/offers/price-requests/respond' || $path === '/admin/offers/price-requests/respond/') {
-    require_admin(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
     $uid=(int)(current_user_id() ?: 0);
     $status=trim((string)($_POST['response_status'] ?? 'pending')); if(!isset(wenzel_spot_price_request_response_statuses()[$status])){$status='pending';}
@@ -41873,7 +41888,7 @@ if ($path === '/admin/offers/price-requests/respond' || $path === '/admin/offers
 
 
 if ($path === '/admin/offers/price-requests/search-for-spot' || $path === '/admin/offers/price-requests/search-for-spot/') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready();
     $pdo = Database::pdo();
     wenzel_spot_price_request_schema_ensure($pdo);
     $offerId = (int)($_GET['offer_id'] ?? 0);
@@ -41909,7 +41924,7 @@ if ($path === '/admin/offers/price-requests/search-for-spot' || $path === '/admi
 }
 
 if ($path === '/admin/offers/price-requests/apply-to-spot-block' || $path === '/admin/offers/price-requests/apply-to-spot-block/') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_block_editor_ready(); csrf_check();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_block_editor_ready(); csrf_check();
     $pdo = Database::pdo();
     $offerId = (int)($_POST['offer_id'] ?? 0);
     $blockInstanceId = (int)($_POST['block_instance_id'] ?? $_POST['id'] ?? 0);
@@ -41928,7 +41943,7 @@ if ($path === '/admin/offers/price-requests/apply-to-spot-block' || $path === '/
 
 
 if ($path === '/admin/offers/block-edit') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
 
     $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
     $blockInstanceId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -43498,7 +43513,7 @@ HTML;
 
 
 if ($path === '/admin/offers/load-block-template') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     csrf_check();
     $offerId = (int)($_POST['offer_id'] ?? 0);
     $templateId = (int)($_POST['template_id'] ?? 0);
@@ -43563,7 +43578,7 @@ if ($path === '/admin/offers/load-block-template') {
 }
 
 if ($path === '/admin/offers/block-templates' || $path === '/admin/settings/block-templates') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     if (!offer_block_template_sets_ready()) {
         page_start('Vorlagen fehlen', 'Datenbankstruktur für Angebotsvorlagen fehlt.');
         echo '<div class="uk-alert-warning" uk-alert><h3>Migration ausführen</h3><p>Bitte zuerst <code>database/migrations/033_offer_block_template_sets.sql</code> ausführen.</p></div>';
@@ -44004,7 +44019,7 @@ if ($path === '/angebot') {
 
 
 if ($path === '/admin/offers/create-version' || $path === '/admin/offers/duplicate') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
     $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
     if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
     try {
@@ -44035,7 +44050,7 @@ function wenzel_approval_note_html(?string $value): string {
 
 
 if ($path === '/admin/offers/status-update') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
     wenzel_offer_rejection_schema_ensure($pdo);
     $offerId=(int)($_POST['offer_id'] ?? 0);
     $newStatus=wenzel_offer_status_key((string)($_POST['status'] ?? ''));
@@ -44090,7 +44105,7 @@ if ($path === '/admin/offers/status-update') {
 
 
 if ($path === '/admin/offers/approval/request' || $path === '/admin/offers/approval/approve' || $path === '/admin/offers/approval/reject') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
     $offerId=(int)($_POST['offer_id'] ?? 0);
     if ($offerId <= 0) { http_response_code(400); exit('offer_id fehlt'); }
     $note=wenzel_approval_note_plain((string)($_POST['approval_note'] ?? ''));
@@ -44155,7 +44170,7 @@ Benachrichtigung Fehler: " . (string)$mailResult['error']);
 
 
 if ($path === '/admin/offers/approval') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
     if ($id <= 0) { http_response_code(400); exit('id fehlt'); }
     $stmt=$pdo->prepare('SELECT o.*, c.name AS customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id');
@@ -44222,7 +44237,7 @@ if ($path === '/admin/offers/approval') {
 
 
 if ($path === '/admin/offers/comment-create' || $path === '/admin/offers/comment-create/') {
-    require_admin();
+    require_login();
     Auth::requirePermission('offers.edit');
     require_offers_ready();
     $pdo = Database::pdo();
@@ -44244,7 +44259,7 @@ if ($path === '/admin/offers/comment-create' || $path === '/admin/offers/comment
 }
 
 if ($path === '/admin/offers/note-create' || $path === '/admin/offers/note-create/') {
-    require_admin();
+    require_login();
     Auth::requirePermission('offers.edit');
     require_offers_ready();
     $pdo = Database::pdo();
@@ -44266,7 +44281,7 @@ if ($path === '/admin/offers/note-create' || $path === '/admin/offers/note-creat
 }
 
 if ($path === '/admin/offers/show') {
-    require_admin(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_offer_visibility_schema_ensure($pdo); $id=(int)($_GET['id'] ?? 0);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_offer_visibility_schema_ensure($pdo); $id=(int)($_GET['id'] ?? 0);
     $debugShow = isset($_GET['debug']);
 
     try {
@@ -45066,7 +45081,7 @@ render();
 
 
 if ($path === '/admin/offers/freight') {
-    require_admin(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); wenzel_freight_offer_matrix_tables_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); wenzel_freight_offer_matrix_tables_ensure($pdo);
     try {
 
     $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
@@ -46541,7 +46556,7 @@ if ($path === '/admin/offers/freight') {
 }
 
 if ($path === '/admin/settings/customer-defaults') {
-    require_admin();
+    require_login();
     Auth::requirePermission('settings.view');
     $pdo = Database::pdo();
     wenzel_customer_defaults_ensure($pdo);
@@ -46592,7 +46607,7 @@ if ($path === '/admin/settings') {
 
 
 if ($path === '/admin/settings/offer-validation') {
-    require_admin();
+    require_login();
     Auth::requirePermission('settings.view');
     require_offers_ready();
 
@@ -46655,7 +46670,7 @@ if ($path === '/admin/settings/offer-validation') {
 
 
 if ($path === '/admin/settings/offer-structure') {
-    require_admin(); Auth::requirePermission('settings.view'); require_offers_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('settings.view'); require_offers_ready(); $pdo = Database::pdo();
     offer_structure_rules_schema_ensure($pdo);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -46805,7 +46820,7 @@ if ($path === '/admin/settings/offer-structure') {
 }
 
 if ($path === '/admin/settings/monthly-vat-check/run') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die systemweite UID-Prüfung starten.'); }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/settings/monthly-vat-check'); }
     csrf_check();
@@ -46821,7 +46836,7 @@ if ($path === '/admin/settings/monthly-vat-check/run') {
 }
 
 if ($path === '/admin/settings/monthly-vat-check/process') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die systemweite UID-Prüfung verarbeiten.'); }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); exit('Method Not Allowed'); }
     csrf_check();
@@ -46845,7 +46860,7 @@ if ($path === '/admin/settings/monthly-vat-check/process') {
 }
 
 if (in_array($path, ['/admin/settings/monthly-vat-check/resend', '/admin/vat-checks/resend'], true)) {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Prüfberichte versenden.'); }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/vat-checks'); }
     csrf_check();
@@ -46860,7 +46875,7 @@ if (in_array($path, ['/admin/settings/monthly-vat-check/resend', '/admin/vat-che
 }
 
 if ($path === '/admin/vat-checks/address-correct') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Kundenadressen aus VIES korrigieren.'); }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/vat-checks'); }
     csrf_check();
@@ -46888,7 +46903,7 @@ if ($path === '/admin/vat-checks/address-correct') {
 }
 
 if (in_array($path, ['/admin/settings/monthly-vat-check/report.csv', '/admin/vat-checks/report.csv'], true)) {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
     $pdo=Database::pdo(); $runId=(int)($_GET['id']??0);
     $run=MonthlyVatCheckService::runData($pdo,$runId);
@@ -46901,7 +46916,7 @@ if (in_array($path, ['/admin/settings/monthly-vat-check/report.csv', '/admin/vat
 }
 
 if ($path === '/admin/vat-checks') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
     $pdo=Database::pdo();
     $runs=MonthlyVatCheckService::runs($pdo,120);
@@ -46924,7 +46939,7 @@ if ($path === '/admin/vat-checks') {
 }
 
 if (in_array($path, ['/admin/settings/monthly-vat-check/report', '/admin/vat-checks/report'], true)) {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
     $pdo=Database::pdo(); $runId=(int)($_GET['id']??0);
     $run=MonthlyVatCheckService::runData($pdo,$runId);
@@ -47014,7 +47029,7 @@ if (in_array($path, ['/admin/settings/monthly-vat-check/report', '/admin/vat-che
 
 
 if ($path === '/admin/settings/monthly-vat-check/hmrc-test') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Funktion ist nur für Superadmins verfügbar.'); }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/settings/monthly-vat-check'); }
     csrf_check();
@@ -47044,7 +47059,7 @@ if ($path === '/admin/settings/monthly-vat-check/hmrc-test') {
 
 
 if ($path === '/admin/settings/contact-data-completion/run') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen die Kontaktdaten-Prüfung manuell starten.'); }
     require_offers_ready();
     csrf_check();
@@ -47057,7 +47072,7 @@ if ($path === '/admin/settings/contact-data-completion/run') {
 }
 
 if ($path === '/admin/settings/contact-data-completion/test') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Testmails senden.'); }
     require_offers_ready();
     csrf_check();
@@ -47070,7 +47085,7 @@ if ($path === '/admin/settings/contact-data-completion/test') {
 }
 
 if ($path === '/admin/settings/contact-data-completion/report-to-me') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Nur Superadmins dürfen Prüfberichte anfordern.'); }
     require_offers_ready();
     csrf_check();
@@ -47086,7 +47101,7 @@ if ($path === '/admin/settings/contact-data-completion/report-to-me') {
 }
 
 if ($path === '/admin/settings/address-data-quality') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
     require_offers_ready();
     $pdo = Database::pdo();
@@ -47261,7 +47276,7 @@ if ($path === '/admin/settings/address-data-quality') {
 }
 
 if ($path === '/admin/settings/contact-data-completion') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
     require_offers_ready();
     $pdo = Database::pdo();
@@ -47409,7 +47424,7 @@ if ($path === '/admin/settings/contact-data-completion') {
 }
 
 if ($path === '/admin/settings/monthly-vat-check') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
     require_offers_ready(); $pdo=Database::pdo();
     if($_SERVER['REQUEST_METHOD']==='POST'){
@@ -47526,7 +47541,7 @@ if ($path === '/admin/settings/monthly-vat-check') {
 if ($path === '/admin/settings/shippingnet-company-import') {
     http_response_code(404); exit;
     /* deaktiviert */
-    require_admin(); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         if (!db_table_exists($pdo, 'offer_settings')) {
@@ -47626,7 +47641,7 @@ if ($path === '/admin/settings/european-holidays') {
 }
 
 if ($path === '/admin/tools/european-holidays') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); require_offers_ready(); $pdo=Database::pdo();
     page_start('Europäische Feiertage', 'National gültige Feiertage 2026 bis 2028, sortiert nach Datum.');
     alert_saved();
     if (!EuropeanHolidayService::tableReady($pdo)) {
@@ -47676,7 +47691,7 @@ if ($path === '/admin/tools/european-holidays') {
 }
 
 if ($path === '/admin/settings/offers') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
     page_start('Einstellungen', 'Zentrale Systemstruktur für Grundeinstellungen, Design, Kontaktdaten, Bausteine, Preise und Systemfunktionen.');
     alert_saved();
 
@@ -47765,7 +47780,7 @@ if ($path === '/admin/settings/offers') {
 
 
 if ($path === '/admin/settings/offer-statuses') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
     $pdo = Database::pdo();
     wenzel_offer_waiting_approval_status_schema_ensure($pdo);
     if (!db_table_exists($pdo, 'offer_statuses')) {
@@ -47865,7 +47880,7 @@ if ($path === '/admin/settings/offer-statuses') {
 
 
 if ($path === '/admin/settings/logging') {
-    require_admin(); Auth::requirePermission('logging.view'); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('logging.view'); $pdo = Database::pdo();
     if (($_POST['action'] ?? '') === 'revert' && $_SERVER['REQUEST_METHOD'] === 'POST') {
         Auth::requirePermission('logging.revert');
         $ok = Audit::restore((int)($_POST['log_id'] ?? 0), current_user_id());
@@ -48094,7 +48109,7 @@ if ($path === '/admin/settings/logging') {
 }
 
 if ($path === '/admin/settings/customer-portal') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $logoHeight = (int)($_POST['customer_portal_logo_height'] ?? 76);
         if ($logoHeight < 32) { $logoHeight = 32; }
@@ -48133,7 +48148,7 @@ if ($path === '/admin/settings/customer-portal') {
 }
 
 if ($path === '/admin/settings/project-colors') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
     $defaults = [
         'project_action_color_accept' => '#82BC21',
         'project_action_color_change' => '#FBBA02',
@@ -48774,7 +48789,7 @@ if ($path === '/admin/settings/freight-import') {
     // Der GET-Aufruf zeigt ab sofort eine saubere Diagnose; erst der finale Import
     // setzt die vollstaendige Struktur zwingend voraus.
     try {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     $parsed = null; $raw = ''; $match = null; $errors = []; $zoneModelCandidates = [];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -48929,7 +48944,7 @@ if ($path === '/admin/settings/freight-import') {
 }
 
 if ($path === '/admin/settings/freight-costs') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
 
     $country = strtoupper(substr(trim((string)($_GET['country'] ?? '')), 0, 2));
     $zoneModelId = (int)($_GET['zone_model_id'] ?? 0);
@@ -49027,7 +49042,7 @@ if ($path === '/admin/settings/freight-costs') {
 
 
 if ($path === '/admin/settings/company-contact') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready();
     $pdo = Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -49274,7 +49289,7 @@ function wenzel_smtp_connection_test(): array {
 
 
 if ($path === '/admin/settings/mail-css-check') {
-    require_admin(); require_offers_ready();
+    require_login(); Auth::requirePermission('settings.mail'); require_offers_ready();
     page_start('Maileinstellungen CSS-Check', 'Prüft, ob die neue CSS-Version geladen werden muss.');
     echo '<div class="uk-alert-primary" uk-alert><strong>CSS-Version erwartet:</strong> Der Zeitstempel der aktuellen <code>admin-pro.css</code>.<br>Eine abweichende Versionsnummer im Browser weist auf einen alten HTML- oder Proxy-Cache hin.</div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card"><table class="uk-table uk-table-divider"><tbody>';
@@ -49288,7 +49303,7 @@ if ($path === '/admin/settings/mail-css-check') {
 
 
 if ($path === '/admin/settings/mail-html-check') {
-    require_admin(); require_offers_ready();
+    require_login(); Auth::requirePermission('settings.mail'); require_offers_ready();
     page_start('Maileinstellungen HTML-Check', 'Diagnose für Header-/Navigation und Formularstruktur.');
     echo '<div class="uk-alert-primary" uk-alert>Diese Diagnose prüft die bekannte Struktur der Maileinstellungen serverseitig. Wichtig: Die Navigation selbst liegt außerhalb des Mailformulars.</div>';
     echo '<div class="uk-card uk-card-default uk-card-body w-card"><table class="uk-table uk-table-divider"><tbody>';
@@ -49303,7 +49318,7 @@ if ($path === '/admin/settings/mail-html-check') {
 
 
 if ($path === '/admin/settings/mail/oauth/start') {
-    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
+    require_login(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
     $clientSecret = wenzel_offer_mail_m365_client_secret();
     if ($clientId === '' || $clientSecret === '') { redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.')); }
@@ -49322,7 +49337,7 @@ if ($path === '/admin/settings/mail/oauth/start') {
 }
 
 if ($path === '/admin/settings/mail/oauth/callback') {
-    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
+    require_login(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     try {
         $state = (string)($_GET['state'] ?? '');
         if ($state === '' || !hash_equals((string)($_SESSION['wenzel_m365_oauth_state'] ?? ''), $state)) { throw new RuntimeException('OAuth-State ist ungültig. Bitte Verbindung erneut starten.'); }
@@ -49349,7 +49364,7 @@ if ($path === '/admin/settings/mail/oauth/callback') {
 }
 
 if ($path === '/admin/settings/mail/oauth/disconnect') {
-    require_admin(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
+    require_login(); Auth::requirePermission('settings.mail'); wenzel_require_mail_credentials_superadmin(); require_offers_ready();
     foreach (['offer_mail_m365_access_token','offer_mail_m365_refresh_token','offer_mail_m365_token_expires_at','offer_mail_m365_connected_email'] as $key) {
         wenzel_offer_setting_save($key, '', 'text', $key, 'Zurückgesetzt.');
     }
@@ -49375,13 +49390,13 @@ if ($path === '/cron/sales-reminders') {
 }
 
 if ($path === '/admin/settings/mail/run-sales-reminders') {
-    require_admin(); Auth::requirePermission('settings.mail'); Auth::requirePermission('offers.mail');
+    require_login(); Auth::requirePermission('settings.mail'); Auth::requirePermission('offers.mail');
     $result = wenzel_process_due_offer_reminders(50);
     redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
 }
 
 if ($path === '/admin/settings/mail-templates') {
-    require_admin(); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         if (!db_table_exists($pdo, 'offer_settings')) {
@@ -49505,7 +49520,7 @@ if ($path === '/admin/settings/mail-templates') {
 }
 
 if ($path === '/admin/settings/mail') {
-    require_admin(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         if (!db_table_exists($pdo, 'offer_settings')) {
@@ -49702,7 +49717,7 @@ if ($path === '/admin/settings/mail') {
 }
 
 if ($path === '/admin/settings/text-templates') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     if (!offer_text_templates_ready()) {
         page_start('Mustertexte noch nicht installiert', 'KAL-007 benötigt ein Datenbankupdate.');
         echo '<div class="uk-alert-warning" uk-alert><h3>Migration erforderlich</h3><p>Bitte <code>database/migrations/047_text_templates_variables_alignment.sql</code> ausführen.</p></div>';
@@ -49775,7 +49790,7 @@ if ($path === '/admin/settings/text-templates') {
 }
 
 if ($path === '/admin/settings/global-variables') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo();
     if (!global_text_variables_ready()) {
         page_start('Globale Variablen noch nicht installiert', 'KAL-090 benötigt ein Datenbankupdate.');
         echo '<div class="uk-alert-warning" uk-alert><h3>Migration erforderlich</h3><p>Bitte <code>database/migrations/047_text_templates_variables_alignment.sql</code> ausführen.</p></div>';
@@ -49813,7 +49828,7 @@ if ($path === '/admin/settings/global-variables') {
 }
 
 if ($path === '/admin/offers/settings' || $path === '/admin/settings/offer-numbering') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         foreach(['offer_number_prefix','offer_number_format','offer_number_digits','offer_number_next','cooperation_number_format','cooperation_number_next','customer_number_prefix','customer_number_format','customer_number_digits','customer_number_next','default_validity_days','default_currency','default_wenzel_contact_id'] as $key) {
             $value = trim((string)($_POST[$key] ?? ''));
@@ -50182,7 +50197,7 @@ function require_offer_block_editor_ready(): void {
 
 
 if ($path === '/admin/offers/block-groups' || $path === '/admin/settings/block-groups') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? '');
@@ -50329,7 +50344,8 @@ if ($path === '/admin/offers/block-groups' || $path === '/admin/settings/block-g
 
 
 if ($path === '/admin/intermodal/place-search') {
-    require_admin();
+    require_login();
+    Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
     $query = trim((string)($_GET['q'] ?? ''));
@@ -50344,7 +50360,8 @@ if ($path === '/admin/intermodal/place-search') {
 }
 
 if ($path === '/admin/intermodal/road-route') {
-    require_admin();
+    require_login();
+    Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
     $fromLat = (float)str_replace(',', '.', (string)($_GET['from_lat'] ?? ''));
@@ -50361,7 +50378,8 @@ if ($path === '/admin/intermodal/road-route') {
 }
 
 if ($path === '/admin/intermodal/geocode') {
-    require_admin();
+    require_login();
+    Auth::requirePermission('offers.edit');
     require_offers_ready();
     header('Content-Type: application/json; charset=utf-8');
     $address = trim((string)($_GET['q'] ?? ''));
@@ -50381,7 +50399,8 @@ if ($path === '/admin/intermodal/geocode') {
 // Schluss eine echte Testkarte - damit sich nach einem Deploy in wenigen
 // Sekunden im Browser kontrollieren lässt, ob alles korrekt funktioniert.
 if ($path === '/admin/intermodal/pdf-map-diagnostics') {
-    require_admin();
+    require_login();
+    Auth::requirePermission('offers.edit');
     require_offers_ready();
 
     $checks = [];
@@ -50525,7 +50544,7 @@ if ($path === '/admin/intermodal/pdf-map-diagnostics') {
 }
 
 if ($path === '/admin/settings/intermodal-terminals') {
-    require_admin(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo(); offer_intermodal_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo=Database::pdo(); offer_intermodal_schema_ensure($pdo);
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         $id = (int)($_POST['id'] ?? 0);
@@ -50619,7 +50638,7 @@ if ($path === '/admin/settings/intermodal-terminals') {
 }
 
 if ($path === '/admin/settings/warehouse-logistics') {
-    require_admin(); Auth::requirePermission('settings.manage'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('settings.manage'); $pdo=Database::pdo();
 
     // v1056: Baustein bereits beim Aufruf der Einstellungsseite sicherstellen,
     // damit er auch ohne vorheriges Speichern sofort in der Bausteinbibliothek verfügbar ist.
@@ -50669,7 +50688,7 @@ if ($path === '/admin/settings/warehouse-logistics') {
 
 
 if ($path === '/admin/settings/sectors') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); $pdo = Database::pdo();
     offer_block_sectors_schema_ensure();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -50738,7 +50757,7 @@ if ($path === '/admin/settings/sectors') {
 }
 
 if ($path === '/admin/offers/services' || $path === '/admin/settings/services') {
-    require_admin(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
     offer_block_sectors_schema_ensure();
     offer_service_categories_schema_ensure();
     offer_services_schema_ensure();
@@ -50927,7 +50946,7 @@ if ($path === '/admin/offers/services' || $path === '/admin/settings/services') 
 }
 
 if ($path === '/admin/settings/service-categories') {
-    require_admin(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
     offer_service_categories_schema_ensure();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -51016,7 +51035,7 @@ if ($path === '/admin/settings/block-categories') {
 }
 
 if ($path === '/admin/offers/blocks' || $path === '/admin/settings/blocks') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
     offer_block_structure_mapping_schema_ensure($pdo);
     offer_structure_rules_schema_ensure($pdo);
     offer_intermodal_schema_ensure($pdo);
@@ -51912,7 +51931,7 @@ function svs_scale_ready(): bool {
 }
 
 if ($path === '/admin/offers/svs-insurance') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
 
     if (!svs_scale_ready()) {
         page_start('SVS-Versicherung noch nicht installiert', 'Die Preisstaffel für SVS-Versicherung fehlt noch.');
@@ -51974,7 +51993,7 @@ if ($path === '/admin/offers/svs-insurance') {
 }
 
 if ($path === '/admin/offers/surcharges' || $path === '/admin/settings/fuel-surcharges') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['fuel_action'] ?? '') === 'save_fuel_surcharges') {
         $validFrom = $_POST['valid_from'] ?? [];
@@ -52059,7 +52078,7 @@ if ($path === '/admin/offers/surcharges' || $path === '/admin/settings/fuel-surc
 
 
 if ($path === '/admin/offers/contacts' || $path === '/admin/settings/contacts') {
-    require_admin(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
 
     // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
     // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
@@ -52893,7 +52912,7 @@ mysql -u wenzel_u -p wenzel_db &lt; database/migrations/066_freight_zone_model_s
 
 
 if ($path === '/admin/settings/tariffs' || $path === '/admin/settings/tariffs') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? '');
@@ -53110,7 +53129,7 @@ if ($path === '/admin/settings/tariffs' || $path === '/admin/settings/tariffs') 
 
 
 if ($path === '/admin/settings/package-sizes') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
     wenzel_ensure_freight_pallet_short_label_column($pdo);
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -53180,7 +53199,7 @@ if ($path === '/admin/settings/package-sizes') {
 
 
 if ($path === '/admin/settings/zone-model-import') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
 
     $requiredTables = ['freight_zone_models','freight_zone_model_zones','freight_zone_model_plz_ranges','freight_countries'];
     $missingTables = array_values(array_filter($requiredTables, fn($t)=>!db_table_exists($pdo,$t)));
@@ -53584,7 +53603,7 @@ if ($path === '/admin/settings/zone-model-import') {
 }
 
 if ($path === '/admin/settings/zone-models') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_freight_tariff_ready(); $pdo = Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -53743,7 +53762,7 @@ if ($path === '/admin/settings/zone-models') {
 }
 
 if ($path === '/admin/offers/tariff-countries' || $path === '/admin/settings/tariff-countries') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
@@ -53793,7 +53812,7 @@ if ($path === '/admin/offers/tariff-countries' || $path === '/admin/settings/tar
 
 
 if ($path === '/admin/settings/country-regions') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); $pdo=Database::pdo();
     if (!db_table_exists($pdo, 'freight_country_regions')) {
         page_start('Bundesländer & Regionen', 'Regionen je Land zentral verwalten.');
         echo '<div class="uk-alert-warning" uk-alert>Bitte zuerst Migration 176 ausführen.</div>';
@@ -53835,7 +53854,7 @@ if ($path === '/admin/settings/country-regions') {
 }
 
 if ($path === '/admin/settings/weight-classes') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         $id=(int)($_POST['id'] ?? 0); $code=strtoupper(trim((string)($_POST['code'] ?? ''))); $name=trim((string)($_POST['name'] ?? ''));
@@ -55109,7 +55128,7 @@ function wenzel_copy_freight_tariff_matrix(PDO $pdo, int $sourceId, array $overr
 }
 
 if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff-matrix') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
 
     $setId = (int)($_GET['set_id'] ?? $_POST['set_id'] ?? 0);
     $matrixBasePath = ($path === '/admin/settings/tariff-matrix') ? '/admin/settings/tariff-matrix' : '/admin/offers/tariff-matrix';
@@ -55758,7 +55777,7 @@ if ($path === '/admin/offers/tariff-matrix' || $path === '/admin/settings/tariff
 }
 
 if ($path === '/admin/offers/matrix-admin' || $path === '/admin/settings/matrix-admin') {
-    require_admin(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $action = (string)($_POST['action'] ?? '');
@@ -55819,7 +55838,7 @@ if ($path === '/admin/offers/matrix-admin' || $path === '/admin/settings/matrix-
 }
 
 if ($path === '/admin/offers/price-adjustments' || $path === '/admin/settings/price-adjustments') {
-    require_admin(); Auth::requirePermission('offers.price_adjustments'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.price_adjustments'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
     $preview=[];
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $percent=(float)str_replace(',', '.', (string)($_POST['adjustment_percent'] ?? '0'));
@@ -55865,7 +55884,7 @@ if ($path === '/admin/offers/price-adjustments' || $path === '/admin/settings/pr
 }
 
 if ($path === '/admin/offers/send-mail' || $path === '/admin/offers/send-link-mail' || $path === '/admin/offers/send-internal-mail') {
-    require_admin(); Auth::requirePermission('offers.mail'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); $id=(int)($_GET['id'] ?? $_POST['offer_id'] ?? 0); $user=Auth::user() ?: []; $mailMode = ($path === '/admin/offers/send-internal-mail') ? 'internal' : (($path === '/admin/offers/send-link-mail') ? 'link' : 'pdf');
+    require_login(); Auth::requirePermission('offers.mail'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); $id=(int)($_GET['id'] ?? $_POST['offer_id'] ?? 0); $user=Auth::user() ?: []; $mailMode = ($path === '/admin/offers/send-internal-mail') ? 'internal' : (($path === '/admin/offers/send-link-mail') ? 'link' : 'pdf');
     if (!db_table_exists($pdo, 'offer_mail_log')) {
         page_start('Mailversand noch nicht installiert', 'KAL-014/KAL-017 benötigt die Mail-Migration.');
         echo '<div class="uk-alert-warning" uk-alert><h3>Migration erforderlich</h3><p>Bitte <code>database/migrations/050_kal014_017_mail_settings_templates.sql</code> ausführen.</p></div>';
@@ -56125,13 +56144,13 @@ if ($path === '/admin/device-pairing') {
 
 
 if ($path === '/admin/profile/microsoft-photo') {
-    require_admin();$pdo=Database::pdo();$userId=(int)(current_user_id()??0);$connectionId=(int)($_GET['connection_id']??0);
+    require_login();$pdo=Database::pdo();$userId=(int)(current_user_id()??0);$connectionId=(int)($_GET['connection_id']??0);
     try{$connection=wenzel_m365_profile_connection($pdo,$userId,$connectionId);if(!$connection||(int)$connection['id']!==$connectionId)throw new RuntimeException('Microsoft-Verbindung nicht gefunden.');$access=wenzel_m365_mail_access_token($pdo,$userId,$connectionId);$photo=wenzel_graph_binary_request('https://graph.microsoft.com/v1.0/me/photo/%24value',$access);$mime=strtolower(trim(explode(';',(string)$photo['content_type'])[0]));if(!in_array($mime,['image/jpeg','image/png','image/gif','image/webp'],true))$mime='image/jpeg';header('Content-Type: '.$mime);header('Cache-Control: private, max-age=300');header('X-Content-Type-Options: nosniff');echo $photo['body'];exit;}
     catch(Throwable $e){http_response_code(404);exit;}
 }
 
 if ($path === '/admin/profile') {
-    require_admin();
+    require_login();
     wenzel_user_mail_schema_ensure(Database::pdo());
     $pdo = Database::pdo();
     $uid = (int)(current_user_id() ?? 0);
@@ -56239,7 +56258,7 @@ if ($path === '/admin/profile') {
 }
 
 if ($path === '/admin/users/invite') {
-    require_admin(); Auth::requirePermission('users.manage');
+    require_login(); Auth::requirePermission('users.manage');
     $pdo = Database::pdo();
     $id = (int)($_POST['id'] ?? $_POST['user_id'] ?? $_GET['id'] ?? $_GET['user_id'] ?? 0);
     if ($id <= 0 && !empty($_SERVER['HTTP_REFERER'])) {
@@ -56261,7 +56280,7 @@ if ($path === '/admin/users/invite') {
 }
 
 if ($path === '/admin/users/reassign-records') {
-    require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo();
     $error = '';
     $sourceUserId = (int)($_POST['source_user_id'] ?? $_GET['source_user_id'] ?? 0);
     $targetUserId = (int)($_POST['target_user_id'] ?? $_GET['target_user_id'] ?? 0);
@@ -56374,7 +56393,7 @@ if ($path === '/admin/users/reassign-records') {
 }
 
 if ($path === '/admin/users') {
-    require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); wenzel_user_mail_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); wenzel_user_mail_schema_ensure($pdo);
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'first_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); } catch (Throwable) {} }
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'last_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); } catch (Throwable) {} }
@@ -56527,7 +56546,7 @@ if ($path === '/admin/users') {
 }
 
 if ($path === '/admin/users/edit') {
-    require_admin();
+    require_login();
     Auth::requirePermission('users.manage');
     $pdo = Database::pdo();
     $requestMethod = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -57070,7 +57089,7 @@ if ($path === '/admin/users/edit') {
 }
 
 if ($path === '/admin/roles') {
-    require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
         $id=(int)($_POST['id'] ?? 0);
         $stmt=$pdo->prepare('SELECT * FROM roles WHERE id=:id LIMIT 1'); $stmt->execute([':id'=>$id]); $role=$stmt->fetch();
@@ -57105,7 +57124,7 @@ if ($path === '/admin/roles') {
 }
 
 if ($path === '/admin/roles/edit') {
-    require_admin(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
+    require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
     $role=['id'=>0,'name'=>'','code'=>'','description'=>'','is_system'=>0]; $rolePerms=[];
     if($id){ $stmt=$pdo->prepare('SELECT * FROM roles WHERE id=:id LIMIT 1'); $stmt->execute([':id'=>$id]); $role=$stmt->fetch() ?: $role; $stmt=$pdo->prepare('SELECT permission_id FROM role_permissions WHERE role_id=:id'); $stmt->execute([':id'=>$id]); $rolePerms=array_map('intval', array_column($stmt->fetchAll(), 'permission_id')); }
     if ($id > 0 && strtolower((string)($role['code'] ?? '')) === 'sysadmin' && !current_user_is_sysadmin()) {
@@ -57145,7 +57164,7 @@ if ($path === '/admin/roles/edit') {
 }
 
 if ($path === '/admin/settings/help') {
-    require_admin();
+    require_login();
     if (!current_user_is_sysadmin()) {
         http_response_code(403);
         exit('Das Hilfesystem darf ausschließlich von Sysadmins konfiguriert werden.');
@@ -57289,7 +57308,7 @@ if ($path === '/admin/help') {
 }
 
 if ($path === '/admin/networks' || $path === '/admin/settings/trusted-networks') {
-    require_admin(); Auth::requirePermission('networks.manage'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('networks.manage'); $pdo=Database::pdo();
     $networkBasePath = '/admin/settings/trusted-networks';
     BrowserTestAccessService::ensureSchema($pdo);
     if($_SERVER['REQUEST_METHOD']==='POST'){
@@ -57469,7 +57488,7 @@ if ($path === '/admin/networks' || $path === '/admin/settings/trusted-networks')
 
 
 if ($path === '/admin/settings/upload-info') {
-    require_admin(); Auth::requirePermission('settings.design');
+    require_login(); Auth::requirePermission('settings.design');
     page_start('Upload-Informationen', 'Serverlimits für Datei-Uploads prüfen.');
     echo '<div class="w-form-panel"><table class="uk-table uk-table-divider">';
     foreach(['upload_max_filesize','post_max_size','max_execution_time','max_input_time','memory_limit'] as $key){
@@ -57480,7 +57499,7 @@ if ($path === '/admin/settings/upload-info') {
 }
 
 if ($path === '/admin/settings/design') {
-    require_admin(); Auth::requirePermission('settings.design'); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('settings.design'); $pdo=Database::pdo();
     if($_SERVER['REQUEST_METHOD']==='POST'){
         @set_time_limit(60);
         $errors = [];
@@ -57997,7 +58016,7 @@ if ($path === '/admin/settings/oauth-login' || $path === '/admin/settings/micros
 }
 
 if ($path === '/admin/system/oauth-login') {
-    require_admin(); Auth::requirePermission('system.view');
+    require_login(); Auth::requirePermission('system.view');
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         wenzel_offer_setting_save('auth_m365_enabled', !empty($_POST['auth_m365_enabled']) ? '1' : '0', 'bool', 'Microsoft 365 Login aktiv', 'Aktiviert Microsoft OAuth als Loginmethode.');
@@ -58145,7 +58164,7 @@ if ($path === '/admin/system/oauth-login') {
 
 
 if ($path === '/admin/system/address0-bmd-import-process') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     header('Content-Type: application/json; charset=utf-8');
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405);
@@ -58170,7 +58189,7 @@ if ($path === '/admin/system/address0-bmd-import-process') {
 if ($path === '/admin/system/address0-import-test') {
     http_response_code(404); exit;
     /* deaktiviert */
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     $address0ImportDirectoryCandidates = [
         dirname(__DIR__) . '/import/import_adressen',
         dirname(__DIR__) . '/root/import/import_adressen',
@@ -59032,7 +59051,7 @@ if ($path === '/admin/system/address0-import-test') {
 }
 
 if ($path === '/admin/tools/customer-data-compare') {
-    require_admin();
+    require_login();
     if (!current_user_is_superadmin()) {
         http_response_code(403);
         page_start('Zugriff verweigert', 'Die MSSQL-Firmenkontrolle ist ausschließlich für Superadmins verfügbar.');
@@ -59132,7 +59151,7 @@ if ($path === '/admin/tools/customer-data-compare') {
 }
 
 if ($path === '/admin/system/mssql-contacts/queue-worker') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     header('Content-Type: application/json; charset=utf-8');
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
         http_response_code(405);
@@ -59153,7 +59172,7 @@ if ($path === '/admin/system/mssql-contacts/queue-worker') {
 }
 
 if ($path === '/admin/system/mssql-contacts') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     $mssqlPostAction = (string)($_POST['action'] ?? '');
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && $mssqlPostAction === 'create_child_company_relationship') {
         Auth::requirePermission('customers.edit');
@@ -59711,7 +59730,7 @@ MSSQL_CONTACTS_HTTP_TOKEN=secret-token</code></pre></div>';
 }
 
 if ($path === '/admin/system/mssql-drivers') {
-    require_admin(); Auth::requirePermission('settings.view');
+    require_login(); Auth::requirePermission('settings.view');
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Die technische Treiberprüfung ist nur für Sysadmins verfügbar.'); }
     $pdoDrivers = class_exists(PDO::class) ? PDO::getAvailableDrivers() : [];
     $hasPdoSqlsrv = extension_loaded('pdo_sqlsrv') && in_array('sqlsrv', $pdoDrivers, true);
@@ -59758,7 +59777,7 @@ if ($path === '/admin/system/mssql-drivers') {
 
 
 if ($path === '/admin/system') {
-    require_admin();
+    require_login();
     Auth::requirePermission('system.view');
     if (!current_user_is_sysadmin()) { http_response_code(403); exit('Der technische Systemstatus ist nur für Sysadmins verfügbar.'); }
     $pdo = Database::pdo();

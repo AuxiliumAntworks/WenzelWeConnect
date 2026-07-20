@@ -13,7 +13,7 @@ final class CustomerContactController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
         \wenzel_customer_contacts_schema_ensure($pdo);
@@ -66,7 +66,7 @@ final class CustomerContactController extends AbstractController
 
     public function edit(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
 
         $pdo = Database::pdo();
@@ -197,7 +197,7 @@ final class CustomerContactController extends AbstractController
 
     public function delete(): never
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
         \csrf_check();
 
@@ -259,7 +259,7 @@ final class CustomerContactController extends AbstractController
 
     public function search(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {

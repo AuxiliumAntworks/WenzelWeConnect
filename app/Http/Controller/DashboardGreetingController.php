@@ -12,7 +12,7 @@ final class DashboardGreetingController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.dashboard');
         \require_offers_ready();
 

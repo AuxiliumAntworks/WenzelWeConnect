@@ -39,7 +39,7 @@ final class DesignSettingsController extends AbstractController
 
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.design');
 
         $pdo = Database::pdo();

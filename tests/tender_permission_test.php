@@ -16,7 +16,7 @@ $fail = static function (string $message): never {
 
 $contextStart = strpos($controller, 'private function adminContext(bool $write = false)');
 $context = $contextStart === false ? '' : substr($controller, $contextStart, 550);
-foreach (['\\require_admin();', "Auth::requirePermission('tenders.view');", "Auth::requirePermission('tenders.edit');", 'Database::pdo()'] as $required) {
+foreach (['\\require_login();', "Auth::requirePermission('tenders.view');", "Auth::requirePermission('tenders.edit');", 'Database::pdo()'] as $required) {
     if (!str_contains($context, $required)) { $fail('adminContext protection missing: '.$required); }
 }
 if (!(strpos($context, "Auth::requirePermission('tenders.view');") < strpos($context, 'Database::pdo()')

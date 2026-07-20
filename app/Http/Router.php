@@ -2,28 +2,37 @@
 
 namespace App\Http;
 
+use App\Auth\Auth;
 use App\Core\PageRuntime;
 use RuntimeException;
 
 final class Router
 {
-    /** @var array<string,array<string,callable|array{0:class-string,1:string}>> */
+    public const PUBLIC = '@public';
+    public const LOGIN = '@login';
+    public const SUPERADMIN = '@superadmin';
+
+    /** @var array<string,array<string,array{handler:callable|array{0:class-string,1:string},access:string|list<string>}>> */
     private array $routes = [];
 
-    public function get(string $path, callable|array $handler): self
+    public function get(string $path, callable|array $handler, string|array $access): self
     {
-        return $this->add('GET', $path, $handler);
+        return $this->add('GET', $path, $handler, $access);
     }
 
-    public function post(string $path, callable|array $handler): self
+    public function post(string $path, callable|array $handler, string|array $access): self
     {
-        return $this->add('POST', $path, $handler);
+        return $this->add('POST', $path, $handler, $access);
     }
 
-    public function add(string $method, string $path, callable|array $handler): self
+    public function add(string $method, string $path, callable|array $handler, string|array $access): self
     {
         $method = strtoupper($method);
-        $this->routes[$method][$this->normalizePath($path)] = $handler;
+        $access = is_array($access) ? array_values(array_unique(array_filter(array_map('strval', $access)))) : trim($access);
+        if ($access === '' || $access === []) {
+            throw new RuntimeException('Route benötigt eine explizite Access-Deklaration: '.$method.' '.$path);
+        }
+        $this->routes[$method][$this->normalizePath($path)] = ['handler'=>$handler, 'access'=>$access];
         return $this;
     }
 
@@ -31,23 +40,49 @@ final class Router
     {
         $method = strtoupper($method);
         $path = $this->normalizePath($path);
-        $handler = $this->routes[$method][$path] ?? null;
+        $route = $this->routes[$method][$path] ?? null;
 
-        if ($handler === null && $method === 'HEAD') {
-            $handler = $this->routes['GET'][$path] ?? null;
+        if ($route === null && $method === 'HEAD') {
+            $route = $this->routes['GET'][$path] ?? null;
         }
 
-        if ($handler === null) {
+        if ($route === null) {
             return false;
         }
 
+        $this->enforceAccess($route['access']);
         PageRuntime::markNewStructure();
-        $response = $this->invoke($handler);
+        $response = $this->invoke($route['handler']);
         if (is_string($response)) {
             echo $response;
         }
 
         return true;
+    }
+
+    /** @param string|list<string> $access */
+    private function enforceAccess(string|array $access): void
+    {
+        $requirements = is_array($access) ? $access : [$access];
+        if (in_array(self::PUBLIC, $requirements, true)) {
+            if (count($requirements) !== 1) {
+                throw new RuntimeException('PUBLIC darf nicht mit anderen Access-Anforderungen kombiniert werden.');
+            }
+            return;
+        }
+
+        Auth::requireLogin();
+        foreach ($requirements as $requirement) {
+            if ($requirement === self::LOGIN) { continue; }
+            if ($requirement === self::SUPERADMIN) {
+                if (!function_exists('current_user_is_superadmin') || !\current_user_is_superadmin()) {
+                    http_response_code(403);
+                    exit('Nicht berechtigt.');
+                }
+                continue;
+            }
+            Auth::requirePermission($requirement);
+        }
     }
 
     private function invoke(callable|array $handler): mixed

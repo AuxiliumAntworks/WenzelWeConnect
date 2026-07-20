@@ -11,7 +11,7 @@ final class SignatureSettingsController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.signatures');
         $pdo = Database::pdo();
         \wenzel_signature_schema_ensure($pdo);

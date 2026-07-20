@@ -13,7 +13,7 @@ final class RouteDistanceController extends AbstractController
 {
     public function show(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         $pdo = Database::pdo();
@@ -28,7 +28,7 @@ final class RouteDistanceController extends AbstractController
 
     public function addressSearch(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {
@@ -49,7 +49,7 @@ final class RouteDistanceController extends AbstractController
 
     public function calculate(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.view');
 
         try {
@@ -68,7 +68,7 @@ final class RouteDistanceController extends AbstractController
 
     public function save(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
 
         try {
@@ -102,7 +102,7 @@ final class RouteDistanceController extends AbstractController
 
     public function delete(): never
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('customers.edit');
 
         $pdo = Database::pdo();

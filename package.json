@@ -1,0 +1,26 @@
+{
+  "name": "wenzel-weconnect",
+  "version": "1.0.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AuxiliumAntworks/WenzelWeConnect.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/AuxiliumAntworks/WenzelWeConnect/issues"
+  },
+  "homepage": "https://github.com/AuxiliumAntworks/WenzelWeConnect#readme",
+  "description": "",
+  "devDependencies": {
+    "@playwright/test": "^1.61.1",
+    "@types/node": "^26.1.1"
+  }
+}

@@ -10,7 +10,7 @@ if ($controller === false || $migration === false) {
     exit(1);
 }
 
-$loginGuard = strpos($controller, '\\require_admin();');
+$loginGuard = strpos($controller, '\\require_login();');
 $permissionGuard = strpos($controller, "Auth::requirePermission('settings.signatures');");
 $databaseAccess = strpos($controller, 'Database::pdo()');
 $schemaAccess = strpos($controller, '\\wenzel_signature_schema_ensure($pdo);');

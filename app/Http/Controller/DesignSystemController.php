@@ -13,7 +13,7 @@ final class DesignSystemController extends AbstractController
 {
     public function show(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.design');
 
         return $this->render('settings/design-system', [
@@ -25,7 +25,7 @@ final class DesignSystemController extends AbstractController
 
     public function saveSpacing(): never
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.design');
         \csrf_check();
 

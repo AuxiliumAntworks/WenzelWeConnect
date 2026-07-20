@@ -457,7 +457,7 @@ final class LeadMailInboxController extends AbstractController
 
     private function context(): array
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission(in_array((string)($_GET['target'] ?? $_POST['target'] ?? ''), ['offer','offer_document'], true) ? 'offers.edit' : 'customers.edit');
         $pdo = Database::pdo();
         \wenzel_leads_schema_ensure($pdo);

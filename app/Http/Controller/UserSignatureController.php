@@ -10,7 +10,7 @@ final class UserSignatureController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         $pdo = Database::pdo();
         \wenzel_signature_schema_ensure($pdo);
         $user = Auth::user() ?: [];

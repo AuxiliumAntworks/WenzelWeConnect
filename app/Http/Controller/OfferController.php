@@ -9,7 +9,7 @@ final class OfferController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
@@ -88,7 +88,7 @@ final class OfferController extends AbstractController
 
     public function cooperations(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();

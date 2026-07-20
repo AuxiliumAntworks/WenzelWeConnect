@@ -1,6 +1,8 @@
 <?php
 namespace App\Admin;
 
+use App\Core\SecurityHeaders;
+
 use App\Core\PageRuntime;
 use App\Core\Database;
 use App\Auth\Auth;
@@ -165,6 +167,8 @@ final class Layout
 
     public static function htmlStart(string $title = 'Wenzel Admin'): void
     {
+        SecurityHeaders::send();
+
         if (!self::$htmlBufferActive) {
             ob_start();
             self::$htmlBufferActive = true;

@@ -9,7 +9,7 @@ final class DesignPatternController extends AbstractController
 {
     public function show(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('settings.design');
 
         $settings = Layout::settings();

@@ -12,7 +12,7 @@ final class LeadStatusController extends AbstractController
 {
     public function index(): string
     {
-        \require_admin();
+        \require_login();
         Auth::requirePermission('offers.templates');
         \require_offers_ready();
 

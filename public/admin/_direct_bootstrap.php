@@ -9,8 +9,10 @@ ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 
 use App\Core\Env;
+use App\Core\ErrorDisplay;
 use App\Core\Database;
 use App\Core\Audit;
+use App\Core\SecurityHeaders;
 use App\Admin\Layout;
 use App\Auth\Auth;
 use App\Auth\PasswordLoginThrottle;
@@ -59,6 +61,8 @@ if (!$projectRoot) {
 
 require_once $projectRoot . '/app/bootstrap.php';
 Env::load($projectRoot . '/.env');
+ErrorDisplay::configureFromEnvironment();
+SecurityHeaders::send();
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
     $secure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
