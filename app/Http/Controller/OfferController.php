@@ -7,6 +7,11 @@ use App\Core\Database;
 
 final class OfferController extends AbstractController
 {
+    public function create(): void
+    {
+        \wenzel_offer_form_dispatch('/admin/offers/create');
+    }
+
     public function index(): string
     {
         \require_login();

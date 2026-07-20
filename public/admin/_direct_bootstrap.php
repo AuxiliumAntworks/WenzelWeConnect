@@ -150,6 +150,8 @@ function direct_auth_brand(): void
 function direct_password_login_user(string $login, string $password): ?array
 {
     $pdo = Database::pdo();
+    $clientIp = TrustedNetworkService::resolveClientIp($_SERVER);
+    $networkKey = PasswordLoginThrottle::networkKey($clientIp);
     $stmt = $pdo->prepare('SELECT id,status FROM users WHERE username=:username OR email=:email LIMIT 1');
     $stmt->execute([':username'=>trim($login), ':email'=>trim($login)]);
     $candidate = $stmt->fetch() ?: null;
@@ -168,7 +170,7 @@ function direct_password_login_user(string $login, string $password): ?array
         $lockedUser = $pdo->prepare('SELECT * FROM users WHERE id=:id LIMIT 1 FOR UPDATE');
         $lockedUser->execute([':id'=>(int)$candidate['id']]);
         $user = $lockedUser->fetch() ?: null;
-        if (!$user || (string)($user['status'] ?? '') !== 'active' || PasswordLoginThrottle::isLocked($user)) {
+        if (!$user || (string)($user['status'] ?? '') !== 'active' || PasswordLoginThrottle::isLocked($user, $networkKey)) {
             $pdo->rollBack();
             password_verify($password, $dummyHash);
             direct_password_login_failure_delay();
@@ -179,11 +181,17 @@ function direct_password_login_user(string $login, string $password): ?array
             return $user;
         }
 
-        $state = PasswordLoginThrottle::nextFailureState((int)($user['failed_login_count'] ?? 0));
-        $update = $pdo->prepare('UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,updated_at=NOW() WHERE id=:id');
+        $state = PasswordLoginThrottle::nextFailureState(
+            (int)($user['failed_login_count'] ?? 0),
+            null,
+            $networkKey,
+            ($user['failed_login_network_key'] ?? null) !== null ? (string)$user['failed_login_network_key'] : null
+        );
+        $update = $pdo->prepare('UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,failed_login_network_key=:network_key,updated_at=NOW() WHERE id=:id');
         $update->execute([
             ':failed_count'=>$state['failed_login_count'],
             ':locked_until'=>$state['locked_until'],
+            ':network_key'=>$state['failed_login_network_key'],
             ':id'=>(int)$user['id'],
         ]);
         $pdo->commit();
@@ -197,7 +205,7 @@ function direct_password_login_user(string $login, string $password): ?array
             'failed_login_count'=>$state['failed_login_count'],
             'temporarily_locked'=>$state['lock_seconds'] > 0,
             'lock_seconds'=>$state['lock_seconds'],
-            'ip'=>TrustedNetworkService::resolveClientIp($_SERVER) ?: null,
+            'ip'=>$clientIp ?: null,
         ]);
     } catch (Throwable) {}
     if ($state !== null) {
@@ -224,11 +232,47 @@ function direct_clear_two_factor(): void
     unset($_SESSION['pre_2fa_user_id'], $_SESSION['2fa_attempts']);
 }
 
-function direct_record_two_factor_failure(): int
+/** @return array{session_attempts:int,account_failed_count:int,account_lock_seconds:int} */
+function direct_record_two_factor_failure(): array
 {
+    $userId = (int)($_SESSION['pre_2fa_user_id'] ?? 0);
+    if ($userId <= 0) { throw new RuntimeException('2FA-Sitzung enthält keinen Benutzer.'); }
+
     $attempts = TwoFactorSessionThrottle::nextAttempt((int)($_SESSION['2fa_attempts'] ?? 0));
     $_SESSION['2fa_attempts'] = $attempts;
-    return $attempts;
+
+    $pdo = Database::pdo();
+    $pdo->beginTransaction();
+    try {
+        $stmt = $pdo->prepare('SELECT two_factor_failed_count FROM users WHERE id=:id LIMIT 1 FOR UPDATE');
+        $stmt->execute([':id'=>$userId]);
+        $currentFailures = $stmt->fetchColumn();
+        if ($currentFailures === false) { throw new RuntimeException('2FA-Benutzer wurde nicht gefunden.'); }
+
+        $state = TwoFactorSessionThrottle::nextAccountFailureState((int)$currentFailures);
+        $update = $pdo->prepare('UPDATE users SET two_factor_failed_count=:failed_count,two_factor_locked_until=:locked_until,updated_at=NOW() WHERE id=:id');
+        $update->execute([
+            ':failed_count'=>$state['two_factor_failed_count'],
+            ':locked_until'=>$state['two_factor_locked_until'],
+            ':id'=>$userId,
+        ]);
+        $pdo->commit();
+    } catch (Throwable $exception) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        throw $exception;
+    }
+
+    return [
+        'session_attempts'=>$attempts,
+        'account_failed_count'=>$state['two_factor_failed_count'],
+        'account_lock_seconds'=>$state['lock_seconds'],
+    ];
+}
+
+function direct_reset_two_factor_failures(int $userId): void
+{
+    Database::pdo()->prepare('UPDATE users SET two_factor_failed_count=0,two_factor_locked_until=NULL,updated_at=NOW() WHERE id=:id')
+        ->execute([':id'=>$userId]);
 }
 
 function direct_two_factor_failure_delay(): void
@@ -315,7 +359,7 @@ function direct_grant_session(array $user, bool $redirect = true, ?int $deviceCr
     $_SESSION['2fa_passed'] = true;
 
     try {
-        Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, locked_until=NULL, updated_at=NOW() WHERE id=:id')
+        Database::pdo()->prepare('UPDATE users SET last_login_at=NOW(), last_login_ip=:ip, failed_login_count=0, locked_until=NULL, failed_login_network_key=NULL, updated_at=NOW() WHERE id=:id')
             ->execute([':ip' => TrustedNetworkService::resolveClientIp($_SERVER) ?: null, ':id' => $userId]);
     } catch (Throwable $ignored) {
         // Login darf nicht an einer optionalen Statistik scheitern.

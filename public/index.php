@@ -7398,7 +7398,10 @@ if ($path === '/asset/login-background') {
 if ($path === '/admin/asset') {
     Auth::requireLogin();
     $key = (string)($_GET['key'] ?? '');
-    $fallbackPath = (string)($_GET['fallback'] ?? '/asset/public-logo');
+    $fallbackPath = \App\Security\LocalRedirectPath::allowlisted(
+        (string)($_GET['fallback'] ?? '/asset/public-logo'),
+        '/asset/public-logo'
+    );
     $lookupKeys = [$key];
     if ($key === 'main_logo_dark') {
         $lookupKeys[] = 'main_logo';
@@ -27596,7 +27599,7 @@ function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = '
     return $newId;
 }
 
-if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
+function wenzel_offer_form_dispatch(string $path): void {
     try {
     require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_customer_default_offer_contacts_schema_ensure($pdo); wenzel_offer_customer_contacts_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
@@ -28083,7 +28086,6 @@ if ($path === '/admin/offers/create' || $path === '/admin/offers/edit') {
     echo '<div class="uk-width-1-3@m"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? wenzel_customer_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
-    echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? wenzel_customer_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? wenzel_sales_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
     echo '<div class="uk-width-1-3@m"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
     foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
@@ -28363,6 +28365,10 @@ HTML;
         }
         exit;
     }
+}
+
+if ($path === '/admin/offers/edit') {
+    wenzel_offer_form_dispatch($path);
 }
 
 
@@ -41607,7 +41613,7 @@ if ($path === '/admin/offers/move-block') {
 }
 
 if ($path === '/admin/offers/price-requests/customer-master-address' || $path === '/admin/offers/price-requests/customer-master-address/') {
-    require_login(); require_offers_ready(); $pdo = Database::pdo();
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo = Database::pdo();
     header('Content-Type: application/json; charset=utf-8');
     try {
         $customerId = (int)($_GET['customer_id'] ?? 0);
@@ -41626,7 +41632,7 @@ if ($path === '/admin/offers/price-requests/customer-master-address' || $path ==
 
 
 if ($path === '/admin/offers/price-requests/create' || $path === '/admin/offers/price-requests/create/') {
-    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $customers = [];
     try {
         $customerNumberExpr = db_column_exists('customers', 'customer_number') ? 'customer_number' : (db_column_exists('customers', 'main_customer_number') ? 'main_customer_number' : '""');
@@ -41662,7 +41668,7 @@ if ($path === '/admin/offers/price-requests/create' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/create-save' || $path === '/admin/offers/price-requests/create-save/') {
-    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     try {
         $payload = wenzel_spot_price_request_payload_from_post([]);
         $dispatchers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['spot_dispatcher_user_ids'] ?? [])), static fn($v)=>$v>0)));
@@ -41689,7 +41695,7 @@ if ($path === '/admin/offers/price-requests/create-save' || $path === '/admin/of
 }
 
 if ($path === '/admin/offers/price-requests' || $path === '/admin/offers/price-requests/') {
-    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $status = trim((string)($_GET['status'] ?? ''));
     $typeRaw = strtolower(trim((string)($_GET['type'] ?? '')));
     $type = in_array($typeRaw, ['ltl','piecegut','ftl','stueckgut','stückgut','sg'], true) ? wenzel_spot_request_type_normalize($typeRaw) : '';
@@ -41715,7 +41721,7 @@ if ($path === '/admin/offers/price-requests' || $path === '/admin/offers/price-r
 
 
 if ($path === '/admin/offers/price-requests/edit' || $path === '/admin/offers/price-requests/edit/') {
-    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0);
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -41769,7 +41775,7 @@ if ($path === '/admin/offers/price-requests/edit' || $path === '/admin/offers/pr
 }
 
 if ($path === '/admin/offers/price-requests/update' || $path === '/admin/offers/price-requests/update/') {
-    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
     try {
         $payload=wenzel_spot_price_request_payload_from_post((array)($r['payload'] ?? []));
@@ -41801,7 +41807,7 @@ if ($path === '/admin/offers/price-requests/update' || $path === '/admin/offers/
 
 
 if ($path === '/admin/offers/price-requests/delete' || $path === '/admin/offers/price-requests/delete/') {
-    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     if (!current_user_is_superadmin()) {
         http_response_code(403);
         page_start('Zugriff verweigert', 'Nur Superadmins dürfen Preisanfragen löschen.');
@@ -41822,7 +41828,7 @@ if ($path === '/admin/offers/price-requests/delete' || $path === '/admin/offers/
 
 
 if ($path === '/admin/offers/price-requests/reject' || $path === '/admin/offers/price-requests/reject/') {
-    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)(($_POST['id'] ?? $_GET['id'] ?? 0));
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
@@ -41842,7 +41848,7 @@ if ($path === '/admin/offers/price-requests/reject' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/unlock' || $path === '/admin/offers/price-requests/unlock/') {
-    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0);
     $r=wenzel_spot_price_request_full($pdo,$id);
     if(!$r){redirect('/admin/offers/price-requests');}
@@ -41853,7 +41859,7 @@ if ($path === '/admin/offers/price-requests/unlock' || $path === '/admin/offers/
 }
 
 if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/price-requests/show/') {
-    require_login(); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_GET['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){http_response_code(404); page_start('Preisanfrage nicht gefunden'); echo '<div class="uk-alert-danger" uk-alert>Preisanfrage nicht gefunden.</div>'; page_end(); exit;}
     $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
     $typeLabel = wenzel_spot_request_type_label((string)($r['request_type'] ?? ($payload['type'] ?? 'ltl')));
@@ -41875,7 +41881,7 @@ if ($path === '/admin/offers/price-requests/show' || $path === '/admin/offers/pr
 }
 
 if ($path === '/admin/offers/price-requests/respond' || $path === '/admin/offers/price-requests/respond/') {
-    require_login(); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
+    require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check(); $pdo=Database::pdo(); wenzel_spot_price_request_schema_ensure($pdo);
     $id=(int)($_POST['id'] ?? 0); $r=wenzel_spot_price_request_full($pdo,$id); if(!$r){redirect('/admin/offers/price-requests');}
     $uid=(int)(current_user_id() ?: 0);
     $status=trim((string)($_POST['response_status'] ?? 'pending')); if(!isset(wenzel_spot_price_request_response_statuses()[$status])){$status='pending';}

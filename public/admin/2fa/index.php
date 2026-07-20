@@ -26,25 +26,37 @@ try {
     }
 
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+        if (TwoFactorSessionThrottle::isAccountLocked($user)) {
+            Audit::log('login.2fa_account_locked', (int)$user['id'], 'users', (string)$user['id']);
+            direct_clear_two_factor();
+            direct_redirect('/admin/login/?two_factor_locked=1');
+        }
+
         $code = preg_replace('/\D+/', '', (string)($_POST['code'] ?? ''));
         $twoFactorEnabled = !empty($user['two_factor_enabled']) && (string)$user['two_factor_enabled'] !== '0';
         $secret = (string)($user['two_factor_secret_encrypted'] ?? '');
 
         if (!$twoFactorEnabled || ($secret !== '' && Totp::verify($secret, $code))) {
+            direct_reset_two_factor_failures((int)$user['id']);
             direct_clear_two_factor();
             Audit::log('login.2fa_success', (int)$user['id']);
             direct_finalize_login($user);
         }
 
-        $attempts = direct_record_two_factor_failure();
+        $failure = direct_record_two_factor_failure();
+        $attempts = $failure['session_attempts'];
         Audit::log('login.2fa_failed', (int)$user['id'], 'users', (string)$user['id'], [
             'attempt'=>$attempts,
             'attempt_limit'=>TwoFactorSessionThrottle::ATTEMPT_LIMIT,
+            'account_failed_count'=>$failure['account_failed_count'],
+            'account_lock_seconds'=>$failure['account_lock_seconds'],
         ]);
         direct_two_factor_failure_delay();
-        if (TwoFactorSessionThrottle::isExhausted($attempts)) {
+        if (TwoFactorSessionThrottle::isExhausted($attempts) || $failure['account_lock_seconds'] > 0) {
             Audit::log('login.2fa_locked', (int)$user['id'], 'users', (string)$user['id'], [
                 'attempt_limit'=>TwoFactorSessionThrottle::ATTEMPT_LIMIT,
+                'account_failed_count'=>$failure['account_failed_count'],
+                'account_lock_seconds'=>$failure['account_lock_seconds'],
             ]);
             direct_clear_two_factor();
             direct_redirect('/admin/login/?two_factor_locked=1');

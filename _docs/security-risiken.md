@@ -390,6 +390,11 @@ sind.
 
 Normale Admin-Seiten fuehren keine `ALTER TABLE`-Statements mehr aus.
 
+Status 20.07.2026: Der CLI-Migration-Runner samt `schema_migrations`, Baseline,
+Checksum-Prüfung und Parallel-Lock ist eingeführt. Neue Schemaänderungen werden
+als SQL-Migration über `tools/migrate.php` ausgerollt. Die schrittweise Entfernung
+der historischen Runtime-Selbstheilungen bleibt ein separater Bereinigungspfad.
+
 ## 12. Mittel: Mail-Header-Injection absichern
 
 ### Risiko
@@ -490,6 +495,59 @@ Vor jedem Deployment pruefen:
 ### Pruefkriterium
 
 Deployment erfolgt erst nach abgehakter Security-Checkliste.
+
+## 16. Niedrig: mPDF-Annotation-Dateizugriff (FINDING-048 / TASK-055)
+
+### Rechercheergebnis vom 20.07.2026
+
+Die gemeldete Schwachstelle [CVE-2022-50897](https://nvd.nist.gov/vuln/detail/CVE-2022-50897)
+betrifft manipulierte `<annotation file="...">`-Parameter. Der CVE-Eintrag wurde
+erst im Januar 2026 veröffentlicht und nennt mPDF 7.0 als betroffen. Die
+[offizielle mPDF-Dokumentation](https://mpdf.github.io/reference/html-control-tags/annotation.html)
+beschreibt dagegen seit Version 7.0 eine standardmäßig deaktivierte
+Dateieinbettung: `file` wird nur bei explizitem `allowAnnotationFiles=true`
+verarbeitet. Ein eigener korrigierter Release wird im CVE nicht ausgewiesen.
+
+Die Anwendung verwendet laut `composer.lock` mPDF 8.3.1. Im installierten Code
+ist `allowAnnotationFiles=false` der Standard. Keine der drei mPDF-Instanzen in
+`public/index.php` aktiviert die Option. Die dritte Instanz führt ausschließlich
+bereits erzeugte PDF-Seiten zusammen und ruft `WriteHTML()` nicht auf.
+
+Es existieren zwei anwendungsseitige HTML-Eingabepfade:
+
+1. `wenzel_lead_pdf_binary()` schreibt CSS und den Leadbericht. Datenbanktexte
+   werden escaped; Editor.js-Inhalte laufen über `editorjs_html()`.
+2. `render_offer_pdf_mpdf()` übergibt das erzeugte Angebots- bzw.
+   Kooperations-HTML segmentiert über `offer_mpdf_write_html_segmented()`.
+   Freitexte und Editor.js-Ausgaben laufen über `offer_content_html_for_pdf()`
+   und anschließend `editorjs_html()`.
+
+`editorjs_html()` verwendet `editorjs_clean_inline_html()`. Dessen DOM-Allowlist
+erhält nur `b`, `i`, `strong`, `em`, `u` und `br`, entfernt Attribute und wickelt
+unbekannte Elemente aus. Ein eingeschleustes `<annotation>`-Element erreicht
+`WriteHTML()` daher nicht. Im übrigen Anwendungscode gibt es kein
+`<annotation>`-Tag und keine Aktivierung von `allowAnnotationFiles`.
+
+### Manuelle Prüfung
+
+- Ein Editor.js-Payload mit `<annotation content="x" file="/etc/passwd">`
+  wurde zu `<p>beforeafter</p>` bereinigt.
+- Ein lokaler Sentinel wurde mPDF 8.3.1 über ein direktes
+  `<annotation file="...">` angeboten. Mit der in der Anwendung verwendeten
+  Standardkonfiguration erschien der Sentinel nicht im erzeugten PDF.
+
+### Bewertung
+
+FINDING-048 ist über die geprüften Anwendungspfade **nicht ausnutzbar**. Dafür
+müssten sowohl ein `<annotation file>` bis zu `WriteHTML()` gelangen als auch
+`allowAnnotationFiles` aktiviert sein; beide Voraussetzungen sind nicht erfüllt.
+Ein mPDF-Update oder eigener Fix-Task ist deshalb derzeit nicht erforderlich.
+
+Bei künftigen Änderungen gilt: `allowAnnotationFiles` darf nicht aktiviert
+werden, und neue direkte `WriteHTML()`-Aufrufe mit nicht vertrauenswürdigem HTML
+müssen erneut sicherheitsgeprüft werden. URL-basierte Bildressourcen und damit
+verbundene SSRF-Fragen sind ein separates Risiko und nicht Teil dieser
+Annotation-RFI-Nachprüfung.
 
 ## Empfohlene Sofort-Reihenfolge
 

@@ -84,6 +84,8 @@ $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cl
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh'], 'customers.edit');
 $router->get('/admin/offers', [OfferController::class, 'index'], 'offers.view');
+$router->get('/admin/offers/create', [OfferController::class, 'create'], 'offers.edit');
+$router->post('/admin/offers/create', [OfferController::class, 'create'], 'offers.edit');
 $router->get('/admin/offers/cooperations', [OfferController::class, 'cooperations'], 'offers.view');
 
 $tenderGetRoutes = [

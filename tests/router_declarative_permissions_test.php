@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__).'/app/bootstrap.php';
 
 use App\Http\Router;
+use App\Http\Controller\OfferController;
 
 $fail = static function (string $message): never {
     fwrite(STDERR, $message."\n");
@@ -39,6 +40,17 @@ foreach ($routes as $method => $methodRoutes) {
     }
 }
 if ($count < 100) { $fail('unexpectedly few declarative routes were loaded'); }
+
+foreach (['GET', 'POST'] as $method) {
+    $offerCreate = $routes[$method]['/admin/offers/create'] ?? null;
+    if (!is_array($offerCreate)) { $fail($method.' /admin/offers/create must be declaratively registered'); }
+    if (($offerCreate['handler'] ?? null) !== [OfferController::class, 'create']) {
+        $fail($method.' /admin/offers/create must use OfferController::create');
+    }
+    if (($offerCreate['access'] ?? null) !== 'offers.edit') {
+        $fail($method.' /admin/offers/create must require offers.edit');
+    }
+}
 
 $publicRouter = new Router();
 $publicRouter->get('/health', static fn (): string => 'ok', Router::PUBLIC);

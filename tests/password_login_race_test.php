@@ -23,7 +23,7 @@ foreach ([
     '$pdo->beginTransaction()',
     'SELECT * FROM users WHERE id=:id LIMIT 1 FOR UPDATE',
     'PasswordLoginThrottle::nextFailureState',
-    'UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until',
+    'UPDATE users SET failed_login_count=:failed_count,locked_until=:locked_until,failed_login_network_key=:network_key',
     '$pdo->commit()',
     '$pdo->inTransaction()',
     '$pdo->rollBack()',
@@ -44,9 +44,10 @@ if (!($begin < $lock && $lock < $state && $state < $update && $update < $commit 
 
 // Simuliert N serialisierte Teilnehmer nach Erwerb derselben FOR-UPDATE-Zeilensperre.
 $failures = 0;
+$networkKey = PasswordLoginThrottle::networkKey('198.51.100.10');
 $parallelAttempts = 4;
 for ($attempt = 0; $attempt < $parallelAttempts; $attempt++) {
-    $next = PasswordLoginThrottle::nextFailureState($failures, new DateTimeImmutable('2026-07-19 12:00:00'));
+    $next = PasswordLoginThrottle::nextFailureState($failures, new DateTimeImmutable('2026-07-19 12:00:00'), $networkKey, $networkKey);
     $failures = $next['failed_login_count'];
 }
 if ($failures !== $parallelAttempts) {

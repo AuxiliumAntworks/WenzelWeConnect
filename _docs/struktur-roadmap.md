@@ -562,6 +562,14 @@ Runner verhindert doppelte oder vergessene Migrationen.
 Es ist jederzeit sichtbar, welche Migrationen auf einer Installation bereits
 ausgefuehrt wurden.
 
+### Umsetzungsstand
+
+Stand 20.07.2026: umgesetzt. `tools/migrate.php` bietet Status, Dry-Run,
+Ausführung und einen explizit zu bestätigenden Baseline-Modus. Der vollständige
+Dateiname ist wegen bestehender doppelter Migrationsnummern die ID; Checksummen,
+Batch, Laufzeit und Ausführungszeitpunkt werden in `schema_migrations`
+protokolliert. Die Betriebsanleitung steht in `_docs/migration-runner.md`.
+
 ## Phase 10: Codebase-Index sauber halten
 
 ### Ziel
