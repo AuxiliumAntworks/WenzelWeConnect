@@ -7,7 +7,8 @@ $source = file_get_contents($root.'/public/index.php');
 $auth = file_get_contents($root.'/app/Auth/Auth.php');
 $routeSource = file_get_contents($root.'/app/Http/routes.php');
 $controllerSource = file_get_contents($root.'/app/Http/Controller/OfferController.php');
-if ($source === false || $auth === false || $routeSource === false || $controllerSource === false) {
+$serviceSource = file_get_contents($root.'/app/Services/OfferPriceRequestService.php');
+if ($source === false || $auth === false || $routeSource === false || $controllerSource === false || $serviceSource === false) {
     fwrite(STDERR, "price request permission sources could not be read\n");
     exit(1);
 }
@@ -33,23 +34,23 @@ if ($login === false || $guard === false || $database === false || !($login < $g
 if (!str_contains($routeSource, "\$router->get('/admin/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');")) {
     $fail('/admin/offers/price-requests/create must be declaratively protected by offers.edit');
 }
-if (!str_contains($controllerSource, 'public function priceRequestCreate(): void') || !str_contains($controllerSource, '\\wenzel_spot_price_request_create_page_dispatch();')) {
-    $fail('/admin/offers/price-requests/create must use the controller dispatch method');
+if (!str_contains($controllerSource, 'public function priceRequestCreate(): void') || !str_contains($controllerSource, '->createPage();')) {
+    $fail('/admin/offers/price-requests/create must use the price request service');
 }
 
 $declarativeRoutes = [
-    '/admin/offers/price-requests/edit' => ['priceRequestEdit', 'wenzel_offer_price_request_edit_dispatch', 'offers.edit', ['get']],
-    '/admin/offers/price-requests/reject' => ['priceRequestReject', 'wenzel_offer_price_request_reject_dispatch', 'offers.edit', ['get', 'post']],
-    '/admin/offers/price-requests/show' => ['priceRequestShow', 'wenzel_offer_price_request_show_dispatch', 'offers.view', ['get']],
-    '/admin/offers/price-requests/search-for-spot' => ['priceRequestSearchForSpot', 'wenzel_offer_price_request_search_for_spot_dispatch', 'offers.edit', ['get']],
-    '/admin/offers/price-requests/create-save' => ['priceRequestCreateSave', 'wenzel_offer_price_request_create_save_dispatch', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/customer-master-address' => ['priceRequestCustomerMasterAddress', 'wenzel_offer_price_request_customer_master_address_dispatch', 'offers.view', ['get']],
-    '/admin/offers/price-requests/update' => ['priceRequestUpdate', 'wenzel_offer_price_request_update_dispatch', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/respond' => ['priceRequestRespond', 'wenzel_offer_price_request_respond_dispatch', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/delete' => ['priceRequestDelete', 'wenzel_offer_price_request_delete_dispatch', 'offers.edit', ['post']],
-    '/admin/offers/price-requests/apply-to-spot-block' => ['priceRequestApplyToSpotBlock', 'wenzel_offer_price_request_apply_to_spot_block_dispatch', 'offers.edit', ['post']],
+    '/admin/offers/price-requests/edit' => ['priceRequestEdit', 'edit', 'offers.edit', ['get']],
+    '/admin/offers/price-requests/reject' => ['priceRequestReject', 'reject', 'offers.edit', ['get', 'post']],
+    '/admin/offers/price-requests/show' => ['priceRequestShow', 'show', 'offers.view', ['get']],
+    '/admin/offers/price-requests/search-for-spot' => ['priceRequestSearchForSpot', 'searchForSpot', 'offers.edit', ['get']],
+    '/admin/offers/price-requests/create-save' => ['priceRequestCreateSave', 'create', 'offers.edit', ['post']],
+    '/admin/offers/price-requests/customer-master-address' => ['priceRequestCustomerMasterAddress', 'customerMasterAddress', 'offers.view', ['get']],
+    '/admin/offers/price-requests/update' => ['priceRequestUpdate', 'update', 'offers.edit', ['post']],
+    '/admin/offers/price-requests/respond' => ['priceRequestRespond', 'respond', 'offers.edit', ['post']],
+    '/admin/offers/price-requests/delete' => ['priceRequestDelete', 'delete', 'offers.edit', ['post']],
+    '/admin/offers/price-requests/apply-to-spot-block' => ['priceRequestApplyToSpotBlock', 'applyToSpotBlock', 'offers.edit', ['post']],
 ];
-foreach ($declarativeRoutes as $route => [$handler, $dispatchFunction, $permission, $methods]) {
+foreach ($declarativeRoutes as $route => [$handler, $serviceMethod, $permission, $methods]) {
     foreach ($methods as $httpMethod) {
         $declaration = "\$router->".$httpMethod."('".$route."', [OfferController::class, '".$handler."'], '".$permission."');";
         if (!str_contains($routeSource, $declaration)) {
@@ -57,16 +58,16 @@ foreach ($declarativeRoutes as $route => [$handler, $dispatchFunction, $permissi
         }
     }
     if (!str_contains($controllerSource, 'public function '.$handler.'(): void')
-        || !str_contains($controllerSource, '\\'.$dispatchFunction.'();')) {
+        || !str_contains($controllerSource, '->'.$serviceMethod.'();')) {
         $fail($route.' must use OfferController::'.$handler);
     }
-    $start = strpos($source, 'function '.$dispatchFunction.'(): void');
-    $block = $start === false ? '' : substr($source, $start, 700);
+    $start = strpos($serviceSource, 'public function '.$serviceMethod.'(): void');
+    $block = $start === false ? '' : substr($serviceSource, $start, 900);
     $login = strpos($block, 'require_login();');
     $guard = strpos($block, "Auth::requirePermission('".$permission."');");
     $database = strpos($block, 'Database::pdo()');
     if ($login === false || $guard === false || $database === false || !($login < $guard && $guard < $database)) {
-        $fail($route.' dispatch must require '.$permission.' before database access');
+        $fail($route.' service must require '.$permission.' before database access');
     }
 }
 
@@ -82,10 +83,10 @@ foreach (["if (!self::can(\$permission))", 'http_response_code(403);', "exit('Zu
     if (!str_contains($method, $required)) { $fail('central 403 permission behavior missing: '.$required); }
 }
 
-$deleteMarker = 'function wenzel_offer_price_request_delete_dispatch(): void';
-$deleteStart = strpos($source, $deleteMarker);
-$deleteEnd = $deleteStart === false ? false : strpos($source, "\nfunction ", $deleteStart + strlen($deleteMarker));
-$deleteBlock = ($deleteStart === false || $deleteEnd === false) ? '' : substr($source, $deleteStart, $deleteEnd - $deleteStart);
+$deleteMarker = 'public function delete(): void';
+$deleteStart = strpos($serviceSource, $deleteMarker);
+$deleteEnd = $deleteStart === false ? false : strpos($serviceSource, "\n    public function ", $deleteStart + strlen($deleteMarker));
+$deleteBlock = ($deleteStart === false || $deleteEnd === false) ? '' : substr($serviceSource, $deleteStart, $deleteEnd - $deleteStart);
 if (!str_contains($deleteBlock, 'if (!current_user_is_superadmin())')) {
     $fail('delete route must retain its additional superadmin guard');
 }

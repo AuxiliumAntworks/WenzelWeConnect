@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);
+$root=dirname(__DIR__);$controller=file_get_contents($root.'/app/Http/Controller/OfferController.php');$legacy=file_get_contents($root.'/public/index.php');$service=file_get_contents($root.'/app/Services/OfferLifecycleActionService.php');
+foreach([$controller,$legacy,$service] as $source){if(!is_string($source)){throw new RuntimeException('offer lifecycle structure source unavailable');}}
+foreach(['status_update','clone','hide','restore','comment_create','note_create'] as $name){if(str_contains($legacy,'function wenzel_offer_'.$name.'_dispatch')){throw new RuntimeException('legacy lifecycle dispatcher remains: '.$name);}}
+foreach(['updateStatus()','hide()','restore()','createComment()','createNote()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('lifecycle controller call missing: '.$call);}}
+if(substr_count($controller,'->clone(')!==2||substr_count($service,'csrf_check();')<5||!str_contains($service,"Audit::log('offer.status.changed'")||!str_contains($service,'wenzel_offer_clone_as_version(')){throw new RuntimeException('offer lifecycle action behavior incomplete');}
+echo "offer lifecycle actions new structure test passed\n";

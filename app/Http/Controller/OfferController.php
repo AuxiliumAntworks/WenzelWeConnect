@@ -6,14 +6,23 @@ use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use App\Services\OfferContactAssignmentService;
+use App\Services\OfferCooperationPageService;
+use App\Services\OfferApprovalPageService;
+use App\Services\OfferBlockActionService;
 use App\Services\OfferDocumentService;
+use App\Services\OfferDiagnosticService;
 use App\Services\OfferEditGuard;
 use App\Services\OfferFormDataService;
 use App\Services\OfferFormSaveService;
 use App\Services\OfferFormValidationException;
 use App\Services\OfferMailPrefillService;
+use App\Services\OfferLookupService;
+use App\Services\OfferLifecycleActionService;
 use App\Services\OfferMailPageService;
 use App\Services\OfferPdfService;
+use App\Services\OfferPriceRequestService;
+use App\Services\OfferPublicPortalService;
+use App\Services\OfferPdfDownloadService;
 use App\Services\OfferSourceMailService;
 use App\Services\OfferShowDataService;
 use App\Services\OfferShowMaintenanceService;
@@ -38,10 +47,11 @@ final class OfferController extends AbstractController
         try{$o=$dataService->offer($pdo,$id);}catch(Throwable){}
         $offerBlocksLocked = wenzel_offer_edit_is_locked($o);
         $offerEditLockReason = wenzel_offer_edit_lock_reason($o);
-        $maintenance=(new OfferShowMaintenanceService())->run($pdo,$o,$offerBlocksLocked);$automaticIntroTemplateApplied=$maintenance['automaticIntroTemplateApplied'];$automaticIntroTemplateTitle=$maintenance['automaticIntroTemplateTitle'];
-        $offerStatusOptions = wenzel_offer_status_options($pdo);
-        $offerPdfArchiveCount = wenzel_offer_pdf_archive_count($pdo, (int)$o['id']);
-        $offerPublicPdfAccessCount = wenzel_offer_public_pdf_access_count($pdo, (int)$o['id']);
+        try{$maintenance=(new OfferShowMaintenanceService())->run($pdo,$o,$offerBlocksLocked);}catch(Throwable $e){$maintenance=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'','errors'=>['Wartungsaktionen: '.$e->getMessage()]];}
+        $automaticIntroTemplateApplied=(int)($maintenance['automaticIntroTemplateApplied']??0);$automaticIntroTemplateTitle=(string)($maintenance['automaticIntroTemplateTitle']??'');
+        try{$offerStatusOptions=wenzel_offer_status_options($pdo);}catch(Throwable $e){$offerStatusOptions=[];$maintenance['errors'][]='Angebotsstatus: '.$e->getMessage();}
+        try{$offerPdfArchiveCount=wenzel_offer_pdf_archive_count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPdfArchiveCount=0;$maintenance['errors'][]='PDF-Archiv: '.$e->getMessage();}
+        try{$offerPublicPdfAccessCount=wenzel_offer_public_pdf_access_count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPublicPdfAccessCount=0;$maintenance['errors'][]='PDF-Zugriffe: '.$e->getMessage();}
         // v1226: Harte Direktabsicherung im Offer-Show-Kontext.
         // Die Apache-Warnungen aus dem Serverlog passen zu einem alten Codepfad mit direktem Zugriff
         // auf email/phone und nicht initialisiertem sentEditOverride. Deshalb werden Override, Suffix
@@ -57,7 +67,8 @@ final class OfferController extends AbstractController
         $sentEditOverrideInput = $sentEditOverride ? '<input type="hidden" name="confirm_sent_block_edit" value="1">' : '';
 
 
-        $sections=$dataService->sections($pdo,$id);$items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge($maintenance['errors'],$sections['sectionErrors']);
+        try{$sections=$dataService->sections($pdo,$id);}catch(Throwable $e){$sections=['items'=>[],'blockInstances'=>[],'availableBlocks'=>[],'freightLines'=>[],'check'=>['required'=>[],'warnings'=>[],'ready'=>false,'missing_count'=>0],'sectionErrors'=>['Angebotsbereiche: '.$e->getMessage()]];}
+        $items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge((array)($maintenance['errors']??[]),(array)($sections['sectionErrors']??[]));
 
         echo $this->render('offers/show', get_defined_vars());
         exit;
@@ -65,7 +76,7 @@ final class OfferController extends AbstractController
 
     public function approval(): void
     {
-        \wenzel_offer_approval_page_dispatch();
+        (new OfferApprovalPageService())->handle();
     }
 
     public function pdf(): void
@@ -113,7 +124,7 @@ final class OfferController extends AbstractController
 
     public function downloadLog(): void
     {
-        \wenzel_offer_download_log_page_dispatch();
+        (new OfferPdfDownloadService())->downloadLogPage();
     }
 
     public function documents(): void
@@ -133,12 +144,12 @@ final class OfferController extends AbstractController
 
     public function freightPdfCheck(): void
     {
-        \wenzel_offer_freight_pdf_check_dispatch();
+        (new OfferDiagnosticService())->freightPdfCheck();
     }
 
     public function loadBlockCheck(): void
     {
-        \wenzel_offer_load_block_check_dispatch();
+        (new OfferDiagnosticService())->loadBlockCheck();
     }
 
     public function contactAsset(): void
@@ -202,41 +213,41 @@ final class OfferController extends AbstractController
         \redirect('/admin/offers/price-requests/show?id='.$id.'&'.$result);
     }
 
-    public function customerSearch(): void { \wenzel_offer_customer_search_dispatch(); }
-    public function contactSearch(): void { \wenzel_offer_contact_search_dispatch(); }
-    public function addressSearch(): void { \wenzel_offer_address_search_dispatch(); }
-    public function statusUpdate(): void { \wenzel_offer_status_update_dispatch(); }
+    public function customerSearch(): void { (new OfferLookupService())->customers(); }
+    public function contactSearch(): void { (new OfferLookupService())->contacts(); }
+    public function addressSearch(): void { (new OfferLookupService())->addresses(); }
+    public function statusUpdate(): void { (new OfferLifecycleActionService())->updateStatus(); }
     public function approvalRequest(): void { $this->handleApprovalAction('request'); }
     public function approvalApprove(): void { $this->handleApprovalAction('approve'); }
     public function approvalReject(): void { $this->handleApprovalAction('reject'); }
-    public function duplicate(): void { \wenzel_offer_clone_dispatch('/admin/offers/duplicate'); }
-    public function createVersion(): void { \wenzel_offer_clone_dispatch('/admin/offers/create-version'); }
-    public function hide(): void { \wenzel_offer_hide_dispatch(); }
-    public function restore(): void { \wenzel_offer_restore_dispatch(); }
-    public function commentCreate(): void { \wenzel_offer_comment_create_dispatch(); }
-    public function noteCreate(): void { \wenzel_offer_note_create_dispatch(); }
-    public function loadBlockGroup(): void { \wenzel_offer_load_block_group_dispatch(); }
-    public function loadBlock(): void { \wenzel_offer_load_block_dispatch(); }
-    public function ensureDefaultBlocks(): void { \wenzel_offer_ensure_default_blocks_dispatch(); }
-    public function removeBlock(): void { \wenzel_offer_remove_block_dispatch(); }
-    public function clearBlocks(): void { \wenzel_offer_clear_blocks_dispatch(); }
-    public function renumberBlocks(): void { \wenzel_offer_renumber_blocks_dispatch(); }
-    public function moveBlock(): void { \wenzel_offer_move_block_dispatch(); }
-    public function loadBlockTemplate(): void { \wenzel_offer_load_block_template_dispatch(); }
+    public function duplicate(): void { (new OfferLifecycleActionService())->clone('/admin/offers/duplicate'); }
+    public function createVersion(): void { (new OfferLifecycleActionService())->clone('/admin/offers/create-version'); }
+    public function hide(): void { (new OfferLifecycleActionService())->hide(); }
+    public function restore(): void { (new OfferLifecycleActionService())->restore(); }
+    public function commentCreate(): void { (new OfferLifecycleActionService())->createComment(); }
+    public function noteCreate(): void { (new OfferLifecycleActionService())->createNote(); }
+    public function loadBlockGroup(): void { (new OfferBlockActionService())->loadGroup(); }
+    public function loadBlock(): void { (new OfferBlockActionService())->loadBlock(); }
+    public function ensureDefaultBlocks(): void { (new OfferBlockActionService())->ensureDefaults(); }
+    public function removeBlock(): void { (new OfferBlockActionService())->remove(); }
+    public function clearBlocks(): void { (new OfferBlockActionService())->clear(); }
+    public function renumberBlocks(): void { (new OfferBlockActionService())->renumber(); }
+    public function moveBlock(): void { (new OfferBlockActionService())->move(); }
+    public function loadBlockTemplate(): void { (new OfferBlockActionService())->loadTemplate(); }
     public function sourceMailAttach(): void { (new OfferDocumentService())->attachSourceMail(); }
     public function sourceMailDownload(): void { (new OfferDocumentService())->downloadSourceMail(); }
-    public function pdfDownload(): void { \wenzel_offer_pdf_download_dispatch(); }
-    public function pdfArchiveDownload(): void { \wenzel_offer_pdf_archive_download_dispatch(); }
-    public function priceRequestCreateSave(): void { \wenzel_offer_price_request_create_save_dispatch(); }
-    public function priceRequestCustomerMasterAddress(): void { \wenzel_offer_price_request_customer_master_address_dispatch(); }
-    public function priceRequestUpdate(): void { \wenzel_offer_price_request_update_dispatch(); }
-    public function priceRequestRespond(): void { \wenzel_offer_price_request_respond_dispatch(); }
-    public function priceRequestDelete(): void { \wenzel_offer_price_request_delete_dispatch(); }
-    public function priceRequestApplyToSpotBlock(): void { \wenzel_offer_price_request_apply_to_spot_block_dispatch(); }
+    public function pdfDownload(): void { (new OfferPdfDownloadService())->downloadCurrent(); }
+    public function pdfArchiveDownload(): void { (new OfferPdfDownloadService())->downloadArchive(); }
+    public function priceRequestCreateSave(): void { (new OfferPriceRequestService())->create(); }
+    public function priceRequestCustomerMasterAddress(): void { (new OfferPriceRequestService())->customerMasterAddress(); }
+    public function priceRequestUpdate(): void { (new OfferPriceRequestService())->update(); }
+    public function priceRequestRespond(): void { (new OfferPriceRequestService())->respond(); }
+    public function priceRequestDelete(): void { (new OfferPriceRequestService())->delete(); }
+    public function priceRequestApplyToSpotBlock(): void { (new OfferPriceRequestService())->applyToSpotBlock(); }
 
     public function cooperationCreate(): void
     {
-        \wenzel_offer_cooperation_create_page_dispatch();
+        (new OfferCooperationPageService())->handle();
     }
 
     private function handleApprovalAction(string $action): void
@@ -268,13 +279,13 @@ final class OfferController extends AbstractController
                 $logNote=$mail['ok']?$note:trim($note."\n\nBenachrichtigung Fehler: ".(string)$mail['error']);
                 \wenzel_offer_approval_log($pdo,$offerId,'approved',null,$logNote);
                 Audit::log('offer.approval.approved',$userId,'offer',(string)$offerId,['notification_sent'=>$mail['ok'],'notification_to'=>$mail['to'] ?? '','notification_cc'=>$mail['cc'] ?? '','notification_recipients'=>$mail['recipients'] ?? [],'notification_error'=>$mail['error'] ?? '']);
-                \redirect('/admin/offers/approval?id='.$offerId.'&approval_approved=1'.($mail['ok']?'&approval_notice_sent=1':'&approval_notice_error=1').($archiveError!==''?'&pdf_archive_error=1':'&pdf_archived=1'));
+                \redirect('/admin/offers/show?id='.$offerId.'&approval_approved=1'.($mail['ok']?'&approval_notice_sent=1':'&approval_notice_error=1').($archiveError!==''?'&pdf_archive_error=1':'&pdf_archived=1'));
             }
             $userId=\current_user_id();
             $stmt=$pdo->prepare('UPDATE offers SET status=IF(status="approval_pending","review",status),approval_status="rejected",approval_decided_by=:decided_by,approval_decided_at=NOW(),approval_note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
             $stmt->execute([':decided_by'=>$userId,':note'=>$note,':updated_by'=>$userId,':id'=>$offerId]);
             \wenzel_offer_approval_log($pdo,$offerId,'rejected',null,$note); Audit::log('offer.approval.rejected',$userId,'offer',(string)$offerId,[]);
-            \redirect('/admin/offers/approval?id='.$offerId.'&approval_rejected=1');
+            \redirect('/admin/offers/show?id='.$offerId.'&approval_rejected=1');
         } catch(\Throwable $e) {
             $reference='APPROVAL-'.date('Ymd-His').'-'.substr(hash('sha256',$e->getMessage().microtime(true)),0,8);
             error_log($reference.' '.$e->getMessage()."\n".$e->getTraceAsString());
@@ -354,7 +365,7 @@ final class OfferController extends AbstractController
 
     public function publicPortal(): void
     {
-        \wenzel_offer_public_portal_dispatch();
+        (new OfferPublicPortalService())->handle();
     }
 
     public function create(): void
@@ -709,27 +720,27 @@ final class OfferController extends AbstractController
 
     public function priceRequestCreate(): void
     {
-        \wenzel_spot_price_request_create_page_dispatch();
+        (new OfferPriceRequestService())->createPage();
     }
 
     public function priceRequestEdit(): void
     {
-        \wenzel_offer_price_request_edit_dispatch();
+        (new OfferPriceRequestService())->edit();
     }
 
     public function priceRequestShow(): void
     {
-        \wenzel_offer_price_request_show_dispatch();
+        (new OfferPriceRequestService())->show();
     }
 
     public function priceRequestReject(): void
     {
-        \wenzel_offer_price_request_reject_dispatch();
+        (new OfferPriceRequestService())->reject();
     }
 
     public function priceRequestSearchForSpot(): void
     {
-        \wenzel_offer_price_request_search_for_spot_dispatch();
+        (new OfferPriceRequestService())->searchForSpot();
     }
 
     public function index(): string
@@ -789,7 +800,9 @@ final class OfferController extends AbstractController
         $countStmt->execute($params);
         $total = (int)($countStmt->fetchColumn() ?: 0);
         $pagination = \wenzel_admin_pagination_state($total, 25);
-        $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number FROM offers o JOIN customers c ON c.id=o.customer_id'.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
+        $ownerSelect = \db_column_exists('offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
+        $ownerJoin = \db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
+        $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
 
         $title = 'Angebote';

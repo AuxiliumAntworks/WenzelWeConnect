@@ -1,8 +1,14 @@
 <?php declare(strict_types=1);
+
+use App\Auth\Auth;
+
     page_start('Angebot '.$o['offer_number'], (string)$o['title']); alert_saved();
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }
+    if (isset($_GET['approval_approved'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde freigegeben.</div>'; }
+    if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-success" uk-alert>Änderungen wurden angefordert.</div>'; }
+    if (isset($_GET['approval_notice_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die Freigabe wurde gespeichert, die Benachrichtigung konnte jedoch nicht versendet werden.</div>'; }
     if (isset($_GET['cooperation_deleted'])) { echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>'; }
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
@@ -227,6 +233,16 @@
     $offerCommentsShouldOpen = isset($_GET['offer_comment_saved']) || isset($_GET['offer_comment_error']) || isset($_GET['offer_note_saved']) || isset($_GET['offer_note_error']);
     $offerCanCreateCooperation = wenzel_cooperation_offer_is_accepted($o);
     $offerCanDeleteCooperation = Auth::can('offers.edit');
+    $offerOwnerName = trim((string)($o['owner_name'] ?? ''));
+    $offerOwnerEmail = trim((string)($o['owner_email'] ?? ''));
+    $offerOwnerLabel = $offerOwnerName !== '' ? $offerOwnerName : ($offerOwnerEmail !== '' ? $offerOwnerEmail : 'Nicht zugeordnet');
+    $offerOwnerInitials = static function (string $name): string {
+        $parts = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (!$parts) { return '—'; }
+        $first = mb_substr((string)$parts[0], 0, 1);
+        $last = count($parts) > 1 ? mb_substr((string)$parts[count($parts) - 1], 0, 1) : '';
+        return mb_strtoupper($first.$last);
+    };
     $cooperationAgreementId = 0;
     $cooperationAgreementNumber = '';
     try {
@@ -255,6 +271,7 @@
     echo '<div><span class="w-offer-action-surface__eyebrow">Angebotsaktionen</span><h2>'.e($currentStatusLabel).'</h2><div class="w-offer-action-surface__chips">';
     echo '<span class="w-offer-action-chip '.($offerBlocksLocked?'is-locked':'is-open').'"><span uk-icon="'.($offerBlocksLocked?'lock':'unlock').'"></span>'.($offerBlocksLocked?' Inhalt geschützt':' Bearbeitung offen').'</span>';
     echo '<span class="w-offer-action-chip is-approval"><span uk-icon="'.e((string)($approvalMeta['icon'] ?? 'lock')).'"></span>'.e((string)$approvalMeta['label']).'</span>';
+    echo '<span class="w-offer-action-chip wc-offer-owner-chip" title="'.e($offerOwnerLabel).'" uk-tooltip="title: '.e($offerOwnerLabel).'; pos: top"><span class="wc-owner-avatar'.($offerOwnerName === '' ? ' wc-owner-avatar--empty' : '').'">'.e($offerOwnerInitials($offerOwnerName !== '' ? $offerOwnerName : $offerOwnerEmail)).'</span><span><small>Inhaber</small><strong>'.e($offerOwnerLabel).'</strong></span></span>';
     echo '</div></div></div>';
     echo '<form method="post" action="/admin/offers/status-update" class="w-offer-action-status" id="offerStatusForm">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><label for="offerStatusSelect">Status ändern</label><div><select class="uk-select" id="offerStatusSelect" name="status" aria-label="Angebotsstatus">';
     foreach ($offerStatusOptions as $statusKey=>$statusLabel) { echo '<option value="'.e($statusKey).'"'.selected($currentStatusKey, (string)$statusKey).'>'.e($statusLabel).'</option>'; }
@@ -286,8 +303,8 @@
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="mail"></span><span>Kundenversand</span></div><div class="w-offer-action-cluster__buttons">';
     if ($offerCustomerSendAllowed) {
-        echo '<a class="w-offer-action-button is-primary" href="/admin/offers/send-mail?id='.(int)$o['id'].'"><span uk-icon="file-pdf"></span><span>PDF senden</span></a>';
-        echo '<a class="w-offer-action-button" href="/admin/offers/send-link-mail?id='.(int)$o['id'].'"><span uk-icon="link"></span><span>Link senden</span></a>';
+        echo '<a class="w-offer-action-button is-primary" href="/admin/offers/send-link-mail?id='.(int)$o['id'].'"><span uk-icon="link"></span><span>Link senden</span></a>';
+        echo '<a class="w-offer-action-button" href="/admin/offers/send-mail?id='.(int)$o['id'].'"><span uk-icon="file-pdf"></span><span>PDF senden</span></a>';
     } else {
         echo '<span class="w-offer-action-button is-disabled" title="Kundenversand erst nach Freigabe möglich"><span uk-icon="lock"></span><span>PDF senden</span></span>';
         echo '<span class="w-offer-action-button is-disabled" title="Kundenversand erst nach Freigabe möglich"><span uk-icon="lock"></span><span>Link senden</span></span>';

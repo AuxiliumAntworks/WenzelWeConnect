@@ -1,0 +1,44 @@
+<?php declare(strict_types=1);
+    page_start('Nummernkreise & Angebots-Grundwerte','KAL-018: Angebotsnummern zentral steuern. Im Angebot selbst bleibt die Angebotsnummer gesperrt.'); alert_saved();
+    $numberFormat = $settings['offer_number_format']['setting_value'] ?? 'ANG-{yyyy}-{number}';
+    $numberPreview = offer_number_preview((string)$numberFormat, (int)($settings['offer_number_next']['setting_value'] ?? 1));
+    $cooperationNumberFormat = $settings['cooperation_number_format']['setting_value'] ?? 'KV{yy}-{number:5}';
+    $cooperationNumberPreview = wenzel_cooperation_number_format((string)$cooperationNumberFormat, (int)($settings['cooperation_number_next']['setting_value'] ?? 1));
+    $customerNumberFormat = $settings['customer_number_format']['setting_value'] ?? 'K{number:5}';
+    $customerNumberPreview = customer_number_preview((string)$customerNumberFormat, (int)($settings['customer_number_next']['setting_value'] ?? 1));
+    echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Nummernkreise & Grundwerte</h2><p class="w-card-subtitle">Die Angebotsnummer wird automatisch vergeben. Unterstützte Variablen: <code>{yy}</code>, <code>{yyyy}</code>, <code>{yymm}</code>, <code>{number}</code>, <code>{prefix}</code>.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/settings/contacts">Ansprechpartner</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Vorschau nächste Angebotsnummer:</strong> '.e($numberPreview).'<br><strong>Vorschau nächste Kooperationsvereinbarung:</strong> '.e($cooperationNumberPreview).'<br><strong>Vorschau nächste Kundennummer:</strong> '.e($customerNumberPreview).'<br><span class="w-small">Beispiel-Formate: <code>AN{yy}-{number}</code>, <code>KV{yy}-{number:5}</code>, <code>K{number:5}</code>.</span></div>';
+    echo '<div class="w-form-section"><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input" name="offer_number_prefix" value="'.e($settings['offer_number_prefix']['setting_value'] ?? 'ANG').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Format der Angebotsnummer</label><input class="uk-input" name="offer_number_format" value="'.e($numberFormat).'"><div class="w-small w-muted uk-margin-small-top">Die Jahreslogik liegt im Format, nicht mehr als Ja/Nein-Schalter.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Stellen</label><input class="uk-input" type="number" min="1" max="10" name="offer_number_digits" value="'.e($settings['offer_number_digits']['setting_value'] ?? '5').'"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="offer_number_next" value="'.e($settings['offer_number_next']['setting_value'] ?? '1').'"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Kooperationsvereinbarungen</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label>Format der KV-Nummer</label><input class="uk-input" name="cooperation_number_format" value="'.e($cooperationNumberFormat).'"><div class="w-small w-muted uk-margin-small-top">Eigener Nummernkreis für Kooperationsvereinbarungen. Beispiel: <code>KV{yy}-{number:5}</code>.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="cooperation_number_next" value="'.e($settings['cooperation_number_next']['setting_value'] ?? '1').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Vorschau</label><input class="uk-input" value="'.e($cooperationNumberPreview).'" readonly aria-readonly="true"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Kundennummern</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Präfix</label><input class="uk-input" name="customer_number_prefix" value="'.e($settings['customer_number_prefix']['setting_value'] ?? 'K').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Format der Kundennummer</label><input class="uk-input" name="customer_number_format" value="'.e($customerNumberFormat).'"><div class="w-small w-muted uk-margin-small-top">Beispiel: <code>K{number:5}</code> erzeugt <code>K00003</code>. Bei Kundenanlage wird die Nummer automatisch vergeben, wenn das Feld leer bleibt.</div></div>';
+    echo '<div class="uk-width-1-6@m"><label>Stellen</label><input class="uk-input" type="number" min="1" max="10" name="customer_number_digits" value="'.e($settings['customer_number_digits']['setting_value'] ?? '5').'"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Nächste Nummer</label><input class="uk-input" type="number" min="1" name="customer_number_next" value="'.e($settings['customer_number_next']['setting_value'] ?? '1').'"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Angebots-Grundwerte</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Standard-Gültigkeit Tage</label><input class="uk-input" type="number" name="default_validity_days" value="'.e($settings['default_validity_days']['setting_value'] ?? '14').'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Standardwährung</label><input class="uk-input" maxlength="3" name="default_currency" value="'.e($settings['default_currency']['setting_value'] ?? 'EUR').'"></div>';
+    echo '</div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Standard-Wenzel-Ansprechpartner für Einleitung / Signatur</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label>Standard-Ansprechpartner</label><select class="uk-select" name="default_wenzel_contact_id"><option value="0">Automatisch ersten aktiven Bearbeiter verwenden</option>';
+    foreach($wenzelContacts as $wc) {
+        $label = trim($wc['name'].($wc['role_title'] ? ' · '.$wc['role_title'] : '').($wc['email'] ? ' · '.$wc['email'] : ''));
+        echo '<option value="'.(int)$wc['id'].'"'.selected($settings['default_wenzel_contact_id']['setting_value'] ?? '0', $wc['id']).'>'.e($label).'</option>';
+    }
+    echo '</select><div class="w-small w-muted">Die Kontaktdaten werden zentral unter „Ansprechpartner verwalten“ gepflegt.</div></div>';
+    echo '<div class="uk-width-1-2@m"><div class="uk-alert-primary" uk-alert><strong>Platzhalter für den Einleitungsbaustein</strong><br><code>{customer_salutation}</code> erzeugt z.B. „Sehr geehrte Frau Muster,“.<br><code>{customer_salutation_formal}</code> erzeugt z.B. „Sehr geehrte Frau Muster“ ohne Komma.<br><code>{wenzel_signature}</code> erzeugt Grußformel und Kontaktdaten der gewählten Wenzel-Ansprechpartner.<br><code>{wenzel_signatur_innendienst}</code> erzeugt die Innendienst-Signatur; ohne Zuordnung wird der Verfasser des Angebots verwendet.<br><code>{wenzel_signatur_aussendienst}</code> erzeugt die Signatur des gewählten Außendienstes.<br><span class="w-small w-muted">Standard ist <code>{xyz}</code>; <code>{{xyz}}</code> bleibt vollständig kompatibel.</span></div></div>';
+    echo '</div></div>';
+    echo '<div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Einstellungen speichern</button></div></form>';
+    page_end();
+

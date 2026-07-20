@@ -10,9 +10,12 @@ final class OfferShowMaintenanceService
     {
         $result=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'','errors'=>[]];
         if(!\offer_blocks_ready())return $result;
-        \ensure_contact_group_block_seed();\ensure_booking_contact_placeholder_block_seed();
+        try { \ensure_contact_group_block_seed(); } catch(Throwable $e) { $result['errors'][]='Kontaktbaustein: '.$e->getMessage(); }
+        try { \ensure_booking_contact_placeholder_block_seed(); } catch(Throwable $e) { $result['errors'][]='Auftragskontakt-Baustein: '.$e->getMessage(); }
         if(\offer_block_editor_ready()&&!$locked){try{\offer_structure_apply_auto($pdo,(int)$offer['id'],false);}catch(Throwable $e){$result['errors'][]='Automatische Bausteinstruktur: '.$e->getMessage();}}
-        if(!$locked&&Auth::can('offers.edit')){$result['automaticIntroTemplateTitle']=\wenzel_offer_is_pure_daily_price_offer($pdo,(int)$offer['id'])?'Einleitung * Tagespreis':'Einleitung * Standard';$result['automaticIntroTemplateApplied']=\wenzel_offer_apply_automatic_intro_template($pdo,(int)$offer['id']);}
+        try {
+            if(!$locked&&Auth::can('offers.edit')){$result['automaticIntroTemplateTitle']=\wenzel_offer_is_pure_daily_price_offer($pdo,(int)$offer['id'])?'Einleitung * Tagespreis':'Einleitung * Standard';$result['automaticIntroTemplateApplied']=\wenzel_offer_apply_automatic_intro_template($pdo,(int)$offer['id']);}
+        } catch(Throwable $e) { $result['errors'][]='Automatische Einleitung: '.$e->getMessage(); }
         return $result;
     }
 }

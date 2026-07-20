@@ -5,6 +5,10 @@ namespace App\Http\Controller;
 use App\Services\ZoneModelImportService;
 use App\Services\OfferBlockCatalogActionService;
 use App\Services\OfferBlockCatalogDataService;
+use App\Services\OfferBlockGroupSettingsService;
+use App\Services\OfferNumberingSettingsService;
+use App\Services\OfferServicesSettingsService;
+use App\Services\OfferSvsInsuranceSettingsService;
 
 use App\Auth\Auth;
 use App\Core\Audit;
@@ -640,10 +644,10 @@ final class OfferSettingsController extends AbstractController
             page_end(); exit;
         }
     }
-    public function numbering(): void { \wenzel_offer_numbering_settings_dispatch(); }
-    public function blockGroups(): void { \wenzel_offer_block_groups_settings_dispatch(); }
-    public function services(): void { \wenzel_offer_services_settings_dispatch('/admin/settings/services'); }
-    public function legacyServices(): void { \wenzel_offer_services_settings_dispatch('/admin/offers/services'); }
+    public function numbering(): void { (new OfferNumberingSettingsService())->handle(); }
+    public function blockGroups(): void { (new OfferBlockGroupSettingsService())->handle(); }
+    public function services(): void { (new OfferServicesSettingsService())->handle('/admin/settings/services'); }
+    public function legacyServices(): void { (new OfferServicesSettingsService())->handle('/admin/offers/services'); }
     public function blocks(): void
     {
         \require_login();
@@ -671,7 +675,7 @@ final class OfferSettingsController extends AbstractController
 
         echo $this->render('settings/blocks', (new OfferBlockCatalogDataService())->load($pdo));
     }
-    public function svsInsurance(): void { \wenzel_offer_svs_insurance_settings_dispatch(); }
+    public function svsInsurance(): void { (new OfferSvsInsuranceSettingsService())->handle(); }
     public function surcharges(): void
     {
         require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready();
