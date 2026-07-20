@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Systemstatus','Technische Prüfung, Laufzeitumgebung und letzte Audit-Ereignisse.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Systemstatus','Technische Prüfung, Laufzeitumgebung und letzte Audit-Ereignisse.');
     if (!empty($_GET['pdf_debug_saved'])) {
         echo '<div class="uk-alert-success" uk-alert>PDF-Diagnoseeinstellung gespeichert.</div>';
     }
@@ -22,4 +36,4 @@
     foreach($logs as $l) echo '<tr><td>'.e($l['created_at']).'</td><td><strong>'.e($l['event_type']).'</strong></td><td>'.e((string)$l['user_id']).'</td><td>'.e(trim(($l['entity_type'] ?? '').' '.($l['entity_id'] ?? '')) ?: '—').'</td><td><code>'.e($l['ip_address']).'</code></td></tr>';
     if (!$logs) echo '<tr><td colspan="5"><div class="w-empty">Noch keine Audit-Ereignisse vorhanden.</div></td></tr>';
     echo '</tbody></table></div>';
-    page_end();\n
+    page_end();

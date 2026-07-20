@@ -1,0 +1,352 @@
+<?php declare(strict_types=1);
+    page_start($id?'Angebot bearbeiten':'Angebot anlegen','Angebotsdaten, Kunde und Ansprechpartner sauber erfassen.');
+    alert_saved();
+    if ($offerMailImportNotice !== '') {
+        echo '<div class="uk-alert-success" uk-alert><strong>Kundenmail übernommen.</strong><br>'.e($offerMailImportNotice).' Unternehmen, Ansprechpartner, Titel und interne Notiz können vor dem Speichern geändert werden.</div>';
+    }
+    if ($offerMailImportError !== '') {
+        echo '<div class="uk-alert-danger" uk-alert>'.e($offerMailImportError).'</div>';
+    }
+    if (isset($_GET['mail_document_error'])) {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, die Originalmail jedoch nicht.</strong><br>'.e((string)$_GET['mail_document_error']).'</div>';
+    }
+    if ((int)($_GET['contact_error'] ?? 0) === 1) {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Angebot wurde gespeichert, Ansprechpartner konnten jedoch nicht zugeordnet werden.</strong><br>Bitte Ansprechpartner erneut auswählen und speichern. Der technische Fehler wurde protokolliert.</div>';
+    }
+    $offerFormError = trim((string)($_GET['error'] ?? ''));
+    if ($offerFormError === 'customer_required') {
+        echo '<div class="uk-alert-danger" uk-alert>Bitte ein Unternehmen über die Livesuche auswählen.</div>';
+    } elseif ($offerFormError === 'customer_invalid') {
+        echo '<div class="uk-alert-danger" uk-alert>Das ausgewählte Unternehmen wurde nicht gefunden. Bitte erneut suchen.</div>';
+    } elseif ($offerFormError === 'contact_invalid') {
+        echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Ansprechpartner gehört nicht zum Unternehmen. Bitte erneut auswählen.</div>';
+    } elseif ($offerFormError === 'address_invalid') {
+        echo '<div class="uk-alert-danger" uk-alert>Die ausgewählte Niederlassung gehört nicht zum Unternehmen. Bitte erneut auswählen.</div>';
+    }
+    echo '<link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=1430">';
+    echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
+    echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search" data-address-search-url="/admin/offers/address-search">'.csrf_field().'<input type="hidden" name="return_to" value="'.e($offerReturnTo).'"><input type="hidden" name="customer_contacts_present" value="1">'.($offerMailMessageId!==''?'<input type="hidden" name="mail_message_id" value="'.e($offerMailMessageId).'"><input type="hidden" name="mail_connection_id" value="'.$offerMailConnectionId.'"><input type="hidden" name="mail_mailbox_id" value="'.$offerMailMailboxId.'"><input type="hidden" name="mail_folder_id" value="'.e($offerMailFolderId).'"><input type="hidden" name="mail_subject" value="'.e($offerMailSubject).'">':'');
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Angebotsdaten</h2><p class="w-card-subtitle">Kunde, Ansprechpartner, Gültigkeit und Notizen sind die Basis des Angebotsdokuments.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit" name="save_action" value="save"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" type="submit" name="save_action" value="save_close"><span uk-icon="check"></span> Speichern &amp; schließen</button><a class="uk-button uk-button-default" href="'.e($offerReturnTo).'">Abbrechen</a></div></div>';
+
+    echo '<div class="w-form-section w-offer-party-section"><div class="w-offer-party-heading"><div><span class="w-offer-party-eyebrow"><span uk-icon="users"></span> Angebotsempfänger</span><h3 class="w-section-title">Unternehmen & Ansprechpartner</h3><p>Unternehmen über die Livesuche auswählen. Danach werden ausschließlich die zugehörigen Ansprechpartner angeboten.</p></div><span class="w-offer-live-indicator"><span class="w-offer-live-indicator__dot"></span> Live verbunden</span></div><div class="w-offer-live-grid">';
+    echo '<div class="w-offer-live-field" id="offerCustomerPicker"><div class="w-offer-live-label"><label for="offer-customer-search">Unternehmen <span aria-hidden="true">*</span></label><span><span uk-icon="search"></span> Livesuche</span></div><div class="w-offer-search-control"><span class="w-offer-search-control__icon" uk-icon="search"></span><input class="uk-input" type="search" id="offer-customer-search" autocomplete="off" placeholder="Firmenname, Kundennummer oder Ort …" aria-autocomplete="list" aria-controls="offer-customer-results" aria-required="true"><button class="w-offer-search-clear" type="button" id="offer-customer-clear" aria-label="Unternehmen entfernen"><span uk-icon="close"></span></button></div><div class="w-offer-live-results" id="offer-customer-results" role="listbox"></div><div class="w-offer-selected-value" id="offer-customer-selected" aria-live="polite"></div><select class="w-offer-hidden-select" name="customer_id" id="offer-customer-select" aria-hidden="true" tabindex="-1"><option value="">Bitte wählen</option>';
+    foreach($customers as $c) {
+        $customerInternalNote = trim(editorjs_plain_text((string)($c['internal_note'] ?? '')));
+        $customerLocation = trim((string)($c['zip'] ?? '').' '.(string)($c['city'] ?? ''));
+        echo '<option value="'.(int)$c['id'].'" data-customer-name="'.e((string)$c['name']).'" data-customer-number="'.e((string)($c['main_customer_number'] ?? '')).'" data-customer-city="'.e((string)($c['city'] ?? '')).'" data-customer-location="'.e($customerLocation).'" data-internal-note="'.e($customerInternalNote).'" data-default-processor-contact-id="'.(int)($c['default_processor_contact_id'] ?? 0).'" data-default-sales-contact-id="'.(int)($c['default_sales_contact_id'] ?? 0).'"'.selected($offer['customer_id'],$c['id']).'>'.e($c['name'].((string)($c['main_customer_number'] ?? '') !== '' ? ' · '.$c['main_customer_number'] : '')).'</option>';
+    }
+    echo '</select><div id="customer-internal-note-inline" class="w-customer-note-inline"><strong>Interne Kundennotiz</strong><span id="customer-internal-note-inline-text"></span></div></div>';
+    echo '<div class="w-offer-live-field" id="offerContactPicker"><div class="w-offer-live-label"><label for="offer-contact-search">Ansprechpartner</label><span><span uk-icon="user"></span> Livesuche</span></div><div class="w-offer-search-control"><span class="w-offer-search-control__icon" uk-icon="user"></span><input class="uk-input" type="search" id="offer-contact-search" autocomplete="off" placeholder="Name, Funktion, E-Mail oder Telefon …" aria-autocomplete="list" aria-controls="offer-contact-results"><button class="w-offer-search-clear" type="button" id="offer-contact-clear" aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div><div class="w-offer-live-results" id="offer-contact-results" role="listbox"></div><div class="w-offer-selected-value" id="offer-contact-selected" aria-live="polite"></div><select class="w-offer-hidden-select" name="customer_contact_id" id="offer-contact-select" aria-hidden="true" tabindex="-1"><option value="">Kein Ansprechpartner ausgewählt</option>';
+    foreach($contacts as $ct) {
+        $contactName = trim(($ct['title'] ? $ct['title'].' ' : '').($ct['first_name'] ?? '').' '.($ct['last_name'] ?? ''));
+        $contactEmail = trim((string)($ct['email'] ?? ''));
+        if ($contactName === '') { $contactName = $contactEmail !== '' ? $contactEmail : 'Kontakt #'.(int)$ct['id']; }
+        $suffix = trim(($ct['position'] ?: '').($ct['department'] ? ' · '.$ct['department'] : ''));
+        $contactPhone = trim((string)($ct['mobile'] ?? '')) !== '' ? trim((string)$ct['mobile']) : trim((string)($ct['phone'] ?? ''));
+        echo '<option data-customer-id="'.(int)$ct['customer_id'].'" data-customer-address-id="'.(int)($ct['customer_address_id'] ?? 0).'" data-contact-name="'.e($contactName).'" data-contact-meta="'.e($suffix).'" data-contact-email="'.e($contactEmail).'" data-contact-phone="'.e($contactPhone).'" value="'.(int)$ct['id'].'"'.selected($offer['customer_contact_id'] ?? '', $ct['id']).'>'.e($contactName.($suffix ? ' · '.$suffix : '').($contactEmail !== '' ? ' · '.$contactEmail : '')).'</option>';
+    }
+    echo '</select><select class="w-offer-hidden-select" name="customer_contact_ids[]" id="offer-contact-ids-select" multiple aria-hidden="true" tabindex="-1">';
+    foreach($contacts as $ct) {
+        $contactName = trim(($ct['title'] ? $ct['title'].' ' : '').($ct['first_name'] ?? '').' '.($ct['last_name'] ?? ''));
+        $contactEmail = trim((string)($ct['email'] ?? ''));
+        if ($contactName === '') { $contactName = $contactEmail !== '' ? $contactEmail : 'Kontakt #'.(int)$ct['id']; }
+        $suffix = trim(($ct['position'] ?: '').($ct['department'] ? ' · '.$ct['department'] : ''));
+        $contactPhone = trim((string)($ct['mobile'] ?? '')) !== '' ? trim((string)$ct['mobile']) : trim((string)($ct['phone'] ?? ''));
+        echo '<option selected data-customer-id="'.(int)$ct['customer_id'].'" data-customer-address-id="'.(int)($ct['customer_address_id'] ?? 0).'" data-contact-name="'.e($contactName).'" data-contact-meta="'.e($suffix).'" data-contact-email="'.e($contactEmail).'" data-contact-phone="'.e($contactPhone).'" data-receive-email="'.(array_key_exists('receive_email', $ct) ? (int)$ct['receive_email'] : 1).'" value="'.(int)$ct['id'].'">'.e($contactName).'</option>';
+    }
+    echo '</select><div class="w-offer-contact-help" id="offer-contact-help"><span uk-icon="info"></span><span>Mehrere Kontakte auswählen. Der erste Kontakt ist der Hauptansprechpartner; weitere werden persönlich angesprochen und beim Versand als CC vorgeschlagen.</span></div></div>';
+    if (db_column_exists('offers', 'customer_address_id')) {
+        echo '<div class="w-offer-live-field" id="offerAddressPicker"><div class="w-offer-live-label"><label for="offer-address-select">Empfängeradresse</label><span><span uk-icon="location"></span> Niederlassung</span></div><select class="uk-select" name="customer_address_id" id="offer-address-select"><option value="0">Hauptadresse des Unternehmens</option>';
+        foreach ($branchAddresses as $branch) {
+            $label = trim((string)($branch['label'] ?: $branch['name'] ?: ('Niederlassung #'.(int)$branch['id'])));
+            $place = trim((string)($branch['street'] ?? '').', '.trim((string)($branch['zip'] ?? '').' '.(string)($branch['city'] ?? '')), ' ,');
+            echo '<option value="'.(int)$branch['id'].'"'.selected((int)($offer['customer_address_id'] ?? 0),(int)$branch['id']).'>'.e($label.($place!==''?' · '.$place:'')).'</option>';
+        }
+        echo '</select><div class="w-offer-contact-help"><span uk-icon="info"></span><span>Die gewählte Adresse erscheint als Empfängeranschrift im Angebot und PDF.</span></div></div>';
+    }
+    echo '</div><div class="w-offer-party-actions">'.(!$id ? '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox?target=offer"><span uk-icon="mail"></span> Kundenmail aus Posteingang</a>' : '').'<a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="#new-customer-contact-modal" uk-toggle><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/admin/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
+
+    echo '<div class="uk-alert-primary" uk-alert><strong>Wenzel-Ansprechpartner</strong><br>Innendienst und Außendienst werden über Einleitung/Anschreiben geführt. Zusätzliche Ansprechpartner werden im Baustein „Ansprechpartner“ am Ende des Angebots ergänzt.</div>';
+
+    $offerFormStatusOptions = wenzel_offer_status_options($pdo);
+    $offerFormStatusRaw = (string)($offer['status'] ?? 'draft');
+    $offerFormStatusKey = wenzel_offer_status_key($offerFormStatusRaw);
+    if ($offerFormStatusKey !== '' && !isset($offerFormStatusOptions[$offerFormStatusKey])) {
+        $offerFormStatusOptions = [$offerFormStatusKey => (trim($offerFormStatusRaw) !== '' ? trim($offerFormStatusRaw) : $offerFormStatusKey)] + $offerFormStatusOptions;
+    }
+    echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-3@m"><label>Angebotsnummer</label><input class="uk-input" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"><div class="w-small w-muted uk-margin-small-top">Die Angebotsnummer wird automatisch über Einstellungen → Nummernkreise vergeben und ist hier nicht bearbeitbar.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>Status</label><select class="uk-select" name="status">';
+    foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';
+    echo '</select></div>';
+    echo '<div class="uk-width-1-3@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($offer['currency']).'"></div>';
+    echo '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="title" value="'.e(wenzel_display_text((string)$offer['title'])).'" required></div>';
+    echo '<div class="uk-width-1-2@m"><label>Projektname</label><input class="uk-input" name="project_name" value="'.e(wenzel_display_text((string)$offer['project_name'])).'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Angebotsdatum</label><input class="uk-input" type="date" name="offer_date" value="'.e($offer['offer_date']).'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="valid_until" value="'.e($offer['valid_until']).'"></div>';
+    echo '<div class="uk-width-1-3@m"><label>Reminder Kunde nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="customer_reminder_days" value="'.e((string)($offer['customer_reminder_days'] ?? wenzel_customer_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>Reminder Außendienst nach Tagen</label><input class="uk-input" type="number" min="0" max="365" name="sales_reminder_days" value="'.e((string)($offer['sales_reminder_days'] ?? wenzel_sales_reminder_days_default())).'"><div class="w-small w-muted">0 deaktiviert. Standard kommt aus Maileinstellungen und kann je Angebot überschrieben werden.</div></div>';
+    echo '<div class="uk-width-1-3@m"><label>Vorlage</label><select class="uk-select" name="template_id"><option value="">Keine Vorlage</option>';
+    foreach($templates as $t) echo '<option value="'.(int)$t['id'].'"'.selected($offer['template_id'],$t['id']).'>'.e($t['name']).'</option>';
+    echo '</select></div></div></div>';
+
+    echo '<div class="w-form-section"><h3 class="w-section-title">Notizen</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label>Kundennotiz</label><textarea class="uk-textarea" rows="5" name="customer_note">'.e($offer['customer_note']).'</textarea></div>';
+    echo '<div class="uk-width-1-2@m"><label>Interne Notiz</label><textarea class="uk-textarea" rows="5" name="internal_note">'.e($offer['internal_note']).'</textarea></div>';
+    echo '</div></div>';
+
+    echo '<div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Angebot speichern</button></div></form>';
+
+    echo '<div id="customer-internal-note-modal" uk-modal><div class="uk-modal-dialog uk-modal-body uk-border-rounded w-customer-note-modal"><button class="uk-modal-close-default" type="button" uk-close></button><div class="w-note-modal-head"><span class="w-note-modal-icon" uk-icon="warning"></span><div><h2 class="uk-modal-title">Interne Kundennotiz</h2></div></div><div class="w-note-modal-customer" id="customer-note-modal-customer"></div><div class="w-note-modal-text" id="customer-note-modal-text"></div><div class="uk-margin-top uk-text-right"><button class="uk-button w-primary uk-modal-close" type="button" data-ack-offer-internal-note>Verstanden</button></div></div></div>';
+
+    echo '<div id="new-customer-contact-modal" uk-modal><div class="uk-modal-dialog uk-modal-body uk-border-rounded"><button class="uk-modal-close-default" type="button" uk-close></button><h2 class="uk-modal-title">Ansprechpartner anlegen</h2><p class="w-muted">Der Ansprechpartner wird dem aktuell gewählten Kunden zugeordnet und als Angebotskontakt vorgemerkt.</p><form method="post" action="/admin/offers/customer-contact/create/">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$id.'"><input type="hidden" name="customer_id" id="new-contact-customer-id" value="'.(int)($offer['customer_id'] ?? 0).'"><div class="uk-grid-small" uk-grid>';
+    echo '<style>.w-signature-parser-box{border:1px solid #e5e7eb;background:#f8fafc;border-radius:16px;padding:14px;margin:8px 0 12px}.w-signature-parser-box label{font-weight:800;color:#111429}.w-signature-parser-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}.w-signature-parser-hit{color:#31570f;font-weight:700}.w-signature-parser-warn{color:#9a3412;font-weight:700}</style>';
+    echo '<div class="uk-width-1-1"><div class="w-signature-parser-box js-contact-signature-parser"><label>Signatur des Kunden einfügen</label><textarea class="uk-textarea" rows="6" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea><div class="w-signature-parser-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button><span class="w-small w-muted" data-signature-status>Die Felder darunter können danach manuell korrigiert werden.</span></div></div></div>';
+
+    echo '<div class="uk-width-1-3"><label>Anrede</label><select class="uk-select" name="salutation"><option value="">—</option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div><div class="uk-width-1-3"><label>Titel</label><input class="uk-input" name="title"></div><div class="uk-width-1-3"><label>Abteilung</label><input class="uk-input" name="department"></div>';
+    echo '<div class="uk-width-1-2"><label>Vorname</label><input class="uk-input" name="first_name"></div><div class="uk-width-1-2"><label>Nachname</label><input class="uk-input" name="last_name" required></div>';
+    echo '<div class="uk-width-1-2"><label>Position</label><input class="uk-input" name="position"></div><div class="uk-width-1-2"><label>E-Mail</label><input class="uk-input" type="email" name="email"></div>';
+    echo '<div class="uk-width-1-2"><label>Telefon</label><input class="uk-input" name="phone"></div><div class="uk-width-1-2"><label>Mobil</label><input class="uk-input" name="mobile"></div>';
+    if (db_column_exists('customer_contacts', 'customer_address_id')) {
+        echo '<div class="uk-width-1-1"><label>Niederlassung</label><select class="uk-select" name="customer_address_id" id="new-contact-address-select"><option value="0">Hauptadresse / keine feste Niederlassung</option>';
+        foreach ($branchAddresses as $branch) { $label=trim((string)($branch['label'] ?: $branch['name'] ?: ('Niederlassung #'.(int)$branch['id']))); echo '<option value="'.(int)$branch['id'].'">'.e($label).'</option>'; }
+        echo '</select></div>';
+    }
+    echo '<div class="uk-width-1-2"><label><input class="uk-checkbox" type="checkbox" name="is_primary"> Hauptansprechpartner</label></div></div><div class="uk-margin-top"><button class="uk-button w-primary">Ansprechpartner speichern</button></div></form></div></div>';
+
+    echo '<script>
+(function(){
+  const customer = document.getElementById("offer-customer-select");
+  const contact = document.getElementById("offer-contact-select");
+  const processorSelect = document.getElementById("wenzel-processor-contact-select");
+  const salesSelect = document.getElementById("wenzel-sales-contact-select");
+  const modalCustomer = document.getElementById("new-contact-customer-id");
+  const noteModal = document.getElementById("customer-internal-note-modal");
+  const noteCustomer = document.getElementById("customer-note-modal-customer");
+  const noteText = document.getElementById("customer-note-modal-text");
+  const noteInline = document.getElementById("customer-internal-note-inline");
+  const noteInlineText = document.getElementById("customer-internal-note-inline-text");
+  const isCreateMode = '.($id ? 'false' : 'true').';
+  const shownNotes = new Set();
+  function setInlineNote(note){
+    note = (note || "").trim();
+    if(!noteInline || !noteInlineText) return;
+    if(!note){
+      noteInline.classList.remove("is-visible");
+      noteInlineText.textContent = "";
+      return;
+    }
+    noteInlineText.textContent = note;
+    noteInline.classList.add("is-visible");
+  }
+  function openCustomerInternalNote(name, note, force){
+    note = (note || "").trim();
+    if(!note) { setInlineNote(""); return; }
+    setInlineNote(note);
+    const cid = customer ? customer.value : "";
+    const key = cid + ":" + note;
+    if(!force && shownNotes.has(key)) return;
+    shownNotes.add(key);
+    if(noteCustomer) noteCustomer.textContent = name || "Kunde";
+    if(noteText) noteText.textContent = note;
+    if(noteModal && typeof UIkit !== "undefined") {
+      UIkit.modal(noteModal).show();
+    }
+  }
+  function showCustomerInternalNote(force){
+    if(!customer) return;
+    const opt = customer.options[customer.selectedIndex];
+    if(!opt || !opt.value) { setInlineNote(""); return; }
+    const fallbackName = opt.getAttribute("data-customer-name") || opt.textContent || "Kunde";
+    const fallbackNote = (opt.getAttribute("data-internal-note") || "").trim();
+    if(fallbackNote){
+      openCustomerInternalNote(fallbackName, fallbackNote, force);
+    } else {
+      setInlineNote("");
+    }
+    fetch("/admin/offers/customer-internal-note?customer_id=" + encodeURIComponent(opt.value), {credentials:"same-origin", headers:{"Accept":"application/json"}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){
+        if(!data || !data.ok) return;
+        const liveNote = (data.note || "").trim();
+        const liveName = data.customer_name || fallbackName;
+        const current = customer && customer.value ? String(customer.value) : "";
+        if(current !== String(data.customer_id || opt.value)) return;
+        if(liveNote){ openCustomerInternalNote(liveName, liveNote, force); }
+        else if(!fallbackNote){ setInlineNote(""); }
+      })
+      .catch(function(){ /* Fallback: data attribute above. */ });
+  }
+  function applyCustomerDefaultOfferContacts(force){
+    if(!customer) return;
+    const opt = customer.options[customer.selectedIndex];
+    if(!opt || !opt.value) return;
+    const processorId = opt.getAttribute("data-default-processor-contact-id") || "0";
+    const salesId = opt.getAttribute("data-default-sales-contact-id") || "0";
+    function setSelectValue(sel, value){
+      if(!sel || !value || value === "0") return false;
+      const exists = Array.from(sel.options).some(function(o){ return String(o.value) === String(value); });
+      if(!exists) return false;
+      if(force || !sel.value || sel.value === "0") { sel.value = String(value); return true; }
+      return false;
+    }
+    const changedProcessor = setSelectValue(processorSelect, processorId);
+    const changedSales = setSelectValue(salesSelect, salesId);
+    if((changedProcessor || changedSales) && window.UIkit && UIkit.notification){
+      UIkit.notification({message:"Standard-Zuständigkeit des Kunden wurde übernommen.",status:"primary",pos:"bottom-right"});
+    }
+  }
+  function filterContacts(){
+    if(!customer || !contact) return;
+    const cid = customer.value;
+    if(modalCustomer) modalCustomer.value = cid || "";
+    Array.from(contact.options).forEach(function(opt){
+      if(!opt.value){ opt.hidden = false; return; }
+      opt.hidden = cid && opt.getAttribute("data-customer-id") !== cid;
+    });
+    const selected = contact.options[contact.selectedIndex];
+    if(selected && selected.hidden){ contact.value = ""; }
+  }
+  if(customer){
+    customer.addEventListener("change", function(){ filterContacts(); applyCustomerDefaultOfferContacts(isCreateMode); showCustomerInternalNote(true); });
+    customer.addEventListener("input", function(){ filterContacts(); showCustomerInternalNote(true); });
+    filterContacts();
+    if(customer.value){ applyCustomerDefaultOfferContacts(false); }
+    if(isCreateMode){
+      if(document.readyState === "loading"){
+        document.addEventListener("DOMContentLoaded", function(){ window.setTimeout(function(){ showCustomerInternalNote(true); }, 250); });
+      } else {
+        window.setTimeout(function(){ showCustomerInternalNote(true); }, 250);
+      }
+    }
+  }
+})();
+</script>';
+
+    echo '<script src="/assets/admin/offer-create-livesearch.js?v=1430" defer></script>';
+
+    echo <<<'HTML'
+<script id="w-contact-signature-parser-v1264">
+(function(){
+  if(window.wenzelContactSignatureParserLoaded){return;}
+  window.wenzelContactSignatureParserLoaded=true;
+  function normLine(v){return String(v||'').replace(/\u00a0/g,' ').replace(/^[\s\-–—•|]+/,'').replace(/[\s|]+$/,'').trim();}
+  function setField(form,name,value){
+    value=String(value||'').trim(); if(!value){return false;}
+    var field=form.querySelector('[name="'+name+'"]'); if(!field){return false;}
+    field.value=value; field.dispatchEvent(new Event('input',{bubbles:true})); field.dispatchEvent(new Event('change',{bubbles:true})); return true;
+  }
+  function cleanPhone(v){
+    v=String(v||'').replace(/\s*(E-?Mail|Mail|Telefon|Tel\.?|Phone|Mobil|Mobile|Handy|GSM|Fax)\s*:?\s*/ig,' ');
+    var m=v.match(/(?:\+|00)?\d[\d\s()\/\-.]{5,}\d/g); if(!m){return '';}
+    return m.sort(function(a,b){return b.length-a.length;})[0].replace(/\s+/g,' ').trim();
+  }
+  function looksLikeCompanyOrAddress(line){
+    return /(gmbh|gesmbh|kg\b|ag\b|e\.u\.|llc|ltd|inc\b|logistics|spedition|transport|straße|strasse|str\.|gasse|weg\b|platz\b|office|headquarters|www\.|http|uid|fn\b|firmenbuch|gericht|bank|iban|bic|disclaimer|confidential|vertraulich|austria|österreich|deutschland|tel\.|telefon|mobile|mobil|handy|fax|@)/i.test(line) || /\b\d{4,5}\b/.test(line);
+  }
+  function extractEmail(text){var m=String(text||'').match(/[A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,}/i); return m ? m[0].trim().toLowerCase() : '';}
+  function extractPhones(lines){
+    var candidates=[]; lines.forEach(function(line){var p=cleanPhone(line); if(p){candidates.push({line:line,phone:p});}});
+    var mobile='', phone='';
+    candidates.forEach(function(c){
+      if(!mobile && /(mobil|mobile|handy|cell|gsm|\bm\s*[:.])/i.test(c.line)){mobile=c.phone;}
+      if(!phone && /(tel|telefon|phone|direct|durchwahl|\bt\s*[:.])/i.test(c.line) && !/(mobil|mobile|handy|cell|gsm)/i.test(c.line)){phone=c.phone;}
+    });
+    if(!mobile){var mob=candidates.find(function(c){return /(\+\s*43|0043|0)\s*[\/\-. ]?6\d{2}/.test(c.phone);}); if(mob){mobile=mob.phone;}}
+    if(!phone){var tel=candidates.find(function(c){return c.phone && c.phone!==mobile;}); if(tel){phone=tel.phone;}}
+    return {phone:phone,mobile:mobile};
+  }
+  function extractName(lines){
+    var skip=/^(mit freundlichen grüßen|freundliche grüße|best regards|kind regards|beste grüße|viele grüße|lg|mfg)$/i;
+    var titleTokens=['Dr.','Dr','Mag.','Mag','Ing.','Ing','DI','Dipl.-Ing.','Dipl.-Ing','Prof.','Prof','MBA','MSc','BSc','BA','MA','LL.M.','LLM'];
+    for(var i=0;i<lines.length;i++){
+      var line=lines[i]; if(!line || skip.test(line) || looksLikeCompanyOrAddress(line)){continue;}
+      if(/\d|@|www\.|http/i.test(line)){continue;}
+      var compact=line.replace(/[,;|]+/g,' ').replace(/\s+/g,' ').trim();
+      var tokens=compact.split(' ').filter(Boolean);
+      if(tokens.length<2 || tokens.length>7){continue;}
+      var letters=tokens.filter(function(t){return /[A-Za-zÄÖÜäöüß]/.test(t);});
+      if(letters.length<2){continue;}
+      var tks=tokens.slice(); var titles=[];
+      while(tks.length && titleTokens.indexOf(tks[0].replace(/,$/,''))!==-1){titles.push(tks.shift().replace(/,$/,''));}
+      if(tks.length<2){continue;}
+      return {line:line,index:i,title:titles.join(' '),first:tks.shift(),last:tks.join(' ')};
+    }
+    return {line:'',index:-1,title:'',first:'',last:''};
+  }
+  function extractRole(lines,nameIndex){
+    var roleWords=/(sales|manager|leitung|leiter|head|geschäftsführung|prokurist|einkauf|vertrieb|disposition|dispo|logistik|customer service|assistenz|innendienst|außendienst|aussendienst|key account|account|operations|export|import|warehouse|lager)/i;
+    var position='', department='';
+    lines.forEach(function(line,idx){
+      if(idx===nameIndex || looksLikeCompanyOrAddress(line)){return;}
+      if(!position && roleWords.test(line) && line.length<90){position=line;}
+      if(!department && /(abteilung|department|team|bereich|vertrieb|einkauf|logistik|disposition|dispo|sales|operations|export|import|lager|warehouse)/i.test(line) && line.length<90){department=line.replace(/^(abteilung|department|team|bereich)\s*:?\s*/i,'').trim();}
+    });
+    if(!position && nameIndex>=0){
+      for(var i=nameIndex+1;i<Math.min(lines.length,nameIndex+4);i++){
+        var l=lines[i]; if(l && !looksLikeCompanyOrAddress(l) && !/\d|@|www\.|http/i.test(l) && l.length<90){position=l; break;}
+      }
+    }
+    if(department && position && department.toLowerCase()===position.toLowerCase()){department='';}
+    return {position:position,department:department};
+  }
+  function parseSignature(text){
+    var raw=String(text||'');
+    var lines=raw.replace(/\r/g,'\n').split('\n').map(normLine).filter(Boolean);
+    var email=extractEmail(raw), phones=extractPhones(lines), name=extractName(lines), role=extractRole(lines,name.index);
+    var salutation='';
+    if(name.line){
+      var before=raw.slice(0, raw.indexOf(name.line)+name.line.length);
+      if(new RegExp('\\bFrau\\s+'+name.first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(before)){salutation='frau';}
+      if(new RegExp('\\bHerr\\s+'+name.first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i').test(before)){salutation='herr';}
+    }
+    return {salutation:salutation,title:name.title,first_name:name.first,last_name:name.last,position:role.position,department:role.department,email:email,phone:phones.phone,mobile:phones.mobile};
+  }
+  function stripHtml(html){
+    var box=document.createElement('div'); box.innerHTML=String(html||'').replace(/<br\s*\/?>(?=.)/gi,'\n');
+    return String(box.textContent||box.innerText||'').replace(/\u00a0/g,' ').trim();
+  }
+  function editorDataToText(data){
+    if(!data || !Array.isArray(data.blocks)){return '';}
+    return data.blocks.map(function(block){
+      var d=block && block.data ? block.data : {};
+      if(block.type==='list' && Array.isArray(d.items)){
+        return d.items.map(function(item){return stripHtml(typeof item==='string'?item:(item&&item.content?item.content:''));}).filter(Boolean).join('\n');
+      }
+      return stripHtml(d.text || d.content || d.caption || '');
+    }).filter(Boolean).join('\n');
+  }
+  function readSignatureText(source){
+    if(!source){return Promise.resolve('');}
+    var direct=String(source.value||'').trim();
+    if(direct){return Promise.resolve(direct);}
+    if(source._wenzelEditorJS && typeof source._wenzelEditorJS.save==='function'){
+      return source._wenzelEditorJS.save().then(function(data){
+        var text=editorDataToText(data);
+        if(text){source.value=text;}
+        return text;
+      }).catch(function(){return direct;});
+    }
+    var holder=source.nextElementSibling;
+    if(holder && holder.classList && holder.classList.contains('w-editorjs-holder')){
+      var text=String(holder.innerText||'').trim();
+      if(text){source.value=text; return Promise.resolve(text);}
+    }
+    return Promise.resolve(direct);
+  }
+  document.addEventListener('click',function(ev){
+    var btn=ev.target.closest('[data-signature-parse]'); if(!btn){return;}
+    var block=btn.closest('.js-contact-signature-parser'); var form=btn.closest('form'); if(!block||!form){return;}
+    var source=block.querySelector('[data-signature-source]'); var status=block.querySelector('[data-signature-status]');
+    if(status){status.textContent='Signatur wird ausgelesen …';status.className='w-small w-muted';}
+    readSignatureText(source).then(function(text){
+      if(!String(text||'').trim()){if(status){status.textContent='Bitte zuerst eine Signatur einfügen.';status.className='w-small w-signature-parser-warn';} return;}
+      var data=parseSignature(text); var count=0;
+      Object.keys(data).forEach(function(k){if(setField(form,k,data[k])){count++;}});
+      if(status){status.textContent=count>0 ? (count+' Feld(er) automatisch befüllt. Bitte kurz prüfen.') : 'Es konnten keine eindeutigen Kontaktdaten erkannt werden.'; status.className='w-small '+(count>0?'w-signature-parser-hit':'w-signature-parser-warn');}
+    });
+  });
+})();
+</script>
+HTML;
+page_end();

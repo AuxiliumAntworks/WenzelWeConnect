@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use PDO;
+use Throwable;
+
+final class OfferMailPrefillService
+{
+    public function apply(PDO $pdo,array $offer,int $userId,string $messageId,int $connectionId,int $mailboxId,string $folderId): array
+    {
+        $result=['offer'=>$offer,'notice'=>'','error'=>'','subject'=>''];
+        if(trim($messageId)==='')return $result;
+        try{
+            \wenzel_m365_mail_schema_ensure($pdo);$selection=\wenzel_m365_mail_selection($pdo,$userId,$connectionId,$mailboxId,$folderId);$mailbox=$selection['mailbox']??null;if(!$mailbox)throw new \RuntimeException('Das ausgewählte Microsoft-Postfach ist nicht mehr verfügbar.');
+            $access=\wenzel_m365_mail_access_token($pdo,$userId,(int)$selection['connection_id']);$select='id,subject,from,receivedDateTime,bodyPreview,body,hasAttachments';$message=\wenzel_graph_request('GET',\wenzel_m365_mail_message_url($mailbox,$messageId).'?%24select='.rawurlencode($select),$access);
+            $sender=\wenzel_graph_mail_address_parts(is_array($message['from']??null)?$message['from']:null);$match=\wenzel_lead_mail_customer_match($pdo,(string)($sender['email']??''));$subject=trim((string)($message['subject']??''));$result['subject']=$subject;
+            $body=is_array($message['body']??null)?$message['body']:[];$content=(string)($body['content']??'');$text=strtolower((string)($body['contentType']??''))==='html'?\wenzel_html_to_plain_text($content):trim($content);if($text==='')$text=trim((string)($message['bodyPreview']??''));$received=\wenzel_graph_mail_date_to_db((string)($message['receivedDateTime']??''));
+            if((int)($match['customer_id']??0)>0){$offer['customer_id']=(int)$match['customer_id'];$offer['customer_contact_id']=(int)($match['contact_id']??0);}if($subject!=='')$offer['title']=$subject;
+            $header='Übernommene Kundenmail'."\n".'Von: '.trim((string)($sender['name']??'').((string)($sender['email']??'')!==''?' <'.(string)$sender['email'].'>':''))."\n".'Empfangen: '.($received?:'—')."\n".'Betreff: '.($subject!==''?$subject:'(ohne Betreff)');$offer['internal_note']=trim($header."\n\n".$text);
+            $result['offer']=$offer;$result['notice']='Kundenmail wurde übernommen. '.(string)($match['label']??'Kundenzuordnung bitte prüfen.');
+        }catch(Throwable $e){$result['error']='Die Kundenmail konnte nicht übernommen werden: '.$e->getMessage();}
+        return $result;
+    }
+}

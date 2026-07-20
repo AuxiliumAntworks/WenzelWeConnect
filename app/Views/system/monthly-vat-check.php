@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Monatliche UID-/VAT-Prüfung','Automatischer Abgleich über EU-VIES und HMRC mit vollständigem Prüfbericht.');alert_saved();
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Monatliche UID-/VAT-Prüfung','Automatischer Abgleich über EU-VIES und HMRC mit vollständigem Prüfbericht.');alert_saved();
     if(isset($_GET['error'])&&trim((string)$_GET['error'])!=='')echo '<div class="uk-alert-danger" uk-alert><strong>Aktion fehlgeschlagen.</strong><br>'.e((string)$_GET['error']).'</div>';
     if(isset($_GET['hmrc_test'])){$hmrcTestOk=(string)$_GET['hmrc_test']==='1';echo '<div class="'.($hmrcTestOk?'uk-alert-success':'uk-alert-danger').'" uk-alert><strong>HMRC-Verbindungstest '.($hmrcTestOk?'erfolgreich':'fehlgeschlagen').'.</strong><br>'.e((string)($_GET['hmrc_message']??'')).'</div>';}
     if(!MonthlyVatCheckService::isReady($pdo))echo '<div class="uk-alert-warning" uk-alert><strong>Funktion noch nicht bereit.</strong><br>Bitte zuerst <code>_database/migrations/173_monthly_vat_check_reports.sql</code> ausführen.</div>';
@@ -60,4 +74,4 @@
     }
     if(!$runs)echo '<tr><td colspan="10" class="w-muted">Noch keine monatliche UID-/VAT-Prüfung vorhanden.</td></tr>';
     echo '</tbody></table></div></div>';
-    page_end();\n
+    page_end();

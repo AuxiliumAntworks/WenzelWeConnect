@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Wenzel Standort-IP-Adressen', 'Standort-IP-Adressen speichern, bei denen keine Geräte-Authentifizierung notwendig ist.'); alert_saved();
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Wenzel Standort-IP-Adressen', 'Standort-IP-Adressen speichern, bei denen keine Geräte-Authentifizierung notwendig ist.'); alert_saved();
     if (isset($_GET['deleted'])) { echo '<div class="uk-alert-success" uk-alert>IP-Regel wurde gelöscht.</div>'; }
     if (isset($_GET['test_access_revoked'])) { echo '<div class="uk-alert-success" uk-alert>Browser-Testzugang wurde widerrufen.</div>'; }
     $error = (string)($_GET['error'] ?? '');
@@ -86,4 +100,4 @@
     foreach($rows as $n) echo '<tr><td><strong>'.e($n['name']).'</strong><div class="w-small w-muted">'.e(editorjs_plain_text($n['description'])).'</div></td><td><code>'.e($n['ip_address'] ?: $n['cidr_range']).'</code></td><td>'.e($n['location_name'] ?: '—').'</td><td>'.($n['is_active']?'<span class="uk-label w-badge-active">aktiv</span>':'<span class="uk-label w-badge-inactive">inaktiv</span>').'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="'.$networkBasePath.'?edit='.(int)$n['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a><form method="post" class="uk-display-inline" onsubmit="return confirm(&quot;IP-Regel wirklich löschen? Benutzer von dieser Standort-IP benötigen danach wieder die Geräte-Authentifizierung.&quot;);">'.csrf_field().'<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="'.(int)$n['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="IP-Adresse löschen" uk-tooltip><span uk-icon="trash"></span></button></form></div></td></tr>';
     if (!$rows) echo '<tr><td colspan="5"><div class="w-empty">Noch keine IP-Regeln vorhanden.</div></td></tr>';
     echo '</tbody></table></div></div></div>';
-    page_end();\n
+    page_end();

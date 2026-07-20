@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('500-Fehlerseite testen', 'Sysadmins können prüfen, ob die statische Fehlerseite bei HTTP 500 korrekt ausgeliefert wird.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('500-Fehlerseite testen', 'Sysadmins können prüfen, ob die statische Fehlerseite bei HTTP 500 korrekt ausgeliefert wird.');
     echo '<div class="uk-alert-warning" uk-alert><strong>Achtung:</strong> Der echte Test löst absichtlich einen Serverfehler aus. Das ist gewünscht und dient nur zur Prüfung der Fehlerseite.</div>';
     echo '<div class="uk-card uk-card-default w-card"><div class="uk-card-body">';
     echo '<h2 class="w-card-title">Fehlerseite prüfen</h2><p class="w-card-subtitle">Nutzen Sie zuerst die sichere Vorschau. Der echte Test erzeugt danach bewusst einen HTTP-500-Fehler und sollte die neutrale Fehlerseite anzeigen.</p>';
@@ -8,4 +22,4 @@
     echo '</div><hr><p class="w-small w-muted">Direkte Fehlerseite: <code>/_error/500.html</code> · Logo: <code>/storage/branding/logos/wenzel-logo-dark.svg</code></p>';
     echo '</div></div>';
     page_end();
-    exit;\n
+    exit;

@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Benutzerrollen & Berechtigungen', 'Rollen definieren, Rechte bündeln und Benutzern zuweisen. Sysadmin steht über Superadmin und verwaltet technische Systembereiche.'); alert_saved();
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Benutzerrollen & Berechtigungen', 'Rollen definieren, Rechte bündeln und Benutzern zuweisen. Sysadmin steht über Superadmin und verwaltet technische Systembereiche.'); alert_saved();
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Rollen & Rechte</h2><p class="w-card-subtitle">Zentrale Berechtigungsbasis für Adminbereich, Angebote, Kunden, Einstellungen und Systemfunktionen.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/users"><span uk-icon="users"></span> Benutzer</a><a class="uk-button w-primary" href="/admin/roles/edit"><span uk-icon="plus"></span> Rolle anlegen</a></div></div>';
     echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Rolle</th><th>Code</th><th>Benutzer</th><th>Rechte</th><th>Typ</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach($roles as $r){
@@ -16,4 +30,4 @@
     if(!$roles) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Rollen vorhanden.</div></td></tr>';
     echo '</tbody></table></div>';
     echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Hinweis:</strong> Neue Funktionsbereiche sollen künftig nur noch über Berechtigungen geprüft werden. Dadurch kann die Oberfläche später je Rolle gezielt reduziert werden.</div>';
-    page_end();\n
+    page_end();

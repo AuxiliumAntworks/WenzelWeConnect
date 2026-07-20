@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('MSSQL-Treiberprüfung', 'Prüft, ob der Server direkte Verbindungen zu Microsoft SQL Server herstellen kann.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('MSSQL-Treiberprüfung', 'Prüft, ob der Server direkte Verbindungen zu Microsoft SQL Server herstellen kann.');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">MSSQL-Treiberprüfung</h2><p class="w-card-subtitle">Für direkte Imports wird mindestens <code>pdo_sqlsrv</code> oder <code>sqlsrv</code> benötigt.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/system/mssql-contacts"><span uk-icon="database"></span> MSSQL-Kontakte</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a></div></div>';
     echo '<div class="'.($hasAnySqlServerDriver ? 'uk-alert-success' : 'uk-alert-danger').'" uk-alert><strong>'.($hasAnySqlServerDriver ? 'MS-SQL-Treiber vorhanden.' : 'MS-SQL-Treiber fehlt.').'</strong> '.($hasPdoSqlsrv ? 'PDO kann <code>sqlsrv</code> verwenden.' : ($hasSqlsrv ? 'Die <code>sqlsrv</code>-Erweiterung ist vorhanden, <code>pdo_sqlsrv</code> aber nicht.' : 'Bitte <code>pdo_sqlsrv</code> oder <code>sqlsrv</code> auf dem Server installieren.')).'</div>';
     echo '<div class="uk-grid-small" uk-grid>';
@@ -25,4 +39,4 @@
     echo '</div><div class="w-small w-muted uk-margin-top">Passwort und Token werden nicht angezeigt. Bei Modus <code>http</code> ist kein lokaler MS-SQL-PHP-Treiber nötig, weil ein externer Connector die Daten liefert.</div></div></div>';
     echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card"><h3 class="w-section-title">CLI-Prüfung</h3><p class="w-card-subtitle">Auf dem Server kann zusätzlich dieses Script ausgeführt werden:</p><pre><code>php tools/check-mssql-drivers.php</code></pre><p class="w-small w-muted">Mit Testverbindung: <code>MSSQL_TEST_SERVER="server,1433" MSSQL_TEST_DATABASE="db" MSSQL_TEST_USER="user" MSSQL_TEST_PASSWORD="pass" php tools/check-mssql-drivers.php</code></p></div></div>';
     echo '</div>';
-    page_end();\n
+    page_end();

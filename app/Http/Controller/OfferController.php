@@ -5,12 +5,62 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\OfferContactAssignmentService;
+use App\Services\OfferDocumentService;
+use App\Services\OfferEditGuard;
+use App\Services\OfferFormDataService;
+use App\Services\OfferFormSaveService;
+use App\Services\OfferFormValidationException;
+use App\Services\OfferMailPrefillService;
+use App\Services\OfferMailPageService;
+use App\Services\OfferPdfService;
+use App\Services\OfferSourceMailService;
+use App\Services\OfferShowDataService;
+use App\Services\OfferShowMaintenanceService;
+use Throwable;
 
 final class OfferController extends AbstractController
 {
     public function show(): void
     {
-        \wenzel_offer_show_page_dispatch();
+        $this->offerShow();
+    }
+
+    private function offerShow(): void
+    {
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_offer_visibility_schema_ensure($pdo); $id=(int)($_GET['id'] ?? 0);
+        $debugShow = isset($_GET['debug']);
+        $dataService=new OfferShowDataService();try{$o=$dataService->offer($pdo,$id);}catch(Throwable $e){http_response_code(str_contains($e->getMessage(),'nicht gefunden')?404:500);echo $this->render('offers/show-error',['message'=>$e->getMessage()]);return;}
+        wenzel_sent_offer_edit_schema_ensure($pdo);wenzel_handle_sent_edit_unlock_param($pdo,(int)$o['id']);
+        // v511: Nach Runtime-Schema-Ensure/Entsperrung muss das Angebot neu geladen werden.
+        // Sonst fehlen `sent_edit_unlocked_at`/`sent_edit_unlocked_by` im bereits vorher geholten Array
+        // und die Versandbuttons bleiben trotz Entsperrung gesperrt.
+        try{$o=$dataService->offer($pdo,$id);}catch(Throwable){}
+        $offerBlocksLocked = wenzel_offer_edit_is_locked($o);
+        $offerEditLockReason = wenzel_offer_edit_lock_reason($o);
+        $maintenance=(new OfferShowMaintenanceService())->run($pdo,$o,$offerBlocksLocked);$automaticIntroTemplateApplied=$maintenance['automaticIntroTemplateApplied'];$automaticIntroTemplateTitle=$maintenance['automaticIntroTemplateTitle'];
+        $offerStatusOptions = wenzel_offer_status_options($pdo);
+        $offerPdfArchiveCount = wenzel_offer_pdf_archive_count($pdo, (int)$o['id']);
+        $offerPublicPdfAccessCount = wenzel_offer_public_pdf_access_count($pdo, (int)$o['id']);
+        // v1226: Harte Direktabsicherung im Offer-Show-Kontext.
+        // Die Apache-Warnungen aus dem Serverlog passen zu einem alten Codepfad mit direktem Zugriff
+        // auf email/phone und nicht initialisiertem sentEditOverride. Deshalb werden Override, Suffix
+        // und Hidden-Input hier einmalig als sichere String-/Bool-Werte aufgebaut und später nur noch
+        // diese fertigen Werte verwendet.
+        $sentEditOverride = false;
+        try {
+            $sentEditOverride = function_exists('wenzel_sent_offer_edit_override') ? (bool)wenzel_sent_offer_edit_override() : false;
+        } catch (Throwable $e) {
+            $sentEditOverride = false;
+        }
+        $sentEditQuerySuffix = $sentEditOverride ? '&confirm_sent_block_edit=1' : '';
+        $sentEditOverrideInput = $sentEditOverride ? '<input type="hidden" name="confirm_sent_block_edit" value="1">' : '';
+
+
+        $sections=$dataService->sections($pdo,$id);$items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge($maintenance['errors'],$sections['sectionErrors']);
+
+        echo $this->render('offers/show', get_defined_vars());
+        exit;
     }
 
     public function approval(): void
@@ -20,7 +70,7 @@ final class OfferController extends AbstractController
 
     public function pdf(): void
     {
-        \wenzel_offer_pdf_dispatch();
+        (new OfferPdfService())->streamFromRequest();
     }
 
     public function pdfArchives(): string
@@ -68,17 +118,17 @@ final class OfferController extends AbstractController
 
     public function documents(): void
     {
-        \wenzel_offer_documents_dispatch();
+        (new OfferDocumentService())->page();
     }
 
     public function sendMail(): void
     {
-        \wenzel_offer_send_mail_page_dispatch('/admin/offers/send-mail');
+        (new OfferMailPageService())->handle('/admin/offers/send-mail');
     }
 
     public function sendLinkMail(): void
     {
-        \wenzel_offer_send_mail_page_dispatch('/admin/offers/send-link-mail');
+        (new OfferMailPageService())->handle('/admin/offers/send-link-mail');
     }
 
     public function freightPdfCheck(): void
@@ -173,8 +223,8 @@ final class OfferController extends AbstractController
     public function renumberBlocks(): void { \wenzel_offer_renumber_blocks_dispatch(); }
     public function moveBlock(): void { \wenzel_offer_move_block_dispatch(); }
     public function loadBlockTemplate(): void { \wenzel_offer_load_block_template_dispatch(); }
-    public function sourceMailAttach(): void { \wenzel_offer_source_mail_attach_dispatch(); }
-    public function sourceMailDownload(): void { \wenzel_offer_source_mail_download_dispatch(); }
+    public function sourceMailAttach(): void { (new OfferDocumentService())->attachSourceMail(); }
+    public function sourceMailDownload(): void { (new OfferDocumentService())->downloadSourceMail(); }
     public function pdfDownload(): void { \wenzel_offer_pdf_download_dispatch(); }
     public function pdfArchiveDownload(): void { \wenzel_offer_pdf_archive_download_dispatch(); }
     public function priceRequestCreateSave(): void { \wenzel_offer_price_request_create_save_dispatch(); }
@@ -299,7 +349,7 @@ final class OfferController extends AbstractController
 
     public function sendInternalMail(): void
     {
-        \wenzel_offer_send_mail_page_dispatch('/admin/offers/send-internal-mail');
+        (new OfferMailPageService())->handle('/admin/offers/send-internal-mail');
     }
 
     public function publicPortal(): void
@@ -309,17 +359,264 @@ final class OfferController extends AbstractController
 
     public function create(): void
     {
-        \wenzel_offer_form_dispatch('/admin/offers/create');
+        $this->offerForm();
     }
 
     public function edit(): void
     {
-        \wenzel_offer_form_dispatch('/admin/offers/edit');
+        $this->offerForm();
+    }
+
+    private function offerForm(): void
+    {
+        try{
+            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\wenzel_customer_default_offer_contacts_schema_ensure($pdo);\wenzel_offer_customer_contacts_schema_ensure($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
+            $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
+            $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
+            $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
+            if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
+            if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
+            $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id]);return;}
+            $formData=(new OfferFormDataService())->load($pdo,$id,$offer);extract($formData,EXTR_SKIP);
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\wenzel_admin_url_with_query($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST);}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\wenzel_admin_url_with_query('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\wenzel_admin_url_with_query($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
+            $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
+            echo $this->render('offers/form',get_defined_vars());
+        }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }
 
     public function blockEdit(): void
     {
-        \wenzel_offer_block_edit_dispatch();
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+
+        $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
+        $blockInstanceId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+
+        if (!$offerId || !$blockInstanceId) {
+            redirect('/admin/offers');
+        }
+
+        $automaticIntroTemplateApplied = 0;
+        $automaticIntroTemplateTitle = '';
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $automaticIntroTemplateTitle = wenzel_offer_is_pure_daily_price_offer($pdo, $offerId) ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
+            $automaticIntroTemplateApplied = wenzel_offer_apply_automatic_intro_template($pdo, $offerId);
+        }
+
+        $defaultTextAlignSelect = db_column_exists('offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
+        $defaultDataSelect = db_column_exists('offer_blocks', 'default_data_json') ? ', ob.default_data_json AS library_default_data_json' : ', NULL AS library_default_data_json';
+        $defaultPageSelect = '';
+        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_before') ? ', ob.default_page_break_before AS library_default_page_break_before' : ', 0 AS library_default_page_break_before';
+        $defaultPageSelect .= db_column_exists('offer_blocks', 'default_page_break_after') ? ', ob.default_page_break_after AS library_default_page_break_after' : ', 0 AS library_default_page_break_after';
+        $libraryGroupSelect = db_column_exists('offer_blocks', 'group_code') ? ', ob.group_code AS library_group_code' : ', NULL AS library_group_code';
+        $libraryDisplaySelect = db_column_exists('offer_blocks', 'default_display_number') ? ', ob.default_display_number AS library_default_display_number' : ', NULL AS library_default_display_number';
+        $libraryStructureSelect = db_column_exists('offer_blocks', 'structure_area_key') ? ', ob.structure_area_key AS library_structure_area_key' : ', NULL AS library_structure_area_key';
+        // v1424: Ältere/übernommene Instanzen können einen NULL-Wert in is_enabled tragen.
+        // Diese Datensätze sind fachlich aktiv und dürfen nicht kommentarlos aus der Bearbeitung fallen.
+        try {
+            $normalizeEnabled = $pdo->prepare('UPDATE offer_block_instances SET is_enabled=1 WHERE id=:id AND offer_id=:offer_id AND is_enabled IS NULL');
+            $normalizeEnabled->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
+        } catch (Throwable $e) {
+            // Schema-/Kompatibilitätsfehler dürfen die eigentliche Diagnose nicht verdecken.
+        }
+
+        $stmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.block_type, ob.description AS library_description, ob.config_json, ob.default_content AS library_default_content, ob.default_title AS library_default_title, ob.sort_order AS library_sort_order, ob.is_required'.$defaultTextAlignSelect.$defaultDataSelect.$defaultPageSelect.$libraryGroupSelect.$libraryDisplaySelect.$libraryStructureSelect.', g.name AS group_name
+            FROM offer_block_instances obi
+            LEFT JOIN offer_blocks ob ON ob.id=obi.block_id
+            LEFT JOIN offer_block_groups g ON g.code=obi.group_code
+            WHERE obi.id=:id AND obi.offer_id=:offer_id AND COALESCE(obi.is_enabled,1)=1
+            LIMIT 1');
+        $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
+        $block = $stmt->fetch();
+
+        if (!$block) {
+            // Nicht mehr still zur Angebotsseite springen: den tatsächlichen Zustand ermitteln.
+            $diagnoseStmt = $pdo->prepare('SELECT id, offer_id, COALESCE(is_enabled,1) AS is_enabled FROM offer_block_instances WHERE id=:id LIMIT 1');
+            $diagnoseStmt->execute([':id'=>$blockInstanceId]);
+            $foundBlock = $diagnoseStmt->fetch();
+
+            if ($foundBlock && (int)($foundBlock['offer_id'] ?? 0) !== $offerId) {
+                $correctOfferId = (int)($foundBlock['offer_id'] ?? 0);
+                redirect('/admin/offers/block-edit/?offer_id='.$correctOfferId.'&id='.$blockInstanceId.'&offer_reference_corrected=1');
+            }
+
+            page_start('Baustein nicht bearbeitbar', 'Der angeforderte Angebotsbaustein konnte nicht geöffnet werden.');
+            echo '<div class="uk-card uk-card-default uk-card-body w-card">';
+            if ($foundBlock && (int)($foundBlock['is_enabled'] ?? 1) === 0) {
+                echo '<h2 class="w-card-title">Baustein wurde entfernt</h2><p>Der Baustein gehört zu diesem Angebot, ist aber deaktiviert und wird deshalb nicht mehr als aktiver Angebotsbestandteil geführt.</p>';
+            } else {
+                echo '<h2 class="w-card-title">Baustein nicht gefunden</h2><p>Die Baustein-ID <strong>'.(int)$blockInstanceId.'</strong> ist dem Angebot <strong>'.(int)$offerId.'</strong> nicht als aktiver Baustein zugeordnet.</p>';
+            }
+            echo '<div class="uk-flex uk-flex-wrap" style="gap:8px"><a class="uk-button w-primary" href="/admin/offers/show?id='.(int)$offerId.'">Zum Angebot</a><a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></div></div>';
+            page_end();
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { wenzel_handle_sent_edit_unlock_param($pdo, $offerId); }
+
+        if (wenzel_offer_is_payment_terms_block($block)) {
+            // Auch ältere Instanzen werden in der Bearbeitung ausschließlich als Variable geführt.
+            $block['content'] = wenzel_offer_payment_terms_content_template();
+        }
+
+        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
+            wenzel_offer_block_lock_page($offerId);
+        }
+
+        $offerCustomerIdForBlock = 0;
+        try {
+            $offerCustomerStmt = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
+            $offerCustomerStmt->execute([':id'=>$offerId]);
+            $offerCustomerIdForBlock = (int)($offerCustomerStmt->fetchColumn() ?: 0);
+        } catch (Throwable) {
+            $offerCustomerIdForBlock = 0;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_check();
+            (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
+        }
+
+        $blockData = offer_block_instance_data($block);
+
+        $isFreightBlock = offer_is_freight_matrix_block($block);
+        $freightMatrixPicker = [
+            'ready' => false,
+            'sets' => [],
+            'country_options' => [],
+            'zone_model_options' => [],
+            'pallet_options' => [],
+            'weight_options' => [],
+            'selected_country' => '',
+            'selected_zone_model' => '',
+            'selected_pallet' => '',
+            'selected_set_id' => 0,
+        ];
+        if ($isFreightBlock && function_exists('freight_tariff_ready') && freight_tariff_ready()) {
+            try {
+                $recipientCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
+                $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+                $freightSets = offer_filter_freight_sets_by_destination_country($freightSets, $recipientCountry);
+                $countryOptions = [];
+                foreach ($freightSets as $set) {
+                    $country = strtoupper(trim((string)($set['country_code'] ?? '')));
+                    if ($country === '') { $country = 'AT'; }
+                    $countryOptions[$country] = $country;
+                }
+
+                $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
+                $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
+                if ($selectedSetId <= 0 && !$hasMatrixFilterInput && $blockInstanceId > 0) {
+                    try {
+                        $storedData = offer_block_instance_data(['data_json' => (string)($block['data_json'] ?? '')]);
+                        $selectedSetId = (int)($storedData['freight_tariff_set_id'] ?? $storedData['tariff_set_id'] ?? 0);
+                    } catch (Throwable) {}
+                }
+
+                $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
+                $selectedZoneModel = trim((string)($_GET['zone_model_id'] ?? ''));
+                $selectedPallet = trim((string)($_GET['pallet_type_code'] ?? ''));
+
+                if ($selectedSetId > 0) {
+                    foreach ($freightSets as $set) {
+                        if ((int)$set['id'] === $selectedSetId) {
+                            $selectedCountry = strtoupper(trim((string)($set['country_code'] ?? $selectedCountry)));
+                            $selectedZoneModel = (string)($set['zone_model_id'] ?? $selectedZoneModel);
+                            $selectedPallet = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : (string)($set['pallet_type_code'] ?: ($set['loading_equipment_code'] ?? $set['tariff_basis'] ?? $selectedPallet));
+                            break;
+                        }
+                    }
+                }
+
+                if ($recipientCountry !== '' && isset($countryOptions[$recipientCountry])) { $selectedCountry = $recipientCountry; }
+                if ($selectedCountry === '' || !isset($countryOptions[$selectedCountry])) { $selectedCountry = (string)array_key_first($countryOptions); }
+
+                $zoneModelOptions = [];
+                foreach ($freightSets as $set) {
+                    $country = strtoupper(trim((string)($set['country_code'] ?? '')));
+                    if ($country === '') { $country = 'AT'; }
+                    if ($selectedCountry !== '' && $country !== $selectedCountry) { continue; }
+                    $zoneModelId = (string)($set['zone_model_id'] ?? '');
+                    if ($zoneModelId === '') { $zoneModelId = '0'; }
+                    $zoneModelOptions[$zoneModelId] = function_exists('wenzel_zone_model_label') ? wenzel_zone_model_label($set) : trim((string)($set['zone_model_name'] ?? 'Standard-Zonenmodell'));
+                }
+                if ($selectedZoneModel === '' || !isset($zoneModelOptions[$selectedZoneModel])) { $selectedZoneModel = (string)array_key_first($zoneModelOptions); }
+
+                $palletOptions = [];
+                foreach ($freightSets as $set) {
+                    $country = strtoupper(trim((string)($set['country_code'] ?? '')));
+                    if ($country === '') { $country = 'AT'; }
+                    $zoneModelId = (string)($set['zone_model_id'] ?? '');
+                    if ($zoneModelId === '') { $zoneModelId = '0'; }
+                    if ($selectedCountry !== '' && $country !== $selectedCountry) { continue; }
+                    if ($selectedZoneModel !== '' && $zoneModelId !== $selectedZoneModel) { continue; }
+                    $palletCode = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : trim((string)($set['pallet_type_code'] ?? $set['loading_equipment_code'] ?? $set['tariff_basis'] ?? 'PAL'));
+                    if ($palletCode === '') { $palletCode = 'default'; }
+                    $palletLabel = function_exists('wenzel_matrix_loading_unit_label') ? wenzel_matrix_loading_unit_label($set) : $palletCode;
+                    $palletOptions[$palletCode] = $palletLabel;
+                }
+                if ($selectedPallet === '' || !isset($palletOptions[$selectedPallet])) { $selectedPallet = (string)array_key_first($palletOptions); }
+
+                $weightOptions = [];
+                foreach ($freightSets as $set) {
+                    $country = strtoupper(trim((string)($set['country_code'] ?? '')));
+                    if ($country === '') { $country = 'AT'; }
+                    $zoneModelId = (string)($set['zone_model_id'] ?? '');
+                    if ($zoneModelId === '') { $zoneModelId = '0'; }
+                    $palletCode = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : trim((string)($set['pallet_type_code'] ?? $set['loading_equipment_code'] ?? $set['tariff_basis'] ?? 'PAL'));
+                    if ($palletCode === '') { $palletCode = 'default'; }
+                    if ($country !== $selectedCountry || $zoneModelId !== $selectedZoneModel || $palletCode !== $selectedPallet) { continue; }
+                    $label = trim((string)($set['name'] ?? 'Matrix'));
+                    $from = $set['max_weight_from_kg'] ?? null;
+                    $to = $set['max_weight_to_kg'] ?? ($set['max_weight_kg'] ?? null);
+                    if ($from !== null || $to !== null) {
+                        $label .= ' · ';
+                        if ($from !== null && $from !== '') { $label .= number_format((float)$from, 0, ',', '.').'–'; }
+                        $label .= ($to !== null && $to !== '') ? number_format((float)$to, 0, ',', '.').' kg' : 'offen';
+                    }
+                    $weightOptions[(int)$set['id']] = $label;
+                }
+                if ($selectedSetId <= 0 || !isset($weightOptions[$selectedSetId])) { $selectedSetId = (int)array_key_first($weightOptions); }
+                $freightMatrixPicker = [
+                    'ready' => (bool)$freightSets,
+                    'sets' => $freightSets,
+                    'country_options' => $countryOptions,
+                    'zone_model_options' => $zoneModelOptions,
+                    'pallet_options' => $palletOptions,
+                    'weight_options' => $weightOptions,
+                    'selected_country' => $selectedCountry,
+                    'selected_zone_model' => $selectedZoneModel,
+                    'selected_pallet' => $selectedPallet,
+                    'selected_set_id' => $selectedSetId,
+                ];
+            } catch (Throwable $e) {
+                $freightMatrixPicker['error'] = $e->getMessage();
+            }
+        }
+
+        $navStmt = $pdo->prepare('SELECT id, display_number, document_sort_order, sort_order FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
+        $navStmt->execute([':offer_id'=>$offerId]);
+        $navBlocks = offer_sort_block_instances($navStmt->fetchAll());
+        $prevId = 0;
+        $nextId = 0;
+        foreach ($navBlocks as $navIndex => $navBlock) {
+            if ((int)($navBlock['id'] ?? 0) === $blockInstanceId) {
+                $prevId = isset($navBlocks[$navIndex - 1]) ? (int)$navBlocks[$navIndex - 1]['id'] : 0;
+                $nextId = isset($navBlocks[$navIndex + 1]) ? (int)$navBlocks[$navIndex + 1]['id'] : 0;
+                break;
+            }
+        }
+
+        $editorKind = offer_block_editor_kind($block);
+        $textTemplates = offer_text_templates_for_block((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
+        $globalVariables = [];
+        try {
+            if (global_text_variables_ready()) {
+                $globalVariables = $pdo->query('SELECT variable_key, label FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
+            }
+        } catch (Throwable) {}
+
+        echo (new \App\Views\ViewRenderer())->render('offers/block-edit', get_defined_vars());
+        exit;
     }
 
     public function trash(): string

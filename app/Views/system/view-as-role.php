@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Ansicht als Funktion', 'Superadmins können das Backend temporär mit den Rechten einer anderen Rolle prüfen.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Ansicht als Funktion', 'Superadmins können das Backend temporär mit den Rechten einer anderen Rolle prüfen.');
     $activeRole = method_exists(Auth::class, 'viewAsRole') ? Auth::viewAsRole() : null;
     if ($activeRole) {
         echo '<div class="uk-alert-warning" uk-alert><strong>Aktive Prüfansicht:</strong> Sie sehen das System aktuell als <strong>'.e((string)$activeRole['name']).'</strong>. Ihre echte Superadmin-Berechtigung bleibt nur für das Umschalten erhalten.</div>';
@@ -22,4 +36,4 @@
     if (!$roles) { echo '<tr><td colspan="5"><div class="w-empty">Keine Rollen vorhanden.</div></td></tr>'; }
     echo '</tbody></table></div>';
     echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Wichtig:</strong> Diese Funktion simuliert Berechtigungen. Der echte Benutzer bleibt angemeldet, alle Aktionen werden weiterhin mit dem Superadmin-User protokolliert.</div>';
-    page_end();\n
+    page_end();

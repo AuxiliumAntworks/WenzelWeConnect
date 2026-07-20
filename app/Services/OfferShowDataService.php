@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+use PDO;
+use RuntimeException;
+use Throwable;
+final class OfferShowDataService
+{
+    public function offer(PDO $pdo,int $id): array
+    {
+        $stmt=$pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code,c.email customer_email,c.phone customer_phone,cc.salutation contact_salutation,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.title contact_title,cc.position contact_position,cc.department contact_department,cc.email contact_email,cc.phone contact_phone,cc.mobile contact_mobile FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id WHERE o.id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch();if(!$offer)throw new RuntimeException('Angebot nicht gefunden.');$offer=\wenzel_offer_apply_recipient_address($pdo,$offer);
+        $defaults=['email'=>'','phone'=>'','customer_email'=>'','customer_phone'=>'','contact_email'=>'','contact_phone'=>'','contact_mobile'=>'','contact_position'=>'','contact_department'=>'','hidden_at'=>'','hidden_by'=>'','hidden_reason'=>''];$offer=array_replace($defaults,$offer);$offer['email']=trim((string)$offer['email'])?:$offer['customer_email'];$offer['phone']=trim((string)$offer['phone'])?:$offer['customer_phone'];foreach(['title','project_name','customer_name'] as $field)$offer[$field]=\wenzel_display_text((string)($offer[$field]??''));return $offer;
+    }
+
+    public function sections(PDO $pdo,int $id): array
+    {
+        $items=$blocks=$available=$freight=[];$check=['required'=>[],'warnings'=>[],'ready'=>false,'missing_count'=>0];$errors=[];
+        try{$stmt=$pdo->prepare('SELECT * FROM offer_items WHERE offer_id=:id ORDER BY sort_order,id');$stmt->execute([':id'=>$id]);$items=$stmt->fetchAll();}catch(Throwable $e){$errors[]='Positionen: '.$e->getMessage();}
+        if(\offer_blocks_ready()){
+            try{$check=\offer_checklist($id);}catch(Throwable $e){$errors[]='Angebotsprüfung: '.$e->getMessage();}
+            try{if(\offer_block_editor_ready()){$sql='SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,ob.structure_area_key library_structure_area_key,ob.group_code library_group_code,COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,"")) group_code,COALESCE(NULLIF(ob.group_code,""),NULLIF(obi.group_code,"")) resolved_group_code FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.document_sort_order,obi.sort_order,obi.id';}else{$sql='SELECT obi.*,ob.name library_name,ob.code library_code,ob.block_type,ob.config_json,ob.default_data_json library_default_data_json,ob.default_content library_default_content,ob.is_required,"Baustein" group_code,"" display_number,ob.sort_order document_sort_order,"open" edit_status FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.sort_order,obi.id';}$stmt=$pdo->prepare($sql);$stmt->execute([':id'=>$id]);$blocks=\offer_prepare_block_instances_canonical($stmt->fetchAll());}catch(Throwable $e){$errors[]='Bausteine im Angebot: '.$e->getMessage();}
+            try{$sectorReady=\db_column_exists('offer_blocks','sector_code')&&\db_table_exists($pdo,'offer_block_sectors');$sectorSelect=$sectorReady?',b.sector_code,s.name sector_name':',"general" sector_code,"Allgemein" sector_name';$sectorJoin=$sectorReady?' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code':'';$sectorOrder=$sectorReady?'COALESCE(s.sort_order,10),':'';$available=$pdo->query('SELECT b.id,b.name,b.code,b.description,b.block_type,b.group_code,b.default_display_number,b.default_title,b.sort_order,c.name category_name,g.name group_name'.$sectorSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 AND b.code<>"custom.text.kontaktdaten" AND COALESCE(b.group_code,"")<>"corporate_contact" ORDER BY '.$sectorOrder.'b.group_code,b.sort_order,b.name')->fetchAll();$available=\offer_sort_block_templates($available);}catch(Throwable $e){$errors[]='Bausteinbibliothek: '.$e->getMessage();}
+        }
+        try{if(function_exists('freight_tariff_ready')&&\freight_tariff_ready()){$stmt=$pdo->prepare('SELECT l.*,s.name tariff_name,s.country_code,z.zone_name,r.row_label FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:id ORDER BY l.sort_order,l.id');$stmt->execute([':id'=>$id]);$freight=$stmt->fetchAll();}}catch(Throwable $e){$errors[]='Frachtpositionen: '.$e->getMessage();}
+        return ['items'=>$items,'blockInstances'=>$blocks,'availableBlocks'=>$available,'freightLines'=>$freight,'check'=>$check,'sectionErrors'=>$errors];
+    }
+}

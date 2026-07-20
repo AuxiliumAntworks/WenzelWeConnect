@@ -3,11 +3,14 @@
 namespace App\Http\Controller;
 
 use App\Services\ZoneModelImportService;
+use App\Services\OfferBlockCatalogActionService;
+use App\Services\OfferBlockCatalogDataService;
 
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use PDO;
+use RuntimeException;
 use Throwable;
 
 final class OfferSettingsController extends AbstractController
@@ -48,7 +51,6 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/admin/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
                 ['/admin/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
-                ['/admin/settings/freight-costs','Frachtkosten-Grundlagen','Globale Länder, Zonenmodelle und Lademittel verwalten.','grid'],
                 ['/admin/settings/zone-model-import','Zonenmodell-Import','Globale Zonenmodelle und PLZ-Zuordnungen importieren.','upload'],
                 ['/admin/settings/fuel-surcharges','Zuschläge','SVS-, Treibstoff- und Zuschlagstabellen pflegen.','tag'],
                 ['/admin/settings/price-adjustments','Preiswartung','Preisänderungen administrieren.','refresh'],
@@ -252,14 +254,9 @@ final class OfferSettingsController extends AbstractController
         echo $this->render('settings/offer-statuses',['rows'=>$pdo->query('SELECT * FROM offer_statuses ORDER BY sort_order,label')->fetchAll(),'rejectionReasons'=>wenzel_offer_rejection_reasons($pdo,false)]);
     }
 
-    public function freightCosts(): void
+    public function freightCosts(): never
     {
-        require_offers_ready();require_offer_blocks_ready();require_freight_tariff_ready();$pdo=Database::pdo();
-        $countries=$zoneModels=$loadingUnits=[];try{$countries=$pdo->query('SELECT country_code,name FROM freight_countries WHERE is_active=1 ORDER BY name,country_code')->fetchAll();}catch(Throwable){}
-        try{$zoneModels=$pdo->query('SELECT id,country_code,name,sender_location_label FROM freight_zone_models WHERE is_active=1 ORDER BY country_code,sort_order,name LIMIT 500')->fetchAll();}catch(Throwable){}
-        try{if(db_table_exists($pdo,'freight_pallet_types')){wenzel_ensure_freight_pallet_short_label_column($pdo);}$loadingUnits=$pdo->query('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name LIMIT 500')->fetchAll();}catch(Throwable){}
-        $stats=[];foreach(['countries'=>'SELECT COUNT(*) FROM freight_countries WHERE is_active=1','zone_models'=>'SELECT COUNT(*) FROM freight_zone_models WHERE is_active=1','loading_units'=>'SELECT COUNT(*) FROM freight_pallet_types WHERE is_active=1'] as $key=>$sql){try{$stats[$key]=(int)$pdo->query($sql)->fetchColumn();}catch(Throwable){$stats[$key]=0;}}
-        echo $this->render('settings/freight-costs',['countries'=>$countries,'zoneModels'=>$zoneModels,'loadingUnits'=>$loadingUnits,'stats'=>$stats]);
+        $this->redirect('/admin/settings/offers');
     }
 
     public function offerScopedFreightNotice(): void
@@ -359,79 +356,344 @@ final class OfferSettingsController extends AbstractController
         echo $this->render('settings/zone-model-import',['raw'=>$raw,'country'=>$country,'preview'=>$preview,'countries'=>$pdo->query('SELECT country_code,name FROM freight_countries WHERE is_active=1 ORDER BY name')->fetchAll(),'models'=>$pdo->query('SELECT id,country_code,name FROM freight_zone_models ORDER BY country_code,name')->fetchAll()]);
     }
 
-    public function freight(): void { \wenzel_offer_freight_dispatch(); }
+    public function freight(): void
+    {
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); wenzel_freight_offer_matrix_tables_ensure($pdo);
+        try {
+
+        $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
+        $blockInstanceId = (int)($_GET['block_instance_id'] ?? $_POST['block_instance_id'] ?? 0);
+        $lineId = (int)($_GET['line_id'] ?? $_POST['line_id'] ?? 0);
+
+        // v1135: Kontext für die Matrix-Übernahme robust rekonstruieren.
+        // In einzelnen Browser-/Markup-Konstellationen kann ein POST aus dem Frachtkosten-Baustein
+        // ohne Hidden-Felder bei /admin/offers/freight landen. Dann darf nicht die globale
+        // Frachtkosten-Hinweisseite erscheinen, sondern der Angebotskontext wird aus dem Referrer
+        // übernommen. Die spätere Detailprüfung stellt weiterhin sicher, dass Angebot und Baustein
+        // tatsächlich zusammengehören.
+        if ($offerId <= 0) {
+            $ref = (string)($_SERVER['HTTP_REFERER'] ?? '');
+            if ($ref !== '') {
+                $refParts = parse_url($ref);
+                $refPath = (string)($refParts['path'] ?? '');
+                $refQuery = [];
+                parse_str((string)($refParts['query'] ?? ''), $refQuery);
+                if (in_array(rtrim($refPath, '/'), ['/admin/offers/block-edit', '/admin/offers/freight'], true)) {
+                    $offerId = (int)($refQuery['offer_id'] ?? 0);
+                    if ($blockInstanceId <= 0) {
+                        $blockInstanceId = (int)($refQuery['block_instance_id'] ?? ($refQuery['id'] ?? 0));
+                    }
+                } elseif (rtrim($refPath, '/') === '/admin/offers/show') {
+                    $offerId = (int)($refQuery['id'] ?? 0);
+                }
+            }
+        }
+
+        if ($offerId <= 0) {
+            page_start('Frachtkosten', 'Bitte zuerst ein Angebot auswählen. Die Frachtkosten-Matrix ist immer einem konkreten Angebot und optional einem Frachtkosten-Baustein zugeordnet.');
+            echo '<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten / Matrix laden</h2><p class="w-card-subtitle">Diese Seite benötigt eine Angebots-ID. Öffne zuerst ein Angebot und dort den Baustein „Frachtkosten“.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/offers"><span uk-icon="list"></span> Angebote öffnen</a><a class="uk-button uk-button-default" href="/admin/offers/tariff-matrix"><span uk-icon="table"></span> Tarifmatrix verwalten</a></div></div>';
+            echo '<div class="uk-alert-warning" uk-alert><h3>Kein Angebot ausgewählt</h3><p>Die Frachtkosten können nicht global bearbeitet werden, weil jede eingefügte Matrix einem Angebot und bei Bedarf einem Baustein zugeordnet wird.</p></div>';
+            try {
+                $recentOffers = $pdo->query('SELECT o.id, o.offer_number, o.offer_date, c.name AS customer_name FROM offers o LEFT JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC LIMIT 10')->fetchAll();
+                if ($recentOffers) {
+                    echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3 class="w-section-title">Letzte Angebote</h3><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Angebot</th><th>Kunde</th><th>Datum</th><th></th></tr></thead><tbody>';
+                    foreach ($recentOffers as $ro) {
+                        echo '<tr><td><strong>'.e((string)($ro['offer_number'] ?: '#'.$ro['id'])).'</strong></td><td>'.e((string)($ro['customer_name'] ?? '')).'</td><td>'.e((string)($ro['offer_date'] ?? '')).'</td><td><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$ro['id'].'">Angebot öffnen</a></td></tr>';
+                    }
+                    echo '</tbody></table></div></div>';
+                }
+            } catch (Throwable $ignore) {
+                echo '<p class="w-small w-muted">Die Angebotsliste konnte nicht geladen werden.</p>';
+            }
+            page_end();
+            exit;
+        }
+
+        $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id');
+        $stmt->execute([':id'=>$offerId]);
+        $offer = $stmt->fetch();
+        if (!$offer) {
+            page_start('Angebot nicht gefunden', 'Die Frachtkosten-Seite wurde mit einer ungültigen Angebots-ID geöffnet.');
+            echo '<div class="uk-alert-warning" uk-alert><h3>Angebot nicht gefunden</h3><p>Für die angegebene Angebots-ID existiert kein Angebot.</p></div>';
+            echo '<p><a class="uk-button w-primary" href="/admin/offers">Angebote öffnen</a> <a class="uk-button uk-button-default" href="/admin/offers/tariff-matrix">Tarifmatrix verwalten</a></p>';
+            page_end();
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { wenzel_handle_sent_edit_unlock_param($pdo, $offerId); }
+        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
+            wenzel_offer_block_lock_page($offerId);
+        }
+
+        if ($blockInstanceId > 0) {
+            $stmt = $pdo->prepare('SELECT id FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
+            $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
+            if (!$stmt->fetchColumn()) {
+                $blockInstanceId = 0;
+            }
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' && (string)($_GET['download_matrix_template'] ?? '') === 'xlsx') {
+            try {
+                $templateZoneModelId = (int)($_GET['template_zone_model_id'] ?? 0);
+                $templateLoadUnit = trim((string)($_GET['template_load_unit_code'] ?? 'EUP'));
+                $templateRows = max(1, min(200, (int)($_GET['template_price_rows'] ?? 10)));
+                $templateWeightTiers = isset($_GET['template_weight_tiers']);
+                if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein Lademittel auswählen.'); }
+                if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
+                $templateLoadStmt = $pdo->prepare('SELECT code FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+                $templateLoadStmt->execute([':code'=>$templateLoadUnit]);
+                $templateLoadUnit = (string)($templateLoadStmt->fetchColumn() ?: '');
+                if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
+                [$templateMatrixRows, $templateModel, $templateZoneCount] = wenzel_freight_matrix_template_rows($pdo, $templateZoneModelId, $templateLoadUnit, $templateRows, $templateWeightTiers);
+                $fileModelName = preg_replace('/[^A-Za-z0-9_-]+/', '_', trim((string)($templateModel['name'] ?? ('modell_'.$templateZoneModelId)))) ?: ('modell_'.$templateZoneModelId);
+                $filename = 'frachtmatrix_vorlage_'.strtoupper((string)($templateModel['country_code'] ?? 'AT')).'_'.$fileModelName.'_'.$templateZoneCount.'_zonen_'.$templateLoadUnit.($templateWeightTiers ? '_gewichtsstaffeln' : '').'.xlsx';
+                wenzel_xlsx_download($filename, $templateMatrixRows);
+            } catch (Throwable $e) {
+                http_response_code(400);
+                header('Content-Type: text/plain; charset=UTF-8');
+                echo 'Excel-Vorlage konnte nicht erzeugt werden: '.$e->getMessage();
+                exit;
+            }
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_check();
+            (new \App\Services\OfferFreightSaveService())->handle($pdo, $offerId, $blockInstanceId, $lineId);
+        }
+
+        $recipientCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
+        $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
+        $sets = offer_filter_freight_sets_by_destination_country($sets, $recipientCountry);
+        $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
+        $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
+        $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
+        $selectedZoneModel = trim((string)($_GET['zone_model_id'] ?? ''));
+        $selectedPallet = trim((string)($_GET['pallet_type_code'] ?? ''));
+
+        if ($selectedSetId <= 0 && $lineId > 0) {
+            $stmt=$pdo->prepare('SELECT tariff_set_id FROM offer_freight_tariff_lines WHERE id=:id AND offer_id=:offer_id');
+            $stmt->execute([':id'=>$lineId, ':offer_id'=>$offerId]);
+            $selectedSetId = (int)$stmt->fetchColumn();
+        }
+
+        $countryOptions = [];
+        try { $countryOptions = country_options(true); } catch (Throwable) { $countryOptions = []; }
+        foreach ($sets as $s) {
+            $cc = strtoupper(trim((string)($s['country_code'] ?? '')));
+            if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
+        }
+        if ($recipientCountry !== '') {
+            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => offer_destination_country_label($recipientCountry)];
+        }
+        if ($recipientCountry !== '') { $selectedCountry = $recipientCountry; }
+        if ($selectedCountry === '') {
+            if ($selectedSetId > 0) {
+                foreach ($sets as $s) { if ((int)$s['id'] === $selectedSetId) { $selectedCountry = strtoupper((string)$s['country_code']); break; } }
+            }
+            if ($selectedCountry === '' && $countryOptions) { $selectedCountry = (string)array_key_first($countryOptions); }
+            if ($selectedCountry === '' && $sets) { $selectedCountry = strtoupper((string)$sets[0]['country_code']); }
+        }
+
+        $zoneModelOptions = [];
+        if ($selectedCountry !== '' && function_exists('freight_zone_models_ready') && freight_zone_models_ready()) {
+            try {
+                $zmStmt = $pdo->prepare('SELECT id, name, sender_location_label, is_active FROM freight_zone_models WHERE country_code=:country AND is_active=1 ORDER BY sort_order, name, id');
+                $zmStmt->execute([':country'=>$selectedCountry]);
+                foreach ($zmStmt->fetchAll() as $zmRow) {
+                    $label = trim((string)($zmRow['name'] ?? ''));
+                    $sender = trim((string)($zmRow['sender_location_label'] ?? ''));
+                    if ($sender !== '' && stripos($label, $sender) === false) { $label .= ' · '.$sender; }
+                    $zoneModelOptions[(string)$zmRow['id']] = $label !== '' ? $label : ('Zonenmodell #'.(int)$zmRow['id']);
+                }
+            } catch (Throwable) {}
+        }
+        foreach ($sets as $s) {
+            if ($selectedCountry !== '' && strtoupper((string)$s['country_code']) !== $selectedCountry) { continue; }
+            $zm = (string)($s['zone_model_id'] ?? '');
+            if ($zm !== '' && !isset($zoneModelOptions[$zm])) { $zoneModelOptions[$zm] = wenzel_zone_model_label($s); }
+        }
+        if ($selectedZoneModel === '') {
+            if ($selectedSetId > 0) {
+                foreach ($sets as $s) { if ((int)$s['id'] === $selectedSetId) { $selectedZoneModel = (string)($s['zone_model_id'] ?? ''); break; } }
+            }
+            if ($selectedZoneModel === '' && $zoneModelOptions) { $selectedZoneModel = (string)array_key_first($zoneModelOptions); }
+        }
+
+        $palletOptions=[]; $weightOptions=[];
+        foreach ($sets as $s) {
+            if ($selectedCountry !== '' && strtoupper((string)$s['country_code']) !== $selectedCountry) { continue; }
+            if ($selectedZoneModel !== '' && (string)($s['zone_model_id'] ?? '') !== $selectedZoneModel) { continue; }
+            $pc = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($s) : (string)($s['pallet_type_code'] ?? $s['loading_equipment_code'] ?? $s['tariff_basis'] ?? 'PAL');
+            if ($pc === '') { $pc = 'default'; }
+            $palletOptions[$pc] = function_exists('wenzel_matrix_loading_unit_label') ? wenzel_matrix_loading_unit_label($s) : (string)($s['pallet_type_name'] ?? $s['loading_equipment_name'] ?? $s['tariff_basis'] ?? $pc);
+        }
+        if ($selectedPallet === '') {
+            if ($selectedSetId > 0) {
+                foreach ($sets as $s) { if ((int)$s['id'] === $selectedSetId) { $selectedPallet = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($s) : (string)($s['pallet_type_code'] ?? $s['loading_equipment_code'] ?? $s['tariff_basis'] ?? 'PAL'); break; } }
+            }
+            if ($selectedPallet === '' && $palletOptions) { $selectedPallet = (string)array_key_first($palletOptions); }
+        }
+        foreach ($sets as $s) {
+            $pc = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($s) : (string)($s['pallet_type_code'] ?? $s['loading_equipment_code'] ?? $s['tariff_basis'] ?? 'PAL');
+            if ($pc === '') { $pc = 'default'; }
+            if ($selectedCountry !== '' && strtoupper((string)$s['country_code']) !== $selectedCountry) { continue; }
+            if ($selectedZoneModel !== '' && (string)($s['zone_model_id'] ?? '') !== $selectedZoneModel) { continue; }
+            if ($selectedPallet !== '' && $pc !== $selectedPallet) { continue; }
+            $fromKg = (string)($s['max_weight_from_kg'] ?? '0');
+            $toKg = (string)($s['max_weight_to_kg'] ?? $s['max_weight_kg'] ?? 'offen');
+            $weightOptions[(int)$s['id']] = $fromKg.'–'.$toKg.' kg · '.$s['name'];
+        }
+        if ($selectedSetId <= 0) {
+            $existingSetSql = 'SELECT tariff_set_id FROM offer_freight_tariff_lines WHERE offer_id=:offer_id '.($blockInstanceId > 0 ? 'AND block_instance_id=:block_instance_id' : 'AND block_instance_id IS NULL').' AND tariff_set_id IS NOT NULL ORDER BY id DESC LIMIT 1';
+            $existingSetParams = [':offer_id'=>$offerId];
+            if ($blockInstanceId > 0) { $existingSetParams[':block_instance_id']=$blockInstanceId; }
+            $existingSetStmt = $pdo->prepare($existingSetSql);
+            $existingSetStmt->execute($existingSetParams);
+            $selectedSetId = (int)($existingSetStmt->fetchColumn() ?: 0);
+        }
+        if ($selectedSetId > 0) {
+            foreach ($sets as $s) {
+                if ((int)$s['id'] === $selectedSetId) {
+                    $selectedCountry = strtoupper((string)$s['country_code']);
+                    $selectedZoneModel = (string)($s['zone_model_id'] ?? '');
+                    $selectedPallet = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($s) : (string)($s['pallet_type_code'] ?: ($s['loading_equipment_code'] ?? $s['tariff_basis'] ?? 'PAL'));
+                    break;
+                }
+            }
+        }
+
+        $line = ['id'=>0,'tariff_set_id'=>$selectedSetId,'zone_id'=>0,'price_row_id'=>0,'pallet_count'=>1,'route_label'=>'Frachtkosten','from_text'=>'','to_text'=>'','net_price'=>'0.00','quantity'=>'1.000','note'=>'','sort_order'=>100];
+        if ($lineId > 0) {
+            $stmt=$pdo->prepare('SELECT * FROM offer_freight_tariff_lines WHERE id=:id AND offer_id=:offer_id LIMIT 1');
+            $stmt->execute([':id'=>$lineId, ':offer_id'=>$offerId]);
+            $loaded=$stmt->fetch();
+            if ($loaded) { $line = array_merge($line, $loaded); $selectedSetId=(int)($line['tariff_set_id'] ?: $selectedSetId); }
+        }
+
+        // v504: Die Frachtkostentabelle muss im Angebot gespeichert sein.
+        // Wenn ein Frachtbaustein/eine Matrix geöffnet wird und noch keine Angebotszeilen existieren,
+        // wird die ausgewählte Stammmatrix sofort materialisiert. Das PDF und spätere Bearbeitungen
+        // arbeiten damit ausschließlich auf gespeicherten Angebotsdaten.
+        $autoMaterializedOfferMatrix = false;
+        if (false && $selectedSetId > 0 && $blockInstanceId > 0 && $_SERVER['REQUEST_METHOD'] !== 'POST' && (int)($_GET['tariff_set_id'] ?? 0) > 0) {
+            $existingOfferMatrixRows = wenzel_offer_freight_line_count($pdo, $offerId, $selectedSetId, $blockInstanceId);
+            if ($existingOfferMatrixRows === 0) {
+                $insertedOfferMatrixRows = wenzel_offer_freight_matrix_materialize($pdo, $offerId, $selectedSetId, $blockInstanceId, false);
+                $autoMaterializedOfferMatrix = $insertedOfferMatrixRows > 0;
+                if ($autoMaterializedOfferMatrix) { wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $selectedSetId, $blockInstanceId); }
+            }
+        }
+
+        $zones=[]; $rows=[]; $prices=[];
+        if ($selectedSetId > 0) {
+            $z=$pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:set_id ORDER BY zone_number ASC, sort_order ASC, id ASC'); $z->execute([':set_id'=>$selectedSetId]); $zones=$z->fetchAll();
+            $r=$pdo->prepare('SELECT * FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id ORDER BY sort_order, row_label, pallet_count'); $r->execute([':set_id'=>$selectedSetId]); $rows=$r->fetchAll(); usort($rows, 'wenzel_matrix_row_compare');
+            $p=$pdo->prepare('SELECT * FROM freight_tariff_prices WHERE tariff_set_id=:set_id'); $p->execute([':set_id'=>$selectedSetId]);
+            foreach($p->fetchAll() as $pr) { $prices[(int)$pr['price_row_id'].'_'.(int)$pr['zone_id']] = (float)$pr['net_price']; }
+        }
+        $zonePlzMap = offer_zone_plz_labels(array_map(fn($z) => (int)$z['id'], $zones));
+        $selectedSet = null;
+        foreach ($sets as $candidateSet) {
+            if ((int)$candidateSet['id'] === (int)$selectedSetId) { $selectedSet = $candidateSet; break; }
+        }
+        $selectedMatrixName = $selectedSet ? wenzel_matrix_classification_label($selectedSet).' · '.(string)$selectedSet['name'] : 'Keine Matrix ausgewählt';
+
+        $ls=$pdo->prepare('SELECT l.*, s.name AS tariff_name, s.country_code, s.country_scope, s.tariff_basis, s.pallet_type_code, s.pallet_type_name, s.loading_equipment_code, s.loading_equipment_name, s.pallet_height_cm, s.max_weight_from_kg, s.max_weight_to_kg, s.max_weight_kg, z.zone_name, z.zone_number, z.description AS zone_description, z.sort_order AS zone_sort_order, r.row_label, r.sort_order AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id '.($blockInstanceId ? 'AND (l.block_instance_id=:block_instance_id OR l.block_instance_id IS NULL)' : '').' ORDER BY COALESCE(r.sort_order, l.sort_order), r.row_label, COALESCE(z.sort_order,z.zone_number), l.id');
+        $params=[':offer_id'=>$offerId]; if ($blockInstanceId) { $params[':block_instance_id']=$blockInstanceId; } $ls->execute($params); $lines=$ls->fetchAll();
+
+        $offerLineByRowZone = [];
+        $customerRowsById = [];
+        foreach ($lines as $freightLineForGrid) {
+            $rzKey = (int)($freightLineForGrid['price_row_id'] ?? 0).'_'.(int)($freightLineForGrid['zone_id'] ?? 0);
+            if ($rzKey !== '0_0') { $offerLineByRowZone[$rzKey] = $freightLineForGrid; }
+            $customerPriceRowId = (int)($freightLineForGrid['price_row_id'] ?? 0);
+            if ($customerPriceRowId > 0 && !isset($customerRowsById[$customerPriceRowId])) {
+                $lineFromText = trim((string)($freightLineForGrid['from_text'] ?? ''));
+                $masterRowLabel = trim((string)($freightLineForGrid['row_label'] ?? ''));
+                if ($masterRowLabel !== '' && preg_match('/^[A-Z]{2}\s*·.*\bkg\b/iu', $lineFromText)) {
+                    $lineFromText = $masterRowLabel;
+                }
+                $customerRowsById[$customerPriceRowId] = [
+                    'id' => $customerPriceRowId,
+                    'row_label' => (string)($lineFromText ?: $masterRowLabel ?: $freightLineForGrid['route_label'] ?: ('Zeile '.$customerPriceRowId)),
+                    'sort_order' => (int)($freightLineForGrid['row_sort_order'] ?? $freightLineForGrid['sort_order'] ?? 0),
+                    'pallet_count' => (int)($freightLineForGrid['pallet_count'] ?? 0),
+                ];
+            }
+        }
+        $customerRows = array_values($customerRowsById);
+        usort($customerRows, static function(array $a, array $b): int {
+            return ((int)($a['sort_order'] ?? 0) <=> (int)($b['sort_order'] ?? 0))
+                ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
+        });
+
+        echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
+        exit;
+        } catch (Throwable $e) {
+            error_log('Frachtkosten-Seite Fehler: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+            http_response_code(500);
+            page_start('Frachtkosten konnten nicht geladen werden', 'Die Seite wurde abgefangen, damit der konkrete Fehler sichtbar wird.');
+            echo '<div class="uk-alert-danger" uk-alert><h3>Technischer Fehler in der Frachtkosten-Seite</h3><p>Bitte die untenstehende Meldung prüfen. Häufige Ursache: Live-Datenbankstruktur passt noch nicht zum aktuellen Paket.</p></div>';
+            echo '<div class="w-form-panel"><h3 class="w-section-title">Fehlerdetails</h3><pre class="w-debug">'.e($e->getMessage().'\n'.$e->getFile().':'.$e->getLine()).'</pre>';
+            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)($offerId ?? 0).'">Zurück zum Angebot</a> <a class="uk-button uk-button-default" href="/admin/settings/tariffs">Tarifmatrizen prüfen</a></p></div>';
+            page_end(); exit;
+        }
+    }
     public function numbering(): void { \wenzel_offer_numbering_settings_dispatch(); }
     public function blockGroups(): void { \wenzel_offer_block_groups_settings_dispatch(); }
     public function services(): void { \wenzel_offer_services_settings_dispatch('/admin/settings/services'); }
     public function legacyServices(): void { \wenzel_offer_services_settings_dispatch('/admin/offers/services'); }
-    public function blocks(): void { \wenzel_offer_blocks_settings_dispatch(); }
+    public function blocks(): void
+    {
+        \require_login();
+        Auth::requirePermission('offers.blocks');
+        \require_offers_ready();
+        \require_offer_blocks_ready();
+        $pdo = Database::pdo();
+        \offer_block_structure_mapping_schema_ensure($pdo);
+        \offer_structure_rules_schema_ensure($pdo);
+        \offer_intermodal_schema_ensure($pdo);
+
+        if (!\db_column_exists('offer_blocks', 'default_data_json')) {
+            echo $this->render('settings/migration-required', [
+                'title' => 'Standard-Werte noch nicht installiert',
+                'subtitle' => 'Die Baustein-Bibliothek benötigt ein Datenbankupdate.',
+                'migration' => '020_offer_block_default_values.sql',
+            ]);
+            return;
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            (new OfferBlockCatalogActionService())->handle($pdo);
+        }
+
+        echo $this->render('settings/blocks', (new OfferBlockCatalogDataService())->load($pdo));
+    }
     public function svsInsurance(): void { \wenzel_offer_svs_insurance_settings_dispatch(); }
     public function surcharges(): void
     {
-            require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
-        
-            if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['fuel_action'] ?? '') === 'save_fuel_surcharges') {
-                $validFrom = $_POST['valid_from'] ?? [];
-                $validTo = $_POST['valid_to'] ?? [];
-                $dieselFrom = $_POST['diesel_price_from'] ?? [];
-                $dieselTo = $_POST['diesel_price_to'] ?? [];
-                $percent = $_POST['surcharge_percent'] ?? [];
-                $adjustment = $_POST['adjustment_timing'] ?? [];
-                $source = $_POST['source_url'] ?? [];
-                $active = $_POST['is_active'] ?? [];
-        
-                $pdo->beginTransaction();
-                try {
-                    if (db_table_exists($pdo, 'offer_fuel_surcharge_table')) {
-                        $pdo->exec('DELETE FROM offer_fuel_surcharge_table');
-                        $ins = $pdo->prepare('INSERT INTO offer_fuel_surcharge_table (valid_from, valid_to, diesel_price_from, diesel_price_to, surcharge_percent, source_url, adjustment_timing, is_active, created_at, updated_at) VALUES (:valid_from, :valid_to, :diesel_from, :diesel_to, :percent, :source_url, :adjustment, :is_active, NOW(), NOW())');
-                        $max = max(count((array)$validFrom), count((array)$percent));
-                        for ($i=0; $i<$max; $i++) {
-                            $vf = trim((string)($validFrom[$i] ?? ''));
-                            $sp = str_replace(',', '.', trim((string)($percent[$i] ?? '')));
-                            if ($vf === '' && $sp === '') { continue; }
-                            if ($vf === '') { $vf = date('Y-m-d'); }
-                            if ($sp === '' || !is_numeric($sp)) { continue; }
-                            $vt = trim((string)($validTo[$i] ?? ''));
-                            $df = str_replace(',', '.', trim((string)($dieselFrom[$i] ?? '')));
-                            $dt = str_replace(',', '.', trim((string)($dieselTo[$i] ?? '')));
-                            $ins->execute([
-                                ':valid_from'=>$vf,
-                                ':valid_to'=>$vt !== '' ? $vt : null,
-                                ':diesel_from'=>is_numeric($df) ? $df : null,
-                                ':diesel_to'=>is_numeric($dt) ? $dt : null,
-                                ':percent'=>$sp,
-                                ':source_url'=>trim((string)($source[$i] ?? '')) ?: null,
-                                ':adjustment'=>trim((string)($adjustment[$i] ?? '')) ?: null,
-                                ':is_active'=>isset($active[$i]) ? 1 : 0,
-                            ]);
-                        }
-                    }
-                    $pdo->commit();
-                    redirect('/admin/offers/surcharges?fuel_saved=1#fuel-surcharge-table');
-                } catch (Throwable $e) {
-                    if ($pdo->inTransaction()) { $pdo->rollBack(); }
-                    http_response_code(500);
-                    exit('Treibstoffzuschlagstabelle konnte nicht gespeichert werden: ' . e($e->getMessage()));
-                }
-            }
-        
-            $types=$pdo->query('SELECT * FROM offer_surcharge_types ORDER BY sort_order,name')->fetchAll();
-            $fuel=[];
-            if (db_table_exists($pdo, 'offer_fuel_surcharge_table')) {
-                $fuel=$pdo->query('SELECT * FROM offer_fuel_surcharge_table ORDER BY valid_from DESC, id DESC LIMIT 200')->fetchAll();
-            }
-        echo $this->render('settings/fuel-surcharges', get_defined_vars());
+        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready();
+        $pdo=Database::pdo();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            redirect('/admin/offers/surcharges?legacy_fuel_table_removed=1');
+        }
+        $types=$pdo->query('SELECT * FROM offer_surcharge_types ORDER BY sort_order,name')->fetchAll();
+        $fuelBlock=null;
+        $stmt=$pdo->query("SELECT id,name,code,is_active FROM offer_blocks WHERE code='surcharge.fuel' LIMIT 1");
+        if($stmt){$fuelBlock=$stmt->fetch() ?: null;}
+        echo $this->render('settings/fuel-surcharges', ['types'=>$types,'fuelBlock'=>$fuelBlock]);
     }
     public function tariffCountries(): void { \wenzel_offer_tariff_countries_settings_dispatch(); }
     public function tariffMatrix(): void
     {
         $path = '/admin/settings/tariff-matrix';
             require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
-        
+
             $setId = (int)($_GET['set_id'] ?? $_POST['set_id'] ?? 0);
             $matrixBasePath = ($path === '/admin/settings/tariff-matrix') ? '/admin/settings/tariff-matrix' : '/admin/offers/tariff-matrix';
-        
+
             // v297: Die Einstellungsseite startet nicht mehr automatisch in der großen Bearbeitungsmaske.
             // Zuerst wird eine schlanke Matrix-Auswahl angezeigt; die Preisbearbeitung öffnet erst nach bewusster Auswahl.
             if ($path === '/admin/settings/tariff-matrix' && $setId <= 0 && $_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -464,7 +726,7 @@ final class OfferSettingsController extends AbstractController
                     LIMIT 300';
                 $stmt = $pdo->prepare($sql); $stmt->execute($params); $sets = $stmt->fetchAll();
                 page_start('Preis-Matrizen', 'Schlanke Auswahl statt überladener Komplettmaske: erst filtern, dann genau eine Matrix bearbeiten.'); alert_saved();
-                echo '<div class="w-actionbar"><div><h2 class="w-card-title">Preis-Matrizen</h2><p class="w-card-subtitle">Matrixpflege in 3 Schritten: Zonenmodell finden, Matrix auswählen, Preise bearbeiten.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/freight-costs"><span uk-icon="grid"></span> Frachtkosten-Zentrale</a><a class="uk-button uk-button-default" href="/admin/settings/zone-models"><span uk-icon="location"></span> Zonenmodelle</a><a class="uk-button uk-button-default" href="/admin/settings/freight-import"><span uk-icon="upload"></span> Import</a><a class="uk-button w-primary" href="/admin/settings/tariffs"><span uk-icon="plus"></span> Neue Matrix</a></div></div>';
+                echo '<div class="w-actionbar"><div><h2 class="w-card-title">Preis-Matrizen</h2><p class="w-card-subtitle">Matrixpflege in 3 Schritten: Zonenmodell finden, Matrix auswählen, Preise bearbeiten.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/zone-models"><span uk-icon="location"></span> Zonenmodelle</a><a class="uk-button uk-button-default" href="/admin/settings/package-sizes"><span uk-icon="grid"></span> Lademittel</a><a class="uk-button uk-button-default" href="/admin/settings/freight-import"><span uk-icon="upload"></span> Import</a><a class="uk-button w-primary" href="/admin/settings/tariffs"><span uk-icon="plus"></span> Neue Matrix</a></div></div>';
                 echo '<form method="get" class="w-form-panel uk-margin-bottom"><div class="uk-grid-small uk-flex-bottom" uk-grid>';
                 echo '<div class="uk-width-1-6@l"><label>Land</label><select class="uk-select" name="country"><option value="">Alle</option>';
                 foreach ($countries as $c) { $cc=(string)($c['country_code'] ?? ''); if($cc==='') continue; echo '<option value="'.e($cc).'"'.selected($filterCountry,$cc).'>'.e($cc).'</option>'; }
@@ -484,7 +746,7 @@ final class OfferSettingsController extends AbstractController
                 echo '</div>';
                 page_end(); exit;
             }
-        
+
             if ($setId <= 0) {
                 $defaultStmt = $pdo->query('SELECT id FROM freight_tariff_sets WHERE is_default=1 AND is_active=1 ORDER BY id LIMIT 1');
                 $setId = (int)$defaultStmt->fetchColumn();
@@ -493,7 +755,7 @@ final class OfferSettingsController extends AbstractController
                     $setId = (int)$fallbackStmt->fetchColumn();
                 }
             }
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST' && $setId > 0) {
                 csrf_check();
                 $action = isset($_POST['delete_row_id']) ? 'delete_price_row' : (isset($_POST['delete_zone_id']) ? 'delete_zone' : (string)($_POST['action'] ?? 'save_prices'));
@@ -502,7 +764,7 @@ final class OfferSettingsController extends AbstractController
                 if ($action === 'save_prices' && (isset($_POST['matrix_import_text']) || isset($_FILES['matrix_import_file']))) {
                     $action = isset($_POST['direct_matrix_import']) ? 'import_matrix_schema' : 'preview_matrix_import';
                 }
-        
+
                 if ($action === 'copy_current_matrix') {
                     try {
                         $copyName = trim((string)($_POST['copy_name'] ?? ''));
@@ -520,7 +782,7 @@ final class OfferSettingsController extends AbstractController
                         redirect($matrixBasePath.'?set_id='.$setId.'&copy_error='.urlencode($e->getMessage()));
                     }
                 }
-        
+
                 if ($action === 'preview_matrix_import') {
                     try {
                         $importText = wenzel_matrix_import_input_from_request();
@@ -565,7 +827,7 @@ final class OfferSettingsController extends AbstractController
                             echo '<div><div class="w-kpi-label">Preisbasis</div><div class="w-card-title">'.e((string)($meta['preis'] ?? '—')).'</div></div>';
                         }
                         echo '</div></div>';
-        
+
                         if (!empty($preview['zone_numbers']) && !empty($preview['rows'])) {
                             echo '<div class="w-matrix-scroll uk-margin-bottom"><table class="uk-table uk-table-divider uk-table-hover w-matrix-table"><thead><tr><th>Zeile</th><th>Gewicht von</th><th>Gewicht bis</th><th>Info</th><th>Importlogik</th>';
                             foreach ($preview['zone_numbers'] as $zn) { echo '<th class="uk-text-right">Zone '.(int)$zn.'</th>'; }
@@ -580,7 +842,7 @@ final class OfferSettingsController extends AbstractController
                             }
                             echo '</tbody></table></div>';
                         }
-        
+
                         if ($preview['ok']) {
                             echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field().'<input type="hidden" name="action" value="import_matrix_schema"><input type="hidden" name="set_id" value="'.(int)$setId.'">';
                             echo '<textarea name="matrix_import_text" style="display:none">'.e($preview['raw']).'</textarea>';
@@ -601,7 +863,7 @@ final class OfferSettingsController extends AbstractController
                         page_end(); exit;
                     }
                 }
-        
+
                 if ($action === 'import_matrix_schema') {
                     try {
                         $importText = wenzel_matrix_import_input_from_request();
@@ -615,8 +877,8 @@ final class OfferSettingsController extends AbstractController
                         redirect($matrixBasePath.'?set_id='.$setId.'&import_error='.urlencode($e->getMessage()));
                     }
                 }
-        
-        
+
+
                 if ($action === 'save_matrix_meta') {
                     $postedPalletCode = trim((string)($_POST['pallet_type_code'] ?? ''));
                     $postedZoneModelId = (int)($_POST['zone_model_id'] ?? 0);
@@ -653,16 +915,16 @@ final class OfferSettingsController extends AbstractController
                         ':is_active' => isset($_POST['is_active']) ? 1 : 0,
                         ':uid' => current_user_id(),
                     ];
-        
+
                     if ($data[':is_default'] === 1) {
                         $pdo->prepare('UPDATE freight_tariff_sets SET is_default=0 WHERE id<>:id')->execute([':id'=>$setId]);
                     }
-        
+
                     $pdo->prepare('UPDATE freight_tariff_sets SET name=:name, description=:description, country_code=:country_code, zone_model_id=:zone_model_id, country_scope=:country_scope, pallet_type_code=:pallet_type_code, pallet_type_name=:pallet_type_name, pallet_length_cm=:pallet_length_cm, pallet_width_cm=:pallet_width_cm, loading_equipment_code=:loading_equipment_code, loading_equipment_name=:loading_equipment_name, max_weight_from_kg=:max_weight_from_kg, max_weight_to_kg=:max_weight_to_kg, max_weight_kg=:max_weight_kg, currency=:currency, valid_from=:valid_from, valid_to=:valid_to, matrix_key=:matrix_key, is_default=:is_default, is_active=:is_active, updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute($data);
                     freight_sync_country_zones_to_set($pdo, $setId);
                     redirect($matrixBasePath.'?set_id='.$setId.'&saved=1');
                 }
-        
+
                 $prices = $_POST['price'] ?? [];
                 if ($action === 'add_price_row') {
                     // v211: Zeilenanlage robust machen. In älteren Ständen konnte die Seite
@@ -675,11 +937,11 @@ final class OfferSettingsController extends AbstractController
                         $used = array_map('intval', array_column($existingStmt->fetchAll(), 'pallet_count'));
                         $nextPallet = 1;
                         while (in_array($nextPallet, $used, true)) { $nextPallet++; }
-        
+
                         $sortStmt = $pdo->prepare('SELECT COALESCE(MAX(sort_order), 0) + 10 FROM freight_tariff_price_rows WHERE tariff_set_id=:set_id');
                         $sortStmt->execute([':set_id' => $setId]);
                         $nextSort = max(10, (int)$sortStmt->fetchColumn());
-        
+
                         $rowStmt = $pdo->prepare('INSERT INTO freight_tariff_price_rows (tariff_set_id, pallet_count, row_label, sort_order, created_at, updated_at) VALUES (:set_id,:pallet_count,:row_label,:sort_order,NOW(),NOW())');
                         $rowStmt->execute([
                             ':set_id' => $setId,
@@ -695,7 +957,7 @@ final class OfferSettingsController extends AbstractController
                         redirect($matrixBasePath.'?set_id='.$setId.'&row_error='.urlencode($e->getMessage()));
                     }
                 }
-        
+
                 if ($action === 'delete_price_row') {
                     $rowId = (int)($_POST['row_id'] ?? ($_POST['delete_row_id'] ?? 0));
                     if ($rowId > 0) {
@@ -704,33 +966,33 @@ final class OfferSettingsController extends AbstractController
                     }
                     redirect($matrixBasePath.'?set_id='.$setId.'&row_deleted=1');
                 }
-        
+
                 if ($action === 'delete_zone') {
                     $zoneId = (int)($_POST['zone_id'] ?? $_POST['delete_zone_id'] ?? 0);
                     if ($zoneId <= 0) {
                         redirect($matrixBasePath.'?set_id='.$setId.'&zone_error=missing_zone_id');
                     }
-        
+
                     $check = $pdo->prepare('SELECT z.id, z.zone_number, z.zone_name, s.zone_model_id, s.country_code FROM freight_tariff_zones z JOIN freight_tariff_sets s ON s.id=z.tariff_set_id WHERE z.id=:zone_id AND z.tariff_set_id=:set_id LIMIT 1');
                     $check->execute([':zone_id'=>$zoneId, ':set_id'=>$setId]);
                     $zoneToDelete = $check->fetch();
                     if (!$zoneToDelete) {
                         redirect($matrixBasePath.'?set_id='.$setId.'&zone_error=not_found');
                     }
-        
+
                     $pdo->beginTransaction();
                     try {
                         $zoneNumber = (int)($zoneToDelete['zone_number'] ?? 0);
                         $zoneModelId = (int)($zoneToDelete['zone_model_id'] ?? 0);
                         $countryCode = strtoupper(trim((string)($zoneToDelete['country_code'] ?? '')));
-        
+
                         // Persistenz-Guard zuerst setzen: selbst wenn alte Sync-Quellen noch Daten enthalten,
                         // darf genau diese Zone für diese Matrix nicht wieder angelegt werden.
                         if ($zoneNumber > 0 && freight_deleted_zone_guard_ready($pdo)) {
                             $guard = $pdo->prepare('INSERT INTO freight_tariff_deleted_zones (tariff_set_id, zone_number, zone_model_id, country_code, deleted_by, deleted_at) VALUES (:set_id,:zone_number,:zone_model_id,:country_code,:uid,NOW()) ON DUPLICATE KEY UPDATE zone_model_id=VALUES(zone_model_id), country_code=VALUES(country_code), deleted_by=VALUES(deleted_by), deleted_at=NOW()');
                             $guard->execute([':set_id'=>$setId, ':zone_number'=>$zoneNumber, ':zone_model_id'=>($zoneModelId > 0 ? $zoneModelId : null), ':country_code'=>($countryCode !== '' ? $countryCode : null), ':uid'=>current_user_id(),':created_by'=>current_user_id(),':updated_by'=>current_user_id()]);
                         }
-        
+
                         // Optionale Quellbereinigung: Das Zonenmodell/Land wird mitbereinigt, wenn eindeutig zuordenbar.
                         // Der Guard oben verhindert zusätzlich jede Wiederherstellung durch Fallback- oder Altdaten.
                         if ($zoneNumber > 0 && $zoneModelId > 0 && db_table_exists($pdo, 'freight_zone_model_zones')) {
@@ -754,7 +1016,7 @@ final class OfferSettingsController extends AbstractController
                             }
                             $pdo->prepare('DELETE FROM freight_country_zones WHERE country_code=:country AND zone_number=:zone_number')->execute([':country'=>$countryCode, ':zone_number'=>$zoneNumber]);
                         }
-        
+
                         // Abhängigkeiten explizit lösen, damit es unabhängig von FK-CASCADE/SET NULL stabil ist.
                         if (db_table_exists($pdo, 'offer_freight_tariff_lines')) {
                             $pdo->prepare('UPDATE offer_freight_tariff_lines SET zone_id=NULL, updated_at=NOW() WHERE zone_id=:zone_id')->execute([':zone_id'=>$zoneId]);
@@ -767,14 +1029,14 @@ final class OfferSettingsController extends AbstractController
                         }
                         $delete = $pdo->prepare('DELETE FROM freight_tariff_zones WHERE id=:zone_id AND tariff_set_id=:set_id');
                         $delete->execute([':zone_id'=>$zoneId, ':set_id'=>$setId]);
-        
+
                         // Restliche Matrix-Zonen nummerisch sortiert normalisieren.
                         $remaining = $pdo->prepare('SELECT id FROM freight_tariff_zones WHERE tariff_set_id=:set_id ORDER BY CAST(zone_number AS UNSIGNED) ASC, id ASC');
                         $remaining->execute([':set_id'=>$setId]);
                         $sort = 10;
                         $updSort = $pdo->prepare('UPDATE freight_tariff_zones SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id');
                         foreach ($remaining->fetchAll() as $rz) { $updSort->execute([':sort_order'=>$sort, ':id'=>(int)$rz['id']]); $sort += 10; }
-        
+
                         $pdo->commit();
                         redirect($matrixBasePath.'?set_id='.$setId.'&zone_deleted=1&deleted_zone='.(int)$zoneNumber);
                     } catch (Throwable $e) {
@@ -782,7 +1044,7 @@ final class OfferSettingsController extends AbstractController
                         redirect($matrixBasePath.'?set_id='.$setId.'&zone_error='.urlencode($e->getMessage()));
                     }
                 }
-        
+
                 $postedRows = $_POST['row'] ?? [];
                 if (is_array($postedRows)) {
                     $rowUpdate = $pdo->prepare('UPDATE freight_tariff_price_rows SET pallet_count=:pallet_count, weight_from_kg=:weight_from_kg, weight_to_kg=:weight_to_kg, row_label=:row_label, info_text=:info_text, sort_order=:sort_order, updated_at=NOW() WHERE id=:row_id AND tariff_set_id=:set_id');
@@ -816,7 +1078,7 @@ final class OfferSettingsController extends AbstractController
                         }
                     }
                 }
-        
+
                 if (is_array($prices)) {
                     foreach ($prices as $rowId => $zonePrices) {
                         $rowId = (int)$rowId;
@@ -830,7 +1092,7 @@ final class OfferSettingsController extends AbstractController
                             $normalized = str_replace([' ', '.'], ['', ''], $raw);
                             $normalized = str_replace(',', '.', $normalized);
                             $price = round((float)$normalized, 2);
-        
+
                             $stmt = $pdo->prepare('INSERT INTO freight_tariff_prices (tariff_set_id, price_row_id, zone_id, net_price, currency, created_at, updated_at) VALUES (:set_id,:row_id,:zone_id,:net_price,:currency,NOW(),NOW()) ON DUPLICATE KEY UPDATE net_price=VALUES(net_price), currency=VALUES(currency), updated_at=NOW()');
                             $stmt->execute([
                                 ':set_id' => $setId,
@@ -844,9 +1106,9 @@ final class OfferSettingsController extends AbstractController
                 }
                 redirect($matrixBasePath.'?set_id='.$setId.'&saved=1');
             }
-        
+
             $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
-        
+
             // v270: Wartungs-/Filterlogik nach Land → Zonenmodell → Lademittel → Gewicht.
             $filterCountry = strtoupper(substr(wenzel_matrix_filter_value((string)($_GET['filter_country'] ?? '')), 0, 2));
             $filterZoneModel = wenzel_matrix_filter_value((string)($_GET['filter_zone_model'] ?? ''));
@@ -879,7 +1141,7 @@ final class OfferSettingsController extends AbstractController
                 return true;
             }));
             if (!$visibleSets) { $visibleSets = $sets; }
-        
+
             $set = null;
             if ($setId > 0) {
                 $stmt = $pdo->prepare('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.id=:id LIMIT 1');
@@ -892,7 +1154,7 @@ final class OfferSettingsController extends AbstractController
     public function matrixAdmin(): void
     {
             require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
                 if ($action === 'clone_matrix') {
@@ -933,7 +1195,7 @@ final class OfferSettingsController extends AbstractController
                     }
                 }
             }
-        
+
             $sets=$pdo->query('SELECT s.*, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count FROM freight_tariff_sets s LEFT JOIN freight_tariff_zones z ON z.tariff_set_id=s.id LEFT JOIN freight_tariff_price_rows r ON r.tariff_set_id=s.id GROUP BY s.id ORDER BY s.country_code,s.pallet_type_code,s.max_weight_from_kg,s.name')->fetchAll();
             if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
             $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];

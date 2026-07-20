@@ -1,4 +1,8 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Protokollierung', 'Nachverfolgung von Änderungen: was, wann, wo, wie und durch wen. Der Stand vor dem Speichern dient als Rückgängig-Basis.');
+<?php
+
+use App\Auth\Auth;
+
+page_start('Protokollierung', 'Nachverfolgung von Änderungen: was, wann, wo, wie und durch wen. Der Stand vor dem Speichern dient als Rückgängig-Basis.');
     if (isset($_GET['reverted'])) { echo $_GET['reverted']==='1' ? '<div class="uk-alert-success" uk-alert>Änderung wurde rückgängig gemacht.</div>' : '<div class="uk-alert-danger" uk-alert>Änderung konnte nicht rückgängig gemacht werden. Es fehlt vermutlich der Vorher-Stand des Datensatzes.</div>'; }
     if ($loggingError !== '') { echo '<div class="uk-alert-warning" uk-alert>'.e($loggingError).'</div>'; }
     echo '<div class="w-form-panel w-logging-page"><div class="w-actionbar"><div><h2 class="w-card-title">Aktivitätsprotokoll</h2><p class="w-card-subtitle">Die neuesten Änderungen zuerst – schnell filterbar und mit sicherer Wiederherstellung, sofern ein Vorher-Stand vorhanden ist.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/logging"><span uk-icon="refresh"></span> Neueste laden</a></div>';
@@ -54,4 +58,4 @@
     echo '</div>';
     echo '<div class="uk-alert-primary uk-margin-top" uk-alert><strong>Hinweis:</strong> Eine Formularspeicherung kann mehrere Feldänderungen enthalten. Der Stand vor dem Speichern wird direkt im Änderungsprotokoll erfasst; ein separater System-Snapshot ist nicht erforderlich.</div>';
     echo '</div>';
-    page_end();\n
+    page_end();

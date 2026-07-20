@@ -1,0 +1,370 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Pdf\SimplePdf;
+use Throwable;
+
+final class OfferPdfService
+{
+    public function streamFromRequest(): void
+    {
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        $id = (int)($_GET['id'] ?? 0);
+    
+        $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
+            cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
+            FROM offers o
+            JOIN customers c ON c.id=o.customer_id
+            LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id
+            WHERE o.id=:id');
+        $stmt->execute([':id'=>$id]);
+        $offer = $stmt->fetch();
+        if (!$offer) {
+            http_response_code(404);
+            exit('Angebot nicht gefunden');
+        }
+    
+        $marginLeft = (float)offer_setting_value('pdf_margin_left_mm', '15');
+        $marginRight = (float)offer_setting_value('pdf_margin_right_mm', '15');
+        $marginTop = (float)offer_setting_value('pdf_margin_top_mm', '20');
+        $marginBottom = (float)offer_setting_value('pdf_margin_bottom_mm', '20');
+    
+        $pdfFontFamily = offer_setting_value('pdf_font_family', 'Helvetica');
+        $pdfFontSizeBase = (float)offer_setting_value('pdf_font_size_base', '10');
+        $pdfFontSizeHeading = (float)offer_setting_value('pdf_font_size_heading', '16');
+        $pdfEngine = offer_setting_value('pdf_engine', 'auto');
+        $useLetterhead = offer_setting_value('pdf_use_letterhead', '1') === '1';
+        $letterheadPath = $useLetterhead ? branding_asset_path('offer_letterhead_pdf') : null;
+        $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
+    
+        $renderNativePdf = static function() use ($offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
+    
+        $pdf = new SimplePdf($marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily);
+            if (offer_pdf_footer_enabled() && method_exists($pdf, 'setFooter')) {
+                $pdf->setFooter(offer_pdf_footer_plain_left($offer), offer_pdf_footer_font_size());
+            }
+    
+            $rows = offer_pdf_rows($id);
+            $nativeIntroSeparate = false;
+            $nativeIntroParts = [];
+            foreach (($rows['blocks'] ?? []) as $candidateBlock) {
+                if (!offer_is_intro_pdf_block($candidateBlock)) { continue; }
+                $candidateData = offer_block_effective_instance_data($candidateBlock);
+                if (offer_block_page_flow_mode($candidateBlock, $candidateData) !== 'none') { $nativeIntroSeparate = true; }
+                $candidateContent = offer_block_content_should_render_in_pdf($candidateBlock, $candidateData)
+                    ? offer_content_plain_for_pdf(trim((string)($candidateBlock['content'] ?? '')), $offer, (int)$offer['id'])
+                    : '';
+                $candidateStructured = offer_block_structured_plain($candidateBlock, $candidateData);
+                $candidatePlain = trim($candidateContent."\n\n".$candidateStructured);
+                if ($candidatePlain !== '') { $nativeIntroParts[] = $candidatePlain; }
+            }
+            $nativeIntroPlain = trim(implode("\n\n", $nativeIntroParts));
+    
+            // Seite 1 - Deckblatt
+            // In der Standarddarstellung folgen Titel, Metadaten und Einleitung im Fluss.
+            // Die bisherige untere Deckblattposition bleibt für die getrennte Variante erhalten.
+            $processorContact = offer_wenzel_contact_by_role((int)$offer['id'], 'processor');
+            $salesContact = offer_wenzel_contact_by_role((int)$offer['id'], 'sales');
+    
+            if (method_exists($pdf, 'setYFromTop')) {
+                $pdf->setYFromTop($nativeIntroSeparate ? 470 : 55);
+            }
+            $pdf->heading('Angebot ' . (string)$offer['offer_number'], max(18, $pdfFontSizeHeading + 4));
+            if (trim((string)$offer['title']) !== '') {
+                $pdf->paragraph((string)$offer['title'], $pdfFontSizeBase + 3, $pdfFontSizeBase + 7);
+            }
+            // Exakt 10 mm Abstand zwischen Überschriftblock und Linie sowie zwischen Linie und Detailblock.
+            $coverSpacingPt = method_exists($pdf, 'mmToPt') ? $pdf->mmToPt(10) : (10 * 72 / 25.4);
+            $coverLineY = method_exists($pdf, 'getYFromTop') ? ($pdf->getYFromTop() + $coverSpacingPt) : 532;
+            if (method_exists($pdf, 'setYFromTop')) {
+                $pdf->setYFromTop($coverLineY);
+            }
+            if (method_exists($pdf, 'line')) {
+                $pdf->line($marginLeft * 72 / 25.4, $coverLineY, 595.28 - ($marginRight * 72 / 25.4), $coverLineY);
+            }
+            if (method_exists($pdf, 'setYFromTop')) {
+                $pdf->setYFromTop($coverLineY + $coverSpacingPt);
+            }
+            if (!empty($offer['project_name'])) {
+                $pdf->labelValue('Projekt', (string)$offer['project_name'], 8.8);
+            }
+            if (method_exists($pdf, 'labelValueLines')) {
+                $pdf->labelValueLines('Kunde', offer_cover_customer_lines($offer), 8.8);
+            } else {
+                $pdf->labelValue('Kunde', implode(' | ', offer_cover_customer_lines($offer)), 8.8);
+            }
+            $countryName = offer_cover_country_name($offer['country_code'] ?? '');
+            $addressParts = array_filter([
+                trim((string)($offer['street'] ?? '')),
+                trim(trim((string)($offer['zip'] ?? '') . ' ' . (string)($offer['city'] ?? ''))),
+                $countryName,
+            ], static fn($v) => $v !== '');
+            $address = implode(', ', $addressParts);
+            if ($address !== '') {
+                $pdf->labelValue('Adresse', $address, 8.8);
+            }
+            if (!empty($offer['contact_email'])) {
+                $pdf->labelValue('E-Mail', (string)$offer['contact_email'], 8.8);
+            }
+            $pdf->labelValue('Angebotsdatum', (string)($offer['offer_date'] ?: date('Y-m-d')), 8.8);
+            $pdf->labelValue('Gültig bis', (string)($offer['valid_until'] ?: '-'), 8.8);
+            if ($processorContact) {
+                $lines = offer_cover_contact_lines($processorContact);
+                if ($lines) {
+                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Innendienst', $lines, 8.8); }
+                    else { $pdf->labelValue('Innendienst', implode(' | ', $lines), 8.8); }
+                }
+            }
+            if ($salesContact) {
+                $lines = offer_cover_contact_lines($salesContact);
+                if ($lines) {
+                    if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Außendienst', $lines, 8.8); }
+                    else { $pdf->labelValue('Außendienst', implode(' | ', $lines), 8.8); }
+                }
+            }
+    
+            if ($nativeIntroSeparate) {
+                $pdf->pageBreak();
+                if ($nativeIntroPlain !== '') {
+                    $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                    $pdf->pageBreak();
+                }
+            } else {
+                if ($nativeIntroPlain !== '') {
+                    $pdf->paragraph($nativeIntroPlain, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                }
+                $pdf->pageBreak();
+            }
+    
+            // Übrige Angebotsbausteine in dokumentierter Reihenfolge ausgeben.
+            $hasTermsBlock = false;
+            $hasAnyDocumentBlock = false;
+            $freightMatrixRendered = false;
+            // SimplePdf-Fallback rendert keine komplexen Überbaustein-HTML-Gruppen.
+            // Deshalb dürfen Children hier nicht global übersprungen werden; sie werden
+            // als eigene nummerierte Bausteine ausgegeben. Die mPDF-Ausgabe verwendet
+            // weiter die gruppierte Darstellung.
+            $groupedChildIdsForPdf = [];
+            foreach (($rows['blocks'] ?? []) as $b) {
+                $code = (string)($b['block_code'] ?? '');
+                if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || wenzel_offer_is_payment_terms_block($b)) {
+                    continue;
+                }
+                $blockInstanceIdForPdf = (int)($b['id'] ?? 0);
+                if ($blockInstanceIdForPdf > 0 && isset($groupedChildIdsForPdf[$blockInstanceIdForPdf])) {
+                    continue;
+                }
+                if (offer_block_page_break_before($b)) {
+                    $pdf->pageBreak();
+                }
+                if ($code === 'terms.conditions') {
+                    $hasTermsBlock = true;
+                }
+                $hasAnyDocumentBlock = true;
+                $title = offer_pdf_block_title($b);
+                if ($title !== '' && offer_pdf_show_block_title($b)) {
+                    $pdf->heading($title, max(12, $pdfFontSizeHeading - 2));
+                }
+                if (offer_is_freight_matrix_block($b)) {
+                    $blockData = offer_block_effective_instance_data($b);
+                    $freightRowsForBlock = offer_pdf_freight_rows_for_block($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
+                    $groups = offer_freight_matrix_groups($freightRowsForBlock, (int)$b['id']);
+                    if ($groups) { $freightMatrixRendered = true;
+                        foreach ($groups as $group) {
+                            $meta = [];
+                            if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
+                            $meta = array_merge($meta, wenzel_freight_basis_meta_from_block_data($blockData, $group));
+                            if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
+                            if ($meta) { foreach (wenzel_freight_pdf_meta_lines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
+                            $headers = [wenzel_freight_pdf_first_column_label($group, $blockData)];
+                            $zoneCount = max(1, count($group['zones']));
+                            $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
+                            $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
+                            $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
+                            $widths = [$firstWidth];
+                            foreach ($group['zones'] as $zone) {
+                                // Kopfzeile bewusst nur mit Zonenname: PLZ-/Beschreibungstexte stehen ausschließlich in der separaten PLZ-Zeile.
+                                $headers[] = trim((string)($zone['label'] ?? ''));
+                                $widths[] = $zoneWidth;
+                            }
+                            $tableRows = [];
+                            $hasPlzRow = false;
+                            foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
+                            if ($hasPlzRow) {
+                                $plzRow = ['PLZs'];
+                                foreach ($group['zones'] as $zone) { $plzRow[] = offer_plz_label_pdf_text((string)($zone['plz'] ?? '')); }
+                                $tableRows[] = $plzRow;
+                            }
+                            foreach ($group['rows'] as $rowId => $row) {
+                                $tr = [$row['label']];
+                                foreach ($group['zones'] as $zoneId => $zone) {
+                                    $value = $group['cells'][$rowId][$zoneId] ?? null;
+                                    $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
+                                    $tr[] = $priceValue === null ? '-' : format_price_number((float)$priceValue);
+                                }
+                                $tableRows[] = $tr;
+                            }
+                            $pdf->table($headers, $tableRows, $widths, 7.2);
+                            if (wenzel_freight_pdf_group_has_wp($group)) {
+                                $pdf->paragraph('Legende: '.wenzel_freight_pdf_wp_legend_item(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
+                            }
+                        }
+                    } else {
+                        $pdf->paragraph('Keine Frachtkosten-Matrix vorhanden.', 9, 12);
+                    }
+                    $content = offer_content_plain_for_pdf(trim((string)($b['content'] ?? '')), $offer, (int)$offer['id']);
+                    // Einleitender Text wird im SimplePdf-Fallback direkt vor dem strukturierten Hinweis ausgegeben.
+                    if ($content !== '') {
+                        $pdf->paragraph($content, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                    }
+                    $postContent = offer_content_plain_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+                    if ($postContent !== '') {
+                        $pdf->paragraph($postContent, $pdfFontSizeBase, $pdfFontSizeBase + 4);
+                    }
+                    if (offer_block_page_break_after($b)) {
+                        $pdf->pageBreak();
+                    }
+                    continue;
+                }
+                $blockData = offer_block_effective_instance_data($b);
+                $blockContent = wenzel_offer_is_payment_terms_block($b)
+                    ? wenzel_offer_payment_terms_content_template()
+                    : trim((string)($b['content'] ?? ''));
+                $blockContent = wenzel_offer_terms_content_with_customer_payment_terms($blockContent, $b);
+                $content = offer_block_content_should_render_in_pdf($b, $blockData) ? offer_content_plain_for_pdf($blockContent, $offer, (int)$offer['id']) : '';
+                $blockFontSize = wenzel_offer_uses_terms_pdf_typography($b) ? offer_pdf_terms_font_size() : $pdfFontSizeBase;
+                if ($content !== '') {
+                    $pdf->paragraph($content, $blockFontSize, $blockFontSize + 4);
+                }
+                $structuredPlain = offer_block_structured_plain($b, $blockData);
+                if ($structuredPlain !== '') {
+                    $pdf->paragraph($structuredPlain, $blockFontSize, $blockFontSize + 4);
+                }
+                $postContent = offer_content_plain_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+                if ($postContent !== '') {
+                    $pdf->paragraph($postContent, $blockFontSize, $blockFontSize + 4);
+                }
+                if (offer_is_intro_pdf_block($b)) {
+                    // v202: Seite 2 nur Einleitung; Folgebausteine starten auf Folgeseite.
+                    $pdf->pageBreak();
+                } elseif (offer_block_page_break_after($b)) {
+                    $pdf->pageBreak();
+                }
+            }
+            if (!$freightMatrixRendered && offer_pdf_has_any_freight_candidate($rows, $rows['blocks'] ?? [])) {
+                $fallbackFreightRows = offer_pdf_any_freight_rows_for_offer($rows, $rows['blocks'] ?? [], (int)$offer['id']);
+                $groups = offer_freight_matrix_groups($fallbackFreightRows, null);
+                if ($groups) {
+                    $pdf->heading('Frachtkosten', max(12, $pdfFontSizeHeading - 2));
+                    foreach ($groups as $group) {
+                        $meta = [];
+                        if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
+                        if ($group['pallet'] !== '') { $meta[] = $group['pallet']; }
+                        // v1153: Im globalen Fallback werden Gewicht/Höhe nicht mehr aus
+                        // Stammmatrix/Tarifdaten angezeigt. Diese Werte sind nur zulässig,
+                        // wenn sie als angebotsspezifische Matrix-Grunddaten vorhanden sind.
+                        if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
+                        if ($meta) { foreach (wenzel_freight_pdf_meta_lines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
+                        $headers = [wenzel_freight_pdf_first_column_label($group)];
+                        $zoneCount = max(1, count($group['zones']));
+                        $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
+                        $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
+                        $zoneWidth = max(28.0, ($usableWidth - $firstWidth) / $zoneCount);
+                        $widths = [$firstWidth];
+                        foreach ($group['zones'] as $zone) { $headers[] = trim((string)($zone['label'] ?? '')); $widths[] = $zoneWidth; }
+                        $tableRows = [];
+                        foreach ($group['rows'] as $rowId => $row) {
+                            $tr = [$row['label']];
+                            foreach ($group['zones'] as $zoneId => $zone) {
+                                $value = $group['cells'][$rowId][$zoneId] ?? null;
+                                $priceValue = is_array($value) ? ($value['price'] ?? null) : $value;
+                                $tr[] = $priceValue === null ? '-' : format_price_number((float)$priceValue);
+                            }
+                            $tableRows[] = $tr;
+                        }
+                        $pdf->table($headers, $tableRows, $widths, 7.2);
+                        if (wenzel_freight_pdf_group_has_wp($group)) {
+                            $pdf->paragraph('Legende: '.wenzel_freight_pdf_wp_legend_item(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
+                        }
+                    }
+                    $hasAnyDocumentBlock = true;
+                }
+            }
+    
+            if (!$hasAnyDocumentBlock) {
+                $pdf->paragraph('Noch keine Bausteine geladen.', 10, 14);
+            }
+    
+            // v557: Auch im expliziten Native-PDF-Modus keine automatischen
+            // Hinweise oder Bedingungen ergänzen. Ausgabe nur über Angebotsbausteine.
+    
+    
+            return $pdf->output();
+        };
+    
+        // Wichtig: Die ursprüngliche Angebotsformatierung kommt aus mPDF.
+        // Native PDF ist nur ein expliziter Notmodus und darf nicht automatisch die mPDF-Ausgabe ersetzen.
+        if ($pdfEngine === 'native') {
+            try {
+                ob_start();
+                $binary = $renderNativePdf();
+                $noise = ob_get_clean();
+                if (trim((string)$noise) !== '') {
+                    error_log('PDF native pre-output offer '.$id.': '.substr((string)$noise, 0, 800));
+                }
+                wenzel_pdf_stream_clean($binary, $filename, true);
+            } catch (Throwable $e) {
+                if (ob_get_level() > 0) { @ob_end_clean(); }
+                http_response_code(500);
+                page_start('PDF konnte nicht erzeugt werden', 'Die native PDF-Ausgabe ist fehlgeschlagen.');
+                echo '<div class="uk-alert-danger" uk-alert><strong>PDF konnte nicht erzeugt werden.</strong><br>'.e($e->getMessage()).'</div>';
+                echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+                page_end();
+                exit;
+            }
+        }
+    
+        if (!class_exists('\\Mpdf\\Mpdf')) {
+            http_response_code(500);
+            page_start('mPDF nicht verfügbar', 'Die formatierte Angebots-PDF-Ausgabe benötigt mPDF.');
+            echo '<div class="uk-alert-danger" uk-alert><strong>mPDF ist nicht verfügbar.</strong><br>Die native PDF-Ausgabe wird nicht automatisch verwendet, weil dabei die ursprünglichen Formatierungen verloren gehen würden.</div>';
+            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+            page_end();
+            exit;
+        }
+    
+        try {
+            ob_start();
+            $rows = offer_pdf_rows($id);
+            $binary = render_offer_pdf_mpdf($offer, $rows, [
+                'margin_left'=>$marginLeft,
+                'margin_right'=>$marginRight,
+                'margin_top'=>$marginTop,
+                'margin_bottom'=>$marginBottom,
+                'font_family'=>$pdfFontFamily,
+                'font_size_base'=>$pdfFontSizeBase,
+                'font_size_heading'=>$pdfFontSizeHeading,
+            ], $letterheadPath);
+            $noise = ob_get_clean();
+            if (trim((string)$noise) !== '') {
+                error_log('PDF mPDF pre-output offer '.$id.': '.substr((string)$noise, 0, 1200));
+            }
+            wenzel_pdf_stream_clean($binary, $filename, true);
+        } catch (Throwable $e) {
+            if (ob_get_level() > 0) { @ob_end_clean(); }
+            error_log('PDF mPDF failed offer '.$id.': '.$e->getMessage());
+            http_response_code(500);
+            page_start('PDF konnte nicht erzeugt werden', 'Die formatierte PDF-Ausgabe ist fehlgeschlagen.');
+            echo '<div class="uk-alert-danger" uk-alert><strong>mPDF-Ausgabe fehlgeschlagen.</strong><br>'.e($e->getMessage()).'</div>';
+            echo '<div class="uk-alert-primary" uk-alert>Die automatische native Ersatz-Ausgabe wurde deaktiviert, damit keine unformatierten PDFs mehr ausgeliefert werden. Bitte Fehlertext prüfen; die ursprüngliche Formatierung bleibt mPDF-gebunden.</div>';
+            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
+            page_end();
+            exit;
+        }
+    }
+}
+

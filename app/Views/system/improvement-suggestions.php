@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Verbesserungsvorschläge', 'Gesendete Formulare, Screenshots, Zustellung und Bearbeitungsstatus zentral verwalten.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Verbesserungsvorschläge', 'Gesendete Formulare, Screenshots, Zustellung und Bearbeitungsstatus zentral verwalten.');
     if (!db_table_exists($pdo, 'improvement_suggestions')) {
         echo '<div class="uk-alert-warning" uk-alert>Migration <code>215_improvement_suggestions.sql</code> wurde noch nicht ausgeführt.</div>';
         page_end();
@@ -47,4 +61,4 @@
     }
     if (!$suggestions) { echo '<tr><td colspan="7"><div class="w-empty">Keine Verbesserungsvorschläge gefunden.</div></td></tr>'; }
     echo '</tbody></table></div></div>';
-    page_end();\n
+    page_end();

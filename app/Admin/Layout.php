@@ -396,7 +396,6 @@ final class Layout
                 ['/admin/settings/service-categories', 'Leistungskategorien', 'tag'],
                 ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
                 ['/admin/settings/intermodal-terminals', 'Intermodal-Umschlagplätze', 'location'],
-                ['/admin/settings/freight-costs', 'Frachtkosten', 'table'],
                 ['/admin/settings/freight-import', 'Frachtkosten-Import', 'upload'],
                 ['/admin/offers/surcharges/', 'Zuschläge', 'bolt'],
                 ['/admin/settings/price-adjustments', 'Preiswartung', 'refresh'],

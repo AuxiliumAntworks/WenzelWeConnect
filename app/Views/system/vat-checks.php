@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('UID-/VAT-Prüfberichte','Eigenständige Übersicht aller monatlichen und manuellen Prüfungen über EU-VIES und HMRC.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('UID-/VAT-Prüfberichte','Eigenständige Übersicht aller monatlichen und manuellen Prüfungen über EU-VIES und HMRC.');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Prüfberichte</h2><p class="w-card-subtitle">Ergebnisse, Adressabweichungen und durchgeführte Stammdatenkorrekturen zentral bearbeiten.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/monthly-vat-check"><span uk-icon="settings"></span> Einstellungen</a><form method="post" action="/admin/settings/monthly-vat-check/run" onsubmit="return confirm(\'Alle Unternehmen mit UID/VAT ID jetzt über VIES beziehungsweise HMRC prüfen?\')">'.csrf_field().'<button class="uk-button w-primary"><span uk-icon="refresh"></span> Neue Prüfung</button></form></div></div>';
     if(!MonthlyVatCheckService::isReady($pdo)){
         echo '<div class="uk-alert-warning" uk-alert>Migration <code>173_monthly_vat_check_reports.sql</code> muss zuerst ausgeführt werden.</div>';
@@ -13,4 +27,4 @@
     }
     if(!$runs)echo '<tr><td colspan="6" class="w-muted">Noch keine UID-/VAT-Prüfberichte vorhanden.</td></tr>';
     echo '</tbody></table></div></div>';
-    page_end();\n
+    page_end();

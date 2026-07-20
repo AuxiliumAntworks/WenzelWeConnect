@@ -1,4 +1,19 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldung und persönliche Outlook-Kalender-Synchronisierung.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Database;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldung und persönliche Outlook-Kalender-Synchronisierung.');
     if (!empty($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Einstellungen gespeichert.</div>'; }
     wenzel_lead_calendar_schema_ensure(Database::pdo());
     $calendarConnection = wenzel_lead_m365_connection(Database::pdo(), current_user_id());
@@ -91,4 +106,4 @@
     echo '<div class="uk-width-1-3@m"><label>Tenant ID</label><input class="uk-input" name="auth_m365_tenant_id" value="'.e(offer_setting_value('auth_m365_tenant_id','common')).'"></div>';
     echo '<div class="uk-width-1-1"><label>Erlaubte Domains</label><input class="uk-input" name="auth_m365_allowed_domains" value="'.e(offer_setting_value('auth_m365_allowed_domains','')).'" placeholder="z. B. wenzel-logistics.com"><div class="w-small w-muted">Leer = keine Domain-Einschränkung. Login ist trotzdem nur für aktive Benutzer im System möglich.</div></div>';
     echo '</div></div><div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Microsoft- und Kalendereinstellungen speichern</button><a class="uk-button uk-button-default" href="/admin/settings/offers">Zurück zu Einstellungen</a>'.(current_user_is_sysadmin()?'<a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a>':'').'</div></form>';
-    page_end();\n
+    page_end();

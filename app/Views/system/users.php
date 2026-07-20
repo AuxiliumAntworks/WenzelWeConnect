@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Zugriff, Passwort und Zwei-Faktor-Sicherheit zentral verwalten.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Zugriff, Passwort und Zwei-Faktor-Sicherheit zentral verwalten.');
     if (isset($_GET['invite_sent'])) { echo '<div class="uk-alert-success" uk-alert>Einladungsmail wurde versendet.</div>'; }
     if (isset($_GET['invite_failed'])) { echo '<div class="uk-alert-danger" uk-alert>Einladungsmail konnte nicht versendet werden: '.e((string)$_GET['invite_failed']).'</div>'; }
     if (isset($_GET['impersonate_failed'])) { echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['impersonate_failed']).'</div>'; }
@@ -53,4 +67,4 @@
     if (!$users) echo '<tr><td colspan="5">'.Ui::emptyState('Keine Benutzer gefunden', 'Bitte Filter anpassen oder einen neuen Benutzer anlegen.', 'users').'</td></tr>';
     echo '</tbody></table></div></section></div>';
     echo '<script>(function(){document.querySelectorAll(".js-sortable-table").forEach(table=>{const tbody=table.tBodies&&table.tBodies[0];if(!tbody)return;table.querySelectorAll("[data-sort-key]").forEach(btn=>{btn.addEventListener("click",()=>{const key=btn.dataset.sortKey||"";const current=btn.dataset.sortDirection==="asc"?"asc":(btn.dataset.sortDirection==="desc"?"desc":"");const dir=current==="asc"?"desc":"asc";table.querySelectorAll("[data-sort-key]").forEach(other=>{other.dataset.sortDirection="";const marker=other.querySelector("span");if(marker)marker.textContent="";});btn.dataset.sortDirection=dir;const marker=btn.querySelector("span");if(marker)marker.textContent=dir==="asc"?"▲":"▼";const prop="sort"+key.charAt(0).toUpperCase()+key.slice(1);const rows=[...tbody.querySelectorAll("tr")];rows.sort((a,b)=>{const av=(a.dataset[prop]||"").toLocaleLowerCase();const bv=(b.dataset[prop]||"").toLocaleLowerCase();const cmp=av.localeCompare(bv,"de",{numeric:true,sensitivity:"base"});return dir==="asc"?cmp:-cmp;});rows.forEach(row=>tbody.appendChild(row));});});});})();</script>';
-    page_end();\n
+    page_end();

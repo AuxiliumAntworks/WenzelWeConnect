@@ -1,0 +1,18 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+use App\Auth\Auth;
+use PDO;
+use Throwable;
+final class OfferShowMaintenanceService
+{
+    public function run(PDO $pdo,array $offer,bool $locked): array
+    {
+        $result=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'','errors'=>[]];
+        if(!\offer_blocks_ready())return $result;
+        \ensure_contact_group_block_seed();\ensure_booking_contact_placeholder_block_seed();
+        if(\offer_block_editor_ready()&&!$locked){try{\offer_structure_apply_auto($pdo,(int)$offer['id'],false);}catch(Throwable $e){$result['errors'][]='Automatische Bausteinstruktur: '.$e->getMessage();}}
+        if(!$locked&&Auth::can('offers.edit')){$result['automaticIntroTemplateTitle']=\wenzel_offer_is_pure_daily_price_offer($pdo,(int)$offer['id'])?'Einleitung * Tagespreis':'Einleitung * Standard';$result['automaticIntroTemplateApplied']=\wenzel_offer_apply_automatic_intro_template($pdo,(int)$offer['id']);}
+        return $result;
+    }
+}

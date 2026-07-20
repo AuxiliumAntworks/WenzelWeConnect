@@ -1,4 +1,18 @@
-<?php\n\nuse App\\Admin\\Ui;\nuse App\\Auth\\Auth;\nuse App\\Core\\Audit;\nuse App\\Core\\Env;\nuse App\\External\\MssqlContacts;\nuse App\\Help\\HelpService;\nuse App\\Services\\Address0ImportAnalysisService;\nuse App\\Services\\BrowserTestAccessService;\nuse App\\Services\\MonthlyVatCheckService;\nuse App\\Services\\MssqlAddressJobService;\nuse App\\Services\\TrustedNetworkService;\n\npage_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung zentral überwachen.');
+<?php
+
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Env;
+use App\External\MssqlContacts;
+use App\Help\HelpService;
+use App\Services\Address0ImportAnalysisService;
+use App\Services\BrowserTestAccessService;
+use App\Services\MonthlyVatCheckService;
+use App\Services\MssqlAddressJobService;
+use App\Services\TrustedNetworkService;
+
+page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung zentral überwachen.');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Zentrale Adressdaten-Kontrolle</h2><p class="w-card-subtitle">Stammdatenprüfung und UID-Prüfläufe sind hier zusammengefasst.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/monthly-vat-check"><span uk-icon="check"></span> UID-Prüfung</a><a class="uk-button uk-button-default" href="/admin/vat-checks"><span uk-icon="file-text"></span> Berichte</a></div></div>';
 
     $latestVatRun = $vatRuns[0] ?? [];
@@ -95,4 +109,4 @@
     if ($hasRunningVatJob) {
         echo '<script>(function(){var root=document.getElementById("address-data-quality-status");if(!root)return;var rows=Array.prototype.slice.call(root.querySelectorAll("[data-vat-run-id]"));if(!rows.length)return;var ids=rows.map(function(row){return row.getAttribute("data-vat-run-id");}).filter(Boolean);var byId={};rows.forEach(function(row){byId[row.getAttribute("data-vat-run-id")]=row;});var formatter=new Intl.NumberFormat("de-AT",{maximumFractionDigits:0});var timer=null;var failures=0;function n(value){return formatter.format(Number(value||0));}function setText(row,selector,value){var el=row.querySelector(selector);if(el)el.textContent=value;}function updateRun(run){if(!run||!run.run_id)return;var row=byId[String(run.run_id)];if(!row)return;setText(row,"[data-vat-progress-text]",n(run.checked)+" / "+n(run.total)+" Unternehmen geprüft");var bar=row.querySelector("[data-vat-progress-bar]");if(bar)bar.value=Number(run.percent||0);setText(row,"[data-vat-counts]","Gültig "+n(run.valid)+" · Ungültig "+n(run.invalid)+" · Register-Fehler "+n(run.unavailable));var status=row.querySelector("[data-vat-status]");if(status){status.textContent=run.status_label||run.status||"";status.className="uk-label "+(run.status_class||"w-badge-inactive");}var action=row.querySelector("[data-vat-action]");if(action){if(run.action_url)action.href=run.action_url;if(run.action_label)action.textContent=run.action_label;}var hint=row.querySelector("[data-vat-running-hint]");if(hint){var retry=String(run.status||"")==="running"&&Number(run.total||0)>0&&Number(run.checked||0)>=Number(run.total||0);hint.hidden=!retry;}}function schedule(delay){if(timer)window.clearTimeout(timer);timer=window.setTimeout(tick,delay);}async function tick(){try{var response=await fetch("/admin/dashboard/monthly-vat-progress?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});var data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"UID-Status konnte nicht geladen werden.");failures=0;var hasRunning=false;(data.runs||[]).forEach(function(run){updateRun(run);if(String(run.status||"")==="running")hasRunning=true;});if(hasRunning)schedule(5000);}catch(e){failures++;if(failures<5)schedule(8000);}}schedule(5000);})();</script>';
     }
-    page_end();\n
+    page_end();

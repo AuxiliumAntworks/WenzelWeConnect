@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use PDO;
+use Throwable;
+
+final class OfferFormDataService
+{
+    public function load(PDO $pdo,int $offerId,array &$offer): array
+    {
+        $columns=['id','name'];foreach(['main_customer_number','internal_note','city','zip','street','country_code','default_processor_contact_id','default_sales_contact_id'] as $column)if(\db_column_exists('customers',$column))$columns[]=$column;
+        $customers=[];$contacts=[];$selectedCustomerId=(int)($offer['customer_id']??0);$selectedContact=null;
+        if($selectedCustomerId>0){$stmt=$pdo->prepare('SELECT '.implode(', ',$columns).' FROM customers WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$selectedCustomerId]);if($row=$stmt->fetch())$customers[]=$row;}
+        $selectedContactId=(int)($offer['customer_contact_id']??0);if($selectedContactId>0){$stmt=$pdo->prepare('SELECT cc.*,c.name customer_name FROM customer_contacts cc JOIN customers c ON c.id=cc.customer_id WHERE cc.id=:id LIMIT 1');$stmt->execute([':id'=>$selectedContactId]);$selectedContact=$stmt->fetch()?:null;if($selectedContact){$contacts[]=$selectedContact;if($selectedCustomerId<=0){$selectedCustomerId=(int)$selectedContact['customer_id'];$offer['customer_id']=$selectedCustomerId;$stmt=$pdo->prepare('SELECT '.implode(', ',$columns).' FROM customers WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$selectedCustomerId]);$customer=$stmt->fetch();if($customer)$customers=[$customer];}}}
+        $offerContacts=$offerId>0?\wenzel_offer_customer_contacts($pdo,$offerId):[];if($offerContacts){$contacts=[];foreach($offerContacts as $contact){$contacts[]=$contact;if(!empty($contact['is_primary']))$selectedContact=$contact;}}
+        $branches=\wenzel_customer_branch_addresses($pdo,$selectedCustomerId);if($offerId<=0&&(int)($offer['customer_address_id']??0)<=0&&!empty($selectedContact['customer_address_id']))$offer['customer_address_id']=(int)$selectedContact['customer_address_id'];
+        $templates=$pdo->query('SELECT id,name FROM offer_templates WHERE is_active=1 ORDER BY is_default DESC,name')->fetchAll();
+        [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer);
+        return ['customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf];
+    }
+
+    private function internalContacts(PDO $pdo,int $offerId,array $offer): array
+    {
+        $hasDepartments=\db_table_exists($pdo,'wenzel_contact_departments');$hasAreas=\db_table_exists($pdo,'wenzel_contact_areas');$hasRoles=\db_table_exists($pdo,'wenzel_contact_roles');$hasDepartmentId=\db_column_exists('wenzel_contacts','department_id');$hasAreaId=\db_column_exists('wenzel_contacts','area_id');$hasRoleId=\db_column_exists('wenzel_contacts','role_id');$hasProcessor=\db_column_exists('wenzel_contacts','is_processor');$hasSales=\db_column_exists('wenzel_contacts','is_sales');$hasSort=\db_column_exists('wenzel_contacts','sort_order');
+        $select=['wc.*'];$joins=[];if($hasDepartments&&$hasDepartmentId){$select[]='d.name department_name';$select[]='d.sort_order department_sort_order';$joins[]='LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id';}else{$select[]='NULL department_name';$select[]='999 department_sort_order';}if($hasAreas&&$hasAreaId){$select[]='ca.name area_name';$select[]='ca.sort_order area_sort_order';$joins[]='LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id';}else{$select[]='NULL area_name';$select[]='999 area_sort_order';}if($hasRoles&&$hasRoleId){$select[]='cr.name contact_role_name';$select[]='cr.code contact_role_code';$joins[]='LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id';}else{$select[]='NULL contact_role_name';$select[]='NULL contact_role_code';}
+        $base='SELECT '.implode(', ',$select).' FROM wenzel_contacts wc '.implode(' ',$joins).' WHERE wc.is_active=1';$order=' ORDER BY area_sort_order,department_sort_order'.($hasSort?',wc.sort_order':'').',wc.name';$processor=[];$sales=[];
+        try{$conditions=[];if($hasProcessor)$conditions[]='wc.is_processor=1';if($hasRoles&&$hasRoleId)$conditions[]='cr.code="processor"';if($conditions)$processor=$pdo->query($base.' AND ('.implode(' OR ',$conditions).')'.$order)->fetchAll();$conditions=[];if($hasSales)$conditions[]='wc.is_sales=1';if($hasRoles&&$hasRoleId)$conditions[]='cr.code="sales"';if($conditions)$sales=$pdo->query($base.' AND ('.implode(' OR ',$conditions).')'.$order)->fetchAll();}catch(Throwable $e){error_log('Offer form contact load failed: '.$e->getMessage());}
+        $roles=['processor'=>['label'=>'Innendienst','contacts'=>$processor,'required'=>true],'sales'=>['label'=>'Außendienst','contacts'=>$sales,'required'=>false],'dispatcher'=>['label'=>'Disponent','contacts'=>\wenzel_contact_options_for_offer_role_safe($pdo,'dispatcher'),'required'=>false],'mailbox'=>['label'=>'Auftragsmail','contacts'=>\wenzel_contact_options_for_offer_role_safe($pdo,'mailbox'),'required'=>false]];
+        $assigned=['processor'=>[],'sales'=>[],'dispatcher'=>[],'area_lead'=>[],'mailbox'=>[]];$pdf=['processor'=>$offerId?1:0,'sales'=>$offerId?1:0,'dispatcher'=>$offerId?1:0,'area_lead'=>$offerId?1:0,'mailbox'=>$offerId?1:0];
+        if($offerId&&\db_table_exists($pdo,'offer_contact_assignments')){$columns=['assignment_role','contact_id'];if(\db_column_exists('offer_contact_assignments','show_on_offer'))$columns[]='show_on_offer';if(\db_column_exists('offer_contact_assignments','show_on_pdf'))$columns[]='show_on_pdf';$stmt=$pdo->prepare('SELECT '.implode(', ',$columns).' FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role IN ("processor","sales","dispatcher","area_lead","mailbox")');$stmt->execute([':id'=>$offerId]);foreach($stmt->fetchAll() as $row){$role=(string)$row['assignment_role'];if(!array_key_exists($role,$assigned))continue;$assigned[$role][]=(int)$row['contact_id'];$pdf[$role]=(int)($row['show_on_pdf']??$row['show_on_offer']??$pdf[$role]);}}
+        if(!$assigned['processor']){try{$author=$offerId?\offer_ensure_author_processor_assignment($offerId):null;$contactId=(int)($author['id']??0);if($contactId<=0&&!$offerId&&\db_column_exists('users','wenzel_contact_id')){$stmt=$pdo->prepare('SELECT wenzel_contact_id FROM users WHERE id=:id');$stmt->execute([':id'=>(int)(current_user_id()?:0)]);$contactId=(int)($stmt->fetchColumn()?:0);}if($contactId>0&&\wenzel_contact_is_valid_for_offer_role($pdo,$contactId,'processor')){$assigned['processor'][]=$contactId;$pdf['processor']=1;}}catch(Throwable){}}
+        if(!$assigned['sales']){$default=\offer_default_sales_contact($pdo,$offer);if($default&&(int)($default['id']??0)>0){$assigned['sales'][]=(int)$default['id'];$pdf['sales']=1;}}
+        return [$roles,$assigned,$pdf];
+    }
+}
