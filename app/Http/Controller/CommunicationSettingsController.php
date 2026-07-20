@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Http\Controller;
+
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Database;
+use App\Services\ContactDataCompletionService;
+use PDO;
+use Throwable;
+
+final class CommunicationSettingsController extends AbstractController
+{
+    public function customerPortal(): string
+    {
+        \require_login();
+        Auth::requirePermission('offers.templates');
+        \require_offers_ready();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            $height = max(32, min(220, (int)($_POST['customer_portal_logo_height'] ?? 76)));
+            $settings = [
+                ['customer_portal_logo_height', (string)$height, 'number', 'Kundenportal: Logogröße', 'Höhe des Logos auf der öffentlichen Kundenportal-/Angebotsseite in Pixel.'],
+                ['customer_portal_footer_label', trim((string)($_POST['customer_portal_footer_label'] ?? 'Wenzel Logistics')), 'text', 'Kundenportal: Footer-Bezeichnung', 'Bezeichnung in der Fußzeile des Kundenportals.'],
+                ['customer_portal_footer_text', \wenzel_customer_portal_footer_text_clean((string)($_POST['customer_portal_footer_text'] ?? '')), 'textarea', 'Kundenportal: Footer-Text', 'Optionaler Hinweistext in der Fußzeile des Kundenportals.'],
+                ['customer_portal_footer_website_label', trim((string)($_POST['customer_portal_footer_website_label'] ?? 'Webseite')), 'text', 'Kundenportal: Website-Linktext', 'Linktext für die Website in der Kundenportal-Fußzeile.'],
+                ['customer_portal_footer_website_url', trim((string)($_POST['customer_portal_footer_website_url'] ?? '')), 'url', 'Kundenportal: Website-URL', 'URL zur Website in der Kundenportal-Fußzeile.'],
+                ['customer_portal_footer_imprint_label', trim((string)($_POST['customer_portal_footer_imprint_label'] ?? 'Impressum')), 'text', 'Kundenportal: Impressum-Linktext', 'Linktext für das Impressum in der Kundenportal-Fußzeile.'],
+                ['customer_portal_footer_imprint_url', trim((string)($_POST['customer_portal_footer_imprint_url'] ?? '')), 'url', 'Kundenportal: Impressum-URL', 'URL zum Impressum in der Kundenportal-Fußzeile.'],
+            ];
+            foreach ($settings as $setting) { \wenzel_offer_setting_save(...$setting); }
+            Audit::log('customer_portal.settings.updated', \current_user_id(), 'offer_settings', 'customer_portal');
+            $this->redirect('/admin/settings/customer-portal?saved=1');
+        }
+
+        return $this->render('settings/customer-portal', [
+            'logoHeight' => \wenzel_customer_portal_logo_height(),
+            'portalFooter' => \wenzel_customer_portal_footer_settings(),
+            'colors' => \wenzel_portal_action_colors(),
+        ]);
+    }
+
+    public function contactDataCompletion(): string
+    {
+        \require_login();
+        if (!\current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
+        \require_offers_ready();
+        $pdo = Database::pdo();
+        $options = $this->recipientOptions($pdo, \offer_setting_value('contact_data_completion_report_recipients', ''));
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            $selected = [];
+            foreach ((array)($_POST['report_recipients'] ?? []) as $email) {
+                $email = trim((string)$email); $key = mb_strtolower($email, 'UTF-8');
+                if (filter_var($email, FILTER_VALIDATE_EMAIL) && isset($options[$key])) { $selected[$key] = $options[$key]['email']; }
+            }
+            if (!$selected) { $this->redirect('/admin/settings/contact-data-completion?recipient_error='.rawurlencode('Bitte mindestens einen Empfänger für den Kontaktdaten-Gesamtbericht auswählen.')); }
+            $day = max(1, min(28, (int)($_POST['check_day'] ?? 1)));
+            $cronKey = trim((string)($_POST['cron_key'] ?? '')) ?: bin2hex(random_bytes(20));
+            $values = [
+                ['contact_data_completion_enabled', isset($_POST['enabled']) ? '1' : '0', 'bool', 'Kontaktdaten-Prüfung aktiv'],
+                ['contact_data_completion_day', (string)$day, 'number', 'Kontaktdaten-Prüfung: Tag'],
+                ['contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel'],
+                ['contact_data_completion_user_subject', trim((string)($_POST['user_subject'] ?? '')) ?: ContactDataCompletionService::defaultUserSubject(), 'text', 'Kontaktdaten-Prüfung: User-Betreff'],
+                ['contact_data_completion_user_body', trim((string)($_POST['user_body'] ?? '')) ?: ContactDataCompletionService::defaultUserBody(), 'text', 'Kontaktdaten-Prüfung: User-Text'],
+                ['contact_data_completion_superadmin_subject', trim((string)($_POST['superadmin_subject'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminSubject(), 'text', 'Kontaktdaten-Prüfung: Superadmin-Betreff'],
+                ['contact_data_completion_superadmin_body', trim((string)($_POST['superadmin_body'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminBody(), 'text', 'Kontaktdaten-Prüfung: Superadmin-Text'],
+                ['contact_data_completion_report_recipients', implode(', ', $selected), 'text', 'Kontaktdaten-Prüfung: Berichtsempfänger'],
+            ];
+            foreach ($values as $value) { \wenzel_offer_setting_save($value[0], $value[1], $value[2], $value[3]); }
+            Audit::log('contact_data_completion.settings.updated', \current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day, 'report_recipients'=>array_values($selected)]);
+            $this->redirect('/admin/settings/contact-data-completion?saved=1');
+        }
+
+        $cronKey = trim((string)\offer_setting_value('contact_data_completion_cron_key', ''));
+        if ($cronKey === '') { $cronKey = bin2hex(random_bytes(20)); \wenzel_offer_setting_save('contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel'); }
+        $selected = [];
+        foreach (preg_split('/[\s,;]+/u', \offer_setting_value('contact_data_completion_report_recipients', '')) ?: [] as $email) { if ($email !== '') { $selected[mb_strtolower($email, 'UTF-8')] = true; } }
+        if (!$selected) { foreach ($options as $key=>$option) { if ($option['is_superadmin']) { $selected[$key] = true; } } }
+
+        return $this->render('settings/contact-data-completion', [
+            'ready'=>ContactDataCompletionService::isReady($pdo), 'runs'=>ContactDataCompletionService::runs($pdo, 24),
+            'enabled'=>\offer_setting_value('contact_data_completion_enabled', '1') === '1',
+            'day'=>max(1, min(28, (int)\offer_setting_value('contact_data_completion_day', '1'))), 'cronKey'=>$cronKey,
+            'userSubject'=>\offer_setting_value('contact_data_completion_user_subject', ContactDataCompletionService::defaultUserSubject()),
+            'userBody'=>\offer_setting_value('contact_data_completion_user_body', ContactDataCompletionService::defaultUserBody()),
+            'superSubject'=>\offer_setting_value('contact_data_completion_superadmin_subject', ContactDataCompletionService::defaultSuperadminSubject()),
+            'superBody'=>\offer_setting_value('contact_data_completion_superadmin_body', ContactDataCompletionService::defaultSuperadminBody()),
+            'recipientOptions'=>$options, 'selectedRecipients'=>$selected,
+        ]);
+    }
+
+    public function runContactDataCompletion(): never
+    {
+        $this->requireContactDataCompletionAccess('Nur Superadmins dürfen die Kontaktdaten-Prüfung manuell starten.');
+        try {
+            $result = ContactDataCompletionService::run(Database::pdo(), 'manual', \current_user_id(), true);
+            $this->redirect('/admin/settings/contact-data-completion?run_ok=1&run_id='.(int)($result['run_id'] ?? 0).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?run_error='.urlencode($e->getMessage())); }
+    }
+
+    public function testContactDataCompletion(): never
+    {
+        $this->requireContactDataCompletionAccess('Nur Superadmins dürfen Testmails senden.');
+        try {
+            $result = ContactDataCompletionService::sendTestMail(Database::pdo(), \current_user_id());
+            $this->redirect('/admin/settings/contact-data-completion?test_sent=1&to='.urlencode((string)($result['to'] ?? '')));
+        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?test_error='.urlencode($e->getMessage())); }
+    }
+
+    public function reportContactDataCompletion(): never
+    {
+        $this->requireContactDataCompletionAccess('Nur Superadmins dürfen Prüfberichte anfordern.');
+        try {
+            $result = ContactDataCompletionService::sendReportToUser(Database::pdo(), \current_user_id());
+            if (!empty($result['skipped'])) { $this->redirect('/admin/settings/contact-data-completion?report_skipped=1&open=0'); }
+            $this->redirect('/admin/settings/contact-data-completion?report_sent=1&to='.urlencode((string)($result['to'] ?? '')).'&open='.(int)($result['incomplete_contacts'] ?? 0));
+        } catch (Throwable $e) { $this->redirect('/admin/settings/contact-data-completion?report_error='.urlencode($e->getMessage())); }
+    }
+
+    private function requireContactDataCompletionAccess(string $message): void
+    {
+        \require_login();
+        if (!\current_user_is_superadmin()) { http_response_code(403); exit($message); }
+        \require_offers_ready();
+        \csrf_check();
+    }
+
+    private function recipientOptions(PDO $pdo, string $configured): array
+    {
+        $options = [];
+        try {
+            $rows = $pdo->query("SELECT u.id,u.name,u.email,CASE WHEN EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND (r.code='superadmin' OR r.name='Superadmin')) THEN 1 ELSE 0 END AS is_superadmin FROM users u WHERE COALESCE(u.status,'active')='active' AND u.email IS NOT NULL AND TRIM(u.email)<>'' ORDER BY u.name,u.email")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($rows as $row) { $email=trim((string)$row['email']); if (!filter_var($email,FILTER_VALIDATE_EMAIL)) continue; $options[mb_strtolower($email,'UTF-8')]=['email'=>$email,'name'=>trim((string)$row['name']) ?: $email,'is_superadmin'=>!empty($row['is_superadmin']),'external'=>false]; }
+        } catch (Throwable $e) { error_log('Kontaktdaten-Berichtsempfänger konnten nicht geladen werden: '.$e->getMessage()); }
+        foreach (preg_split('/[\s,;]+/u', trim($configured)) ?: [] as $email) { if (!filter_var($email,FILTER_VALIDATE_EMAIL)) continue; $key=mb_strtolower($email,'UTF-8'); $options[$key] ??= ['email'=>$email,'name'=>$email,'is_superadmin'=>false,'external'=>true]; }
+        return $options;
+    }
+}

@@ -87,7 +87,7 @@ final class TenderController extends AbstractController
                 ':owner'=>$uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null, ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null,
                 ':description'=>trim((string)($_POST['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
             ]);
-            $id = (int)$pdo->lastInsertId();
+            $id = (int)$pdo->lastInsertIdForTable('tenders');
             \wenzel_tender_activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
@@ -503,7 +503,7 @@ final class TenderController extends AbstractController
             $user = Auth::user() ?: [];
             $stmt = $pdo->prepare('INSERT INTO tender_price_request_messages (request_id,sender_user_id,sender_name,sender_email,message_text,is_result,created_at) VALUES (:rid,:uid,:name,:email,:text,0,NOW())');
             $stmt->execute([':rid'=>$requestId, ':uid'=>$uid, ':name'=>(string)($user['name'] ?? $user['username'] ?? 'User'), ':email'=>(string)($user['email'] ?? ''), ':text'=>$text !== '' ? $text : 'Dokument(e) hochgeladen.']);
-            $messageId = (int)$pdo->lastInsertId();
+            $messageId = (int)$pdo->lastInsertIdForTable('tender_price_request_messages');
             $upload = \wenzel_tender_store_message_attachments($pdo, $tenderId, $requestId, $messageId, $_FILES['message_files'] ?? null);
             \wenzel_tender_activity($pdo, $tenderId, 'price_request.message', 'Nachricht zur Preisanfrage gespeichert', ['request_id'=>$requestId, 'message_id'=>$messageId, 'attachments'=>(int)$upload['count']]);
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&message_saved=1&attachments='.(int)$upload['count'].'&tab=chats#request-'.$requestId);
@@ -552,7 +552,7 @@ final class TenderController extends AbstractController
             } else {
                 $stmt = $pdo->prepare('INSERT INTO tender_general_reminders (tender_id,reminder_kind,title,offset_value,offset_unit,recipient_mode,status_code,created_by,updated_by,created_at,updated_at) VALUES (:tid,:kind,:title,:offset,:unit,:recipient,:status,:created_by,:updated_by,NOW(),NOW())');
                 $stmt->execute([':tid'=>$tenderId, ':kind'=>$kind, ':title'=>$title, ':offset'=>$offset, ':unit'=>$unit, ':recipient'=>$recipient, ':status'=>$status, ':created_by'=>$uid, ':updated_by'=>$uid]);
-                $reminderId = (int)$pdo->lastInsertId();
+                $reminderId = (int)$pdo->lastInsertIdForTable('tender_general_reminders');
                 \wenzel_tender_activity($pdo, $tenderId, 'tender.reminder.created', 'Allgemeiner Reminder angelegt', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
             }
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_saved=1#tender-general-reminders');

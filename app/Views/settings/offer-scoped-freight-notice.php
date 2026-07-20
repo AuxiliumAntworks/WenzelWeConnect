@@ -1,0 +1,3 @@
+<?php declare(strict_types=1); ?>
+<div class="w-actionbar"><div><h2 class="w-card-title">Frachtkosten-Matrizen sind angebotsgebunden</h2><p class="w-card-subtitle">Die frühere zentrale Matrixpflege wird nicht mehr verwendet.</p></div><div class="w-actions"><a class="uk-button w-primary" href="/admin/offers">Zu den Angeboten</a><a class="uk-button uk-button-default" href="/admin/settings/zone-models">Globale Zonenmodelle</a></div></div>
+<div class="uk-alert-primary" uk-alert>Frachtkosten, Preisstaffeln und Matrizen werden ausschließlich im jeweiligen Angebot gespeichert und bearbeitet. Global bleiben die Zonenmodelle einschließlich ihrer Zonen und PLZ-Zuordnungen erhalten.</div>

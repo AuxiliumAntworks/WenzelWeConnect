@@ -1,35 +1,12 @@
 <?php
-
 declare(strict_types=1);
 
-$source = file_get_contents(dirname(__DIR__).'/public/index.php');
-if ($source === false) {
-    fwrite(STDERR, "public/index.php could not be read\n");
-    exit(1);
-}
-
-$routeMarker = "if (\$path === '/admin/offers/customer-internal-note') {";
-$nextRouteMarker = "if (\$path === '/admin/offers/customer-search') {";
-$routeStart = strpos($source, $routeMarker);
-$routeEnd = $routeStart === false ? false : strpos($source, $nextRouteMarker, $routeStart);
-if ($routeStart === false || $routeEnd === false) {
-    fwrite(STDERR, "customer-internal-note route block could not be isolated\n");
-    exit(1);
-}
-
-$route = substr($source, $routeStart, $routeEnd - $routeStart);
-$loginGuard = strpos($route, 'require_login();');
-$permissionGuard = strpos($route, "Auth::requirePermission('customers.view');");
-$responseStart = strpos($route, "header('Content-Type: application/json; charset=utf-8');");
-$databaseAccess = strpos($route, 'Database::pdo()');
-
-if ($loginGuard === false || $permissionGuard === false || $responseStart === false || $databaseAccess === false) {
-    fwrite(STDERR, "required route guards or route operations are missing\n");
-    exit(1);
-}
-if (!($loginGuard < $permissionGuard && $permissionGuard < $responseStart && $permissionGuard < $databaseAccess)) {
-    fwrite(STDERR, "customers.view permission must be checked before response output and database access\n");
-    exit(1);
-}
-
-fwrite(STDOUT, "customer internal note permission test passed\n");
+$root=dirname(__DIR__);
+$routes=file_get_contents($root.'/app/Http/routes.php');
+$controller=file_get_contents($root.'/app/Http/Controller/OfferController.php');
+$legacy=file_get_contents($root.'/public/index.php');
+if(!is_string($routes)||!is_string($controller)||!is_string($legacy)){throw new RuntimeException('offer route sources unavailable');}
+if(!str_contains($routes, "\$router->get('/admin/offers/customer-internal-note', [OfferController::class, 'customerInternalNote'], 'customers.view');")){throw new RuntimeException('customer internal note permission missing');}
+if(!str_contains($controller,'public function customerInternalNote(): void')||!str_contains($controller,'Database::pdo()')){throw new RuntimeException('customer internal note controller implementation missing');}
+if(str_contains($legacy,"if (\$path === '/admin/offers/customer-internal-note')")){throw new RuntimeException('customer internal note remains in legacy route dispatch');}
+echo "customer internal note permission test passed\n";

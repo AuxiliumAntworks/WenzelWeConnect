@@ -1,0 +1,1 @@
+<?php \page_start('Mailvorlagen nicht bereit', 'Die Datenbankstruktur für Maileinstellungen fehlt.'); ?><div class="uk-alert-danger" uk-alert>Bitte zuerst die Migration <code>050_kal014_017_mail_settings_templates.sql</code> ausführen.</div><?php \page_end(); ?>

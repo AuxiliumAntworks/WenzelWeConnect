@@ -1,0 +1,392 @@
+<?php
+
+namespace App\Http\Controller;
+
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Database;
+use PDO;
+use Throwable;
+
+final class ContactSettingsController extends AbstractController
+{
+    public function index(): void
+    {
+            require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+        
+            // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
+            // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
+            // nur teilweise ausgefuehrt wurde.
+            try {
+                if (!db_table_exists($pdo, 'wenzel_contact_areas')) {
+                    $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_areas (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_areas_name (name)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                }
+                if (!db_table_exists($pdo, 'wenzel_contact_roles')) {
+                    $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_roles (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(80) NOT NULL, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_roles_code (code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+                }
+                wenzel_contact_area_roles_schema_ensure($pdo);
+                $pdo->exec("INSERT IGNORE INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES ('Stückgut',10,1,NOW(),NOW()),('LTL/FTL national',20,1,NOW(),NOW()),('LTL/FTL international',30,1,NOW(),NOW()),('Intermodal / Schiene',40,1,NOW(),NOW()),('Seefracht',50,1,NOW(),NOW()),('Luftfracht',60,1,NOW(),NOW()),('Sondertransporte',70,1,NOW(),NOW()),('Lager',80,1,NOW(),NOW())");
+                $pdo->exec("INSERT IGNORE INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES ('processor','Innendienst',10,1,NOW(),NOW()),('sales','Außendienst',20,1,NOW(),NOW()),('dispatcher','Disponent',30,1,NOW(),NOW()),('area_lead','Bereichsleitung',40,1,NOW(),NOW()),('mailbox','Auftragsmail',50,1,NOW(),NOW()),('department_head','Bereichsleitung',60,1,NOW(),NOW()),('management','Geschäftsführung',70,1,NOW(),NOW())");
+                if (!db_has_column($pdo, 'wenzel_contacts', 'first_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'last_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'salutation')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN salutation VARCHAR(40) NULL AFTER last_name"); }
+                if (db_has_column($pdo, 'wenzel_contacts', 'first_name') && db_has_column($pdo, 'wenzel_contacts', 'last_name')) {
+                    $pdo->exec("UPDATE wenzel_contacts
+                        SET first_name = CASE
+                                WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING(TRIM(name), 1, LENGTH(TRIM(name)) - LENGTH(SUBSTRING_INDEX(TRIM(name), ' ', -1)) - 1))
+                                ELSE TRIM(name)
+                            END,
+                            last_name = CASE
+                                WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING_INDEX(TRIM(name), ' ', -1))
+                                ELSE ''
+                            END
+                        WHERE COALESCE(first_name,'')='' AND COALESCE(last_name,'')='' AND TRIM(COALESCE(name,''))<>''");
+                }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'area_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN area_id INT UNSIGNED NULL AFTER department_id"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'role_id')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN role_id INT UNSIGNED NULL AFTER area_id"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'function_title')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN function_title VARCHAR(180) NULL AFTER role_title"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'show_on_pdf_default')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN show_on_pdf_default TINYINT(1) NOT NULL DEFAULT 1 AFTER function_title"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'photo_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN photo_path VARCHAR(500) NULL AFTER signature_text"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_svg_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_svg_path VARCHAR(500) NULL AFTER photo_path"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_height_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_height_mm DECIMAL(6,2) NULL AFTER signature_svg_path"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'signature_offset_y_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_offset_y_mm DECIMAL(6,2) NULL AFTER signature_height_mm"); }
+                if (db_table_exists($pdo, 'offer_contact_assignments') && !db_has_column($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $pdo->exec("ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_offer"); }
+                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'signature_text')) { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
+                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'first_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
+                if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'last_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); }
+                if (db_table_exists($pdo, 'users') && db_has_column($pdo, 'users', 'first_name') && db_has_column($pdo, 'users', 'last_name')) {
+                    $pdo->exec("UPDATE users
+                        SET first_name = CASE
+                                WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING(TRIM(name), 1, LENGTH(TRIM(name)) - LENGTH(SUBSTRING_INDEX(TRIM(name), ' ', -1)) - 1))
+                                ELSE TRIM(name)
+                            END,
+                            last_name = CASE
+                                WHEN LOCATE(' ', TRIM(name)) > 0 THEN TRIM(SUBSTRING_INDEX(TRIM(name), ' ', -1))
+                                ELSE ''
+                            END
+                        WHERE COALESCE(first_name,'')='' AND COALESCE(last_name,'')='' AND TRIM(COALESCE(name,''))<>''");
+                }
+                if (db_table_exists($pdo, 'wenzel_contact_areas')) {
+                    if (db_has_column($pdo, 'wenzel_contacts', 'area_id')) {
+                        $pdo->exec('UPDATE wenzel_contacts wc JOIN wenzel_contact_areas ca ON ca.id=wc.area_id SET wc.area_id=NULL WHERE ca.is_active=0');
+                    }
+                    $pdo->exec('DELETE FROM wenzel_contact_areas WHERE is_active=0');
+                }
+                if (db_table_exists($pdo, 'wenzel_contact_departments')) {
+                    if (db_has_column($pdo, 'wenzel_contacts', 'department_id')) {
+                        $pdo->exec('UPDATE wenzel_contacts wc JOIN wenzel_contact_departments d ON d.id=wc.department_id SET wc.department_id=NULL WHERE d.is_active=0');
+                    }
+                    $pdo->exec('DELETE FROM wenzel_contact_departments WHERE is_active=0');
+                }
+            } catch (Throwable $contactSchemaException) {
+                $_SESSION['contact_schema_warning'] = $contactSchemaException->getMessage();
+            }
+        
+            if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                $action = (string)($_POST['action'] ?? '');
+        
+                if ($action === 'save_department') {
+                    $id = (int)($_POST['id'] ?? 0);
+                    $data = [
+                        ':name' => trim((string)($_POST['name'] ?? '')),
+                        ':sort_order' => (int)($_POST['sort_order'] ?? 100),
+                        ':is_active' => isset($_POST['is_active']) ? 1 : 0,
+                    ];
+                    if ($data[':name'] !== '') {
+                        if ($id > 0) {
+                            $data[':id'] = $id;
+                            $pdo->prepare('UPDATE wenzel_contact_departments SET name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data);
+                        } else {
+                            $pdo->prepare('INSERT INTO wenzel_contact_departments (name, sort_order, is_active, created_at, updated_at) VALUES (:name,:sort_order,:is_active,NOW(),NOW())')->execute($data);
+                        }
+                    }
+                    redirect('/admin/settings/contacts?saved=1#departments');
+                }
+        
+        
+                if ($action === 'save_area' && db_table_exists($pdo, 'wenzel_contact_areas')) {
+                    $id = (int)($_POST['id'] ?? 0);
+                    $data = [':name'=>trim((string)($_POST['name'] ?? '')), ':sort_order'=>(int)($_POST['sort_order'] ?? 100), ':is_active'=>isset($_POST['is_active']) ? 1 : 0];
+                    if ($data[':name'] !== '') {
+                        if ($id > 0) { $data[':id']=$id; $pdo->prepare('UPDATE wenzel_contact_areas SET name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data); }
+                        else {
+                            $pdo->prepare('INSERT INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES (:name,:sort_order,:is_active,NOW(),NOW())')->execute($data);
+                            $id = (int)$pdo->lastInsertId();
+                        }
+                        wenzel_contact_area_role_save($pdo, $id, is_array($_POST['area_leads'] ?? null) ? $_POST['area_leads'] : [], is_array($_POST['area_dispatchers'] ?? null) ? $_POST['area_dispatchers'] : []);
+                    }
+                    redirect('/admin/settings/contacts?saved=1#areas');
+                }
+        
+                if ($action === 'save_contact_responsibilities') {
+                    $contactId = (int)($_POST['contact_id'] ?? 0);
+                    if ($contactId > 0) {
+                        wenzel_contact_responsibilities_save(
+                            $pdo,
+                            $contactId,
+                            is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [],
+                            is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []
+                        );
+                    }
+                    redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#areas');
+                }
+        
+                if ($action === 'save_role' && db_table_exists($pdo, 'wenzel_contact_roles')) {
+                    $id = (int)($_POST['id'] ?? 0);
+                    $name = trim((string)($_POST['name'] ?? ''));
+                    $code = trim((string)($_POST['code'] ?? ''));
+                    if ($code === '' && $name !== '') { $code = strtolower(trim(preg_replace('/[^a-z0-9]+/i', '_', iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$name) ?: $name), '_')); }
+                    $data = [':code'=>$code, ':name'=>$name, ':sort_order'=>(int)($_POST['sort_order'] ?? 100), ':is_active'=>isset($_POST['is_active']) ? 1 : 0];
+                    if ($data[':name'] !== '' && $data[':code'] !== '') {
+                        if ($id > 0) { $data[':id']=$id; $pdo->prepare('UPDATE wenzel_contact_roles SET code=:code, name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data); }
+                        else { $pdo->prepare('INSERT INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES (:code,:name,:sort_order,:is_active,NOW(),NOW())')->execute($data); }
+                    }
+                    redirect('/admin/settings/contacts?saved=1#roles');
+                }
+        
+                if ($action === 'save_contact') {
+                    $id = (int)($_POST['id'] ?? 0);
+                    $firstName = trim((string)($_POST['first_name'] ?? ''));
+                    $lastName = trim((string)($_POST['last_name'] ?? ''));
+                    $displayName = wenzel_person_display_name($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
+                    $data = [
+                        ':department_id' => (int)($_POST['department_id'] ?? 0) ?: null,
+                        ':area_id' => (int)($_POST['area_id'] ?? 0) ?: null,
+                        ':role_id' => (int)($_POST['role_id'] ?? 0) ?: null,
+                        ':name' => $displayName,
+                        ':first_name' => $firstName,
+                        ':last_name' => $lastName,
+                        ':salutation' => trim((string)($_POST['salutation'] ?? '')),
+                        ':role_title' => trim((string)($_POST['role_title'] ?? '')),
+                        ':function_title' => trim((string)($_POST['function_title'] ?? '')),
+                        ':show_on_pdf_default' => isset($_POST['show_on_pdf_default']) ? 1 : 0,
+                        ':email' => trim((string)($_POST['email'] ?? '')),
+                        ':phone' => trim((string)($_POST['phone'] ?? '')),
+                        ':mobile' => trim((string)($_POST['mobile'] ?? '')),
+                        ':signature_text' => trim((string)($_POST['signature_text'] ?? '')),
+                        ':photo_path' => trim((string)($_POST['existing_photo_path'] ?? '')),
+                        ':signature_svg_path' => trim((string)($_POST['existing_signature_svg_path'] ?? '')),
+                        ':signature_height_mm' => max(4, min(50, (float)str_replace(',', '.', (string)($_POST['signature_height_mm'] ?? '8')))),
+                        ':signature_offset_y_mm' => max(0, min(30, (float)str_replace(',', '.', (string)($_POST['signature_offset_y_mm'] ?? '0')))),
+                        ':is_sales' => isset($_POST['is_sales']) ? 1 : 0,
+                        ':is_processor' => isset($_POST['is_processor']) ? 1 : 0,
+                        ':is_active' => isset($_POST['is_active']) ? 1 : 0,
+                        ':sort_order' => (int)($_POST['sort_order'] ?? 100),
+                    ];
+                    if (!empty($data[':role_id']) && db_table_exists($pdo, 'wenzel_contact_roles')) {
+                        try {
+                            $roleStmt = $pdo->prepare('SELECT code FROM wenzel_contact_roles WHERE id=:id LIMIT 1');
+                            $roleStmt->execute([':id'=>$data[':role_id']]);
+                            $roleCode = (string)($roleStmt->fetchColumn() ?: '');
+                            if ($roleCode === 'processor') { $data[':is_processor'] = 1; }
+                            if ($roleCode === 'sales') { $data[':is_sales'] = 1; }
+                        } catch (Throwable) {}
+                    }
+                    try {
+                        if (isset($_FILES['photo_file'])) {
+                            $uploaded = save_wenzel_contact_upload($_FILES['photo_file'], 'photo');
+                            if ($uploaded) { $data[':photo_path'] = $uploaded; }
+                        }
+                        if (isset($_FILES['signature_svg_file'])) {
+                            $uploaded = save_wenzel_contact_upload($_FILES['signature_svg_file'], 'signature');
+                            if ($uploaded) { $data[':signature_svg_path'] = $uploaded; }
+                        }
+                    } catch (Throwable $uploadException) {
+                        $_SESSION['contact_upload_error'] = $uploadException->getMessage();
+                        redirect('/admin/settings/contacts?error=upload#contacts');
+                    }
+                    if ($data[':name'] !== '') {
+                        try {
+                            $contactCols = db_table_columns($pdo, 'wenzel_contacts');
+                            $keep = [];
+                            $map = [
+                                ':department_id'=>'department_id', ':area_id'=>'area_id', ':role_id'=>'role_id', ':name'=>'name', ':first_name'=>'first_name', ':last_name'=>'last_name',
+                                ':salutation'=>'salutation', ':role_title'=>'role_title',
+                                ':function_title'=>'function_title', ':show_on_pdf_default'=>'show_on_pdf_default', ':email'=>'email', ':phone'=>'phone', ':mobile'=>'mobile',
+                                ':signature_text'=>'signature_text', ':photo_path'=>'photo_path', ':signature_svg_path'=>'signature_svg_path',
+                                ':signature_height_mm'=>'signature_height_mm', ':signature_offset_y_mm'=>'signature_offset_y_mm', ':is_sales'=>'is_sales', ':is_processor'=>'is_processor',
+                                ':is_active'=>'is_active', ':sort_order'=>'sort_order'
+                            ];
+                            foreach ($map as $placeholder => $column) {
+                                if (isset($contactCols[$column]) && array_key_exists($placeholder, $data)) { $keep[$placeholder] = $data[$placeholder]; }
+                            }
+                            if (!isset($keep[':name'])) { throw new RuntimeException('Pflichtspalte wenzel_contacts.name fehlt.'); }
+                            if ($id > 0) {
+                                $sets = [];
+                                $exec = [];
+                                foreach ($map as $placeholder => $column) {
+                                    if ($column === 'name') { continue; }
+                                    if (array_key_exists($placeholder, $keep)) {
+                                        $sets[] = $column . '=' . $placeholder;
+                                        $exec[$placeholder] = $keep[$placeholder];
+                                    }
+                                }
+                                $sets[] = 'name=:name';
+                                $exec[':name'] = $keep[':name'];
+                                if (isset($contactCols['updated_at'])) { $sets[] = 'updated_at=NOW()'; }
+                                $exec[':id'] = $id;
+                                $pdo->prepare('UPDATE wenzel_contacts SET ' . implode(', ', $sets) . ' WHERE id=:id')->execute($exec);
+                                wenzel_contact_area_role_sync_primary($pdo, $id, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                            } else {
+                                // Neue Ansprechpartner robust und nachvollziehbar anlegen.
+                                // Fremdschlüssel nur übernehmen, wenn der referenzierte Datensatz tatsächlich existiert.
+                                foreach ([[':department_id','wenzel_contact_departments'], [':area_id','wenzel_contact_areas'], [':role_id','wenzel_contact_roles']] as [$ph, $table]) {
+                                    $fk = (int)($keep[$ph] ?? 0);
+                                    if ($fk > 0 && db_table_exists($pdo, $table)) {
+                                        $fkStmt = $pdo->prepare('SELECT id FROM `' . str_replace('`','``',$table) . '` WHERE id=:id LIMIT 1');
+                                        $fkStmt->execute([':id'=>$fk]);
+                                        if (!$fkStmt->fetchColumn()) { $keep[$ph] = null; }
+                                    } elseif ($fk <= 0) {
+                                        $keep[$ph] = null;
+                                    }
+                                }
+        
+                                $columns = [];
+                                $placeholders = [];
+                                $exec = [];
+                                foreach ($map as $placeholder => $column) {
+                                    if (array_key_exists($placeholder, $keep)) {
+                                        $columns[] = '`' . str_replace('`','``',$column) . '`';
+                                        $placeholders[] = $placeholder;
+                                        $exec[$placeholder] = $keep[$placeholder];
+                                    }
+                                }
+                                if (isset($contactCols['created_at'])) { $columns[] = '`created_at`'; $placeholders[] = 'NOW()'; }
+                                if (isset($contactCols['updated_at'])) { $columns[] = '`updated_at`'; $placeholders[] = 'NOW()'; }
+                                if (!$columns || !in_array('`name`', $columns, true)) {
+                                    throw new RuntimeException('Der neue Ansprechpartner konnte nicht vorbereitet werden: Pflichtfeld Name fehlt.');
+                                }
+        
+                                // Der zentrale SQL-Audit-Layer führt nach einem INSERT selbst weitere
+                                // INSERTs aus. Dadurch ist PDO::lastInsertId() außerhalb des eigentlichen
+                                // Statements nicht stabil. Der Ansprechpartner wird deshalb gezielt ohne
+                                // automatischen SQL-Audit geschrieben, unmittelbar über seine echte ID
+                                // verifiziert und anschließend fachlich protokolliert.
+                                $sql = 'INSERT INTO `wenzel_contacts` (' . implode(',', $columns) . ') VALUES (' . implode(',', $placeholders) . ')';
+                                $newContactId = 0;
+                                $pdo->withoutAudit(function ($plainPdo) use ($sql, $exec, &$newContactId): void {
+                                    $insertStmt = $plainPdo->prepare($sql);
+                                    if (!$insertStmt->execute($exec)) {
+                                        $error = $insertStmt->errorInfo();
+                                        throw new RuntimeException('Datenbankfehler beim Anlegen des Ansprechpartners: ' . (string)($error[2] ?? 'unbekannter Fehler'));
+                                    }
+                                    $newContactId = (int)$plainPdo->lastInsertId();
+                                });
+        
+                                if ($newContactId <= 0) {
+                                    throw new RuntimeException('Der neue Ansprechpartner wurde angelegt, aber es konnte keine Datensatz-ID ermittelt werden.');
+                                }
+        
+                                $verifyStmt = $pdo->prepare('SELECT * FROM `wenzel_contacts` WHERE id=:id LIMIT 1');
+                                $verifyStmt->execute([':id'=>$newContactId]);
+                                $savedContact = $verifyStmt->fetch(PDO::FETCH_ASSOC);
+                                if (!$savedContact || trim((string)($savedContact['name'] ?? '')) === '') {
+                                    throw new RuntimeException('Der neue Ansprechpartner konnte nach dem Speichern nicht verifiziert werden.');
+                                }
+        
+                                Audit::change(
+                                    'wenzel_contact',
+                                    (string)$newContactId,
+                                    null,
+                                    $savedContact,
+                                    current_user_id(),
+                                    'contact.created',
+                                    ['table_name'=>'wenzel_contacts','record_id'=>(string)$newContactId]
+                                );
+                                wenzel_contact_area_role_sync_primary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                            }
+                            redirect('/admin/settings/contacts?saved=1#contacts');
+                        } catch (Throwable $contactSaveException) {
+                            $_SESSION['contact_save_error'] = $contactSaveException->getMessage();
+                            redirect('/admin/settings/contacts?error=save#contact-editor');
+                        }
+                    }
+                    $_SESSION['contact_save_error'] = 'Name fehlt. Der Ansprechpartner wurde nicht gespeichert.';
+                    redirect('/admin/settings/contacts?error=validation#contact-editor');
+                }
+            }
+        
+            $editType = (string)($_GET['edit'] ?? '');
+            $editId = (int)($_GET['id'] ?? 0);
+            $editDepartment = null;
+            $editArea = null;
+            $editRole = null;
+            $editContact = null;
+        
+            if ($editType === 'department' && $editId > 0) {
+                $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_departments WHERE id=:id');
+                $stmt->execute([':id'=>$editId]);
+                $editDepartment = $stmt->fetch() ?: null;
+            }
+            if ($editType === 'area' && $editId > 0 && db_table_exists($pdo, 'wenzel_contact_areas')) {
+                $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_areas WHERE id=:id');
+                $stmt->execute([':id'=>$editId]);
+                $editArea = $stmt->fetch() ?: null;
+            }
+            if ($editType === 'role' && $editId > 0 && db_table_exists($pdo, 'wenzel_contact_roles')) {
+                $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_roles WHERE id=:id');
+                $stmt->execute([':id'=>$editId]);
+                $editRole = $stmt->fetch() ?: null;
+            }
+            if ($editType === 'contact' && $editId > 0) {
+                $stmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id');
+                $stmt->execute([':id'=>$editId]);
+                $editContact = $stmt->fetch() ?: null;
+            }
+        
+            $departments=$pdo->query('SELECT * FROM wenzel_contact_departments ORDER BY sort_order,name')->fetchAll();
+            $activeDepartments=$pdo->query('SELECT * FROM wenzel_contact_departments WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
+            $hasContactAreaTable = db_table_exists($pdo, 'wenzel_contact_areas');
+            $hasContactRoleTable = db_table_exists($pdo, 'wenzel_contact_roles');
+            $hasContactAreaColumn = db_column_exists('wenzel_contacts', 'area_id');
+            $hasContactRoleColumn = db_column_exists('wenzel_contacts', 'role_id');
+            $hasContactFunctionColumn = db_column_exists('wenzel_contacts', 'function_title');
+            $hasContactPdfDefaultColumn = db_column_exists('wenzel_contacts', 'show_on_pdf_default');
+            $allContactAreas = $hasContactAreaTable ? $pdo->query('SELECT * FROM wenzel_contact_areas ORDER BY sort_order,name')->fetchAll() : [];
+            $allContactRoles = $hasContactRoleTable ? $pdo->query('SELECT * FROM wenzel_contact_roles ORDER BY sort_order,name')->fetchAll() : [];
+            $contactAreas = array_values(array_filter($allContactAreas, static fn($r) => !empty($r['is_active'])));
+            $contactRoles = array_values(array_filter($allContactRoles, static fn($r) => !empty($r['is_active'])));
+            $contactSelect = 'SELECT wc.*, d.name AS department_name';
+            $contactSelect .= ($hasContactAreaTable && $hasContactAreaColumn) ? ', ca.name AS area_name' : ', NULL AS area_name';
+            $contactSelect .= ($hasContactRoleTable && $hasContactRoleColumn) ? ', cr.name AS contact_role_name, cr.code AS contact_role_code' : ', NULL AS contact_role_name, NULL AS contact_role_code';
+            $contactSelect .= ' FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id';
+            if ($hasContactAreaTable && $hasContactAreaColumn) { $contactSelect .= ' LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id'; }
+            if ($hasContactRoleTable && $hasContactRoleColumn) { $contactSelect .= ' LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id'; }
+            $contactOrder = [];
+            if (db_column_exists('wenzel_contacts', 'last_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.last_name,""), wc.name)'; }
+            if (db_column_exists('wenzel_contacts', 'first_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.first_name,""), "")'; }
+            $contactOrder[] = 'wc.name';
+            $contacts=$pdo->query($contactSelect . ' ORDER BY ' . implode(', ', $contactOrder))->fetchAll();
+            $linkedUsersByContact = [];
+            if (db_column_exists('users', 'wenzel_contact_id')) {
+                try {
+                    $linkedUserCols = 'id, name';
+                    $linkedUserCols .= db_column_exists('users', 'first_name') ? ', first_name' : ', NULL AS first_name';
+                    $linkedUserCols .= db_column_exists('users', 'last_name') ? ', last_name' : ', NULL AS last_name';
+                    $linkedUserCols .= ', email, wenzel_contact_id';
+                    if (db_column_exists('users', 'signature_text')) { $linkedUserCols .= ', signature_text, status'; }
+                    $linkedUserOrder = [];
+                    if (db_column_exists('users', 'last_name')) { $linkedUserOrder[] = 'last_name'; }
+                    if (db_column_exists('users', 'first_name')) { $linkedUserOrder[] = 'first_name'; }
+                    $linkedUserOrder[] = 'name';
+                    $linkedUserSelect = 'SELECT '.$linkedUserCols.' FROM users WHERE wenzel_contact_id IS NOT NULL ORDER BY '.implode(', ', $linkedUserOrder);
+                    $stmtLinkedUsers = $pdo->query($linkedUserSelect);
+                    foreach (($stmtLinkedUsers ? $stmtLinkedUsers->fetchAll() : []) as $linkedUser) {
+                        $linkedUsersByContact[(int)$linkedUser['wenzel_contact_id']][] = $linkedUser;
+                    }
+                } catch (Throwable) { $linkedUsersByContact = []; }
+            }
+        
+            $departmentForm = $editDepartment ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
+            $contactForm = $editContact ?: ['id'=>0,'department_id'=>'','name'=>'','first_name'=>'','last_name'=>'','salutation'=>'','role_title'=>'','email'=>'','phone'=>'','mobile'=>'','signature_text'=>'','photo_path'=>'','signature_svg_path'=>'','signature_height_mm'=>8,'signature_offset_y_mm'=>0,'is_sales'=>0,'is_processor'=>1,'is_active'=>1,'sort_order'=>100];
+            if (trim((string)($contactForm['first_name'] ?? '')) === '' && trim((string)($contactForm['last_name'] ?? '')) === '' && trim((string)($contactForm['name'] ?? '')) !== '') {
+                $contactNameParts = wenzel_person_name_parts((string)$contactForm['name']);
+                $contactForm['first_name'] = $contactNameParts['first_name'];
+                $contactForm['last_name'] = $contactNameParts['last_name'];
+            }
+            if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = wenzel_contact_signature_height_mm($contactForm); }
+            if (!isset($contactForm['signature_offset_y_mm']) || (float)$contactForm['signature_offset_y_mm'] < 0) { $contactForm['signature_offset_y_mm'] = 0; }
+        
+        echo $this->render('settings/contacts', get_defined_vars());
+    }
+}

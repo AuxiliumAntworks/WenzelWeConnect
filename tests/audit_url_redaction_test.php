@@ -18,7 +18,9 @@ if (!str_contains($redacted, 'limit=25') || substr_count($redacted, '%5BREDACTED
 }
 
 $auditSource = file_get_contents(dirname(__DIR__).'/app/Core/Audit.php');
-$pageSource = file_get_contents(dirname(__DIR__).'/public/index.php');
+$controllerSource = file_get_contents(dirname(__DIR__).'/app/Http/Controller/SystemAdministrationController.php');
+$viewSource = file_get_contents(dirname(__DIR__).'/app/Views/system/logging.php');
+$pageSource = (is_string($controllerSource) ? $controllerSource : '').(is_string($viewSource) ? $viewSource : '');
 if (!is_string($auditSource) || !str_contains($auditSource, "':url'=>substr(self::redactUrl(")) {
     fwrite(STDERR, "Audit persistence must redact URLs centrally.\n");
     exit(1);

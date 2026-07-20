@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-$source = file_get_contents(__DIR__.'/../public/index.php');
-if ($source === false) {
-    fwrite(STDERR, "public/index.php konnte nicht gelesen werden.\n");
+$publicSource = file_get_contents(__DIR__.'/../public/index.php');
+$controllerSource = file_get_contents(__DIR__.'/../app/Http/Controller/SystemAdministrationController.php');
+if ($publicSource === false || $controllerSource === false) {
+    fwrite(STDERR, "Logging-Quellen konnten nicht gelesen werden.\n");
     exit(1);
 }
+$source = $publicSource.$controllerSource;
 
 $required = [
     "(cl.before_data IS NOT NULL AND cl.before_data <> \"\") AS has_before_data",

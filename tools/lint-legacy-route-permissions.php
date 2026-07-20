@@ -23,7 +23,6 @@ $loginOnlyExceptions = [
     '/admin/leads/microsoft/connect' => 'Benutzer verbindet ausschließlich sein eigenes Microsoft-Konto; OAuth-State bindet den Callback an die Session.',
     '/admin/leads/microsoft/callback' => 'Sessiongebundener OAuth-Callback für das eigene Microsoft-Konto.',
     '/admin/leads/microsoft/disconnect' => 'Benutzer trennt ausschließlich seine eigene Microsoft-Verbindung.',
-    '/admin/settings/shippingnet-company-import' => 'Route ist dauerhaft deaktiviert und antwortet vor dem Legacy-Code mit HTTP 404.',
     '/admin/tools/european-holidays' => 'Reine Leseliste allgemeiner Feiertage für alle eingeloggten Benutzer.',
     '/admin/profile/microsoft-photo' => 'Liefert nur das Profilbild der eigenen, benutzergebundenen Microsoft-Verbindung.',
     '/admin/profile' => 'Persönliche Profilseite; alle Schreib- und Lesezugriffe sind an current_user_id() gebunden.',

@@ -11,6 +11,12 @@ use Throwable;
 
 final class DesignSettingsController extends AbstractController
 {
+    private const PROJECT_COLOR_DEFAULTS = [
+        'project_action_color_accept' => '#82BC21',
+        'project_action_color_change' => '#FBBA02',
+        'project_action_color_reject' => '#D93025',
+    ];
+
     private const DESIGN_KEYS = [
         'color_primary', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface',
         'color_success', 'color_warning', 'color_danger', 'color_info', 'chart_revenue_color', 'chart_margin_color',
@@ -59,6 +65,35 @@ final class DesignSettingsController extends AbstractController
             'assets' => $this->loadAssets($pdo),
             'errors' => is_array($errors) ? $errors : [],
             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
+        ]);
+    }
+
+    public function projectColors(): string
+    {
+        \require_login();
+        Auth::requirePermission('offers.templates');
+        \require_offers_ready();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            $labels = [
+                'project_action_color_accept' => ['Projekt: Annehmen-Farbe', 'Globale Ampelfarbe für positive Aktionen wie Angebot annehmen.'],
+                'project_action_color_change' => ['Projekt: Änderungs-Farbe', 'Globale Ampelfarbe für Prüf-/Änderungsaktionen.'],
+                'project_action_color_reject' => ['Projekt: Ablehnen-Farbe', 'Globale Ampelfarbe für negative Aktionen wie Angebot ablehnen.'],
+            ];
+            foreach (self::PROJECT_COLOR_DEFAULTS as $key => $fallback) {
+                $value = strtoupper(trim((string)($_POST[$key] ?? $fallback)));
+                if (!preg_match('/^#[0-9A-F]{6}$/', $value)) {
+                    $value = $fallback;
+                }
+                \wenzel_offer_setting_save($key, $value, 'text', $labels[$key][0], $labels[$key][1]);
+            }
+            Audit::log('design.project_colors.updated', \current_user_id(), 'settings', 'project-colors');
+            $this->redirect('/admin/settings/project-colors?saved=1');
+        }
+
+        return $this->render('settings/project-colors', [
+            'colors' => \wenzel_portal_action_colors(),
         ]);
     }
 

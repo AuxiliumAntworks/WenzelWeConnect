@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $source = file_get_contents($root.'/public/index.php');
+$controllerSource = file_get_contents($root.'/app/Http/Controller/MailSettingsController.php');
 $migration = file_get_contents($root.'/_database/migrations/234_mail_settings_permission.sql');
-if ($source === false || $migration === false) {
+if ($source === false || $controllerSource === false || $migration === false) {
     fwrite(STDERR, "mail permission files could not be read\n");
     exit(1);
 }
@@ -19,7 +20,6 @@ $routes = [
     '/admin/settings/mail/oauth/callback',
     '/admin/settings/mail/oauth/disconnect',
     '/admin/settings/mail/run-sales-reminders',
-    '/admin/settings/mail',
 ];
 foreach ($routes as $route) {
     $start = strpos($source, "if (\$path === '".$route."')");
@@ -30,6 +30,19 @@ foreach ($routes as $route) {
     if ($login === false || $permission === false || $login > $permission) {
         $fail('settings.mail guard missing or misplaced: '.$route);
     }
+}
+
+if (!str_contains($controllerSource, 'require_login();') || !str_contains($controllerSource, "Auth::requirePermission('settings.mail');")) {
+    $fail('settings.mail guard missing from mail settings controller');
+}
+if (str_contains($source, 'wenzel_mail_settings_dispatch') || str_contains($controllerSource, 'wenzel_mail_settings_dispatch')) {
+    $fail('legacy mail settings dispatch must be removed');
+}
+$routeSource = file_get_contents($root.'/app/Http/routes.php');
+if ($routeSource === false
+    || !str_contains($routeSource, "get('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")
+    || !str_contains($routeSource, "post('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")) {
+    $fail('declarative mail settings routes missing settings.mail guard');
 }
 
 foreach (['oauth/start', 'oauth/callback', 'oauth/disconnect'] as $routePart) {
@@ -45,7 +58,7 @@ foreach ([
     "\$mailSettingsAction === 'test_smtp_connection'",
     "\$save('offer_mail_archive_bcc'",
 ] as $requiredSource) {
-    if (!str_contains($source, $requiredSource)) { $fail('mail protection missing: '.$requiredSource); }
+    if (!str_contains($controllerSource, $requiredSource)) { $fail('mail protection missing: '.$requiredSource); }
 }
 foreach ([
     "'settings.mail'", "r.code IN ('admin', 'superadmin', 'sysadmin')",

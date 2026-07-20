@@ -8,6 +8,8 @@ use Throwable;
 final class AuditedPDO extends PDO
 {
     private bool $auditEnabled = true;
+    /** @var array<string, string> */
+    private array $lastInsertIdsByTable = [];
 
     public function __construct(string $dsn, ?string $username = null, ?string $password = null, ?array $options = null)
     {
@@ -18,6 +20,20 @@ final class AuditedPDO extends PDO
     public function auditEnabled(): bool
     {
         return $this->auditEnabled;
+    }
+
+    public function rememberLastInsertIdForTable(string $table, int|string $id): void
+    {
+        $table = strtolower(trim($table, " `\t\n\r\0\x0B"));
+        if ($table !== '' && (string)$id !== '' && (string)$id !== '0') {
+            $this->lastInsertIdsByTable[$table] = (string)$id;
+        }
+    }
+
+    public function lastInsertIdForTable(string $table): string|false
+    {
+        $table = strtolower(trim($table, " `\t\n\r\0\x0B"));
+        return $this->lastInsertIdsByTable[$table] ?? false;
     }
 
     public function withoutAudit(callable $callback): mixed
@@ -35,7 +51,9 @@ final class AuditedPDO extends PDO
         }
         $ctx = Audit::captureSqlMutationBefore($this, $statement, []);
         $result = parent::exec($statement);
+        $insertId = ($ctx['type'] ?? null) === 'INSERT' ? parent::lastInsertId() : false;
         Audit::finalizeSqlMutationAfter($this, $statement, [], $ctx, $result !== false ? (int)$result : 0);
+        if ($insertId !== false) { $this->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
         return $result;
     }
 
@@ -48,7 +66,9 @@ final class AuditedPDO extends PDO
         $ctx = Audit::captureSqlMutationBefore($this, $query, []);
         if ($fetchMode === null) { $stmt = parent::query($query); }
         else { $stmt = parent::query($query, $fetchMode, ...$fetchModeArgs); }
+        $insertId = ($ctx['type'] ?? null) === 'INSERT' ? parent::lastInsertId() : false;
         Audit::finalizeSqlMutationAfter($this, $query, [], $ctx, $stmt instanceof PDOStatement ? $stmt->rowCount() : 0);
+        if ($insertId !== false) { $this->rememberLastInsertIdForTable((string)($ctx['table'] ?? ''), $insertId); }
         return $stmt;
     }
 }
