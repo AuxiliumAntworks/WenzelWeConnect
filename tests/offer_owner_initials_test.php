@@ -23,8 +23,9 @@ foreach (['$ownerInitials', 'wc-owner-avatar', 'uk-tooltip', '<th>Inhaber</th>']
 if (!str_contains($css, '.wc-owner-avatar')) {
     throw new RuntimeException('offer owner avatar styling missing');
 }
-$index = file_get_contents($root.'/public/index.php');
-if (!is_string($index) || !str_contains($index, 'customerOfferOwnerInitials') || !str_contains($index, 'owner.name AS owner_name') || !str_contains($index, 'customer-tab-panel-offers')) {
+$customerShowService = file_get_contents($root.'/app/Services/CustomerShowService.php');
+$customerShowView = file_get_contents($root.'/app/Views/customers/show.php');
+if (!is_string($customerShowService) || !is_string($customerShowView) || !str_contains($customerShowView, 'customerOfferOwnerInitials') || !str_contains($customerShowService, 'owner.name AS owner_name') || !str_contains($customerShowView, 'customer-tab-panel-offers')) {
     throw new RuntimeException('customer offer tab owner initials missing');
 }
 

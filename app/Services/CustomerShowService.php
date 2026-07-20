@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Admin\Layout;
+use App\Admin\Ui;
+use App\Auth\Auth;
+use App\Core\Database;
+use DateTimeImmutable;
+use DateTimeZone;
+use PDO;
+use Throwable;
+
+final class CustomerShowService
+{
+    public function handle(): string
+    {
+    ob_start();
+    try {
+    require_login(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
+    try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
+    try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms show init failed: '.$e->getMessage()); }
+    try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy show init failed: '.$e->getMessage()); }
+    try { wenzel_customer_addresses_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses show init failed: '.$e->getMessage()); }
+    try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access show init failed: '.$e->getMessage()); }
+    $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $c=$stmt->fetch(); if(!$c){http_response_code(404); exit('Kunde nicht gefunden.');}
+    $companyHierarchy = wenzel_customer_company_hierarchy($pdo, $id);
+    $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id);
+    $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id);
+    $numbers=[]; $contacts=[]; $addresses=[];
+    if (db_table_exists($pdo, 'customer_system_numbers')) { $stmt=$pdo->prepare("SELECT * FROM customer_system_numbers WHERE customer_id=:id AND system_code<>'SN' ORDER BY system_code"); $stmt->execute([':id'=>$id]); $numbers=$stmt->fetchAll(); }
+    if (db_table_exists($pdo, 'customer_contacts')) { $contactArchiveWhere=db_column_exists('customer_contacts','status')?" AND COALESCE(cc.status,'active')<>'archived'":''; $contactAddressJoin=db_column_exists('customer_contacts','customer_address_id')?' LEFT JOIN customer_addresses ca ON ca.id=cc.customer_address_id AND ca.customer_id=cc.customer_id AND ca.address_type="branch"':''; $contactAddressSelect=$contactAddressJoin!==''?',ca.label AS branch_label,ca.name AS branch_name,ca.city AS branch_city':',NULL AS branch_label,NULL AS branch_name,NULL AS branch_city'; $stmt=$pdo->prepare('SELECT cc.*'.$contactAddressSelect.' FROM customer_contacts cc'.$contactAddressJoin.' WHERE cc.customer_id=:id'.$contactArchiveWhere.' ORDER BY cc.is_primary DESC,cc.last_name,cc.first_name'); $stmt->execute([':id'=>$id]); $contacts=$stmt->fetchAll(); }
+    if (db_table_exists($pdo, 'customer_addresses')) { $stmt=$pdo->prepare("SELECT ca.*,cei.source_customer_number AS shippingnet_customer_number,cei.external_address_id AS shippingnet_address_number FROM customer_addresses ca LEFT JOIN customer_external_ids cei ON cei.id=(SELECT MAX(cei2.id) FROM customer_external_ids cei2 WHERE cei2.customer_address_id=ca.id AND cei2.source='shippingnet' AND cei2.is_active=1) WHERE ca.customer_id=:id ORDER BY ca.is_default DESC,ca.address_type,ca.city"); $stmt->execute([':id'=>$id]); $addresses=$stmt->fetchAll(); }
+    customer_vat_checks_schema_ensure($pdo);
+    $vatChecks = [];
+    if (db_table_exists($pdo, 'customer_vat_checks')) { $stmt=$pdo->prepare('SELECT * FROM customer_vat_checks WHERE customer_id=:id ORDER BY checked_at DESC, id DESC LIMIT 50'); $stmt->execute([':id'=>$id]); $vatChecks=$stmt->fetchAll(); }
+
+    wenzel_leads_schema_ensure($pdo);
+    $leadWhere='l.customer_id=:id'.(db_column_exists('leads','deleted_at')?' AND l.deleted_at IS NULL':'');
+    $leadCountStmt=$pdo->prepare('SELECT COUNT(*) FROM leads l WHERE '.$leadWhere);
+    $leadCountStmt->execute([':id'=>$id]);
+    $customerLeadCount=(int)($leadCountStmt->fetchColumn() ?: 0);
+    $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
+    $leadStmt->execute([':id'=>$id]);
+    $customerLeads=$leadStmt->fetchAll();
+
+    $customerOffers = [];
+    $customerOfferCount = 0;
+    if (db_table_exists($pdo, 'offers')) {
+        $offerWhere = 'o.customer_id=:id';
+        if (db_column_exists('offers', 'hidden_at')) { $offerWhere .= ' AND o.hidden_at IS NULL'; }
+        $offerCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE '.$offerWhere);
+        $offerCountStmt->execute([':id'=>$id]);
+        $customerOfferCount = (int)($offerCountStmt->fetchColumn() ?: 0);
+        $offerOwnerSelect = db_column_exists('offers', 'created_by') ? ',owner.name AS owner_name,owner.email AS owner_email' : ',NULL AS owner_name,NULL AS owner_email';
+        $offerOwnerJoin = db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
+        $offerStmt = $pdo->prepare('SELECT o.*'.$offerOwnerSelect.' FROM offers o'.$offerOwnerJoin.' WHERE '.$offerWhere.' ORDER BY COALESCE(o.updated_at,o.created_at) DESC,o.id DESC LIMIT 100');
+        $offerStmt->execute([':id'=>$id]);
+        $customerOffers = $offerStmt->fetchAll();
+    }
+
+    $companyRelationshipCount = max(0, count((array)($companyHierarchy['group'] ?? [])) - 1);
+    $customerRouteCount = 0;
+    try {
+        RouteDistanceService::ensureSchema($pdo);
+        $routeCountStmt = $pdo->prepare('SELECT COUNT(*) FROM customer_routes WHERE customer_id=:customer_id');
+        $routeCountStmt->execute([':customer_id'=>$id]);
+        $customerRouteCount = (int)($routeCountStmt->fetchColumn() ?: 0);
+    } catch (Throwable) {}
+
+    $customerRevenueReady = false;
+    $customerRevenueCount = 0;
+    $customerRevenueTotals = [];
+    $customerRevenueBySource = [];
+    $customerRevenueByAddress = [];
+    $customerRevenueByMonth = [];
+    $customerRevenueByTeam = [];
+    $customerGroupRevenueTotals = [];
+    $customerExternalIds = [];
+    $customerRevenueYears = [];
+    $customerRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
+    $customerRevenueSelection = (string)$customerRevenueYear;
+    $customerRevenueIsTotal = false;
+    $customerRevenuePeriodLabel = (string)$customerRevenueYear;
+    $customerRevenuePeriodSentence = 'Jahr '.$customerRevenueYear;
+    $customerRevenueRange = ['from'=>$customerRevenueYear.'-01-01','to'=>$customerRevenueYear.'-12-31'];
+    if (Auth::can('revenue.view') && RevenueService::isReady($pdo)) {
+        try {
+            $customerRevenueReady = true;
+            $groupIds = array_values(array_unique(array_filter(array_map('intval', RevenueService::customerGroupIds($pdo, $id)), static fn(int $value): bool => $value > 0)));
+            if (!$groupIds) { $groupIds = [$id]; }
+
+            $yearPlaceholders = [];
+            $yearParams = [];
+            foreach ($groupIds as $yearIndex => $groupId) {
+                $placeholder = ':customer_revenue_year_id_'.$yearIndex;
+                $yearPlaceholders[] = $placeholder;
+                $yearParams[$placeholder] = $groupId;
+            }
+            $yearStmt = $pdo->prepare('SELECT DISTINCT YEAR(period_month) AS revenue_year FROM revenue_facts WHERE customer_id IN ('.implode(',', $yearPlaceholders).') AND period_month IS NOT NULL ORDER BY revenue_year DESC');
+            $yearStmt->execute($yearParams);
+            $customerRevenueYears = array_values(array_filter(array_map('intval', $yearStmt->fetchAll(PDO::FETCH_COLUMN) ?: []), static fn(int $year): bool => $year >= 2000 && $year <= 2100));
+
+            $currentRevenueYear = (int)(new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna')))->format('Y');
+            if (!$customerRevenueYears) { $customerRevenueYears = [$currentRevenueYear]; }
+            $defaultRevenueYear = in_array($currentRevenueYear, $customerRevenueYears, true)
+                ? $currentRevenueYear
+                : (int)($customerRevenueYears[0] ?? $currentRevenueYear);
+
+            if (!isset($_SESSION['customer_revenue_years']) || !is_array($_SESSION['customer_revenue_years'])) {
+                $_SESSION['customer_revenue_years'] = [];
+            }
+            $requestedRevenueSelection = trim((string)($_GET['revenue_year'] ?? ''));
+            $rememberedRevenueSelection = trim((string)($_SESSION['customer_revenue_years'][$id] ?? ''));
+            $isValidRevenueSelection = static function (string $selection) use ($customerRevenueYears): bool {
+                if ($selection === 'all') { return true; }
+                return ctype_digit($selection) && in_array((int)$selection, $customerRevenueYears, true);
+            };
+            if ($isValidRevenueSelection($requestedRevenueSelection)) {
+                $customerRevenueSelection = $requestedRevenueSelection;
+            } elseif ($isValidRevenueSelection($rememberedRevenueSelection)) {
+                $customerRevenueSelection = $rememberedRevenueSelection;
+            } else {
+                $customerRevenueSelection = (string)$defaultRevenueYear;
+            }
+
+            $customerRevenueIsTotal = $customerRevenueSelection === 'all';
+            $firstRevenueYear = (int)min($customerRevenueYears);
+            $lastRevenueYear = (int)max($customerRevenueYears);
+            if ($customerRevenueIsTotal) {
+                $customerRevenueYear = $defaultRevenueYear;
+                $customerRevenueRange = ['from'=>$firstRevenueYear.'-01-01','to'=>$lastRevenueYear.'-12-31'];
+                $customerRevenuePeriodLabel = $firstRevenueYear === $lastRevenueYear ? (string)$firstRevenueYear : 'Gesamt '.$firstRevenueYear.'–'.$lastRevenueYear;
+                $customerRevenuePeriodSentence = $firstRevenueYear === $lastRevenueYear ? 'Jahr '.$firstRevenueYear : 'Gesamtzeitraum '.$firstRevenueYear.'–'.$lastRevenueYear;
+            } else {
+                $customerRevenueYear = (int)$customerRevenueSelection;
+                $customerRevenueRange = ['from'=>$customerRevenueYear.'-01-01','to'=>$customerRevenueYear.'-12-31'];
+                $customerRevenuePeriodLabel = (string)$customerRevenueYear;
+                $customerRevenuePeriodSentence = 'Jahr '.$customerRevenueYear;
+            }
+            $_SESSION['customer_revenue_years'][$id] = $customerRevenueSelection;
+
+            $revenueFilters = ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id];
+            $customerRevenueTotals = RevenueService::totals($pdo, $revenueFilters);
+            $customerRevenueBySource = RevenueService::aggregate($pdo, $revenueFilters, 'source');
+            $customerRevenueByAddress = RevenueService::aggregate($pdo, $revenueFilters, 'address');
+            $customerRevenueByMonth = RevenueService::aggregate($pdo, $revenueFilters, 'month');
+            $customerRevenueByTeam = RevenueService::aggregate($pdo, $revenueFilters, 'team');
+            $countStmt = $pdo->prepare('SELECT COUNT(*) FROM revenue_facts WHERE customer_id=:customer_id');
+            $countStmt->execute([':customer_id'=>$id]);
+            $customerRevenueCount = (int)($countStmt->fetchColumn() ?: 0);
+            $customerGroupRevenueTotals = RevenueService::totals($pdo, ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_ids'=>$groupIds]);
+            $externalStmt = $pdo->prepare('SELECT cei.*,ca.label AS address_label,ca.name AS address_name,ca.street AS address_street,ca.zip AS address_zip,ca.city AS address_city FROM customer_external_ids cei LEFT JOIN customer_addresses ca ON ca.id=cei.customer_address_id WHERE cei.customer_id=:customer_id AND cei.is_active=1 ORDER BY cei.source,cei.customer_address_id,COALESCE(cei.external_address_id,""),COALESCE(cei.source_customer_number,"")');
+            $externalStmt->execute([':customer_id'=>$id]);
+            $customerExternalIds = $externalStmt->fetchAll() ?: [];
+        } catch (Throwable $e) {
+            $customerRevenueReady = false;
+            error_log('Customer revenue panel failed: '.$e->getMessage());
+        }
+    }
+
+    if (!empty($c['customer_logo_path'])) {
+        $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.e(customer_logo_url((int)$c['id'])).'" alt="'.e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
+    }
+    echo (new \App\Views\ViewRenderer())->render('customers/show', get_defined_vars());
+    return (string)ob_get_clean();
+    } catch (Throwable $e) {
+        ob_end_clean();
+        throw $e;
+    }
+    }
+}

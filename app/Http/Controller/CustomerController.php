@@ -5,6 +5,9 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Database;
 use App\Services\RevenueService;
+use App\Services\CustomerFormService;
+use App\Services\CustomerShowService;
+use App\Services\CustomerActionService;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
@@ -16,7 +19,7 @@ final class CustomerController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.view');
 
-        return \wenzel_customer_show_page();
+        return (new CustomerShowService())->handle();
     }
 
     public function edit(): string
@@ -24,7 +27,35 @@ final class CustomerController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.edit');
 
-        return \wenzel_customer_form_page();
+        return (new CustomerFormService())->handle();
+    }
+
+    public function create(): string
+    {
+        \require_login();
+        Auth::requirePermission('customers.edit');
+
+        return (new CustomerFormService())->handle();
+    }
+
+    public function checkVat(): void
+    {
+        (new CustomerActionService())->checkVat();
+    }
+
+    public function saveDefaultOfferContacts(): void
+    {
+        (new CustomerActionService())->saveDefaultOfferContacts();
+    }
+
+    public function generateRequestAccess(): void
+    {
+        (new CustomerActionService())->generateRequestAccess();
+    }
+
+    public function updateRequestAccess(): void
+    {
+        (new CustomerActionService())->updateRequestAccess();
     }
 
     public function index(): string

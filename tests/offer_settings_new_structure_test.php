@@ -50,4 +50,12 @@ if(!str_contains($controller,"public function freightCosts(): never")||!str_cont
 foreach(['app/Services/OfferBlockCatalogActionService.php','app/Services/OfferBlockCatalogDataService.php','app/Views/settings/blocks.php'] as $relative){if(!is_file($root.'/'.$relative)){throw new RuntimeException('block catalog component missing: '.$relative);}}
 if(!str_contains($controller,'public function blocks(): void')||!str_contains($controller,'new OfferBlockCatalogActionService()')||!str_contains($controller,'new OfferBlockCatalogDataService()')){throw new RuntimeException('block catalog must be handled by controller and services');}
 if(is_string($legacy)&&str_contains($legacy,'function wenzel_offer_blocks_settings_dispatch')){throw new RuntimeException('legacy block catalog dispatcher must be removed');}
+foreach([
+    "if (\$path === '/admin/settings/offer-validation')",
+    "if (\$path === '/admin/settings/offer-structure')",
+    "if (\$path === '/admin/settings/country-regions')",
+    "if (\$path === '/admin/settings/weight-classes')",
+    "if (\$path === '/admin/settings/offers')",
+    "if (\$path === '/admin/settings/offer-statuses')",
+] as $legacyRouteBlock){if(is_string($legacy)&&str_contains($legacy,$legacyRouteBlock)){throw new RuntimeException('duplicate legacy settings route block must be removed: '.$legacyRouteBlock);}}
 echo "offer settings new structure test passed\n";

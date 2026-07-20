@@ -1,0 +1,30 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$routes = file_get_contents($root . '/app/Http/routes.php');
+$controller = file_get_contents($root . '/app/Http/Controller/CustomerController.php');
+$service = file_get_contents($root . '/app/Services/CustomerShowService.php');
+$view = file_get_contents($root . '/app/Views/customers/show.php');
+$legacy = file_get_contents($root . '/public/index.php');
+
+$assert = static function (bool $condition, string $message): void {
+    if (!$condition) {
+        fwrite(STDERR, $message . PHP_EOL);
+        exit(1);
+    }
+};
+
+$assert(str_contains($routes, "\$router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');"), 'Deklarative Kundendetailroute fehlt.');
+$assert(str_contains($controller, '(new CustomerShowService())->handle()'), 'CustomerController verwendet den Detailservice nicht.');
+$assert(str_contains($service, "Auth::requirePermission('customers.view')"), 'Berechtigungsprüfung fehlt im Detailservice.');
+$assert(str_contains($service, 'RouteDistanceService::ensureSchema'), 'Routeninformationen fehlen im Detailservice.');
+$assert(str_contains($service, 'RevenueService::isReady'), 'Umsatzinformationen fehlen im Detailservice.');
+$assert(str_contains($service, "render('customers/show', get_defined_vars())"), 'Detailservice rendert die neue View nicht.');
+$assert(!str_contains($service, 'customer-tab-panel-offers'), 'Kundendetail-Markup liegt noch im Service.');
+$assert(str_contains($view, 'customer-tab-panel-offers'), 'Kundendetail-Markup fehlt in der View.');
+$assert(str_contains($view, 'use App\\Auth\\Auth;'), 'Auth-Import der Kundendetail-View fehlt.');
+$assert(!str_contains($legacy, 'function wenzel_customer_show_page'), 'Legacy-Kundendetailfunktion ist noch vorhanden.');
+$assert(!str_contains($legacy, "if (\$path === '/admin/customers/show')"), 'Legacy-Kundendetailroute ist noch vorhanden.');
+
+echo "customer show new structure test passed\n";

@@ -9,6 +9,8 @@ use App\Services\OfferBlockGroupSettingsService;
 use App\Services\OfferNumberingSettingsService;
 use App\Services\OfferServicesSettingsService;
 use App\Services\OfferSvsInsuranceSettingsService;
+use App\Services\OfferTariffCountrySettingsService;
+use App\Services\OfferPriceAdjustmentSettingsService;
 
 use App\Auth\Auth;
 use App\Core\Audit;
@@ -689,7 +691,7 @@ final class OfferSettingsController extends AbstractController
         if($stmt){$fuelBlock=$stmt->fetch() ?: null;}
         echo $this->render('settings/fuel-surcharges', ['types'=>$types,'fuelBlock'=>$fuelBlock]);
     }
-    public function tariffCountries(): void { \wenzel_offer_tariff_countries_settings_dispatch(); }
+    public function tariffCountries(): void { (new OfferTariffCountrySettingsService())->handle(); }
     public function tariffMatrix(): void
     {
         $path = '/admin/settings/tariff-matrix';
@@ -1205,5 +1207,5 @@ final class OfferSettingsController extends AbstractController
             $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
         echo $this->render('settings/matrix-admin', get_defined_vars());
     }
-    public function priceAdjustments(): void { \wenzel_offer_price_adjustments_settings_dispatch(); }
+    public function priceAdjustments(): void { (new OfferPriceAdjustmentSettingsService())->handle(); }
 }
