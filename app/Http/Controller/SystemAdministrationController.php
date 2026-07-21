@@ -11,6 +11,7 @@ use App\External\MssqlContacts;
 use App\Help\HelpService;
 use App\Services\Address0ImportAnalysisService;
 use App\Services\BrowserTestAccessService;
+use App\Services\EuropeanHolidayService;
 use App\Services\MonthlyVatCheckService;
 use App\Services\MssqlAddressJobService;
 use App\Services\TrustedNetworkService;
@@ -22,7 +23,26 @@ final class SystemAdministrationController extends AbstractController
 {
     public function settings(): never { $this->redirect('/admin/settings/offers'); }
     public function blockCategories(): never { $this->redirect('/admin/settings/block-groups?merged=1'); }
-    public function europeanHolidays(): never { $this->redirect('/admin/tools/european-holidays'); }
+    public function europeanHolidays(): void
+    {
+        require_login();
+        require_offers_ready();
+        $pdo = Database::pdo();
+        $ready = EuropeanHolidayService::tableReady($pdo);
+        $year = (int) ($_GET['year'] ?? 0);
+        $country = strtoupper(trim((string) ($_GET['country'] ?? '')));
+        $query = trim((string) ($_GET['q'] ?? ''));
+        $countries = [];
+        $rows = [];
+        $upcoming = [];
+        if ($ready) {
+            EuropeanHolidayService::ensureSeeded($pdo);
+            $countries = EuropeanHolidayService::countries($pdo);
+            $rows = EuropeanHolidayService::list($pdo, $year, $country, $query);
+            $upcoming = EuropeanHolidayService::upcoming($pdo, 8);
+        }
+        echo $this->render('system/european-holidays', get_defined_vars());
+    }
     public function oauthLoginAlias(): never { $this->redirect('/admin/system/oauth-login'); }
     public function shippingnetCompanyImport(): never { http_response_code(404); exit; }
     public function users(): void

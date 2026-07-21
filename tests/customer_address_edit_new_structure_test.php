@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$routes = file_get_contents($root . '/app/Http/routes.php');
+$controller = file_get_contents($root . '/app/Http/Controller/CustomerAddressController.php');
+$service = file_get_contents($root . '/app/Services/CustomerAddressEditService.php');
+$view = file_get_contents($root . '/app/Views/customer-addresses/edit.php');
+$legacy = file_get_contents($root . '/public/index.php');
+
+$assert = static function (bool $condition, string $message): void {
+    if (!$condition) {
+        fwrite(STDERR, $message . PHP_EOL);
+        exit(1);
+    }
+};
+
+$assert(str_contains($routes, "\$router->get('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'GET-Route fehlt.');
+$assert(str_contains($routes, "\$router->post('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');"), 'POST-Route fehlt.');
+$assert(str_contains($controller, '(new CustomerAddressEditService())->handle()'), 'Controller verwendet den Service nicht.');
+$assert(str_contains($service, 'csrf_check();'), 'CSRF-Prüfung fehlt.');
+$assert(str_contains($service, "lastInsertIdForTable('customer_addresses')"), 'Audit-sichere Adress-ID-Ermittlung fehlt.');
+$assert(!str_contains($service, 'SELECT id FROM customer_addresses WHERE customer_id='), 'Unsichere Rücksuche der neuen Adress-ID ist noch vorhanden.');
+$assert(str_contains($service, "render('customer-addresses/edit'"), 'Service rendert die View nicht.');
+$assert(str_contains($view, 'SN-Kundennummer'), 'Adressformular fehlt.');
+$assert(!str_contains($legacy, "if (\$path === '/admin/customer-address/edit')"), 'Legacy-Block ist noch vorhanden.');
+
+echo "customer address edit new structure test passed\n";

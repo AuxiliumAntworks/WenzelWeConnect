@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Audit;
+use App\Core\Auth;
+use App\Core\Database;
+use RuntimeException;
+use Throwable;
+
+final class LeadInternalMailService
+{
+    public function handle(): void
+    {
+        require_login();
+        Auth::requirePermission('customers.view');
+        Auth::requirePermission('offers.mail');
+        $pdo = Database::pdo();
+        wenzel_leads_schema_ensure($pdo);
+        wenzel_lead_documents_schema_ensure($pdo);
+        $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
+        if ($leadId < 1) {
+            http_response_code(400);
+            exit('Lead-ID fehlt.');
+        }
+        $lead = wenzel_lead_full($pdo, $leadId);
+        $docs = wenzel_lead_documents($pdo, $leadId);
+        $user = Auth::user() ?: [];
+        $toDefault = trim((string) ($user['email'] ?? ''));
+        wenzel_m365_mail_schema_ensure($pdo);
+        $senderOptions = wenzel_m365_sender_options($pdo, (int) current_user_id());
+        $senderSelected = wenzel_m365_sender_selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
+        $contactRecipients = wenzel_internal_contact_recipients($pdo);
+        $contactRecipientMap = [];
+        foreach ($contactRecipients as $recipient) {
+            $contactRecipientMap[(int) $recipient['id']] = $recipient;
+        }
+        $subjectTemplate = offer_setting_value('lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}');
+        $bodyTemplate = offer_setting_value('lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}");
+        $subjectDefault = strtr($subjectTemplate, wenzel_lead_mail_template_map($lead, $user, ''));
+        $bodyDefault = wenzel_mail_template_textarea_value($bodyTemplate);
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            $this->send($pdo, $leadId, $lead, $docs, $user, $contactRecipientMap);
+        }
+
+        require dirname(__DIR__).'/Views/leads/send-internal.php';
+    }
+
+    private function send($pdo, int $leadId, array $lead, array $docs, array $user, array $contactRecipientMap): void
+    {
+        csrf_check();
+        $toList = [];
+        foreach (array_map('intval', $_POST['recipient_contact_ids'] ?? []) as $contactId) {
+            if (isset($contactRecipientMap[$contactId])) {
+                $email = trim((string) ($contactRecipientMap[$contactId]['email'] ?? ''));
+                if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                    $toList[mb_strtolower($email, 'UTF-8')] = $email;
+                }
+            }
+        }
+        foreach (wenzel_mail_address_list(trim((string) ($_POST['to_email'] ?? ''))) as $email) {
+            $toList[mb_strtolower($email, 'UTF-8')] = $email;
+        }
+        $to = implode(', ', array_values($toList));
+        $cc = trim((string) ($_POST['cc_email'] ?? ''));
+        $subject = trim((string) ($_POST['subject'] ?? ''));
+        $bodyRaw = (string) ($_POST['body'] ?? '');
+        $body = wenzel_mail_body_with_eyebrow(wenzel_lead_mail_template_html($bodyRaw, $lead, $user, ''), wenzel_mail_template_eyebrow('lead_mail_internal_eyebrow'));
+        $status = 'failed';
+        $error = '';
+        $names = [];
+        $m365Sender = [];
+        $fromEmail = null;
+        try {
+            if (!$toList) {
+                throw new RuntimeException('Mindestens ein gültiger interner Empfänger fehlt.');
+            }
+            if ($subject === '') {
+                throw new RuntimeException('Betreff fehlt.');
+            }
+            $attachments = [];
+            $attachPdf = isset($_POST['attach_pdf']);
+            if ($attachPdf) {
+                [$pdfName, $pdfBinary] = wenzel_lead_pdf_binary($pdo, $leadId);
+                $attachments[] = ['name' => $pdfName, 'mime' => 'application/pdf', 'content' => $pdfBinary];
+                $names[] = $pdfName;
+            }
+            $selected = array_map('intval', $_POST['document_ids'] ?? []);
+            foreach ($docs as $document) {
+                if (!in_array((int) $document['id'], $selected, true)) {
+                    continue;
+                }
+                $file = wenzel_lead_storage_root().'/'.ltrim((string) $document['storage_path'], '/');
+                if (is_file($file)) {
+                    $attachments[] = ['name' => $document['original_name'], 'mime' => $document['mime_type'], 'content' => file_get_contents($file)];
+                    $names[] = $document['original_name'];
+                }
+            }
+            [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
+            $bcc = trim((string) offer_setting_value('offer_mail_archive_bcc', ''));
+            if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender)) {
+                throw new RuntimeException('Mail konnte nicht übergeben werden.');
+            }
+            $status = 'sent';
+            Audit::log('lead.mail.internal.sent', current_user_id(), 'lead', (string) $leadId, ['to' => $to, 'attachments' => $names, 'attach_pdf' => $attachPdf, 'from' => $fromEmail, 'sender_mailbox_id' => (int) ($m365Sender['id'] ?? 0), 'sender_connection_id' => (int) ($m365Sender['connection_id'] ?? 0)]);
+        } catch (Throwable $exception) {
+            $error = $exception->getMessage();
+        }
+        $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email,:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
+        $statement->execute([':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int) ($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int) ($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail]);
+        redirect('/admin/leads/show?id='.$leadId.($status === 'sent' ? '&lead_mail_sent=1' : '&lead_mail_error='.urlencode($error)));
+    }
+}

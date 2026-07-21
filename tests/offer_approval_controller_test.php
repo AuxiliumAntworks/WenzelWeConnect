@@ -3,7 +3,8 @@ declare(strict_types=1);
 $root=dirname(__DIR__);
 $controller=file_get_contents($root.'/app/Http/Controller/OfferController.php');
 $routes=file_get_contents($root.'/app/Http/routes.php');
-if(!is_string($controller)||!is_string($routes)){throw new RuntimeException('approval sources unavailable');}
+$legacy=file_get_contents($root.'/public/index.php');
+if(!is_string($controller)||!is_string($routes)||!is_string($legacy)){throw new RuntimeException('approval sources unavailable');}
 foreach(['request'=>'approvalRequest','approve'=>'approvalApprove','reject'=>'approvalReject'] as $action=>$method){
     if(!str_contains($controller,"public function {$method}(): void { \$this->handleApprovalAction('{$action}'); }")){throw new RuntimeException("approval action not owned by controller: {$action}");}
     if(!str_contains($routes,"[OfferController::class, '{$method}'], 'offers.edit'")){throw new RuntimeException("approval permission missing: {$action}");}
@@ -12,4 +13,7 @@ foreach(['wenzel_offer_approval_request_mail','wenzel_offer_approval_granted_mai
     if(!str_contains($controller,$operation)){throw new RuntimeException("approval operation missing: {$operation}");}
 }
 if(str_contains($controller,'wenzel_offer_approval_action_dispatch')){throw new RuntimeException('controller still delegates approval mutations to legacy dispatcher');}
+if(str_contains($legacy,"if (\$path === '/admin/offers/approval/request')")){throw new RuntimeException('legacy approval request branch remains');}
+if(str_contains($legacy,'function wenzel_offer_approval_action_dispatch')){throw new RuntimeException('legacy approval dispatcher remains');}
+foreach(['/admin/offers/approval/approve','/admin/offers/approval/reject'] as $path){if(str_contains($legacy,$path)){throw new RuntimeException('legacy approval action remains: '.$path);}}
 echo "offer approval controller test passed\n";

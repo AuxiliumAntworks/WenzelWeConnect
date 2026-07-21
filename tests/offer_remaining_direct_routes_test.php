@@ -16,7 +16,7 @@ foreach($expected as $path=>[$verb,$method,$permission]){
     if(!str_contains($routes,$declaration)){throw new RuntimeException("route missing: {$path}");}
     if(!str_contains($controller,"public function {$method}(): void")){throw new RuntimeException("controller method missing: {$method}");}
 }
-foreach(['/admin/offers/blocks-finish-all','/admin/offers/contact-asset','/admin/offers/customer-contact/create','/admin/offers/customer-internal-note','/admin/offers/price-requests/unlock'] as $path){
+foreach(['/admin/offers/blocks-finish-all','/admin/offers/contact-asset','/admin/offers/cooperation-delete','/admin/offers/cooperation-pdf','/admin/offers/customer-contact/create','/admin/offers/customer-internal-note','/admin/offers/price-requests/unlock'] as $path){
     if(str_contains($legacy,"if (\$path === '{$path}'")){throw new RuntimeException("legacy route remains: {$path}");}
 }
 echo "remaining direct offer routes test passed\n";

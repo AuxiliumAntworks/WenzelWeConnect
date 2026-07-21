@@ -8,9 +8,15 @@ use App\Core\Database;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Services\CustomerContactIntroductionService;
 
 final class CustomerContactController extends AbstractController
 {
+    public function introduction(): string
+    {
+        return (new CustomerContactIntroductionService())->handle();
+    }
+
     public function index(): string
     {
         \require_login();

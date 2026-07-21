@@ -818,6 +818,11 @@ final class LeadController extends AbstractController
                         }
                     }catch(Throwable $ignored){}
                 }
+                // Ein eingetippter Kontaktname ist noch keine belastbare Zuordnung. Ohne
+                // eindeutige ID darf der Create-Pfad den Ansprechpartner nicht still verlieren.
+                if($contactLookup!=='' && $contactId<1){
+                    redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'contact_selection','return_to'=>$leadReturnTo]));
+                }
                 // v588: Ein direkt gewählter Ansprechpartner bestimmt sein Unternehmen verbindlich.
                 // Dadurch kann die Beziehung Unternehmen ↔ Ansprechpartner weder durch fehlendes
                 // JavaScript noch durch widersprüchliche POST-Daten aufgelöst werden.
@@ -853,11 +858,28 @@ final class LeadController extends AbstractController
                 $type=trim((string)($_POST['lead_type_code']??'phone')); $statusCode=trim((string)($_POST['status_code']??'open')); if(!array_key_exists($statusCode,wenzel_lead_status_options())){$statusCode='open';} $subject=trim((string)($_POST['subject']??''));
                 $postedTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting']));
                 if($customer<1||$subject===''||($type==='appointment' && !$postedTeamsMeeting && trim((string)($_POST['location']??''))==='')){ redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'validation','return_to'=>$leadReturnTo])); }
-                $dt=function($v){$v=trim((string)$v);return $v!==''?str_replace('T',' ',$v).(strlen($v)===16?':00':''):null;};
+                $dt=function($value): ?string {
+                    $value=trim((string)$value);
+                    if($value===''){ return null; }
+                    $timezone=new \DateTimeZone(defined('WENZEL_APP_TIMEZONE') ? (string)WENZEL_APP_TIMEZONE : 'Europe/Vienna');
+                    foreach(['!Y-m-d\\TH:i','!Y-m-d\\TH:i:s'] as $format){
+                        $parsed=\DateTimeImmutable::createFromFormat($format,$value,$timezone);
+                        $errors=\DateTimeImmutable::getLastErrors();
+                        if($parsed!==false && ($errors===false || ((int)$errors['warning_count']===0 && (int)$errors['error_count']===0))){
+                            return $parsed->format('Y-m-d H:i:s');
+                        }
+                    }
+                    return null;
+                };
                 $isTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting'])) ? 1 : 0;
                 $location=trim((string)($_POST['location']??''));
                 if($isTeamsMeeting){ $location='Microsoft Teams'; }
                 $data=[':customer_id'=>$customer,':contact_id'=>$contactId?:null,':offer_id'=>(int)($_POST['offer_id']??0)?:null,':user_id'=>(int)($_POST['responsible_user_id']??0)?:current_user_id(),':type'=>$type,':status'=>$statusCode,':subject'=>$subject,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':description'=>trim((string)($_POST['description']??'')),':result'=>trim((string)($_POST['result_text']??'')),':start_at'=>$dt($_POST['start_at']??''),':end_at'=>$dt($_POST['end_at']??''),':follow_up_at'=>$dt($_POST['follow_up_at']??''),':completed_at'=>wenzel_lead_status_is_closed($statusCode)?date('Y-m-d H:i:s'):null];
+                $startWasEntered=trim((string)($_POST['start_at']??''))!=='';
+                $endWasEntered=trim((string)($_POST['end_at']??''))!=='';
+                if(($startWasEntered && $data[':start_at']===null) || ($endWasEntered && $data[':end_at']===null) || ($data[':start_at']!==null && $data[':end_at']!==null && $data[':end_at']<=$data[':start_at'])){
+                    redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'appointment_time','return_to'=>$leadReturnTo]));
+                }
                 if(wenzel_lead_status_is_closed($statusCode)){$data[':follow_up_at']=null;}
                 // v618: Ergebnis ist ein definiertes Auswahlfeld. Bei 'Neuen Termin vereinbaren'
                 // ist eine Wiedervorlage fachlich erforderlich, damit der nächste Schritt nicht verloren geht.
@@ -1131,6 +1153,8 @@ final class LeadController extends AbstractController
             foreach($leadAttendees as $att){$attType=(string)($att['attendee_type']??'external');if($attType==='internal_user'&&!empty($att['reference_id']))$selectedAttendeeUsers[]=(int)$att['reference_id'];elseif($attType==='customer_contact'&&!empty($att['reference_id']))$selectedAttendeeContacts[]=(int)$att['reference_id'];else{$line=trim((string)($att['display_name']??''));$email=trim((string)($att['email']??''));$externalAttendeeLines[]=$line!==''?$line.' <'.$email.'>':$email;}}
             page_start($leadId?'Lead bearbeiten':($formParentLeadId>0?'Folgelead erstellen':'Neuer Lead'),$formParentLeadId>0?'Kunde, Ansprechpartner und Bezug aus dem Ausgangslead werden übernommen.':'Telefonat, Termin oder Mail kundenbezogen erfassen.');
             if(($_GET['error'] ?? '')==='followup_required'){ echo Ui::alert('Bitte eine Wiedervorlage eintragen, wenn als Ergebnis „Neuen Termin vereinbaren“ gewählt wurde.', 'danger', 'Eingabe prüfen'); }
+            elseif(($_GET['error'] ?? '')==='contact_selection'){ echo Ui::alert('Bitte den Ansprechpartner aus der Trefferliste auswählen oder das Suchfeld leeren.', 'danger', 'Eingabe prüfen'); }
+            elseif(($_GET['error'] ?? '')==='appointment_time'){ echo Ui::alert('Bitte gültige Uhrzeiten eingeben. Das Ende muss nach dem Beginn liegen.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='validation'){ echo Ui::alert('Bitte mindestens Unternehmen und Betreff ausfüllen.', 'danger', 'Eingabe prüfen'); }
             if($leadFormErrors){
                 echo Ui::alert(implode(' | ',$leadFormErrors), 'danger', 'Einige Formulardaten konnten nicht geladen werden');
@@ -1149,7 +1173,7 @@ final class LeadController extends AbstractController
             $leadTypeIconMap=['phone'=>'receiver','appointment'=>'calendar','mail'=>'mail','request'=>'file-text','comment'=>'comments','introduction'=>'users','offer_sent'=>'forward'];
             $leadTypeHelpMap=['phone'=>'Gespräch dokumentieren','appointment'=>'Termin planen','mail'=>'Korrespondenz erfassen','request'=>'Anfrage bearbeiten','comment'=>'Kommentar festhalten','introduction'=>'Vorstellung dokumentieren','offer_sent'=>'Versand protokollieren'];
         
-            echo '<form method="post" enctype="multipart/form-data" class="w-form-panel w-lead-create-shell" id="leadEditorForm">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$leadId.'"><input type="hidden" name="parent_lead_id" value="'.(int)$formParentLeadId.'"><input type="hidden" name="return_to" value="'.e($leadReturnTo).'">';
+            echo '<form method="post" enctype="multipart/form-data" class="w-form-panel w-lead-create-shell" id="leadEditorForm" autocomplete="off">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$leadId.'"><input type="hidden" name="parent_lead_id" value="'.(int)$formParentLeadId.'"><input type="hidden" name="return_to" value="'.e($leadReturnTo).'">';
             $mailInboxUrl = '/admin/leads/mail-inbox';
             if ((int)($r['customer_id'] ?? 0) > 0) {
                 $mailInboxUrl .= '?customer_id='.(int)$r['customer_id'];
@@ -1176,7 +1200,7 @@ final class LeadController extends AbstractController
                 $contactLabel=$contactName.($contactEmail!==''?' · '.$contactEmail:'');$contactSearch=mb_strtolower(implode(' ',array_filter([$contactName,$contactEmail,$contactPosition,$contactPhone,$contactCustomerName])),'UTF-8');
                 echo '<option data-customer="'.(int)$x['customer_id'].'" data-customer-name="'.e($contactCustomerName).'" data-search="'.e($contactSearch).'" data-name="'.e($contactName).'" data-email="'.e($contactEmail).'" data-position="'.e($contactPosition).'" data-phone="'.e($contactPhone).'" value="'.(int)$x['id'].'"'.selected((string)$r['customer_contact_id'],(string)$x['id']).'>'.e($contactLabel).'</option>';
             }
-            echo '</select><div class="w-lead-help">Die Kontaktwahl setzt das zugehörige Unternehmen automatisch.</div></div></div>';
+            echo '</select><div class="w-lead-help">Die Kontaktwahl setzt das zugehörige Unternehmen automatisch. Ein Ansprechpartner muss aus der Trefferliste übernommen werden.</div></div></div>';
             echo '<div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field"><label for="leadOffer">Angebot zuordnen</label><select class="uk-select" name="offer_id" id="leadOffer"><option value="">Kein Angebot</option>';
             foreach($offers as $x){$offerLabel=trim((string)($x['offer_number']??'').' · '.(string)($x['title']??''),' ·');echo '<option data-customer="'.(int)$x['customer_id'].'" value="'.(int)$x['id'].'"'.selected((string)$r['offer_id'],(string)$x['id']).'>'.e($offerLabel).'</option>';}
             echo '</select><div class="w-lead-help">Nach Auswahl eines Unternehmens werden nur passende Angebote gezeigt.</div></div><div class="w-lead-field"><label for="leadResponsibleUser">Verantwortlicher User *</label><select class="uk-select" name="responsible_user_id" id="leadResponsibleUser">';
@@ -1187,7 +1211,7 @@ final class LeadController extends AbstractController
             foreach(wenzel_lead_type_options() as $k=>$v){echo '<option value="'.e($k).'"'.selected($r['lead_type_code'],$k).'>'.e($v).'</option>';}
             echo '</select><div class="w-lead-type-grid" id="leadTypeCards">';
             foreach(wenzel_lead_type_options() as $k=>$v){$icon=$leadTypeIconMap[$k]??'bolt';$help=$leadTypeHelpMap[$k]??'Aktivität erfassen';echo '<button type="button" class="w-lead-type-card'.(((string)$r['lead_type_code']===(string)$k)?' is-active':'').'" data-lead-type="'.e($k).'" aria-pressed="'.(((string)$r['lead_type_code']===(string)$k)?'true':'false').'"><span class="w-lead-type-card__icon" uk-icon="'.e($icon).'"></span><span><strong>'.e($v).'</strong><span>'.e($help).'</span></span></button>';}
-            echo '</div></div><div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadSubject">Betreff *</label><input class="uk-input" id="leadSubject" name="subject" value="'.e($r['subject']).'" aria-required="true" placeholder="z. B. Angebotsnachfassung Stückgut Österreich"></div><div class="w-lead-field w-lead-field--full"><label for="leadDescription">Beschreibung / Gesprächsnotiz</label><textarea class="uk-textarea" id="leadDescription" name="description" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Gespräch, Bedarf, Vereinbarung und nächste Schritte festhalten …">'.e(wenzel_lead_content_text($r['description']??'')).'</textarea></div></div></div></section>';
+            echo '</div></div><div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadSubject">Betreff *</label><input class="uk-input" id="leadSubject" name="subject" value="'.e($r['subject']).'" autocomplete="off" autocorrect="off" aria-required="true" placeholder="z. B. Angebotsnachfassung Stückgut Österreich"></div><div class="w-lead-field w-lead-field--full"><label for="leadDescription">Beschreibung / Gesprächsnotiz</label><textarea class="uk-textarea" id="leadDescription" name="description" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Gespräch, Bedarf, Vereinbarung und nächste Schritte festhalten …">'.e(wenzel_lead_content_text($r['description']??'')).'</textarea></div></div></div></section>';
         
             echo '<section class="wc-section w-lead-stage" data-stage="planning" aria-labelledby="leadPlanningSectionTitle"><header class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="clock"></span><div class="wc-section__heading"><h3 class="wc-section__title" id="leadPlanningSectionTitle">Zeit, Status und nächster Schritt</h3><p class="wc-section__subtitle">Planung und Wiedervorlage bilden die Grundlage für den verbindlichen Vertriebsprozess.</p></div></header><div class="wc-section__body"><div class="w-lead-core-grid">';
             foreach(['start_at'=>'Beginn','end_at'=>'Ende'] as $k=>$v){$val=!empty($r[$k])?date('Y-m-d\TH:i',strtotime($r[$k])):'';echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="lead'.ucfirst($k).'">'.e($v).'</label><input class="uk-input" id="lead'.ucfirst($k).'" type="datetime-local" name="'.e($k).'" value="'.e($val).'"></div></div>';}
@@ -1206,7 +1230,7 @@ final class LeadController extends AbstractController
         
             echo '</main><aside class="w-lead-editor-aside"><section class="wc-focus-surface w-lead-editor-focus" aria-labelledby="leadOverviewTitle"><div class="w-lead-editor-aside__top"><div class="wc-focus-surface__eyebrow w-lead-editor-aside__eyebrow"><span uk-icon="icon: check; ratio: .7"></span> Lead</div><h3 class="wc-focus-surface__title" id="leadOverviewTitle">Lead im Überblick</h3><div class="wc-focus-surface__summary"><strong id="leadSummaryTitle">'.e(trim((string)($r['subject']??''))?:'Neuer Lead').'</strong></div><div class="w-lead-completion"><div class="w-lead-completion__line"><span>Vollständigkeit</span><strong id="leadCompletionValue">0 %</strong></div><div class="w-lead-completion__track"><div class="w-lead-completion__bar" id="leadCompletionBar"></div></div></div></div><div class="w-lead-editor-summary"><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="home"></span><div><span>Unternehmen</span><strong id="leadSummaryCustomer">Noch nicht gewählt</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="user"></span><div><span>Ansprechpartner</span><strong id="leadSummaryContact">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="bolt"></span><div><span>Leadart</span><strong id="leadSummaryType">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="users"></span><div><span>Verantwortlich</span><strong id="leadSummaryOwner">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="tag"></span><div><span>Status</span><strong id="leadSummaryStatus">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="calendar"></span><div><span>Beginn</span><strong id="leadSummaryDate">—</strong></div></div></div></section><div class="w-lead-editor-save">'.Ui::button($leadId?'Speichern':'Lead speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']).Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']).Ui::button('Abbrechen', $leadReturnTo, 'secondary').'<div class="w-lead-save-note">Pflichtfelder: Unternehmen und Betreff</div></div></aside></div></form>';
         
-            echo '<script src="/assets/admin/leads-form.js?v=3"></script>';
+            echo '<script src="/assets/admin/leads-form.js?v=4"></script>';
             page_end(); exit;
         
             } catch (Throwable $e) {

@@ -1,0 +1,34 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$routes = (string) file_get_contents($root.'/app/Http/routes.php');
+$service = (string) file_get_contents($root.'/app/Services/LeadEmailImportService.php');
+$view = (string) file_get_contents($root.'/app/Views/leads/email-import.php');
+$legacy = (string) file_get_contents($root.'/public/index.php');
+foreach ([
+    "->get('/admin/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit')" => $routes,
+    "->post('/admin/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit')" => $routes,
+    "Auth::requirePermission('customers.edit')" => $service,
+    'csrf_check()' => $service,
+    'wenzel_lead_import_outlook_message' => $service,
+    'wenzel_m365_mail_save_last_selection' => $service,
+    'message_id' => $view,
+    'attachments_only' => $view,
+] as $needle => $haystack) {
+    if (!str_contains($haystack, $needle)) {
+        fwrite(STDERR, "Missing lead email-import invariant: {$needle}\n");
+        exit(1);
+    }
+}
+if (str_contains($legacy, "if(\$path==='/admin/leads/email-import')") || str_contains($legacy, "if (\$path === '/admin/leads/email-import')")) {
+    fwrite(STDERR, "Legacy lead email-import route remains active.\n");
+    exit(1);
+}
+foreach (['wenzel_lead_import_outlook_message($pdo,$leadId', 'wenzel_m365_mail_render_selection($selection,$folders', 'Legacy reference; the active endpoint is handled by LeadEmailImportController'] as $needle) {
+    if (str_contains($legacy, $needle)) {
+        fwrite(STDERR, "Legacy lead email-import implementation remains: {$needle}\n");
+        exit(1);
+    }
+}
+echo "lead_email_import_new_structure_test: ok\n";

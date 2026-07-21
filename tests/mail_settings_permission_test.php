@@ -16,9 +16,6 @@ $fail = static function (string $message): never {
 };
 
 $routes = [
-    '/admin/settings/mail/oauth/start',
-    '/admin/settings/mail/oauth/callback',
-    '/admin/settings/mail/oauth/disconnect',
     '/admin/settings/mail/run-sales-reminders',
 ];
 foreach ($routes as $route) {
@@ -41,15 +38,25 @@ if (str_contains($source, 'wenzel_mail_settings_dispatch') || str_contains($cont
 $routeSource = file_get_contents($root.'/app/Http/routes.php');
 if ($routeSource === false
     || !str_contains($routeSource, "get('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")
-    || !str_contains($routeSource, "post('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")) {
+    || !str_contains($routeSource, "post('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")
+    || !str_contains($routeSource, "get('/admin/settings/mail/oauth/start', [MailSettingsController::class, 'oauthStart'], 'settings.mail')")
+    || !str_contains($routeSource, "get('/admin/settings/mail/oauth/callback', [MailSettingsController::class, 'oauthCallback'], 'settings.mail')")
+    || !str_contains($routeSource, "get('/admin/settings/mail/oauth/disconnect', [MailSettingsController::class, 'oauthDisconnect'], 'settings.mail')")) {
     $fail('declarative mail settings routes missing settings.mail guard');
 }
 
+foreach (['oauthStart', 'oauthCallback', 'oauthDisconnect'] as $method) {
+    if (!str_contains($controllerSource, 'public function '.$method.'(): never')) {
+        $fail('OAuth controller method missing: '.$method);
+    }
+}
+if (substr_count($controllerSource, 'wenzel_require_mail_credentials_superadmin();') < 2
+    || !str_contains($controllerSource, 'private function requireOAuthAdministration(): void')) {
+    $fail('OAuth controller lacks centralized superadmin guard');
+}
 foreach (['oauth/start', 'oauth/callback', 'oauth/disconnect'] as $routePart) {
-    $start = strpos($source, "if (\$path === '/admin/settings/mail/".$routePart."')");
-    $block = $start === false ? '' : substr($source, $start, 700);
-    if (!str_contains($block, 'wenzel_require_mail_credentials_superadmin();')) {
-        $fail('OAuth route lacks superadmin guard: '.$routePart);
+    if (str_contains($source, "if (\$path === '/admin/settings/mail/".$routePart."')")) {
+        $fail('legacy OAuth route must be removed: '.$routePart);
     }
 }
 

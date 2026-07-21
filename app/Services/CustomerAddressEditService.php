@@ -1,0 +1,110 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Auth\Auth;
+use App\Core\Database;
+use RuntimeException;
+use Throwable;
+
+final class CustomerAddressEditService
+{
+    public function handle(): string
+    {
+        require_login();
+        Auth::requirePermission('customers.edit');
+        $pdo = Database::pdo();
+        wenzel_customer_addresses_schema_ensure($pdo);
+        $customerAddressTypeLabels = wenzel_customer_address_type_labels();
+        $customerId = (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0);
+        $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+        $addressData = ['address_type'=>'main','label'=>'','name'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'note'=>''];
+        $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+
+        if ($customerId <= 0) {
+            redirect('/admin/customers?address_error=missing_customer');
+        }
+        $customerStatement = $pdo->prepare('SELECT id,name FROM customers WHERE id=:id LIMIT 1');
+        $customerStatement->execute([':id' => $customerId]);
+        $customerRow = $customerStatement->fetch();
+        if (!$customerRow) {
+            redirect('/admin/customers?address_error=customer_not_found');
+        }
+
+        if ($id > 0) {
+            $statement = $pdo->prepare('SELECT * FROM customer_addresses WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+            $statement->execute([':id' => $id, ':customer_id' => $customerId]);
+            $address = $statement->fetch();
+            if (!$address) {
+                redirect('/admin/customers/show?id='.$customerId.'&address_error=not_found');
+            }
+            $addressData = $address;
+            $shippingnetAddress = wenzel_shippingnet_address_numbers($pdo, $customerId, $id);
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            $submittedAddressType = (string)($_POST['address_type'] ?? 'main');
+            if (!array_key_exists($submittedAddressType, $customerAddressTypeLabels)) {
+                $submittedAddressType = 'main';
+            }
+            $baseData = [
+                ':customer_id' => $customerId,
+                ':address_type' => $submittedAddressType,
+                ':label' => trim((string)($_POST['label'] ?? '')),
+                ':name' => trim((string)($_POST['name'] ?? '')),
+                ':street' => trim((string)($_POST['street'] ?? '')),
+                ':zip' => trim((string)($_POST['zip'] ?? '')),
+                ':city' => trim((string)($_POST['city'] ?? '')),
+                ':country_code' => strtoupper(substr(trim((string)($_POST['country_code'] ?? 'AT')), 0, 2)),
+                ':region_id' => wenzel_region_valid_id($pdo, (int)($_POST['region_id'] ?? 0), (string)($_POST['country_code'] ?? 'AT')),
+                ':is_default' => isset($_POST['is_default']) ? 1 : 0,
+                ':note' => trim((string)($_POST['note'] ?? '')),
+            ];
+            $shippingnetCustomerNumber = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
+            $shippingnetAddressNumber = trim((string)($_POST['shippingnet_address_number'] ?? ''));
+            if ($shippingnetCustomerNumber !== '') {
+                try {
+                    RevenueService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($shippingnetAddress['id'] ?? 0));
+                } catch (Throwable $e) {
+                    $_SESSION['customer_address_error'] = $e->getMessage();
+                    redirect('/admin/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=shippingnet-number');
+                }
+            }
+
+            $wasNewAddress = $id <= 0;
+            try {
+                $pdo->beginTransaction();
+                if ($id > 0) {
+                    $updateData = $baseData;
+                    $updateData[':updated_by'] = current_user_id();
+                    $updateData[':id'] = $id;
+                    $statement = $pdo->prepare('UPDATE customer_addresses SET address_type=:address_type,label=:label,name=:name,street=:street,zip=:zip,city=:city,country_code=:country_code,region_id=:region_id,is_default=:is_default,note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
+                    $statement->execute($updateData);
+                } else {
+                    $insertData = $baseData;
+                    $insertData[':created_by'] = current_user_id();
+                    $insertData[':updated_by'] = current_user_id();
+                    $statement = $pdo->prepare('INSERT INTO customer_addresses (customer_id,address_type,label,name,street,zip,city,country_code,region_id,is_default,note,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:address_type,:label,:name,:street,:zip,:city,:country_code,:region_id,:is_default,:note,:created_by,:updated_by,NOW(),NOW())');
+                    $statement->execute($insertData);
+                    $id = (int)$pdo->lastInsertIdForTable('customer_addresses');
+                }
+                if ($id <= 0) {
+                    throw new RuntimeException('Adress-ID konnte nach dem Speichern nicht ermittelt werden.');
+                }
+                wenzel_save_shippingnet_address_numbers($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
+                $pdo->commit();
+            } catch (Throwable $e) {
+                if ($pdo->inTransaction()) {
+                    $pdo->rollBack();
+                }
+                $_SESSION['customer_address_error'] = $e->getMessage();
+                redirect('/admin/customer-address/edit?customer_id='.$customerId.(!$wasNewAddress && $id > 0 ? '&id='.$id : '').'&error=save');
+            }
+            redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-addresses');
+        }
+
+        return (new \App\Views\ViewRenderer())->render('customer-addresses/edit', get_defined_vars());
+    }
+}

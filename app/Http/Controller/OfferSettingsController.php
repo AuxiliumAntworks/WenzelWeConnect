@@ -3,6 +3,7 @@
 namespace App\Http\Controller;
 
 use App\Services\ZoneModelImportService;
+use App\Services\FreightMatrixImportService;
 use App\Services\OfferBlockCatalogActionService;
 use App\Services\OfferBlockCatalogDataService;
 use App\Services\OfferBlockGroupSettingsService;
@@ -258,11 +259,6 @@ final class OfferSettingsController extends AbstractController
             redirect('/admin/settings/offer-statuses?saved=1');
         }
         echo $this->render('settings/offer-statuses',['rows'=>$pdo->query('SELECT * FROM offer_statuses ORDER BY sort_order,label')->fetchAll(),'rejectionReasons'=>wenzel_offer_rejection_reasons($pdo,false)]);
-    }
-
-    public function freightCosts(): never
-    {
-        $this->redirect('/admin/settings/offers');
     }
 
     public function offerScopedFreightNotice(): void
@@ -775,7 +771,7 @@ final class OfferSettingsController extends AbstractController
                     try {
                         $copyName = trim((string)($_POST['copy_name'] ?? ''));
                         if ($copyName === '') { $copyName = 'Kopie von Matrix '.$setId; }
-                        $newSetId = wenzel_copy_freight_tariff_matrix($pdo, $setId, [
+                        $newSetId = (new FreightMatrixImportService())->copyTariffMatrix($pdo, $setId, [
                             'name' => $copyName,
                             'country_code' => $_POST['copy_country_code'] ?? '',
                             'country_scope' => $_POST['copy_country_scope'] ?? '',
@@ -791,7 +787,7 @@ final class OfferSettingsController extends AbstractController
 
                 if ($action === 'preview_matrix_import') {
                     try {
-                        $importText = wenzel_matrix_import_input_from_request();
+                        $importText = (new FreightMatrixImportService())->inputFromRequest();
                         $preview = wenzel_validate_freight_matrix_import_schema($importText);
                         $importSenderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
                         page_start('Matrix-Import testen / Vorschau', 'CSV-/Excel-Import prüfen, bevor Daten geschrieben werden.');
@@ -872,11 +868,11 @@ final class OfferSettingsController extends AbstractController
 
                 if ($action === 'import_matrix_schema') {
                     try {
-                        $importText = wenzel_matrix_import_input_from_request();
+                        $importText = (new FreightMatrixImportService())->inputFromRequest();
                         $replace = isset($_POST['matrix_import_replace']);
                         $createZones = isset($_POST['matrix_import_create_zones']);
                         $senderLocation = trim((string)($_POST['matrix_import_sender_location'] ?? ''));
-                        $result = wenzel_import_freight_matrix_schema($pdo, $setId, $importText, $replace, $createZones, $senderLocation);
+                        $result = (new FreightMatrixImportService())->import($pdo, $setId, $importText, $replace, $createZones, $senderLocation);
                         Audit::log('freight.matrix.imported', current_user_id(), 'freight_tariff_set', (string)$setId, $result);
                         redirect($matrixBasePath.'?set_id='.$setId.'&imported=1&rows='.(int)$result['rows'].'&prices='.(int)$result['prices'].'&zones='.(int)$result['zones'].'&zone_model_action='.rawurlencode((string)($result['zone_model_action'] ?? 'none')).'&zone_model_id='.(int)($result['zone_model_id'] ?? 0));
                     } catch (Throwable $e) {

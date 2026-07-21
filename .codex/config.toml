@@ -1,2 +1,2 @@
 [mcp_servers.codegraph-analyzer]
-url = "http://localhost:6010/mcp"
+command = "/Users/wernermoritz/.local/bin/codebase-memory-mcp"

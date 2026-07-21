@@ -10,6 +10,82 @@ use Throwable;
 
 final class MailSettingsController extends AbstractController
 {
+    public function oauthStart(): never
+    {
+        $this->requireOAuthAdministration();
+        $clientId = trim((string) offer_setting_value('offer_mail_m365_client_id', ''));
+        $clientSecret = wenzel_offer_mail_m365_client_secret();
+        if ($clientId === '' || $clientSecret === '') {
+            $this->redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
+        }
+        $state = bin2hex(random_bytes(16));
+        $_SESSION['wenzel_m365_oauth_state'] = $state;
+        $params = [
+            'client_id' => $clientId,
+            'response_type' => 'code',
+            'redirect_uri' => wenzel_m365_redirect_uri(),
+            'response_mode' => 'query',
+            'scope' => wenzel_m365_scope(),
+            'state' => $state,
+            'prompt' => 'select_account',
+        ];
+        $this->redirect('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/authorize?'.http_build_query($params));
+    }
+
+    public function oauthCallback(): never
+    {
+        $this->requireOAuthAdministration();
+        try {
+            $state = (string) ($_GET['state'] ?? '');
+            if ($state === '' || !hash_equals((string) ($_SESSION['wenzel_m365_oauth_state'] ?? ''), $state)) {
+                throw new RuntimeException('OAuth-State ist ungültig. Bitte Verbindung erneut starten.');
+            }
+            unset($_SESSION['wenzel_m365_oauth_state']);
+            if (!empty($_GET['error'])) {
+                throw new RuntimeException((string) ($_GET['error_description'] ?? $_GET['error']));
+            }
+            $code = (string) ($_GET['code'] ?? '');
+            if ($code === '') {
+                throw new RuntimeException('Microsoft hat keinen Autorisierungscode geliefert.');
+            }
+            $token = wenzel_m365_exchange_code($code);
+            $accessToken = (string) ($token['access_token'] ?? '');
+            if ($accessToken === '') {
+                throw new RuntimeException('Microsoft hat kein Access Token geliefert.');
+            }
+            $profile = wenzel_graph_request('GET', 'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', $accessToken);
+            $email = trim((string) ($profile['mail'] ?? $profile['userPrincipalName'] ?? ''));
+            wenzel_offer_setting_save('offer_mail_m365_access_token', $accessToken, 'text', 'Microsoft Graph Access Token', 'Kurzlebiges Access Token.');
+            wenzel_offer_setting_save('offer_mail_m365_refresh_token', (string) ($token['refresh_token'] ?? ''), 'text', 'Microsoft Graph Refresh Token', 'Refresh Token für Systemmail-Adresse.');
+            wenzel_offer_setting_save('offer_mail_m365_token_expires_at', (string) (time() + (int) ($token['expires_in'] ?? 3600) - 120), 'number', 'Microsoft Graph Token läuft ab', 'Unix timestamp.');
+            wenzel_offer_setting_save('offer_mail_m365_connected_email', $email, 'email', 'Verbundenes Microsoft-Konto', 'Systemmail-Adresse für Graph-Versand.');
+            wenzel_offer_setting_save('offer_mail_transport', 'microsoft_graph_system', 'select', 'Mailversand-Art', 'Microsoft Graph OAuth / Systemmail-Adresse.');
+            Audit::log('offer.mail_settings.m365_connected', current_user_id(), 'offer_settings', 'mail', ['email' => $email]);
+            $this->redirect('/admin/settings/mail?oauth_connected=1');
+        } catch (Throwable $error) {
+            Audit::log('offer.mail_settings.m365_connect_failed', current_user_id(), 'offer_settings', 'mail', ['error' => $error->getMessage()]);
+            $this->redirect('/admin/settings/mail?oauth_error='.urlencode($error->getMessage()));
+        }
+    }
+
+    public function oauthDisconnect(): never
+    {
+        $this->requireOAuthAdministration();
+        foreach (['offer_mail_m365_access_token', 'offer_mail_m365_refresh_token', 'offer_mail_m365_token_expires_at', 'offer_mail_m365_connected_email'] as $key) {
+            wenzel_offer_setting_save($key, '', 'text', $key, 'Zurückgesetzt.');
+        }
+        Audit::log('offer.mail_settings.m365_disconnected', current_user_id(), 'offer_settings', 'mail');
+        $this->redirect('/admin/settings/mail?saved=1&oauth_disconnected=1');
+    }
+
+    private function requireOAuthAdministration(): void
+    {
+        require_login();
+        Auth::requirePermission('settings.mail');
+        wenzel_require_mail_credentials_superadmin();
+        require_offers_ready();
+    }
+
     public function index(): void
     {
             require_login(); Auth::requirePermission('settings.mail'); require_offers_ready(); $pdo=Database::pdo();

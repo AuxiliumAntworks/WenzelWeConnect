@@ -8,6 +8,8 @@ use App\Services\RevenueService;
 use App\Services\CustomerFormService;
 use App\Services\CustomerShowService;
 use App\Services\CustomerActionService;
+use App\Services\CustomerLookupService;
+use App\Services\CustomerLogoService;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
@@ -56,6 +58,21 @@ final class CustomerController extends AbstractController
     public function updateRequestAccess(): void
     {
         (new CustomerActionService())->updateRequestAccess();
+    }
+
+    public function openByPhone(): string
+    {
+        return (new CustomerLookupService())->openByPhone();
+    }
+
+    public function search(): string
+    {
+        return (new CustomerLookupService())->search();
+    }
+
+    public function logo(): never
+    {
+        (new CustomerLogoService())->stream();
     }
 
     public function index(): string

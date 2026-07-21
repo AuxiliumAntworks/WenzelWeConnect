@@ -20,10 +20,6 @@ if (!is_string($source)) {
 $loginOnlyExceptions = [
     '/admin/improvement-suggestions/create' => 'Jeder eingeloggte Benutzer darf eigenes Feedback einreichen; Datensatz wird dem aktuellen Benutzer zugeordnet.',
     '/admin/system/impersonate/stop' => 'Notausstieg aus einer laufenden Impersonation muss für das übernommene Konto erreichbar bleiben.',
-    '/admin/leads/microsoft/connect' => 'Benutzer verbindet ausschließlich sein eigenes Microsoft-Konto; OAuth-State bindet den Callback an die Session.',
-    '/admin/leads/microsoft/callback' => 'Sessiongebundener OAuth-Callback für das eigene Microsoft-Konto.',
-    '/admin/leads/microsoft/disconnect' => 'Benutzer trennt ausschließlich seine eigene Microsoft-Verbindung.',
-    '/admin/tools/european-holidays' => 'Reine Leseliste allgemeiner Feiertage für alle eingeloggten Benutzer.',
     '/admin/profile/microsoft-photo' => 'Liefert nur das Profilbild der eigenen, benutzergebundenen Microsoft-Verbindung.',
     '/admin/profile' => 'Persönliche Profilseite; alle Schreib- und Lesezugriffe sind an current_user_id() gebunden.',
 ];

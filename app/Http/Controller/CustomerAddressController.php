@@ -6,9 +6,15 @@ use App\Auth\Auth;
 use App\Core\Database;
 use PDO;
 use Throwable;
+use App\Services\CustomerAddressEditService;
 
 final class CustomerAddressController extends AbstractController
 {
+    public function edit(): string
+    {
+        return (new CustomerAddressEditService())->handle();
+    }
+
     public function index(): string
     {
         \require_login();

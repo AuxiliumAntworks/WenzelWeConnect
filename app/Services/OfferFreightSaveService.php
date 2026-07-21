@@ -134,9 +134,10 @@ final class OfferFreightSaveService
                     ];
     
                     $pdo->beginTransaction();
-                    $tariffSetId = wenzel_offer_create_freight_import_set($pdo, $validation, $basis);
+                    $matrixImport = new FreightMatrixImportService();
+                    $tariffSetId = $matrixImport->createTariffSet($pdo, $validation, $basis);
                     if ($tariffSetId <= 0) { throw new RuntimeException('Frachtmatrix konnte nicht angelegt werden.'); }
-                    $importResult = wenzel_import_freight_matrix_schema($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation);
+                    $importResult = $matrixImport->import($pdo, $tariffSetId, $rawExcel, true, true, $senderLocation);
                     $deleteSql = 'DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id'.($blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL');
                     $deleteParams = [':offer_id'=>$offerId];
                     if ($blockInstanceId > 0) { $deleteParams[':block_instance_id']=$blockInstanceId; }
@@ -705,7 +706,7 @@ final class OfferFreightSaveService
     
             if ($action === 'save_offer_matrix_as_new_general') {
                 $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
-                if ($tariffSetId > 0 && function_exists('wenzel_copy_freight_tariff_matrix')) {
+                if ($tariffSetId > 0) {
                     $newName = trim((string)($_POST['matrix_basis_name'] ?? ''));
                     if ($newName === '') { $newName = 'Neue Matrix aus Angebot '.$offerId; }
                     $overrides = [
@@ -726,7 +727,7 @@ final class OfferFreightSaveService
                         'valid_to' => trim((string)($_POST['matrix_basis_valid_to'] ?? '')),
                         'copy_prices' => false,
                     ];
-                    $newSetId = wenzel_copy_freight_tariff_matrix($pdo, $tariffSetId, $overrides);
+                    $newSetId = (new FreightMatrixImportService())->copyTariffMatrix($pdo, $tariffSetId, $overrides);
                     $oldRowsStmt = $pdo->prepare('SELECT id FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order, row_label, pallet_count, id');
                     $oldRowsStmt->execute([':id'=>$tariffSetId]);
                     $oldRows = array_map('intval', array_column($oldRowsStmt->fetchAll(), 'id'));
@@ -813,4 +814,3 @@ final class OfferFreightSaveService
             redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
     }
 }
-
