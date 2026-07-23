@@ -5,6 +5,7 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\FaviconGenerator;
 use App\Services\SvgSanitizer;
 use PDO;
 use Throwable;
@@ -29,6 +30,7 @@ final class DesignSettingsController extends AbstractController
     ];
 
     private const OFFER_KEYS = [
+        'outlook_addin_font_size_pt',
         'pdf_margin_left_mm', 'pdf_margin_right_mm', 'pdf_margin_top_mm', 'pdf_margin_bottom_mm',
         'pdf_font_family', 'pdf_font_size_base', 'pdf_font_size_heading', 'pdf_engine', 'pdf_use_letterhead',
         'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_footer_left_template', 'pdf_footer_accent_color',
@@ -185,6 +187,7 @@ final class DesignSettingsController extends AbstractController
     private function saveOfferSettings(PDO $pdo): void
     {
         $numberLabels = [
+            'outlook_addin_font_size_pt' => 'Outlook Add-in: Standardschriftgröße',
             'pdf_margin_left_mm' => 'PDF-Rand links', 'pdf_margin_right_mm' => 'PDF-Rand rechts',
             'pdf_margin_top_mm' => 'PDF-Rand oben', 'pdf_margin_bottom_mm' => 'PDF-Rand unten',
             'pdf_font_size_base' => 'PDF-Standardtextgröße', 'pdf_font_size_heading' => 'PDF-Überschriftgröße',
@@ -196,6 +199,7 @@ final class DesignSettingsController extends AbstractController
             'pdf_freight_matrix_row_padding_mm' => 'PDF-Zeilenabstand Frachtmatrix',
         ];
         $numberRanges = [
+            'outlook_addin_font_size_pt' => [8.0, 16.0, 11.0],
             'pdf_margin_left_mm' => [0.0, 100.0, 15.0],
             'pdf_margin_right_mm' => [0.0, 100.0, 15.0],
             'pdf_margin_top_mm' => [0.0, 100.0, 20.0],
@@ -244,7 +248,7 @@ final class DesignSettingsController extends AbstractController
             'login_background_image' => ['background', 'Login-Hintergrundbild'],
         ];
         foreach ($definitions as $key => [$type, $label]) {
-            $allowed = $key === 'site_favicon' ? ['ico', 'svg', 'png'] : ['svg', 'png', 'jpg', 'jpeg', 'webp'];
+            $allowed = $key === 'site_favicon' ? ['svg'] : ['svg', 'png', 'jpg', 'jpeg', 'webp'];
             $subDir = $key === 'login_background_image' ? 'login-backgrounds' : ($key === 'site_favicon' ? 'favicons' : 'logos');
             $this->storeUpload($pdo, $key, $key, $type, $label, $subDir, $allowed, 5 * 1024 * 1024, $errors);
         }
@@ -316,6 +320,15 @@ final class DesignSettingsController extends AbstractController
         if (!$stored) {
             $errors[] = $label.': Datei konnte nicht gespeichert werden.';
             return;
+        }
+        if ($assetKey === 'site_favicon' && $extension === 'svg') {
+            try {
+                FaviconGenerator::generate($target, dirname(__DIR__, 3).'/public');
+            } catch (Throwable $exception) {
+                @unlink($target);
+                $errors[] = $label.': '.$exception->getMessage();
+                return;
+            }
         }
         $mime = match ($extension) {
             'svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg', 'jpeg' => 'image/jpeg',

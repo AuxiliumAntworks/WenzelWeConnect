@@ -227,6 +227,9 @@ final class OfferBlockActionService
         $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);
         if (!$offerStmt->fetch()) { redirect('/admin/offers'); }
+        $instanceCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id');
+        $instanceCountStmt->execute([':offer_id'=>$offerId]);
+        $isInitialOfferSetup = (int)$instanceCountStmt->fetchColumn() === 0;
         if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
             wenzel_offer_block_lock_page($offerId);
         }
@@ -243,6 +246,30 @@ final class OfferBlockActionService
             ORDER BY ti.sort_order, b.sort_order, b.id');
         $itemStmt->execute([':template_id'=>$templateId]);
         $blocks = offer_sort_block_templates(wenzel_offer_template_with_mandatory_blocks($pdo, $itemStmt->fetchAll() ?: []));
+
+        // Der Tagespreis-Baustein darf nicht als Rest einer automatischen
+        // Standardbelegung im Angebot verbleiben. Eine Vorlage steuert diesen
+        // fachlich optionalen Baustein ausschließlich über ihre eigene Auswahl.
+        $dailyPriceBlockId = wenzel_offer_daily_price_block_library_id();
+        $dailyPriceSelected = false;
+        foreach ($blocks as $templateBlock) {
+            if ((int)($templateBlock['id'] ?? 0) === $dailyPriceBlockId) {
+                $dailyPriceSelected = true;
+                break;
+            }
+        }
+        $removedDailyPrice = 0;
+        if (!$dailyPriceSelected) {
+            $removeDailyPrice = $pdo->prepare('UPDATE offer_block_instances
+                SET is_enabled=0, updated_by=:updated_by, updated_at=NOW()
+                WHERE offer_id=:offer_id AND block_id=:block_id AND is_enabled=1');
+            $removeDailyPrice->execute([
+                ':updated_by'=>current_user_id(),
+                ':offer_id'=>$offerId,
+                ':block_id'=>$dailyPriceBlockId,
+            ]);
+            $removedDailyPrice = $removeDailyPrice->rowCount();
+        }
     
         $presentStmt = $pdo->prepare('SELECT block_code FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
         $presentStmt->execute([':offer_id'=>$offerId]);
@@ -272,13 +299,18 @@ final class OfferBlockActionService
             offer_contact_group_apply_template_child_selection($pdo, $offerId, $blocks);
         }
         offer_structure_apply_auto($pdo, $offerId);
+        $processorInitialized = $isInitialOfferSetup
+            && $dailyPriceSelected
+            && wenzel_offer_initialize_daily_price_processor($pdo, $offerId);
         Audit::log('offer.block_template.loaded', current_user_id(), 'offer', (string)$offerId, [
             'template_id'=>$templateId,
             'inserted'=>$inserted,
             'skipped'=>$skipped,
+            'daily_price_selected'=>$dailyPriceSelected,
+            'daily_price_removed'=>$removedDailyPrice,
+            'initial_processor_assigned'=>$processorInitialized,
         ]);
         redirect('/admin/offers/show?id='.$offerId.'&saved=1&template_loaded='.(int)$inserted.'&template_skipped='.(int)$skipped);
     }
 
 }
-

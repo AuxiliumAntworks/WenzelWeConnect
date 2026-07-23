@@ -24,6 +24,11 @@
             var image = document.createElement('img');
             image.alt = 'Neue Icon-Vorschau';
             image.src = url;
+            if (target.classList.contains('wc-design-upload__preview--brand')) {
+                image.style.width = 'min(220px, 80%)';
+                image.style.height = '72px';
+                image.style.objectFit = 'contain';
+            }
             image.onload = function () { URL.revokeObjectURL(url); };
             target.replaceChildren(image);
         });

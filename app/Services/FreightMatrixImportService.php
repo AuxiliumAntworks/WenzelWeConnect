@@ -194,6 +194,8 @@ final class FreightMatrixImportService
         if ($loadUnitCode === '') { $loadUnitCode = preg_replace('/[^A-Z0-9]+/', '_', strtoupper($loadUnitName)) ?: 'LM'; }
         $weightFrom = wenzel_freight_decimal_or_null($basis['weight_from'] ?? '');
         $weightTo = wenzel_freight_decimal_or_null($basis['weight_to'] ?? '');
+        $length = wenzel_freight_decimal_or_null($basis['length_cm'] ?? '');
+        $width = wenzel_freight_decimal_or_null($basis['width_cm'] ?? '');
         $height = wenzel_freight_decimal_or_null($basis['height_cm'] ?? '');
         $stackable = trim((string)($basis['stackable'] ?? ''));
         $matrixName = trim((string)($basis['matrix_name'] ?? ''));
@@ -219,7 +221,7 @@ final class FreightMatrixImportService
             ], $zoneCount);
         }
         $matrixKey = 'offer_import_'.date('Ymd_His').'_'.substr(sha1($matrixName.random_int(1, PHP_INT_MAX)), 0, 8);
-        $stmt = $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,NULL,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,"EUR",0,1,:created_by,:updated_by,NOW(),NOW())');
+        $stmt = $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_length_cm, pallet_width_cm, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,NULL,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_length_cm,:pallet_width_cm,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,"EUR",0,1,:created_by,:updated_by,NOW(),NOW())');
         $stmt->execute([
             ':name'=>$matrixName,
             ':description'=>'',
@@ -228,6 +230,8 @@ final class FreightMatrixImportService
             ':country_scope'=>$senderLocation,
             ':pallet_type_code'=>$loadUnitCode,
             ':pallet_type_name'=>$loadUnitName,
+            ':pallet_length_cm'=>$length,
+            ':pallet_width_cm'=>$width,
             ':pallet_height_cm'=>$height,
             ':loading_equipment_code'=>$loadUnitCode,
             ':loading_equipment_name'=>$loadUnitName,
@@ -268,6 +272,8 @@ final class FreightMatrixImportService
         $validFrom = trim((string)($overrides['valid_from'] ?? ($src['valid_from'] ?? '')));
         $validTo = trim((string)($overrides['valid_to'] ?? ($src['valid_to'] ?? '')));
         $description = array_key_exists('description', $overrides) ? trim((string)$overrides['description']) : (string)($src['description'] ?? '');
+        $palletLength = array_key_exists('pallet_length_cm', $overrides) && $overrides['pallet_length_cm'] !== '' ? (float)str_replace(',', '.', (string)$overrides['pallet_length_cm']) : ($src['pallet_length_cm'] ?? null);
+        $palletWidth = array_key_exists('pallet_width_cm', $overrides) && $overrides['pallet_width_cm'] !== '' ? (float)str_replace(',', '.', (string)$overrides['pallet_width_cm']) : ($src['pallet_width_cm'] ?? null);
         $palletHeight = array_key_exists('pallet_height_cm', $overrides) && $overrides['pallet_height_cm'] !== '' ? (float)str_replace(',', '.', (string)$overrides['pallet_height_cm']) : ($src['pallet_height_cm'] ?? null);
     
         $palletCode = trim((string)($overrides['pallet_type_code'] ?? ($src['pallet_type_code'] ?? '')));
@@ -290,8 +296,8 @@ final class FreightMatrixImportService
                 ':country_scope' => $countryScope,
                 ':pallet_type_code' => $palletCode,
                 ':pallet_type_name' => $palletName,
-                ':pallet_length_cm' => $src['pallet_length_cm'] ?? null,
-                ':pallet_width_cm' => $src['pallet_width_cm'] ?? null,
+                ':pallet_length_cm' => $palletLength,
+                ':pallet_width_cm' => $palletWidth,
                 ':pallet_height_cm' => ($palletHeight !== '' ? $palletHeight : null),
                 ':loading_equipment_code' => $loadingEquipmentCode,
                 ':loading_equipment_name' => $loadingEquipmentName,

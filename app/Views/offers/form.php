@@ -22,6 +22,8 @@
         echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Ansprechpartner gehört nicht zum Unternehmen. Bitte erneut auswählen.</div>';
     } elseif ($offerFormError === 'address_invalid') {
         echo '<div class="uk-alert-danger" uk-alert>Die ausgewählte Niederlassung gehört nicht zum Unternehmen. Bitte erneut auswählen.</div>';
+    } elseif ($offerFormError === 'owner_invalid') {
+        echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Besitzer ist nicht verfügbar. Bitte einen aktiven Benutzer auswählen.</div>';
     }
     echo '<link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=1430">';
     echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
@@ -76,6 +78,18 @@
     }
     echo '<div class="w-form-section"><h3 class="w-section-title">Angebot</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Angebotsnummer</label><input class="uk-input" value="'.e($offer['offer_number']).'" readonly aria-readonly="true"><input type="hidden" name="offer_number_display" value="'.e($offer['offer_number']).'"><div class="w-small w-muted uk-margin-small-top">Die Angebotsnummer wird automatisch über Einstellungen → Nummernkreise vergeben und ist hier nicht bearbeitbar.</div></div>';
+    if ($id > 0 && current_user_is_superadmin() && !empty($ownerUsers)) {
+        echo '<div class="uk-width-1-3@m"><label>Besitzer</label><select class="uk-select" name="owner_user_id" required><option value=""'.selected((int)($offer['created_by'] ?? 0),0).'>Bitte wählen</option>';
+        foreach ($ownerUsers as $ownerUser) {
+            $ownerName = trim((string)($ownerUser['name'] ?? ''));
+            $ownerEmail = trim((string)($ownerUser['email'] ?? ''));
+            $ownerStatus = trim((string)($ownerUser['status'] ?? ''));
+            $ownerLabel = $ownerName !== '' ? $ownerName : ($ownerEmail !== '' ? $ownerEmail : 'Benutzer #'.(int)$ownerUser['id']);
+            if ($ownerStatus !== '' && $ownerStatus !== 'active') $ownerLabel .= ' · inaktiv';
+            echo '<option value="'.(int)$ownerUser['id'].'"'.selected((int)($offer['created_by'] ?? 0),(int)$ownerUser['id']).'>'.e($ownerLabel).'</option>';
+        }
+        echo '</select><div class="w-small w-muted uk-margin-small-top">Nur Superadmins können den Datensatzinhaber ändern.</div></div>';
+    }
     echo '<div class="uk-width-1-3@m"><label>Status</label><select class="uk-select" name="status">';
     foreach($offerFormStatusOptions as $k=>$l) echo '<option value="'.e((string)$k).'"'.selected($offerFormStatusKey,(string)$k).'>'.e((string)$l).'</option>';
     echo '</select></div>';

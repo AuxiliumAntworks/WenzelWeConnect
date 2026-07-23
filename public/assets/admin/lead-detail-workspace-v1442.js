@@ -24,17 +24,19 @@
     if(hash==='#lead-documents'||hash==='#lead-tab-documents')activate('documents',false);
     else if(hash==='#lead-tab-details')activate('details',false);
     else activate('activity',false);
-    document.querySelectorAll('.js-lead-open-activity').forEach(function(btn){btn.addEventListener('click',function(){activate('activity',false);var target=document.getElementById('lead-entry-form');if(target){target.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){var textarea=document.getElementById('leadEntryText');if(textarea)textarea.focus();},350);}});});
+    document.querySelectorAll('.js-lead-open-activity').forEach(function(btn){btn.addEventListener('click',function(){activate('activity',false);var target=document.getElementById('lead-entry-form');if(target){target.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){var field=entryEditorField();if(field)field.focus();},350);}});});
 
     var status=document.getElementById('leadQuickStatus'),followWrap=document.getElementById('leadQuickFollowupWrap'),followInput=document.getElementById('leadQuickFollowup');
     function syncStatus(){if(!status||!followWrap)return;var closed=status.value==='completed'||status.value==='cancelled';followWrap.hidden=closed;if(followInput)followInput.disabled=closed;}
     if(status){status.addEventListener('change',syncStatus);syncStatus();}
 
     var entryForm=document.getElementById('leadEntryForm'),entryText=document.getElementById('leadEntryText'),entryResult=document.getElementById('leadEntryResult'),entryFollowWrap=document.getElementById('leadEntryFollowUpWrap'),entryFollow=document.getElementById('leadEntryFollowUp'),entrySubmit=document.getElementById('leadEntrySubmit'),entryFeedback=document.getElementById('leadEntryFeedback');
+    function entryEditorField(){if(!entryText)return null;if(entryText._wenzelEditorJS&&entryText.nextElementSibling){return entryText.nextElementSibling.querySelector('[contenteditable="true"]')||entryText;}return entryText;}
+    function entryHasVisibleText(){if(((entryText&&entryText.value)||'').trim())return true;var field=entryEditorField();return !!(field&&field!==entryText&&((field.textContent||'').trim()));}
     function syncEntryResult(){if(!entryResult)return;var on=entryResult.value==='new_appointment';if(entryFollowWrap)entryFollowWrap.hidden=!on;if(entryFollow)entryFollow.required=on;document.querySelectorAll('.w-lead-result-shortcut').forEach(function(btn){btn.classList.toggle('is-active',btn.getAttribute('data-result-code')===entryResult.value);});}
-    document.querySelectorAll('.w-lead-result-shortcut').forEach(function(btn){btn.addEventListener('click',function(){if(entryResult){entryResult.value=btn.getAttribute('data-result-code')||'';syncEntryResult();}if(entryText)entryText.focus();});});
+    document.querySelectorAll('.w-lead-result-shortcut').forEach(function(btn){btn.addEventListener('click',function(){if(entryResult){entryResult.value=btn.getAttribute('data-result-code')||'';syncEntryResult();}var field=entryEditorField();if(field)field.focus();});});
     if(entryResult){entryResult.addEventListener('change',syncEntryResult);syncEntryResult();}
-    if(entryForm){entryForm.addEventListener('submit',function(ev){var text=(entryText&&entryText.value||'').trim();if(!text||(entryResult&&entryResult.value==='new_appointment'&&(!entryFollow||!entryFollow.value))){ev.preventDefault();if(entryFeedback){entryFeedback.hidden=false;entryFeedback.className='uk-alert-danger uk-padding-small uk-margin-small-top';entryFeedback.textContent=!text?'Bitte zuerst einen Verlaufstext eingeben.':'Bitte eine Wiedervorlage festlegen.';}(!text?entryText:entryFollow).focus();return;}if(entrySubmit){entrySubmit.disabled=true;entrySubmit.innerHTML='Speichert …';}});}
+    if(entryForm){entryForm.addEventListener('submit',function(ev){var hasText=entryHasVisibleText();if(!hasText||(entryResult&&entryResult.value==='new_appointment'&&(!entryFollow||!entryFollow.value))){ev.preventDefault();if(entryFeedback){entryFeedback.hidden=false;entryFeedback.className='uk-alert-danger uk-padding-small uk-margin-small-top';entryFeedback.textContent=!hasText?'Bitte zuerst einen Verlaufstext eingeben.':'Bitte eine Wiedervorlage festlegen.';}var invalidField=!hasText?entryEditorField():entryFollow;if(invalidField)invalidField.focus();return;}if(entrySubmit){entrySubmit.disabled=true;entrySubmit.innerHTML='Speichert …';}});}
 
     document.addEventListener('click',function(ev){
         var comment=ev.target.closest('.js-lead-entry-comment');

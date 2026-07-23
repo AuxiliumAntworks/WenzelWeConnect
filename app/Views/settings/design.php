@@ -99,6 +99,7 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
                         <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input" type="<?= e($type) ?>" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>"<?= $min !== '' ? ' min="'.e($min).'"' : '' ?><?= $max !== '' ? ' max="'.e($max).'"' : '' ?><?= $step !== '' ? ' step="'.e($step).'"' : '' ?>></label>
                     <?php endforeach; ?>
                     <label class="wc-design-field"><span>Anzeigedauer Toast-Meldungen in Sekunden</span><input class="wc-input" type="number" min="1.5" max="30" step="0.5" name="toast_duration_seconds" value="<?= e(number_format(((int)$designValue('toast_duration_ms', '5000')) / 1000, 1, '.', '')) ?>"><input type="hidden" name="toast_duration_ms" id="toast-duration-ms" value="<?= e($designValue('toast_duration_ms', '5000')) ?>"><small>Empfohlen: 5 Sekunden</small></label>
+                    <label class="wc-design-field"><span>Outlook Add-in: Standardschriftgröße in pt</span><input class="wc-input" type="number" min="8" max="16" step="0.5" name="outlook_addin_font_size_pt" value="<?= e($offerValue('outlook_addin_font_size_pt', '11')) ?>"><small>Gilt für Eingaben, Auswahllisten und Schaltflächen im Outlook Add-in. Standard: 11 pt.</small></label>
                 </div>
 
                 <hr>
@@ -131,13 +132,14 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
                         ['main_logo_dark', 'Logo dunkle Navbar', '.svg,.png,.jpg,.jpeg,.webp'],
                         ['main_icon', 'Icon', '.svg,.png,.jpg,.jpeg,.webp'],
                     ] as [$key, $label, $accept]): ?>
-                        <div class="wc-design-upload"><div class="wc-design-upload__preview"><span uk-icon="image; ratio:2"></span><strong><?= e($label) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, $accept) ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?></small></div>
+                        <?php $previewId = 'branding-preview-'.$key; ?>
+                        <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--brand" id="<?= e($previewId) ?>"<?= $key === 'main_logo_dark' ? ' style="background:'.e($designValue('color_background_dark', '#111429')).';color:#fff"' : '' ?>><?php if ($assetPath($key) !== ''): ?><img src="/admin/asset?key=<?= e($key) ?>&amp;fallback=&amp;v=<?= rawurlencode((string)($assets[$key]['updated_at'] ?? '')) ?>" alt="<?= e($label) ?>" style="width:min(220px,80%);height:72px;object-fit:contain"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong><?= e($label) ?></strong></div><label><?= e($label) ?></label><?= Ui::filePicker($key, 'design-'.$key, false, $accept, ['data-preview-target' => $previewId]) ?><small>Aktuell: <?= e($assetPath($key, 'nicht hinterlegt')) ?></small></div>
                     <?php endforeach; ?>
                 </div>
                 <hr>
                 <div class="wc-design-grid wc-design-grid--two">
                     <div class="wc-design-upload"><div class="wc-design-upload__preview wc-design-upload__preview--login"<?= $assetPath('login_background_image') !== '' ? ' style="background-image:linear-gradient(rgba(17,20,41,.35),rgba(17,20,41,.35)),url(/asset/login-background)"' : '' ?>><span uk-icon="image; ratio:2"></span><strong>Login-Hintergrund</strong></div><label>Hintergrundbild Login</label><?= Ui::filePicker('login_background_image', 'design-login-background', false, '.svg,.png,.jpg,.jpeg,.webp') ?><small>Aktuell: <?= e($assetPath('login_background_image', 'nicht hinterlegt')) ?> · maximal 5 MB</small></div>
-                    <div class="wc-design-upload"><div class="wc-design-upload__preview"><?php if ($assetPath('site_favicon') !== ''): ?><img src="/asset/favicon?v=<?= rawurlencode((string)($assets['site_favicon']['updated_at'] ?? '')) ?>" alt="Favicon"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong>Browser-Icon</strong></div><label>Favicon</label><?= Ui::filePicker('site_favicon', 'design-favicon', false, '.ico,.png,.svg') ?><small>Aktuell: <?= e($assetPath('site_favicon', 'nicht hinterlegt')) ?> · maximal 5 MB</small></div>
+                    <div class="wc-design-upload"><div class="wc-design-upload__preview"><?php if ($assetPath('site_favicon') !== ''): ?><img src="/asset/favicon?v=<?= rawurlencode((string)($assets['site_favicon']['updated_at'] ?? '')) ?>" alt="Website-Icon"><?php else: ?><span uk-icon="image; ratio:2"></span><?php endif; ?><strong>Website-Icon</strong></div><label>Icon als SVG hochladen</label><?= Ui::filePicker('site_favicon', 'design-favicon', false, '.svg,image/svg+xml') ?><small>Erzeugt automatisch favicon.ico sowie PNG-Dateien für Browser, Apple Touch und Web-Apps · maximal 5 MB</small></div>
                 </div>
             </div>
         </details>
@@ -222,5 +224,5 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
         <div class="wc-design-settings__footer"><?= Ui::button('Design & PDF speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
     </form>
 </div>
-<script src="/assets/admin/design-settings.js?v=1"></script>
+<script src="/assets/admin/design-settings.js?v=2"></script>
 <?php \page_end(); ?>

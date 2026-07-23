@@ -244,9 +244,8 @@ if ($leadIsDeleted) {
                                     <?php if ($outlookEventId !== ''): ?><li><a href="/admin/leads/pull?id=<?= (int)$leadId ?>"><span uk-icon="download"></span> Aus Outlook abgleichen</a></li><?php endif; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
-                            <li class="uk-nav-divider"></li>
-                            <li><a href="/admin/leads"><span uk-icon="arrow-left"></span> Zur Leadübersicht</a></li>
                             <?php if (!$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Auth::can('customers.edit')): ?>
+                                <li class="uk-nav-divider"></li>
                                 <li class="danger"><form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead bleibt protokolliert.');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><button type="submit"><span uk-icon="trash"></span> Lead löschen</button></form></li>
                             <?php endif; ?>
                         </ul>
@@ -304,7 +303,7 @@ if ($leadIsDeleted) {
                             <?= csrf_field() ?>
                             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
                             <input type="hidden" name="lead_action" value="create_entry">
-                            <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="off" placeholder="Was wurde besprochen oder vereinbart?" required></textarea>
+                            <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="on" placeholder="Was wurde besprochen oder vereinbart?"></textarea>
                             <div class="w-lead-result-shortcuts" aria-label="Ergebnis-Schnellauswahl">
                                 <?php foreach (wenzel_lead_entry_result_options() as $resultCode => $resultLabel): if ($resultCode === '') continue; ?>
                                     <button class="w-lead-result-shortcut" type="button" data-result-code="<?= e($resultCode) ?>"><?= e($resultLabel) ?></button>
@@ -388,7 +387,7 @@ if ($leadIsDeleted) {
                         <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine Outlook-E-Mail samt Anhängen übernehmen.</p></div>
                         <a class="uk-button uk-button-default uk-button-small" href="/admin/leads/email-import?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
                     </div>
-                    <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
+                    <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.eml,message/rfc822', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>
                     <?php if (!$leadDocuments): ?><div class="w-lead-empty">Noch keine Dokumente vorhanden.</div><?php else: ?><div class="w-lead-document-list"><?php foreach ($leadDocuments as $doc): ?><div class="w-lead-document"><div><div class="w-lead-document-name"><?= e((string)$doc['original_name']) ?></div><div class="w-lead-document-meta"><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?> · <?= e((string)($doc['uploaded_by_name'] ?: 'System')) ?> · <?= e(number_format(((int)$doc['file_size']) / 1024, 1, ',', '.')) ?> KB</div></div><div class="w-lead-document-actions"><a class="wc-button wc-button--secondary wc-button--icon" href="/admin/leads/document-download?id=<?= (int)$leadId ?>&document_id=<?= (int)$doc['id'] ?>" aria-label="Dokument herunterladen" title="Dokument herunterladen"><span uk-icon="download"></span></a><?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-delete" onsubmit="return confirm('Dokument wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>"><button class="wc-button wc-button--danger wc-button--icon" type="submit" aria-label="Dokument löschen" title="Dokument löschen"><span uk-icon="trash"></span></button></form><?php endif; ?></div></div><?php endforeach; ?></div><?php endif; ?>
                 </div>
             </section>
@@ -574,4 +573,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1446" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1447" defer></script>

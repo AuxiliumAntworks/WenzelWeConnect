@@ -51,6 +51,7 @@
     editorsByForm.forEach(function (items, form) {
       form.addEventListener('submit', function (ev) {
         if (form.dataset.editorjsSubmitting === '1') return;
+        if (ev.defaultPrevented) return;
         ev.preventDefault();
         Promise.all(items.map(function (item) {
           return item.editor.save().then(function (data) {

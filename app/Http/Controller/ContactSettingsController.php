@@ -50,6 +50,8 @@ final class ContactSettingsController extends AbstractController
                 if (!db_has_column($pdo, 'wenzel_contacts', 'signature_svg_path')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_svg_path VARCHAR(500) NULL AFTER photo_path"); }
                 if (!db_has_column($pdo, 'wenzel_contacts', 'signature_height_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_height_mm DECIMAL(6,2) NULL AFTER signature_svg_path"); }
                 if (!db_has_column($pdo, 'wenzel_contacts', 'signature_offset_y_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_offset_y_mm DECIMAL(6,2) NULL AFTER signature_height_mm"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_at')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_at DATETIME NULL AFTER updated_at"); }
+                if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_by')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_by INT UNSIGNED NULL AFTER deleted_at"); }
                 if (db_table_exists($pdo, 'offer_contact_assignments') && !db_has_column($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $pdo->exec("ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_offer"); }
                 if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'signature_text')) { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
                 if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'first_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
@@ -81,9 +83,66 @@ final class ContactSettingsController extends AbstractController
             } catch (Throwable $contactSchemaException) {
                 $_SESSION['contact_schema_warning'] = $contactSchemaException->getMessage();
             }
+            $hasContactSoftDelete = db_has_column($pdo, 'wenzel_contacts', 'deleted_at')
+                && db_has_column($pdo, 'wenzel_contacts', 'deleted_by');
+            $contactStatusFilter = trim((string)($_GET['status'] ?? ''));
+            if (!in_array($contactStatusFilter, ['', 'active', 'inactive', 'pdf', 'nopdf', 'deleted'], true)) {
+                $contactStatusFilter = '';
+            }
+            if ($contactStatusFilter === 'deleted' && !current_user_is_superadmin()) {
+                $contactStatusFilter = '';
+            }
+            $showDeletedContacts = $hasContactSoftDelete
+                && current_user_is_superadmin()
+                && $contactStatusFilter === 'deleted';
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
+
+                if ($action === 'delete_contact') {
+                    csrf_check();
+                    $contactId = (int)($_POST['id'] ?? 0);
+                    if (!current_user_is_superadmin()) {
+                        $_SESSION['contact_delete_error'] = 'Nur Superadmins dürfen Ansprechpartner löschen.';
+                        redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
+                    }
+                    try {
+                        if ($contactId <= 0) { throw new RuntimeException('Ansprechpartner fehlt.'); }
+                        if (!$hasContactSoftDelete) { throw new RuntimeException('Die Löschfunktion ist noch nicht vollständig eingerichtet.'); }
+                        $stmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id AND deleted_at IS NULL LIMIT 1');
+                        $stmt->execute([':id'=>$contactId]);
+                        $before = $stmt->fetch(PDO::FETCH_ASSOC);
+                        if (!$before) { throw new RuntimeException('Ansprechpartner wurde nicht gefunden oder bereits gelöscht.'); }
+
+                        $pdo->beginTransaction();
+                        $pdo->prepare('UPDATE wenzel_contacts SET is_active=0, deleted_at=NOW(), deleted_by=:deleted_by, updated_at=NOW() WHERE id=:id AND deleted_at IS NULL')
+                            ->execute([':deleted_by'=>(int)(current_user_id() ?: 0) ?: null, ':id'=>$contactId]);
+                        if (db_table_exists($pdo, 'wenzel_contact_area_roles')) {
+                            $pdo->prepare('UPDATE wenzel_contact_area_roles SET is_active=0, updated_at=NOW() WHERE contact_id=:id')
+                                ->execute([':id'=>$contactId]);
+                        }
+                        if (db_table_exists($pdo, 'customers')) {
+                            foreach (['default_processor_contact_id','default_sales_contact_id'] as $column) {
+                                if (db_column_exists('customers', $column)) {
+                                    $pdo->prepare('UPDATE customers SET '.$column.'=NULL WHERE '.$column.'=:id')->execute([':id'=>$contactId]);
+                                }
+                            }
+                        }
+                        $pdo->commit();
+
+                        $after = $before;
+                        $after['is_active'] = 0;
+                        $after['deleted_at'] = date('Y-m-d H:i:s');
+                        $after['deleted_by'] = (int)(current_user_id() ?: 0) ?: null;
+                        Audit::change('wenzel_contact',(string)$contactId,$before,$after,current_user_id(),'contact.deleted',['table_name'=>'wenzel_contacts','record_id'=>(string)$contactId]);
+                        $_SESSION['contact_delete_notice'] = 'Der Ansprechpartner wurde gelöscht. Historische Angebotszuordnungen bleiben erhalten.';
+                        redirect('/admin/settings/contacts?deleted=1#contacts');
+                    } catch (Throwable $contactDeleteException) {
+                        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+                        $_SESSION['contact_delete_error'] = $contactDeleteException->getMessage();
+                        redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
+                    }
+                }
         
                 if ($action === 'save_department') {
                     $id = (int)($_POST['id'] ?? 0);
@@ -120,6 +179,18 @@ final class ContactSettingsController extends AbstractController
         
                 if ($action === 'save_contact_responsibilities') {
                     $contactId = (int)($_POST['contact_id'] ?? 0);
+                    if ($contactId > 0 && $hasContactSoftDelete) {
+                        $responsibilityContactStmt = $pdo->prepare('SELECT deleted_at FROM wenzel_contacts WHERE id=:id LIMIT 1');
+                        $responsibilityContactStmt->execute([':id'=>$contactId]);
+                        if (trim((string)($responsibilityContactStmt->fetchColumn() ?: '')) !== '') {
+                            if (!current_user_is_superadmin()) {
+                                http_response_code(403);
+                                exit('Gelöschte Ansprechpartner dürfen ausschließlich von Superadmins bearbeitet werden.');
+                            }
+                            $_SESSION['contact_save_error'] = 'Für gelöschte Ansprechpartner können keine aktiven Verantwortlichkeiten gespeichert werden.';
+                            redirect('/admin/settings/contacts?status=deleted&edit=contact&id='.$contactId.'&error=deleted#contact-editor');
+                        }
+                    }
                     if ($contactId > 0) {
                         wenzel_contact_responsibilities_save(
                             $pdo,
@@ -146,6 +217,18 @@ final class ContactSettingsController extends AbstractController
         
                 if ($action === 'save_contact') {
                     $id = (int)($_POST['id'] ?? 0);
+                    $editingDeletedContact = false;
+                    if ($id > 0 && $hasContactSoftDelete) {
+                        $deletedContactStmt = $pdo->prepare('SELECT deleted_at FROM wenzel_contacts WHERE id=:id LIMIT 1');
+                        $deletedContactStmt->execute([':id'=>$id]);
+                        $deletedContactAt = $deletedContactStmt->fetchColumn();
+                        $editingDeletedContact = $deletedContactAt !== false && trim((string)$deletedContactAt) !== '';
+                        if ($editingDeletedContact && !current_user_is_superadmin()) {
+                            http_response_code(403);
+                            exit('Gelöschte Ansprechpartner dürfen ausschließlich von Superadmins bearbeitet werden.');
+                        }
+                    }
+                    $deletedContactReturn = $editingDeletedContact ? 'status=deleted&' : '';
                     $firstName = trim((string)($_POST['first_name'] ?? ''));
                     $lastName = trim((string)($_POST['last_name'] ?? ''));
                     $displayName = wenzel_person_display_name($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
@@ -173,6 +256,9 @@ final class ContactSettingsController extends AbstractController
                         ':is_active' => isset($_POST['is_active']) ? 1 : 0,
                         ':sort_order' => (int)($_POST['sort_order'] ?? 100),
                     ];
+                    if ($editingDeletedContact) {
+                        $data[':is_active'] = 0;
+                    }
                     if (!empty($data[':role_id']) && db_table_exists($pdo, 'wenzel_contact_roles')) {
                         try {
                             $roleStmt = $pdo->prepare('SELECT code FROM wenzel_contact_roles WHERE id=:id LIMIT 1');
@@ -181,6 +267,20 @@ final class ContactSettingsController extends AbstractController
                             if ($roleCode === 'processor') { $data[':is_processor'] = 1; }
                             if ($roleCode === 'sales') { $data[':is_sales'] = 1; }
                         } catch (Throwable) {}
+                    }
+                    if ($data[':email'] !== '') {
+                        if (!filter_var($data[':email'], FILTER_VALIDATE_EMAIL)) {
+                            $_SESSION['contact_save_error'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
+                            redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
+                        }
+                        $duplicateEmailStmt = $pdo->prepare('SELECT id, name FROM wenzel_contacts WHERE LOWER(TRIM(email))=LOWER(TRIM(:email)) AND id<>:id LIMIT 1');
+                        $duplicateEmailStmt->execute([':email'=>$data[':email'], ':id'=>$id]);
+                        $duplicateContact = $duplicateEmailStmt->fetch(PDO::FETCH_ASSOC);
+                        if ($duplicateContact) {
+                            $duplicateName = trim((string)($duplicateContact['name'] ?? ''));
+                            $_SESSION['contact_save_error'] = 'Die E-Mail-Adresse '.$data[':email'].' ist bereits bei einem Ansprechpartner hinterlegt'.($duplicateName!==''?' ('.$duplicateName.')':'').'.';
+                            redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_duplicate#contact-editor');
+                        }
                     }
                     try {
                         if (isset($_FILES['photo_file'])) {
@@ -193,7 +293,7 @@ final class ContactSettingsController extends AbstractController
                         }
                     } catch (Throwable $uploadException) {
                         $_SESSION['contact_upload_error'] = $uploadException->getMessage();
-                        redirect('/admin/settings/contacts?error=upload#contacts');
+                        redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=upload#contacts');
                     }
                     if ($data[':name'] !== '') {
                         try {
@@ -226,7 +326,9 @@ final class ContactSettingsController extends AbstractController
                                 if (isset($contactCols['updated_at'])) { $sets[] = 'updated_at=NOW()'; }
                                 $exec[':id'] = $id;
                                 $pdo->prepare('UPDATE wenzel_contacts SET ' . implode(', ', $sets) . ' WHERE id=:id')->execute($exec);
-                                wenzel_contact_area_role_sync_primary($pdo, $id, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                                if (!$editingDeletedContact) {
+                                    wenzel_contact_area_role_sync_primary($pdo, $id, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                                }
                             } else {
                                 // Neue Ansprechpartner robust und nachvollziehbar anlegen.
                                 // Fremdschlüssel nur übernehmen, wenn der referenzierte Datensatz tatsächlich existiert.
@@ -295,14 +397,14 @@ final class ContactSettingsController extends AbstractController
                                 );
                                 wenzel_contact_area_role_sync_primary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
                             }
-                            redirect('/admin/settings/contacts?saved=1#contacts');
+                            redirect('/admin/settings/contacts?'.$deletedContactReturn.'saved=1#contacts');
                         } catch (Throwable $contactSaveException) {
                             $_SESSION['contact_save_error'] = $contactSaveException->getMessage();
-                            redirect('/admin/settings/contacts?error=save#contact-editor');
+                            redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=save#contact-editor');
                         }
                     }
                     $_SESSION['contact_save_error'] = 'Name fehlt. Der Ansprechpartner wurde nicht gespeichert.';
-                    redirect('/admin/settings/contacts?error=validation#contact-editor');
+                    redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=validation#contact-editor');
                 }
             }
         
@@ -329,7 +431,10 @@ final class ContactSettingsController extends AbstractController
                 $editRole = $stmt->fetch() ?: null;
             }
             if ($editType === 'contact' && $editId > 0) {
-                $stmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id');
+                $stmt = $pdo->prepare(
+                    'SELECT * FROM wenzel_contacts WHERE id=:id'
+                    .($hasContactSoftDelete && !current_user_is_superadmin() ? ' AND deleted_at IS NULL' : '')
+                );
                 $stmt->execute([':id'=>$editId]);
                 $editContact = $stmt->fetch() ?: null;
             }
@@ -352,11 +457,23 @@ final class ContactSettingsController extends AbstractController
             $contactSelect .= ' FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id';
             if ($hasContactAreaTable && $hasContactAreaColumn) { $contactSelect .= ' LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id'; }
             if ($hasContactRoleTable && $hasContactRoleColumn) { $contactSelect .= ' LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id'; }
+            $contactBaseSelect = $contactSelect;
+            if ($hasContactSoftDelete) {
+                $contactSelect .= $showDeletedContacts
+                    ? ' WHERE wc.deleted_at IS NOT NULL'
+                    : ' WHERE wc.deleted_at IS NULL';
+            }
             $contactOrder = [];
             if (db_column_exists('wenzel_contacts', 'last_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.last_name,""), wc.name)'; }
             if (db_column_exists('wenzel_contacts', 'first_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.first_name,""), "")'; }
             $contactOrder[] = 'wc.name';
             $contacts=$pdo->query($contactSelect . ' ORDER BY ' . implode(', ', $contactOrder))->fetchAll();
+            $contactResponsibilityContacts = $contacts;
+            if ($showDeletedContacts) {
+                $contactResponsibilityContacts = $pdo->query(
+                    $contactBaseSelect.' WHERE wc.deleted_at IS NULL ORDER BY '.implode(', ', $contactOrder)
+                )->fetchAll();
+            }
             $linkedUsersByContact = [];
             if (db_column_exists('users', 'wenzel_contact_id')) {
                 try {

@@ -1,0 +1,47 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$view = (string) file_get_contents($root.'/app/Views/leads/index.php');
+$css = (string) file_get_contents($root.'/public/assets/admin/leads.css');
+
+foreach ([
+    "'future' => ['label' => 'Zukünftig'",
+    "'current' => ['label' => 'Aktuell / heute'",
+    "'past' => ['label' => 'Vergangen'",
+    'w-lead-period-jumps',
+    "'#lead-period-'.\$periodKey",
+    'id="lead-period-<?= e($leadPeriod) ?>"',
+    'w-lead-period-divider',
+    'w-lead-period-row',
+] as $needle) {
+    if (!str_contains($view, $needle)) {
+        fwrite(STDERR, "Missing lead period separation invariant: {$needle}\n");
+        exit(1);
+    }
+}
+
+if (!str_contains($view, "new \\DateTimeZone('Europe/Vienna')")
+    || !str_contains($view, "\$leadTomorrowStart = \$leadTodayStart->modify('+1 day')")) {
+    fwrite(STDERR, "Lead periods must use calendar-day boundaries in Europe/Vienna.\n");
+    exit(1);
+}
+
+foreach (['.w-lead-period-jumps', '.w-lead-period-divider', '.w-lead-period-divider.is-current'] as $needle) {
+    if (!str_contains($css, $needle)) {
+        fwrite(STDERR, "Missing lead period styling: {$needle}\n");
+        exit(1);
+    }
+}
+
+if (str_contains($css, '.w-lead-period-overview')) {
+    fwrite(STDERR, "Lead period navigation must not introduce a separate card or color system.\n");
+    exit(1);
+}
+
+if (!str_contains($view, '/assets/admin/leads.css?v=13')) {
+    fwrite(STDERR, "Lead list stylesheet cache version was not raised.\n");
+    exit(1);
+}
+
+echo "lead_list_period_separation_test: ok\n";

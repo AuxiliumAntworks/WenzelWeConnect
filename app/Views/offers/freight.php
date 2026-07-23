@@ -65,6 +65,8 @@
     $assistantLoadUnitName = (string)($assistantBlockData['freight_matrix_basis_pallet_type_name'] ?? $assistantLoadUnit);
     $assistantWeightFrom = (string)($assistantBlockData['freight_matrix_assistant_weight_from'] ?? $assistantBlockData['freight_matrix_basis_weight_from'] ?? '');
     $assistantWeightTo = (string)($assistantBlockData['freight_matrix_assistant_weight_to'] ?? $assistantBlockData['freight_matrix_basis_weight_to'] ?? '');
+    $assistantLength = (string)($assistantBlockData['freight_matrix_assistant_length_cm'] ?? $assistantBlockData['freight_matrix_basis_pallet_length_cm'] ?? '');
+    $assistantWidth = (string)($assistantBlockData['freight_matrix_assistant_width_cm'] ?? $assistantBlockData['freight_matrix_basis_pallet_width_cm'] ?? '');
     $assistantHeight = (string)($assistantBlockData['freight_matrix_assistant_height_cm'] ?? $assistantBlockData['freight_matrix_basis_pallet_height_cm'] ?? '');
     $assistantStackable = (string)($assistantBlockData['freight_matrix_assistant_stackable'] ?? $assistantBlockData['freight_matrix_basis_stackable'] ?? '');
     $workflowMatrixName = (string)($assistantBlockData['freight_matrix_basis_name'] ?? '');
@@ -84,6 +86,8 @@
     if (isset($importDraft['freight_load_unit_code'])) { $assistantLoadUnit = (string)$importDraft['freight_load_unit_code']; }
     if (isset($importDraft['freight_weight_from'])) { $assistantWeightFrom = (string)$importDraft['freight_weight_from']; }
     if (isset($importDraft['freight_weight_to'])) { $assistantWeightTo = (string)$importDraft['freight_weight_to']; }
+    if (isset($importDraft['freight_length_cm'])) { $assistantLength = (string)$importDraft['freight_length_cm']; }
+    if (isset($importDraft['freight_width_cm'])) { $assistantWidth = (string)$importDraft['freight_width_cm']; }
     if (isset($importDraft['freight_height_cm'])) { $assistantHeight = (string)$importDraft['freight_height_cm']; }
     if (isset($importDraft['freight_stackable'])) { $assistantStackable = (string)$importDraft['freight_stackable']; }
     if (isset($importDraft['matrix_basis_name'])) { $workflowMatrixName = (string)$importDraft['matrix_basis_name']; }
@@ -91,7 +95,7 @@
     if (db_table_exists($pdo, 'freight_pallet_types')) {
         try {
             wenzel_ensure_freight_pallet_short_label_column($pdo);
-            $freightPalletTypes = $pdo->query('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [];
+            $freightPalletTypes = $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [];
         } catch (Throwable) { $freightPalletTypes = []; }
     }
     $freightPalletCodes = array_values(array_filter(array_map(static fn($row) => trim((string)($row['code'] ?? '')), $freightPalletTypes), static fn($code) => $code !== ''));
@@ -161,6 +165,8 @@
     echo '<div class="uk-width-1-1@m"><label>Matrixname</label><input class="uk-input" name="matrix_basis_name" value="'.e($workflowMatrixName).'" placeholder="wird automatisch vorgeschlagen"></div>';
     echo '<div class="uk-width-1-5@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_from" value="'.e($assistantWeightFrom).'" placeholder="0"></div>';
     echo '<div class="uk-width-1-5@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_to" value="'.e($assistantWeightTo).'" placeholder="1000"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="freight_length_cm" value="'.e($assistantLength).'" placeholder="120"></div>';
+    echo '<div class="uk-width-1-5@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="freight_width_cm" value="'.e($assistantWidth).'" placeholder="80"></div>';
     echo '<div class="uk-width-1-5@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
     echo '<div class="uk-width-1-5@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
     echo '<div class="uk-width-1-5@m"><label>Zonenmodell</label><label class="uk-flex uk-flex-middle uk-margin-small-top" style="gap:8px"><input class="uk-checkbox" type="checkbox" name="create_missing_zone_model" value="1"'.checked((string)($importDraft['create_missing_zone_model'] ?? '') === '1').'> neu anlegen, wenn nicht gefunden</label></div>';
@@ -201,6 +207,8 @@
     echo '</select></div>';
     echo '<div class="uk-width-1-6@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_from" value="'.e($assistantWeightFrom).'" placeholder="0"></div>';
     echo '<div class="uk-width-1-6@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="freight_weight_to" value="'.e($assistantWeightTo).'" placeholder="1000"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="freight_length_cm" value="'.e($assistantLength).'" placeholder="120"></div>';
+    echo '<div class="uk-width-1-6@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="freight_width_cm" value="'.e($assistantWidth).'" placeholder="80"></div>';
     echo '<div class="uk-width-1-6@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
     echo '<div class="uk-width-1-6@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">egal</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
     echo '<div class="uk-width-expand@m"><label>Automatischer Name</label><div class="w-soft uk-padding-small">'.e(wenzel_freight_generated_zone_model_name($assistantOrigin ?: 'AT', $assistantDestinationLabel ?: $assistantDestinationCountry, count($zoneModelOptions) > 1 ? 0 : 0)).'</div></div>';
@@ -266,6 +274,8 @@
         $basisPalletName = (string)($selectedSet['pallet_type_name'] ?? $selectedSet['loading_equipment_name'] ?? '');
         $basisWeightFrom = (string)($selectedSet['max_weight_from_kg'] ?? 0);
         $basisWeightTo = (string)($selectedSet['max_weight_to_kg'] ?? $selectedSet['max_weight_kg'] ?? '');
+        $basisPalletLength = (string)($selectedSet['pallet_length_cm'] ?? '');
+        $basisPalletWidth = (string)($selectedSet['pallet_width_cm'] ?? '');
         $basisScope = (string)($selectedSet['country_scope'] ?? '');
         $basisDescription = (string)($selectedSet['description'] ?? '');
         $basisPalletHeight = (string)($selectedSet['pallet_height_cm'] ?? '');
@@ -282,6 +292,8 @@
             if (array_key_exists('freight_matrix_basis_zone_model_id', $basisBlockData)) { $basisZoneModelId = (int)$basisBlockData['freight_matrix_basis_zone_model_id']; }
             if (array_key_exists('freight_matrix_basis_zone_model_name', $basisBlockData)) { $basisZoneModelName = (string)$basisBlockData['freight_matrix_basis_zone_model_name']; }
             if (array_key_exists('freight_matrix_basis_pallet_type_name', $basisBlockData)) { $basisPalletName = (string)$basisBlockData['freight_matrix_basis_pallet_type_name']; }
+            if (array_key_exists('freight_matrix_basis_pallet_length_cm', $basisBlockData)) { $basisPalletLength = (string)$basisBlockData['freight_matrix_basis_pallet_length_cm']; }
+            if (array_key_exists('freight_matrix_basis_pallet_width_cm', $basisBlockData)) { $basisPalletWidth = (string)$basisBlockData['freight_matrix_basis_pallet_width_cm']; }
             if (array_key_exists('freight_matrix_basis_pallet_height_cm', $basisBlockData)) { $basisPalletHeight = (string)$basisBlockData['freight_matrix_basis_pallet_height_cm']; }
             if (array_key_exists('freight_matrix_basis_stackable', $basisBlockData)) {
                 $basisStackable = strtolower(trim((string)$basisBlockData['freight_matrix_basis_stackable']));
@@ -303,7 +315,7 @@
             $basisZoneModels = $zmBasisStmt->fetchAll();
         }
         if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
-        $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
+        $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
         echo '<div id="customer-matrix-basis" class="uk-card-body uk-padding-small-top"><details class="w-soft uk-padding-small w-matrix-basis-panel" open><summary><strong>Gewicht, Lademittel und Matrixdaten</strong></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-small-bottom uk-margin-top"><div><strong>Grunddaten dieser Matrix</strong><div class="w-small w-muted">Diese Daten gelten nur für dieses Angebot.</div></div></div>';
         echo '<form method="post" class="uk-grid-small" uk-grid>'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="tariff_set_id" value="'.(int)$selectedSetId.'">';
         echo '<div class="uk-width-1-2@m"><label>Matrixname</label><input class="uk-input" name="matrix_basis_name" value="'.e($basisName).'" required></div>';
@@ -315,8 +327,10 @@
         foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(wenzel_freight_pallet_type_select_label($bpt)).'</option>'; }
         echo '</select></div>';
         echo '<input type="hidden" class="js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'">';
-        echo '<div class="uk-width-1-3@m"><label>Palettenhöhe cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_height_cm" value="'.e($basisPalletHeight).'" placeholder="z. B. 180"></div>';
-        echo '<div class="uk-width-1-3@m"><label>Paletten stapelbar</label><select class="uk-select" name="matrix_basis_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($basisStackable,'ja').'>Ja</option><option value="nein"'.selected($basisStackable,'nein').'>Nein</option></select></div>';
+        echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_length_cm" value="'.e($basisPalletLength).'" placeholder="z. B. 120"></div>';
+        echo '<div class="uk-width-1-5@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_width_cm" value="'.e($basisPalletWidth).'" placeholder="z. B. 80"></div>';
+        echo '<div class="uk-width-1-5@m"><label>Palettenhöhe cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_height_cm" value="'.e($basisPalletHeight).'" placeholder="z. B. 180"></div>';
+        echo '<div class="uk-width-1-5@m"><label>Paletten stapelbar</label><select class="uk-select" name="matrix_basis_stackable"><option value="">Keine Angabe</option><option value="ja"'.selected($basisStackable,'ja').'>Ja</option><option value="nein"'.selected($basisStackable,'nein').'>Nein</option></select></div>';
         echo '<div class="uk-width-1-2@m"><label>Gewicht von kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_from" value="'.e($basisWeightFrom).'"></div>';
         echo '<div class="uk-width-1-2@m"><label>Gewicht bis kg</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_weight_to" value="'.e($basisWeightTo).'"></div>';
         echo '<div class="uk-width-1-2@m"><label>Geltungsbereich</label><input class="uk-input" name="matrix_basis_country_scope" value="'.e($basisScope).'"></div>';
@@ -394,4 +408,3 @@
   updatePrice();
 })();</script>';
     page_end();
-

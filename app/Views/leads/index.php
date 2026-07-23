@@ -20,8 +20,34 @@ use App\Admin\Ui;
 \alert_saved();
 $leadListReturnTo = \wenzel_admin_list_return_url($_SERVER['REQUEST_URI'] ?? '/admin/leads', ['/admin/leads'], '/admin/leads');
 $leadListReturnParam = rawurlencode($leadListReturnTo);
+$leadListTimezone = new \DateTimeZone('Europe/Vienna');
+$leadTodayStart = new \DateTimeImmutable('today', $leadListTimezone);
+$leadTomorrowStart = $leadTodayStart->modify('+1 day');
+$leadPeriodForTimestamp = static function(int $timestamp) use ($leadTodayStart, $leadTomorrowStart): string {
+    if ($timestamp >= $leadTomorrowStart->getTimestamp()) {
+        return 'future';
+    }
+    if ($timestamp >= $leadTodayStart->getTimestamp()) {
+        return 'current';
+    }
+    return 'past';
+};
+$leadPeriodMeta = [
+    'future' => ['label' => 'Zukünftig', 'description' => 'Geplante Termine und Wiedervorlagen', 'icon' => 'clock'],
+    'current' => ['label' => 'Aktuell / heute', 'description' => 'Aktivitäten des heutigen Tages', 'icon' => 'calendar'],
+    'past' => ['label' => 'Vergangen', 'description' => 'Zeitlich zurückliegende Aktivitäten', 'icon' => 'history'],
+];
+$leadPeriodCounts = ['future' => 0, 'current' => 0, 'past' => 0];
+foreach ($rows as $periodRow) {
+    $periodIsFollowUp = (string)($periodRow['list_date_kind'] ?? '') === 'follow_up';
+    $periodDate = $periodIsFollowUp
+        ? \wenzel_lead_datetime_local($periodRow, 'follow_up_at')
+        : \wenzel_lead_activity_datetime($periodRow);
+    $periodTimestamp = $periodDate ? $periodDate->getTimestamp() : time();
+    $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
+}
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=11">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=13">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -107,7 +133,19 @@ $leadListReturnParam = rawurlencode($leadListReturnTo);
             <h2 class="wc-card__title">Leadübersicht</h2>
             <p class="wc-card__subtitle"><?= $leadTotal ?> <?= $leadTotal === 1 ? 'Eintrag' : 'Einträge' ?></p>
         </div>
-        <?= Ui::badge($leadTotal.' Leads', 'primary', 'bolt') ?>
+        <div class="wc-actions w-lead-period-jumps" aria-label="Zu einem Zeitraum springen">
+            <?php foreach (['current', 'future', 'past'] as $periodKey): ?>
+                <?php if ($leadPeriodCounts[$periodKey] < 1) { continue; } ?>
+                <?php $period = $leadPeriodMeta[$periodKey]; ?>
+                <?= Ui::button(
+                    $period['label'].' ('.$leadPeriodCounts[$periodKey].')',
+                    '#lead-period-'.$periodKey,
+                    $periodKey === 'current' ? 'primary' : 'secondary',
+                    $period['icon'],
+                    ['class' => 'wc-button--small']
+                ) ?>
+            <?php endforeach; ?>
+        </div>
     </div>
     <div class="wc-table-wrap">
         <table class="wc-table" id="leadListTable">
@@ -123,6 +161,7 @@ $leadListReturnParam = rawurlencode($leadListReturnTo);
                 </tr>
             </thead>
             <tbody>
+            <?php $previousLeadPeriod = null; ?>
             <?php foreach ($rows as $row): ?>
                 <?php
                 $isFollowUpDate = (string)($row['list_date_kind'] ?? '') === 'follow_up';
@@ -130,6 +169,10 @@ $leadListReturnParam = rawurlencode($leadListReturnTo);
                     ? \wenzel_lead_datetime_local($row, 'follow_up_at')
                     : \wenzel_lead_activity_datetime($row);
                 $leadDateTimestamp = $leadDate ? $leadDate->getTimestamp() : time();
+                $leadPeriod = $leadPeriodForTimestamp($leadDateTimestamp);
+                $leadPeriodChanged = $leadPeriod !== $previousLeadPeriod;
+                $previousLeadPeriod = $leadPeriod;
+                $periodMeta = $leadPeriodMeta[$leadPeriod];
                 $typeCode = (string)$row['lead_type_code'];
                 $typeIcon = \wenzel_lead_type_icon($typeCode);
                 $typeLabel = \wenzel_lead_type_label($typeCode);
@@ -146,7 +189,15 @@ $leadListReturnParam = rawurlencode($leadListReturnTo);
                     date('d.m.Y H:i', $leadDateTimestamp),
                 ]));
                 ?>
-                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
+                <?php if ($leadPeriodChanged): ?>
+                    <tr class="w-lead-period-divider is-<?= e($leadPeriod) ?>" id="lead-period-<?= e($leadPeriod) ?>">
+                        <td colspan="7">
+                            <span class="w-lead-period-divider__icon" uk-icon="<?= e($periodMeta['icon']) ?>"></span>
+                            <span><strong><?= e($periodMeta['label']) ?></strong><small><?= e($periodMeta['description']) ?> · <?= (int)$leadPeriodCounts[$leadPeriod] ?> auf dieser Seite</small></span>
+                        </td>
+                    </tr>
+                <?php endif; ?>
+                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
                     <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?><?= $isFollowUpDate ? ' · Nachfassen' : '' ?></div></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>

@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Audit;
-use App\Core\Auth;
+use App\Auth\Auth;
 use App\Core\Database;
 use PDO;
 use Throwable;
@@ -42,16 +42,47 @@ final class LeadDocumentService
             http_response_code(404);
             exit('Dokument nicht gefunden.');
         }
-        $file = wenzel_lead_storage_root().'/'.ltrim((string) $document['storage_path'], '/');
-        if (!is_file($file)) {
+        $root = realpath(dirname(__DIR__, 2).'/storage/lead_documents');
+        $relativePath = ltrim(str_replace('\\\\', '/', (string) $document['storage_path']), '/');
+        $file = $root !== false ? realpath($root.'/'.$relativePath) : false;
+        if ($root === false || $file === false || !str_starts_with($file, $root.DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
             http_response_code(404);
             exit('Datei nicht gefunden.');
         }
+        $size = filesize($file);
+        if ($size === false) {
+            http_response_code(404);
+            exit('Dateigröße konnte nicht ermittelt werden.');
+        }
+        $originalName = str_replace(["\r", "\n"], '', (string) $document['original_name']);
+        $asciiName = preg_replace('/[^A-Za-z0-9._-]+/', '_', $originalName) ?: 'dokument';
+        $stream = fopen($file, 'rb');
+        if ($stream === false) {
+            http_response_code(404);
+            exit('Datei konnte nicht geöffnet werden.');
+        }
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        @set_time_limit(0);
         header('Content-Type: '.($document['mime_type'] ?: 'application/octet-stream'));
-        header('Content-Length: '.filesize($file));
-        header('Content-Disposition: attachment; filename="'.rawurlencode((string) $document['original_name']).'"; filename*=UTF-8\'\''.rawurlencode((string) $document['original_name']));
+        header('Content-Length: '.$size);
+        header('Content-Disposition: attachment; filename="'.$asciiName.'"; filename*=UTF-8\'\''.rawurlencode($originalName));
         header('X-Content-Type-Options: nosniff');
-        readfile($file);
+        header('Cache-Control: private, no-store, no-cache, must-revalidate');
+        flush();
+        while (!feof($stream)) {
+            $chunk = fread($stream, 1024 * 1024);
+            if ($chunk === false) {
+                break;
+            }
+            echo $chunk;
+            flush();
+        }
+        fclose($stream);
         exit;
     }
 

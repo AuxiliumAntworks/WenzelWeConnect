@@ -23,6 +23,10 @@ foreach (['function show(): void', 'function send(): void'] as $needle) {
         exit(1);
     }
 }
+if (!str_contains($service, 'use App\\Auth\\Auth;') || str_contains($service, 'use App\\Core\\Auth;')) {
+    fwrite(STDERR, "Lead internal mail service imports the wrong Auth class\n");
+    exit(1);
+}
 foreach (["Auth::requirePermission('offers.mail')", 'csrf_check()', 'wenzel_send_mail_with_attachments', 'lead.mail.internal.sent', 'INSERT INTO lead_mail_log'] as $needle) {
     if (!str_contains($service, $needle)) {
         fwrite(STDERR, "Missing internal lead mail invariant: {$needle}\n");

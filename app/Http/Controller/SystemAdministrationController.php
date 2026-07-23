@@ -51,6 +51,7 @@ final class SystemAdministrationController extends AbstractController
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'first_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); } catch (Throwable) {} }
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'last_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); } catch (Throwable) {} }
+            $hasUserDeletedAt = db_column_exists('users', 'deleted_at');
             if (db_table_exists($pdo, 'users') && db_column_exists('users', 'first_name') && db_column_exists('users', 'last_name')) {
                 try {
                     $pdo->exec("UPDATE users
@@ -84,21 +85,39 @@ final class SystemAdministrationController extends AbstractController
             }
             $q = trim((string)($_GET['q'] ?? ''));
             $statusFilter = trim((string)($_GET['status'] ?? ''));
+            if ($statusFilter === 'deleted' && !current_user_is_superadmin()) { $statusFilter = ''; }
             $roleFilter = (int)($_GET['role'] ?? 0);
+            foreach ($users as &$userRow) {
+                $userStatus = strtolower(trim((string)($userRow['status'] ?? '')));
+                $userRow['_is_deleted'] = ($hasUserDeletedAt && !empty($userRow['deleted_at']))
+                    || in_array($userStatus, ['disabled', 'archived', 'deleted'], true);
+            }
+            unset($userRow);
             $allUsers = $users;
             $statusOptions = [];
-            $stats = ['total'=>count($allUsers), 'active'=>0, 'inactive'=>0, 'without_contact'=>0, 'without_2fa'=>0, 'without_role'=>0];
+            $stats = ['total'=>count($allUsers), 'active'=>0, 'inactive'=>0, 'deleted'=>0, 'without_contact'=>0, 'without_2fa'=>0, 'without_role'=>0];
             foreach ($allUsers as $row) {
                 $status = (string)($row['status'] ?? '');
-                if ($status !== '') { $statusOptions[$status] = $status; }
-                if ($status === 'active') { $stats['active']++; } else { $stats['inactive']++; }
+                if (!empty($row['_is_deleted'])) {
+                    $stats['deleted']++;
+                } else {
+                    if ($status !== '') { $statusOptions[$status] = $status; }
+                    if ($status === 'active') { $stats['active']++; } else { $stats['inactive']++; }
+                }
                 if (trim((string)($row['linked_contact_name'] ?? '')) === '') { $stats['without_contact']++; }
                 if (empty($row['two_factor_enabled'])) { $stats['without_2fa']++; }
                 if (trim((string)($row['roles'] ?? '')) === '') { $stats['without_role']++; }
             }
+            if (current_user_is_superadmin()) { $statusOptions['deleted'] = 'deleted'; }
             ksort($statusOptions);
             $users = array_values(array_filter($users, static function(array $row) use ($q, $statusFilter, $roleFilter): bool {
-                if ($statusFilter !== '' && (string)($row['status'] ?? '') !== $statusFilter) { return false; }
+                $isDeleted = !empty($row['_is_deleted']);
+                if ($statusFilter === 'deleted') {
+                    if (!$isDeleted) { return false; }
+                } elseif ($isDeleted) {
+                    return false;
+                }
+                if ($statusFilter !== '' && $statusFilter !== 'deleted' && (string)($row['status'] ?? '') !== $statusFilter) { return false; }
                 if ($roleFilter > 0) {
                     $roleIds = array_filter(array_map('intval', explode(',', (string)($row['role_ids'] ?? ''))));
                     if (!in_array($roleFilter, $roleIds, true)) { return false; }
@@ -124,7 +143,7 @@ final class SystemAdministrationController extends AbstractController
                 }
                 return true;
             }));
-            $statusLabels = ['active'=>'Aktiv','inactive'=>'Inaktiv','disabled'=>'Deaktiviert','locked'=>'Gesperrt','blocked'=>'Gesperrt','archived'=>'Archiviert','invited'=>'Eingeladen'];
+            $statusLabels = ['active'=>'Aktiv','inactive'=>'Inaktiv','disabled'=>'Gelöscht / deaktiviert','locked'=>'Gesperrt','blocked'=>'Gesperrt','archived'=>'Gelöscht / archiviert','deleted'=>'Gelöscht','invited'=>'Eingeladen'];
             $statusBadge = static function(string $status) use ($statusLabels): string {
                 $label = $statusLabels[$status] ?? ($status !== '' ? ucfirst($status) : 'Unbekannt');
                 $variant = match ($status) {
@@ -1011,11 +1030,39 @@ final class SystemAdministrationController extends AbstractController
                     $result = improvement_suggestion_notify_submitter($pdo, $suggestion);
                     redirect('/admin/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&confirmation_resent=1' : '&confirmation_failed=1'));
                 }
+                if ($action === 'reply') {
+                    $replySubject = trim((string)($_POST['reply_subject'] ?? ''));
+                    $replyMessage = trim((string)($_POST['reply_message'] ?? ''));
+                    $result = improvement_suggestion_send_reply($pdo, $suggestion, $replySubject, $replyMessage);
+                    if ($result['sent']) {
+                        redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&reply_sent=1#reply-form');
+                    }
+                    $_SESSION['improvement_suggestion_reply_error_'.$id] = (string)($result['error'] ?? 'Die Antwort konnte nicht gesendet werden.');
+                    $_SESSION['improvement_suggestion_reply_input_'.$id] = ['subject'=>$replySubject, 'message'=>$replyMessage];
+                    redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&reply_failed=1#reply-form');
+                }
                 $newStatus = (string)($_POST['status'] ?? 'new');
                 if (!in_array($newStatus, ['new','in_progress','done','rejected'], true)) { $newStatus = 'new'; }
+                $oldStatus = (string)($suggestion['status'] ?? 'new');
                 $pdo->prepare('UPDATE improvement_suggestions SET status=:status, updated_at=NOW() WHERE id=:id')->execute([':status'=>$newStatus, ':id'=>$id]);
-                Audit::log('improvement_suggestion.status_changed', current_user_id(), 'improvement_suggestion', (string)$id, ['old_status'=>(string)$suggestion['status'], 'new_status'=>$newStatus]);
-                redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&saved=1');
+                Audit::log('improvement_suggestion.status_changed', current_user_id(), 'improvement_suggestion', (string)$id, ['old_status'=>$oldStatus, 'new_status'=>$newStatus]);
+                $statusMailQuery = '';
+                if ($newStatus !== $oldStatus) {
+                    $statusMailLabels = ['new'=>'Neu','in_progress'=>'In Bearbeitung','done'=>'Erledigt','rejected'=>'Abgelehnt'];
+                    $statusMailSubject = '[WeConnect #'.$id.'] Status: '.($statusMailLabels[$newStatus] ?? $newStatus);
+                    $statusMailMessage = 'Der Status Ihres Verbesserungsvorschlags #'.$id
+                        .' „'.trim((string)($suggestion['subject'] ?? '')).'“ wurde von „'
+                        .($statusMailLabels[$oldStatus] ?? $oldStatus).'“ auf „'
+                        .($statusMailLabels[$newStatus] ?? $newStatus).'“ geändert.';
+                    $statusMailResult = improvement_suggestion_send_reply($pdo, $suggestion, $statusMailSubject, $statusMailMessage);
+                    if ($statusMailResult['sent']) {
+                        $statusMailQuery = '&status_notified=1';
+                    } else {
+                        $_SESSION['improvement_suggestion_status_mail_error_'.$id] = (string)($statusMailResult['error'] ?? 'Die Statusbenachrichtigung konnte nicht gesendet werden.');
+                        $statusMailQuery = '&status_mail_failed=1';
+                    }
+                }
+                redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&saved=1'.$statusMailQuery);
             }
             $categoryLabels = ['improvement'=>'Verbesserung','bug'=>'Fehler','usability'=>'Bedienung','other'=>'Sonstiges'];
             $statusLabels = ['new'=>'Neu','in_progress'=>'In Bearbeitung','done'=>'Erledigt','rejected'=>'Abgelehnt'];
@@ -1024,6 +1071,27 @@ final class SystemAdministrationController extends AbstractController
             if (!is_array($metadata)) { $metadata = []; }
             $safePageUrl = improvement_suggestion_safe_page_url((string)($suggestion['page_url'] ?? ''));
             $safeReferrerUrl = improvement_suggestion_safe_referrer_url((string)($suggestion['referrer_url'] ?? ''));
+            $replySchemaError = '';
+            $suggestionReplies = [];
+            try {
+                improvement_suggestion_reply_schema_ensure($pdo);
+                $replyStmt = $pdo->prepare('SELECT * FROM improvement_suggestion_replies WHERE suggestion_id=:suggestion_id ORDER BY created_at DESC,id DESC');
+                $replyStmt->execute([':suggestion_id'=>$id]);
+                $suggestionReplies = $replyStmt->fetchAll() ?: [];
+            } catch (Throwable $replySchemaException) {
+                $replySchemaError = $replySchemaException->getMessage();
+            }
+            $replyRecipient = strtolower(trim((string)($suggestion['user_email'] ?? '')));
+            $replyRecipientValid = (bool)filter_var($replyRecipient, FILTER_VALIDATE_EMAIL);
+            $replySubjectDefault = mb_substr('Re: [WeConnect #'.$id.'] '.trim((string)($suggestion['subject'] ?? 'Verbesserungsvorschlag')), 0, 190, 'UTF-8');
+            $replyInput = $_SESSION['improvement_suggestion_reply_input_'.$id] ?? [];
+            unset($_SESSION['improvement_suggestion_reply_input_'.$id]);
+            $replyFormSubject = trim((string)($replyInput['subject'] ?? $replySubjectDefault));
+            $replyFormMessage = trim((string)($replyInput['message'] ?? ''));
+            $replyFormError = trim((string)($_SESSION['improvement_suggestion_reply_error_'.$id] ?? ''));
+            unset($_SESSION['improvement_suggestion_reply_error_'.$id]);
+            $statusMailError = trim((string)($_SESSION['improvement_suggestion_status_mail_error_'.$id] ?? ''));
+            unset($_SESSION['improvement_suggestion_status_mail_error_'.$id]);
         echo $this->render('system/improvement-suggestion-show', get_defined_vars());
     }
 

@@ -18,7 +18,22 @@ final class OfferFormDataService
         $branches=\wenzel_customer_branch_addresses($pdo,$selectedCustomerId);if($offerId<=0&&(int)($offer['customer_address_id']??0)<=0&&!empty($selectedContact['customer_address_id']))$offer['customer_address_id']=(int)$selectedContact['customer_address_id'];
         $templates=$pdo->query('SELECT id,name FROM offer_templates WHERE is_active=1 ORDER BY is_default DESC,name')->fetchAll();
         [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer);
-        return ['customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf];
+        $ownerUsers=$this->ownerUsers($pdo,$offerId,$offer);
+        return ['customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf];
+    }
+
+    private function ownerUsers(PDO $pdo,int $offerId,array $offer): array
+    {
+        if($offerId<=0||!\current_user_is_superadmin()||!\db_table_exists($pdo,'users')||!\db_column_exists('offers','created_by'))return [];
+        $ownerId=(int)($offer['created_by']??0);
+        $columns=['id','name'];
+        if(\db_column_exists('users','email'))$columns[]='email';
+        if(\db_column_exists('users','status'))$columns[]='status';
+        $where=\db_column_exists('users','status')?'WHERE status="active" OR id=:owner_id':'';
+        $sql='SELECT '.implode(', ',$columns).' FROM users '.$where.' ORDER BY name, id';
+        $stmt=$pdo->prepare($sql);
+        $stmt->execute($where!==''?[':owner_id'=>$ownerId]:[]);
+        return $stmt->fetchAll()?:[];
     }
 
     private function internalContacts(PDO $pdo,int $offerId,array $offer): array

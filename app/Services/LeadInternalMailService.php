@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Audit;
-use App\Core\Auth;
+use App\Auth\Auth;
 use App\Core\Database;
 use RuntimeException;
 use Throwable;

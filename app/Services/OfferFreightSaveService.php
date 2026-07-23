@@ -22,6 +22,8 @@ final class OfferFreightSaveService
                 $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
                 $weightFrom = wenzel_freight_decimal_or_null($_POST['freight_weight_from'] ?? '');
                 $weightTo = wenzel_freight_decimal_or_null($_POST['freight_weight_to'] ?? '');
+                $lengthCm = trim((string)($_POST['freight_length_cm'] ?? ''));
+                $widthCm = trim((string)($_POST['freight_width_cm'] ?? ''));
                 $heightCm = trim((string)($_POST['freight_height_cm'] ?? ''));
                 $stackable = trim((string)($_POST['freight_stackable'] ?? ''));
                 if ($destinationCountry === '') { $destinationCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId) ?: 'AT'; }
@@ -32,6 +34,10 @@ final class OfferFreightSaveService
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_load_unit_code', $loadUnitCode);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_weight_from', $weightFrom !== null ? (string)$weightFrom : '');
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_weight_to', $weightTo !== null ? (string)$weightTo : '');
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_length_cm', $lengthCm);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_width_cm', $widthCm);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', $lengthCm);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', $widthCm);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_height_cm', $heightCm);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_stackable', $stackable);
                 }
@@ -109,7 +115,7 @@ final class OfferFreightSaveService
                     if ($loadUnitCode === '') { throw new RuntimeException('Bitte ein Lademittel aus den Einstellungen wählen.'); }
                     if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
                     wenzel_ensure_freight_pallet_short_label_column($pdo);
-                    $loadUnitStmt = $pdo->prepare('SELECT code,name,short_label,length_cm,width_cm FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+                    $loadUnitStmt = $pdo->prepare('SELECT code,name,short_label FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                     $loadUnitStmt->execute([':code'=>$loadUnitCode]);
                     $loadUnit = $loadUnitStmt->fetch();
                     if (!$loadUnit) { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
@@ -129,6 +135,8 @@ final class OfferFreightSaveService
                         'load_unit_name'=>(string)($loadUnit['name'] ?? $loadUnitCode),
                         'weight_from'=>trim((string)($_POST['freight_weight_from'] ?? '')),
                         'weight_to'=>trim((string)($_POST['freight_weight_to'] ?? '')),
+                        'length_cm'=>trim((string)($_POST['freight_length_cm'] ?? '')),
+                        'width_cm'=>trim((string)($_POST['freight_width_cm'] ?? '')),
                         'height_cm'=>trim((string)($_POST['freight_height_cm'] ?? '')),
                         'stackable'=>trim((string)($_POST['freight_stackable'] ?? '')),
                     ];
@@ -159,6 +167,8 @@ final class OfferFreightSaveService
                         }
                         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', (string)$basis['load_unit_code']);
                         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', (string)$basis['load_unit_name']);
+                        wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', (string)$basis['length_cm']);
+                        wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', (string)$basis['width_cm']);
                         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', (string)$basis['height_cm']);
                         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', (string)$basis['stackable']);
                         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', (string)$basis['weight_from']);
@@ -182,6 +192,8 @@ final class OfferFreightSaveService
                             'matrix_basis_name'=>(string)($_POST['matrix_basis_name'] ?? ''),
                             'freight_weight_from'=>(string)($_POST['freight_weight_from'] ?? ''),
                             'freight_weight_to'=>(string)($_POST['freight_weight_to'] ?? ''),
+                            'freight_length_cm'=>(string)($_POST['freight_length_cm'] ?? ''),
+                            'freight_width_cm'=>(string)($_POST['freight_width_cm'] ?? ''),
                             'freight_height_cm'=>(string)($_POST['freight_height_cm'] ?? ''),
                             'freight_stackable'=>(string)($_POST['freight_stackable'] ?? ''),
                             'create_missing_zone_model'=>isset($_POST['create_missing_zone_model']) ? '1' : '',
@@ -678,6 +690,8 @@ final class OfferFreightSaveService
                     } catch (Throwable) {}
                 }
                 $basisPalletHeight = trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? ''));
+                $basisPalletLength = trim((string)($_POST['matrix_basis_pallet_length_cm'] ?? ''));
+                $basisPalletWidth = trim((string)($_POST['matrix_basis_pallet_width_cm'] ?? ''));
                 $weightFrom = trim((string)($_POST['matrix_basis_weight_from'] ?? ''));
                 $weightTo = trim((string)($_POST['matrix_basis_weight_to'] ?? ''));
                 $basisScope = trim((string)($_POST['matrix_basis_country_scope'] ?? ''));
@@ -691,6 +705,8 @@ final class OfferFreightSaveService
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_zone_model_name', $basisZoneModelName);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_code', $basisPalletCodePosted);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_type_name', $basisPalletName);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_length_cm', $basisPalletLength);
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_width_cm', $basisPalletWidth);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_pallet_height_cm', $basisPalletHeight);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_stackable', trim((string)($_POST['matrix_basis_stackable'] ?? '')));
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_basis_weight_from', $weightFrom);
@@ -716,6 +732,8 @@ final class OfferFreightSaveService
                         'zone_model_id' => (int)($_POST['matrix_basis_zone_model_id'] ?? 0),
                         'pallet_type_code' => trim((string)($_POST['matrix_basis_pallet_type_code'] ?? '')),
                         'pallet_type_name' => trim((string)($_POST['matrix_basis_pallet_type_name'] ?? '')),
+                        'pallet_length_cm' => trim((string)($_POST['matrix_basis_pallet_length_cm'] ?? '')),
+                        'pallet_width_cm' => trim((string)($_POST['matrix_basis_pallet_width_cm'] ?? '')),
                         'pallet_height_cm' => trim((string)($_POST['matrix_basis_pallet_height_cm'] ?? '')),
                         'stackable' => trim((string)($_POST['matrix_basis_stackable'] ?? '')),
                         'description' => trim((string)($_POST['matrix_basis_description'] ?? '')),
