@@ -68,9 +68,10 @@ final class LeadDocumentService
             ob_end_clean();
         }
         @set_time_limit(0);
+        $openInline = (string) ($_GET['disposition'] ?? '') === 'inline';
         header('Content-Type: '.($document['mime_type'] ?: 'application/octet-stream'));
         header('Content-Length: '.$size);
-        header('Content-Disposition: attachment; filename="'.$asciiName.'"; filename*=UTF-8\'\''.rawurlencode($originalName));
+        header('Content-Disposition: '.($openInline ? 'inline' : 'attachment').'; filename="'.$asciiName.'"; filename*=UTF-8\'\''.rawurlencode($originalName));
         header('X-Content-Type-Options: nosniff');
         header('Cache-Control: private, no-store, no-cache, must-revalidate');
         flush();

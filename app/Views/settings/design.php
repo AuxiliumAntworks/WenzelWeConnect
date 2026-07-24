@@ -7,6 +7,12 @@ use App\Admin\Ui;
 /** @var array<string,array<string,mixed>> $assets */
 /** @var list<string> $errors */
 /** @var array<string,string> $savedPdfValues */
+/** @var bool $customerDocumentLetterheadAvailable */
+/** @var string $customerDocumentLetterheadPath */
+/** @var bool $customerDocumentFollowingLetterheadAvailable */
+/** @var string $customerDocumentFollowingLetterheadPath */
+/** @var bool $customerDocumentPdfPasswordConfigured */
+/** @var list<array<string,mixed>> $customerDocumentPdfPasswordHistory */
 
 $designValue = static fn(string $key, string $fallback = ''): string => (string)($settings[$key]['setting_value'] ?? $fallback);
 $offerValue = static fn(string $key, string $fallback = ''): string => (string)($offerSettings[$key]['setting_value'] ?? $fallback);
@@ -20,10 +26,18 @@ $chartDefaults = [
 $footerTemplate = $offerValue('pdf_footer_left_template', '{{offer_number}} / {{customer_name}} / {{offer_date}}');
 $footerAccent = $offerValue('pdf_footer_accent_color', '#82BC21');
 $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
+$customerDocumentMarginFallbacks = [
+    'left' => $offerValue('pdf_margin_left_mm', '15'),
+    'right' => $offerValue('pdf_margin_right_mm', '15'),
+    'top' => $offerValue('pdf_margin_top_mm', '20'),
+    'bottom' => $offerValue('pdf_margin_bottom_mm', '20'),
+];
+$customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '.', $customerDocumentMarginFallbacks['top']));
 
 \page_start('Design & PDF', 'Globale Gestaltung, Markenmedien und PDF-Ausgabe zentral verwalten.');
 ?>
 <link rel="stylesheet" href="/assets/admin/design-settings.css?v=1">
+<link rel="stylesheet" href="/assets/admin/customer-document-design-settings.css?v=1">
 <div class="wc-stack wc-stack--vertical wc-design-settings">
     <?php Ui::alertSaved(); ?>
     <?php if ($savedPdfValues): ?>
@@ -145,9 +159,23 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
         </details>
 
         <details class="wc-card wc-design-section" id="dokumente">
-            <summary><span><strong>Briefpapier</strong><small>Angebote, Kooperationsvereinbarungen und Berichte</small></span><span uk-icon="chevron-down"></span></summary>
+            <summary><span><strong>Briefpapier</strong><small>Allgemeine Kundenanschreiben, Angebote, Kooperationsvereinbarungen und Berichte</small></span><span uk-icon="chevron-down"></span></summary>
             <div class="wc-design-section__body">
                 <div class="wc-design-grid wc-design-grid--three">
+                    <div class="wc-design-upload">
+                        <div class="wc-design-upload__preview"><span uk-icon="file-pdf; ratio:2"></span><strong>Anschreiben – Seite 1</strong></div>
+                        <label>Briefpapier der ersten Seite</label>
+                        <?= Ui::filePicker('customer_document_letterhead_pdf', 'design-customer-document-letterhead', false, 'application/pdf,.pdf') ?>
+                        <small>Aktuell: <?= $customerDocumentLetterheadAvailable ? e(basename($customerDocumentLetterheadPath)) : 'nicht hinterlegt' ?> · maximal 10 MB</small>
+                        <?= $customerDocumentLetterheadAvailable ? Ui::badge('Aktiv', 'success', 'check') : Ui::badge('Fehlt', 'danger', 'warning') ?>
+                    </div>
+                    <div class="wc-design-upload">
+                        <div class="wc-design-upload__preview"><span uk-icon="copy; ratio:2"></span><strong>Anschreiben – ab Seite 2</strong></div>
+                        <label>Briefpapier der Folgeseiten</label>
+                        <?= Ui::filePicker('customer_document_following_letterhead_pdf', 'design-customer-document-following-letterhead', false, 'application/pdf,.pdf') ?>
+                        <small>Aktuell: <?= $customerDocumentFollowingLetterheadAvailable ? e(basename($customerDocumentFollowingLetterheadPath)) : 'nicht hinterlegt' ?> · maximal 10 MB</small>
+                        <?= $customerDocumentFollowingLetterheadAvailable ? Ui::badge('Aktiv', 'success', 'check') : Ui::badge('Optional', 'neutral', 'minus-circle') ?>
+                    </div>
                     <?php foreach ([
                         ['offer_letterhead_pdf', 'Angebotsdokumente', 'Briefpapier für Angebote'],
                         ['cooperation_letterhead_pdf', 'Kooperationsvereinbarungen', 'Eigenes KV-Briefpapier'],
@@ -157,6 +185,159 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
                     <?php endforeach; ?>
                 </div>
                 <div class="wc-design-checks"><?= Ui::checkbox('report_pdf_use_letterhead', 'Berichtsbriefpapier als Hintergrund verwenden', $offerValue('report_pdf_use_letterhead', '1') === '1') ?></div>
+                <hr>
+                <section class="wc-document-type-block">
+                    <div class="wc-document-type-block__header">
+                        <span class="wc-document-type-block__icon" uk-icon="lock"></span>
+                        <div><h4>Bearbeitungsschutz der Kundenanschreiben</h4><small>Alle neu erzeugten Anschreiben werden mit diesem Eigentümerkennwort gegen Bearbeitung geschützt.</small></div>
+                        <?= $customerDocumentPdfPasswordConfigured ? Ui::badge('Kennwort aktiv', 'success', 'lock') : Ui::badge('Kennwort fehlt', 'danger', 'warning') ?>
+                    </div>
+                    <div class="wc-design-grid wc-design-grid--two">
+                        <label class="wc-design-field">
+                            <span>Neues Schutzkennwort</span>
+                            <input class="wc-input" type="password" name="customer_document_pdf_owner_password" minlength="12" maxlength="32" autocomplete="new-password">
+                            <small>12 bis 32 Zeichen. Leer lassen, um das aktive Kennwort beizubehalten.</small>
+                        </label>
+                        <label class="wc-design-field">
+                            <span>Schutzkennwort wiederholen</span>
+                            <input class="wc-input" type="password" name="customer_document_pdf_owner_password_confirmation" minlength="12" maxlength="32" autocomplete="new-password">
+                            <small>Frühere Kennwörter können nicht erneut verwendet werden.</small>
+                        </label>
+                    </div>
+                    <div class="uk-alert-primary uk-margin-small-top" uk-alert>Das PDF kann ohne Kennwort geöffnet und gedruckt werden. Das Eigentümerkennwort wird nur zum Aufheben der Bearbeitungssperre benötigt.</div>
+                    <h5 class="uk-margin-top uk-margin-small-bottom">Passworthistorie</h5>
+                    <?php if ($customerDocumentPdfPasswordHistory): ?>
+                        <table class="wc-table">
+                            <thead><tr><th>Änderung</th><th>Benutzer</th><th>Status</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($customerDocumentPdfPasswordHistory as $historyIndex => $passwordHistory): ?>
+                                <tr>
+                                    <td><?= e(date('d.m.Y H:i:s', strtotime((string)$passwordHistory['changed_at']))) ?></td>
+                                    <td><?= e((string)($passwordHistory['changed_by_name'] ?: 'System')) ?></td>
+                                    <td><?= $historyIndex === 0 ? Ui::badge('Aktuell', 'success') : Ui::badge('Historisch', 'neutral') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php else: ?>
+                        <div class="w-small w-muted">Noch kein Schutzkennwort hinterlegt. Bis zur Einrichtung wird keine PDF-Ausgabe erzeugt.</div>
+                    <?php endif; ?>
+                </section>
+                <hr>
+                <h3 class="wc-card__title">Seitenränder der Kundenanschreiben</h3>
+                <div class="wc-document-type-blocks">
+                    <?php foreach ([
+                        [
+                            'first',
+                            'Erste Seite',
+                            'Ränder des Textbereichs unterhalb von Anschrift und Datenblock',
+                            ['left'=>$customerDocumentMarginFallbacks['left'], 'right'=>$customerDocumentMarginFallbacks['right'], 'top'=>$customerDocumentFirstTopFallback, 'bottom'=>$customerDocumentMarginFallbacks['bottom']],
+                        ],
+                        [
+                            'following',
+                            'Folgeseiten',
+                            'Eigene Ränder für alle Seiten ab Seite 2',
+                            $customerDocumentMarginFallbacks,
+                        ],
+                    ] as [$pageKey, $pageLabel, $pageHelp, $fallbacks]): ?>
+                        <section class="wc-document-type-block">
+                            <div class="wc-document-type-block__header">
+                                <span class="wc-document-type-block__icon" uk-icon="<?= $pageKey === 'first' ? 'file-text' : 'copy' ?>"></span>
+                                <div><h4><?= e($pageLabel) ?></h4><small><?= e($pageHelp) ?></small></div>
+                            </div>
+                            <div class="wc-design-grid wc-design-grid--two">
+                                <?php foreach (['left'=>'Links', 'right'=>'Rechts', 'top'=>'Oben', 'bottom'=>'Unten'] as $side => $sideLabel): ?>
+                                    <?php $settingKey = 'customer_document_'.$pageKey.'_margin_'.$side.'_mm'; ?>
+                                    <label class="wc-design-field">
+                                        <span><?= e($sideLabel) ?> mm</span>
+                                        <input class="wc-input" type="number" name="<?= e($settingKey) ?>" value="<?= e($offerValue($settingKey, (string)$fallbacks[$side])) ?>" min="0" max="<?= $side === 'top' ? '250' : '100' ?>" step="0.1">
+                                    </label>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+                    <?php endforeach; ?>
+                </div>
+                <hr>
+                <h3 class="wc-card__title">Typografie der Kundenanschreiben</h3>
+                <div class="wc-document-type-blocks">
+                    <section class="wc-document-type-block">
+                        <div class="wc-document-type-block__header">
+                            <span class="wc-document-type-block__icon" uk-icon="pencil"></span>
+                            <div><h4>Betreff</h4><small>Schriftbild und Hervorhebung der Betreffzeile</small></div>
+                        </div>
+                        <div class="wc-design-grid wc-design-grid--two">
+                            <label class="wc-design-field"><span>Schriftart</span><?= Ui::dropdown('customer_document_heading_font_family', ['Montserrat'=>'Montserrat','Helvetica'=>'Helvetica','Times'=>'Times','Courier'=>'Courier'], $offerValue('customer_document_heading_font_family', 'Montserrat'), 'customer-document-heading-font') ?></label>
+                            <label class="wc-design-field"><span>Schriftschnitt</span><?= Ui::dropdown('customer_document_heading_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_heading_font_cut', 'bold'), 'customer-document-heading-cut') ?></label>
+                            <label class="wc-design-field"><span>Schriftgröße pt</span><input class="wc-input" type="number" name="customer_document_heading_size_pt" value="<?= e($offerValue('customer_document_heading_size_pt', '11')) ?>" min="8" max="24" step="0.1"></label>
+                            <label class="wc-design-field"><span>Ausrichtung</span><?= Ui::dropdown('customer_document_heading_alignment', ['left'=>'Links','center'=>'Zentriert','right'=>'Rechts'], $offerValue('customer_document_heading_alignment', 'left'), 'customer-document-heading-alignment') ?></label>
+                        </div>
+                        <div class="wc-design-checks">
+                            <?= Ui::checkbox('customer_document_heading_italic', 'Kursiv darstellen', $offerValue('customer_document_heading_italic', '0') === '1') ?>
+                            <?= Ui::checkbox('customer_document_heading_underline', 'Unterstreichen', $offerValue('customer_document_heading_underline', '0') === '1') ?>
+                        </div>
+                    </section>
+
+                    <section class="wc-document-type-block">
+                        <div class="wc-document-type-block__header">
+                            <span class="wc-document-type-block__icon" uk-icon="file-text"></span>
+                            <div><h4>Fließtext</h4><small>Grundschrift, Zeilenhöhe und Absatzabstand</small></div>
+                        </div>
+                        <div class="wc-design-grid wc-design-grid--two">
+                            <label class="wc-design-field"><span>Schriftart</span><?= Ui::dropdown('customer_document_font_family', ['Montserrat'=>'Montserrat','Helvetica'=>'Helvetica','Times'=>'Times','Courier'=>'Courier'], $offerValue('customer_document_font_family', 'Montserrat'), 'customer-document-font') ?></label>
+                            <label class="wc-design-field"><span>Fette Schriftart</span><?= Ui::dropdown('customer_document_bold_font_family', ['Montserrat'=>'Montserrat','Helvetica'=>'Helvetica','Times'=>'Times','Courier'=>'Courier'], $offerValue('customer_document_bold_font_family', 'Montserrat'), 'customer-document-bold-font') ?></label>
+                            <label class="wc-design-field"><span>Schriftschnitt</span><?= Ui::dropdown('customer_document_body_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_body_font_cut', 'regular'), 'customer-document-body-cut') ?></label>
+                            <label class="wc-design-field"><span>Ausrichtung</span><?= Ui::dropdown('customer_document_body_alignment', ['left'=>'Linksbündig','justify'=>'Blocksatz'], $offerValue('customer_document_body_alignment', 'left'), 'customer-document-body-alignment') ?></label>
+                            <label class="wc-design-field"><span>Schriftgröße pt</span><input class="wc-input" type="number" name="customer_document_font_size_pt" value="<?= e($offerValue('customer_document_font_size_pt', '9')) ?>" min="6" max="16" step="0.1"></label>
+                            <label class="wc-design-field"><span>Zeilenhöhe als Faktor</span><input class="wc-input" type="number" name="customer_document_line_height" value="<?= e($offerValue('customer_document_line_height', '1.45')) ?>" min="1" max="2.5" step="0.05"></label>
+                            <label class="wc-design-field"><span>Absatzabstand mm</span><input class="wc-input" type="number" name="customer_document_paragraph_spacing_mm" value="<?= e($offerValue('customer_document_paragraph_spacing_mm', '4')) ?>" min="0" max="15" step="0.1"></label>
+                        </div>
+                    </section>
+
+                    <section class="wc-document-type-block">
+                        <div class="wc-document-type-block__header">
+                            <span class="wc-document-type-block__icon" uk-icon="location"></span>
+                            <div><h4>Anschrift</h4><small>Darstellung des DIN-Adressblocks</small></div>
+                        </div>
+                        <div class="wc-design-grid wc-design-grid--two">
+                            <label class="wc-design-field"><span>Schriftschnitt</span><?= Ui::dropdown('customer_document_address_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_address_font_cut', 'regular'), 'customer-document-address-cut') ?><small>Die Schriftart wird vom Fließtext übernommen.</small></label>
+                            <label class="wc-design-field"><span>Schriftgröße pt</span><input class="wc-input" type="number" name="customer_document_address_font_size_pt" value="<?= e($offerValue('customer_document_address_font_size_pt', '9')) ?>" min="5" max="16" step="0.1"></label>
+                            <label class="wc-design-field"><span>Zeilenabstand mm</span><input class="wc-input" type="number" name="customer_document_address_line_height_mm" value="<?= e($offerValue('customer_document_address_line_height_mm', '4.5')) ?>" min="2" max="10" step="0.1"></label>
+                            <label class="wc-design-field"><span>Dachzeile Schriftschnitt</span><?= Ui::dropdown('customer_document_sender_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_sender_font_cut', 'regular'), 'customer-document-sender-cut') ?></label>
+                            <label class="wc-design-field"><span>Dachzeile Schriftgröße pt</span><input class="wc-input" type="number" name="customer_document_sender_font_size_pt" value="<?= e($offerValue('customer_document_sender_font_size_pt', '5.5')) ?>" min="4" max="12" step="0.1"></label>
+                            <label class="wc-design-field"><span>Dachzeile Abstand unten mm</span><input class="wc-input" type="number" name="customer_document_sender_margin_bottom_mm" value="<?= e($offerValue('customer_document_sender_margin_bottom_mm', '5')) ?>" min="0" max="15" step="0.1"></label>
+                            <label class="wc-design-field wc-design-field--wide"><span>Dachzeile / Absenderzeile</span><input class="wc-input" name="customer_document_sender_line" value="<?= e($offerValue('customer_document_sender_line', 'Wenzel Logistics GmbH - Am Terminal 5A - 8402 Werndorf')) ?>" maxlength="500"></label>
+                        </div>
+                    </section>
+
+                    <section class="wc-document-type-block">
+                        <div class="wc-document-type-block__header">
+                            <span class="wc-document-type-block__icon" uk-icon="table"></span>
+                            <div><h4>Datenblock</h4><small>Kunden- und Dokumentangaben, Position und Typografie</small></div>
+                        </div>
+                        <div class="wc-design-grid wc-design-grid--two">
+                            <label class="wc-design-field"><span>Schriftschnitt Bezeichnungen</span><?= Ui::dropdown('customer_document_meta_label_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_meta_label_font_cut', 'semibold'), 'customer-document-meta-label-cut') ?></label>
+                            <label class="wc-design-field"><span>Schriftschnitt Werte</span><?= Ui::dropdown('customer_document_meta_value_font_cut', ['regular'=>'Regular','semibold'=>'Semibold','bold'=>'Bold'], $offerValue('customer_document_meta_value_font_cut', 'regular'), 'customer-document-meta-value-cut') ?></label>
+                            <?php foreach ([
+                                ['customer_document_meta_x_mm', 'Position von links', '128', '10', '190'],
+                                ['customer_document_meta_y_mm', 'Position von oben', '80', '20', '180'],
+                                ['customer_document_meta_width_mm', 'Breite', '67', '35', '100'],
+                                ['customer_document_meta_height_mm', 'Höhe', '18', '8', '60'],
+                                ['customer_document_meta_font_size_pt', 'Schriftgröße pt', '7', '5', '12'],
+                                ['customer_document_meta_line_height_mm', 'Zeilenabstand mm', '4', '2', '10'],
+                                ['customer_document_meta_date_gap_mm', 'Abstand letzte Datenzeile zu Ort/Datum mm', '3', '0', '30'],
+                            ] as [$key, $label, $fallback, $min, $max]): ?>
+                                <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input" type="number" name="<?= e($key) ?>" value="<?= e($offerValue($key, $fallback)) ?>" min="<?= e($min) ?>" max="<?= e($max) ?>" step="0.1"></label>
+                            <?php endforeach; ?>
+                            <div class="wc-design-field wc-design-field--wide"><small>Schriftgröße und Zeilenabstand werden unabhängig angewendet. Der Zeilenabstand verändert die Schriftgröße nicht.</small></div>
+                            <label class="wc-design-field wc-design-field--wide"><span>Ort vor dem Datum</span><input class="wc-input" name="customer_document_place" value="<?= e($offerValue('customer_document_place', 'Werndorf')) ?>"></label>
+                            <label class="wc-design-field wc-design-field--wide">
+                                <span>Zeilen des Datenblocks</span>
+                                <textarea class="wc-textarea" name="customer_document_meta_rows" rows="5" data-editorjs="off"><?= e($offerValue('customer_document_meta_rows', "Kundennummer|{customer.number}\nDokumentnummer|{document.number}")) ?></textarea>
+                                <small>Eine Zeile je Angabe im Format <code>Bezeichnung|Variable</code>. Verfügbar sind unter anderem <code>{customer.name}</code>, <code>{customer.number}</code>, <code>{customer.contact}</code> (Ansprechpartner des Kunden), <code>{contact.name}</code>, <code>{document.number}</code>, <code>{document.title}</code>, <code>{document.subject}</code>, <code>{document.date}</code> und <code>{user.name}</code>.</small>
+                            </label>
+                        </div>
+                    </section>
+                </div>
             </div>
         </details>
 
@@ -224,5 +405,5 @@ $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
         <div class="wc-design-settings__footer"><?= Ui::button('Design & PDF speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
     </form>
 </div>
-<script src="/assets/admin/design-settings.js?v=2"></script>
+<script src="/assets/admin/design-settings.js?v=3"></script>
 <?php \page_end(); ?>

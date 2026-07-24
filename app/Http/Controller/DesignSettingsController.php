@@ -5,6 +5,8 @@ namespace App\Http\Controller;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\CustomerDocumentPasswordCrypto;
+use App\Services\CustomerDocumentService;
 use App\Services\FaviconGenerator;
 use App\Services\SvgSanitizer;
 use PDO;
@@ -37,6 +39,27 @@ final class DesignSettingsController extends AbstractController
         'pdf_footer_dark_color', 'pdf_font_size_footer', 'pdf_font_size_description', 'pdf_font_size_offer_terms',
         'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm',
         'pdf_destination_pickup_icon', 'pdf_destination_delivery_icon', 'pdf_toc_enabled',
+        'customer_document_font_family', 'customer_document_bold_font_family',
+        'customer_document_heading_font_family', 'customer_document_heading_alignment',
+        'customer_document_body_alignment',
+        'customer_document_body_font_cut', 'customer_document_heading_font_cut',
+        'customer_document_address_font_cut', 'customer_document_sender_font_cut',
+        'customer_document_meta_label_font_cut',
+        'customer_document_meta_value_font_cut',
+        'customer_document_heading_italic', 'customer_document_heading_underline',
+        'customer_document_font_size_pt', 'customer_document_heading_size_pt',
+        'customer_document_line_height', 'customer_document_paragraph_spacing_mm',
+        'customer_document_address_font_size_pt', 'customer_document_address_line_height_mm',
+        'customer_document_sender_font_size_pt', 'customer_document_sender_margin_bottom_mm',
+        'customer_document_first_margin_left_mm', 'customer_document_first_margin_right_mm',
+        'customer_document_first_margin_top_mm', 'customer_document_first_margin_bottom_mm',
+        'customer_document_following_margin_left_mm', 'customer_document_following_margin_right_mm',
+        'customer_document_following_margin_top_mm', 'customer_document_following_margin_bottom_mm',
+        'customer_document_meta_x_mm', 'customer_document_meta_y_mm',
+        'customer_document_meta_width_mm', 'customer_document_meta_height_mm',
+        'customer_document_meta_font_size_pt', 'customer_document_meta_line_height_mm',
+        'customer_document_meta_date_gap_mm',
+        'customer_document_meta_rows', 'customer_document_place', 'customer_document_sender_line',
     ];
 
     private const ASSET_KEYS = [
@@ -60,6 +83,23 @@ final class DesignSettingsController extends AbstractController
         $savedPdfValues = $_SESSION['design_saved_pdf_values'] ?? [];
         unset($_SESSION['design_save_errors']);
         unset($_SESSION['design_saved_pdf_values']);
+        $customerDocumentLetterheadAvailable = true;
+        try {
+            $customerDocumentLetterheadPath = CustomerDocumentService::letterheadPath();
+        } catch (Throwable) {
+            $customerDocumentLetterheadAvailable = false;
+            $customerDocumentLetterheadPath = '';
+        }
+        $customerDocumentFollowingLetterheadPath = CustomerDocumentService::followingPageLetterheadPath();
+        $customerDocumentPdfPasswordConfigured = trim((string)\offer_setting_value('customer_document_pdf_owner_password_encrypted', '')) !== '';
+        $customerDocumentPdfPasswordHistory = [];
+        if (\db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+            $passwordHistoryStmt = $pdo->query('SELECT h.id,h.changed_at,u.name changed_by_name
+                FROM customer_document_pdf_password_history h
+                LEFT JOIN users u ON u.id=h.changed_by
+                ORDER BY h.id DESC LIMIT 50');
+            $customerDocumentPdfPasswordHistory = $passwordHistoryStmt->fetchAll() ?: [];
+        }
 
         return $this->render('settings/design', [
             'settings' => $this->loadSettings($pdo, 'design_settings', self::DESIGN_KEYS),
@@ -67,6 +107,12 @@ final class DesignSettingsController extends AbstractController
             'assets' => $this->loadAssets($pdo),
             'errors' => is_array($errors) ? $errors : [],
             'savedPdfValues' => is_array($savedPdfValues) ? $savedPdfValues : [],
+            'customerDocumentLetterheadAvailable' => $customerDocumentLetterheadAvailable,
+            'customerDocumentLetterheadPath' => $customerDocumentLetterheadPath,
+            'customerDocumentFollowingLetterheadAvailable' => $customerDocumentFollowingLetterheadPath !== null,
+            'customerDocumentFollowingLetterheadPath' => $customerDocumentFollowingLetterheadPath ?? '',
+            'customerDocumentPdfPasswordConfigured' => $customerDocumentPdfPasswordConfigured,
+            'customerDocumentPdfPasswordHistory' => $customerDocumentPdfPasswordHistory,
         ]);
     }
 
@@ -103,21 +149,30 @@ final class DesignSettingsController extends AbstractController
     {
         @set_time_limit(60);
         $errors = [];
+        $customerDocumentFirstLetterheadRequested = !empty($_FILES['customer_document_letterhead_pdf']['name']);
+        $customerDocumentFollowingLetterheadRequested = !empty($_FILES['customer_document_following_letterhead_pdf']['name']);
+        $customerDocumentLetterheadRequested = $customerDocumentFirstLetterheadRequested || $customerDocumentFollowingLetterheadRequested;
+        $customerDocumentPasswordRequested = trim((string)($_POST['customer_document_pdf_owner_password'] ?? '')) !== '';
+        $customerDocumentSectionRequested = $customerDocumentLetterheadRequested || $customerDocumentPasswordRequested;
 
         try {
+            $this->saveCustomerDocumentPdfPassword($pdo);
             $this->saveDesignSettings($pdo);
             $this->saveOfferSettings($pdo);
             $this->saveBrandingUploads($pdo, $errors);
             $this->saveDestinationIcons($pdo, $errors);
             $this->saveLetterheads($pdo, $errors);
+            $this->saveCustomerDocumentLetterhead($errors);
 
             Audit::log('design.updated', \current_user_id(), 'settings', 'design', [
                 'errors' => $errors,
                 'report_letterhead_uploaded' => !empty($_FILES['report_letterhead_pdf']['name']),
+                'customer_document_letterhead_uploaded' => $customerDocumentFirstLetterheadRequested,
+                'customer_document_following_letterhead_uploaded' => $customerDocumentFollowingLetterheadRequested,
             ]);
             if ($errors) {
                 $_SESSION['design_save_errors'] = $errors;
-                $this->redirect('/admin/settings/design/?error=upload');
+                $this->redirect('/admin/settings/design/?error=upload'.($customerDocumentSectionRequested ? '#dokumente' : ''));
             }
             $confirmed = $this->loadSettings($pdo, 'offer_settings', ['pdf_font_size_offer_terms', 'pdf_list_icon_size_mm', 'pdf_terms_list_icon_size_mm', 'pdf_freight_matrix_row_padding_mm']);
             $_SESSION['design_saved_pdf_values'] = [
@@ -126,11 +181,67 @@ final class DesignSettingsController extends AbstractController
                 'pdf_terms_list_icon_size_mm' => (string)($confirmed['pdf_terms_list_icon_size_mm']['setting_value'] ?? ''),
                 'pdf_freight_matrix_row_padding_mm' => (string)($confirmed['pdf_freight_matrix_row_padding_mm']['setting_value'] ?? ''),
             ];
-            $this->redirect('/admin/settings/design/?saved=1');
+            $this->redirect('/admin/settings/design/?saved=1'.($customerDocumentSectionRequested ? '#dokumente' : ''));
         } catch (Throwable $exception) {
             $_SESSION['design_save_errors'] = ['Speichern fehlgeschlagen: '.$exception->getMessage()];
-            $this->redirect('/admin/settings/design/?error=save');
+            $this->redirect('/admin/settings/design/?error=save'.($customerDocumentSectionRequested ? '#dokumente' : ''));
         }
+    }
+
+    private function saveCustomerDocumentPdfPassword(PDO $pdo): void
+    {
+        $password = (string)($_POST['customer_document_pdf_owner_password'] ?? '');
+        if ($password === '') {
+            return;
+        }
+        $confirmation = (string)($_POST['customer_document_pdf_owner_password_confirmation'] ?? '');
+        if (!hash_equals($password, $confirmation)) {
+            throw new \RuntimeException('Die Wiederholung des PDF-Schutzkennworts stimmt nicht überein.');
+        }
+        $passwordLength = strlen($password);
+        if ($passwordLength < 12 || $passwordLength > 32) {
+            throw new \RuntimeException('Das PDF-Schutzkennwort muss zwischen 12 und 32 Zeichen lang sein.');
+        }
+        if (!\db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+            throw new \RuntimeException('Die Migration 247_customer_document_pdf_password.sql wurde noch nicht ausgeführt.');
+        }
+        $historyStmt = $pdo->query('SELECT password_hash FROM customer_document_pdf_password_history ORDER BY id DESC');
+        foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $previousHash) {
+            if (is_string($previousHash) && password_verify($password, $previousHash)) {
+                throw new \RuntimeException('Dieses PDF-Schutzkennwort wurde bereits verwendet. Bitte ein neues Kennwort wählen.');
+            }
+        }
+        $currentEncrypted = trim((string)\offer_setting_value('customer_document_pdf_owner_password_encrypted', ''));
+        if ($currentEncrypted !== '' && hash_equals(CustomerDocumentPasswordCrypto::decrypt($currentEncrypted), $password)) {
+            throw new \RuntimeException('Dieses PDF-Schutzkennwort ist bereits aktiv.');
+        }
+        $encrypted = CustomerDocumentPasswordCrypto::encrypt($password);
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        if (!is_string($passwordHash)) {
+            throw new \RuntimeException('Die Passworthistorie konnte nicht erzeugt werden.');
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $this->saveOfferSetting(
+                $pdo,
+                'customer_document_pdf_owner_password_encrypted',
+                $encrypted,
+                'text',
+                'Kundendokumente: PDF-Schutzkennwort'
+            );
+            $insert = $pdo->prepare('INSERT INTO customer_document_pdf_password_history (password_hash,changed_by,changed_at)
+                VALUES (:password_hash,:changed_by,NOW())');
+            $insert->execute([
+                ':password_hash'=>$passwordHash,
+                ':changed_by'=>(int)\current_user_id() ?: null,
+            ]);
+            $pdo->commit();
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            throw $exception;
+        }
+        Audit::log('customer_document.pdf_password.updated', \current_user_id(), 'settings', 'customer-document-pdf-password');
     }
 
     private function saveDesignSettings(PDO $pdo): void
@@ -197,6 +308,29 @@ final class DesignSettingsController extends AbstractController
             'pdf_list_icon_size_mm' => 'PDF-Icongröße Aufzählungen',
             'pdf_terms_list_icon_size_mm' => 'PDF-Icongröße Offert- und Lieferbedingungen',
             'pdf_freight_matrix_row_padding_mm' => 'PDF-Zeilenabstand Frachtmatrix',
+            'customer_document_font_size_pt' => 'Kundendokumente: Schriftgröße',
+            'customer_document_heading_size_pt' => 'Kundendokumente: Betreffgröße',
+            'customer_document_line_height' => 'Kundendokumente: Zeilenhöhe',
+            'customer_document_paragraph_spacing_mm' => 'Kundendokumente: Absatzabstand',
+            'customer_document_address_font_size_pt' => 'Kundendokumente: Anschrift Schriftgröße',
+            'customer_document_address_line_height_mm' => 'Kundendokumente: Anschrift Zeilenabstand',
+            'customer_document_sender_font_size_pt' => 'Kundendokumente: Dachzeile Schriftgröße',
+            'customer_document_sender_margin_bottom_mm' => 'Kundendokumente: Dachzeile Abstand',
+            'customer_document_first_margin_left_mm' => 'Kundendokumente Seite 1: Rand links',
+            'customer_document_first_margin_right_mm' => 'Kundendokumente Seite 1: Rand rechts',
+            'customer_document_first_margin_top_mm' => 'Kundendokumente Seite 1: Rand oben',
+            'customer_document_first_margin_bottom_mm' => 'Kundendokumente Seite 1: Rand unten',
+            'customer_document_following_margin_left_mm' => 'Kundendokumente Folgeseiten: Rand links',
+            'customer_document_following_margin_right_mm' => 'Kundendokumente Folgeseiten: Rand rechts',
+            'customer_document_following_margin_top_mm' => 'Kundendokumente Folgeseiten: Rand oben',
+            'customer_document_following_margin_bottom_mm' => 'Kundendokumente Folgeseiten: Rand unten',
+            'customer_document_meta_x_mm' => 'Kundendokumente: Datenblock links',
+            'customer_document_meta_y_mm' => 'Kundendokumente: Datenblock oben',
+            'customer_document_meta_width_mm' => 'Kundendokumente: Datenblock Breite',
+            'customer_document_meta_height_mm' => 'Kundendokumente: Datenblock Höhe',
+            'customer_document_meta_font_size_pt' => 'Kundendokumente: Datenblock Schriftgröße',
+            'customer_document_meta_line_height_mm' => 'Kundendokumente: Datenblock Zeilenhöhe',
+            'customer_document_meta_date_gap_mm' => 'Kundendokumente: Abstand Datenblock zu Ort/Datum',
         ];
         $numberRanges = [
             'outlook_addin_font_size_pt' => [8.0, 16.0, 11.0],
@@ -212,6 +346,29 @@ final class DesignSettingsController extends AbstractController
             'pdf_list_icon_size_mm' => [1.0, 12.0, 3.2],
             'pdf_terms_list_icon_size_mm' => [1.0, 12.0, 3.2],
             'pdf_freight_matrix_row_padding_mm' => [0.0, 10.0, 2.0],
+            'customer_document_font_size_pt' => [6.0, 16.0, 9.0],
+            'customer_document_heading_size_pt' => [8.0, 24.0, 11.0],
+            'customer_document_line_height' => [1.0, 2.5, 1.45],
+            'customer_document_paragraph_spacing_mm' => [0.0, 15.0, 4.0],
+            'customer_document_address_font_size_pt' => [5.0, 16.0, 9.0],
+            'customer_document_address_line_height_mm' => [2.0, 10.0, 4.5],
+            'customer_document_sender_font_size_pt' => [4.0, 12.0, 5.5],
+            'customer_document_sender_margin_bottom_mm' => [0.0, 15.0, 5.0],
+            'customer_document_first_margin_left_mm' => [0.0, 100.0, 15.0],
+            'customer_document_first_margin_right_mm' => [0.0, 100.0, 15.0],
+            'customer_document_first_margin_top_mm' => [0.0, 250.0, 112.0],
+            'customer_document_first_margin_bottom_mm' => [0.0, 100.0, 20.0],
+            'customer_document_following_margin_left_mm' => [0.0, 100.0, 15.0],
+            'customer_document_following_margin_right_mm' => [0.0, 100.0, 15.0],
+            'customer_document_following_margin_top_mm' => [0.0, 250.0, 20.0],
+            'customer_document_following_margin_bottom_mm' => [0.0, 100.0, 20.0],
+            'customer_document_meta_x_mm' => [10.0, 190.0, 128.0],
+            'customer_document_meta_y_mm' => [20.0, 180.0, 80.0],
+            'customer_document_meta_width_mm' => [35.0, 100.0, 67.0],
+            'customer_document_meta_height_mm' => [8.0, 60.0, 18.0],
+            'customer_document_meta_font_size_pt' => [5.0, 12.0, 7.0],
+            'customer_document_meta_line_height_mm' => [2.0, 10.0, 4.0],
+            'customer_document_meta_date_gap_mm' => [0.0, 30.0, 3.0],
         ];
         foreach ($numberLabels as $key => $label) {
             if (array_key_exists($key, $_POST)) {
@@ -227,10 +384,53 @@ final class DesignSettingsController extends AbstractController
         $font = (string)($_POST['pdf_font_family'] ?? 'Helvetica');
         $font = in_array($font, ['Helvetica', 'Times-Roman', 'Courier', 'Montserrat'], true) ? $font : 'Helvetica';
         $this->saveOfferSetting($pdo, 'pdf_font_family', $font, 'text', 'PDF-Schriftart');
+        $documentFont = (string)($_POST['customer_document_font_family'] ?? 'Montserrat');
+        $documentFont = in_array($documentFont, ['Montserrat', 'Helvetica', 'Times', 'Courier'], true) ? $documentFont : 'Montserrat';
+        $this->saveOfferSetting($pdo, 'customer_document_font_family', $documentFont, 'text', 'Kundendokumente: Schriftart');
+        $documentBoldFont = (string)($_POST['customer_document_bold_font_family'] ?? 'Montserrat');
+        $documentBoldFont = in_array($documentBoldFont, ['Montserrat', 'Helvetica', 'Times', 'Courier'], true) ? $documentBoldFont : 'Montserrat';
+        $this->saveOfferSetting($pdo, 'customer_document_bold_font_family', $documentBoldFont, 'text', 'Kundendokumente: Fettschrift');
+        $documentHeadingFont = (string)($_POST['customer_document_heading_font_family'] ?? 'Montserrat');
+        $documentHeadingFont = in_array($documentHeadingFont, ['Montserrat', 'Helvetica', 'Times', 'Courier'], true) ? $documentHeadingFont : 'Montserrat';
+        $this->saveOfferSetting($pdo, 'customer_document_heading_font_family', $documentHeadingFont, 'text', 'Kundendokumente: Betreffschrift');
+        $headingAlignment = (string)($_POST['customer_document_heading_alignment'] ?? 'left');
+        $headingAlignment = in_array($headingAlignment, ['left', 'center', 'right'], true) ? $headingAlignment : 'left';
+        $this->saveOfferSetting($pdo, 'customer_document_heading_alignment', $headingAlignment, 'text', 'Kundendokumente: Betreffausrichtung');
+        $bodyAlignment = (string)($_POST['customer_document_body_alignment'] ?? 'left');
+        $bodyAlignment = in_array($bodyAlignment, ['left', 'justify'], true) ? $bodyAlignment : 'left';
+        $this->saveOfferSetting($pdo, 'customer_document_body_alignment', $bodyAlignment, 'text', 'Kundendokumente: Fließtextausrichtung');
+        foreach ([
+            'customer_document_body_font_cut' => ['regular', 'Kundendokumente: Fließtext-Schriftschnitt'],
+            'customer_document_heading_font_cut' => ['bold', 'Kundendokumente: Betreff-Schriftschnitt'],
+            'customer_document_address_font_cut' => ['regular', 'Kundendokumente: Anschrift-Schriftschnitt'],
+            'customer_document_sender_font_cut' => ['regular', 'Kundendokumente: Dachzeile-Schriftschnitt'],
+            'customer_document_meta_label_font_cut' => ['semibold', 'Kundendokumente: Datenblock-Bezeichnungen'],
+            'customer_document_meta_value_font_cut' => ['regular', 'Kundendokumente: Datenblock-Werte'],
+        ] as $key => [$fallback, $label]) {
+            $cut = (string)($_POST[$key] ?? $fallback);
+            $cut = in_array($cut, ['regular', 'semibold', 'bold'], true) ? $cut : $fallback;
+            $this->saveOfferSetting($pdo, $key, $cut, 'text', $label);
+        }
+        $metaRows = trim((string)($_POST['customer_document_meta_rows'] ?? ''));
+        $metaRows = mb_substr($metaRows !== '' ? $metaRows : "Kundennummer|{customer.number}\nDokumentnummer|{document.number}", 0, 3000);
+        $this->saveOfferSetting($pdo, 'customer_document_meta_rows', $metaRows, 'text', 'Kundendokumente: Datenblock');
+        $documentPlace = mb_substr(trim((string)($_POST['customer_document_place'] ?? 'Werndorf')) ?: 'Werndorf', 0, 190);
+        $this->saveOfferSetting($pdo, 'customer_document_place', $documentPlace, 'text', 'Kundendokumente: Ort vor Datum');
+        $senderLine = mb_substr(trim((string)($_POST['customer_document_sender_line'] ?? '')), 0, 500);
+        $this->saveOfferSetting(
+            $pdo,
+            'customer_document_sender_line',
+            $senderLine !== '' ? $senderLine : 'Wenzel Logistics GmbH - Am Terminal 5A - 8402 Werndorf',
+            'text',
+            'Kundendokumente: Dachzeile Anschrift'
+        );
         $engine = (string)($_POST['pdf_engine'] ?? 'auto');
         $engine = in_array($engine, ['auto', 'mpdf', 'native'], true) ? $engine : 'auto';
         $this->saveOfferSetting($pdo, 'pdf_engine', $engine, 'text', 'PDF-Engine');
-        foreach (['pdf_use_letterhead', 'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_toc_enabled'] as $key) {
+        foreach ([
+            'pdf_use_letterhead', 'report_pdf_use_letterhead', 'pdf_footer_enabled', 'pdf_toc_enabled',
+            'customer_document_heading_italic', 'customer_document_heading_underline',
+        ] as $key) {
             $this->saveOfferSetting($pdo, $key, isset($_POST[$key]) ? '1' : '0', 'bool', $key);
         }
         $template = trim((string)($_POST['pdf_footer_left_template'] ?? ''));
@@ -276,6 +476,37 @@ final class DesignSettingsController extends AbstractController
         ];
         foreach ($definitions as $fileKey => [$assetKey, $type, $label, $subDir]) {
             $this->storeUpload($pdo, $fileKey, $assetKey, $type, $label, $subDir, ['pdf'], 20 * 1024 * 1024, $errors);
+        }
+    }
+
+    /** @param list<string> $errors */
+    private function saveCustomerDocumentLetterhead(array &$errors): void
+    {
+        $definitions = [
+            'customer_document_letterhead_pdf' => [
+                'customer_document_letterhead_path',
+                'storeLetterheadUpload',
+                'Briefpapier Seite 1',
+                'PDF-Briefpapier für die erste Seite von DIN-Anschreiben.',
+            ],
+            'customer_document_following_letterhead_pdf' => [
+                'customer_document_following_letterhead_path',
+                'storeFollowingPageLetterheadUpload',
+                'Briefpapier Folgeseiten',
+                'PDF-Briefpapier für alle Seiten ab Seite 2 von DIN-Anschreiben.',
+            ],
+        ];
+        foreach ($definitions as $fileKey => [$settingKey, $method, $label, $description]) {
+            $file = $_FILES[$fileKey] ?? null;
+            if (!is_array($file) || (int)($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            try {
+                $path = CustomerDocumentService::$method($file);
+                \wenzel_offer_setting_save($settingKey, $path, 'text', $label, $description);
+            } catch (Throwable $exception) {
+                $errors[] = $label.': '.$exception->getMessage();
+            }
         }
     }
 

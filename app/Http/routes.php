@@ -2,6 +2,7 @@
 
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\CustomerController;
+use App\Http\Controller\CustomerDocumentController;
 use App\Http\Controller\CustomerContactController;
 use App\Http\Controller\CustomerAddressController;
 use App\Http\Controller\CompanyContactSettingsController;
@@ -224,6 +225,19 @@ $router->post('/admin/tools/route-distance/calculate', [RouteDistanceController:
 $router->post('/admin/tools/route-distance/save', [RouteDistanceController::class, 'save'], 'customers.edit');
 $router->post('/admin/tools/route-distance/delete', [RouteDistanceController::class, 'delete'], 'customers.edit');
 $router->get('/admin/leads', [LeadController::class, 'index'], 'customers.view');
+$router->get('/admin/documents', [CustomerDocumentController::class, 'index'], 'customers.view');
+$router->get('/admin/documents/offer-search', [CustomerDocumentController::class, 'offerSearch'], 'customers.view');
+$router->get('/admin/documents/edit', [CustomerDocumentController::class, 'edit'], 'customers.edit');
+$router->post('/admin/documents/edit', [CustomerDocumentController::class, 'edit'], 'customers.edit');
+$router->get('/admin/documents/show', [CustomerDocumentController::class, 'show'], 'customers.view');
+$router->post('/admin/documents/upload', [CustomerDocumentController::class, 'upload'], 'customers.edit');
+$router->get('/admin/documents/download', [CustomerDocumentController::class, 'download'], 'customers.view');
+$router->get('/admin/documents/pdf', [CustomerDocumentController::class, 'pdf'], 'customers.view');
+$router->post('/admin/documents/action', [CustomerDocumentController::class, 'action'], 'customers.edit');
+$router->get('/admin/settings/documents', [CustomerDocumentController::class, 'settings'], 'offers.templates');
+$router->post('/admin/settings/documents', [CustomerDocumentController::class, 'settings'], 'offers.templates');
+$router->get('/dokument', [CustomerDocumentController::class, 'publicPortal'], Router::PUBLIC);
+$router->get('/dokument/download', [CustomerDocumentController::class, 'publicDownload'], Router::PUBLIC);
 $router->get('/admin/leads/calendar', [LeadController::class, 'calendar'], 'customers.view');
 $router->get('/admin/leads/create', [LeadController::class, 'create'], 'customers.edit');
 $router->post('/admin/leads/create', [LeadController::class, 'create'], 'customers.edit');

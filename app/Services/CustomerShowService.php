@@ -60,6 +60,30 @@ final class CustomerShowService
         $customerOffers = $offerStmt->fetchAll();
     }
 
+    $customerDocumentsReady = false;
+    $customerDocumentCount = 0;
+    $customerDocuments = [];
+    try {
+        $customerDocumentsReady = CustomerDocumentService::ready($pdo);
+        if ($customerDocumentsReady) {
+            $documentCountStmt = $pdo->prepare('SELECT COUNT(*) FROM customer_documents WHERE customer_id=:id');
+            $documentCountStmt->execute([':id'=>$id]);
+            $customerDocumentCount = (int)($documentCountStmt->fetchColumn() ?: 0);
+            $documentStmt = $pdo->prepare('SELECT d.*,cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,u.name created_by_name,
+                (SELECT COUNT(*) FROM customer_document_access_log l WHERE l.document_id=d.id) download_count
+                FROM customer_documents d
+                LEFT JOIN customer_contacts cc ON cc.id=d.customer_contact_id
+                LEFT JOIN users u ON u.id=d.created_by
+                WHERE d.customer_id=:id
+                ORDER BY COALESCE(d.updated_at,d.created_at) DESC,d.id DESC LIMIT 100');
+            $documentStmt->execute([':id'=>$id]);
+            $customerDocuments = $documentStmt->fetchAll() ?: [];
+        }
+    } catch (Throwable $e) {
+        $customerDocumentsReady = false;
+        error_log('Customer documents panel failed: '.$e->getMessage());
+    }
+
     $companyRelationshipCount = max(0, count((array)($companyHierarchy['group'] ?? [])) - 1);
     $customerRouteCount = 0;
     try {

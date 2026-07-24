@@ -51,6 +51,16 @@ Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel und werden durch die 
 - Reihenfolge: Kicker → Titel → Untertitel; optionale primäre Aktion rechts.
 - Filter, Tabellen, Statusmeldungen und Fachinhalte gehören unter den Header.
 - Mobil werden Aktionen unter dem Titel über die volle Breite angeordnet.
+- Detail- und Bearbeitungsseiten mit übergeordneter Übersicht müssen den globalen Rücksprung im Header setzen. Dafür wird `page_back_action('/ziel', 'Zurück zur Übersicht')` unmittelbar **vor** `page_start()` aufgerufen.
+- Ein Rücksprung innerhalb einer Aktionsleiste, Karte oder Detail-Aktionsfläche ersetzt den globalen Header-Rücksprung nicht.
+- Operative Formularaktionen stehen unterhalb des Seiten-Headers in der globalen Aktionsleiste `w-actionbar` mit `w-actions`. Eine Detail-Aktionsfläche ersetzt weder Seiten-Header noch Aktionsleiste.
+
+Beispiel:
+
+```php
+page_back_action('/admin/documents', 'Zurück zur Übersicht');
+page_start('Dokument bearbeiten', 'Kundendokument');
+```
 
 ### Aktions-Badges und Aktionsfarben
 
@@ -69,6 +79,8 @@ Bestehende `w-*`- und UIkit-Komponenten bleiben kompatibel und werden durch die 
 ### Toast-Meldungen
 
 - Toasts bestätigen eine kurzfristige Benutzeraktion. Dauerhafte Hinweise bleiben als `Ui::alert()` im Inhalt.
+- Ergebnisse abgeschlossener Speichern-, Status-, Freigabe-, Versand- oder sonstiger Dokumentaktionen werden nach einem Redirect verbindlich mit `Ui::toast()` ausgegeben. Query-Parameter wie `saved`, `action_done` oder `action_error` dürfen dafür keine inhaltliche Alert-Box erzeugen.
+- `Ui::alert()` ist ausschließlich für Hinweise oder Fehler bestimmt, die im Seiteninhalt sichtbar bleiben und dort unmittelbar bearbeitet beziehungsweise behoben werden müssen.
 - Position: unten rechts; mobil mit seitlichem Sicherheitsabstand über die verfügbare Breite.
 - Maximal vier Meldungen gleichzeitig. Hover und Tastaturfokus pausieren den Ablauf.
 - `danger` verwendet `role="alert"`; alle anderen Varianten verwenden `role="status"`.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Admin\Layout;
 use App\Admin\Ui;
 use App\Auth\Auth;
+use App\Services\CustomerDocumentService;
 use App\Services\RevenueService;
 
 page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
@@ -34,7 +35,7 @@ echo '<div class="w-offer-action-groups-compact">';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="pencil"></span><span>Stammdaten</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span><span>Kundendaten bearbeiten</span></a><a class="w-offer-action-button" href="/admin/customers"><span uk-icon="list"></span><span>Zur Liste</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="plus-circle"></span><span>Erfassen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span>Angebot anlegen</span></a><a class="w-offer-action-button" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span>Lead erfassen</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="search"></span><span>Prüfen &amp; Tools</span></div><div class="w-offer-action-cluster__buttons">'.($customerUidAvailable ? '<button class="w-offer-action-button" type="button" id="customerShowVatCheckBtn"><span uk-icon="search"></span><span>UID prüfen</span></button>' : '<span class="w-offer-action-button is-disabled" title="Keine UID beim Kunden hinterlegt"><span uk-icon="lock"></span><span>UID prüfen</span></span>').'<a class="w-offer-action-button" href="/admin/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span><span>Entfernung</span></a></div></div>';
-echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote</span><b>'.(int)$customerOfferCount.'</b></a></div></div>';
+echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote</span><b>'.(int)$customerOfferCount.'</b></a><a class="w-offer-action-button" href="#customer-tab-documents"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$customerDocumentCount.'</b></a></div></div>';
 echo '</div><div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.</span></div></div></section>';
 echo '<div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
 echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
@@ -42,6 +43,7 @@ $customerTabs = [
     ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
     ['leads','Leads','comments',$customerLeadCount,'customer-leads-activities'],
     ['offers','Angebote','file-text',$customerOfferCount,'customer-tab-panel-offers'],
+    ['documents','Dokumente','folder',$customerDocumentCount,'customer-tab-panel-documents'],
     ...($customerRevenueReady ? [['revenue','Umsätze','database',$customerRevenueCount,'customer-tab-panel-revenue']] : []),
     ['contacts','Ansprechpartner','users',count($contacts),'customer-tab-panel-contacts'],
     ['addresses','Adressen','location',count($addresses),'customer-tab-panel-addresses'],
@@ -73,6 +75,7 @@ $customerOverviewRevenueHref = $customerRevenueReady ? '#customer-tab-revenue' :
 $customerOverviewTiles = [
     ['Leads', (string)$customerLeadCount, 'Einträge', 'comments', '#customer-tab-leads'],
     ['Angebote', (string)$customerOfferCount, 'Angebote', 'file-text', '#customer-tab-offers'],
+    ['Dokumente', (string)$customerDocumentCount, 'Anschreiben und Uploads', 'folder', '#customer-tab-documents'],
     ['Umsatz', $customerOverviewRevenue, $customerOverviewBookings, 'database', $customerOverviewRevenueHref],
     ['Ansprechpartner', (string)count($contacts), 'Kontakte', 'users', '#customer-tab-contacts'],
     ['Adressen', (string)count($addresses), 'Adressen', 'location', '#customer-tab-addresses'],
@@ -388,6 +391,30 @@ if ($customerOffers) {
 }
 echo '</div>';
 
+echo '<div id="customer-tab-panel-documents" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerDocumentCount.'" data-customer-tab-panel="documents" role="tabpanel" aria-labelledby="customer-tab-button-documents" hidden>';
+echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Dokumente</h3><div class="w-small w-muted">Anschreiben und hochgeladene Dokumente dieses Unternehmens, nach letzter Änderung gereiht.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/documents?customer_id='.(int)$id.'"><span uk-icon="folder"></span> Alle Dokumente</a>'.(Auth::can('customers.edit') ? '<a class="uk-button w-primary uk-button-small" href="/admin/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Neues Anschreiben</a>' : '').'</div></div>';
+if (!$customerDocumentsReady) {
+    echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Das Dokumentenmodul ist noch nicht vollständig eingerichtet. Bitte die Migration <code>242_customer_documents.sql</code> ausführen.</div>';
+} elseif ($customerDocuments) {
+    echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Dokument</th><th>Ansprechpartner</th><th>Art</th><th>Status</th><th>Downloads</th><th>Aktualisiert</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    foreach ($customerDocuments as $documentRow) {
+        $documentId = (int)($documentRow['id'] ?? 0);
+        $documentType = (string)($documentRow['document_type'] ?? 'upload');
+        $documentStatus = (string)($documentRow['status'] ?? 'draft');
+        $documentContact = trim((string)($documentRow['contact_title'] ?? '').' '.(string)($documentRow['contact_first_name'] ?? '').' '.(string)($documentRow['contact_last_name'] ?? ''));
+        $documentUpdatedAt = (string)($documentRow['updated_at'] ?: $documentRow['created_at'] ?? '');
+        $documentOpenUrl = $documentType === 'letter'
+            ? '/admin/documents/pdf?id='.$documentId.'&disposition=inline'
+            : '/admin/documents/download?id='.$documentId.'&disposition=inline';
+        $documentBadgeStatus = $documentStatus === 'released' ? 'success' : ($documentStatus === 'rejected' ? 'danger' : 'neutral');
+        echo '<tr id="customer-document-'.$documentId.'"><td><a href="/admin/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td>'.e($documentContact !== '' ? $documentContact : '—').'</td><td>'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td>'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td>'.(int)($documentRow['download_count'] ?? 0).'</td><td>'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
+    }
+    echo '</tbody></table></div>';
+} else {
+    echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen sind noch keine Dokumente vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Erstelle ein Kundenanschreiben oder lade ein Dokument in die Kundenakte.</div></div>'.(Auth::can('customers.edit') ? '<a class="uk-button w-primary" href="/admin/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Anschreiben erstellen</a>' : '').'</div>';
+}
+echo '</div>';
+
 if ($customerRevenueReady) {
     $revMoney = static fn(float $value): string => number_format($value, 2, ',', '.') . ' €';
     $revPercent = static fn(mixed $value): string => $value === null || $value === '' ? '—' : number_format((float)$value, 2, ',', '.') . ' %';
@@ -645,6 +672,7 @@ var aliases={
   "customer-routes":"routes",
   "customer-leads-activities":"leads",
   "customer-tab-panel-offers":"offers",
+  "customer-tab-panel-documents":"documents",
   "customer-tab-panel-revenue":"revenue",
   "customer-tab-panel-contacts":"contacts",
   "customer-tab-panel-addresses":"addresses",

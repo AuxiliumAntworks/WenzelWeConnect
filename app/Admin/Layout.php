@@ -332,6 +332,7 @@ final class Layout
                 ['/admin/leads', 'Alle Leads', 'comments'],
                 ['/admin/leads?scope=mine', 'Meine Leads', 'user'],
                 ['/admin/leads/calendar', 'Kalender', 'calendar'],
+                ['/admin/documents', 'Dokumente', 'file-text'],
             ],
             'Import & Eingang' => [
                 ['/admin/leads/mail-inbox', 'E-Mail einlesen', 'mail'],
@@ -409,6 +410,7 @@ final class Layout
                 ['/admin/settings/signatures', 'Signaturen', 'pencil'],
                 ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
+                ['/admin/settings/documents', 'Dokumente & Briefpapier', 'file-text'],
             ],
             'Design' => [
                 ['/admin/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],

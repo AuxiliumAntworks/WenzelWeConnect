@@ -15,6 +15,15 @@
         syncToastDuration();
     }
 
+    function openHashSection() {
+        var hash = window.location.hash;
+        if (!hash) return;
+        var section = document.getElementById(hash.slice(1));
+        if (section && section.tagName === 'DETAILS') section.open = true;
+    }
+    window.addEventListener('hashchange', openHashSection);
+    openHashSection();
+
     document.querySelectorAll('.wc-file-picker__input[data-preview-target]').forEach(function (input) {
         input.addEventListener('change', function () {
             var file = input.files && input.files[0];

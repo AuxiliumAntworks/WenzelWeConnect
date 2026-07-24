@@ -21,6 +21,18 @@ final class OfferDocumentService
         if(!$documentOffer){http_response_code(404);exit('Angebot nicht gefunden');}
         $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');
         $documentStmt->execute([':offer_id'=>$offerId]);$offerDocuments=$documentStmt->fetchAll() ?: [];
+        $relatedCustomerDocumentsReady=CustomerDocumentService::ready($pdo)
+            && db_has_column($pdo,'customer_documents','offer_id');
+        $relatedCustomerDocuments=[];
+        if($relatedCustomerDocumentsReady){
+            $relatedStmt=$pdo->prepare('SELECT d.*,u.name created_by_name
+                FROM customer_documents d
+                LEFT JOIN users u ON u.id=d.created_by
+                WHERE d.offer_id=:offer_id
+                ORDER BY d.created_at DESC,d.id DESC');
+            $relatedStmt->execute([':offer_id'=>$offerId]);
+            $relatedCustomerDocuments=$relatedStmt->fetchAll() ?: [];
+        }
         echo (new ViewRenderer())->render('offers/documents',get_defined_vars());
     }
 

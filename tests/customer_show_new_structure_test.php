@@ -23,6 +23,11 @@ $assert(str_contains($service, 'RevenueService::isReady'), 'Umsatzinformationen 
 $assert(str_contains($service, "render('customers/show', get_defined_vars())"), 'Detailservice rendert die neue View nicht.');
 $assert(!str_contains($service, 'customer-tab-panel-offers'), 'Kundendetail-Markup liegt noch im Service.');
 $assert(str_contains($view, 'customer-tab-panel-offers'), 'Kundendetail-Markup fehlt in der View.');
+$assert(str_contains($service, 'CustomerDocumentService::ready'), 'Dokumentenmodul wird im Kundendetail nicht schema-sicher geladen.');
+$assert(str_contains($service, 'customer_document_access_log'), 'Downloadanzahl der Kundendokumente fehlt.');
+$assert(str_contains($view, "'documents','Dokumente'"), 'Dokumente-Tab fehlt im Kundendetail.');
+$assert(str_contains($view, 'customer-tab-panel-documents'), 'Dokumente-Panel fehlt im Kundendetail.');
+$assert(str_contains($view, '/admin/documents/edit?customer_id='), 'Neues Anschreiben übernimmt den Kunden nicht.');
 $assert(str_contains($view, 'use App\\Auth\\Auth;'), 'Auth-Import der Kundendetail-View fehlt.');
 $assert(!str_contains($legacy, 'function wenzel_customer_show_page'), 'Legacy-Kundendetailfunktion ist noch vorhanden.');
 $assert(!str_contains($legacy, "if (\$path === '/admin/customers/show')"), 'Legacy-Kundendetailroute ist noch vorhanden.');
