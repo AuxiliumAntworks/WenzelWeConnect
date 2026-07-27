@@ -39,6 +39,7 @@ $approvalAction = match (true) {
 <?php if (!empty($_GET['saved'])): ?><?php Ui::toast('Der Entwurf wurde gespeichert. Eine Änderung setzt bestehende Freigaben zurück.', 'success', 'Entwurf gespeichert'); ?><?php endif; ?>
 <?php if (!empty($_GET['action_done'])): ?><?php Ui::toast('Die Dokumentaktion wurde ausgeführt.', 'success', 'Aktion ausgeführt'); ?><?php endif; ?>
 <?php if (!empty($_GET['action_error'])): ?><?php Ui::toast((string)$_GET['action_error'], 'danger', 'Dokumentaktion fehlgeschlagen'); ?><?php endif; ?>
+<?php if ($documentFeatureWarnings): ?><?= Ui::alert(implode(' ', $documentFeatureWarnings), 'warning', 'Datenbankaktualisierung erforderlich') ?><?php endif; ?>
 <section class="w-offer-action-surface tone-<?= e($statusMeta['tone']) ?> uk-margin-bottom" aria-label="Dokumentaktionen">
     <div class="w-offer-action-surface__head">
         <div class="w-offer-action-surface__identity">

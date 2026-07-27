@@ -1,0 +1,122 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$routes = (string)file_get_contents($root.'/app/Http/routes.php');
+$controller = (string)file_get_contents($root.'/app/Http/Controller/CustomerContactController.php');
+$service = (string)file_get_contents($root.'/app/Services/CustomerContactAddressBookService.php');
+$oauth = (string)file_get_contents($root.'/app/Services/LeadMicrosoftOAuthService.php');
+$legacy = (string)file_get_contents($root.'/public/index.php');
+$view = (string)file_get_contents($root.'/app/Views/customer-contacts/edit.php');
+$indexView = (string)file_get_contents($root.'/app/Views/customer-contacts/index.php');
+$addressBookView = (string)file_get_contents($root.'/app/Views/customer-contacts/address-book.php');
+$layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
+$migration = (string)file_get_contents($root.'/_database/migrations/248_customer_contact_address_book_sync.sql');
+$birthdayMigration = (string)file_get_contents($root.'/_database/migrations/249_customer_contact_birthday.sql');
+
+$expectations = [
+    "\$router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');" => $routes,
+    "\$router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');" => $routes,
+    "\$router->get('/admin/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');" => $routes,
+    'function syncAddressBook(): never' => $controller,
+    'function syncAllAddressBook(): never' => $controller,
+    'function addressBook(): string' => $controller,
+    'function normalizeBirthday' => $controller,
+    "'birthday' => \$birthday" => $controller,
+    'CustomerContactAddressBookService' => $controller,
+    'syncAddressBookAutomatically' => $controller,
+    'https://graph.microsoft.com/v1.0/me/contacts' => $service,
+    "'PATCH'" => $service,
+    "'POST'" => $service,
+    'customer_contact_address_book_sync' => $service,
+    "'businessPhones' => \$businessPhones" => $service,
+    "'mobilePhone'" => $service,
+    "'businessAddress'" => $service,
+    "\$businessAddress['state'] = \$region" => $service,
+    "\$payload['businessHomePage'] = \$website" => $service,
+    "\$payload['birthday'] = \$birthday" => $service,
+    "'/admin/customers/show?id='" => $service,
+    "'personalNotes' => \$personalNotes" => $service,
+    "'categories' => ['WeConnect Kontakt']" => $service,
+    "'sync_state' => \$syncState" => $service,
+    'function syncIfAvailable' => $service,
+    'function syncAssignedUsers' => $service,
+    'function syncAllForUser' => $service,
+    "db_table_exists(\$pdo, 'customer_contact_address_book_sync')" => $service,
+    'default_sales_contact_id' => $service,
+    'sales_external' => $service,
+    'wenzel_contacts' => $service,
+    'is_sales=1' => $service,
+    'function fieldSalesContactId' => $service,
+    'LOWER(TRIM(wc.email))=LOWER(TRIM(u.email))' => $service,
+    'last_status="error"' => $service,
+    "'contacts' => 'openid profile email offline_access User.Read Contacts.ReadWrite'" => $legacy,
+    "'contacts'" => $oauth,
+    "wenzel_m365_scope_join([(string)\$profile['scope'],'Contacts.ReadWrite'])" => $oauth,
+    "\$mode==='renew'||\$mode==='contacts'" => $oauth,
+    'Adressbuch-Zugriff freigeben' => $view,
+    'Änderungen ausstehend' => $view,
+    '<dt>Webseite</dt>' => $view,
+    '<dt>Geburtstag</dt>' => $view,
+    '<h3 class="uk-margin-remove">Details</h3>' => $view,
+    'type="date" name="birthday"' => $view,
+    'direkter Link zum Unternehmen in WeConnect' => $view,
+    'Alle Kontakte synchronisieren' => $indexView,
+    'Sammelsynchronisierung abgeschlossen' => $indexView,
+    'Zugriff freigegeben' => $addressBookView,
+    'Alle Kontakte synchronisieren' => $addressBookView,
+    'Contacts.ReadWrite' => $addressBookView,
+    'Adressbuch-Synchronisierung' => $layout,
+    'href="/admin/address-book-sync"' => $layout,
+    "Auth::can('customers.view')" => $layout,
+    'customer_contact_address_book_sync' => $migration,
+    'payload_hash CHAR(64)' => $migration,
+    'last_status VARCHAR(30)' => $migration,
+    'ADD COLUMN IF NOT EXISTS birthday DATE NULL' => $birthdayMigration,
+    "'birthday' => 'DATE NULL'" => $legacy,
+];
+
+foreach ($expectations as $needle => $haystack) {
+    if (!str_contains($haystack, $needle)) {
+        fwrite(STDERR, "Missing address book sync structure: {$needle}\n");
+        exit(1);
+    }
+}
+
+$contactFormPosition = strpos($view, '<form method="post" class="w-contact-edit-form">');
+$addressBookPosition = strpos($view, '<h3 class="uk-margin-remove">Microsoft-Adressbuch</h3>');
+if ($contactFormPosition === false || $addressBookPosition === false || $addressBookPosition < $contactFormPosition) {
+    fwrite(STDERR, "Microsoft address book section must be placed after the contact form.\n");
+    exit(1);
+}
+
+if (!function_exists('offer_setting_value')) {
+    function offer_setting_value(string $key, string $default = ''): string
+    {
+        return $key === 'app_url' ? 'https://weconnect.example.test' : $default;
+    }
+}
+require_once $root.'/app/Services/CustomerContactAddressBookService.php';
+$serviceInstance = new \App\Services\CustomerContactAddressBookService();
+$payloadMethod = new ReflectionMethod($serviceInstance, 'graphPayload');
+$payload = $payloadMethod->invoke($serviceInstance, [
+    'customer_id' => 42,
+    'first_name' => 'Erika',
+    'last_name' => 'Muster',
+    'email' => 'erika@example.test',
+    'customer_region_name' => 'Steiermark',
+    'customer_website' => 'https://example.test',
+    'birthday' => '1985-04-12',
+    'note' => 'Bevorzugt Anrufe am Vormittag.',
+]);
+if (
+    ($payload['businessAddress']['state'] ?? '') !== 'Steiermark'
+    || ($payload['businessHomePage'] ?? '') !== 'https://example.test'
+    || ($payload['birthday'] ?? '') !== '1985-04-12T00:00:00Z'
+    || !str_contains((string)($payload['personalNotes'] ?? ''), 'https://weconnect.example.test/admin/customers/show?id=42')
+) {
+    fwrite(STDERR, "Address book optional field mapping failed.\n");
+    exit(1);
+}
+
+echo "customer_contact_address_book_sync_test: ok\n";

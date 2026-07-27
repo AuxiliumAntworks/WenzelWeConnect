@@ -33,6 +33,41 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
         Fehlerreferenz: <code><?= e($saveErrorReference) ?></code>
     </div>
 <?php endif; ?>
+<?php if (isset($_GET['address_book_synced'])): ?>
+    <div class="uk-alert-success" uk-alert>Der Ansprechpartner wurde mit Ihrem Microsoft-Adressbuch synchronisiert.</div>
+<?php endif; ?>
+<?php if (isset($_GET['address_book_error'])): ?>
+    <div class="uk-alert-danger" uk-alert>
+        <strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>
+        <?php if (!empty($_GET['ref'])): ?><br>Fehlerreferenz: <code><?= e((string)$_GET['ref']) ?></code><?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<?php if ($isEdit): ?>
+    <?php
+    $addressBookConnection = is_array($addressBook['connection'] ?? null) ? $addressBook['connection'] : [];
+    $addressBookEmail = trim((string)($addressBookConnection['microsoft_email'] ?? ''));
+    $addressBookState = (string)($addressBook['sync_state'] ?? 'not_synced');
+    $addressBookStateLabels = [
+        'disconnected' => 'Nicht verbunden',
+        'not_eligible' => 'Nur zugeordneter Außendienst',
+        'permission_missing' => 'Freigabe erforderlich',
+        'not_synced' => 'Noch nicht synchronisiert',
+        'changed' => 'Änderungen ausstehend',
+        'current' => 'Aktuell',
+        'error' => 'Letzter Versuch fehlgeschlagen',
+    ];
+    $addressBookStateClasses = [
+        'current' => 'uk-label-success',
+        'changed' => 'uk-label-warning',
+        'error' => 'uk-label-danger',
+    ];
+    $addressBookReturn = '/admin/customer-contact/edit?customer_id='.(int)$customerId.'&id='.(int)$contactId;
+    $addressBookConnectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode($addressBookReturn);
+    if ($addressBookEmail !== '') {
+        $addressBookConnectUrl .= '&login_hint='.rawurlencode($addressBookEmail);
+    }
+endif; ?>
 
 <form method="post" class="w-contact-edit-form">
     <?= csrf_field() ?>
@@ -91,6 +126,16 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
     </section>
 
     <section class="uk-card uk-card-default uk-card-body w-card uk-margin">
+        <div class="w-section-heading"><div><h3 class="uk-margin-remove">Details</h3><div class="w-small w-muted">Ergänzende persönliche Angaben zum Ansprechpartner.</div></div></div>
+        <div class="uk-grid-small uk-margin-small-top" uk-grid>
+            <div class="uk-width-1-3@m">
+                <label class="uk-form-label" for="contactBirthday">Geburtstag</label>
+                <input class="uk-input" id="contactBirthday" type="date" name="birthday" value="<?= e((string)($contact['birthday'] ?? '')) ?>">
+            </div>
+        </div>
+    </section>
+
+    <section class="uk-card uk-card-default uk-card-body w-card uk-margin">
         <div class="w-section-heading"><div><h3 class="uk-margin-remove">Notizen</h3><div class="w-small w-muted">Interne Informationen und aus CAS übernommene Hinweise.</div></div></div>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
             <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactNote">Interne Notiz</label><textarea class="uk-textarea" id="contactNote" name="note" rows="6"><?= e((string)$contact['note']) ?></textarea></div>
@@ -116,12 +161,57 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
     </form>
 <?php endif; ?>
 
+<?php if ($isEdit): ?>
+    <section class="uk-card uk-card-default uk-card-body w-card uk-margin">
+        <div class="w-section-heading">
+            <div>
+                <h3 class="uk-margin-remove">Microsoft-Adressbuch</h3>
+                <div class="w-small w-muted">Wird beim Speichern automatisch übertragen. Bei Bedarf kann die Synchronisierung hier manuell wiederholt werden.</div>
+            </div>
+            <span class="uk-label <?= e((string)($addressBookStateClasses[$addressBookState] ?? '')) ?>"><?= e((string)($addressBookStateLabels[$addressBookState] ?? 'Unbekannt')) ?></span>
+        </div>
+        <dl class="uk-description-list uk-description-list-divider w-address-book-definitions uk-margin-small-top">
+            <div><dt>Telefon Arbeit</dt><dd>Telefonnummer des Ansprechpartners</dd></div>
+            <div><dt>Mobiltelefon</dt><dd>Mobilnummer des Ansprechpartners</dd></div>
+            <div><dt>Adresse</dt><dd>Hauptadresse einschließlich Bundesland des zugeordneten Unternehmens, soweit gepflegt</dd></div>
+            <div><dt>Webseite</dt><dd>Webseite des zugeordneten Unternehmens, soweit gepflegt</dd></div>
+            <div><dt>Geburtstag</dt><dd>Geburtstag des Ansprechpartners, sobald das Feld in WeConnect verfügbar und gepflegt ist</dd></div>
+            <div><dt>Interne Notiz</dt><dd>Interne Notiz des Ansprechpartners und direkter Link zum Unternehmen in WeConnect</dd></div>
+            <div><dt>Herkunft</dt><dd>Microsoft-Kategorie „WeConnect Kontakt“</dd></div>
+        </dl>
+        <?php if (($addressBook['synced_at'] ?? '') !== ''): ?>
+            <div class="w-small w-muted uk-margin-small-top">Zuletzt synchronisiert: <?= e(date('d.m.Y H:i', strtotime((string)$addressBook['synced_at']))) ?> Uhr</div>
+        <?php endif; ?>
+        <div class="uk-margin-small-top">
+            <?php if (empty($addressBook['eligible'])): ?>
+                <div class="uk-alert-primary" uk-alert>Die Kontaktsynchronisierung wird ausschließlich für den Außendienst ausgeführt, dem dieses Unternehmen als „Außendienst Standard“ zugeordnet ist.</div>
+            <?php elseif (!empty($addressBook['available'])): ?>
+                <form method="post" action="/admin/customer-contact/address-book-sync">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$contactId ?>">
+                    <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
+                    <button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Jetzt synchronisieren</button>
+                    <?php if ($addressBookEmail !== ''): ?><span class="w-small w-muted uk-margin-small-left">Konto: <?= e($addressBookEmail) ?></span><?php endif; ?>
+                </form>
+            <?php else: ?>
+                <a class="uk-button uk-button-default" href="<?= e($addressBookConnectUrl) ?>"><span uk-icon="microsoft"></span> <?= !empty($addressBook['connected']) ? 'Adressbuch-Zugriff freigeben' : 'Microsoft-Konto verbinden' ?></a>
+                <div class="w-small w-muted uk-margin-small-top">Microsoft fragt gezielt nach der Berechtigung zum Lesen und Schreiben Ihrer persönlichen Kontakte.</div>
+            <?php endif; ?>
+        </div>
+    </section>
+<?php endif; ?>
+
 <style>
 .w-page-context{margin-bottom:18px;padding:16px 18px;border:1px solid var(--w-border,#dfe5ea);border-radius:12px;background:var(--w-surface,#fff)}
 .w-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .w-sticky-form-actions{position:sticky;bottom:12px;z-index:10;display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding:12px;border:1px solid var(--w-border,#dfe5ea);border-radius:12px;background:rgba(255,255,255,.96);box-shadow:0 8px 24px rgba(20,35,50,.12);backdrop-filter:blur(8px)}
 .w-contact-delete-action{margin-right:auto}
+.w-address-book-definitions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
+.w-address-book-definitions>div{margin:0!important;padding:8px 0!important}
+.w-address-book-definitions dt{font-weight:700}
+.w-address-book-definitions dd{margin:2px 0 0;color:var(--w-muted,#667085)}
 @media(max-width:640px){.w-sticky-form-actions{position:static;flex-direction:column-reverse}.w-sticky-form-actions .uk-button,.w-sticky-form-actions .wc-button{width:100%}.w-contact-delete-action{margin-right:0}}
+@media(max-width:640px){.w-address-book-definitions{grid-template-columns:1fr}}
 </style>
 
 <?php \page_end(); ?>

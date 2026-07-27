@@ -68,10 +68,13 @@ $router->get('/admin/customers/search', [CustomerController::class, 'search'], '
 $router->get('/admin/customers/logo', [CustomerController::class, 'logo'], 'customers.view');
 $router->get('/admin/customer-contacts', [CustomerContactController::class, 'index'], 'customers.view');
 $router->post('/admin/customer-contacts', [CustomerContactController::class, 'index'], 'customers.edit');
+$router->get('/admin/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');
 $router->get('/admin/customer-contacts/search', [CustomerContactController::class, 'search'], 'customers.view');
 $router->get('/admin/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/admin/customer-contact/edit', [CustomerContactController::class, 'edit'], 'customers.edit');
 $router->post('/admin/customer-contact/delete', [CustomerContactController::class, 'delete'], 'customers.edit');
+$router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');
+$router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');
 $router->get('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');
 $router->post('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');
 $router->get('/admin/customer-addresses', [CustomerAddressController::class, 'index'], 'customers.view');

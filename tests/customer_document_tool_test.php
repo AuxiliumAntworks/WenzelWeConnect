@@ -217,6 +217,9 @@ $assertContains($controller, "['all', 'any']", 'Approval mode is not validated')
 $assertContains($controller, 'AND status="pending"', 'Approval decisions are not protected against duplicate decisions');
 $assertContains($controller, 'FOR UPDATE', 'Approval workflow is not protected against concurrent decisions');
 $assertContains($controller, 'status="not_required"', 'No longer required approval decisions are not closed neutrally');
+$assertContains($controller, 'CustomerDocumentService::requireApprovalWorkflowReady($pdo)', 'Approval migration checks are not limited to approval actions');
+$assertContains($controller, '$documentVersionsReady = db_table_exists', 'Document editor does not degrade safely before the version migration');
+$assertContains($controller, 'Das Dokument kann ohne Versionssicherung nicht gespeichert werden.', 'Saving is not blocked safely when version storage is unavailable');
 $assertContains($controller, 'CustomerDocumentService::createVersion($pdo, $id, (int)current_user_id())', 'A document version is not created on every successful editor save');
 $assertContains($controller, "CustomerDocumentService::createVersion(\$pdo, \$id, (int)current_user_id(), 'baseline')", 'The first edit of an existing document does not preserve its previous state');
 $assertContains($controller, "'version_restored'", 'Restoring a document version is not written to the document event history');
@@ -354,6 +357,7 @@ $assertContains($service, "db_has_column(\$pdo, 'customer_documents', 'approval_
 $assertContains($service, '245_customer_document_approval_mode.sql wurde noch nicht ausgeführt', 'Missing actionable approval-mode migration error');
 $assertContains($showView, 'name="approval_mode"', 'Approval start form is missing the selectable approval rule');
 $assertContains($showView, 'Nicht mehr erforderlich', 'Approval history is missing the neutral terminal status label');
+$assertContains($showView, 'Datenbankaktualisierung erforderlich', 'Document detail does not report missing feature migrations without crashing');
 $assertContains($service, 'public static function createVersion(', 'Missing document snapshot creation service');
 $assertContains($service, 'public static function versionRows(', 'Missing document version history service');
 $assertContains($service, "db_table_exists(\$pdo, 'customer_document_versions')", 'Missing document-version migration guard');

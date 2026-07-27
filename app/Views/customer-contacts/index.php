@@ -4,6 +4,20 @@
 
 if (isset($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde angelegt.</div>'; }
 if (isset($_GET['deleted'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.</div>'; }
+if (isset($_GET['address_book_synced'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde mit Ihrem Microsoft-Adressbuch synchronisiert.</div>'; }
+if (isset($_GET['address_book_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>'.(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '').'</div>'; }
+if (isset($_GET['address_book_bulk_synced'])) {
+    $bulkTotal = max(0, (int)($_GET['total'] ?? 0));
+    $bulkSynced = max(0, (int)($_GET['synced'] ?? 0));
+    $bulkFailed = max(0, (int)($_GET['failed'] ?? 0));
+    if ($bulkTotal === 0) {
+        echo '<div class="uk-alert-primary" uk-alert>Es wurden keine aktiven Ansprechpartner bei Ihren zugeordneten Kunden gefunden.</div>';
+    } elseif ($bulkFailed > 0) {
+        echo '<div class="uk-alert-warning" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> '.e((string)$bulkSynced).' von '.e((string)$bulkTotal).' Kontakten wurden synchronisiert; bei '.e((string)$bulkFailed).' Kontakten ist ein Fehler aufgetreten.</div>';
+    } else {
+        echo '<div class="uk-alert-success" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> Alle '.e((string)$bulkSynced).' betreffenden Kontakte wurden synchronisiert.</div>';
+    }
+}
 if (!empty($_GET['delete_error'])) { echo '<div class="uk-alert-danger" uk-alert>Ansprechpartner konnte nicht gelöscht werden.</div>'; }
 if (isset($_GET['introduction_sent'])) { echo '<div class="uk-alert-success" uk-alert>Vorstellungsmail wurde gesendet und als Lead protokolliert.'.(!empty($_GET['lead_id']) ? ' <a href="/admin/leads/show?id='.(int)$_GET['lead_id'].'">Lead öffnen</a>' : '').'</div>'; }
 if (($error ?? '') === 'customer') { echo '<div class="uk-alert-danger" uk-alert>Bitte ein gültiges Unternehmen auswählen.</div>'; }
@@ -31,9 +45,25 @@ $contactDisplayName = static function (array $row): string {
 
     return $name !== '' ? $name : 'Ohne Namen';
 };
+$addressBookIsFieldSales = !empty($addressBookContext['is_field_sales']);
+$addressBookAvailable = !empty($addressBookContext['available']);
+$addressBookEligibleCustomers = array_fill_keys(array_map('intval', (array)($addressBookContext['eligible_customer_ids'] ?? [])), true);
+$addressBookStatuses = (array)($addressBookContext['statuses'] ?? []);
+$addressBookConnection = is_array($addressBookContext['connection'] ?? null) ? $addressBookContext['connection'] : [];
+$addressBookEmail = trim((string)($addressBookConnection['microsoft_email'] ?? ''));
+$addressBookConnectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/admin/customer-contacts');
+if ($addressBookEmail !== '') { $addressBookConnectUrl .= '&login_hint='.rawurlencode($addressBookEmail); }
 
 echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
+if ($addressBookIsFieldSales) {
+    if ($addressBookAvailable) {
+        echo '<div class="uk-alert-primary" uk-alert><strong>Adressbuch-Synchronisierung aktiv.</strong> Zugeordnete Kundenkontakte werden beim Speichern automatisch synchronisiert. Über das Aktualisieren-Symbol kann die Synchronisierung einzeln wiederholt werden.'.($addressBookEmail !== '' ? '<br><span class="w-small">Microsoft-Konto: '.e($addressBookEmail).'</span>' : '')
+            .'<form method="post" action="/admin/customer-contacts/address-book-sync-all" class="uk-margin-small-top" onsubmit="return confirm(&quot;Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden jetzt synchronisieren?&quot;);">'.csrf_field().'<button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="refresh"></span> Alle Kontakte synchronisieren</button></form></div>';
+    } else {
+        echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
+    }
+}
 echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><h2 class="uk-margin-remove">Ansprechpartner suchen</h2><div class="w-small w-muted">Livesuche über alle Ansprechpartner in der Datenbank. Die aktuell geöffnete Seite begrenzt die Suche nicht. Über das Mail-Icon kann eine Vorstellungsmail an den Kundenkontakt gesendet werden.</div></div><span id="customerContactCount" class="uk-label w-badge-inactive">'.(int)$contactTotal.' Kontakte</span></div>';
 echo '<div id="customerContactPaginationTop">'.wenzel_admin_pagination_controls($pagination).'</div>';
 echo '<div class="w-contact-toolbar"><input id="customerContactLiveSearch" class="uk-input" type="search" placeholder="Suche nach Kontakt, Unternehmen, E-Mail, Telefon, Rolle …" autocomplete="off"><div class="w-contact-filterbar" role="group" aria-label="Statusfilter"><button type="button" class="is-active" data-contact-status-filter="all">Alle</button><button type="button" data-contact-status-filter="active">Aktiv</button><button type="button" data-contact-status-filter="inactive">Inaktiv</button><button type="button" data-contact-status-filter="archived">Archiviert</button></div></div>';
@@ -43,6 +73,9 @@ if (($error ?? '') === 'email_required') {
 }
 if (($error ?? '') === 'required_fields') {
     echo '<div class="uk-alert-danger" uk-alert><strong>Pflichtfelder fehlen.</strong><br>Anrede, Vorname, Nachname und E-Mail müssen gepflegt sein.</div>';
+}
+if (($error ?? '') === 'birthday') {
+    echo '<div class="uk-alert-danger" uk-alert><strong>Geburtstag ungültig.</strong><br>Bitte ein gültiges Datum eintragen.</div>';
 }
 echo '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-middle w-contact-worktable" id="customerContactsTable"><colgroup><col class="w-contact-col-contact"><col class="w-contact-col-company"><col class="w-contact-col-channels"><col class="w-contact-col-roles"><col class="w-contact-col-actions"></colgroup><thead><tr><th>Kontakt</th><th>Unternehmen</th><th>Kontaktwege</th><th>Rollen / Verwendung</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerContactsBody">';
 foreach ($contacts as $r) {
@@ -68,15 +101,27 @@ foreach ($contacts as $r) {
     $statusLabel = ['active'=>'Aktiv','inactive'=>'Inaktiv','archived'=>'Archiviert'][$status] ?? $status;
     $statusClass = $status === 'active' ? 'is-active' : ($status === 'archived' ? 'is-archived' : 'is-inactive');
     $introButton = filter_var($email, FILTER_VALIDATE_EMAIL) ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='.(int)$r['id'].'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>' : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
+    $addressBookButton = '';
+    $addressBookStatus = '';
+    if ($addressBookIsFieldSales && isset($addressBookEligibleCustomers[(int)$r['customer_id']])) {
+        $syncRow = is_array($addressBookStatuses[(int)$r['id']] ?? null) ? $addressBookStatuses[(int)$r['id']] : [];
+        $lastStatus = (string)($syncRow['last_status'] ?? 'never');
+        $addressBookStatus = $lastStatus === 'synced'
+            ? '<span class="w-contact-role">Adressbuch aktuell</span>'
+            : ($lastStatus === 'error' ? '<span class="w-contact-role is-muted">Sync fehlgeschlagen</span>' : '<span class="w-contact-role is-muted">Nicht synchronisiert</span>');
+        if ($addressBookAvailable) {
+            $addressBookButton = '<form method="post" action="/admin/customer-contact/address-book-sync" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--secondary wc-button--small wc-button--icon" type="submit" title="Mit Microsoft-Adressbuch synchronisieren" aria-label="Mit Microsoft-Adressbuch synchronisieren"><span uk-icon="refresh" aria-hidden="true"></span></button></form>';
+        }
+    }
     $editUrl = '/admin/customer-contact/edit?customer_id='.(int)$r['customer_id'].'&id='.(int)$r['id'];
     echo '<tr data-contact-search="'.e($search).'" data-contact-status="'.e($status).'" data-row-link="'.e($editUrl).'">';
     $companyInfo = '<div class="w-contact-companyline"><a href="/admin/customers/show?id='.(int)$r['customer_id'].'">'.e((string)$r['customer_name']).'</a></div><div class="w-contact-companymeta">'.(($r['main_customer_number'] ?? '') !== '' ? 'Kundennr. '.e((string)$r['main_customer_number']) : 'Keine Kundennummer').(($r['customer_city'] ?? '') !== '' ? ' · '.e((string)$r['customer_city']) : '').'</div>';
     echo '<td><div class="w-contact-main"><div class="w-contact-name-row"><span class="w-contact-name">'.e($name).'</span><span class="w-contact-status '.$statusClass.'">'.e($statusLabel).'</span></div>'.($jobLine !== '' ? '<div class="w-contact-sub">'.e($jobLine).'</div>' : '<div class="w-contact-sub">Funktion/Abteilung nicht gepflegt</div>').'</div></td>';
     echo '<td><div class="w-contact-companycell">'.$companyInfo.'</div></td>';
     echo '<td><div class="w-contact-channels">'.implode('', $channels).'</div></td>';
-    echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
+    echo '<td><div class="w-contact-rolepanel"><div class="w-contact-role-badges">'.implode('', $roles).$addressBookStatus.'</div><div class="w-contact-notehint">'.($email !== '' ? 'Vorstellung möglich' : 'Keine E-Mail für Vorstellung').'</div></div></td>';
     $deleteButton = $status !== 'archived' ? '<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(&quot;Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>' : '';
-    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.'<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'.e($editUrl).'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>'.$deleteButton.'</div></td>';
+    echo '<td><div class="w-contact-actions w-table-actions">'.$introButton.$addressBookButton.'<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'.e($editUrl).'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>'.$deleteButton.'</div></td>';
     echo '</tr>';
 }
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
@@ -102,6 +147,8 @@ foreach (["first_name"=>"Vorname","last_name"=>"Nachname","position"=>"Position"
     $required = in_array($n, ['first_name', 'last_name', 'email'], true) ? ' required' : '';
     echo '<div class="uk-width-1-1"><label class="uk-form-label" for="'.e($fieldId).'">'.e($l).'</label><input class="uk-input" id="'.e($fieldId).'" name="'.e($n).'"'.($n==='email'?' type="email"':'').$required.'></div>';
 }
+echo '<div class="uk-width-1-1"><h3 class="uk-margin-small-bottom">Details</h3></div>';
+echo '<div class="uk-width-1-2@m"><label class="uk-form-label" for="customerContactBirthday">Geburtstag</label><input class="uk-input" id="customerContactBirthday" type="date" name="birthday"></div>';
 echo '<div class="uk-width-1-1"><div class="w-form-check-grid" role="group" aria-label="Kontaktrollen">';
 echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_primary"> <span>Hauptkontakt</span></label>';
 echo '<label class="w-form-check"><input class="uk-checkbox" type="checkbox" name="is_offer_contact"> <span>Angebot</span></label>';

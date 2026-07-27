@@ -202,9 +202,7 @@ final class DesignSettingsController extends AbstractController
         if ($passwordLength < 12 || $passwordLength > 32) {
             throw new \RuntimeException('Das PDF-Schutzkennwort muss zwischen 12 und 32 Zeichen lang sein.');
         }
-        if (!\db_table_exists($pdo, 'customer_document_pdf_password_history')) {
-            throw new \RuntimeException('Die Migration 247_customer_document_pdf_password.sql wurde noch nicht ausgeführt.');
-        }
+        CustomerDocumentService::requirePdfPasswordHistoryReady($pdo);
         $historyStmt = $pdo->query('SELECT password_hash FROM customer_document_pdf_password_history ORDER BY id DESC');
         foreach ($historyStmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $previousHash) {
             if (is_string($previousHash) && password_verify($password, $previousHash)) {

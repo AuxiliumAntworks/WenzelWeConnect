@@ -2751,6 +2751,7 @@ function wenzel_customer_contacts_schema_ensure(PDO $pdo): void {
         'email' => 'VARCHAR(255) NULL',
         'phone' => 'VARCHAR(80) NULL',
         'mobile' => 'VARCHAR(80) NULL',
+        'birthday' => 'DATE NULL',
         'is_primary' => 'TINYINT(1) NOT NULL DEFAULT 0',
         'is_offer_contact' => 'TINYINT(1) NOT NULL DEFAULT 0',
         'is_invoice_contact' => 'TINYINT(1) NOT NULL DEFAULT 0',
@@ -10374,6 +10375,7 @@ function wenzel_lead_m365_scope_shared_mail(): string {
 function wenzel_lead_m365_scope_for_mode(string $mode): string {
     return match($mode) {
         'profile' => 'openid profile email offline_access User.Read',
+        'contacts' => 'openid profile email offline_access User.Read Contacts.ReadWrite',
         'mail', 'personal_mail' => wenzel_lead_m365_scope_personal_mail(),
         'shared_mail' => wenzel_lead_m365_scope_shared_mail(),
         default => wenzel_lead_m365_scope_standard(),

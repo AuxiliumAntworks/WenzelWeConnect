@@ -605,6 +605,7 @@ final class Layout
             echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
             echo '<li' . ($isActive('/admin/signature') ? ' class="uk-active"' : '') . '><a href="/admin/signature"><span uk-icon="pencil"></span><span>Signaturgenerator</span></a></li>';
             echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
+            if (Auth::can('customers.view')) { echo '<li' . ($isActive('/admin/address-book-sync') ? ' class="uk-active"' : '') . '><a href="/admin/address-book-sync"><span uk-icon="refresh"></span><span>Adressbuch-Synchronisierung</span></a></li>'; }
             if ($helpVisible) { echo '<li' . ($isActive('/admin/help') ? ' class="uk-active"' : '') . '><a href="/admin/help"><span uk-icon="question"></span><span>Hilfe &amp; Handbuch</span></a></li>'; }
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; }
             if ($isSysadmin) { echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
@@ -620,6 +621,7 @@ final class Layout
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
             echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/signature"><span uk-icon="pencil"></span> Signaturgenerator</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div>';
+            if (Auth::can('customers.view')) { echo '<div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/address-book-sync"><span uk-icon="refresh"></span> Adressbuch-Synchronisierung</a></div>'; }
             if ($helpVisible) { echo '<div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/help"><span uk-icon="question"></span> Hilfe &amp; Handbuch</a></div>'; }
             echo '</div>';
         }

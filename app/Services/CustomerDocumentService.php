@@ -33,12 +33,26 @@ final class CustomerDocumentService
         if (!db_has_column($pdo, 'customer_documents', 'offer_id')) {
             throw new RuntimeException('Die Migration 244_customer_document_offer.sql wurde noch nicht ausgeführt.');
         }
+    }
+
+    public static function requireApprovalWorkflowReady(PDO $pdo): void
+    {
+        self::requireReady($pdo);
         if (!db_has_column($pdo, 'customer_documents', 'approval_mode')) {
             throw new RuntimeException('Die Migration 245_customer_document_approval_mode.sql wurde noch nicht ausgeführt.');
         }
+    }
+
+    public static function requireDocumentVersionsReady(PDO $pdo): void
+    {
+        self::requireReady($pdo);
         if (!db_table_exists($pdo, 'customer_document_versions')) {
             throw new RuntimeException('Die Migration 246_customer_document_versions.sql wurde noch nicht ausgeführt.');
         }
+    }
+
+    public static function requirePdfPasswordHistoryReady(PDO $pdo): void
+    {
         if (!db_table_exists($pdo, 'customer_document_pdf_password_history')) {
             throw new RuntimeException('Die Migration 247_customer_document_pdf_password.sql wurde noch nicht ausgeführt.');
         }

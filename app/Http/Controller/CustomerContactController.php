@@ -8,6 +8,7 @@ use App\Core\Database;
 use PDO;
 use RuntimeException;
 use Throwable;
+use App\Services\CustomerContactAddressBookService;
 use App\Services\CustomerContactIntroductionService;
 
 final class CustomerContactController extends AbstractController
@@ -15,6 +16,33 @@ final class CustomerContactController extends AbstractController
     public function introduction(): string
     {
         return (new CustomerContactIntroductionService())->handle();
+    }
+
+    public function addressBook(): string
+    {
+        \require_login();
+        Auth::requirePermission('customers.view');
+
+        $addressBook = [
+            'is_field_sales' => false,
+            'eligible_customer_ids' => [],
+            'available' => false,
+            'connected' => false,
+            'connection' => null,
+            'statuses' => [],
+        ];
+        $loadErrorReference = '';
+        try {
+            $addressBook = (new CustomerContactAddressBookService())->listContext([], (int)\current_user_id());
+        } catch (Throwable $e) {
+            $loadErrorReference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-STATUS');
+            error_log('['.$loadErrorReference.'] Customer contact address book status failed: '.$e->getMessage());
+        }
+
+        return $this->render('customer-contacts/address-book', [
+            'addressBook' => $addressBook,
+            'loadErrorReference' => $loadErrorReference,
+        ]);
     }
 
     public function index(): string
@@ -54,11 +82,21 @@ final class CustomerContactController extends AbstractController
                 .' ORDER BY '.implode(', ', $orderParts)
                 .' LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
             $contacts = $pdo->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            $addressBookContext = $this->viewData()['addressBookContext'];
+            try {
+                $addressBookContext = (new CustomerContactAddressBookService())->listContext(
+                    array_map(static fn(array $row): int => (int)($row['id'] ?? 0), $contacts),
+                    (int)\current_user_id()
+                );
+            } catch (Throwable $e) {
+                error_log('Customer contact address book list context failed: '.$e->getMessage());
+            }
 
             return $this->render('customer-contacts/index', $this->viewData([
                 'contactTotal' => $contactTotal,
                 'pagination' => $pagination,
                 'contacts' => $contacts,
+                'addressBookContext' => $addressBookContext,
             ]));
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACTS');
@@ -101,6 +139,7 @@ final class CustomerContactController extends AbstractController
             'email' => '',
             'phone' => '',
             'mobile' => '',
+            'birthday' => '',
             'is_primary' => 0,
             'is_offer_contact' => 0,
             'is_invoice_contact' => 0,
@@ -120,12 +159,31 @@ final class CustomerContactController extends AbstractController
             $contact = array_replace($contact, $storedContact);
         }
 
+        $addressBook = [
+            'available' => false,
+            'connected' => false,
+            'connection' => null,
+            'mapping' => null,
+            'synced_at' => '',
+            'sync_state' => 'not_synced',
+            'eligible' => false,
+        ];
+        if ($id > 0) {
+            try {
+                $addressBook = (new CustomerContactAddressBookService())->status($id, (int)\current_user_id());
+            } catch (Throwable $e) {
+                error_log('Customer contact address book status failed: '.$e->getMessage());
+            }
+        }
+
         $errors = [];
         $saveErrorReference = '';
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $salutation = strtolower(trim((string)($_POST['salutation'] ?? '')));
             $status = strtolower(trim((string)($_POST['status'] ?? 'active')));
+            $birthdayInput = trim((string)($_POST['birthday'] ?? ''));
+            $birthday = $this->normalizeBirthday($birthdayInput);
             $contact = array_replace($contact, [
                 'salutation' => in_array($salutation, ['frau', 'herr', 'divers', 'firma'], true) ? $salutation : '',
                 'title' => trim((string)($_POST['title'] ?? '')),
@@ -136,6 +194,7 @@ final class CustomerContactController extends AbstractController
                 'email' => trim((string)($_POST['email'] ?? '')),
                 'phone' => trim((string)($_POST['phone'] ?? '')),
                 'mobile' => trim((string)($_POST['mobile'] ?? '')),
+                'birthday' => $birthday ?? '',
                 'is_primary' => isset($_POST['is_primary']) ? 1 : 0,
                 'is_offer_contact' => isset($_POST['is_offer_contact']) ? 1 : 0,
                 'is_invoice_contact' => isset($_POST['is_invoice_contact']) ? 1 : 0,
@@ -151,6 +210,9 @@ final class CustomerContactController extends AbstractController
             if (!filter_var($contact['email'], FILTER_VALIDATE_EMAIL)) {
                 $errors[] = 'Bitte eine gültige E-Mail-Adresse eintragen.';
             }
+            if ($birthdayInput !== '' && $birthday === null) {
+                $errors[] = 'Bitte ein gültiges Geburtsdatum eintragen.';
+            }
 
             if (!$errors) {
                 $params = [
@@ -164,6 +226,7 @@ final class CustomerContactController extends AbstractController
                     ':email' => $contact['email'],
                     ':phone' => $contact['phone'],
                     ':mobile' => $contact['mobile'],
+                    ':birthday' => $birthday,
                     ':is_primary' => $contact['is_primary'],
                     ':is_offer_contact' => $contact['is_offer_contact'],
                     ':is_invoice_contact' => $contact['is_invoice_contact'],
@@ -177,12 +240,14 @@ final class CustomerContactController extends AbstractController
                 try {
                     if ($id > 0) {
                         $params[':id'] = $id;
-                        $stmt = $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation, title=:title, first_name=:first_name, last_name=:last_name, position=:position, department=:department, email=:email, phone=:phone, mobile=:mobile, is_primary=:is_primary, is_offer_contact=:is_offer_contact, is_invoice_contact=:is_invoice_contact, is_operations_contact=:is_operations_contact, note=:note, cas_notes=:cas_notes, status=:status, updated_by=:updated_by, updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
+                        $stmt = $pdo->prepare('UPDATE customer_contacts SET salutation=:salutation, title=:title, first_name=:first_name, last_name=:last_name, position=:position, department=:department, email=:email, phone=:phone, mobile=:mobile, birthday=:birthday, is_primary=:is_primary, is_offer_contact=:is_offer_contact, is_invoice_contact=:is_invoice_contact, is_operations_contact=:is_operations_contact, note=:note, cas_notes=:cas_notes, status=:status, updated_by=:updated_by, updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
                     } else {
                         $params[':created_by'] = \current_user_id();
-                        $stmt = $pdo->prepare('INSERT INTO customer_contacts (customer_id, salutation, title, first_name, last_name, position, department, email, phone, mobile, is_primary, is_offer_contact, is_invoice_contact, is_operations_contact, note, cas_notes, status, created_by, updated_by, created_at, updated_at) VALUES (:customer_id, :salutation, :title, :first_name, :last_name, :position, :department, :email, :phone, :mobile, :is_primary, :is_offer_contact, :is_invoice_contact, :is_operations_contact, :note, :cas_notes, :status, :created_by, :updated_by, NOW(), NOW())');
+                        $stmt = $pdo->prepare('INSERT INTO customer_contacts (customer_id, salutation, title, first_name, last_name, position, department, email, phone, mobile, birthday, is_primary, is_offer_contact, is_invoice_contact, is_operations_contact, note, cas_notes, status, created_by, updated_by, created_at, updated_at) VALUES (:customer_id, :salutation, :title, :first_name, :last_name, :position, :department, :email, :phone, :mobile, :birthday, :is_primary, :is_offer_contact, :is_invoice_contact, :is_operations_contact, :note, :cas_notes, :status, :created_by, :updated_by, NOW(), NOW())');
                     }
                     $stmt->execute($params);
+                    $savedContactId = $id > 0 ? $id : (int)$pdo->lastInsertId();
+                    $this->syncAddressBookAutomatically($savedContactId);
                     $this->redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-contacts');
                 } catch (Throwable $e) {
                     $saveErrorReference = $this->errorReference('CUSTOMER-CONTACT-EDIT');
@@ -198,7 +263,56 @@ final class CustomerContactController extends AbstractController
             'contact' => $contact,
             'errors' => $errors,
             'saveErrorReference' => $saveErrorReference,
+            'addressBook' => $addressBook,
         ]);
+    }
+
+    public function syncAddressBook(): never
+    {
+        \require_login();
+        Auth::requirePermission('customers.view');
+        \csrf_check();
+
+        $contactId = (int)($_POST['id'] ?? 0);
+        $customerId = (int)($_POST['customer_id'] ?? 0);
+        $returnTo = (string)($_POST['return_to'] ?? 'edit');
+        $returnUrl = $returnTo === 'list'
+            ? '/admin/customer-contacts'
+            : '/admin/customer-contact/edit?customer_id='.$customerId.'&id='.$contactId;
+        if ($contactId <= 0 || $customerId <= 0) {
+            $this->redirect('/admin/customer-contacts?address_book_error=missing_contact');
+        }
+
+        try {
+            (new CustomerContactAddressBookService())->sync($contactId, (int)\current_user_id());
+            $this->redirect($returnUrl.(str_contains($returnUrl, '?') ? '&' : '?').'address_book_synced=1');
+        } catch (Throwable $e) {
+            $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK');
+            error_log('['.$reference.'] Customer contact address book sync failed: '.$e->getMessage());
+            $this->redirect($returnUrl.(str_contains($returnUrl, '?') ? '&' : '?').'address_book_error=1&ref='.rawurlencode($reference));
+        }
+    }
+
+    public function syncAllAddressBook(): never
+    {
+        \require_login();
+        Auth::requirePermission('customers.view');
+        \csrf_check();
+
+        $returnUrl = (string)($_POST['return_to'] ?? '') === 'address_book'
+            ? '/admin/address-book-sync'
+            : '/admin/customer-contacts';
+        try {
+            $result = (new CustomerContactAddressBookService())->syncAllForUser((int)\current_user_id());
+            $this->redirect($returnUrl.'?address_book_bulk_synced=1'
+                .'&total='.(int)$result['total']
+                .'&synced='.(int)$result['synced']
+                .'&failed='.(int)$result['failed']);
+        } catch (Throwable $e) {
+            $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-BULK');
+            error_log('['.$reference.'] Customer contact bulk address book sync failed: '.$e->getMessage());
+            $this->redirect($returnUrl.'?address_book_error=1&ref='.rawurlencode($reference));
+        }
     }
 
     public function delete(): never
@@ -394,6 +508,8 @@ final class CustomerContactController extends AbstractController
             $contactColumns = \db_table_columns($pdo, 'customer_contacts', true);
             $salutation = (string)($_POST['salutation'] ?? '');
             $status = (string)($_POST['status'] ?? 'active');
+            $birthdayInput = trim((string)($_POST['birthday'] ?? ''));
+            $birthday = $this->normalizeBirthday($birthdayInput);
             $fieldValues = [
                 'customer_id' => $customerId,
                 'salutation' => in_array($salutation, ['', 'frau', 'herr', 'divers', 'firma'], true) ? $salutation : '',
@@ -405,6 +521,7 @@ final class CustomerContactController extends AbstractController
                 'email' => trim((string)($_POST['email'] ?? '')),
                 'phone' => trim((string)($_POST['phone'] ?? '')),
                 'mobile' => trim((string)($_POST['mobile'] ?? '')),
+                'birthday' => $birthday,
                 'is_primary' => isset($_POST['is_primary']) ? 1 : 0,
                 'is_offer_contact' => isset($_POST['is_offer_contact']) ? 1 : 0,
                 'is_invoice_contact' => isset($_POST['is_invoice_contact']) ? 1 : 0,
@@ -420,6 +537,9 @@ final class CustomerContactController extends AbstractController
             }
             if ($fieldValues['salutation'] === '' || $fieldValues['first_name'] === '' || $fieldValues['last_name'] === '') {
                 $this->redirect('/admin/customer-contacts?error=required_fields');
+            }
+            if ($birthdayInput !== '' && $birthday === null) {
+                $this->redirect('/admin/customer-contacts?error=birthday');
             }
 
             $insertColumns = [];
@@ -446,6 +566,7 @@ final class CustomerContactController extends AbstractController
 
             $stmt = $pdo->prepare('INSERT INTO customer_contacts ('.implode(',', $insertColumns).') VALUES ('.implode(',', $insertPlaceholders).')');
             $stmt->execute($insertParams);
+            $this->syncAddressBookAutomatically((int)$pdo->lastInsertId());
             $this->redirect('/admin/customer-contacts?saved=1');
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT');
@@ -464,6 +585,14 @@ final class CustomerContactController extends AbstractController
             'error' => (string)($_GET['error'] ?? ''),
             'tablesUnavailable' => false,
             'loadErrorReference' => '',
+            'addressBookContext' => [
+                'is_field_sales' => false,
+                'eligible_customer_ids' => [],
+                'available' => false,
+                'connected' => false,
+                'connection' => null,
+                'statuses' => [],
+            ],
         ], $overrides);
     }
 
@@ -480,5 +609,30 @@ final class CustomerContactController extends AbstractController
     private function errorReference(string $prefix): string
     {
         return $prefix.'-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);
+    }
+
+    private function syncAddressBookAutomatically(int $contactId): void
+    {
+        if ($contactId <= 0) {
+            return;
+        }
+        try {
+            (new CustomerContactAddressBookService())->syncAssignedUsers($contactId);
+        } catch (Throwable $e) {
+            error_log('Automatic customer contact address book sync failed for contact '.$contactId.': '.$e->getMessage());
+        }
+    }
+
+    private function normalizeBirthday(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '') {
+            return null;
+        }
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $matches) !== 1) {
+            return null;
+        }
+
+        return checkdate((int)$matches[2], (int)$matches[3], (int)$matches[1]) ? $value : null;
     }
 }

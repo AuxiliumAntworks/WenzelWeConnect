@@ -106,6 +106,7 @@ final class CustomerDocumentController extends AbstractController
     {
         $pdo = Database::pdo();
         CustomerDocumentService::requireReady($pdo);
+        $documentVersionsReady = db_table_exists($pdo, 'customer_document_versions');
         $documentDateReady = db_has_column($pdo, 'customer_documents', 'document_date');
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $initialCustomerId = max(0, (int)($_GET['customer_id'] ?? 0));
@@ -147,6 +148,9 @@ final class CustomerDocumentController extends AbstractController
             $bodyHtml = CustomerDocumentService::sanitizeBodyHtml((string)($_POST['body_html'] ?? ''));
             if (!$documentDateReady) {
                 $errors[] = 'Die Datenbankmigration 243_customer_document_date.sql wurde noch nicht ausgeführt. Das Dokumentdatum kann deshalb nicht gespeichert werden.';
+            }
+            if (!$documentVersionsReady) {
+                $errors[] = 'Die Datenbankmigration 246_customer_document_versions.sql wurde noch nicht ausgeführt. Das Dokument kann ohne Versionssicherung nicht gespeichert werden.';
             }
             if ($customerId < 1) { $errors[] = 'Bitte einen Kunden auswählen.'; }
             if ($contactId > 0) {
@@ -244,7 +248,7 @@ final class CustomerDocumentController extends AbstractController
         if ($id > 0) {
             $selectedAttachmentIds = array_map(static fn(array $row): int => (int)$row['id'], CustomerDocumentService::attachmentRows($pdo, $id));
         }
-        $versions = $id > 0 ? CustomerDocumentService::versionRows($pdo, $id) : [];
+        $versions = $id > 0 && $documentVersionsReady ? CustomerDocumentService::versionRows($pdo, $id) : [];
         echo $this->render('documents/edit', get_defined_vars());
     }
 
@@ -257,6 +261,16 @@ final class CustomerDocumentController extends AbstractController
         $attachments = CustomerDocumentService::attachmentRows($pdo, $id);
         $events = CustomerDocumentService::eventRows($pdo, $id);
         $users = $pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
+        $documentFeatureWarnings = [];
+        if (!db_has_column($pdo, 'customer_documents', 'approval_mode')) {
+            $documentFeatureWarnings[] = 'Migration 245 für die wählbare Freigaberegel fehlt.';
+        }
+        if (!db_table_exists($pdo, 'customer_document_versions')) {
+            $documentFeatureWarnings[] = 'Migration 246 für Dokumentversionen und Undo fehlt.';
+        }
+        if (!db_table_exists($pdo, 'customer_document_pdf_password_history')) {
+            $documentFeatureWarnings[] = 'Migration 247 für PDF-Schutzkennwort und Passworthistorie fehlt.';
+        }
         $downloads = [];
         $stmt = $pdo->prepare('SELECT * FROM customer_document_access_log WHERE document_id=:id ORDER BY created_at DESC,id DESC LIMIT 100');
         $stmt->execute([':id'=>$id]);
@@ -318,6 +332,7 @@ final class CustomerDocumentController extends AbstractController
         $errorRedirect = '/admin/documents/show?id='.$id;
         try {
             if ($action === 'request_review') {
+                CustomerDocumentService::requireApprovalWorkflowReady($pdo);
                 $approvers = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['approver_user_ids'] ?? [])))));
                 if (!$approvers) { throw new RuntimeException('Mindestens ein interner Prüfer ist erforderlich.'); }
                 $approvalMode = trim((string)($_POST['approval_mode'] ?? 'all'));
@@ -344,6 +359,7 @@ final class CustomerDocumentController extends AbstractController
                 $document['approval_mode'] = $approvalMode;
                 $this->notifyInternalUsers($pdo, $approvers, $document, 'Dokument zur internen Freigabe', 'Bitte prüfen und entscheiden Sie das Dokument.', true);
             } elseif ($action === 'approve' || $action === 'reject') {
+                CustomerDocumentService::requireApprovalWorkflowReady($pdo);
                 $comment = trim((string)($_POST['comment'] ?? ''));
                 $decisionStatus = $action === 'approve' ? 'approved' : 'rejected';
                 $pdo->beginTransaction();
@@ -380,6 +396,7 @@ final class CustomerDocumentController extends AbstractController
                 CustomerDocumentService::event($pdo, $id, $action === 'approve' ? 'approved' : 'rejected', $uid, $comment, '', ['approval_mode'=>$approvalMode,'final_status'=>$finalStatus]);
                 $pdo->commit();
             } elseif ($action === 'restore_version') {
+                CustomerDocumentService::requireDocumentVersionsReady($pdo);
                 $successRedirect = '/admin/documents/edit?id='.$id.'&restored=1';
                 $errorRedirect = '/admin/documents/edit?id='.$id;
                 $versionId = (int)($_POST['version_id'] ?? 0);
