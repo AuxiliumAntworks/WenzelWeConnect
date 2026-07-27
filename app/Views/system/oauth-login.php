@@ -94,7 +94,7 @@ page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldu
         // Sonst zeigt die Oberfläche einen gültig aussehenden, aber vom Cron-Endpunkt nicht akzeptierten Schlüssel.
         wenzel_offer_setting_save('lead_calendar_cron_key',$leadCronKey,'text','Outlook Kalender Cron-Schlüssel','Schützt den automatischen Delta- und Subscription-Abgleich.');
     }
-    echo '<div class="uk-width-1-1"><label>Cron-Schlüssel</label><input class="uk-input" name="lead_calendar_cron_key" value="'.e($leadCronKey).'"><div class="w-small w-muted">Cron alle 5 Minuten aufrufen: <code>/cron/lead-calendar-sync?key='.e($leadCronKey).'</code></div></div>';
+    echo '<div class="uk-width-1-1"><label>Cron-Schlüssel</label><input class="uk-input" name="lead_calendar_cron_key" value="'.e($leadCronKey).'"><div class="w-small w-muted">Kalender alle 5 Minuten: <code>/cron/lead-calendar-sync?key='.e($leadCronKey).'</code><br>Adressbuch-Queue jede Minute: <code>/cron/customer-contact-address-book-sync?key='.e($leadCronKey).'</code></div></div>';
     echo '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><strong>Webhook-URL</strong><div><code>'.e(wenzel_lead_calendar_webhook_url()).'</code></div><div class="w-small w-muted">Subscriptions werden automatisch angelegt und vor Ablauf erneuert. Täglicher Vollabgleich erfolgt automatisch über denselben Cron-Endpunkt.</div></div></div>';
 
     echo '<div class="uk-width-2-3@m"><div class="w-soft uk-padding-small"><strong>Datumslogik</strong><div class="w-small w-muted">Beginn des Leads → Wiedervorlage → Erstellungszeitpunkt. Ende des Leads oder definierte Standarddauer.</div></div></div>';

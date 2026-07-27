@@ -358,6 +358,59 @@ final class OfferSettingsController extends AbstractController
         echo $this->render('settings/zone-model-import',['raw'=>$raw,'country'=>$country,'preview'=>$preview,'countries'=>$pdo->query('SELECT country_code,name FROM freight_countries WHERE is_active=1 ORDER BY name')->fetchAll(),'models'=>$pdo->query('SELECT id,country_code,name FROM freight_zone_models ORDER BY country_code,name')->fetchAll()]);
     }
 
+    public function freightTemplate(): void
+    {
+        require_login();
+        Auth::requirePermission('offers.edit');
+        require_offers_ready();
+        require_freight_tariff_ready();
+        $pdo = Database::pdo();
+        wenzel_ensure_freight_pallet_height_column($pdo);
+        wenzel_ensure_freight_pallet_short_label_column($pdo);
+
+        $offerId = (int)($_GET['offer_id'] ?? 0);
+        $blockInstanceId = (int)($_GET['block_instance_id'] ?? 0);
+        $selectedZoneModelId = (int)($_GET['template_zone_model_id'] ?? 0);
+        $selectedLoadUnit = trim((string)($_GET['template_load_unit_code'] ?? ''));
+        $priceRows = max(1, min(200, (int)($_GET['template_price_rows'] ?? 10)));
+        $weightTiers = isset($_GET['template_weight_tiers']);
+
+        if ((string)($_GET['download'] ?? '') === 'xlsx') {
+            try {
+                if ($selectedLoadUnit === '') { throw new RuntimeException('Bitte ein Lademittel auswählen.'); }
+                $templateLoadStmt = $pdo->prepare('SELECT code FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
+                $templateLoadStmt->execute([':code'=>$selectedLoadUnit]);
+                $selectedLoadUnit = (string)($templateLoadStmt->fetchColumn() ?: '');
+                if ($selectedLoadUnit === '') { throw new RuntimeException('Bitte ein gültiges aktives Lademittel auswählen.'); }
+                [$templateMatrixRows, $templateModel, $templateZoneCount] = wenzel_freight_matrix_template_rows(
+                    $pdo,
+                    $selectedZoneModelId,
+                    $selectedLoadUnit,
+                    $priceRows,
+                    $weightTiers
+                );
+                $fileModelName = preg_replace('/[^A-Za-z0-9_-]+/', '_', trim((string)($templateModel['name'] ?? ('modell_'.$selectedZoneModelId)))) ?: ('modell_'.$selectedZoneModelId);
+                $filename = 'frachtmatrix_vorlage_'.strtoupper((string)($templateModel['country_code'] ?? 'AT')).'_'.$fileModelName.'_'.$templateZoneCount.'_zonen_'.$selectedLoadUnit.($weightTiers ? '_gewichtsstaffeln' : '').'.xlsx';
+                wenzel_xlsx_download($filename, $templateMatrixRows);
+            } catch (Throwable $e) {
+                $downloadError = $e->getMessage();
+            }
+        }
+
+        $zoneModels = [];
+        if (db_table_exists($pdo, 'freight_zone_models') && db_table_exists($pdo, 'freight_zone_model_zones')) {
+            $zoneModels = $pdo->query('SELECT zm.id,zm.country_code,zm.name,zm.sender_location_label,COUNT(DISTINCT z.id) AS zone_count FROM freight_zone_models zm LEFT JOIN freight_zone_model_zones z ON z.zone_model_id=zm.id WHERE zm.is_active=1 GROUP BY zm.id HAVING zone_count>0 ORDER BY zm.country_code,zm.sort_order,zm.name,zm.id')->fetchAll() ?: [];
+        }
+        $palletTypes = db_table_exists($pdo, 'freight_pallet_types')
+            ? ($pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [])
+            : [];
+        if ($selectedLoadUnit === '' && $palletTypes) {
+            $selectedLoadUnit = trim((string)($palletTypes[0]['code'] ?? ''));
+        }
+
+        echo $this->render('offers/freight-template', get_defined_vars());
+    }
+
     public function freight(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); wenzel_freight_offer_matrix_tables_ensure($pdo);
@@ -432,30 +485,6 @@ final class OfferSettingsController extends AbstractController
             $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
             if (!$stmt->fetchColumn()) {
                 $blockInstanceId = 0;
-            }
-        }
-
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST' && (string)($_GET['download_matrix_template'] ?? '') === 'xlsx') {
-            try {
-                $templateZoneModelId = (int)($_GET['template_zone_model_id'] ?? 0);
-                $templateLoadUnit = trim((string)($_GET['template_load_unit_code'] ?? 'EUP'));
-                $templateRows = max(1, min(200, (int)($_GET['template_price_rows'] ?? 10)));
-                $templateWeightTiers = isset($_GET['template_weight_tiers']);
-                if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein Lademittel auswählen.'); }
-                if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
-                $templateLoadStmt = $pdo->prepare('SELECT code FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
-                $templateLoadStmt->execute([':code'=>$templateLoadUnit]);
-                $templateLoadUnit = (string)($templateLoadStmt->fetchColumn() ?: '');
-                if ($templateLoadUnit === '') { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
-                [$templateMatrixRows, $templateModel, $templateZoneCount] = wenzel_freight_matrix_template_rows($pdo, $templateZoneModelId, $templateLoadUnit, $templateRows, $templateWeightTiers);
-                $fileModelName = preg_replace('/[^A-Za-z0-9_-]+/', '_', trim((string)($templateModel['name'] ?? ('modell_'.$templateZoneModelId)))) ?: ('modell_'.$templateZoneModelId);
-                $filename = 'frachtmatrix_vorlage_'.strtoupper((string)($templateModel['country_code'] ?? 'AT')).'_'.$fileModelName.'_'.$templateZoneCount.'_zonen_'.$templateLoadUnit.($templateWeightTiers ? '_gewichtsstaffeln' : '').'.xlsx';
-                wenzel_xlsx_download($filename, $templateMatrixRows);
-            } catch (Throwable $e) {
-                http_response_code(400);
-                header('Content-Type: text/plain; charset=UTF-8');
-                echo 'Excel-Vorlage konnte nicht erzeugt werden: '.$e->getMessage();
-                exit;
             }
         }
 

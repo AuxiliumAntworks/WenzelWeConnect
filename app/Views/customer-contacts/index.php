@@ -4,18 +4,18 @@
 
 if (isset($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde angelegt.</div>'; }
 if (isset($_GET['deleted'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.</div>'; }
-if (isset($_GET['address_book_synced'])) { echo '<div class="uk-alert-success" uk-alert>Ansprechpartner wurde mit Ihrem Microsoft-Adressbuch synchronisiert.</div>'; }
-if (isset($_GET['address_book_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>'.(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '').'</div>'; }
-if (isset($_GET['address_book_bulk_synced'])) {
+if (isset($_GET['address_book_queued'])) { echo '<div class="uk-alert-primary" uk-alert>Ansprechpartner wurde zur Adressbuch-Synchronisierung eingereiht.</div>'; }
+if (isset($_GET['address_book_error'])) { echo '<div class="uk-alert-danger" uk-alert><strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>'.(!empty($_GET['reason']) ? '<br>Grund: '.e((string)$_GET['reason']) : '').(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '').'</div>'; }
+if (isset($_GET['address_book_bulk_queued'])) {
     $bulkTotal = max(0, (int)($_GET['total'] ?? 0));
-    $bulkSynced = max(0, (int)($_GET['synced'] ?? 0));
+    $bulkQueued = max(0, (int)($_GET['queued'] ?? 0));
     $bulkFailed = max(0, (int)($_GET['failed'] ?? 0));
     if ($bulkTotal === 0) {
         echo '<div class="uk-alert-primary" uk-alert>Es wurden keine aktiven Ansprechpartner bei Ihren zugeordneten Kunden gefunden.</div>';
     } elseif ($bulkFailed > 0) {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> '.e((string)$bulkSynced).' von '.e((string)$bulkTotal).' Kontakten wurden synchronisiert; bei '.e((string)$bulkFailed).' Kontakten ist ein Fehler aufgetreten.</div>';
+        echo '<div class="uk-alert-warning" uk-alert><strong>Synchronisierung teilweise eingereiht.</strong> '.e((string)$bulkQueued).' von '.e((string)$bulkTotal).' Kontakten wurden vorgemerkt; bei '.e((string)$bulkFailed).' Kontakten ist ein Fehler aufgetreten.</div>';
     } else {
-        echo '<div class="uk-alert-success" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> Alle '.e((string)$bulkSynced).' betreffenden Kontakte wurden synchronisiert.</div>';
+        echo '<div class="uk-alert-primary" uk-alert><strong>Synchronisierung eingereiht.</strong> Alle '.e((string)$bulkQueued).' betreffenden Kontakte werden im Hintergrund verarbeitet.</div>';
     }
 }
 if (!empty($_GET['delete_error'])) { echo '<div class="uk-alert-danger" uk-alert>Ansprechpartner konnte nicht gelöscht werden.</div>'; }
@@ -58,8 +58,8 @@ echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
 if ($addressBookIsFieldSales) {
     if ($addressBookAvailable) {
-        echo '<div class="uk-alert-primary" uk-alert><strong>Adressbuch-Synchronisierung aktiv.</strong> Zugeordnete Kundenkontakte werden beim Speichern automatisch synchronisiert. Über das Aktualisieren-Symbol kann die Synchronisierung einzeln wiederholt werden.'.($addressBookEmail !== '' ? '<br><span class="w-small">Microsoft-Konto: '.e($addressBookEmail).'</span>' : '')
-            .'<form method="post" action="/admin/customer-contacts/address-book-sync-all" class="uk-margin-small-top" onsubmit="return confirm(&quot;Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden jetzt synchronisieren?&quot;);">'.csrf_field().'<button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="refresh"></span> Alle Kontakte synchronisieren</button></form></div>';
+        echo '<div class="uk-alert-primary" uk-alert><strong>Adressbuch-Synchronisierung aktiv.</strong> Zugeordnete Kundenkontakte werden beim Speichern automatisch eingereiht und im Hintergrund synchronisiert. Über das Aktualisieren-Symbol kann die Synchronisierung einzeln erneut vorgemerkt werden.'.($addressBookEmail !== '' ? '<br><span class="w-small">Microsoft-Konto: '.e($addressBookEmail).'</span>' : '')
+            .'<form method="post" action="/admin/customer-contacts/address-book-sync-all" class="uk-margin-small-top" onsubmit="return confirm(&quot;Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden zur Synchronisierung einreihen?&quot;);">'.csrf_field().'<button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="refresh"></span> Alle Kontakte einreihen</button></form></div>';
     } else {
         echo '<div class="uk-alert-warning" uk-alert><strong>Adressbuchzugriff noch nicht freigegeben.</strong> Synchronisiert werden ausschließlich Kontakte von Kunden, bei denen Sie als „Außendienst Standard“ zugeordnet sind.<br><a class="uk-button uk-button-default uk-button-small uk-margin-small-top" href="'.e($addressBookConnectUrl).'">Adressbuch-Zugriff freigeben</a></div>';
     }
@@ -106,9 +106,14 @@ foreach ($contacts as $r) {
     if ($addressBookIsFieldSales && isset($addressBookEligibleCustomers[(int)$r['customer_id']])) {
         $syncRow = is_array($addressBookStatuses[(int)$r['id']] ?? null) ? $addressBookStatuses[(int)$r['id']] : [];
         $lastStatus = (string)($syncRow['last_status'] ?? 'never');
-        $addressBookStatus = $lastStatus === 'synced'
+        $queueStatus = (string)($syncRow['queue_status'] ?? '');
+        $addressBookStatus = in_array($queueStatus, ['queued', 'running'], true)
+            ? '<span class="w-contact-role is-muted">Sync vorgemerkt</span>'
+            : ($queueStatus === 'failed'
+                ? '<span class="w-contact-role is-muted">Sync fehlgeschlagen</span>'
+                : ($lastStatus === 'synced'
             ? '<span class="w-contact-role">Adressbuch aktuell</span>'
-            : ($lastStatus === 'error' ? '<span class="w-contact-role is-muted">Sync fehlgeschlagen</span>' : '<span class="w-contact-role is-muted">Nicht synchronisiert</span>');
+            : ($lastStatus === 'error' ? '<span class="w-contact-role is-muted">Sync fehlgeschlagen</span>' : '<span class="w-contact-role is-muted">Nicht synchronisiert</span>')));
         if ($addressBookAvailable) {
             $addressBookButton = '<form method="post" action="/admin/customer-contact/address-book-sync" class="uk-display-inline">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$r['id'].'"><input type="hidden" name="customer_id" value="'.(int)$r['customer_id'].'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--secondary wc-button--small wc-button--icon" type="submit" title="Mit Microsoft-Adressbuch synchronisieren" aria-label="Mit Microsoft-Adressbuch synchronisieren"><span uk-icon="refresh" aria-hidden="true"></span></button></form>';
         }

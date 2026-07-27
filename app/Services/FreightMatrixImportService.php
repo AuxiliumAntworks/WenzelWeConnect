@@ -35,6 +35,7 @@ final class FreightMatrixImportService
     
         $countryCode = strtoupper((string)($validation['country_code'] ?? ''));
         if ($countryCode === '') { $countryCode = strtoupper(substr((string)($set['country_code'] ?? 'AT'), 0, 2)); }
+        $validation['country_code'] = $countryCode;
         $zoneNumbers = array_values(array_map('intval', (array)($validation['zone_numbers'] ?? [])));
         if (!$zoneNumbers) { throw new RuntimeException('Keine Zonennummern in der Kopfzeile gefunden.'); }
     
@@ -114,7 +115,11 @@ final class FreightMatrixImportService
             $weightTo = isset($parsedRow['weight_to_kg']) && $parsedRow['weight_to_kg'] !== null ? (float)$parsedRow['weight_to_kg'] : null;
             $info = trim((string)($parsedRow['info'] ?? ''));
             $tierLabel = wenzel_freight_weight_tier_label($weightFrom, $weightTo);
-            $displayLabel = $isWp ? 'WP' : ($tierLabel ?: wenzel_freight_matrix_price_row_label($palletCount, $loadingUnitShortLabel));
+            $parsedLabel = trim((string)($parsedRow['label'] ?? ''));
+            $parsedMeasureUnit = trim((string)($parsedRow['measure_unit'] ?? ''));
+            $displayLabel = $parsedLabel !== '' && $parsedMeasureUnit !== ''
+                ? $parsedLabel
+                : ($isWp ? 'WP' : ($tierLabel ?: wenzel_freight_matrix_price_row_label($palletCount, $loadingUnitShortLabel)));
     
             $rowId = 0;
             if (!$replacePrices) {
@@ -184,7 +189,10 @@ final class FreightMatrixImportService
             return $pdo->withoutAudit(fn (PDO $db): int => $this->createTariffSet($db, $validation, $basis));
         }
 
-        $countryCode = strtoupper(substr(trim((string)($validation['country_code'] ?? $basis['country_code'] ?? 'AT')), 0, 2));
+        $countryCode = strtoupper(substr(trim((string)($validation['country_code'] ?? '')), 0, 2));
+        if ($countryCode === '') {
+            $countryCode = strtoupper(substr(trim((string)($basis['country_code'] ?? 'AT')), 0, 2));
+        }
         if ($countryCode === '') { $countryCode = 'AT'; }
         $zoneCount = count((array)($validation['zone_numbers'] ?? []));
         $senderLocation = trim((string)($basis['sender_location'] ?? ''));

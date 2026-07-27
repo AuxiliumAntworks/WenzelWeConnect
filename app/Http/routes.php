@@ -75,6 +75,7 @@ $router->post('/admin/customer-contact/edit', [CustomerContactController::class,
 $router->post('/admin/customer-contact/delete', [CustomerContactController::class, 'delete'], 'customers.edit');
 $router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');
 $router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');
+$router->get('/cron/customer-contact-address-book-sync', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);
 $router->get('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');
 $router->post('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');
 $router->get('/admin/customer-addresses', [CustomerAddressController::class, 'index'], 'customers.view');
@@ -105,6 +106,7 @@ $router->get('/admin/offers/contacts', [ContactSettingsController::class, 'index
 $router->post('/admin/offers/contacts', [ContactSettingsController::class, 'index'], 'offers.blocks');
 $router->get('/admin/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');
 $router->post('/admin/offers/freight', [OfferSettingsController::class, 'freight'], 'offers.edit');
+$router->get('/admin/offers/freight-template', [OfferSettingsController::class, 'freightTemplate'], 'offers.edit');
 $router->get('/admin/settings/offer-numbering', [OfferSettingsController::class, 'numbering'], 'offers.templates');
 $router->post('/admin/settings/offer-numbering', [OfferSettingsController::class, 'numbering'], 'offers.templates');
 $router->get('/admin/offers/settings', [OfferSettingsController::class, 'numbering'], 'offers.templates');

@@ -10,16 +10,23 @@ $legacy = (string)file_get_contents($root.'/public/index.php');
 $view = (string)file_get_contents($root.'/app/Views/customer-contacts/edit.php');
 $indexView = (string)file_get_contents($root.'/app/Views/customer-contacts/index.php');
 $addressBookView = (string)file_get_contents($root.'/app/Views/customer-contacts/address-book.php');
+$mailAccountsView = (string)file_get_contents($root.'/app/Views/leads/mail-accounts.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/248_customer_contact_address_book_sync.sql');
 $birthdayMigration = (string)file_get_contents($root.'/_database/migrations/249_customer_contact_birthday.sql');
+$repairMigration = (string)file_get_contents($root.'/_database/migrations/250_customer_contact_address_book_sync_repair.sql');
+$queueMigration = (string)file_get_contents($root.'/_database/migrations/251_customer_contact_address_book_queue.sql');
+$cronWrapper = (string)file_get_contents($root.'/public/cron/customer-contact-address-book-sync/index.php');
 
 $expectations = [
     "\$router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');" => $routes,
     "\$router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');" => $routes,
     "\$router->get('/admin/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');" => $routes,
+    "\$router->get('/cron/customer-contact-address-book-sync', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);" => $routes,
     'function syncAddressBook(): never' => $controller,
     'function syncAllAddressBook(): never' => $controller,
+    'function addressBookQueueCron(): never' => $controller,
+    "'&reason='.rawurlencode(\$reason)" => $controller,
     'function addressBook(): string' => $controller,
     'function normalizeBirthday' => $controller,
     "'birthday' => \$birthday" => $controller,
@@ -42,6 +49,11 @@ $expectations = [
     'function syncIfAvailable' => $service,
     'function syncAssignedUsers' => $service,
     'function syncAllForUser' => $service,
+    'function processQueue' => $service,
+    'function enqueueJob' => $service,
+    'customer_contact_address_book_queue' => $service,
+    "GET_LOCK('\".self::QUEUE_LOCK_NAME.\"',0)" => $service,
+    'QUEUE_MAX_ATTEMPTS' => $service,
     "db_table_exists(\$pdo, 'customer_contact_address_book_sync')" => $service,
     'default_sales_contact_id' => $service,
     'sales_external' => $service,
@@ -61,17 +73,30 @@ $expectations = [
     '<h3 class="uk-margin-remove">Details</h3>' => $view,
     'type="date" name="birthday"' => $view,
     'direkter Link zum Unternehmen in WeConnect' => $view,
-    'Alle Kontakte synchronisieren' => $indexView,
-    'Sammelsynchronisierung abgeschlossen' => $indexView,
+    'Alle Kontakte einreihen' => $indexView,
+    'Synchronisierung eingereiht' => $indexView,
+    'Grund:' => $addressBookView,
     'Zugriff freigegeben' => $addressBookView,
-    'Alle Kontakte synchronisieren' => $addressBookView,
+    'Alle Kontakte einreihen' => $addressBookView,
+    'Queue-Status' => $addressBookView,
     'Contacts.ReadWrite' => $addressBookView,
+    'Adressbuch freigegeben' => $mailAccountsView,
+    'Adressbuch-Berechtigung fehlt' => $mailAccountsView,
+    'Adressbuch-Zugriff freigeben' => $mailAccountsView,
+    'mode=contacts&connection_id=' => $mailAccountsView,
     'Adressbuch-Synchronisierung' => $layout,
     'href="/admin/address-book-sync"' => $layout,
     "Auth::can('customers.view')" => $layout,
     'customer_contact_address_book_sync' => $migration,
     'payload_hash CHAR(64)' => $migration,
     'last_status VARCHAR(30)' => $migration,
+    'ADD COLUMN IF NOT EXISTS payload_hash CHAR(64)' => $repairMigration,
+    'ADD COLUMN IF NOT EXISTS last_status VARCHAR(30)' => $repairMigration,
+    'CREATE TABLE IF NOT EXISTS customer_contact_address_book_queue' => $queueMigration,
+    'UNIQUE KEY uq_contact_address_book_queue_target' => $queueMigration,
+    '/cron/customer-contact-address-book-sync' => $cronWrapper,
+    '/cron/customer-contact-address-book-sync/index.php' => $legacy,
+    'Adressbuch-Queue jede Minute' => (string)file_get_contents($root.'/app/Views/system/oauth-login.php'),
     'ADD COLUMN IF NOT EXISTS birthday DATE NULL' => $birthdayMigration,
     "'birthday' => 'DATE NULL'" => $legacy,
 ];
@@ -96,6 +121,7 @@ if (!function_exists('offer_setting_value')) {
         return $key === 'app_url' ? 'https://weconnect.example.test' : $default;
     }
 }
+require_once $root.'/app/Helpers/helpers.php';
 require_once $root.'/app/Services/CustomerContactAddressBookService.php';
 $serviceInstance = new \App\Services\CustomerContactAddressBookService();
 $payloadMethod = new ReflectionMethod($serviceInstance, 'graphPayload');
@@ -116,6 +142,30 @@ if (
     || !str_contains((string)($payload['personalNotes'] ?? ''), 'https://weconnect.example.test/admin/customers/show?id=42')
 ) {
     fwrite(STDERR, "Address book optional field mapping failed.\n");
+    exit(1);
+}
+
+$emptyEditorPayload = $payloadMethod->invoke($serviceInstance, [
+    'customer_id' => 131,
+    'note' => '{"time":1784038154085,"blocks":[],"version":"2.31.6"}',
+]);
+if (
+    ($emptyEditorPayload['personalNotes'] ?? '') !== 'WeConnect Unternehmen: https://weconnect.example.test/admin/customers/show?id=131'
+    || str_contains((string)($emptyEditorPayload['personalNotes'] ?? ''), '{"time"')
+) {
+    fwrite(STDERR, "Empty Editor.js notes must not be sent as JSON.\n");
+    exit(1);
+}
+
+$editorPayload = $payloadMethod->invoke($serviceInstance, [
+    'customer_id' => 131,
+    'note' => '{"time":1784038154085,"blocks":[{"type":"paragraph","data":{"text":"Wichtiger Kontakt<br>Rückruf am Vormittag"}}],"version":"2.31.6"}',
+]);
+if (
+    !str_contains((string)($editorPayload['personalNotes'] ?? ''), "Wichtiger Kontakt\nRückruf am Vormittag")
+    || str_contains((string)($editorPayload['personalNotes'] ?? ''), '"blocks"')
+) {
+    fwrite(STDERR, "Editor.js notes must be sent as readable plain text.\n");
     exit(1);
 }
 

@@ -614,6 +614,15 @@ HTML;
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-top" uk-alert><strong>Saubere Tagespreis-Logik</strong><br>In diesem Baustein gibt es nur Direktwerte und die Übernahme aus beantworteten Schnell-Preisanfragen. Dadurch bleibt der Dispo-Workflow getrennt vom Angebot, während die Ergebniswerte einfach in <strong>Frachtkosten SPOT</strong> übernommen werden.</div></div>';
     } elseif ($editorKind === 'logistics_group') {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Logistik-Leistungen</strong><br>Dieser Überbaustein fasst vorhandene Bausteine dieses Angebots zusammen. Die Inhalte bleiben in den Originalbausteinen bearbeitbar; hier wird nur die Zuordnung für die gemeinsame PDF-Ausgabe gesteuert.</div></div>';
+        $selectedFreightType = offer_logistics_freight_type_from_parent(
+            $block,
+            offer_blocks_for_context((int)$offerId)
+        );
+        echo '<div class="uk-width-1-1"><label>Frachtart / Leistungstyp</label><select class="uk-select" name="freight_type">';
+        foreach (offer_logistics_freight_type_options(true) as $freightTypeCode => $freightTypeLabel) {
+            echo '<option value="'.e($freightTypeCode).'"'.selected($selectedFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
+        }
+        echo '</select><div class="w-small w-muted">Steuert die zentral angebotenen Laufzeiten und Zusatzleistungen. „Allgemeine Logistik“ zeigt alle Kategorien; „Lager“ eignet sich für einen eigenen Baustein Logistik-Leistungen.</div></div>';
         $selectedChildIds = [];
         foreach ((array)($blockData['logistics_child_ids'] ?? []) as $cid) { $cid=(int)$cid; if ($cid>0) { $selectedChildIds[$cid]=true; } }
         $eligibleLogisticsBlocks = [];
@@ -893,4 +902,3 @@ HTML;
 HTML;
 
     page_end();
-

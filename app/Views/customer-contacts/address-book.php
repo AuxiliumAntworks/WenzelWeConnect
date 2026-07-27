@@ -8,6 +8,9 @@ $connected = !empty($addressBook['connected']);
 $connection = is_array($addressBook['connection'] ?? null) ? $addressBook['connection'] : [];
 $email = trim((string)($connection['microsoft_email'] ?? ''));
 $assignedCustomers = count(array_unique(array_map('intval', (array)($addressBook['eligible_customer_ids'] ?? []))));
+$queueSummary = is_array($addressBook['queue_summary'] ?? null) ? $addressBook['queue_summary'] : [];
+$queuePending = max(0, (int)($queueSummary['pending'] ?? 0));
+$queueFailed = max(0, (int)($queueSummary['failed'] ?? 0));
 $connectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/admin/address-book-sync');
 if ($email !== '') {
     $connectUrl .= '&login_hint='.rawurlencode($email);
@@ -17,18 +20,21 @@ if (($loadErrorReference ?? '') !== '') {
     echo '<div class="uk-alert-danger" uk-alert><strong>Status konnte nicht geladen werden.</strong><br>Fehlerreferenz: <code>'.e((string)$loadErrorReference).'</code></div>';
 }
 if (isset($_GET['address_book_error'])) {
-    echo '<div class="uk-alert-danger" uk-alert><strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>'.(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '').'</div>';
+    echo '<div class="uk-alert-danger" uk-alert><strong>Adressbuch-Synchronisierung fehlgeschlagen.</strong>'
+        .(!empty($_GET['reason']) ? '<br>Grund: '.e((string)$_GET['reason']) : '')
+        .(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '')
+        .'</div>';
 }
-if (isset($_GET['address_book_bulk_synced'])) {
+if (isset($_GET['address_book_bulk_queued'])) {
     $total = max(0, (int)($_GET['total'] ?? 0));
-    $synced = max(0, (int)($_GET['synced'] ?? 0));
+    $queued = max(0, (int)($_GET['queued'] ?? 0));
     $failed = max(0, (int)($_GET['failed'] ?? 0));
     if ($total === 0) {
         echo '<div class="uk-alert-primary" uk-alert>Es wurden keine aktiven Ansprechpartner bei Ihren zugeordneten Kunden gefunden.</div>';
     } elseif ($failed > 0) {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> '.e((string)$synced).' von '.e((string)$total).' Kontakten wurden synchronisiert; bei '.e((string)$failed).' Kontakten ist ein Fehler aufgetreten.</div>';
+        echo '<div class="uk-alert-warning" uk-alert><strong>Synchronisierung teilweise eingereiht.</strong> '.e((string)$queued).' von '.e((string)$total).' Kontakten wurden vorgemerkt; bei '.e((string)$failed).' Kontakten ist ein Fehler aufgetreten.</div>';
     } else {
-        echo '<div class="uk-alert-success" uk-alert><strong>Sammelsynchronisierung abgeschlossen.</strong> Alle '.e((string)$synced).' betreffenden Kontakte wurden synchronisiert.</div>';
+        echo '<div class="uk-alert-primary" uk-alert><strong>Synchronisierung eingereiht.</strong> Alle '.e((string)$queued).' betreffenden Kontakte werden im Hintergrund verarbeitet.</div>';
     }
 }
 ?>
@@ -68,12 +74,14 @@ if (isset($_GET['address_book_bulk_synced'])) {
             <dt>Zugeordnete Kunden</dt>
             <dd><?= (int)$assignedCustomers ?></dd>
             <dt>Automatische Synchronisierung</dt>
-            <dd>Beim Speichern eines betreffenden Ansprechpartners aktiv.</dd>
+            <dd>Beim Speichern wird der Kontakt eingereiht; der Cronjob verarbeitet die Queue minütlich.</dd>
+            <dt>Queue-Status</dt>
+            <dd><?= (int)$queuePending ?> offen<?= $queueFailed > 0 ? ' · '.(int)$queueFailed.' dauerhaft fehlgeschlagen' : '' ?></dd>
         </dl>
         <form method="post" action="/admin/customer-contacts/address-book-sync-all" onsubmit="return confirm('Alle aktiven Ansprechpartner Ihrer zugeordneten Kunden jetzt synchronisieren?');">
             <?= csrf_field() ?>
             <input type="hidden" name="return_to" value="address_book">
-            <button class="uk-button uk-button-primary" type="submit"><span uk-icon="refresh"></span> Alle Kontakte synchronisieren</button>
+            <button class="uk-button uk-button-primary" type="submit"><span uk-icon="refresh"></span> Alle Kontakte einreihen</button>
             <a class="uk-button uk-button-default" href="/admin/customer-contacts">Ansprechpartner anzeigen</a>
         </form>
     <?php endif; ?>

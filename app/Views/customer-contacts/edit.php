@@ -33,8 +33,8 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
         Fehlerreferenz: <code><?= e($saveErrorReference) ?></code>
     </div>
 <?php endif; ?>
-<?php if (isset($_GET['address_book_synced'])): ?>
-    <div class="uk-alert-success" uk-alert>Der Ansprechpartner wurde mit Ihrem Microsoft-Adressbuch synchronisiert.</div>
+<?php if (isset($_GET['address_book_queued'])): ?>
+    <div class="uk-alert-primary" uk-alert>Der Ansprechpartner wurde zur Adressbuch-Synchronisierung eingereiht.</div>
 <?php endif; ?>
 <?php if (isset($_GET['address_book_error'])): ?>
     <div class="uk-alert-danger" uk-alert>
@@ -53,12 +53,14 @@ $customerUrl = '/admin/customers/show?id='.(int)$customerId.'#customer-tab-panel
         'not_eligible' => 'Nur zugeordneter Außendienst',
         'permission_missing' => 'Freigabe erforderlich',
         'not_synced' => 'Noch nicht synchronisiert',
+        'queued' => 'Synchronisierung vorgemerkt',
         'changed' => 'Änderungen ausstehend',
         'current' => 'Aktuell',
         'error' => 'Letzter Versuch fehlgeschlagen',
     ];
     $addressBookStateClasses = [
         'current' => 'uk-label-success',
+        'queued' => 'uk-label-warning',
         'changed' => 'uk-label-warning',
         'error' => 'uk-label-danger',
     ];
@@ -166,7 +168,7 @@ endif; ?>
         <div class="w-section-heading">
             <div>
                 <h3 class="uk-margin-remove">Microsoft-Adressbuch</h3>
-                <div class="w-small w-muted">Wird beim Speichern automatisch übertragen. Bei Bedarf kann die Synchronisierung hier manuell wiederholt werden.</div>
+                <div class="w-small w-muted">Wird beim Speichern automatisch in die Queue gestellt und anschließend im Hintergrund übertragen.</div>
             </div>
             <span class="uk-label <?= e((string)($addressBookStateClasses[$addressBookState] ?? '')) ?>"><?= e((string)($addressBookStateLabels[$addressBookState] ?? 'Unbekannt')) ?></span>
         </div>
@@ -190,7 +192,7 @@ endif; ?>
                     <?= csrf_field() ?>
                     <input type="hidden" name="id" value="<?= (int)$contactId ?>">
                     <input type="hidden" name="customer_id" value="<?= (int)$customerId ?>">
-                    <button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Jetzt synchronisieren</button>
+                    <button class="uk-button uk-button-default" type="submit"><span uk-icon="refresh"></span> Synchronisierung einreihen</button>
                     <?php if ($addressBookEmail !== ''): ?><span class="w-small w-muted uk-margin-small-left">Konto: <?= e($addressBookEmail) ?></span><?php endif; ?>
                 </form>
             <?php else: ?>

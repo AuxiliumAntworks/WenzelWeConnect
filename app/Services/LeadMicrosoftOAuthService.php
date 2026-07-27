@@ -17,7 +17,7 @@ final class LeadMicrosoftOAuthService
     $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/admin/profile?m365_connected=1':($isMailMode?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/admin/'))$return='/admin/leads/mail-accounts';
     $requestedScope=wenzel_lead_m365_scope_for_mode($mode);$renewConnectionId=0;$renewExpectedMicrosoftId='';$renewExpectedEmail='';$renewSyncCalendar=false;
     if($mode==='contacts'){
-        $pdo=Database::pdo();$connection=wenzel_m365_profile_connection($pdo,(int)current_user_id());
+        $pdo=Database::pdo();$connection=wenzel_m365_profile_connection($pdo,(int)current_user_id(),(int)($_GET['connection_id']??0));
         if($connection){
             $profile=wenzel_m365_reconnect_profile($pdo,(int)current_user_id(),(int)$connection['id']);
             $requestedScope=wenzel_m365_scope_join([(string)$profile['scope'],'Contacts.ReadWrite']);

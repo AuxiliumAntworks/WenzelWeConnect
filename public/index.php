@@ -121,7 +121,7 @@ if (in_array($path, ['/index.php', '/public/index.php'], true)) {
 
 // v1228: eindeutiger Deploy-/Build-Marker fuer Fehleranalyse auf Plesk/fcgid.
 if (!defined('WENZEL_BUILD_ID')) {
-    define('WENZEL_BUILD_ID', 'v1444_help_system');
+    define('WENZEL_BUILD_ID', 'v1446_offer_service_type');
 }
 if (!headers_sent()) {
     header('X-Wenzel-Build: ' . WENZEL_BUILD_ID);
@@ -2414,6 +2414,9 @@ if (in_array($path, ['/cron/sales-reminders/index.php', '/public/cron/sales-remi
 }
 if (in_array($path, ['/cron/lead-calendar-sync/index.php', '/public/cron/lead-calendar-sync/index.php'], true)) {
     $path = '/cron/lead-calendar-sync';
+}
+if (in_array($path, ['/cron/customer-contact-address-book-sync/index.php', '/public/cron/customer-contact-address-book-sync/index.php'], true)) {
+    $path = '/cron/customer-contact-address-book-sync';
 }
 if (in_array($path, ['/cron/revenue-import/index.php', '/public/cron/revenue-import/index.php'], true)) {
     $path = '/cron/revenue-import';
@@ -4724,6 +4727,7 @@ function offer_service_categories_schema_ensure(): void {
             ['piece_goods','Stückgut','Stückgut-Leistungen für Frachtkostentabellen',10],
             ['ltl','LTL','Less-than-truckload / Teilladung',20],
             ['ftl','FTL','Full-truckload / Komplettladung',30],
+            ['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40],
         ] as $d) {
             $check = $pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');
             $check->execute([':code'=>$d[0]]);
@@ -4745,6 +4749,7 @@ function offer_service_category_options(bool $activeOnly = true): array {
         ['code'=>'piece_goods','name'=>'Stückgut','sort_order'=>10],
         ['code'=>'ltl','name'=>'LTL','sort_order'=>20],
         ['code'=>'ftl','name'=>'FTL','sort_order'=>30],
+        ['code'=>'warehouse','name'=>'Lager','sort_order'=>40],
     ];
     try {
         offer_service_categories_schema_ensure();
@@ -27552,6 +27557,17 @@ function offer_destination_recipient_country_for_offer(int $offerId): string {
  */
 function offer_logistics_parent_for_child(array $blocks, int $childId): ?array {
     if ($childId <= 0) { return null; }
+    foreach ($blocks as $child) {
+        if ((int)($child['id'] ?? 0) !== $childId) { continue; }
+        $parentId = (int)($child['structure_parent_id'] ?? 0);
+        if ($parentId <= 0) { break; }
+        foreach ($blocks as $parent) {
+            if ((int)($parent['id'] ?? 0) === $parentId && offer_is_logistics_group_block($parent)) {
+                return $parent;
+            }
+        }
+        break;
+    }
     foreach (offer_structure_units($blocks) as $unit) {
         $parent = (array)($unit['parent'] ?? []);
         if (!offer_is_logistics_group_block($parent)) { continue; }
@@ -27560,6 +27576,126 @@ function offer_logistics_parent_for_child(array $blocks, int $childId): ?array {
         }
     }
     return null;
+}
+
+function offer_logistics_freight_type_options(bool $includeGeneral = true): array {
+    $options = [
+        'piece_goods' => 'Stückgut',
+        'ltl' => 'LTL',
+        'ftl' => 'FTL',
+        'warehouse' => 'Lager',
+    ];
+    return $includeGeneral ? ['general' => 'Allgemeine Logistik'] + $options : $options;
+}
+
+function offer_logistics_freight_type_normalize(mixed $value, string $default = 'general'): string {
+    $value = strtolower(trim((string)$value));
+    $aliases = [
+        'piecegoods' => 'piece_goods',
+        'piece_gut' => 'piece_goods',
+        'stueckgut' => 'piece_goods',
+        'stückgut' => 'piece_goods',
+        'lt' => 'ltl',
+        'lagerlogistik' => 'warehouse',
+        'lager' => 'warehouse',
+    ];
+    $value = $aliases[$value] ?? $value;
+    return array_key_exists($value, offer_logistics_freight_type_options(true)) ? $value : $default;
+}
+
+function offer_logistics_freight_type_label(mixed $value): string {
+    $type = offer_logistics_freight_type_normalize($value);
+    return offer_logistics_freight_type_options(true)[$type] ?? 'Allgemeine Logistik';
+}
+
+function offer_logistics_freight_type_from_block(array $block): ?string {
+    $parts = [
+        $block['block_code'] ?? '',
+        $block['code'] ?? '',
+        $block['library_code'] ?? '',
+        $block['block_type'] ?? '',
+        $block['library_name'] ?? '',
+        $block['title'] ?? '',
+        $block['library_default_title'] ?? '',
+    ];
+    $haystack = mb_strtolower(implode(' ', array_map(static fn($value): string => trim((string)$value), $parts)), 'UTF-8');
+    $hasLtl = preg_match('/(^|[^a-z0-9])ltl([^a-z0-9]|$)/iu', $haystack) === 1;
+    $hasFtl = preg_match('/(^|[^a-z0-9])ftl([^a-z0-9]|$)/iu', $haystack) === 1;
+    if ($hasLtl xor $hasFtl) { return $hasLtl ? 'ltl' : 'ftl'; }
+    if (str_contains($haystack, 'stückgut') || str_contains($haystack, 'stueckgut') || str_contains($haystack, 'piece_goods')) {
+        return 'piece_goods';
+    }
+    return null;
+}
+
+function offer_logistics_freight_type_from_parent(array $parent, array $blocks = []): string {
+    $data = offer_block_effective_instance_data($parent);
+    $stored = trim((string)($data['freight_type'] ?? ''));
+    if ($blocks) {
+        $sections = offer_logistics_group_sections($blocks, $parent);
+        // Die Frachtkosten-Tabelle ist die fachlich maßgebliche Definition.
+        // Dadurch steuert z. B. dort gespeichertes LTL auch die Geschwister-
+        // bausteine Laufzeiten und Zusatzleistungen derselben Logistik-Gruppe.
+        foreach ((array)($sections['freight'] ?? []) as $freightBlock) {
+            $blockType = offer_logistics_freight_type_from_block((array)$freightBlock);
+            $freightData = offer_block_effective_instance_data((array)$freightBlock);
+            $freightStored = trim((string)($freightData['freight_type'] ?? ''));
+            // Nur spezialisierte LTL-/FTL-Bausteine definieren die Art allein
+            // durch ihren Typ. Bei der allgemeinen Frachtkosten-Tabelle hat die
+            // gespeicherte Auswahl Vorrang vor historischen Stückgut-Namen.
+            if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
+            if ($freightStored !== '') {
+                return offer_logistics_freight_type_normalize($freightStored, 'piece_goods');
+            }
+            if ($blockType !== null) { return $blockType; }
+        }
+        if ($stored !== '') {
+            return offer_logistics_freight_type_normalize($stored);
+        }
+        if (!empty($sections['freight'])) { return 'piece_goods'; }
+        if (!empty($sections['warehouse'])) { return 'warehouse'; }
+    }
+    if ($stored !== '') {
+        return offer_logistics_freight_type_normalize($stored);
+    }
+    return 'general';
+}
+
+function offer_logistics_freight_type_for_child(int $offerId, int $childId): string {
+    if ($offerId <= 0 || $childId <= 0) { return 'general'; }
+    $blocks = offer_blocks_for_context($offerId);
+    if (!$blocks) { return 'general'; }
+    $parent = offer_logistics_parent_for_child($blocks, $childId);
+    if ($parent) {
+        return offer_logistics_freight_type_from_parent($parent, $blocks);
+    }
+    foreach ($blocks as $block) {
+        if ((int)($block['id'] ?? 0) !== $childId) { continue; }
+        $blockType = offer_logistics_freight_type_from_block($block);
+        $data = offer_block_effective_instance_data($block);
+        $stored = trim((string)($data['freight_type'] ?? ''));
+        if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
+        if ($stored !== '') { return offer_logistics_freight_type_normalize($stored); }
+        if ($blockType !== null) { return $blockType; }
+        if (offer_is_freight_matrix_block($block)) { return 'piece_goods'; }
+        break;
+    }
+    $fallbackTypes = [];
+    foreach ($blocks as $freightBlock) {
+        if (!offer_is_freight_matrix_block((array)$freightBlock)) { continue; }
+        $type = offer_logistics_freight_type_from_block((array)$freightBlock);
+        $freightData = offer_block_effective_instance_data((array)$freightBlock);
+        $stored = trim((string)($freightData['freight_type'] ?? ''));
+        if (!in_array($type, ['ltl', 'ftl'], true) && $stored !== '') {
+            $type = offer_logistics_freight_type_normalize($stored, 'piece_goods');
+        }
+        if ($type === null) { $type = 'piece_goods'; }
+        $fallbackTypes[$type] = true;
+    }
+    if (count($fallbackTypes) === 1) {
+        return (string)array_key_first($fallbackTypes);
+    }
+    return 'general';
 }
 
 function offer_destination_recipient_country_for_logistics_child(int $offerId, int $childId): string {
@@ -27837,9 +27973,52 @@ function offer_services_schema_ensure(): void {
                 $pdo->exec('UPDATE offer_service_options SET category_codes_json=JSON_ARRAY(category_code) WHERE category_code IS NOT NULL AND category_code<>"" AND (category_codes_json IS NULL OR category_codes_json="")');
             }
         }
+        if (!db_column_exists('offer_service_options', 'service_type')) {
+            $pdo->exec("ALTER TABLE offer_service_options ADD COLUMN service_type VARCHAR(32) NOT NULL DEFAULT 'additional_service' AFTER transit_time");
+            $pdo->exec("UPDATE offer_service_options SET service_type='transit_time' WHERE transit_time IS NOT NULL AND TRIM(transit_time)<>'' AND (price_value IS NULL OR price_value=0)");
+        }
     } catch (Throwable $e) {
         error_log('offer services schema ensure failed: '.$e->getMessage());
     }
+}
+
+function offer_service_type_options(): array {
+    return [
+        'transit_time' => 'Laufzeit',
+        'additional_service' => 'Zusatzleistung',
+    ];
+}
+
+function offer_service_type_normalize(mixed $value, string $default = 'additional_service'): string {
+    $value = strtolower(trim((string)$value));
+    $aliases = [
+        'laufzeit' => 'transit_time',
+        'transit' => 'transit_time',
+        'additional' => 'additional_service',
+        'zusatzleistung' => 'additional_service',
+    ];
+    $value = $aliases[$value] ?? $value;
+    return array_key_exists($value, offer_service_type_options()) ? $value : $default;
+}
+
+function offer_service_type_from_row(array $service): string {
+    $stored = trim((string)($service['service_type'] ?? ''));
+    if ($stored !== '') {
+        return offer_service_type_normalize($stored);
+    }
+    $transitTime = trim((string)($service['transit_time'] ?? ''));
+    $priceValue = trim((string)($service['price_value'] ?? ''));
+    return $transitTime !== '' && ($priceValue === '' || (float)$priceValue === 0.0)
+        ? 'transit_time'
+        : 'additional_service';
+}
+
+function offer_filter_services_by_type(array $services, string $serviceType): array {
+    $serviceType = offer_service_type_normalize($serviceType);
+    return array_values(array_filter(
+        $services,
+        static fn($service): bool => is_array($service) && offer_service_type_from_row($service) === $serviceType
+    ));
 }
 
 function offer_additional_services_has_freight_matrix_context(array $block): bool {
@@ -27862,10 +28041,19 @@ function offer_additional_services_has_freight_matrix_context(array $block): boo
 }
 
 function offer_filter_services_for_additional_context(array $services, array $contextBlock): array {
-    if (!offer_additional_services_has_freight_matrix_context($contextBlock)) { return $services; }
-    return array_values(array_filter($services, static function($service): bool {
+    $freightType = offer_logistics_freight_type_for_child(
+        (int)($contextBlock['offer_id'] ?? 0),
+        (int)($contextBlock['id'] ?? 0)
+    );
+    // Alte Angebote ohne gespeicherte Frachtart behalten ihr bisheriges
+    // Stückgut-Verhalten, sofern die Gruppe eine Frachtmatrix enthält.
+    if ($freightType === 'general' && offer_additional_services_has_freight_matrix_context($contextBlock)) {
+        $freightType = 'piece_goods';
+    }
+    if ($freightType === 'general') { return $services; }
+    return array_values(array_filter($services, static function($service) use ($freightType): bool {
         if (!is_array($service)) { return false; }
-        return in_array('piece_goods', offer_service_category_codes_from_db($service['category_codes'] ?? ($service['category_codes_json'] ?? []), $service['category_code'] ?? null), true);
+        return in_array($freightType, offer_service_category_codes_from_db($service['category_codes'] ?? ($service['category_codes_json'] ?? []), $service['category_code'] ?? null), true);
     }));
 }
 
@@ -28094,6 +28282,7 @@ function offer_central_services(bool $activeOnly = true): array {
         'title' => 'Standard Stückgut',
         'description' => 'Regellaufzeit gemäß Vereinbarung. Die konkrete Laufzeit ist abhängig von Abhol- und Zustellgebiet sowie Sendungsstruktur.',
         'transit_time' => 'gemäß Vereinbarung',
+        'service_type' => 'transit_time',
         'category_code' => 'piece_goods',
         'category_codes' => ['piece_goods'],
         'price_mode' => 'absolute',
@@ -28122,6 +28311,7 @@ function offer_central_services(bool $activeOnly = true): array {
                 'title' => trim((string)($row['title'] ?? '')),
                 'description' => trim((string)($row['description'] ?? '')),
                 'transit_time' => trim((string)($row['transit_time'] ?? '')),
+                'service_type' => offer_service_type_from_row($row),
                 'category_code' => (string)($categoryCodes[0] ?? ''),
                 'category_codes' => $categoryCodes,
                 'price_mode' => offer_service_price_mode_allowed($mode) ? $mode : 'absolute',
@@ -28196,7 +28386,10 @@ function offer_additional_services_snapshot_for_block(array $block): array {
     $selectedId = $offerId > 0 ? offer_selected_transit_service_id_for_logistics_child($offerId, $blockInstanceId) : 0;
     $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, $blockInstanceId);
     $items = [];
-    $services = offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block);
+    $services = offer_filter_services_by_type(
+        offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block),
+        'additional_service'
+    );
     foreach ($services as $service) {
         if ($selectedId > 0 && (int)($service['id'] ?? 0) === $selectedId) { continue; }
         $service['included'] = false;
@@ -28212,10 +28405,17 @@ function offer_service_output_items(array $block, array $data): array {
     if (offer_is_transit_time_block($block)) {
         $selectedId = offer_selected_service_id_from_data($data);
         $recipientCountry = offer_destination_recipient_country_for_logistics_child((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
+        $availableServices = offer_filter_services_for_additional_context(
+            offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry),
+            $block
+        );
+        $availableServices = offer_filter_services_by_type($availableServices, 'transit_time');
         $service = $selectedId > 0 ? offer_service_by_id($selectedId) : null;
         if ($service && !offer_service_matches_recipient_country($service, $recipientCountry)) { $service = null; }
+        if ($service && !offer_filter_services_for_additional_context([$service], $block)) { $service = null; }
+        if ($service && !offer_filter_services_by_type([$service], 'transit_time')) { $service = null; }
         if (!$service) {
-            foreach (offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry) as $candidate) { $service = $candidate; break; }
+            foreach ($availableServices as $candidate) { $service = $candidate; break; }
         }
         if (!$service) { return []; }
         $service['included'] = true;
@@ -28227,14 +28427,25 @@ function offer_service_output_items(array $block, array $data): array {
         // Sobald übernommen wurde, darf die PDF-/HTML-Ausgabe nicht mehr live aus den
         // zentralen Einstellungen kommen, sondern ausschließlich aus den Bausteindaten.
         if (offer_additional_services_use_offer_snapshot($data)) {
-            return offer_service_options_non_empty($data);
+            $snapshotItems = offer_service_options_non_empty($data);
+            $recipientCountry = offer_destination_recipient_country_for_logistics_child(
+                (int)($block['offer_id'] ?? 0),
+                (int)($block['id'] ?? 0)
+            );
+            return offer_filter_services_for_additional_context(
+                offer_filter_services_by_recipient_country($snapshotItems, $recipientCountry),
+                $block
+            );
         }
         $selectedId = 0;
         $offerId = (int)($block['offer_id'] ?? 0);
         if ($offerId > 0) { $selectedId = offer_selected_transit_service_id_for_logistics_child($offerId, (int)($block['id'] ?? 0)); }
         $items = [];
         $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, (int)($block['id'] ?? 0));
-        $services = offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block);
+        $services = offer_filter_services_by_type(
+            offer_filter_services_for_additional_context(offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry), $block),
+            'additional_service'
+        );
         foreach ($services as $service) {
             if ($selectedId > 0 && (int)$service['id'] === $selectedId) { continue; }
             $service['included'] = false;
@@ -28272,6 +28483,8 @@ function offer_service_options_from_post(string $prefix = 'service'): array {
     $linked = $_POST[$prefix.'_linked_service_option_id'] ?? [];
     $notes = $_POST[$prefix.'_price_note'] ?? [];
     $countries = $_POST[$prefix.'_countries'] ?? [];
+    $countryTexts = $_POST[$prefix.'_countries_text'] ?? [];
+    $categoryTexts = $_POST[$prefix.'_category_codes_text'] ?? [];
     if (!is_array($titles)) { $titles = []; }
     $out = [];
     $max = max(count($titles), count((array)$descriptions), count((array)$modes), count((array)$values));
@@ -28286,7 +28499,10 @@ function offer_service_options_from_post(string $prefix = 'service'): array {
             'minimum_value' => is_array($minimums) ? ($minimums[$i] ?? '') : '',
             'linked_service_option_id' => is_array($linked) ? (int)($linked[$i] ?? 0) : 0,
             'price_note' => is_array($notes) ? ($notes[$i] ?? '') : '',
-            'countries' => (is_array($countries) && isset($countries[$i]) && is_array($countries[$i])) ? $countries[$i] : [],
+            'countries' => (is_array($countries) && isset($countries[$i]) && is_array($countries[$i]))
+                ? $countries[$i]
+                : (is_array($countryTexts) ? (string)($countryTexts[$i] ?? '') : ''),
+            'category_codes' => is_array($categoryTexts) ? (string)($categoryTexts[$i] ?? '') : '',
         ];
         $row = offer_normalize_service_item($item);
         if ($row['title'] !== '' || $row['description'] !== '' || $row['price_value'] !== '' || $row['countries']) {
@@ -28362,17 +28578,27 @@ function offer_service_countries_label(array $item): string {
 
 function offer_service_options_form_html(array $items, string $prefix = 'service', array $contextBlock = [], array $contextData = []): string {
     $isAdditionalServicesContext = offer_is_additional_services_block($contextBlock);
+    $isTransitTimeContext = offer_is_transit_time_block($contextBlock);
     $additionalServicesOfferSnapshot = $isAdditionalServicesContext && offer_additional_services_use_offer_snapshot($contextData);
-    if (offer_services_table_ready() && !$additionalServicesOfferSnapshot && (offer_is_transit_time_block($contextBlock) || $isAdditionalServicesContext || str_starts_with($prefix, 'default_service'))) {
+    if (offer_services_table_ready() && !$additionalServicesOfferSnapshot && ($isTransitTimeContext || $isAdditionalServicesContext || str_starts_with($prefix, 'default_service'))) {
         $recipientCountry = offer_destination_recipient_country_for_logistics_child((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0));
         $services = offer_filter_services_by_recipient_country(offer_central_services(true), $recipientCountry);
-        if ($isAdditionalServicesContext) {
+        if ($isAdditionalServicesContext || $isTransitTimeContext) {
             $services = offer_filter_services_for_additional_context($services, $contextBlock);
+            $services = offer_filter_services_by_type($services, $isTransitTimeContext ? 'transit_time' : 'additional_service');
         }
-        if (offer_is_transit_time_block($contextBlock) && $prefix === 'service') {
+        if ($isTransitTimeContext && $prefix === 'service') {
+            $freightTypeLabel = offer_logistics_freight_type_label(offer_logistics_freight_type_for_child((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)));
             $selectedId = offer_selected_service_id_from_data($contextData);
-            if ($selectedId <= 0 && $services) { $selectedId = (int)($services[0]['id'] ?? 0); }
-            $html = '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Laufzeiten</strong><br>Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zum Empfängerland aus dem Baustein Destinationen passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis.</div></div>';
+            $servicesById = [];
+            foreach ($services as $availableService) {
+                $availableId = (int)($availableService['id'] ?? 0);
+                if ($availableId > 0) { $servicesById[$availableId] = $availableService; }
+            }
+            if ($selectedId <= 0 || !isset($servicesById[$selectedId])) {
+                $selectedId = $services ? (int)($services[0]['id'] ?? 0) : 0;
+            }
+            $html = '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Laufzeiten · '.htmlspecialchars($freightTypeLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong><br>Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zur Frachtart dieser Logistik-Gruppe und zum Empfängerland passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis.</div></div>';
             $html .= '<div class="uk-width-1-1"><label>Enthaltene Leistung</label><select class="uk-select" name="selected_service_id">';
             foreach ($services as $service) {
                 $label = trim((string)($service['title'] ?? '')) ?: ('Leistung #'.(int)($service['id'] ?? 0));
@@ -28380,7 +28606,8 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
                 $html .= '<option value="'.(int)$service['id'].'"'.selected((string)$selectedId, (string)(int)$service['id']).'>'.htmlspecialchars($label.' · '.$countries, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>';
             }
             $html .= '</select><div class="w-small w-muted uk-margin-small-top">Änderungen, neue Leistungen und Aufpreise erfolgen zentral unter Angebote → Leistungen. Der Baustein Zusatzleistungen verwendet dieselbe Datenbasis automatisch.</div></div>';
-            if ($selectedId > 0 && ($selected = offer_service_by_id($selectedId))) {
+            if ($selectedId > 0 && isset($servicesById[$selectedId])) {
+                $selected = $servicesById[$selectedId];
                 $html .= '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card"><strong>'.htmlspecialchars((string)$selected['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong>';
                 if (trim((string)$selected['description']) !== '') { $html .= '<div class="uk-margin-small-top">'.offer_service_description_html((string)$selected['description']).'</div>'; }
                 $html .= '<div class="w-small w-muted uk-margin-small-top">Im Angebot enthalten · kein Aufpreis</div></div></div>';
@@ -28407,6 +28634,16 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
         }
     }
     $items = offer_normalize_service_options(['service_options' => $items]);
+    if ($additionalServicesOfferSnapshot) {
+        $recipientCountry = offer_destination_recipient_country_for_logistics_child(
+            (int)($contextBlock['offer_id'] ?? 0),
+            (int)($contextBlock['id'] ?? 0)
+        );
+        $items = offer_filter_services_for_additional_context(
+            offer_filter_services_by_recipient_country($items, $recipientCountry),
+            $contextBlock
+        );
+    }
     $items = array_values(array_filter($items, static fn($item) => trim((string)($item['title'] ?? '')) !== '' || trim((string)($item['description'] ?? '')) !== '' || trim((string)($item['price_value'] ?? '')) !== '' || !empty($item['countries'])));
     if (!$items) { $items = [offer_service_empty_item()]; }
     $countries = offer_country_options_for_checkboxes();
@@ -28422,6 +28659,7 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
         $scaleText = htmlspecialchars(offer_service_scale_rows_to_text($item['scale_rows'] ?? []), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $mode = (string)($item['price_mode'] ?? 'absolute');
         $countryText = htmlspecialchars(implode(', ', array_values(array_filter(array_map(static fn($v) => strtoupper(trim((string)$v)), (array)($item['countries'] ?? [])), static fn($v) => $v !== ''))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $categoryText = htmlspecialchars(implode(', ', offer_service_category_codes_from_db($item['category_codes'] ?? [], $item['category_code'] ?? null)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $html = '<div class="w-service-option-row uk-card uk-card-default uk-card-body w-card uk-margin-small-top" data-service-row="1" style="height:auto!important;min-height:0;align-self:start;margin-top:0!important">';
         $html .= '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">';
         $html .= '<h4 class="uk-margin-remove">Leistung <span data-service-number="1"></span></h4>';
@@ -28435,6 +28673,7 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
         $html .= '<div class="uk-width-1-1"><label>Beschreibender Text</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="'.$prefix.'_description['.$idx.']" placeholder="Beschreibung der Leistung, Bedingungen, Hinweise ...">'.$description.'</textarea></div>';
         $html .= '<div class="uk-width-1-1"><label>Staffel-Datenbasis</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="'.$prefix.'_scale_rows['.$idx.']" placeholder="Bezeichnung | Laufzeit | Aufpreis/Hinweis | optionaler Hinweis">'.$scaleText.'</textarea><div class="w-small w-muted uk-margin-small-top">Eine Zeile je Staffel. Beispiel: Standard | 24/48h | kein Aufpreis.</div></div>';
         $html .= '<div class="uk-width-1-1"><label>Gültig für Länder</label><input class="uk-input" name="'.$prefix.'_countries_text['.$idx.']" value="'.$countryText.'" placeholder="z.B. AT, DE, IT · leer = alle Länder"><div class="w-small w-muted uk-margin-small-top">Bitte ISO-Ländercodes mit Komma trennen. Leer bedeutet: gilt für alle Länder. Die kompakte Eingabe verhindert übergroße HTML-Ausgaben bei vielen Leistungen.</div></div>';
+        $html .= '<input type="hidden" name="'.$prefix.'_category_codes_text['.$idx.']" value="'.$categoryText.'">';
         $html .= '</div></div>';
         return $html;
     };
@@ -39115,7 +39354,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
             $metadata['land'] = strtoupper(trim((string)$cells[0]));
             break;
         }
-        if ($firstNorm === 'paletten') {
+        if (in_array($firstNorm, ['paletten', 'ldm', 'lademeter'], true)) {
             $zoneLike = 0;
             for ($i=1; $i<count($cells); $i++) {
                 if (preg_match('/^zone\s*\d+$/iu', trim((string)$cells[$i]))) { $zoneLike++; }
@@ -39123,7 +39362,10 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
             if ($zoneLike > 0) {
                 $headerIndex = $idx;
                 $head = $cells;
-                $schema = 'excel_metadata';
+                $schema = $firstNorm === 'paletten' ? 'excel_metadata' : 'loading_measure';
+                if ($schema === 'loading_measure') {
+                    $metadata['row_unit_label'] = $firstNorm === 'ldm' ? 'LDM' : 'Lademeter';
+                }
                 break;
             }
         }
@@ -39137,7 +39379,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
     }
 
     if ($headerIndex < 0) {
-        $errors[] = 'Tabellenkopf nicht erkannt. Erwartet werden „Land | Zone 1 | Zone 2 …“, „Paletten | Zone 1 | Zone 2 …“ oder das bisherige Schema „Zonen | Land | 1 | 2 …“.';
+        $errors[] = 'Tabellenkopf nicht erkannt. Erwartet werden „Land | Zone 1 | Zone 2 …“, „Paletten | Zone 1 | Zone 2 …“, „LDM | Zone 1 | Zone 2 …“ oder das bisherige Schema „Zonen | Land | 1 | 2 …“.';
         return ['ok'=>false, 'errors'=>$errors, 'warnings'=>$warnings, 'delimiter'=>$delimiter, 'country_code'=>'', 'zone_numbers'=>[], 'rows'=>[], 'row_count'=>0, 'price_count'=>0, 'raw'=>$input, 'metadata'=>$metadata];
     }
 
@@ -39152,8 +39394,23 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
         $countryCode = strtoupper(substr(trim($countryRaw), 0, 2));
         $zoneStart = 1;
     }
-    if ($countryCode === '' || !preg_match('/^[A-Z]{2}$/', $countryCode)) {
+    if ($schema === 'loading_measure' && $countryCode === '') {
+        $warnings[] = 'Land ist nicht in der Tabelle enthalten und wird aus den Importangaben übernommen.';
+    } elseif ($countryCode === '' || !preg_match('/^[A-Z]{2}$/', $countryCode)) {
         $errors[] = 'Land wurde nicht erkannt. Erwartet wird eine Metazeile „Land | PL“ oder im bisherigen Schema das Land in der Kopfzeile.';
+    }
+
+    // LDM-Matrizen können Land und Zonen in der ersten Zeile sowie die
+    // Maßeinheit zusammen mit der ersten PLZ-Zeile in der zweiten Zeile führen:
+    // AT  | Zone 1    | Zone 2
+    // LDM | PLZ 86-87 | PLZ 80-85
+    if ($schema === 'simple_country_zones' && isset($lines[$headerIndex + 1])) {
+        $measureHead = wenzel_matrix_import_split_cells($lines[$headerIndex + 1], $delimiter);
+        $measureKey = mb_strtolower(trim((string)($measureHead[0] ?? '')));
+        if (in_array($measureKey, ['ldm', 'lademeter'], true)) {
+            $schema = 'loading_measure';
+            $metadata['row_unit_label'] = $measureKey === 'ldm' ? 'LDM' : 'Lademeter';
+        }
     }
 
     // Paketmatrizen dürfen einen zweizeiligen Tabellenkopf verwenden:
@@ -39228,7 +39485,7 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
         $possibleSubHeader = wenzel_matrix_import_split_cells($lines[$dataStart], $delimiter);
         $firstSubHeader = mb_strtolower(trim((string)($possibleSubHeader[0] ?? '')));
         if ($schema === 'legacy' && $firstSubHeader === 'paletten') { $dataStart++; }
-        if ($schema === 'simple_country_zones') {
+        if (in_array($schema, ['simple_country_zones', 'loading_measure'], true)) {
             $plzRows = [];
             while (isset($lines[$dataStart])) {
                 $possiblePlzRow = wenzel_matrix_import_split_cells($lines[$dataStart], $delimiter);
@@ -39254,7 +39511,20 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
 
         $isWp = $schema === 'legacy' && strtoupper($rowKeyRaw) === 'WP';
         $palletCount = 0;
-        if ($schema !== 'legacy') {
+        $rowDisplayLabel = '';
+        $rowMeasureValue = null;
+        if ($schema === 'loading_measure') {
+            $numeric = preg_replace('/[^0-9,\.\-]/u', '', $rowKeyRaw) ?? '';
+            $numeric = str_replace(',', '.', $numeric);
+            if ($numeric === '' || !is_numeric($numeric) || (float)$numeric <= 0) {
+                $errors[] = 'Zeile '.$lineNo.': Lademeterwert „'.$rowKeyRaw.'“ konnte nicht gelesen werden.';
+                continue;
+            }
+            $rowMeasureValue = round((float)$numeric, 3);
+            $palletCount = count($rows) + 1;
+            $rowKeyRaw = rtrim(rtrim(number_format($rowMeasureValue, 3, '.', ''), '0'), '.');
+            $rowDisplayLabel = str_replace('.', ',', $rowKeyRaw).' '.trim((string)($metadata['row_unit_label'] ?? 'LDM'));
+        } elseif ($schema !== 'legacy') {
             $palletCount = wenzel_freight_matrix_import_row_number($rowKeyRaw);
             if ($palletCount <= 0) {
                 $errors[] = 'Zeile '.$lineNo.': Nummer in der ersten Spalte „'.$rowKeyRaw.'“ konnte nicht gelesen werden.';
@@ -39326,9 +39596,11 @@ function wenzel_validate_freight_matrix_import_schema(string $input): array {
             'line'=>$lineNo,
             'row_key'=>$isWp ? 'WP' : (string)$palletCount,
             'pallet_count'=>$palletCount,
+            'measure_value'=>$rowMeasureValue,
+            'measure_unit'=>$schema === 'loading_measure' ? (string)($metadata['row_unit_label'] ?? 'LDM') : '',
             'is_wp'=>$isWp,
             'mode'=>$mode,
-            'label'=>($isWp ? 'WP' : (wenzel_freight_weight_tier_label($weightFrom, $weightTo) ?: wenzel_freight_matrix_price_row_label($palletCount, 'Lademittel'))),
+            'label'=>($isWp ? 'WP' : ($rowDisplayLabel ?: (wenzel_freight_weight_tier_label($weightFrom, $weightTo) ?: wenzel_freight_matrix_price_row_label($palletCount, 'Lademittel')))),
             'weight_from_kg'=>$weightFrom,
             'weight_to_kg'=>$weightTo,
             'info'=>$info,

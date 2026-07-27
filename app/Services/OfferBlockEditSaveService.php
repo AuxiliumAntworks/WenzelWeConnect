@@ -264,6 +264,9 @@ final class OfferBlockEditSaveService
             if (offer_is_logistics_group_block($block)) {
                 $dataJson['editor'] = 'logistics_group';
                 $dataJson['loaded_from_block'] = true;
+                $dataJson['freight_type'] = offer_logistics_freight_type_normalize(
+                    $_POST['freight_type'] ?? ($existingData['freight_type'] ?? 'general')
+                );
                 if (isset($_POST['logistics_child_ids_marker'])) {
                     $filteredChildIds = [];
                     foreach ((array)($dataJson['logistics_child_ids'] ?? []) as $childId) {
@@ -450,4 +453,3 @@ final class OfferBlockEditSaveService
             redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1');
     }
 }
-

@@ -30,6 +30,7 @@ final class CustomerContactController extends AbstractController
             'connected' => false,
             'connection' => null,
             'statuses' => [],
+            'queue_summary' => ['pending' => 0, 'failed' => 0],
         ];
         $loadErrorReference = '';
         try {
@@ -43,6 +44,38 @@ final class CustomerContactController extends AbstractController
             'addressBook' => $addressBook,
             'loadErrorReference' => $loadErrorReference,
         ]);
+    }
+
+    public function addressBookQueueCron(): never
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        $expected = trim((string)\offer_setting_value('lead_calendar_cron_key', ''));
+        $provided = trim((string)($_GET['key'] ?? ($_SERVER['HTTP_X_CRON_KEY'] ?? '')));
+        if ($provided === '' && !empty($_SERVER['HTTP_AUTHORIZATION']) && preg_match('/^Bearer\s+(.+)$/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $matches)) {
+            $provided = trim((string)$matches[1]);
+        }
+        if ($expected === '') {
+            http_response_code(503);
+            echo $this->json(['ok' => false, 'error' => 'cron_key_not_configured'], 503);
+            exit;
+        }
+        if ($provided === '' || !hash_equals($expected, $provided)) {
+            http_response_code(403);
+            echo $this->json(['ok' => false, 'error' => 'forbidden'], 403);
+            exit;
+        }
+
+        try {
+            $limit = max(1, min(100, (int)($_GET['limit'] ?? 25)));
+            $result = (new CustomerContactAddressBookService())->processQueue($limit);
+            echo $this->json(['ok' => true, 'result' => $result, 'time' => date('c')]);
+        } catch (Throwable $e) {
+            $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-QUEUE');
+            error_log('['.$reference.'] Customer contact address book queue failed: '.$e->getMessage());
+            echo $this->json(['ok' => false, 'error' => 'queue_failed', 'reference' => $reference], 500);
+        }
+        exit;
     }
 
     public function index(): string
@@ -164,6 +197,7 @@ final class CustomerContactController extends AbstractController
             'connected' => false,
             'connection' => null,
             'mapping' => null,
+            'queue' => null,
             'synced_at' => '',
             'sync_state' => 'not_synced',
             'eligible' => false,
@@ -284,8 +318,8 @@ final class CustomerContactController extends AbstractController
         }
 
         try {
-            (new CustomerContactAddressBookService())->sync($contactId, (int)\current_user_id());
-            $this->redirect($returnUrl.(str_contains($returnUrl, '?') ? '&' : '?').'address_book_synced=1');
+            (new CustomerContactAddressBookService())->enqueue($contactId, (int)\current_user_id());
+            $this->redirect($returnUrl.(str_contains($returnUrl, '?') ? '&' : '?').'address_book_queued=1');
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK');
             error_log('['.$reference.'] Customer contact address book sync failed: '.$e->getMessage());
@@ -304,14 +338,15 @@ final class CustomerContactController extends AbstractController
             : '/admin/customer-contacts';
         try {
             $result = (new CustomerContactAddressBookService())->syncAllForUser((int)\current_user_id());
-            $this->redirect($returnUrl.'?address_book_bulk_synced=1'
+            $this->redirect($returnUrl.'?address_book_bulk_queued=1'
                 .'&total='.(int)$result['total']
-                .'&synced='.(int)$result['synced']
+                .'&queued='.(int)$result['queued']
                 .'&failed='.(int)$result['failed']);
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-BULK');
             error_log('['.$reference.'] Customer contact bulk address book sync failed: '.$e->getMessage());
-            $this->redirect($returnUrl.'?address_book_error=1&ref='.rawurlencode($reference));
+            $reason = mb_substr(trim($e->getMessage()), 0, 500, 'UTF-8');
+            $this->redirect($returnUrl.'?address_book_error=1&ref='.rawurlencode($reference).'&reason='.rawurlencode($reason));
         }
     }
 

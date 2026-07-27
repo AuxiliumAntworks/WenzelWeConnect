@@ -6,8 +6,10 @@ $controller = file_get_contents($root.'/app/Http/Controller/OfferSettingsControl
 $legacy = file_get_contents($root.'/public/index.php');
 $saveService = file_get_contents($root.'/app/Services/OfferFreightSaveService.php');
 $view = file_get_contents($root.'/app/Views/offers/freight.php');
+$templateView = file_get_contents($root.'/app/Views/offers/freight-template.php');
+$routes = file_get_contents($root.'/app/Http/routes.php');
 
-foreach ([$controller, $legacy, $saveService, $view] as $source) {
+foreach ([$controller, $legacy, $saveService, $view, $templateView, $routes] as $source) {
     if (!is_string($source)) {
         throw new RuntimeException('offer freight structure source unavailable');
     }
@@ -26,6 +28,49 @@ if (!str_contains($controller, 'csrf_check();')) {
 if (!str_contains($saveService, 'final class OfferFreightSaveService')
     || !str_contains($view, "page_start('Frachtkosten erfassen'")) {
     throw new RuntimeException('offer freight service/view split incomplete');
+}
+if (!str_contains($saveService, "\$validation['country_code'] = \$senderCountry;")) {
+    throw new RuntimeException('freight imports without an embedded country must inherit the selected sender country');
+}
+if (str_contains($view, 'value="\'.e($id).\'"')
+    || !str_contains($view, 'value="\'.(int)$id.\'"')) {
+    throw new RuntimeException('numeric zone model ids must not be passed to the string-only e() helper');
+}
+if (!str_contains($view, 'name="freight_type"')
+    || !str_contains($view, "['piece_goods', 'ltl', 'ftl']")) {
+    throw new RuntimeException('freight import must offer the supported freight types');
+}
+if (!str_contains($saveService, 'offer_logistics_parent_for_child')
+    || !str_contains($saveService, "wenzel_offer_block_data_set(\$pdo, \$logisticsParentId, 'freight_type', \$freightType)")) {
+    throw new RuntimeException('freight import must persist the freight type on its logistics group');
+}
+if (str_contains($view, '<label>Matrixname</label>')
+    || !str_contains($view, "name=\"freight_type\" required")) {
+    throw new RuntimeException('matrix basis must be editable without a matrix name and expose the freight type');
+}
+if (!str_contains($view, '$hasExistingCustomerMatrix ? \'\' : \' open\'')
+    || !str_contains($view, '<details id="freight-excel-import"')) {
+    throw new RuntimeException('freight data import must be collapsed when a customer matrix exists');
+}
+if (str_contains($view, 'id="freight-template-download"')
+    || !str_contains($view, '/admin/offers/freight-template?offer_id=')
+    || !str_contains($routes, "'/admin/offers/freight-template'")
+    || !str_contains($controller, 'public function freightTemplate(): void')
+    || !str_contains($templateView, 'Leere Matrix herunterladen')) {
+    throw new RuntimeException('empty freight matrix download must use its own page');
+}
+if (!str_contains($view, 'name="matrix_basis_weight_to"')
+    || !str_contains($view, 'form="customerMatrixForm"')
+    || !str_contains($view, 'value="save_offer_matrix_and_close"')
+    || !str_contains($saveService, "isset(\$_POST['matrix_basis_present'])")
+    || !str_contains($saveService, 'persistOfferMatrixBasis(')
+    || !str_contains($saveService, "'save_offer_matrix_and_close'")) {
+    throw new RuntimeException('matrix save must persist basis data and support save-and-close');
+}
+if (!str_contains($view, 'Wird automatisch durch den Baustein bestimmt.')
+    || !str_contains($saveService, 'private function resolveFreightType')
+    || !str_contains($saveService, 'offer_logistics_freight_type_from_block($block)')) {
+    throw new RuntimeException('specialized LTL/FTL freight blocks must determine their own freight type');
 }
 
 echo "offer freight new structure test passed\n";

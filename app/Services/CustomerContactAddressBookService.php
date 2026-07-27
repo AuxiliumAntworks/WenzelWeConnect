@@ -12,6 +12,9 @@ use Throwable;
 
 final class CustomerContactAddressBookService
 {
+    private const QUEUE_LOCK_NAME = 'customer_contact_address_book_queue';
+    private const QUEUE_MAX_ATTEMPTS = 5;
+
     /** @return array<string,mixed> */
     public function status(int $contactId, int $userId): array
     {
@@ -23,6 +26,12 @@ final class CustomerContactAddressBookService
             $stmt = $pdo->prepare('SELECT * FROM customer_contact_address_book_sync WHERE customer_contact_id=:contact_id AND user_id=:user_id ORDER BY synced_at DESC, id DESC LIMIT 1');
             $stmt->execute([':contact_id' => $contactId, ':user_id' => $userId]);
             $mapping = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+        }
+        $queue = null;
+        if ($contactId > 0 && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+            $stmt = $pdo->prepare('SELECT * FROM customer_contact_address_book_queue WHERE customer_contact_id=:contact_id AND user_id=:user_id LIMIT 1');
+            $stmt->execute([':contact_id' => $contactId, ':user_id' => $userId]);
+            $queue = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         }
 
         $connections = \wenzel_m365_profile_connections($pdo, $userId);
@@ -61,9 +70,11 @@ final class CustomerContactAddressBookService
             $syncState = 'disconnected';
         } elseif ($capable === null) {
             $syncState = 'permission_missing';
+        } elseif (in_array((string)($queue['status'] ?? ''), ['queued', 'running'], true)) {
+            $syncState = 'queued';
         } elseif ($mapping !== null && (int)($mapping['connection_id'] ?? 0) !== (int)($capable['id'] ?? 0)) {
             $syncState = 'not_synced';
-        } elseif (($mapping['last_status'] ?? '') === 'error') {
+        } elseif (($mapping['last_status'] ?? '') === 'error' || ($queue['status'] ?? '') === 'failed') {
             $syncState = 'error';
         } elseif ($mapping !== null) {
             try {
@@ -80,6 +91,7 @@ final class CustomerContactAddressBookService
             'eligible' => $eligible,
             'connection' => $capable ?? $connected,
             'mapping' => $mapping,
+            'queue' => $queue,
             'synced_at' => (string)($mapping['synced_at'] ?? ''),
             'sync_state' => $syncState,
         ];
@@ -184,30 +196,55 @@ final class CustomerContactAddressBookService
         return true;
     }
 
-    /** @return array{assigned:int,synced:int,failed:int} */
+    /** @return array{assigned:int,queued:int,skipped:int} */
     public function syncAssignedUsers(int $contactId): array
     {
         $pdo = Database::pdo();
+        $this->ensureQueueSchema($pdo);
         $userIds = $this->assignedFieldSalesUserIds($pdo, $contactId);
-        $result = ['assigned' => count($userIds), 'synced' => 0, 'failed' => 0];
+        $result = ['assigned' => count($userIds), 'queued' => 0, 'skipped' => 0];
         foreach ($userIds as $userId) {
             try {
-                if ($this->syncIfAvailable($contactId, $userId)) {
-                    $result['synced']++;
+                if (!empty($this->status($contactId, $userId)['available'])) {
+                    $this->enqueueJob($pdo, $contactId, $userId);
+                    $result['queued']++;
+                } else {
+                    $result['skipped']++;
                 }
             } catch (Throwable $e) {
-                $result['failed']++;
-                error_log('Assigned field sales address book sync failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
+                $result['skipped']++;
+                error_log('Assigned field sales address book queueing failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
             }
         }
         return $result;
     }
 
-    /** @return array{total:int,synced:int,failed:int} */
+    /** @return array{queued:bool} */
+    public function enqueue(int $contactId, int $userId): array
+    {
+        $pdo = Database::pdo();
+        $this->ensureQueueSchema($pdo);
+        $status = $this->status($contactId, $userId);
+        if (empty($status['eligible'])) {
+            throw new RuntimeException('Der Ansprechpartner ist diesem Außendienst-Benutzer nicht zugeordnet.');
+        }
+        if (empty($status['available'])) {
+            throw new RuntimeException(
+                !empty($status['connected'])
+                    ? 'Die Microsoft-Berechtigung Contacts.ReadWrite fehlt.'
+                    : 'Es ist noch kein Microsoft-Konto verbunden.'
+            );
+        }
+        $this->enqueueJob($pdo, $contactId, $userId);
+        return ['queued' => true];
+    }
+
+    /** @return array{total:int,queued:int,failed:int} */
     public function syncAllForUser(int $userId): array
     {
         $pdo = Database::pdo();
         $this->ensureSchema($pdo);
+        $this->ensureQueueSchema($pdo);
         if (!$this->isFieldSalesUser($pdo, $userId)) {
             throw new RuntimeException('Die Sammelsynchronisierung ist nur für Außendienst-Benutzer verfügbar.');
         }
@@ -221,11 +258,11 @@ final class CustomerContactAddressBookService
             );
         }
         if (!\db_column_exists('customers', 'default_sales_contact_id')) {
-            return ['total' => 0, 'synced' => 0, 'failed' => 0];
+            return ['total' => 0, 'queued' => 0, 'failed' => 0];
         }
         $fieldSalesContactId = $this->fieldSalesContactId($pdo, $userId);
         if ($fieldSalesContactId <= 0) {
-            return ['total' => 0, 'synced' => 0, 'failed' => 0];
+            return ['total' => 0, 'queued' => 0, 'failed' => 0];
         }
 
         $statusFilter = \db_column_exists('customer_contacts', 'status')
@@ -238,20 +275,137 @@ final class CustomerContactAddressBookService
             ORDER BY cc.id');
         $stmt->execute([':sales_contact_id' => $fieldSalesContactId]);
         $contactIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
-        $result = ['total' => count($contactIds), 'synced' => 0, 'failed' => 0];
+        $result = ['total' => count($contactIds), 'queued' => 0, 'failed' => 0];
 
         foreach ($contactIds as $contactId) {
             try {
-                $this->sync($contactId, $userId);
-                $result['synced']++;
+                $this->enqueueJob($pdo, $contactId, $userId);
+                $result['queued']++;
             } catch (Throwable $e) {
                 $result['failed']++;
-                error_log('Bulk address book sync failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
+                error_log('Bulk address book queueing failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
             }
         }
 
-        Audit::log('customer_contact.address_book_bulk_synced', $userId, 'user', (string)$userId, $result);
+        try {
+            Audit::log('customer_contact.address_book_bulk_queued', $userId, 'user', (string)$userId, $result);
+        } catch (Throwable $e) {
+            error_log('Bulk address book queue audit failed for user '.$userId.': '.$e->getMessage());
+        }
         return $result;
+    }
+
+    /** @return array{ok:bool,status:string,processed:int,synced:int,retried:int,failed:int,skipped:int,pending:int} */
+    public function processQueue(int $limit = 25): array
+    {
+        $pdo = Database::pdo();
+        $this->ensureQueueSchema($pdo);
+        $limit = max(1, min(100, $limit));
+        $lock = $pdo->query("SELECT GET_LOCK('".self::QUEUE_LOCK_NAME."',0)");
+        if (!$lock || (int)$lock->fetchColumn() !== 1) {
+            return [
+                'ok' => true,
+                'status' => 'busy',
+                'processed' => 0,
+                'synced' => 0,
+                'retried' => 0,
+                'failed' => 0,
+                'skipped' => 0,
+                'pending' => $this->queuePendingCount($pdo),
+            ];
+        }
+
+        $result = [
+            'ok' => true,
+            'status' => 'idle',
+            'processed' => 0,
+            'synced' => 0,
+            'retried' => 0,
+            'failed' => 0,
+            'skipped' => 0,
+            'pending' => 0,
+        ];
+        try {
+            $pdo->exec("UPDATE customer_contact_address_book_queue
+                SET status='queued',available_at=NOW(),locked_at=NULL,updated_at=NOW()
+                WHERE status='running' AND locked_at < DATE_SUB(NOW(), INTERVAL 30 MINUTE)");
+
+            while ($result['processed'] < $limit) {
+                $pdo->beginTransaction();
+                $stmt = $pdo->query("SELECT *
+                    FROM customer_contact_address_book_queue
+                    WHERE status='queued' AND available_at<=NOW()
+                    ORDER BY available_at,id
+                    LIMIT 1
+                    FOR UPDATE");
+                $job = $stmt ? $stmt->fetch(PDO::FETCH_ASSOC) : false;
+                if (!$job) {
+                    $pdo->commit();
+                    break;
+                }
+
+                $jobId = (int)$job['id'];
+                $revision = (int)$job['revision'];
+                $attempt = (int)$job['attempts'] + 1;
+                $claim = $pdo->prepare("UPDATE customer_contact_address_book_queue
+                    SET status='running',attempts=:attempt,locked_at=NOW(),updated_at=NOW()
+                    WHERE id=:id AND revision=:revision AND status='queued'");
+                $claim->execute([
+                    ':attempt' => $attempt,
+                    ':id' => $jobId,
+                    ':revision' => $revision,
+                ]);
+                $pdo->commit();
+                if ($claim->rowCount() !== 1) {
+                    continue;
+                }
+
+                $result['processed']++;
+                $result['status'] = 'processed';
+                $contactId = (int)$job['customer_contact_id'];
+                $userId = (int)$job['user_id'];
+                try {
+                    if (!$this->isEligible($pdo, $contactId, $userId)) {
+                        $this->finishQueueJob($pdo, $jobId, $revision, 'completed', 'Nicht mehr zugeordnet; übersprungen.');
+                        $result['skipped']++;
+                        continue;
+                    }
+                    $this->sync($contactId, $userId);
+                    $this->finishQueueJob($pdo, $jobId, $revision, 'completed');
+                    $result['synced']++;
+                } catch (Throwable $e) {
+                    $message = mb_substr(trim($e->getMessage()), 0, 2000, 'UTF-8');
+                    if ($attempt < self::QUEUE_MAX_ATTEMPTS) {
+                        $delayMinutes = [1 => 1, 2 => 5, 3 => 15, 4 => 60][$attempt] ?? 60;
+                        $availableAt = date('Y-m-d H:i:s', time() + ($delayMinutes * 60));
+                        $retry = $pdo->prepare("UPDATE customer_contact_address_book_queue
+                            SET status='queued',available_at=:available_at,locked_at=NULL,last_error=:last_error,updated_at=NOW()
+                            WHERE id=:id AND revision=:revision");
+                        $retry->execute([
+                            ':available_at' => $availableAt,
+                            ':last_error' => $message,
+                            ':id' => $jobId,
+                            ':revision' => $revision,
+                        ]);
+                        $result['retried']++;
+                    } else {
+                        $this->finishQueueJob($pdo, $jobId, $revision, 'failed', $message);
+                        $result['failed']++;
+                    }
+                    error_log('Customer contact address book queue job '.$jobId.' failed on attempt '.$attempt.': '.$message);
+                }
+            }
+            $result['pending'] = $this->queuePendingCount($pdo);
+            return $result;
+        } finally {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            try {
+                $pdo->query("SELECT RELEASE_LOCK('".self::QUEUE_LOCK_NAME."')");
+            } catch (Throwable) {
+            }
+        }
     }
 
     /** @param list<int> $contactIds @return array<string,mixed> */
@@ -296,6 +450,32 @@ final class CustomerContactAddressBookService
                 $statuses[(int)$row['customer_contact_id']] = $row;
             }
         }
+        if ($contactIds && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+            $placeholders = implode(',', array_fill(0, count($contactIds), '?'));
+            $stmt = $pdo->prepare('SELECT customer_contact_id,status AS queue_status,attempts,last_error AS queue_error,updated_at AS queue_updated_at
+                FROM customer_contact_address_book_queue
+                WHERE user_id=? AND customer_contact_id IN ('.$placeholders.')');
+            $stmt->execute(array_merge([$userId], $contactIds));
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                $contactId = (int)$row['customer_contact_id'];
+                $statuses[$contactId] = array_merge($statuses[$contactId] ?? [], $row);
+            }
+        }
+
+        $queueSummary = ['pending' => 0, 'failed' => 0];
+        if ($userId > 0 && \db_table_exists($pdo, 'customer_contact_address_book_queue')) {
+            $stmt = $pdo->prepare("SELECT
+                    SUM(CASE WHEN status IN ('queued','running') THEN 1 ELSE 0 END) AS pending,
+                    SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed
+                FROM customer_contact_address_book_queue
+                WHERE user_id=:user_id");
+            $stmt->execute([':user_id' => $userId]);
+            $summary = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+            $queueSummary = [
+                'pending' => (int)($summary['pending'] ?? 0),
+                'failed' => (int)($summary['failed'] ?? 0),
+            ];
+        }
 
         return [
             'is_field_sales' => $isFieldSales,
@@ -304,7 +484,71 @@ final class CustomerContactAddressBookService
             'connected' => $connected !== null,
             'connection' => $capable ?? $connected,
             'statuses' => $statuses,
+            'queue_summary' => $queueSummary,
         ];
+    }
+
+    private function ensureQueueSchema(PDO $pdo): void
+    {
+        $pdo->exec("CREATE TABLE IF NOT EXISTS customer_contact_address_book_queue (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            customer_contact_id BIGINT UNSIGNED NOT NULL,
+            user_id BIGINT UNSIGNED NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'queued',
+            revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
+            attempts INT UNSIGNED NOT NULL DEFAULT 0,
+            available_at DATETIME NOT NULL,
+            locked_at DATETIME NULL,
+            last_error TEXT NULL,
+            finished_at DATETIME NULL,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            PRIMARY KEY (id),
+            UNIQUE KEY uq_contact_address_book_queue_target (customer_contact_id,user_id),
+            KEY idx_contact_address_book_queue_due (status,available_at),
+            KEY idx_contact_address_book_queue_user (user_id,status)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    }
+
+    private function enqueueJob(PDO $pdo, int $contactId, int $userId): void
+    {
+        if ($contactId <= 0 || $userId <= 0) {
+            throw new RuntimeException('Ansprechpartner oder Benutzer ist ungültig.');
+        }
+        $stmt = $pdo->prepare("INSERT INTO customer_contact_address_book_queue
+                (customer_contact_id,user_id,status,revision,attempts,available_at,locked_at,last_error,finished_at,created_at,updated_at)
+            VALUES (:contact_id,:user_id,'queued',1,0,NOW(),NULL,NULL,NULL,NOW(),NOW())
+            ON DUPLICATE KEY UPDATE
+                status='queued',
+                revision=revision+1,
+                attempts=0,
+                available_at=NOW(),
+                locked_at=NULL,
+                last_error=NULL,
+                finished_at=NULL,
+                updated_at=NOW()");
+        $stmt->execute([
+            ':contact_id' => $contactId,
+            ':user_id' => $userId,
+        ]);
+    }
+
+    private function finishQueueJob(PDO $pdo, int $jobId, int $revision, string $status, ?string $message = null): void
+    {
+        $stmt = $pdo->prepare('UPDATE customer_contact_address_book_queue
+            SET status=:status,locked_at=NULL,last_error=:last_error,finished_at=NOW(),updated_at=NOW()
+            WHERE id=:id AND revision=:revision');
+        $stmt->execute([
+            ':status' => $status,
+            ':last_error' => $message,
+            ':id' => $jobId,
+            ':revision' => $revision,
+        ]);
+    }
+
+    private function queuePendingCount(PDO $pdo): int
+    {
+        return (int)($pdo->query("SELECT COUNT(*) FROM customer_contact_address_book_queue WHERE status IN ('queued','running')")->fetchColumn() ?: 0);
     }
 
     private function ensureSchema(PDO $pdo): void
@@ -329,9 +573,11 @@ final class CustomerContactAddressBookService
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         $columns = \db_table_columns($pdo, 'customer_contact_address_book_sync', true);
         foreach ([
-            'last_status' => "VARCHAR(30) NOT NULL DEFAULT 'never' AFTER payload_hash",
-            'last_error' => 'TEXT NULL AFTER last_status',
-            'last_attempt_at' => 'DATETIME NULL AFTER last_error',
+            'payload_hash' => "CHAR(64) NOT NULL DEFAULT ''",
+            'last_status' => "VARCHAR(30) NOT NULL DEFAULT 'never'",
+            'last_error' => 'TEXT NULL',
+            'last_attempt_at' => 'DATETIME NULL',
+            'synced_at' => 'DATETIME NULL',
         ] as $column => $definition) {
             if (!isset($columns[$column])) {
                 $pdo->exec('ALTER TABLE customer_contact_address_book_sync ADD COLUMN `'.$column.'` '.$definition);
@@ -573,7 +819,7 @@ final class CustomerContactAddressBookService
         }
 
         $companyUrl = $this->companyUrl((int)($contact['customer_id'] ?? 0));
-        $personalNotes = trim((string)($contact['note'] ?? ''));
+        $personalNotes = $this->plainContactNote($contact['note'] ?? '');
         if ($companyUrl !== '') {
             $personalNotes = trim($personalNotes."\n\nWeConnect Unternehmen: ".$companyUrl);
         }
@@ -607,6 +853,25 @@ final class CustomerContactAddressBookService
         }
 
         return $payload;
+    }
+
+    private function plainContactNote(mixed $value): string
+    {
+        $note = trim((string)$value);
+        if ($note === '' || !function_exists('editorjs_is_json') || !\editorjs_is_json($note)) {
+            return $note;
+        }
+
+        if (
+            function_exists('editorjs_has_visible_content')
+            && !\editorjs_has_visible_content($note)
+        ) {
+            return '';
+        }
+
+        return function_exists('editorjs_plain_text')
+            ? trim(\editorjs_plain_text($note))
+            : $note;
     }
 
     private function companyUrl(int $customerId): string

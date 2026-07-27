@@ -15,6 +15,18 @@ final class OfferServicesSettingsService
     offer_service_categories_schema_ensure();
     offer_services_schema_ensure();
     $servicesReturnPath = ($path === '/admin/settings/services') ? '/admin/settings/services' : '/admin/offers/services';
+    $filterFreightType = trim((string)($_GET['freight_type'] ?? ''));
+    $filterServiceType = trim((string)($_GET['type_category'] ?? ''));
+    $filterSector = trim((string)($_GET['sector'] ?? ''));
+    $filterParams = array_filter([
+        'freight_type' => $filterFreightType,
+        'type_category' => $filterServiceType,
+        'sector' => $filterSector,
+    ], static fn(string $value): bool => $value !== '');
+    $filteredRedirect = static function(array $extra = []) use ($servicesReturnPath, $filterParams): string {
+        $query = http_build_query(array_merge($filterParams, $extra));
+        return $servicesReturnPath.($query !== '' ? '?'.$query : '');
+    };
     if (!db_table_exists($pdo, 'offer_service_options')) {
         page_start('Leistungen', 'Gemeinsame Datenbasis für Laufzeiten und Zusatzleistungen.');
         echo '<div class="uk-alert-warning" uk-alert>Die Migration <code>041_central_service_options.sql</code> wurde noch nicht ausgeführt.</div>';
@@ -29,7 +41,7 @@ final class OfferServicesSettingsService
             if ($id > 0) {
                 $pdo->prepare('UPDATE offer_service_options SET is_active=0, updated_at=NOW() WHERE id=:id')->execute([':id'=>$id]);
             }
-            redirect($servicesReturnPath.'?saved=1');
+            redirect($filteredRedirect(['saved'=>1]));
         }
         $id = (int)($_POST['id'] ?? 0);
         $countries = $_POST['countries'] ?? [];
@@ -60,10 +72,15 @@ final class OfferServicesSettingsService
             if ($code !== '' && offer_service_category_allowed($code)) { $cleanCategories[$code] = $code; }
         }
         $cleanCategories = array_values($cleanCategories);
+        $serviceType = offer_service_type_normalize($_POST['service_type'] ?? '');
+        if (!array_key_exists($serviceType, offer_service_type_options())) {
+            redirect($filteredRedirect(['error'=>'service_type']));
+        }
         $params = [
             ':title'=>trim((string)($_POST['title'] ?? '')),
             ':description'=>trim((string)($_POST['description'] ?? '')),
             ':transit_time'=>trim((string)($_POST['transit_time'] ?? '')),
+            ':service_type'=>$serviceType,
             ':category_code'=>($cleanCategories[0] ?? '') !== '' ? $cleanCategories[0] : null,
             ':category_codes_json'=>json_encode($cleanCategories, JSON_UNESCAPED_UNICODE),
             ':price_mode'=>offer_service_price_mode_allowed((string)($_POST['price_mode'] ?? 'absolute')) ? (string)$_POST['price_mode'] : 'absolute',
@@ -77,30 +94,59 @@ final class OfferServicesSettingsService
             ':is_active'=>isset($_POST['is_active']) ? 1 : 0,
             ':sort_order'=>(int)($_POST['sort_order'] ?? 100),
         ];
-        if ($params[':title'] === '') { redirect($servicesReturnPath.'?error=title'); }
+        if ($params[':title'] === '') { redirect($filteredRedirect(['error'=>'title'])); }
         if ($id > 0) {
             $params[':id'] = $id;
-            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, category_code=:category_code, category_codes_json=:category_codes_json, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($params);
+            $pdo->prepare('UPDATE offer_service_options SET title=:title, description=:description, transit_time=:transit_time, service_type=:service_type, category_code=:category_code, category_codes_json=:category_codes_json, price_mode=:price_mode, price_value=:price_value, minimum_value=:minimum_value, linked_service_option_id=:linked_service_option_id, price_note=:price_note, scale_json=:scale_json, countries_json=:countries_json, sector_codes_json=:sector_codes_json, is_active=:is_active, sort_order=:sort_order, updated_at=NOW() WHERE id=:id')->execute($params);
         } else {
-            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, category_code, category_codes_json, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at) VALUES (:title,:description,:transit_time,:category_code,:category_codes_json,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW())')->execute($params);
+            $pdo->prepare('INSERT INTO offer_service_options (title, description, transit_time, service_type, category_code, category_codes_json, price_mode, price_value, minimum_value, linked_service_option_id, price_note, scale_json, countries_json, sector_codes_json, is_active, sort_order, created_at, updated_at) VALUES (:title,:description,:transit_time,:service_type,:category_code,:category_codes_json,:price_mode,:price_value,:minimum_value,:linked_service_option_id,:price_note,:scale_json,:countries_json,:sector_codes_json,:is_active,:sort_order,NOW(),NOW())')->execute($params);
         }
-        redirect($servicesReturnPath.'?saved=1');
+        redirect($filteredRedirect(['saved'=>1]));
     }
 
     $editId = (int)($_GET['edit'] ?? 0);
-    $edit = ['id'=>0,'title'=>'','description'=>'','transit_time'=>'','category_code'=>'','category_codes_json'=>'[]','price_mode'=>'absolute','price_value'=>'','minimum_value'=>'','linked_service_option_id'=>0,'price_note'=>'','scale_json'=>'[]','countries_json'=>'[]','sector_codes_json'=>'[]','is_active'=>1,'sort_order'=>100];
+    $edit = ['id'=>0,'title'=>'','description'=>'','transit_time'=>'','service_type'=>'additional_service','category_code'=>'','category_codes_json'=>'[]','price_mode'=>'absolute','price_value'=>'','minimum_value'=>'','linked_service_option_id'=>0,'price_note'=>'','scale_json'=>'[]','countries_json'=>'[]','sector_codes_json'=>'[]','is_active'=>1,'sort_order'=>100];
     if ($editId > 0) {
         $stmt = $pdo->prepare('SELECT * FROM offer_service_options WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$editId]);
         $row = $stmt->fetch();
         if ($row) { $edit = $row; }
     }
-    $rows = $pdo->query('SELECT * FROM offer_service_options ORDER BY is_active DESC, sort_order, title, id')->fetchAll();
+    $allRows = $pdo->query('SELECT * FROM offer_service_options ORDER BY is_active DESC, sort_order, title, id')->fetchAll();
     $countries = offer_country_options_for_checkboxes();
     $selectedCountries = array_flip(offer_service_countries_from_db($edit['countries_json'] ?? ''));
     $serviceSectors = offer_block_sector_options();
     $selectedServiceSectors = array_flip(offer_service_sector_codes_from_db($edit['sector_codes_json'] ?? ''));
     $serviceCategories = offer_service_category_options(false);
+    $validFreightFilters = [];
+    foreach ($serviceCategories as $category) {
+        $code = trim((string)($category['code'] ?? ''));
+        if ($code !== '') { $validFreightFilters[$code] = true; }
+    }
+    if ($filterFreightType !== '' && $filterFreightType !== '__none' && !isset($validFreightFilters[$filterFreightType])) {
+        $filterFreightType = '';
+    }
+    if ($filterServiceType !== '' && !array_key_exists($filterServiceType, offer_service_type_options())) {
+        $filterServiceType = '';
+    }
+    $validSectorFilters = [];
+    foreach ($serviceSectors as $sector) {
+        $code = trim((string)($sector['code'] ?? ''));
+        if ($code !== '') { $validSectorFilters[$code] = true; }
+    }
+    if ($filterSector !== '' && $filterSector !== '__all' && !isset($validSectorFilters[$filterSector])) {
+        $filterSector = '';
+    }
+    $rows = array_values(array_filter($allRows, static function(array $row) use ($filterFreightType, $filterServiceType, $filterSector): bool {
+        if ($filterServiceType !== '' && offer_service_type_from_row($row) !== $filterServiceType) { return false; }
+        $categoryCodes = offer_service_category_codes_from_db($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
+        if ($filterFreightType === '__none' && $categoryCodes) { return false; }
+        if ($filterFreightType !== '' && $filterFreightType !== '__none' && !in_array($filterFreightType, $categoryCodes, true)) { return false; }
+        $sectorCodes = offer_service_sector_codes_from_db($row['sector_codes_json'] ?? '');
+        if ($filterSector === '__all' && $sectorCodes) { return false; }
+        if ($filterSector !== '' && $filterSector !== '__all' && $sectorCodes && !in_array($filterSector, $sectorCodes, true)) { return false; }
+        return true;
+    }));
     $selectedServiceCategories = array_flip(offer_service_category_codes_from_db($edit['category_codes_json'] ?? '', $edit['category_code'] ?? null));
     $categoryCheckboxes = '';
     foreach ($serviceCategories as $category) {
@@ -108,9 +154,10 @@ final class OfferServicesSettingsService
         if ($code === '') { continue; }
         $categoryCheckboxes .= '<label><input class="uk-checkbox" type="checkbox" name="category_codes[]" value="'.e($code).'"'.(isset($selectedServiceCategories[$code]) ? ' checked' : '').'> '.e((string)($category['name'] ?? $code)).'</label>';
     }
-    $serviceStats = ['total'=>count($rows), 'active'=>0, 'piece_goods'=>0, 'ltl'=>0, 'ftl'=>0, 'uncategorized'=>0];
+    $serviceStats = ['total'=>count($rows), 'active'=>0, 'transit_time'=>0, 'additional_service'=>0, 'piece_goods'=>0, 'ltl'=>0, 'ftl'=>0, 'uncategorized'=>0];
     foreach ($rows as $statRow) {
         if ((int)($statRow['is_active'] ?? 0)) { $serviceStats['active']++; }
+        $serviceStats[offer_service_type_from_row($statRow)]++;
         $statCategories = offer_service_category_codes_from_db($statRow['category_codes_json'] ?? '', $statRow['category_code'] ?? null);
         if (!$statCategories) { $serviceStats['uncategorized']++; }
         foreach ($statCategories as $statCategory) {
