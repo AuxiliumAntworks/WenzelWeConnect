@@ -116,6 +116,13 @@ final class DesignSettingsController extends AbstractController
         ]);
     }
 
+    public function documentsRedirect(): never
+    {
+        \require_login();
+        Auth::requirePermission('settings.design');
+        $this->redirect('/admin/settings/design/#dokumente', 303);
+    }
+
     public function projectColors(): string
     {
         \require_login();

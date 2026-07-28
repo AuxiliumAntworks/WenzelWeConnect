@@ -410,7 +410,6 @@ final class Layout
                 ['/admin/settings/signatures', 'Signaturen', 'pencil'],
                 ['/admin/settings/contact-data-completion', 'Kontaktdaten-Prüfung', 'receiver'],
                 ['/admin/settings/customer-portal', 'Kundenportal', 'world'],
-                ['/admin/settings/documents', 'Dokumente & Briefpapier', 'file-text'],
             ],
             'Design' => [
                 ['/admin/settings/design-patterns', 'Design-Musterseite', 'thumbnails'],

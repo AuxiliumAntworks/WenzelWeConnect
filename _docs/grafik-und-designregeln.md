@@ -1,8 +1,10 @@
 # Grafik- und Designregeln
 
-Stand: 2026-07-01
+Stand: 2026-07-28
 
-Diese Datei fasst die zentralen grafischen und gestalterischen Vorgaben aus `_docs/changelogs.md` und dem bestehenden `_readme/DESIGN_SYSTEM.md` zusammen. Sie ist die verbindliche Grundlage für neue Oberflächen, UI-Anpassungen, PDF-Ausgaben und grafische Detailentscheidungen in WeConnect.
+Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
+
+Diese Datei fasst die zentralen grafischen und gestalterischen Vorgaben aus `_docs/changelogs.md` und dem bestehenden `_readme/DESIGN_SYSTEM.md` zusammen. Sie ist die einzige verbindliche Grundlage für neue Oberflächen, UI-Anpassungen, PDF-Ausgaben und grafische Detailentscheidungen in WeConnect. Die frühere separate Datei `_docs/grafikrichtlinien.md` wurde am 2026-07-28 hier eingearbeitet und entfernt, um keine zweite Wahrheit für dieselben Regeln zu führen.
 
 ## Quellen
 
@@ -314,6 +316,15 @@ Hinweise verlieren.
 - Cache-Busting der betroffenen CSS-/JS-Assets bei sichtbaren Designänderungen erhöhen.
 - Bei PDF-Änderungen mPDF- und Fallback-Verhalten prüfen.
 - Bei Layoutänderungen reale lange Inhalte, mobile Breiten und leere Zustände testen.
+- Keine dekorativen Hero-Flächen in Admin-, Tool-, CRM- oder operativen Ansichten; die einzige dokumentierte Ausnahme ist der Public-Hero-Bereich (`w-public-hero` / `public-hero`).
+- Keine Gradient-Orbs, Bokeh-Blöcke, Blur-Dekorationen (`blur(...)` auf `filter`/`backdrop-filter`) oder sonstige rein dekorative Hintergrundgrafiken.
+- Custom-Cards und -Panels verwenden maximal `8px` Radius, außer das bestehende Designsystem oder eine der SOLL-Referenzen `/admin/offers/` und `/admin/leads/edit` definiert die konkrete Komponente anders.
+- Icons kommen bevorzugt aus UIkit-/Lucide-Quellen, nicht als handgezeichnete Einmal-SVGs.
+- Keine sichtbaren Texte, die nur erklären, wie eine Oberfläche zu bedienen ist. Beschriftungen, Feldlabels, Status, Fehlermeldungen und echte Fachinformationen bleiben erlaubt.
+- Text darf bei mobilen und Desktop-Breiten nicht überlappen oder aus Buttons, Tabs, Karten oder Tabellenzellen herauslaufen.
+- Tabellenzeilen mit Aktionsspalte verwenden das globale Zeilenlink-Muster (`public/assets/admin/row-link.js`): Gibt es mehrere Optionen, ist `Details` das Ziel der Zeilenfläche; gibt es nur eine Option, ist diese Option das Ziel. Direkte Klicks auf Buttons, Links, Formulare und Eingabefelder bleiben davon ausgenommen. Jede verlinkte Zeile muss bei Hover/Mouse-over sichtbar reagieren.
+- Keine lokalen Sonderlösungen für Abstände, Karten, Tabellen, Typografie oder Statusvarianten einführen. Wenn zentrale Klassen oder Muster nicht ausreichen, muss zuerst geklärt werden, ob die Vorgabe ins globale Design übernommen oder neu definiert wird.
+- Als technischer Prüfpunkt läuft `php tools/graphics-guidelines-check.php`; er scannt `app/Admin`, `app/Views`, `public/admin` und die Admin-Assets auf Hero-, Gradient-, Blur-, Orb-/Bokeh- und Radius-Muster. Der Check ersetzt keine visuelle Browser-Prüfung, macht aber die wichtigsten Risikosignale sichtbar.
 
 ## Prüfcheckliste
 
@@ -327,3 +338,7 @@ Hinweise verlieren.
 - Sind leere Zustände vorhanden?
 - Ist die PDF-Ausgabe stabil umbrechbar?
 - Wurde bei sichtbaren Assetänderungen das Cache-Busting bedacht?
+- Fehlen dekorative Hero-/Gradient-/Orb-/Blur-Elemente außerhalb der dokumentierten Public-Hero-Ausnahme?
+- Halten Custom-Cards/-Panels die 8-px-Radiusgrenze ein?
+- Stammen neue Icons aus UIkit/Lucide statt aus Einmal-SVGs?
+- Nutzen verlinkte Tabellenzeilen das globale Zeilenlink-Muster (`Details` bzw. einzige Option, Hover-Feedback)?

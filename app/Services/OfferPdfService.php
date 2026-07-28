@@ -15,7 +15,7 @@ final class OfferPdfService
         require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
     
-        $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
+        $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
             cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
             FROM offers o
             JOIN customers c ON c.id=o.customer_id
@@ -100,6 +100,7 @@ final class OfferPdfService
             $countryName = offer_cover_country_name($offer['country_code'] ?? '');
             $addressParts = array_filter([
                 trim((string)($offer['street'] ?? '')),
+                trim((string)($offer['street_addition'] ?? '')),
                 trim(trim((string)($offer['zip'] ?? '') . ' ' . (string)($offer['city'] ?? ''))),
                 $countryName,
             ], static fn($v) => $v !== '');
@@ -367,4 +368,3 @@ final class OfferPdfService
         }
     }
 }
-

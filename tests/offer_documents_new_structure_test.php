@@ -10,6 +10,8 @@ foreach([$controller,$legacy,$service,$view] as $source){if(!is_string($source))
 foreach(['wenzel_offer_documents_dispatch','wenzel_offer_source_mail_attach_dispatch','wenzel_offer_source_mail_download_dispatch'] as $dispatcher){if(str_contains($legacy,'function '.$dispatcher)){throw new RuntimeException('legacy offer document dispatcher remains: '.$dispatcher);}}
 foreach(['page()','attachSourceMail()','downloadSourceMail()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('offer document controller call missing: '.$call);}}
 if(!str_contains($service,'final class OfferDocumentService')||!str_contains($service,"hash_file('sha256'")||!str_contains($view,"page_start('Dokumente zum Angebot'")){throw new RuntimeException('offer document service/view split incomplete');}
+if(substr_count($view,'class="wc-card uk-margin-top"')!==2||substr_count($view,'class="wc-table-wrap"')!==2||substr_count($view,'class="wc-table"')!==2||!str_contains($view,'class="wc-actionbar"')){throw new RuntimeException('offer document spacing must use canonical design-system card and table components');}
+if(str_contains($view,'w-table-card')||str_contains($view,'class="w-actionbar"')){throw new RuntimeException('offer document view must not mix legacy spacing components with design-system components');}
 foreach([
     "db_has_column(\$pdo,'customer_documents','offer_id')",
     'WHERE d.offer_id=:offer_id',

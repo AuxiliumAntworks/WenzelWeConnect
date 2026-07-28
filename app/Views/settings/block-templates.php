@@ -12,7 +12,8 @@ $selectedSet = array_flip($selected);
 
 \page_start('Angebotsvorlagen', 'Mehrere Bausteine als Vorlage bündeln und gleichzeitig in ein Angebot laden.');
 ?>
-<link rel="stylesheet" href="/assets/admin/block-templates.css?v=1">
+<script>document.documentElement.classList.add('w-block-templates-sticky-root');document.body.classList.add('w-block-templates-sticky-root');</script>
+<link rel="stylesheet" href="/assets/admin/block-templates.css?v=4">
 <div class="wc-stack wc-stack--vertical w-block-templates-page">
     <?php \alert_saved(); ?>
     <?php if (isset($_GET['deleted'])): ?>

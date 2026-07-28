@@ -40,6 +40,10 @@ $assert(
     'freight table type is not the authoritative logistics group type'
 );
 $assert(
+    str_contains($legacy, "'freight_type' => (string)(\$data['freight_type'] ?? '')"),
+    'offer_block_instance_data drops the stored freight type before logistics filtering'
+);
+$assert(
     str_contains($legacy, "\$hasLtl xor \$hasFtl")
     && str_contains($legacy, "return \$hasLtl ? 'ltl' : 'ftl'"),
     'LTL/FTL freight block type is not derived from the block itself'
@@ -135,10 +139,12 @@ function offer_logistics_parent_for_child(array $blocks, int $childId): ?array {
 }
 
 function offer_logistics_group_sections(array $blocks, array $parent): array {
+    $parentId = (int)($parent['id'] ?? 0);
     return [
         'freight' => array_values(array_filter(
             $blocks,
             static fn(array $block): bool => offer_is_freight_matrix_block($block)
+                && (int)($block['structure_parent_id'] ?? 0) === $parentId
         )),
         'warehouse' => [],
     ];
@@ -218,7 +224,7 @@ $assert(
 $runtimeParent = ['id' => 2500, 'offer_id' => 1, 'data' => ['freight_type' => 'piece_goods']];
 $assert(
     offer_logistics_freight_type_for_child(1, 2521) === 'ltl',
-    'the freight matrix LTL type is not authoritative over a stale logistics parent type'
+    'the sole legacy freight matrix LTL type is not authoritative when the transit block has a stale piece-goods parent without an assigned matrix'
 );
 $filteredIdsWithParent = array_column(offer_filter_services_for_additional_context($services, $serviceBlock), 'id');
 $assert(

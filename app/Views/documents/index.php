@@ -19,7 +19,7 @@ $selectedCustomerLabel = $selectedCustomer
             <p class="wc-card__subtitle">Anschreiben und hochgeladene Anlagen in einer gemeinsamen Kundenakte.</p>
         </div>
         <div class="wc-actions">
-            <?= Ui::button('Briefpapier einstellen', '/admin/settings/documents', 'secondary', 'settings') ?>
+            <?= Ui::button('Briefpapier einstellen', '/admin/settings/design/#dokumente', 'secondary', 'settings') ?>
             <?= Ui::button('Neues Anschreiben', '/admin/documents/edit'.($selectedCustomer ? '?customer_id='.(int)$selectedCustomer['id'] : ''), 'primary', 'plus', ['id'=>'documentNewLetterButton']) ?>
         </div>
     </div>

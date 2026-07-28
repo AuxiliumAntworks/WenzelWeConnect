@@ -53,11 +53,14 @@ final class OfferBlockTemplateController extends AbstractController
         $hasSector = \db_column_exists('offer_blocks', 'sector_code') && \db_table_exists($pdo, 'offer_block_sectors');
         $sectorSelect = $hasSector ? ', b.sector_code, s.name AS sector_name' : ', \'general\' AS sector_code, \'Allgemein\' AS sector_name';
         $sectorJoin = $hasSector ? ' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code' : '';
+        $structureSelect = \db_column_exists('offer_blocks', 'structure_area_key')
+            ? ', b.structure_area_key'
+            : ', \'\' AS structure_area_key';
         $order = $hasSector ? 'COALESCE(s.sort_order,10), g.sort_order,b.sort_order,b.name' : 'g.sort_order,b.sort_order,b.name';
         $blocks = $pdo->query(
             'SELECT b.id,b.name,b.code,b.default_display_number,b.sort_order,b.group_code,b.block_type,'
             .'c.name AS category_name,g.name AS group_name,g.default_number_prefix,g.sort_order AS group_sort_order'
-            .$sectorSelect.' FROM offer_blocks b LEFT JOIN offer_block_categories c ON c.id=b.category_id '
+            .$sectorSelect.$structureSelect.' FROM offer_blocks b LEFT JOIN offer_block_categories c ON c.id=b.category_id '
             .'LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 ORDER BY '.$order
         )->fetchAll() ?: [];
         $blocks = \offer_sort_block_templates($blocks);

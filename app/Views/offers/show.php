@@ -196,10 +196,12 @@ use App\Auth\Auth;
 
     $approvalStatus = wenzel_offer_approval_status($o);
     $approvalMeta = wenzel_offer_approval_status_meta($approvalStatus);
-    $approvalResponsible = null;
-    if ((int)($o['approval_responsible_contact_id'] ?? 0) > 0 && db_table_exists($pdo, 'wenzel_contacts')) {
-        try { $arst=$pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id LIMIT 1'); $arst->execute([':id'=>(int)$o['approval_responsible_contact_id']]); $approvalResponsible=$arst->fetch(); } catch(Throwable $e) {}
-    }
+    $approvalRows = wenzel_offer_approval_rows($pdo, (int)$o['id']);
+    $approvalApproverNames = array_values(array_filter(array_map(
+        static fn(array $row): string => trim((string)($row['approver_name'] ?? '')),
+        $approvalRows
+    )));
+    $approvalApproverLabel = $approvalApproverNames ? implode(', ', $approvalApproverNames) : 'keine Freigebenden';
     $currentStatusRaw = (string)($o['status'] ?? 'draft');
     $currentStatusKey = wenzel_offer_status_key($currentStatusRaw);
     if ($currentStatusKey !== '' && !isset($offerStatusOptions[$currentStatusKey])) {
@@ -281,7 +283,7 @@ use App\Auth\Auth;
     echo '<div class="w-offer-action-facts" aria-label="Angebotsdaten">';
     echo '<div><span>Angebotsdatum</span><strong>'.e($fmtDate($o['offer_date'] ?? '')).'</strong></div>';
     echo '<div><span>Gültig bis</span><strong>'.e($fmtDate($o['valid_until'] ?? '')).'</strong></div>';
-    echo '<div><span>Freigabe</span><strong>'.e((string)$approvalMeta['label']).'</strong><small>'.e($approvalResponsible ? (string)$approvalResponsible['name'] : 'kein Freigeber').'</small></div>';
+    echo '<div><span>Freigabe</span><strong>'.e((string)$approvalMeta['label']).'</strong><small>'.e($approvalApproverLabel).'</small></div>';
     echo '<div><span>Zustellung</span><strong>'.e($deliveryStatus).'</strong><small>'.e($fmtDateTime($deliveredAt)).'</small></div>';
     echo '<div><span>Letzter Download</span><strong>'.e($fmtDateTime($downloadedAt)).'</strong></div>';
     echo '<div><span>Reminder</span><strong>'.e($reminderStatus).'</strong></div>';

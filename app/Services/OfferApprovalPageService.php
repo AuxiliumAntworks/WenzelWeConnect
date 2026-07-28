@@ -20,9 +20,23 @@ final class OfferApprovalPageService
         $approvalStatus=wenzel_offer_approval_status($offer);
         $approvalMeta=wenzel_offer_approval_status_meta($approvalStatus);
         $approvalContacts=wenzel_offer_approval_contacts($pdo);
-        $responsible=null;
-        if ((int)($offer['approval_responsible_contact_id'] ?? 0) > 0 && db_table_exists($pdo, 'wenzel_contacts')) {
-            try { $rs=$pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id LIMIT 1'); $rs->execute([':id'=>(int)$offer['approval_responsible_contact_id']]); $responsible=$rs->fetch(); } catch(Throwable $e) {}
+        $approvalRows=wenzel_offer_approval_rows($pdo,$id);
+        $selectedApproverIds=array_values(array_unique(array_map('intval',array_column($approvalRows,'approver_contact_id'))));
+        $approvalMode=in_array((string)($offer['approval_mode'] ?? ''),['all','any'],true)?(string)$offer['approval_mode']:'all';
+        $currentUserApprovalContactIds=wenzel_offer_current_user_approval_contact_ids($pdo,Auth::user() ?: []);
+        $currentUserIsSuperadmin=Auth::isSuperadmin();
+        $currentApproval=null;
+        foreach ($approvalRows as $approvalRow) {
+            if ((string)($approvalRow['status'] ?? '') === 'pending' && in_array((int)($approvalRow['approver_contact_id'] ?? 0),$currentUserApprovalContactIds,true)) {
+                $currentApproval=$approvalRow;
+                break;
+            }
+        }
+        $currentUserCanDecide=$approvalStatus==='requested' && ($currentApproval !== null || $currentUserIsSuperadmin);
+        $approvalCounts=['total'=>count($approvalRows),'pending'=>0,'approved'=>0,'rejected'=>0,'not_required'=>0];
+        foreach ($approvalRows as $approvalRow) {
+            $rowStatus=(string)($approvalRow['status'] ?? '');
+            if (isset($approvalCounts[$rowStatus])) { $approvalCounts[$rowStatus]++; }
         }
         $fmtDateTime = static function($value): string { $value=trim((string)$value); if($value===''||$value==='0000-00-00 00:00:00'){return '—';} $ts=strtotime($value); return $ts?date('d.m.Y H:i',$ts):$value; };
         $logs=[];
@@ -44,4 +58,3 @@ final class OfferApprovalPageService
         exit;
     }
 }
-

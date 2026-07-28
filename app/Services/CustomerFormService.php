@@ -24,7 +24,7 @@ final class CustomerFormService
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','legal_name'=>'','uid_number'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     $paymentDiscountTiers = [];
     if ($id) {
@@ -68,9 +68,11 @@ final class CustomerFormService
         $customerData = [
             'main_customer_number'=>$postedCustomerNumber,
             'name'=>trim((string)($_POST['name'] ?? '')),
+            'name_addition'=>trim((string)($_POST['name_addition'] ?? '')),
             'legal_name'=>trim((string)($_POST['legal_name'] ?? '')),
             'uid_number'=>trim((string)($_POST['uid_number'] ?? '')),
             'street'=>trim((string)($_POST['street'] ?? '')),
+            'street_addition'=>trim((string)($_POST['street_addition'] ?? '')),
             'zip'=>trim((string)($_POST['zip'] ?? '')),
             'city'=>trim((string)($_POST['city'] ?? '')),
             'country_code'=>strtoupper(substr(trim((string)($_POST['country_code'] ?? 'AT')),0,2)),

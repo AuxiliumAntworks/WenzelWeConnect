@@ -1,0 +1,3 @@
+ALTER TABLE customers
+    ADD COLUMN IF NOT EXISTS name_addition VARCHAR(255) NULL AFTER name,
+    ADD COLUMN IF NOT EXISTS street_addition VARCHAR(255) NULL AFTER street;

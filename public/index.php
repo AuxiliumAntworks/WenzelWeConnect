@@ -2620,6 +2620,8 @@ function wenzel_offer_apply_recipient_address(PDO $pdo, array $offer): array {
         if (!$address) { return $offer; }
         $offer['main_customer_name'] = (string)($offer['customer_name'] ?? '');
         if (trim((string)($address['name'] ?? '')) !== '') { $offer['customer_name'] = trim((string)$address['name']); }
+        $offer['customer_name_addition'] = '';
+        $offer['street_addition'] = '';
         foreach (['street','zip','city','country_code'] as $field) {
             $offer[$field] = (string)($address[$field] ?? '');
         }
@@ -5400,28 +5402,59 @@ function offer_sort_block_instances(array $blocks): array {
 }
 
 
-function offer_block_template_compare(array $a, array $b): int {
-    // Vorlagen verwenden dieselbe kanonische Struktur wie das Angebot.
-    // Unterbausteine werden unmittelbar nach ihrem Überbaustein einsortiert;
-    // alte default_display_number-Werte dürfen die neue Struktur nicht übersteuern.
+function offer_block_template_structure_rules(): array {
+    try {
+        $pdo = Database::pdo();
+        if (function_exists('offer_structure_rules_schema_ensure')) {
+            offer_structure_rules_schema_ensure($pdo);
+        }
+        if (db_table_exists($pdo, 'offer_structure_rules')) {
+            $stmt = $pdo->query('SELECT area_key,label,COALESCE(parent_key,"") AS parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id');
+            $rules = $stmt ? ($stmt->fetchAll() ?: []) : [];
+            if ($rules) { return $rules; }
+        }
+    } catch (Throwable $e) {
+        error_log('Offer block template structure rules failed: '.$e->getMessage());
+    }
+    return function_exists('offer_structure_rules') ? array_values(offer_structure_rules()) : [];
+}
+
+function offer_block_template_structure_order_map(?array $rules = null): array {
+    $rules ??= offer_block_template_structure_rules();
+    $main = [];
+    $children = [];
+    foreach ($rules as $areaKey=>$rule) {
+        $area = trim((string)($rule['area_key'] ?? $areaKey));
+        if ($area === '') { continue; }
+        $parent = trim((string)($rule['parent_key'] ?? ''));
+        if ($parent === '') { $main[] = $area; }
+        else { $children[$parent][] = $area; }
+    }
+
+    $ordered = [];
+    foreach ($main as $area) {
+        $ordered[] = $area;
+        foreach (($children[$area] ?? []) as $childArea) { $ordered[] = $childArea; }
+        unset($children[$area]);
+    }
+    foreach ($children as $orphanAreas) {
+        foreach ($orphanAreas as $area) { $ordered[] = $area; }
+    }
+
+    $map = [];
+    foreach ($ordered as $index=>$area) { $map[$area] = $index; }
+    return $map;
+}
+
+function offer_block_template_compare(array $a, array $b, ?array $orderMap = null): int {
+    // Exakt dieselbe Haupt-/Unterbereichsreihenfolge wie in
+    // /admin/settings/offer-structure verwenden.
+    $orderMap ??= offer_block_template_structure_order_map();
     $areaA = function_exists('offer_structure_area') ? offer_structure_area($a) : 'general';
     $areaB = function_exists('offer_structure_area') ? offer_structure_area($b) : 'general';
-    $parentA = function_exists('offer_structure_parent_area_for_child') ? offer_structure_parent_area_for_child($areaA) : '';
-    $parentB = function_exists('offer_structure_parent_area_for_child') ? offer_structure_parent_area_for_child($areaB) : '';
-
-    $rootA = $parentA !== '' ? $parentA : $areaA;
-    $rootB = $parentB !== '' ? $parentB : $areaB;
-    $rootWeightA = function_exists('offer_structure_area_weight') ? offer_structure_area_weight($rootA) : 8500;
-    $rootWeightB = function_exists('offer_structure_area_weight') ? offer_structure_area_weight($rootB) : 8500;
-    if ($rootWeightA !== $rootWeightB) { return $rootWeightA <=> $rootWeightB; }
-
-    $depthA = $parentA !== '' ? 1 : 0;
-    $depthB = $parentB !== '' ? 1 : 0;
-    if ($depthA !== $depthB) { return $depthA <=> $depthB; }
-
-    $areaWeightA = function_exists('offer_structure_area_weight') ? offer_structure_area_weight($areaA) : 8500;
-    $areaWeightB = function_exists('offer_structure_area_weight') ? offer_structure_area_weight($areaB) : 8500;
-    if ($areaWeightA !== $areaWeightB) { return $areaWeightA <=> $areaWeightB; }
+    $rankA = (int)($orderMap[$areaA] ?? 999999);
+    $rankB = (int)($orderMap[$areaB] ?? 999999);
+    if ($rankA !== $rankB) { return $rankA <=> $rankB; }
 
     $sortA = (int)($a['sort_order'] ?? 100);
     $sortB = (int)($b['sort_order'] ?? 100);
@@ -5431,15 +5464,18 @@ function offer_block_template_compare(array $a, array $b): int {
 }
 
 function offer_sort_block_templates(array $blocks): array {
-    usort($blocks, 'offer_block_template_compare');
+    $orderMap = offer_block_template_structure_order_map();
+    usort($blocks, static fn(array $a,array $b): int => offer_block_template_compare($a,$b,$orderMap));
     return $blocks;
 }
 
 function offer_block_template_number_map(array $blocks): array {
     $map = [];
-    $mainNo = 0;
-    $parentNumberByArea = [];
-    $childCounterByArea = [];
+    $structureRulesByArea = [];
+    foreach (offer_block_template_structure_rules() as $rule) {
+        $ruleArea = trim((string)($rule['area_key'] ?? ''));
+        if ($ruleArea !== '') { $structureRulesByArea[$ruleArea] = $rule; }
+    }
 
     foreach (offer_sort_block_templates($blocks) as $block) {
         $id = (int)($block['id'] ?? 0);
@@ -5449,28 +5485,21 @@ function offer_block_template_number_map(array $blocks): array {
             $map[$id] = ['number'=>'—', 'is_child'=>false, 'parent_label'=>''];
             continue;
         }
-        $parentArea = function_exists('offer_structure_parent_area_for_child') ? offer_structure_parent_area_for_child($area) : '';
+        $areaRule = $structureRulesByArea[$area] ?? [];
+        $parentArea = trim((string)($areaRule['parent_key'] ?? ''));
+        $number = (int)($areaRule['numbering_enabled'] ?? 1) === 1
+            ? (string)((int)($areaRule['sort_order'] ?? 0))
+            : '';
         if ($parentArea !== '') {
-            if (!isset($parentNumberByArea[$parentArea])) {
-                // Fail-safe für unvollständige Bibliotheken ohne Überbaustein.
-                $mainNo++;
-                $parentNumberByArea[$parentArea] = $mainNo;
-            }
-            $childCounterByArea[$parentArea] = ($childCounterByArea[$parentArea] ?? 0) + 1;
             $map[$id] = [
-                'number'=>$parentNumberByArea[$parentArea].'.'.$childCounterByArea[$parentArea],
+                'number'=>$number,
                 'is_child'=>true,
-                'parent_label'=>function_exists('offer_structure_superblock_label') ? offer_structure_superblock_label($parentArea) : $parentArea,
+                'parent_label'=>(string)(($structureRulesByArea[$parentArea]['label'] ?? '') ?: $parentArea),
             ];
             continue;
         }
 
-        $mainNo++;
-        $map[$id] = ['number'=>(string)$mainNo, 'is_child'=>false, 'parent_label'=>''];
-        if (function_exists('offer_structure_is_superblock_area') && offer_structure_is_superblock_area($area)) {
-            $parentNumberByArea[$area] = $mainNo;
-            $childCounterByArea[$area] = 0;
-        }
+        $map[$id] = ['number'=>$number, 'is_child'=>false, 'parent_label'=>''];
     }
     return $map;
 }
@@ -14684,7 +14713,7 @@ function wenzel_cooperation_signature_html(array $agreement, array $offer = []):
 
 function wenzel_cooperation_offer(PDO $pdo, int $offerId): ?array {
     if ($offerId <= 0) { return null; }
-    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
+    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
         cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
         FROM offers o
         JOIN customers c ON c.id=o.customer_id
@@ -17422,6 +17451,8 @@ function offer_cover_customer_lines(array $offer): array {
     $lines = [];
     $customerName = trim((string)($offer['customer_name'] ?? ''));
     if ($customerName !== '') { $lines[] = $customerName; }
+    $customerNameAddition = trim((string)($offer['customer_name_addition'] ?? ''));
+    if ($customerNameAddition !== '') { $lines[] = $customerNameAddition; }
 
     $primaryContactId = (int)($offer['customer_contact_id'] ?? 0);
     $primaryContactName = wenzel_offer_customer_contact_name($offer);
@@ -19246,6 +19277,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     $countryName = offer_cover_country_name($offer['country_code'] ?? '');
     $addressParts = array_filter([
         trim((string)($offer['street'] ?? '')),
+        trim((string)($offer['street_addition'] ?? '')),
         trim(trim((string)($offer['zip'] ?? '') . ' ' . (string)($offer['city'] ?? ''))),
         $countryName,
     ], static fn($v) => $v !== '');
@@ -20694,7 +20726,7 @@ function wenzel_offer_mail_transport_label(): string {
 
 function wenzel_offer_pdf_binary_for_mail(int $offerId): array {
     $pdo = Database::pdo();
-    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.street, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
+    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
         cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
         FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id WHERE o.id=:id');
     $stmt->execute([':id'=>$offerId]);
@@ -22767,6 +22799,7 @@ function wenzel_offer_approval_schema_ensure(PDO $pdo): void {
     try {
         if (!db_table_exists($pdo, 'offers')) { return; }
         if (!db_column_exists('offers','approval_status')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_status VARCHAR(40) NOT NULL DEFAULT 'not_requested' AFTER status"); }
+        if (!db_column_exists('offers','approval_mode')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_mode ENUM('all','any') NOT NULL DEFAULT 'all' AFTER approval_status"); }
         if (!db_column_exists('offers','approval_responsible_contact_id')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_responsible_contact_id INT UNSIGNED NULL AFTER approval_status"); }
         if (!db_column_exists('offers','approval_requested_by')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_requested_by INT UNSIGNED NULL AFTER approval_responsible_contact_id"); }
         if (!db_column_exists('offers','approval_requested_at')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_requested_at DATETIME NULL AFTER approval_requested_by"); }
@@ -22786,7 +22819,52 @@ function wenzel_offer_approval_schema_ensure(PDO $pdo): void {
                 INDEX idx_offer_approval_log_action (action)
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
         }
+        if (!db_table_exists($pdo, 'offer_approvals')) {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS offer_approvals (
+                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                offer_id INT UNSIGNED NOT NULL,
+                approver_contact_id INT UNSIGNED NOT NULL,
+                status ENUM('pending','approved','rejected','not_required') NOT NULL DEFAULT 'pending',
+                decided_by_user_id INT UNSIGNED NULL,
+                comment TEXT NULL,
+                decided_at DATETIME NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                UNIQUE KEY uq_offer_approver (offer_id, approver_contact_id),
+                KEY idx_offer_approvals_contact (approver_contact_id, status),
+                KEY idx_offer_approvals_offer (offer_id, status)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        }
+        if (db_table_exists($pdo, 'offer_approvals')) {
+            $pdo->exec("INSERT IGNORE INTO offer_approvals
+                (offer_id,approver_contact_id,status,decided_by_user_id,comment,decided_at,created_at,updated_at)
+                SELECT id,approval_responsible_contact_id,
+                    CASE approval_status WHEN 'approved' THEN 'approved' WHEN 'rejected' THEN 'rejected' ELSE 'pending' END,
+                    approval_decided_by,approval_note,approval_decided_at,
+                    COALESCE(approval_requested_at,created_at,NOW()),
+                    COALESCE(approval_decided_at,approval_requested_at,updated_at,NOW())
+                FROM offers
+                WHERE approval_responsible_contact_id IS NOT NULL
+                  AND approval_responsible_contact_id>0
+                  AND approval_status IN ('requested','approved','rejected')");
+        }
     } catch (Throwable $e) {}
+}
+
+function wenzel_offer_approval_rows(PDO $pdo, int $offerId): array {
+    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_approvals')) { return []; }
+    try {
+        $stmt = $pdo->prepare('SELECT oa.*,wc.name AS approver_name,wc.email AS approver_email,u.name AS decided_by_name
+            FROM offer_approvals oa
+            LEFT JOIN wenzel_contacts wc ON wc.id=oa.approver_contact_id
+            LEFT JOIN users u ON u.id=oa.decided_by_user_id
+            WHERE oa.offer_id=:offer_id
+            ORDER BY wc.name,oa.id');
+        $stmt->execute([':offer_id'=>$offerId]);
+        return $stmt->fetchAll() ?: [];
+    } catch (Throwable $e) {
+        return [];
+    }
 }
 
 function wenzel_offer_approval_status_meta(string $status): array {
@@ -27666,8 +27744,22 @@ function offer_logistics_freight_type_for_child(int $offerId, int $childId): str
     $blocks = offer_blocks_for_context($offerId);
     if (!$blocks) { return 'general'; }
     $parent = offer_logistics_parent_for_child($blocks, $childId);
+    $parentType = null;
     if ($parent) {
-        return offer_logistics_freight_type_from_parent($parent, $blocks);
+        $parentType = offer_logistics_freight_type_from_parent($parent, $blocks);
+        $parentSections = offer_logistics_group_sections($blocks, $parent);
+        // Bei sauber zugeordneten Gruppen bleibt die lokale Matrix maßgeblich.
+        // Historische Angebote können jedoch einen Laufzeiten-Baustein bereits
+        // einem Parent zuordnen, während die einzige Frachtmatrix noch ohne
+        // beziehungsweise mit einer alten Parent-Zuordnung gespeichert ist.
+        // Eine alte Stückgut-Vorgabe des Parents darf diese eindeutige Matrix
+        // dann nicht überstimmen; hierfür läuft unten der globale Eindeutigkeits-
+        // fallback weiter.
+        if (!empty($parentSections['freight'])
+            || !empty($parentSections['warehouse'])
+            || !in_array($parentType, ['general', 'piece_goods'], true)) {
+            return $parentType;
+        }
     }
     foreach ($blocks as $block) {
         if ((int)($block['id'] ?? 0) !== $childId) { continue; }
@@ -27695,7 +27787,7 @@ function offer_logistics_freight_type_for_child(int $offerId, int $childId): str
     if (count($fallbackTypes) === 1) {
         return (string)array_key_first($fallbackTypes);
     }
-    return 'general';
+    return $parentType ?? 'general';
 }
 
 function offer_destination_recipient_country_for_logistics_child(int $offerId, int $childId): string {
@@ -29517,21 +29609,23 @@ function wenzel_spot_request_ltl_positions_from_legacy_post(): array {
 function wenzel_ftl_loading_type_normalize(?string $value, string $default = 'side'): string {
     $normalized = strtolower(trim((string)$value));
     return match ($normalized) {
-        'define', 'please_define', 'bitte definieren', 'zu definieren', 'noch zu definieren' => 'define',
+        'define', 'please_define', 'bitte definieren', 'nicht definiert', 'zu definieren', 'noch zu definieren' => 'define',
         'side', 'seitlich', 'seitliche beladung', 'seitenbeladung' => 'side',
         'rear', 'heck', 'heckbeladung' => 'rear',
         'side_rear', 'side-rear', 'both', 'seiten- und heckbeladung', 'seiten- und heckbeladung möglich', 'seiten- und heckbeladungsmöglich', 'seiten- und heckbeladung moeglich' => 'side_rear',
         'crane', 'kran', 'kranbeladung' => 'crane',
+        'other', 'sonstige', 'sonstiges' => 'other',
         default => $default,
     };
 }
 
-function wenzel_ftl_loading_type_label(?string $value): string {
+function wenzel_ftl_loading_type_label(?string $value, ?string $otherDescription = null): string {
     return match (wenzel_ftl_loading_type_normalize($value)) {
-        'define' => 'Bitte definieren',
+        'define' => 'nicht definiert',
         'rear' => 'Heckbeladung',
         'side_rear' => 'Seiten- und Heckbeladung möglich',
         'crane' => 'Kranbeladung',
+        'other' => trim((string)$otherDescription) !== '' ? 'Sonstiges: '.trim((string)$otherDescription) : 'Sonstiges',
         default => 'seitliche Beladung',
     };
 }
@@ -29548,6 +29642,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
         $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
         $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
         $loadingType = wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side'));
+        $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
         $relations[] = [
             'sender_stops' => $senderStops,
             'recipient_stops' => $recipientStops,
@@ -29566,6 +29661,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
             'trailer' => $trailer,
             'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
             'loading_type' => $loadingType,
+            'loading_type_other' => $loadingType === 'other' ? $loadingTypeOther : '',
             'price' => trim((string)($rel['price'] ?? '')),
             'description' => trim((string)($rel['description'] ?? '')),
             'adr' => !empty($rel['adr']) ? '1' : '0',
@@ -29579,6 +29675,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
     $senderCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ftl_sender_countries'] ?? ($_POST['spot_request_ftl_sender_country'] ?? 'AT'));
     $recipientCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ftl_recipient_countries'] ?? ($_POST['spot_request_ftl_recipient_country'] ?? 'AT'));
     $loadingType = wenzel_ftl_loading_type_normalize((string)($_POST['spot_request_ftl_loading_type'] ?? 'side'));
+    $loadingTypeOther = trim((string)($_POST['spot_request_ftl_loading_type_other'] ?? ''));
     $senderStops = [wenzel_spot_stop_normalize(['country'=>$senderCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_sender_zip'] ?? ''])];
     $recipientStops = [wenzel_spot_stop_normalize(['country'=>$recipientCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_recipient_zip'] ?? ''])];
     return [[
@@ -29593,6 +29690,7 @@ function wenzel_spot_request_ftl_relations_from_post(): array {
         'trailer' => trim((string)($_POST['spot_request_ftl_trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
         'quantity' => trim((string)($_POST['spot_request_ftl_quantity'] ?? '')) ?: '1',
         'loading_type' => $loadingType,
+        'loading_type_other' => $loadingType === 'other' ? $loadingTypeOther : '',
         'price' => trim((string)($_POST['spot_request_ftl_price'] ?? '')),
         'adr' => !empty($_POST['spot_request_ftl_adr']) ? '1' : '0',
         'b2c' => !empty($_POST['spot_request_ftl_b2c']) ? '1' : '0',
@@ -29649,6 +29747,7 @@ function wenzel_spot_request_ltl_positions_html(array $relations = [], bool $inc
 
 function wenzel_spot_request_ftl_relation_html(string $relationIndex, array $relation = [], bool $includePrice = true): string {
     $loading = wenzel_ftl_loading_type_normalize((string)($relation['loading_type'] ?? 'side'));
+    $loadingOther = trim((string)($relation['loading_type_other'] ?? ''));
     $base = 'spot_request_ftl_relations['.$relationIndex.']';
     $senderStops = wenzel_spot_relation_stops($relation, 'sender', true);
     $recipientStops = wenzel_spot_relation_stops($relation, 'recipient', true);
@@ -29659,7 +29758,7 @@ function wenzel_spot_request_ftl_relation_html(string $relationIndex, array $rel
         .wenzel_spot_stops_editor_html($base, 'sender', $senderStops)
         .wenzel_spot_stops_editor_html($base, 'recipient', $recipientStops)
         .'</div>';
-    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>Bitte definieren</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option></select></div>'.$priceField.'<div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
+    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select js-ftl-loading-type" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>nicht definiert</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option><option value="other"'.selected($loading,'other').'>Sonstiges</option></select></div>'.$priceField.'<div class="uk-width-1-1 js-ftl-loading-other"'.($loading === 'other' ? '' : ' hidden').'><label>Beladung – Beschreibung</label><input class="uk-input" name="'.e($base).'[loading_type_other]" value="'.e($loadingOther).'" placeholder="Beladungsart beschreiben"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
     $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[pallet_exchange]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[pallet_exchange]" value="1"'.(!empty($relation['pallet_exchange']) && (string)$relation['pallet_exchange']==='1'?' checked':'').'> Lademitteltausch</label></div>';
     return $html.'</div>';
 }
@@ -29683,6 +29782,12 @@ function wenzel_spot_request_form_script(string $selectId): string {
   const ltl=[...document.querySelectorAll(".js-spot-request-ltl")];
   const ftl=[...document.querySelectorAll(".js-spot-request-ftl")];
   function syncType(){const isFtl=sel&&sel.value==="ftl"; ltl.forEach(el=>el.style.display=isFtl?"none":""); ftl.forEach(el=>el.style.display=isFtl?"":"none"); updateCalculatedPrice();}
+  function syncFtlLoadingOther(scope){
+    (scope||document).querySelectorAll(".js-spot-ftl-relation").forEach(function(rel){
+      const select=rel.querySelector(".js-ftl-loading-type"), field=rel.querySelector(".js-ftl-loading-other");
+      if(field)field.hidden=!(select&&select.value==="other");
+    });
+  }
   function parseMoney(raw){
     let value=String(raw||"").trim();
     if(!/\d/.test(value))return null;
@@ -29866,6 +29971,9 @@ function wenzel_spot_request_form_script(string $selectId): string {
     if(ev.target&&ev.target.classList&&ev.target.classList.contains("js-spot-position-price")){updateCalculatedPrice(); return;}
     if(ev.target&&ev.target.name&&ev.target.name.indexOf("[quantity]")!==-1){updateCalculatedPrice();}
   });
+  document.addEventListener("change",function(ev){
+    if(ev.target&&ev.target.classList&&ev.target.classList.contains("js-ftl-loading-type")){syncFtlLoadingOther(ev.target.closest(".js-spot-ftl-relation"));}
+  });
   document.addEventListener("click",function(ev){
     if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}
     const loadCustomer=ev.target.closest(".js-spot-load-customer-address");
@@ -29904,13 +30012,14 @@ function wenzel_spot_request_form_script(string $selectId): string {
     const addFtl=ev.target.closest(".js-spot-ftl-add-relation");
     if(addFtl){
       const root=addFtl.closest(".js-spot-request-ftl"); const body=root&&root.querySelector(".js-spot-ftl-relations"); const tpl=root&&root.querySelector(".js-spot-ftl-relation-template");
-      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__FTL_INDEX__/g,String(body.querySelectorAll(".js-spot-ftl-relation").length))); renumberFtl(); updateCalculatedPrice(); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
+      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__FTL_INDEX__/g,String(body.querySelectorAll(".js-spot-ftl-relation").length))); renumberFtl(); syncFtlLoadingOther(body); updateCalculatedPrice(); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
       return;
     }
     const remFtl=ev.target.closest(".js-spot-ftl-remove-relation");
     if(remFtl){const rel=remFtl.closest(".js-spot-ftl-relation"); if(rel){rel.remove(); renumberFtl(); updateCalculatedPrice();} return;}
     setTimeout(updateCalculatedPrice,0);
   });
+  syncFtlLoadingOther(document);
   updateCalculatedPrice();
 })();</script>
 HTML;
@@ -29941,6 +30050,7 @@ function wenzel_spot_price_request_payload_from_post(array $dataJson): array {
             'recipient_zip' => (string)($first['recipient_zip'] ?? ''),
             'trailer' => trim((string)($first['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
             'loading_type' => trim((string)($first['loading_type'] ?? 'side')) ?: 'side',
+            'loading_type_other' => trim((string)($first['loading_type_other'] ?? '')),
             'adr' => (string)($first['adr'] ?? '0'),
             'b2c' => (string)($first['b2c'] ?? '0'),
             'aviso' => (string)($first['aviso'] ?? '0'),
@@ -29993,6 +30103,7 @@ function wenzel_spot_price_request_summary_html(array $payload): string {
                 'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
                 'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
                 'loading_type' => (string)($payload['loading_type'] ?? 'side'),
+                'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
                 'adr' => (string)($payload['adr'] ?? '0'),
                 'b2c' => (string)($payload['b2c'] ?? '0'),
                 'aviso' => (string)($payload['aviso'] ?? '0'),
@@ -30048,7 +30159,7 @@ function wenzel_spot_price_request_summary_html(array $payload): string {
             if (!is_array($rel)) { continue; }
             $opts = [];
             foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'));
+            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
             $relPrice = trim((string)($rel['price'] ?? ''));
             $html .= '<tr><td>'.e(wenzel_spot_request_relation_route_label($rel)).'</td><td>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</td><td>'.e($loadingType).'</td><td>'.($relPrice !== '' ? e($relPrice) : '—').'</td><td>'.($opts ? e(implode(', ', $opts)) : '—').'</td></tr>';
         }
@@ -30121,7 +30232,7 @@ function wenzel_spot_price_request_email_summary_html(array $payload): string {
                 $html .= '<td style="width:50%;vertical-align:top;padding:7px 8px"><span style="color:#667085;font-weight:700">Empfänger / Zustellstellen</span><br>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</td></tr></table>';
             }
             if ($type === 'ftl') {
-                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'));
+                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                 $opts = [];
                 foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                 $html .= '<div style="color:#344054;font-size:14px">Trailer: <strong>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</strong> · Beladung: <strong>'.e($loadingType).'</strong>'.($opts ? ' · Optionen: <strong>'.e(implode(', ', $opts)).'</strong>' : '').'</div>';
@@ -30467,7 +30578,7 @@ function wenzel_spot_price_request_detail_transport_html(array $payload): string
             $html .= '<div class="w-pr-facts"><div><span>Absender / Abholstellen</span><strong>'.($senderFull !== '' ? nl2br(e($senderFull)) : '—').'</strong></div><div><span>Empfänger / Zustellstellen</span><strong>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</strong></div></div>';
         }
         if ($type === 'ftl') {
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'));
+            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
             $price = trim((string)($rel['price'] ?? ''));
             $html .= '<div class="w-pr-facts"><div><span>Trailer</span><strong>'.e(trim((string)($rel['trailer'] ?? '')) !== '' ? (string)$rel['trailer'] : 'Standard-Planentrailer').'</strong></div><div><span>Beladung</span><strong>'.e($loadingType).'</strong></div><div><span>Positionspreis</span><strong>'.e($price !== '' ? $price : 'offen').'</strong></div></div>';
         } else {
@@ -30567,6 +30678,7 @@ function wenzel_spot_price_request_form_relations(array $payload, string $type):
             'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
             'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
             'loading_type' => (string)($payload['loading_type'] ?? 'side'),
+            'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
             'price' => (string)($payload['price'] ?? ''),
             'adr' => (string)($payload['adr'] ?? '0'),
             'b2c' => (string)($payload['b2c'] ?? '0'),
@@ -30906,6 +31018,7 @@ function wenzel_spot_price_request_to_spot_rows(array $request): array {
                 'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
                 'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
                 'loading_type' => (string)($payload['loading_type'] ?? 'side'),
+                'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
                 'adr' => (string)($payload['adr'] ?? '0'),
                 'b2c' => (string)($payload['b2c'] ?? '0'),
                 'aviso' => (string)($payload['aviso'] ?? '0'),
@@ -30957,7 +31070,7 @@ function wenzel_spot_price_request_to_spot_rows(array $request): array {
         // werden im PDF aus den strukturierten Feldern genau einmal erzeugt.
         if ($requestNote !== '') { $baseDesc[] = 'Info: '.$requestNote; }
         if ($type === 'ftl') {
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'));
+            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
             $desc = $baseDesc;
             $desc[] = 'Beladung: '.$loadingType;
             $rowPrice = trim((string)($rel['price'] ?? ''));
@@ -30974,6 +31087,8 @@ function wenzel_spot_price_request_to_spot_rows(array $request): array {
                 'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
                 'loading_unit_code' => '',
                 'loading_unit_label' => trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
+                'loading_type' => wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side')),
+                'loading_type_other' => trim((string)($rel['loading_type_other'] ?? '')),
                 'dimensions' => '',
                 'weight_kg' => '',
                 'pallet_height_cm' => '',
@@ -31318,6 +31433,7 @@ function offer_freight_spot_empty_row(): array {
         'loading_unit_code'=>'',
         'loading_unit_label'=>'',
         'loading_type'=>'',
+        'loading_type_other'=>'',
         'dimensions'=>'',
         'weight_kg'=>'',
         'pallet_height_cm'=>'',
@@ -31381,10 +31497,11 @@ function offer_freight_spot_normalize_rows(mixed $rows): array {
             : (!preg_match('/keine\s+ladebo?a?rdwand/iu', $description) && (bool)preg_match('/ladebordwand|ladeboardwand/iu', $description));
         $palletExchangeFlag = array_key_exists('pallet_exchange', $row) ? offer_freight_spot_bool($row['pallet_exchange']) : (bool)preg_match('/lademitteltausch/iu', $description);
         $loadingType = strtolower(trim((string)($row['loading_type'] ?? '')));
-        if (!in_array($loadingType, ['define','side','rear','side_rear','crane'], true)) {
+        $loadingTypeOther = trim((string)($row['loading_type_other'] ?? ''));
+        if (!in_array($loadingType, ['define','side','rear','side_rear','crane','other'], true)) {
             $loadingType = (str_contains($descriptionNorm, 'seiten- und heckbeladung') || str_contains($descriptionNorm, 'seiten und heckbeladung'))
                 ? 'side_rear'
-                : (str_contains($descriptionNorm, 'bitte definieren')
+                : ((str_contains($descriptionNorm, 'bitte definieren') || str_contains($descriptionNorm, 'nicht definiert'))
                     ? 'define'
                     : (str_contains($descriptionNorm, 'kranbeladung')
                         ? 'crane'
@@ -31420,6 +31537,7 @@ function offer_freight_spot_normalize_rows(mixed $rows): array {
             'tail_lift' => $tailLiftFlag ? '1' : '0',
             'pallet_exchange' => $palletExchangeFlag ? '1' : '0',
             'loading_type' => $loadingType,
+            'loading_type_other' => $loadingType === 'other' ? $loadingTypeOther : '',
         ];
     }
     return $out;
@@ -31563,7 +31681,9 @@ function offer_freight_spot_rows_from_post(): array {
             $recipientCountry = $firstRecipient['country'];
             $recipientZip = $firstRecipient['zip'];
             $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'));
+            $loadingTypeCode = wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side'));
+            $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
+            $loadingType = wenzel_ftl_loading_type_label($loadingTypeCode, $loadingTypeOther);
             $relFlags = [
                 'spot_type' => 'ftl',
                 'adr' => !empty($rel['adr']) ? '1' : '0',
@@ -31587,7 +31707,8 @@ function offer_freight_spot_rows_from_post(): array {
                 'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
                 'loading_unit_code' => '',
                 'loading_unit_label' => $trailer,
-                'loading_type' => wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side')),
+                'loading_type' => $loadingTypeCode,
+                'loading_type_other' => $loadingTypeCode === 'other' ? $loadingTypeOther : '',
                 'dimensions' => '',
                 'weight_kg' => '',
                 'pallet_height_cm' => '',
@@ -32208,7 +32329,7 @@ function offer_freight_spot_html(array $data): string {
                 if (!is_array($row)) { continue; }
                 $loadingLines = offer_freight_spot_loading_lines($row);
                 $vehicleText = $loadingLines ? implode("\n", $loadingLines) : 'Standard-Planentrailer';
-                $loadingTypeText = wenzel_ftl_loading_type_label((string)($row['loading_type'] ?? 'define'));
+                $loadingTypeText = wenzel_ftl_loading_type_label((string)($row['loading_type'] ?? 'define'), (string)($row['loading_type_other'] ?? ''));
                 $hintLines = array_values(array_unique(offer_freight_spot_relation_option_lines($row)));
                 $descriptionLines = offer_freight_spot_clean_description_lines($row);
                 $featuresHtml = $hintLines ? nl2br($ePdf(implode("\n", $hintLines))) : '';
@@ -32844,6 +32965,10 @@ function offer_block_instance_data(array $block): array {
         'additional_services_offer_specific' => !empty($data['additional_services_offer_specific']) || !empty($data['service_options_offer_specific']) || in_array(strtolower(trim((string)($data['service_options_source'] ?? ''))), ['offer_snapshot','offer_specific'], true),
         'service_options_offer_specific' => !empty($data['service_options_offer_specific']) || !empty($data['additional_services_offer_specific']),
         'service_options_source' => (string)($data['service_options_source'] ?? ''),
+        // Die Frachtart ist Instanzdatum der Frachtmatrix bzw. Logistik-Gruppe.
+        // Sie muss beim normalisierten Laden erhalten bleiben, damit Laufzeiten
+        // und Zusatzleistungen nach Stückgut/LTL/FTL gefiltert werden können.
+        'freight_type' => (string)($data['freight_type'] ?? ''),
         'spot_service_date_from' => (string)($data['spot_service_date_from'] ?? ''),
         'spot_service_date_to' => (string)($data['spot_service_date_to'] ?? ''),
         'spot_transit_time' => (string)($data['spot_transit_time'] ?? ''),
@@ -34467,6 +34592,10 @@ function offer_structure_rules(bool $forceRefresh = false): array {
     try {
         $pdo = Database::pdo();
         offer_structure_rules_schema_ensure($pdo);
+        // Die globale Angebotsstruktur ist die einzige Quelle für Reihenfolge
+        // und Nummern. Auch direkte Aufrufe eines bestehenden Angebots arbeiten
+        // deshalb stets mit einer validierten, hierarchischen Struktur.
+        offer_structure_rules_normalize_hierarchy($pdo);
         $stmt = $pdo->query('SELECT area_key,label,COALESCE(parent_key,"") AS parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules WHERE is_active=1 ORDER BY sort_order,id');
         foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
             $rules[(string)$row['area_key']] = [
@@ -34512,6 +34641,13 @@ function offer_structure_rule(string $area): array {
     return $rules[$area] ?? ['area_key'=>$area,'label'=>$area,'parent_key'=>'','sort_order'=>8500,'numbering_enabled'=>1,'is_superblock'=>0,'is_active'=>1];
 }
 
+function offer_structure_number_for_area(string $area): string {
+    $rule = offer_structure_rule($area);
+    if ((int)($rule['numbering_enabled'] ?? 1) !== 1) { return ''; }
+    $number = (int)($rule['sort_order'] ?? 0);
+    return $number > 0 ? (string)$number : '';
+}
+
 
 function offer_structure_rule_move(PDO $pdo, int $ruleId, string $direction): bool {
     $direction = strtolower(trim($direction));
@@ -34549,15 +34685,17 @@ function offer_structure_rule_move(PDO $pdo, int $ruleId, string $direction): bo
         array_splice($ids, $currentIndex, 1);
         array_splice($ids, $targetIndex, 0, [$movedId]);
 
-        $base = 100;
-        if ($parentKey === '') { $base = 10; }
-        elseif ($parentKey === 'logistics_container') { $base = 110; }
-        elseif ($parentKey === 'charges_container') { $base = 210; }
-        elseif ($parentKey === 'contact_container') { $base = 960; }
+        $base = offer_structure_rules_order_base($pdo, $parentKey);
 
         $updateStmt = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id');
         foreach ($ids as $index=>$id) {
             $updateStmt->execute([':sort_order'=>$base + ($index * 10), ':id'=>$id]);
+        }
+        if ($parentKey === '') {
+            $childParents=$pdo->query('SELECT DISTINCT parent_key FROM offer_structure_rules WHERE COALESCE(parent_key,"")<>"" ORDER BY parent_key')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+            foreach ($childParents as $childParent) {
+                offer_structure_rules_normalize_order($pdo,(string)$childParent);
+            }
         }
 
         if ($startedTransaction) { $pdo->commit(); }
@@ -34569,6 +34707,13 @@ function offer_structure_rule_move(PDO $pdo, int $ruleId, string $direction): bo
     }
 }
 
+function offer_structure_rules_order_base(PDO $pdo, string $parentKey): int {
+    if ($parentKey === '') { return 10; }
+    $stmt=$pdo->prepare('SELECT sort_order FROM offer_structure_rules WHERE area_key=:area_key LIMIT 1');
+    $stmt->execute([':area_key'=>$parentKey]);
+    $parentOrder=(int)($stmt->fetchColumn() ?: 0);
+    return max(1,$parentOrder)*10+10;
+}
 
 function offer_structure_rules_normalize_order(PDO $pdo, string $parentKey = ''): void {
     $where = $parentKey === '' ? 'COALESCE(parent_key,"")=""' : 'COALESCE(parent_key,"")=:parent_key';
@@ -34577,20 +34722,47 @@ function offer_structure_rules_normalize_order(PDO $pdo, string $parentKey = '')
     $stmt->execute($params);
     $ids = array_map('intval', array_column($stmt->fetchAll() ?: [], 'id'));
 
-    $base = 100;
-    if ($parentKey === '') { $base = 10; }
-    elseif ($parentKey === 'logistics_container') { $base = 110; }
-    elseif ($parentKey === 'charges_container') { $base = 210; }
-    elseif ($parentKey === 'contact_container') { $base = 960; }
+    $base = offer_structure_rules_order_base($pdo,$parentKey);
 
     $pos = $base;
-    $upd = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id');
+    $upd = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND sort_order<>:sort_order_check');
     foreach ($ids as $id) {
-        $upd->execute([':sort_order'=>$pos, ':id'=>$id]);
+        $upd->execute([':sort_order'=>$pos,':sort_order_check'=>$pos,':id'=>$id]);
         $pos += 10;
     }
 }
 
+function offer_structure_rules_sanitize_hierarchy(PDO $pdo): void {
+    $rows=$pdo->query('SELECT id,area_key,COALESCE(parent_key,"") AS parent_key,is_superblock FROM offer_structure_rules ORDER BY id')->fetchAll() ?: [];
+    $validParents=[];
+    foreach($rows as $row){
+        if((int)($row['is_superblock'] ?? 0)===1){
+            $validParents[(string)($row['area_key'] ?? '')]=true;
+        }
+    }
+
+    $detach=$pdo->prepare('UPDATE offer_structure_rules SET parent_key=NULL,updated_at=NOW() WHERE id=:id');
+    foreach($rows as $row){
+        $parentKey=(string)($row['parent_key'] ?? '');
+        if($parentKey===''){continue;}
+        $areaKey=(string)($row['area_key'] ?? '');
+        $isInvalid=$parentKey===$areaKey
+            || (int)($row['is_superblock'] ?? 0)===1
+            || !isset($validParents[$parentKey]);
+        if($isInvalid){
+            $detach->execute([':id'=>(int)$row['id']]);
+        }
+    }
+}
+
+function offer_structure_rules_normalize_hierarchy(PDO $pdo): void {
+    offer_structure_rules_sanitize_hierarchy($pdo);
+    offer_structure_rules_normalize_order($pdo,'');
+    $parentKeys=$pdo->query('SELECT DISTINCT parent_key FROM offer_structure_rules WHERE COALESCE(parent_key,"")<>"" ORDER BY parent_key')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+    foreach ($parentKeys as $parentKey) {
+        offer_structure_rules_normalize_order($pdo,(string)$parentKey);
+    }
+}
 
 function offer_structure_rules_reset_defaults(PDO $pdo): void {
     offer_structure_rules_schema_ensure($pdo);
@@ -34606,6 +34778,7 @@ function offer_structure_rules_reset_defaults(PDO $pdo): void {
             ':is_active'=>(int)$rule['is_active'],
         ]);
     }
+    offer_structure_rules_normalize_hierarchy($pdo);
     offer_structure_rules(true);
 }
 
@@ -35287,9 +35460,11 @@ function offer_structure_apply_auto(PDO $pdo, int $offerId, bool $resetManualRan
         }
     }
 
+    // Die unter /admin/settings/offer-structure gepflegte Strukturnummer ist
+    // zugleich die sichtbare Bausteinnummer im Angebot. So bleiben bewusst
+    // gesetzte Lücken (z. B. 510 und 530 ohne 520) auch im Angebot erhalten.
     $numbers = [];
     $parentsForChildren = [];
-    $mainNo = 1;
     foreach ($units as $unit) {
         $parent = (array)($unit['parent'] ?? []);
         $parentId = (int)($parent['id'] ?? 0);
@@ -35299,16 +35474,16 @@ function offer_structure_apply_auto(PDO $pdo, int $offerId, bool $resetManualRan
             $numbers[$parentId] = '';
             continue;
         }
-        $numbers[$parentId] = (string)$mainNo;
-        $subNo = 1;
+        $numbers[$parentId] = offer_structure_number_for_area($area);
         foreach ((array)($unit['children'] ?? []) as $child) {
             $childId = (int)($child['id'] ?? 0);
             if ($childId <= 0) { continue; }
-            $numbers[$childId] = $mainNo.'.'.$subNo;
+            $childArea = offer_structure_area($child);
+            $numbers[$childId] = offer_block_is_numbering_exempt($child)
+                ? ''
+                : offer_structure_number_for_area($childArea);
             $parentsForChildren[$childId] = $parentId;
-            $subNo++;
         }
-        $mainNo++;
     }
 
     $hasDisplayNumber = db_column_exists('offer_block_instances', 'display_number');

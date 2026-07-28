@@ -101,11 +101,14 @@ final class OfferLifecycleActionService
         // Wird ein gesperrter/freigegebener Stand wieder zur Bearbeitung geöffnet,
         // ist eine frühere Freigabe nicht mehr für den geänderten Inhalt gültig.
         if ($unlockingForEdit) {
-            foreach (['approval_status'=>"'not_requested'",'approval_responsible_contact_id'=>'NULL','approval_requested_by'=>'NULL','approval_requested_at'=>'NULL','approval_decided_by'=>'NULL','approval_decided_at'=>'NULL','approval_note'=>'NULL'] as $column=>$valueSql) {
+            foreach (['approval_status'=>"'not_requested'",'approval_mode'=>"'all'",'approval_responsible_contact_id'=>'NULL','approval_requested_by'=>'NULL','approval_requested_at'=>'NULL','approval_decided_by'=>'NULL','approval_decided_at'=>'NULL','approval_note'=>'NULL'] as $column=>$valueSql) {
                 if (db_column_exists('offers', $column)) { $sets[] = '`'.$column.'`='.$valueSql; }
             }
         }
         $pdo->prepare('UPDATE offers SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
+        if ($unlockingForEdit && db_table_exists($pdo, 'offer_approvals')) {
+            $pdo->prepare('DELETE FROM offer_approvals WHERE offer_id=:offer_id')->execute([':offer_id'=>$offerId]);
+        }
         $archiveError='';
         if ($newStatus === 'sent' && $oldStatus !== 'sent') {
             try { wenzel_offer_archive_pdf_snapshot($pdo, $offerId, 'sent'); }
@@ -161,4 +164,3 @@ final class OfferLifecycleActionService
         }
     }
 }
-

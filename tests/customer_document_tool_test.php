@@ -240,7 +240,17 @@ foreach ([
 }
 
 $assertContains($navigation, "['/admin/documents', 'Dokumente', 'file-text']", 'Missing Leads document submenu');
-$assertContains($navigation, "['/admin/settings/documents', 'Dokumente & Briefpapier', 'file-text']", 'Missing document settings navigation');
+$assertContains($routes, "[DesignSettingsController::class, 'documentsRedirect'], 'settings.design'", 'Legacy document settings do not redirect to the central design settings');
+$assertContains($designController, "\$this->redirect('/admin/settings/design/#dokumente', 303)", 'Legacy document settings redirect target is missing');
+$assertContains($indexView, "Ui::button('Briefpapier einstellen', '/admin/settings/design/#dokumente'", 'Document overview does not link to central design settings');
+if (str_contains($navigation, "['/admin/settings/documents', 'Dokumente & Briefpapier', 'file-text']")) {
+    fwrite(STDERR, "Duplicate document settings navigation remains.\n");
+    exit(1);
+}
+if (str_contains($controller, 'public function settings(): void')) {
+    fwrite(STDERR, "Duplicate customer-document settings handler remains.\n");
+    exit(1);
+}
 
 foreach ([
     '/vendor/jodit/jodit.min.css',

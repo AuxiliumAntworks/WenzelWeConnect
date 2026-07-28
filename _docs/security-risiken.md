@@ -1,6 +1,6 @@
 # Sicherheitsrisiken und Umsetzungsanweisungen
 
-Stand: 2026-06-30
+Stand: 2026-07-20 (Abnahmeprotokoll an den tatsaechlichen Umsetzungsstand angeglichen)
 
 Diese Liste priorisiert die aktuell erkennbaren Sicherheitsrisiken der
 Codebasis nach Kritikalitaet. Sie ist als Arbeitsdokument gedacht: Jeder Punkt
@@ -565,15 +565,23 @@ Annotation-RFI-Nachprüfung.
 
 ## Abnahmeprotokoll
 
+Hinweis: Diese Tabelle wurde zuvor nicht gepflegt und zeigte durchgehend
+"offen", obwohl der Fließtext oben mehrere Punkte bereits als erledigt
+dokumentiert. Die Statusspalte ist hier an die "Erledigt am"-Vermerke in den
+jeweiligen Abschnitten angeglichen; bei jeder weiteren Umsetzung ist diese
+Tabelle mitzupflegen, sonst verliert sie ihren Wert als Abnahmenachweis.
+
 | Punkt | Status | Verantwortlich | Datum | Hinweis |
 | --- | --- | --- | --- | --- |
-| Public Work-Script entfernt | offen |  |  |  |
-| Debug-/Install-Dateien entfernt | offen |  |  |  |
-| FTP/SFTP-Konfiguration bereinigt | offen |  |  |  |
-| Projektpfade per HTTP gesperrt | offen |  |  |  |
-| TOTP-Secrets nicht sichtbar | offen |  |  |  |
-| OAuth-Secrets maskiert/verschluesselt | offen |  |  |  |
-| UploadPolicy umgesetzt | offen |  |  |  |
-| Security Header aktiv | offen |  |  |  |
-| Cron/Webhook-Schutz aktiv | offen |  |  |  |
-| Migration Runner geplant | offen |  |  |  |
+| Public Work-Script entfernt | erledigt |  | 2026-06-30 | Punkt 4 (Serverpruefung `/work` real unerreichbar) noch zu bestaetigen |
+| Debug-/Install-Dateien entfernt | erledigt |  | 2026-06-30 | `debug_500.php`, `install_check.php`, `rewrite-test.php` entfernt; Fatal Errors nur noch geloggt |
+| FTP/SFTP-Konfiguration bereinigt | offen |  |  | `.vscode/sftp.json` und FTP-Ablösung laut Abschnitt 3/13 weiterhin offen |
+| Projektpfade per HTTP gesperrt | offen |  |  | `.htaccess`-Haertung laut Abschnitt 14 weiterhin offen |
+| TOTP-Secrets nicht sichtbar | erledigt |  | 2026-07-01 | Anzeige maskiert, Reset-Flow aktiv; Verschluesselung der Speicherung laut Abschnitt 5 Punkt 4 weiterhin offen |
+| OAuth-Secrets maskiert/verschluesselt | offen |  |  | Laut Abschnitt 6 noch keine Maskierung/Verschluesselung umgesetzt |
+| UploadPolicy umgesetzt | offen |  |  | Laut Abschnitt 7 noch keine zentrale UploadPolicy umgesetzt |
+| Security Header aktiv | offen |  |  | Laut Abschnitt 8 noch keine zentrale Header-Policy umgesetzt |
+| Cron/Webhook-Schutz aktiv | offen |  |  | Laut Abschnitt 9 noch kein Cron-Secret/Webhook-Schutz umgesetzt |
+| Mail-Header-Injection abgesichert | erledigt |  | 2026-07-18 | Regressionstest `tests/mail_header_injection_test.php` deckt alle Versandwege ab (Abschnitt 12) |
+| Migration Runner umgesetzt | erledigt |  | 2026-07-20 | `tools/migrate.php` inkl. Baseline/Checksum/Lock aktiv (Abschnitt 11, `_docs/migration-runner.md`); Rueckbau alter Runtime-Selbstheilung bleibt offen |
+| mPDF-Annotation-Finding FINDING-048 geprueft | erledigt (kein Fix noetig) |  | 2026-07-20 | Als nicht ausnutzbar bewertet (Abschnitt 16); Regel `allowAnnotationFiles` bleibt Dauerauflage |

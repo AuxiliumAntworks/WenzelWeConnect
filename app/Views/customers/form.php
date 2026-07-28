@@ -17,8 +17,8 @@ echo '<form method="post" enctype="multipart/form-data" class="w-customer-edit-f
 echo '<div class="w-customer-edit-toolbar"><div class="w-customer-edit-context"><span class="w-customer-edit-kicker">'.($id ? 'Kundendaten bearbeiten' : 'Kunde anlegen').'</span><strong>'.e($customerFormName).'</strong><span>'.($customerFormNumber !== '' ? e($customerFormNumber) : 'Noch keine Kundennummer').'</span></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'"><span uk-icon="arrow-left"></span> Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
 echo '<div class="w-customer-edit-source" id="customerEditSectionSource">';
 $fieldGroups = [
-    ['key'=>'master','title'=>'Stammdaten & Nummern','description'=>'Unternehmensbezeichnung und interne Hauptkundennummer.','icon'=>'database','fields'=>['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name']],
-    ['key'=>'address','title'=>'Hauptadresse & Kontakt','description'=>'Postanschrift und allgemeine Kommunikationsdaten.','icon'=>'location','fields'=>['street'=>'Straße','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
+    ['key'=>'master','title'=>'Stammdaten & Nummern','description'=>'Unternehmensbezeichnung und interne Hauptkundennummer.','icon'=>'database','fields'=>['main_customer_number'=>'Hauptkundennummer','name'=>'Kundenname *','legal_name'=>'Rechtlicher Name','name_addition'=>'Ergänzender Firmenname']],
+    ['key'=>'address','title'=>'Hauptadresse & Kontakt','description'=>'Postanschrift und allgemeine Kommunikationsdaten.','icon'=>'location','fields'=>['street'=>'Straße','street_addition'=>'Straße 2. Zeile','zip'=>'PLZ','city'=>'Ort','country_code'=>'Land','region_id'=>'Bundesland / Region','email'=>'E-Mail','phone'=>'Telefon','website'=>'Website']],
 ];
 foreach ($fieldGroups as $fieldGroup) {
     echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="'.e((string)$fieldGroup['key']).'" data-section-title="'.e((string)$fieldGroup['title']).'" data-section-description="'.e((string)$fieldGroup['description']).'" data-section-icon="'.e((string)$fieldGroup['icon']).'"><h3 class="w-section-title">'.e((string)$fieldGroup['title']).'</h3><div class="w-small w-muted">'.e((string)$fieldGroup['description']).'</div></div>';
@@ -481,4 +481,3 @@ if ($id > 0) {
     echo '<script>(function(){document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-copy-target]");if(!btn)return;var input=document.getElementById(btn.getAttribute("data-copy-target"));if(!input)return;var text=input.value||"";if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text);}else{input.focus();input.select();document.execCommand("copy");}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"In Zwischenablage kopiert.",status:"success",timeout:1800});}});})();</script>';
 }
 page_end();
-

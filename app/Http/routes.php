@@ -239,8 +239,8 @@ $router->post('/admin/documents/upload', [CustomerDocumentController::class, 'up
 $router->get('/admin/documents/download', [CustomerDocumentController::class, 'download'], 'customers.view');
 $router->get('/admin/documents/pdf', [CustomerDocumentController::class, 'pdf'], 'customers.view');
 $router->post('/admin/documents/action', [CustomerDocumentController::class, 'action'], 'customers.edit');
-$router->get('/admin/settings/documents', [CustomerDocumentController::class, 'settings'], 'offers.templates');
-$router->post('/admin/settings/documents', [CustomerDocumentController::class, 'settings'], 'offers.templates');
+$router->get('/admin/settings/documents', [DesignSettingsController::class, 'documentsRedirect'], 'settings.design');
+$router->post('/admin/settings/documents', [DesignSettingsController::class, 'documentsRedirect'], 'settings.design');
 $router->get('/dokument', [CustomerDocumentController::class, 'publicPortal'], Router::PUBLIC);
 $router->get('/dokument/download', [CustomerDocumentController::class, 'publicDownload'], Router::PUBLIC);
 $router->get('/admin/leads/calendar', [LeadController::class, 'calendar'], 'customers.view');

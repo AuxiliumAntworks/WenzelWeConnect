@@ -25,6 +25,11 @@ $assert(str_contains($service, "lastInsertIdForTable('customers')"), 'Audit-sich
 $assert(str_contains($service, "render('customers/form', get_defined_vars())"), 'Formularservice rendert die neue View nicht.');
 $assert(!str_contains($service, 'w-customer-edit-form'), 'Kundenformular-Markup liegt noch im Service.');
 $assert(str_contains($view, 'w-customer-edit-form'), 'Kundenformular-Markup fehlt in der View.');
+$assert(str_contains($service, "'name_addition'=>trim((string)(\$_POST['name_addition'] ?? ''))"), 'Ergänzender Firmenname wird nicht gespeichert.');
+$assert(str_contains($service, "'street_addition'=>trim((string)(\$_POST['street_addition'] ?? ''))"), 'Ergänzender Straßenname wird nicht gespeichert.');
+$assert(str_contains($view, "'name_addition'=>'Ergänzender Firmenname'"), 'Feld für ergänzenden Firmennamen fehlt.');
+$assert(str_contains($view, "'street_addition'=>'Straße 2. Zeile'"), 'Feld für die zweite Straßenzeile fehlt.');
+$assert(strpos($view, "'legal_name'=>'Rechtlicher Name'") < strpos($view, "'name_addition'=>'Ergänzender Firmenname'"), 'Rechtlicher Name muss vor dem ergänzenden Firmennamen stehen.');
 $assert(!str_contains($legacy, 'function wenzel_customer_form_page'), 'Legacy-Kundenformularfunktion ist noch vorhanden.');
 $assert(!str_contains($legacy, "if (\$path === '/admin/customers/create' || \$path === '/admin/customers/edit')"), 'Legacy-Kundenformularroute ist noch vorhanden.');
 

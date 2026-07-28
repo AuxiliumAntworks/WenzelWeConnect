@@ -1,6 +1,6 @@
 # Struktur-Roadmap fuer Wenzel WeConnect
 
-Stand: 2026-07-02
+Stand: 2026-07-20 (Umsetzungsstand je Phase laufend aktualisiert, siehe Phase 9)
 
 Diese Roadmap beschreibt, wie die aktuelle Codebasis schrittweise in eine
 sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und
@@ -121,8 +121,8 @@ Wichtig: Das ist ein Zielbild. Es muss nicht in einem Schritt entstehen.
 
 ## Projektweite Grafikrichtlinien
 
-Alle neuen und geaenderten UI-Teile muessen die Grafikrichtlinien aus
-`_docs/grafikrichtlinien.md` einhalten. Das gilt fuer Admin-Ansichten, Tools,
+Alle neuen und geaenderten UI-Teile muessen die Grafik- und Designregeln aus
+`_docs/grafik-und-designregeln.md` einhalten. Das gilt fuer Admin-Ansichten, Tools,
 Lead-/Tender-/Offer-Bereiche, oeffentliche Seiten und ausgelagerte Assets.
 
 Die Seiten `/admin/offers/` und `/admin/leads/edit` sind die aktuellen

@@ -481,30 +481,6 @@ final class CustomerDocumentController extends AbstractController
         }
     }
 
-    public function settings(): void
-    {
-        $pdo = Database::pdo();
-        $errors = [];
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            csrf_check();
-            try {
-                $place = trim((string)($_POST['customer_document_place'] ?? 'Werndorf')) ?: 'Werndorf';
-                wenzel_offer_setting_save('customer_document_place', $place, 'text', 'Ort für Kundendokumente', 'Ort vor dem Ausgabedatum.');
-                if ((int)($_FILES['letterhead']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                    $path = CustomerDocumentService::storeLetterheadUpload($_FILES['letterhead']);
-                    wenzel_offer_setting_save('customer_document_letterhead_path', $path, 'text', 'Briefpapier für Kundendokumente', 'PDF-Briefpapier für DIN-Anschreiben.');
-                }
-                redirect('/admin/settings/documents?saved=1');
-            } catch (Throwable $e) {
-                $errors[] = $e->getMessage();
-            }
-        }
-        $letterheadAvailable = true;
-        try { $letterheadPath = CustomerDocumentService::letterheadPath(); } catch (Throwable) { $letterheadAvailable = false; $letterheadPath = ''; }
-        $place = trim((string)offer_setting_value('customer_document_place', 'Werndorf')) ?: 'Werndorf';
-        echo $this->render('documents/settings', get_defined_vars());
-    }
-
     public function publicPortal(): void
     {
         $pdo = Database::pdo();

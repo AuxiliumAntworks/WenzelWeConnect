@@ -261,7 +261,7 @@ final class CustomerDocumentService
     public static function document(PDO $pdo, int $documentId): array
     {
         self::requireReady($pdo);
-        $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,c.main_customer_number,c.street customer_street,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,
+        $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,c.name_addition customer_name_addition,c.main_customer_number,c.street customer_street,c.street_addition customer_street_addition,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,
             cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.email contact_email,
             o.offer_number,o.title offer_title,o.project_name offer_project_name,o.status offer_status,
             u.name created_by_name
@@ -666,8 +666,10 @@ final class CustomerDocumentService
             '{customer_briefanrede}' => self::contactSalutation($document, true),
             '{customer.briefanrede}' => self::contactSalutation($document, true),
             '{customer.name}' => (string)($document['customer_name'] ?? ''),
+            '{customer.name_addition}' => (string)($document['customer_name_addition'] ?? ''),
             '{customer.number}' => self::customerNumber($document),
             '{customer.street}' => (string)($document['customer_street'] ?? ''),
+            '{customer.street_addition}' => (string)($document['customer_street_addition'] ?? ''),
             '{customer.zip}' => (string)($document['customer_zip'] ?? ''),
             '{customer.city}' => (string)($document['customer_city'] ?? ''),
             '{customer.contact}' => $contactName,
@@ -961,8 +963,10 @@ final class CustomerDocumentService
         $contactName = self::contactName($document);
         $addressLines = array_filter([
             (string)$document['customer_name'],
+            (string)($document['customer_name_addition'] ?? ''),
             $contactName !== '' ? 'z. H. '.$contactName : '',
             (string)($document['customer_street'] ?? ''),
+            (string)($document['customer_street_addition'] ?? ''),
             trim((string)($document['customer_zip'] ?? '').' '.(string)($document['customer_city'] ?? '')),
             self::countryNameForAddress((string)($document['customer_country_code'] ?? '')),
         ]);
