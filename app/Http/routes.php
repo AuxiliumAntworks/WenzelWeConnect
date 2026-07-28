@@ -19,6 +19,7 @@ use App\Http\Controller\LeadCalendarActionController;
 use App\Http\Controller\LeadCalendarIntegrationController;
 use App\Http\Controller\LeadDocumentController;
 use App\Http\Controller\LeadEmailImportController;
+use App\Http\Controller\LeadExternalMailController;
 use App\Http\Controller\LeadInternalMailController;
 use App\Http\Controller\LeadLinkController;
 use App\Http\Controller\LeadLookupController;
@@ -284,6 +285,8 @@ $router->get('/admin/leads/pdf', [LeadDocumentController::class, 'pdf'], 'custom
 $router->get('/admin/leads/pdf-with-documents', [LeadDocumentController::class, 'pdfWithDocuments'], 'customers.view');
 $router->get('/admin/leads/send-internal', [LeadInternalMailController::class, 'show'], 'offers.mail');
 $router->post('/admin/leads/send-internal', [LeadInternalMailController::class, 'send'], 'offers.mail');
+$router->get('/admin/leads/send-external', [LeadExternalMailController::class, 'show'], 'offers.mail');
+$router->post('/admin/leads/send-external', [LeadExternalMailController::class, 'send'], 'offers.mail');
 $router->get('/admin/leads/link-search', [LeadLinkController::class, 'search'], 'customers.view');
 $router->get('/admin/leads/email-import', [LeadEmailImportController::class, 'show'], 'customers.edit');
 $router->post('/admin/leads/email-import', [LeadEmailImportController::class, 'import'], 'customers.edit');
@@ -344,6 +347,7 @@ $router->post('/admin/offers/load-block-template', [OfferController::class, 'loa
 $router->get('/admin/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');
 $router->get('/admin/offers/source-mail-download', [OfferController::class, 'sourceMailDownload'], 'offers.view');
 $router->get('/admin/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view');
+$router->post('/admin/offers/related-document-delete', [OfferController::class, 'relatedDocumentDelete'], 'offers.edit');
 $router->get('/admin/offers/pdf-download', [OfferController::class, 'pdfDownload'], 'offers.view');
 $router->get('/admin/offers/pdf-archive-download', [OfferController::class, 'pdfArchiveDownload'], 'offers.view');
 $router->get('/admin/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');

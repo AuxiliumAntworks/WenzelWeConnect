@@ -1010,6 +1010,7 @@ function wenzel_mail_template_eyebrow_settings(): array {
         'offer_mail_internal_eyebrow' => ['label'=>'Badge Intern senden', 'default'=>'Interne Prüfung'],
         'offer_sales_sent_notice_eyebrow' => ['label'=>'Badge Außendienst nach Versand', 'default'=>'Angebot versendet'],
         'lead_mail_internal_eyebrow' => ['label'=>'Badge Lead intern senden', 'default'=>'Lead'],
+        'lead_mail_external_eyebrow' => ['label'=>'Badge Lead extern senden', 'default'=>'Unterlagen'],
         'lead_responsible_update_eyebrow' => ['label'=>'Badge Lead-Neuerung', 'default'=>'Lead Update'],
         'lead_introduction_eyebrow' => ['label'=>'Badge Vorstellung Kundenkontakt', 'default'=>'Vorstellung'],
         'spot_price_request_mail_eyebrow' => ['label'=>'Badge Tagespreis-Preisanfrage', 'default'=>'Preisanfrage'],
@@ -1588,11 +1589,13 @@ function wenzel_lead_email_message_entry_text(array $message): string
     return trim(implode("\n",$lines));
 }
 
-function wenzel_lead_store_document_bytes(\PDO $pdo,int $leadId,string $originalName,string $mime,string $binary,?int $userId=null,?int $emailImportId=null,array $meta=[]): int
+function wenzel_lead_store_document_bytes(\PDO $pdo,int $leadId,string $originalName,string $mime,string $binary,?int $userId=null,?int $emailImportId=null,array $meta=[],string $sourceType='outlook_mail_attachment'): int
 {
-    wenzel_lead_email_import_schema_ensure($pdo);
+    // Schema-DDL führt unter MySQL zu einem impliziten Commit. Der aufrufende
+    // Mailimport stellt das Schema daher vor Beginn seiner Transaktion sicher.
+    if(!$pdo->inTransaction()) wenzel_lead_email_import_schema_ensure($pdo);
     $size=strlen($binary);
-    if($size<1 || $size>25*1024*1024) throw new RuntimeException('Anhang „'.$originalName.'“ ist leer oder größer als 25 MB.');
+    if($size<1 || $size>25*1024*1024) throw new RuntimeException('Datei „'.$originalName.'“ ist leer oder größer als 25 MB.');
     $safe=preg_replace('/[^A-Za-z0-9._-]+/','_',basename($originalName))?:'outlook_anhang';
     $dir=wenzel_lead_storage_root().'/'.$leadId;
     if(!is_dir($dir) && !@mkdir($dir,0770,true) && !is_dir($dir)) throw new RuntimeException('Lead-Dokumentenordner konnte nicht angelegt werden.');
@@ -1603,7 +1606,7 @@ function wenzel_lead_store_document_bytes(\PDO $pdo,int $leadId,string $original
     $cols=db_table_columns($pdo,'lead_documents');
     if(isset($cols['source_type'],$cols['source_email_import_id'],$cols['source_meta_json'])){
         $st=$pdo->prepare('INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,source_type,source_email_import_id,source_meta_json,created_at) VALUES (:lead_id,:uploaded_by,:original_name,:stored_name,:mime_type,:file_size,:storage_path,:source_type,:source_email_import_id,:source_meta_json,NOW())');
-        $st->execute([':lead_id'=>$leadId,':uploaded_by'=>$userId?:null,':original_name'=>basename($originalName),':stored_name'=>$stored,':mime_type'=>$mime?:'application/octet-stream',':file_size'=>$size,':storage_path'=>$rel,':source_type'=>'outlook_mail_attachment',':source_email_import_id'=>$emailImportId,':source_meta_json'=>json_encode($meta,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
+        $st->execute([':lead_id'=>$leadId,':uploaded_by'=>$userId?:null,':original_name'=>basename($originalName),':stored_name'=>$stored,':mime_type'=>$mime?:'application/octet-stream',':file_size'=>$size,':storage_path'=>$rel,':source_type'=>$sourceType,':source_email_import_id'=>$emailImportId,':source_meta_json'=>json_encode($meta,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
     } else {
         $st=$pdo->prepare('INSERT INTO lead_documents (lead_id,uploaded_by,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:lead_id,:uploaded_by,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())');
         $st->execute([':lead_id'=>$leadId,':uploaded_by'=>$userId?:null,':original_name'=>basename($originalName),':stored_name'=>$stored,':mime_type'=>$mime?:'application/octet-stream',':file_size'=>$size,':storage_path'=>$rel]);
@@ -1614,7 +1617,7 @@ function wenzel_lead_store_document_bytes(\PDO $pdo,int $leadId,string $original
 function wenzel_lead_mail_import_mode(?string $value, bool $legacyWithAttachments = true): string
 {
     $value = trim((string)$value);
-    return in_array($value, ['mail_with_attachments', 'mail_only', 'attachments_only'], true)
+    return in_array($value, ['eml', 'mail_with_attachments', 'mail_only', 'attachments_only'], true)
         ? $value
         : ($legacyWithAttachments ? 'mail_with_attachments' : 'mail_only');
 }
@@ -1622,8 +1625,9 @@ function wenzel_lead_mail_import_mode(?string $value, bool $legacyWithAttachment
 function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messageId,bool $withAttachments=true,int $connectionId=0,int $mailboxId=0,string $folderId='inbox',string $importMode=''): array
 {
     $importMode=wenzel_lead_mail_import_mode($importMode,$withAttachments);
-    $importMail=$importMode!=='attachments_only';
-    $importAttachments=$importMode!=='mail_only';
+    $importEml=$importMode==='eml';
+    $importMail=in_array($importMode,['mail_with_attachments','mail_only'],true);
+    $importAttachments=in_array($importMode,['mail_with_attachments','attachments_only'],true);
     wenzel_lead_email_import_schema_ensure($pdo);
     $lead=wenzel_lead_full($pdo,$leadId);
     $userId=(int)(current_user_id() ?: 0);
@@ -1639,6 +1643,11 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
     $select='id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments';
     $message=wenzel_graph_request('GET',$base.'/messages/'.rawurlencode($messageId).'?%24select='.rawurlencode($select),$access);
     if($importMode==='attachments_only'&&empty($message['hasAttachments'])){throw new InvalidArgumentException('Diese E-Mail enthält keine Anhänge.');}
+    $emlBinary='';
+    if($importEml){
+        $emlBinary=wenzel_graph_request_raw($base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/$value',$access,'message/rfc822');
+        if($emlBinary==='')throw new RuntimeException('Die vollständige Originalmail konnte nicht geladen werden.');
+    }
     $body=is_array($message['body']??null)?$message['body']:[];
     $content=(string)($body['content']??'');$contentType=strtolower((string)($body['contentType']??''));
     $bodyText=$contentType==='html'?wenzel_html_to_plain_text($content):trim($content);$bodyHtml=$contentType==='html'?$content:'';
@@ -1646,6 +1655,7 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
     $mailDate=wenzel_graph_mail_date_to_db((string)($message['receivedDateTime']??''));
     $mailboxAddress=$mailbox?(string)$mailbox['mailbox_address']:'';
     $cols=db_table_columns($pdo,'lead_email_imports');
+    $emlSaved=0;
     $pdo->beginTransaction();
     try{
         if(isset($cols['source_connection_id'],$cols['source_mailbox_id'],$cols['source_folder_id'],$cols['source_mailbox_address'],$cols['conversation_id'])){
@@ -1659,8 +1669,14 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
         if($emailImportId<1){$q=$pdo->prepare('SELECT id FROM lead_email_imports WHERE lead_id=:lead_id AND graph_message_id=:graph_message_id LIMIT 1');$q->execute([':lead_id'=>$leadId,':graph_message_id'=>(string)($message['id']??$messageId)]);$emailImportId=(int)($q->fetchColumn()?:0);}
         if($importMail){$entryText=wenzel_lead_email_message_entry_text($message);if($mailboxAddress!=='')$entryText="Postfach: ".$mailboxAddress."\n".$entryText;
         $entry=$pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');$entry->execute([':lead_id'=>$leadId,':user_id'=>$userId?:null,':entry_text'=>$entryText]);}
+        if($importEml){
+            $emlSubject=trim((string)($message['subject']??''));$emlSubject=preg_replace('/[^A-Za-z0-9._-]+/u','_',$emlSubject)??'';$emlSubject=trim($emlSubject,'._-')?:'Outlook-Mail';
+            $emlDate=$mailDate?date('Ymd-His',strtotime($mailDate)):date('Ymd-His');
+            wenzel_lead_store_document_bytes($pdo,$leadId,$emlDate.'-'.substr($emlSubject,0,100).'.eml','message/rfc822',$emlBinary,$userId?:null,$emailImportId,['graph_message_id'=>(string)($message['id']??$messageId),'internet_message_id'=>(string)($message['internetMessageId']??''),'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress,'contains_attachments'=>!empty($message['hasAttachments'])],'outlook_mail');
+            $emlSaved=1;
+        }
         $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$userId?:null,':lead_id'=>$leadId]);$pdo->commit();
-    }catch(Throwable $e){$pdo->rollBack();throw $e;}
+    }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     $attachmentsSaved=0;$attachmentErrors=[];
     if($importAttachments&&!empty($message['hasAttachments'])){
         try{$attList=wenzel_graph_request('GET',$base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/attachments?%24top=50',$access);foreach(($attList['value']??[]) as $att){
@@ -1670,9 +1686,9 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
             try{wenzel_lead_store_document_bytes($pdo,$leadId,(string)($full['name']??'outlook_anhang'),(string)($full['contentType']??'application/octet-stream'),$binary,$userId,$emailImportId,['graph_attachment_id'=>$attId,'graph_message_id'=>(string)($message['id']??$messageId),'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress]);$attachmentsSaved++;}catch(Throwable $e){$attachmentErrors[]=$e->getMessage();}
         }$pdo->prepare('UPDATE lead_email_imports SET attachment_count=:cnt WHERE id=:id')->execute([':cnt'=>$attachmentsSaved,':id'=>$emailImportId]);}catch(Throwable $e){$attachmentErrors[]=$e->getMessage();}
     }
-    Audit::log('lead.email_imported',$userId?:null,'lead',(string)$leadId,['message_id'=>$messageId,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode,'attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors]);
+    Audit::log('lead.email_imported',$userId?:null,'lead',(string)$leadId,['message_id'=>$messageId,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode,'eml'=>$emlSaved,'attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors]);
     wenzel_lead_notify_responsible($pdo,$leadId,$userId,($importMode==='attachments_only'?'Outlook-Anhänge importiert: ':'Outlook-E-Mail importiert: ').(string)($message['subject']??''));
-    return ['attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode];
+    return ['eml'=>$emlSaved,'attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode];
 }
 
 function wenzel_lead_entry_is_visible(array $entry): bool

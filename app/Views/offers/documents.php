@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Admin\Ui;
+use App\Auth\Auth;
 use App\Services\CustomerDocumentService;
 
 page_start('Dokumente zum Angebot', 'Originalmails und weitere Angebotsdokumente zentral verwalten.');
@@ -11,6 +12,13 @@ if (isset($_GET['mail_saved'])) {
 if (isset($_GET['mail_error'])) {
     Ui::toast((string)$_GET['mail_error'], 'danger', 'Originalmail konnte nicht gespeichert werden');
 }
+if (isset($_GET['related_document_deleted'])) {
+    Ui::toast('Das Dokument wurde dauerhaft gelöscht.', 'success', 'Dokument gelöscht');
+}
+if (isset($_GET['related_document_error'])) {
+    Ui::toast((string)$_GET['related_document_error'], 'danger', 'Dokument konnte nicht gelöscht werden');
+}
+$canDeleteRelatedDocuments = Auth::can('offers.edit');
 ?>
 <div class="wc-actionbar">
     <div>
@@ -129,6 +137,15 @@ if (isset($_GET['mail_error'])) {
                             <div class="wc-actions uk-flex-right">
                                 <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
                                 <a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a>
+                                <?php if ($canDeleteRelatedDocuments): ?>
+                                    <form method="post" action="/admin/offers/related-document-delete" class="uk-display-inline" onsubmit="return confirm('Dieses Dokument wird dauerhaft gelöscht. Fortfahren?');">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="offer_id" value="<?= (int)$offerId ?>">
+                                        <input type="hidden" name="document_id" value="<?= (int)$doc['id'] ?>">
+                                        <input type="hidden" name="document_source" value="<?= $isLeadDocument ? 'lead_document' : 'customer_document' ?>">
+                                        <button class="uk-button uk-button-danger uk-button-small w-icon-button" type="submit" title="Dokument dauerhaft löschen" aria-label="Dokument dauerhaft löschen"><span uk-icon="trash"></span></button>
+                                    </form>
+                                <?php endif; ?>
                             </div>
                         </td>
                     </tr>

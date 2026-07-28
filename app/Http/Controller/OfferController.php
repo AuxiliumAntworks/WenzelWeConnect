@@ -237,6 +237,7 @@ final class OfferController extends AbstractController
     public function sourceMailAttach(): void { (new OfferDocumentService())->attachSourceMail(); }
     public function sourceMailDownload(): void { (new OfferDocumentService())->downloadSourceMail(); }
     public function leadDocumentDownload(): void { (new OfferDocumentService())->downloadLeadDocument(); }
+    public function relatedDocumentDelete(): void { (new OfferDocumentService())->deleteRelatedDocument(); }
     public function pdfDownload(): void { (new OfferPdfDownloadService())->downloadCurrent(); }
     public function pdfArchiveDownload(): void { (new OfferPdfDownloadService())->downloadArchive(); }
     public function priceRequestCreateSave(): void { (new OfferPriceRequestService())->create(); }

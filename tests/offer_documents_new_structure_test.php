@@ -8,7 +8,7 @@ $service=file_get_contents($root.'/app/Services/OfferDocumentService.php');
 $view=file_get_contents($root.'/app/Views/offers/documents.php');
 foreach([$controller,$legacy,$service,$view] as $source){if(!is_string($source)){throw new RuntimeException('offer document structure source unavailable');}}
 foreach(['wenzel_offer_documents_dispatch','wenzel_offer_source_mail_attach_dispatch','wenzel_offer_source_mail_download_dispatch'] as $dispatcher){if(str_contains($legacy,'function '.$dispatcher)){throw new RuntimeException('legacy offer document dispatcher remains: '.$dispatcher);}}
-foreach(['page()','attachSourceMail()','downloadSourceMail()','downloadLeadDocument()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('offer document controller call missing: '.$call);}}
+foreach(['page()','attachSourceMail()','downloadSourceMail()','downloadLeadDocument()','deleteRelatedDocument()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('offer document controller call missing: '.$call);}}
 if(!str_contains($service,'final class OfferDocumentService')||!str_contains($service,"hash_file('sha256'")||!str_contains($view,"page_start('Dokumente zum Angebot'")){throw new RuntimeException('offer document service/view split incomplete');}
 if(substr_count($view,'class="wc-card uk-margin-top"')!==2||substr_count($view,'class="wc-table-wrap"')!==2||substr_count($view,'class="wc-table"')!==2||!str_contains($view,'class="wc-actionbar"')){throw new RuntimeException('offer document spacing must use canonical design-system card and table components');}
 if(str_contains($view,'w-table-card')||str_contains($view,'class="w-actionbar"')){throw new RuntimeException('offer document view must not mix legacy spacing components with design-system components');}
@@ -48,11 +48,26 @@ foreach([
 foreach([
     '/admin/offers/lead-document-download?offer_id=',
     '/admin/leads/show?id=',
+    '/admin/offers/related-document-delete',
+    'document_source',
+    "Auth::can('offers.edit')",
 ] as $relatedLeadDocumentFeature){
     if(!str_contains($view,$relatedLeadDocumentFeature)){throw new RuntimeException('related lead document UI missing: '.$relatedLeadDocumentFeature);}
 }
 $routes=file_get_contents($root.'/app/Http/routes.php');
 if(!is_string($routes)||!str_contains($routes,"->get('/admin/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view')")){
     throw new RuntimeException('offer lead document download route missing or insufficiently protected');
+}
+if(!str_contains($routes,"->post('/admin/offers/related-document-delete', [OfferController::class, 'relatedDocumentDelete'], 'offers.edit')")){
+    throw new RuntimeException('offer related document delete route missing or insufficiently protected');
+}
+foreach([
+    "Auth::requirePermission('offers.edit')",
+    'csrf_check()',
+    "WHERE d.id=:document_id AND l.offer_id=:offer_id",
+    'WHERE id=:document_id AND offer_id=:offer_id',
+    "Audit::log('offer.related_document.deleted'",
+] as $deleteInvariant){
+    if(!str_contains($service,$deleteInvariant)){throw new RuntimeException('related document deletion invariant missing: '.$deleteInvariant);}
 }
 echo "offer documents new structure test passed\n";

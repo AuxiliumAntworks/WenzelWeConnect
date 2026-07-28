@@ -11,6 +11,7 @@ $leadParent = isset($leadParent) && is_array($leadParent) ? $leadParent : null;
 $leadChildren = isset($leadChildren) && is_array($leadChildren) ? $leadChildren : [];
 
 $leadIsDeleted = !empty($lead['deleted_at']);
+$canSendLeadMail = \App\Auth\Auth::can('offers.mail');
 $isOfferSentSystemEvent = (string)($lead['source'] ?? '') === 'offer_mail';
 $leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : wenzel_lead_type_label((string)($lead['lead_type_code'] ?? ''));
 $leadTypeIcon = wenzel_lead_type_icon((string)($lead['lead_type_code'] ?? ''));
@@ -180,15 +181,18 @@ if (isset($_GET['document_deleted'])) $renderAlert('uk-alert-success', 'Dokument
 if (!empty($_GET['document_error'])) $renderAlert('uk-alert-warning', e((string)$_GET['document_error']));
 if (isset($_GET['lead_mail_sent'])) $renderAlert('uk-alert-success', 'Leaddaten und Dokumente wurden intern versendet.');
 if (!empty($_GET['lead_mail_error'])) $renderAlert('uk-alert-danger', 'Interner Versand fehlgeschlagen: '.e((string)$_GET['lead_mail_error']));
+if (isset($_GET['lead_external_mail_sent'])) $renderAlert('uk-alert-success', 'Die ausgewählten Lead-Dokumente wurden extern versendet.');
+if (!empty($_GET['lead_external_mail_error'])) $renderAlert('uk-alert-danger', 'Externer Versand fehlgeschlagen: '.e((string)$_GET['lead_external_mail_error']));
 $mailImportMode = wenzel_lead_mail_import_mode((string)($_GET['import_mode'] ?? ''), true);
 $mailImportModeLabel = match ($mailImportMode) {
+    'eml' => 'Die vollständige Originalmail wurde als .eml-Datei übernommen.',
     'mail_only' => 'Nur der Mailtext wurde übernommen.',
     'attachments_only' => 'Nur die ausgewählten Anhänge wurden übernommen.',
     default => 'Mailtext und ausgewählte Anhänge wurden übernommen.',
 };
 if (isset($_GET['created_from_mail'])) $renderAlert('uk-alert-success', '<strong>Lead aus Outlook-E-Mail angelegt.</strong> '.$mailImportModeLabel);
 if (isset($_GET['mail_already_imported'])) $renderAlert('uk-alert-primary', 'Diese Outlook-E-Mail wurde bereits als Lead übernommen. Der vorhandene Lead wurde geöffnet.');
-if (isset($_GET['email_imported'])) $renderAlert('uk-alert-success', $mailImportMode === 'attachments_only' ? 'Outlook-Anhänge wurden zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : '') : 'Outlook-E-Mail wurde zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : ''));
+if (isset($_GET['email_imported'])) $renderAlert('uk-alert-success', $mailImportMode === 'eml' ? 'Die vollständige Outlook-E-Mail wurde als .eml-Datei zum Lead hinzugefügt.' : ($mailImportMode === 'attachments_only' ? 'Outlook-Anhänge wurden zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : '') : 'Outlook-E-Mail wurde zum Lead hinzugefügt.'.(((int)($_GET['attachments'] ?? 0) > 0) ? ' '.(int)$_GET['attachments'].' Anhang/Anhänge wurden gespeichert.' : '')));
 if (isset($_GET['email_import_warning'])) $renderAlert('uk-alert-warning', e((string)$_GET['email_import_warning']));
 if ($leadIsDeleted) {
     $renderAlert('uk-alert-warning', '<strong>Dieser Lead ist gelöscht.</strong><br>Gelöscht am '.e(date('d.m.Y H:i', strtotime((string)$lead['deleted_at']))).(!empty($lead['delete_reason']) ? '<br>Grund: '.e((string)$lead['delete_reason']) : ''));
@@ -223,14 +227,14 @@ if ($leadIsDeleted) {
                 <?php if ($primaryEmailHref !== ''): ?><a class="wc-button wc-button--secondary" href="<?= e($primaryEmailHref) ?>"><span uk-icon="mail"></span> E-Mail</a><?php endif; ?>
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="copy"></span> PDF mit Dokumenten</a>
-                <?php if (!$leadIsDeleted): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a><?php endif; ?>
+                <?php if (!$leadIsDeleted && $canSendLeadMail): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-external?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Extern senden</a><?php endif; ?>
                 <div class="uk-inline">
                     <button class="wc-button wc-button--secondary" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
                     <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-action-surface">
                         <ul class="uk-nav uk-dropdown-nav">
                             <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
                             <li><a href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
-                            <?php if (!$leadIsDeleted): ?><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Lead senden</a></li><?php endif; ?>
+                            <?php if (!$leadIsDeleted && $canSendLeadMail): ?><li><a href="/admin/leads/send-external?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Extern senden</a></li><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="forward"></span> Intern senden</a></li><?php endif; ?>
                             <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>
@@ -384,7 +388,7 @@ if ($leadIsDeleted) {
             <section class="w-lead-panel" data-lead-panel="documents" id="lead-documents" hidden>
                 <div class="w-lead-card">
                     <div class="w-lead-card-head">
-                        <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine Outlook-E-Mail samt Anhängen übernehmen.</p></div>
+                        <div><div class="w-lead-kicker">Dateien & E-Mails</div><h2>Dokumente</h2><p>Dateien hochladen oder eine vollständige Outlook-E-Mail als .eml übernehmen.</p></div>
                         <a class="uk-button uk-button-default uk-button-small" href="/admin/leads/email-import?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> E-Mail hinzufügen</a>
                     </div>
                     <?php if (!$leadIsDeleted): ?><form method="post" action="/admin/leads/document-upload" enctype="multipart/form-data" class="w-lead-document-upload uk-margin-bottom"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><?= \App\Admin\Ui::filePicker('documents[]', 'leadDocuments', true, '.pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.eml,message/rfc822', ['required' => true]) ?><button class="wc-button wc-button--primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></form><?php endif; ?>

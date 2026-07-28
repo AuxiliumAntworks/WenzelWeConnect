@@ -148,4 +148,71 @@ final class OfferDocumentService
         }
         fclose($stream);exit;
     }
+
+    public function deleteRelatedDocument(): void
+    {
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); csrf_check();
+        $pdo=Database::pdo();
+        $offerId=(int)($_POST['offer_id'] ?? 0);
+        $documentId=(int)($_POST['document_id'] ?? 0);
+        $source=trim((string)($_POST['document_source'] ?? ''));
+        try {
+            if($offerId<1||$documentId<1||!in_array($source,['customer_document','lead_document'],true)){
+                throw new RuntimeException('Ungültige Dokumentauswahl.');
+            }
+            $offerCheck=$pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');
+            $offerCheck->execute([':id'=>$offerId]);
+            if(!$offerCheck->fetchColumn()){throw new RuntimeException('Angebot nicht gefunden.');}
+
+            $document=null;$file=null;$leadId=0;
+            if($source==='lead_document'){
+                if(!db_table_exists($pdo,'lead_documents')||!db_table_exists($pdo,'leads')){
+                    throw new RuntimeException('Lead-Dokumente sind nicht verfügbar.');
+                }
+                $statement=$pdo->prepare('SELECT d.*,l.id lead_id
+                    FROM lead_documents d
+                    INNER JOIN leads l ON l.id=d.lead_id
+                    WHERE d.id=:document_id AND l.offer_id=:offer_id
+                    LIMIT 1');
+                $statement->execute([':document_id'=>$documentId,':offer_id'=>$offerId]);
+                $document=$statement->fetch();
+                if(!$document){throw new RuntimeException('Das Lead-Dokument gehört nicht zu diesem Angebot.');}
+                $leadId=(int)$document['lead_id'];
+                $root=realpath(wenzel_lead_storage_root());
+                $relative=ltrim(str_replace('\\','/',(string)($document['storage_path'] ?? '')),'/');
+                $resolved=$root!==false?realpath($root.'/'.$relative):false;
+                if($root!==false&&$resolved!==false&&str_starts_with($resolved,$root.DIRECTORY_SEPARATOR)&&is_file($resolved)){$file=$resolved;}
+                $delete=$pdo->prepare('DELETE FROM lead_documents WHERE id=:document_id AND lead_id=:lead_id');
+                $delete->execute([':document_id'=>$documentId,':lead_id'=>$leadId]);
+            }else{
+                if(!CustomerDocumentService::ready($pdo)||!db_has_column($pdo,'customer_documents','offer_id')){
+                    throw new RuntimeException('Kundendokumente sind nicht verfügbar.');
+                }
+                $statement=$pdo->prepare('SELECT * FROM customer_documents WHERE id=:document_id AND offer_id=:offer_id LIMIT 1');
+                $statement->execute([':document_id'=>$documentId,':offer_id'=>$offerId]);
+                $document=$statement->fetch();
+                if(!$document){throw new RuntimeException('Das Kundendokument gehört nicht zu diesem Angebot.');}
+                $storagePath=trim((string)($document['storage_path'] ?? ''));
+                if($storagePath!==''){
+                    $root=realpath(CustomerDocumentService::storageRoot());
+                    $relative=ltrim(str_replace('\\','/',$storagePath),'/');
+                    $resolved=$root!==false?realpath($root.'/'.$relative):false;
+                    if($root!==false&&$resolved!==false&&str_starts_with($resolved,$root.DIRECTORY_SEPARATOR)&&is_file($resolved)){$file=$resolved;}
+                }
+                $delete=$pdo->prepare('DELETE FROM customer_documents WHERE id=:document_id AND offer_id=:offer_id');
+                $delete->execute([':document_id'=>$documentId,':offer_id'=>$offerId]);
+            }
+            if(($delete->rowCount() ?? 0)!==1){throw new RuntimeException('Dokument konnte nicht eindeutig gelöscht werden.');}
+            $fileDeleted=$file===null||@unlink($file);
+            $documentName=(string)($document['original_name'] ?? $document['document_number'] ?? $document['title'] ?? ('Dokument #'.$documentId));
+            Audit::log('offer.related_document.deleted',current_user_id(),'offer',(string)$offerId,['document_id'=>$documentId,'document_source'=>$source,'document_name'=>$documentName,'lead_id'=>$leadId?:null,'file_deleted'=>$fileDeleted]);
+            if($source==='lead_document'&&$leadId>0){
+                try{wenzel_lead_notify_responsible($pdo,$leadId,(int)current_user_id(),'Dokument gelöscht: '.$documentName);}
+                catch(Throwable $notificationError){error_log('Lead document deletion notification failed: '.$notificationError->getMessage());}
+            }
+            redirect('/admin/offers/documents?id='.$offerId.'&related_document_deleted=1');
+        } catch(Throwable $e) {
+            redirect('/admin/offers/documents?id='.$offerId.'&related_document_error='.rawurlencode($e->getMessage()));
+        }
+    }
 }

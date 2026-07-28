@@ -13,11 +13,34 @@ foreach ([
     'csrf_check()' => $service,
     'wenzel_lead_import_outlook_message' => $service,
     'wenzel_m365_mail_save_last_selection' => $service,
+    "\$importMode = 'eml'" => $service,
+    "redirect(\$url.'#lead-documents')" => $service,
     'message_id' => $view,
-    'attachments_only' => $view,
+    'name="import_mode" value="eml"' => $view,
+    'Ganze Mail als .eml hinzufügen' => $view,
 ] as $needle => $haystack) {
     if (!str_contains($haystack, $needle)) {
         fwrite(STDERR, "Missing lead email-import invariant: {$needle}\n");
+        exit(1);
+    }
+}
+foreach ([
+    "['eml', 'mail_with_attachments', 'mail_only', 'attachments_only']",
+    "wenzel_graph_request_raw(\$base.'/messages/'",
+    "'message/rfc822'",
+    "],'outlook_mail')",
+    "'eml'=>\$emlSaved",
+    'if(!$pdo->inTransaction()) wenzel_lead_email_import_schema_ensure($pdo);',
+    'if($pdo->inTransaction())$pdo->rollBack();',
+] as $emlInvariant) {
+    if (!str_contains($legacy, $emlInvariant)) {
+        fwrite(STDERR, "Missing complete .eml import invariant: {$emlInvariant}\n");
+        exit(1);
+    }
+}
+foreach (['mail_with_attachments', 'mail_only', 'attachments_only', '<select'] as $obsoleteChoice) {
+    if (str_contains($view, $obsoleteChoice)) {
+        fwrite(STDERR, "Obsolete lead email-import choice remains: {$obsoleteChoice}\n");
         exit(1);
     }
 }
