@@ -749,6 +749,28 @@ HTML;
         }
         echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
+    } elseif ($isCoverCustomerBlock) {
+        $coverPreviewOffer = (array)($coverCustomerPreview['offer'] ?? []);
+        $coverPreviewLines = (array)($coverCustomerPreview['customer_lines'] ?? []);
+        $coverPreviewAddress = trim((string)($coverCustomerPreview['address'] ?? ''));
+        $coverPreviewEmail = trim((string)(($coverCustomerPreview['contact_email'] ?? '') ?: ($coverCustomerPreview['customer_email'] ?? '')));
+        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamische Kundendaten</strong><br>Dieser Systembaustein wird direkt aus dem Kundenstamm und den Angebotsdaten erzeugt. Änderungen am Kunden werden beim nächsten Öffnen und bei der PDF-Erstellung berücksichtigt.</div></div>';
+        if (!empty($coverCustomerPreview['error']) || !$coverPreviewOffer) {
+            echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>'.e((string)($coverCustomerPreview['error'] ?? 'Für dieses Angebot konnten keine Kundenstammdaten geladen werden.')).'</div></div>';
+        } else {
+            echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-header"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="w-section-title uk-margin-remove">Vorschau der geladenen Stammdaten</h3><div class="w-small w-muted uk-margin-small-top">Entspricht den dynamischen Kundendaten des Angebotsdeckblatts.</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.(int)$offerCustomerIdForBlock.'"><span uk-icon="pencil"></span> Kundenstamm bearbeiten</a></div></div><div class="uk-card-body">';
+            echo '<dl class="uk-description-list">';
+            echo '<dt>Unternehmen und Ansprechpartner</dt><dd>'.($coverPreviewLines ? implode('<br>', array_map(static fn($line): string => e((string)$line), $coverPreviewLines)) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>Adresse</dt><dd>'.($coverPreviewAddress !== '' ? e($coverPreviewAddress) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>E-Mail</dt><dd>'.($coverPreviewEmail !== '' ? e($coverPreviewEmail) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>Projekt</dt><dd>'.(trim((string)($coverPreviewOffer['project_name'] ?? '')) !== '' ? e((string)$coverPreviewOffer['project_name']) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>Angebotsdatum</dt><dd>'.(!empty($coverPreviewOffer['offer_date']) ? e(date('d.m.Y', strtotime((string)$coverPreviewOffer['offer_date']))) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>Gültig bis</dt><dd>'.(!empty($coverPreviewOffer['valid_until']) ? e(date('d.m.Y', strtotime((string)$coverPreviewOffer['valid_until']))) : '<span class="w-muted">—</span>').'</dd>';
+            echo '<dt>Kundenlogo</dt><dd>'.(!empty($coverCustomerPreview['has_logo']) ? '<span class="uk-label uk-label-success">vorhanden</span>' : '<span class="w-muted">nicht hinterlegt</span>').'</dd>';
+            echo '</dl></div></div></div>';
+        }
+        echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
+        echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif (wenzel_offer_is_payment_terms_block($block)) {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(wenzel_offer_customer_payment_terms_variable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
         echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(wenzel_offer_customer_payment_terms_variable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';

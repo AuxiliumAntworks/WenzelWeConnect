@@ -70,47 +70,71 @@ if (isset($_GET['mail_error'])) {
 <section class="wc-card uk-margin-top">
     <div class="wc-card__header">
         <div>
-            <h3 class="wc-card__title">Dokumente aus Leads → Dokumente</h3>
-            <p class="wc-card__subtitle">Erstellte Anschreiben und Uploads mit Bezug auf dieses Angebot.</p>
+            <h3 class="wc-card__title">Weitere Dokumente zum Angebot</h3>
+            <p class="wc-card__subtitle">Direkt zugeordnete Dokumente und Dateien aus verknüpften Leads in einer gemeinsamen Liste.</p>
         </div>
-        <?= Ui::badge((string)count($relatedCustomerDocuments), 'neutral') ?>
+        <?= Ui::badge((string)count($relatedDocuments), 'neutral') ?>
     </div>
     <?php if (!$relatedCustomerDocumentsReady): ?>
         <div class="wc-card__body">
             <?= Ui::alert('Die Zuordnung wird nach Ausführung der Dokumentenmigration 244_customer_document_offer.sql verfügbar.', 'warning') ?>
         </div>
-    <?php else: ?>
+    <?php endif; ?>
+    <?php if (!$relatedLeadDocumentsReady): ?>
+        <div class="wc-card__body">
+            <?= Ui::alert('Die Lead-Dokumenttabellen sind auf diesem System noch nicht verfügbar.', 'warning') ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($relatedCustomerDocumentsReady || $relatedLeadDocumentsReady): ?>
         <div class="wc-table-wrap">
             <table class="wc-table">
-                <thead><tr><th>Dokument</th><th>Typ</th><th>Status</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead>
+                <thead><tr><th>Dokument</th><th>Bezug</th><th>Details</th><th>Erstellt</th><th class="uk-text-right">Aktion</th></tr></thead>
                 <tbody>
-                <?php foreach ($relatedCustomerDocuments as $doc):
-                    $isLetter = (string)$doc['document_type'] === 'letter';
-                    $displayName = $isLetter
-                        ? (string)($doc['document_number'] ?: $doc['title'])
-                        : (string)($doc['original_name'] ?: $doc['title']);
-                    $openUrl = $isLetter
-                        ? '/admin/documents/pdf?id='.(int)$doc['id'].'&disposition=inline'
-                        : '/admin/documents/download?id='.(int)$doc['id'].'&disposition=inline';
+                <?php foreach ($relatedDocuments as $doc):
+                    $isLeadDocument = (string)($doc['_document_source'] ?? '') === 'lead_document';
+                    $isLetter = !$isLeadDocument && (string)($doc['document_type'] ?? '') === 'letter';
+                    $displayName = $isLeadDocument
+                        ? (string)$doc['original_name']
+                        : ($isLetter ? (string)($doc['document_number'] ?: $doc['title']) : (string)($doc['original_name'] ?: $doc['title']));
+                    $openUrl = $isLeadDocument
+                        ? '/admin/offers/lead-document-download?offer_id='.(int)$offerId.'&document_id='.(int)$doc['id'].'&disposition=inline'
+                        : ($isLetter ? '/admin/documents/pdf?id='.(int)$doc['id'].'&disposition=inline' : '/admin/documents/download?id='.(int)$doc['id'].'&disposition=inline');
+                    $creatorName = (string)($isLeadDocument ? ($doc['uploaded_by_name'] ?? '') : ($doc['created_by_name'] ?? ''));
                 ?>
                     <tr>
                         <td>
                             <strong><?= e($displayName) ?></strong>
-                            <div class="w-small w-muted"><?= e((string)$doc['title']) ?><?= !empty($doc['created_by_name']) ? ' · '.e((string)$doc['created_by_name']) : '' ?></div>
+                            <?php if (!$isLeadDocument): ?><div class="w-small w-muted"><?= e((string)$doc['title']) ?></div><?php endif; ?>
                         </td>
-                        <td><?= $isLetter ? '<span class="uk-label">Anschreiben</span>' : '<span class="uk-label">Upload</span>' ?></td>
-                        <td><?= Ui::badge(CustomerDocumentService::statusLabel((string)$doc['status']), (string)$doc['status'] === 'released' ? 'success' : ((string)$doc['status'] === 'rejected' ? 'danger' : 'neutral')) ?></td>
-                        <td><?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?></td>
+                        <td>
+                            <?php if ($isLeadDocument): ?>
+                                <a href="/admin/leads/show?id=<?= (int)$doc['lead_id'] ?>"><?= e((string)($doc['lead_subject'] ?: 'Lead #'.(int)$doc['lead_id'])) ?></a>
+                                <?php if (!empty($doc['lead_deleted_at'])): ?><div class="w-small w-muted">Gelöschter Lead</div><?php endif; ?>
+                            <?php else: ?>
+                                Angebot <?= e((string)$documentOffer['offer_number']) ?>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?php if ($isLeadDocument): ?>
+                                <?= number_format(((int)($doc['file_size'] ?? 0)) / 1024, 1, ',', '.') ?> KB
+                            <?php else: ?>
+                                <?= Ui::badge(CustomerDocumentService::statusLabel((string)$doc['status']), (string)$doc['status'] === 'released' ? 'success' : ((string)$doc['status'] === 'rejected' ? 'danger' : 'neutral')) ?>
+                            <?php endif; ?>
+                        </td>
+                        <td>
+                            <?= e(date('d.m.Y H:i', strtotime((string)$doc['created_at']))) ?>
+                            <?php if ($creatorName !== ''): ?><div class="w-small w-muted"><?= e($creatorName) ?></div><?php endif; ?>
+                        </td>
                         <td class="uk-text-right">
                             <div class="wc-actions uk-flex-right">
-                                <a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a>
+                                <?php if (!$isLeadDocument): ?><a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id=<?= (int)$doc['id'] ?>"><span uk-icon="info"></span> Details</a><?php endif; ?>
                                 <a class="uk-button uk-button-default uk-button-small" href="<?= e($openUrl) ?>" target="_blank" rel="noopener"><span uk-icon="<?= $isLetter ? 'file-pdf' : 'external-link' ?>"></span> <?= $isLetter ? 'PDF öffnen' : 'Datei öffnen' ?></a>
                             </div>
                         </td>
                     </tr>
                 <?php endforeach; ?>
-                <?php if (!$relatedCustomerDocuments): ?>
-                    <tr><td colspan="5"><div class="w-empty">Noch keine Dokumente mit Bezug auf dieses Angebot vorhanden.</div></td></tr>
+                <?php if (!$relatedDocuments): ?>
+                    <tr><td colspan="5"><div class="w-empty">Noch keine weiteren Dokumente mit Bezug auf dieses Angebot vorhanden.</div></td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>

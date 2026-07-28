@@ -80,7 +80,6 @@ final class IntermodalController extends AbstractController
             $ok = curl_exec($ch) !== false;
             $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             $err = curl_error($ch);
-            curl_close($ch);
             return [$ok && $code > 0 && $code < 500, 'HTTP ' . $code . ($err !== '' ? ' (' . $err . ')' : '')];
         };
         [$tileOk, $tileMsg] = $netCheck('https://tile.openstreetmap.org/0/0/0.png');
@@ -191,4 +190,3 @@ final class IntermodalController extends AbstractController
         echo '</body></html>';
     }
 }
-

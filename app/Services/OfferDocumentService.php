@@ -33,6 +33,37 @@ final class OfferDocumentService
             $relatedStmt->execute([':offer_id'=>$offerId]);
             $relatedCustomerDocuments=$relatedStmt->fetchAll() ?: [];
         }
+        $relatedLeadDocumentsReady=db_table_exists($pdo,'leads')
+            && db_table_exists($pdo,'lead_documents')
+            && db_has_column($pdo,'leads','offer_id');
+        $relatedLeadDocuments=[];
+        if($relatedLeadDocumentsReady){
+            $leadDeletedSelect=db_has_column($pdo,'leads','deleted_at')
+                ? ',l.deleted_at lead_deleted_at'
+                : ',NULL lead_deleted_at';
+            $leadDocumentStmt=$pdo->prepare('SELECT d.*,l.id lead_id,l.subject lead_subject,l.status_code lead_status_code,
+                    u.name uploaded_by_name'.$leadDeletedSelect.'
+                FROM lead_documents d
+                INNER JOIN leads l ON l.id=d.lead_id
+                LEFT JOIN users u ON u.id=d.uploaded_by
+                WHERE l.offer_id=:offer_id
+                ORDER BY d.created_at DESC,d.id DESC');
+            $leadDocumentStmt->execute([':offer_id'=>$offerId]);
+            $relatedLeadDocuments=$leadDocumentStmt->fetchAll() ?: [];
+        }
+        $relatedDocuments=[];
+        foreach($relatedCustomerDocuments as $document){
+            $document['_document_source']='customer_document';
+            $relatedDocuments[]=$document;
+        }
+        foreach($relatedLeadDocuments as $document){
+            $document['_document_source']='lead_document';
+            $relatedDocuments[]=$document;
+        }
+        usort($relatedDocuments,static function(array $left,array $right): int {
+            $dateComparison=strcmp((string)($right['created_at'] ?? ''),(string)($left['created_at'] ?? ''));
+            return $dateComparison!==0?$dateComparison:((int)($right['id'] ?? 0)<=> (int)($left['id'] ?? 0));
+        });
         echo (new ViewRenderer())->render('offers/documents',get_defined_vars());
     }
 
@@ -70,5 +101,51 @@ final class OfferDocumentService
         } catch(Throwable $e) {
             http_response_code(404);page_start('Originalmail nicht verfügbar','Die gespeicherte E-Mail konnte nicht geladen werden.');echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div>';page_end();exit;
         }
+    }
+
+    public function downloadLeadDocument(): void
+    {
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        $offerId=(int)($_GET['offer_id'] ?? 0);$documentId=(int)($_GET['document_id'] ?? 0);
+        if($offerId<1||$documentId<1||!db_table_exists($pdo,'lead_documents')){
+            http_response_code(404);exit('Dokument nicht gefunden.');
+        }
+        $statement=$pdo->prepare('SELECT d.*
+            FROM lead_documents d
+            INNER JOIN leads l ON l.id=d.lead_id
+            WHERE d.id=:document_id AND l.offer_id=:offer_id
+            LIMIT 1');
+        $statement->execute([':document_id'=>$documentId,':offer_id'=>$offerId]);
+        $document=$statement->fetch();
+        if(!$document){http_response_code(404);exit('Dokument nicht gefunden.');}
+
+        $root=realpath(dirname(__DIR__,2).'/storage/lead_documents');
+        $relativePath=ltrim(str_replace('\\','/',(string)$document['storage_path']),'/');
+        $file=$root!==false?realpath($root.'/'.$relativePath):false;
+        if($root===false||$file===false||!str_starts_with($file,$root.DIRECTORY_SEPARATOR)||!is_file($file)||!is_readable($file)){
+            http_response_code(404);exit('Datei nicht gefunden.');
+        }
+        $size=filesize($file);
+        if($size===false){http_response_code(404);exit('Dateigröße konnte nicht ermittelt werden.');}
+        $originalName=str_replace(["\r","\n"],'',(string)$document['original_name']);
+        $asciiName=preg_replace('/[^A-Za-z0-9._-]+/','_',$originalName) ?: 'dokument';
+        $stream=fopen($file,'rb');
+        if($stream===false){http_response_code(404);exit('Datei konnte nicht geöffnet werden.');}
+        if(session_status()===PHP_SESSION_ACTIVE){session_write_close();}
+        while(ob_get_level()>0){ob_end_clean();}
+        @set_time_limit(0);
+        $openInline=(string)($_GET['disposition'] ?? '')==='inline';
+        header('Content-Type: '.((string)($document['mime_type'] ?? '') ?: 'application/octet-stream'));
+        header('Content-Length: '.$size);
+        header('Content-Disposition: '.($openInline?'inline':'attachment').'; filename="'.$asciiName.'"; filename*=UTF-8\'\''.rawurlencode($originalName));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store, no-cache, must-revalidate');
+        flush();
+        while(!feof($stream)){
+            $chunk=fread($stream,1024*1024);
+            if($chunk===false){break;}
+            echo $chunk;flush();
+        }
+        fclose($stream);exit;
     }
 }

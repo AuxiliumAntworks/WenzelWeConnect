@@ -203,6 +203,7 @@ $router->post('/admin/settings/logging', [SystemAdministrationController::class,
 $router->get('/admin/settings/improvement-suggestions', [SystemAdministrationController::class, 'improvementSuggestions'], 'settings.view');
 $router->get('/admin/system', [SystemAdministrationController::class, 'status'], 'system.view');
 $router->post('/admin/system', [SystemAdministrationController::class, 'status'], 'system.view');
+$router->get('/admin/system/compatibility', [SystemAdministrationController::class, 'compatibility'], Router::SUPERADMIN);
 $router->get('/admin/settings', [SystemAdministrationController::class, 'settings'], 'settings.view');
 $router->get('/admin/settings/block-categories', [SystemAdministrationController::class, 'blockCategories'], 'offers.blocks');
 $router->get('/admin/settings/customer-defaults', [SystemAdministrationController::class, 'customerDefaults'], 'settings.view');
@@ -340,6 +341,7 @@ $router->post('/admin/offers/move-block', [OfferController::class, 'moveBlock'],
 $router->post('/admin/offers/load-block-template', [OfferController::class, 'loadBlockTemplate'], 'offers.edit');
 $router->get('/admin/offers/source-mail-attach', [OfferController::class, 'sourceMailAttach'], 'offers.edit');
 $router->get('/admin/offers/source-mail-download', [OfferController::class, 'sourceMailDownload'], 'offers.view');
+$router->get('/admin/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view');
 $router->get('/admin/offers/pdf-download', [OfferController::class, 'pdfDownload'], 'offers.view');
 $router->get('/admin/offers/pdf-archive-download', [OfferController::class, 'pdfArchiveDownload'], 'offers.view');
 $router->get('/admin/offers/cooperation-create', [OfferController::class, 'cooperationCreate'], 'offers.edit');

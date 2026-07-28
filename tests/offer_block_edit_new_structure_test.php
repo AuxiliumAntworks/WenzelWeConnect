@@ -23,6 +23,26 @@ if (!str_contains($controller, 'public function blockEdit(): void')
 if (!str_contains($controller, 'csrf_check();')) {
     throw new RuntimeException('offer block edit POST orchestration must enforce CSRF');
 }
+foreach ([
+    'offer_validation_is_cover_customer_block($block)',
+    'wenzel_offer_apply_recipient_address($pdo, $coverOffer)',
+    'offer_cover_customer_lines($coverOffer)',
+    "'customer_lines'=>\$coverCustomerLines",
+] as $coverCustomerLoadInvariant) {
+    if (!str_contains($controller, $coverCustomerLoadInvariant)) {
+        throw new RuntimeException('cover customer master-data loading missing: '.$coverCustomerLoadInvariant);
+    }
+}
+foreach ([
+    'Dynamische Kundendaten',
+    'Vorschau der geladenen Stammdaten',
+    'Kundenstamm bearbeiten',
+    '$isCoverCustomerBlock',
+] as $coverCustomerViewInvariant) {
+    if (!str_contains($view, $coverCustomerViewInvariant)) {
+        throw new RuntimeException('cover customer master-data preview missing: '.$coverCustomerViewInvariant);
+    }
+}
 if (!str_contains($saveService, 'final class OfferBlockEditSaveService')
     || !str_contains($view, "page_start('Baustein bearbeiten'")) {
     throw new RuntimeException('offer block edit service/view split incomplete');

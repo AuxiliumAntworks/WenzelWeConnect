@@ -14,6 +14,7 @@ use App\Services\BrowserTestAccessService;
 use App\Services\EuropeanHolidayService;
 use App\Services\MonthlyVatCheckService;
 use App\Services\MssqlAddressJobService;
+use App\Services\SystemCompatibilityService;
 use App\Services\TrustedNetworkService;
 use PDO;
 use RuntimeException;
@@ -958,6 +959,36 @@ final class SystemAdministrationController extends AbstractController
                 $logs = $pdo->query('SELECT * FROM audit_logs ORDER BY created_at DESC LIMIT 30')->fetchAll();
             }
         echo $this->render('system/status', get_defined_vars());
+    }
+
+    public function compatibility(): void
+    {
+        require_login();
+        if (!current_user_is_superadmin()) {
+            http_response_code(403);
+            exit('Die Kompatibilitätsprüfung ist ausschließlich für Superadmins verfügbar.');
+        }
+        $pdo = Database::pdo();
+        try {
+            $report = (new SystemCompatibilityService())->run($pdo);
+        } catch (Throwable $e) {
+            error_log('System compatibility report failed: '.$e->getMessage());
+            $report = [
+                'checked_at'=>date('Y-m-d H:i:s'),
+                'php_version'=>PHP_VERSION,
+                'sapi'=>PHP_SAPI,
+                'overall'=>'error',
+                'counts'=>['ok'=>0, 'warning'=>0, 'error'=>1, 'info'=>0],
+                'checks'=>[[
+                    'category'=>'System',
+                    'name'=>'Kompatibilitätsprüfung',
+                    'status'=>'error',
+                    'summary'=>'Prüfbericht konnte nicht vollständig erstellt werden',
+                    'details'=>$e::class.': '.$e->getMessage(),
+                ]],
+            ];
+        }
+        echo $this->render('system/compatibility', get_defined_vars());
     }
 
     public function customerDefaults(): void

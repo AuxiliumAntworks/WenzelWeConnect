@@ -2004,10 +2004,25 @@
   background: var(--wc-color-surface-muted);
 }
 
-.wc-offer-comments__textarea {
+.wc-offer-comments__composer .wc-offer-comments__textarea,
+.w-offer-comments-offcanvas .wc-offer-comments__textarea {
   min-height: 7rem;
   margin-top: var(--wc-space-2);
-  background: var(--wc-color-surface);
+  background: #ffffff;
+  color: #111429 !important;
+  -webkit-text-fill-color: #111429;
+  caret-color: #111429;
+}
+
+.wc-offer-comments__textarea:focus {
+  color: #111429 !important;
+  -webkit-text-fill-color: #111429;
+}
+
+.wc-offer-comments__textarea::placeholder {
+  color: #667085;
+  -webkit-text-fill-color: #667085;
+  opacity: 1;
 }
 
 .wc-offer-comments__composer-footer {

@@ -702,12 +702,12 @@ final class ShippingnetCompanyImportService
             curl_setopt_array($ch, [CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>$soap,CURLOPT_HTTPHEADER=>$headers,CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>8,CURLOPT_TIMEOUT=>18,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
             $response = curl_exec($ch); $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
             if ($response === false) { $error = curl_error($ch); }
-            curl_close($ch);
         } else {
             $context = stream_context_create(['http'=>['method'=>'POST','header'=>implode("\r\n",$headers),'content'=>$soap,'timeout'=>18]]);
             $response = @file_get_contents($endpoint, false, $context);
-            if (isset($http_response_header) && is_array($http_response_header)) {
-                foreach ($http_response_header as $line) { if (preg_match('/HTTP\/\S+\s+(\d+)/', $line, $m)) { $httpCode=(int)$m[1]; break; } }
+            $responseHeaders = http_get_last_response_headers();
+            if (is_array($responseHeaders)) {
+                foreach ($responseHeaders as $line) { if (preg_match('/HTTP\/\S+\s+(\d+)/', $line, $m)) { $httpCode=(int)$m[1]; break; } }
             }
             if ($response === false) { $error='Keine Antwort vom VIES-Service erhalten.'; }
         }

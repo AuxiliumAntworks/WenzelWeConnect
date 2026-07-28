@@ -1008,6 +1008,7 @@ function wenzel_mail_template_eyebrow_settings(): array {
         'offer_mail_default_eyebrow' => ['label'=>'Badge PDF senden', 'default'=>'Angebot'],
         'offer_mail_link_eyebrow' => ['label'=>'Badge Link senden', 'default'=>'Angebotslink'],
         'offer_mail_internal_eyebrow' => ['label'=>'Badge Intern senden', 'default'=>'Interne Prüfung'],
+        'offer_sales_sent_notice_eyebrow' => ['label'=>'Badge Außendienst nach Versand', 'default'=>'Angebot versendet'],
         'lead_mail_internal_eyebrow' => ['label'=>'Badge Lead intern senden', 'default'=>'Lead'],
         'lead_responsible_update_eyebrow' => ['label'=>'Badge Lead-Neuerung', 'default'=>'Lead Update'],
         'lead_introduction_eyebrow' => ['label'=>'Badge Vorstellung Kundenkontakt', 'default'=>'Vorstellung'],
@@ -6583,7 +6584,6 @@ if ($path === '/anfrage/uid-check' || $path === '/request/uid-check') {
                 $response = curl_exec($ch);
                 $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 if ($response === false) { $transportError = (string)curl_error($ch); }
-                curl_close($ch);
             }
         } else {
             $context = stream_context_create(['http' => ['method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $soap, 'timeout' => 18]]);
@@ -7557,8 +7557,9 @@ if ($path === '/asset/portal-logo') {
     readfile($fallback); exit;
 }
 
-if ($path === '/asset/favicon') {
+if (in_array($path, ['/asset/favicon', '/favicon.ico'], true)) {
     // Öffentliches Favicon für Admin, Login und Kundenportal.
+    // /favicon.ico deckt zusätzlich automatische Browser-Anfragen ab.
     try {
         $stmt = Database::pdo()->prepare('SELECT file_path, mime_type FROM branding_assets WHERE asset_key = :k AND is_active = 1 LIMIT 1');
         $stmt->execute([':k' => 'site_favicon']);
@@ -9220,7 +9221,6 @@ function wenzel_hmrc_vat_http(string $method, string $url, array $headers = [], 
         $response = curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($response === false) { $error = (string)curl_error($ch); }
-        curl_close($ch);
     } else {
         $context = stream_context_create([
             'http' => [
@@ -9484,7 +9484,6 @@ function customer_vies_check(string $uid, string $fallbackCountry = ''): array {
         $response = curl_exec($ch);
         $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($response === false) { $error = curl_error($ch); }
-        curl_close($ch);
     } else {
         $context = stream_context_create([
             'http' => [
@@ -10792,7 +10791,7 @@ function wenzel_m365_profile_save_connection(PDO $pdo,int $userId,array $token,a
 function wenzel_graph_binary_request(string $url,string $accessToken): array {
     if(!function_exists('curl_init'))throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.');
     $ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$accessToken,'Accept: image/*'],CURLOPT_TIMEOUT=>30]);
-    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$contentType=(string)(curl_getinfo($ch,CURLINFO_CONTENT_TYPE)?:'');$error=curl_error($ch);curl_close($ch);
+    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$contentType=(string)(curl_getinfo($ch,CURLINFO_CONTENT_TYPE)?:'');$error=curl_error($ch);
     if($body===false)throw new RuntimeException('Graph-HTTP-Fehler: '.$error);
     if($status<200||$status>=300){$json=json_decode((string)$body,true);$message=is_array($json)?(string)($json['error']['message']??$json['error_description']??'Microsoft Graph Fehler'):'Microsoft Graph Fehler';throw new RuntimeException($message,$status);}
     return ['body'=>(string)$body,'content_type'=>$contentType!==''?$contentType:'image/jpeg','status'=>$status];
@@ -15323,7 +15322,6 @@ function wenzel_dashboard_greeting_ai_generate(PDO $pdo, int $count, string $ton
     $raw = curl_exec($ch);
     $err = curl_error($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
-    curl_close($ch);
     if ($raw === false || $status < 200 || $status >= 300) {
         throw new RuntimeException('KI-Anfrage fehlgeschlagen: HTTP '.$status.($err !== '' ? ' · '.$err : ''));
     }
@@ -21030,7 +21028,6 @@ function wenzel_http_post_form(string $url, array $data): array {
     $body = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
-    curl_close($ch);
     if ($body === false) { throw new RuntimeException('OAuth-HTTP-Fehler: '.$error); }
     $json = json_decode((string)$body, true);
     if (!is_array($json)) { throw new RuntimeException('OAuth-Antwort ist kein gültiges JSON: '.mb_substr((string)$body,0,500)); }
@@ -21072,7 +21069,7 @@ function wenzel_graph_request_raw(string $url, string $accessToken, string $acce
     if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.'); }
     $ch=curl_init($url);
     curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPGET=>true,CURLOPT_TIMEOUT=>60,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$accessToken,'Accept: '.$accept]]);
-    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$error=curl_error($ch);curl_close($ch);
+    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$error=curl_error($ch);
     if($body===false){throw new RuntimeException('Graph-HTTP-Fehler: '.$error);}
     if($status<200||$status>=300){throw new RuntimeException('Microsoft Graph MIME-Export fehlgeschlagen (HTTP '.$status.').');}
     if((string)$body===''){throw new RuntimeException('Microsoft Graph hat eine leere MIME-Datei geliefert.');}
@@ -21714,9 +21711,16 @@ function wenzel_offer_portal_notify(array $offer, string $action, string $reason
     $fromEmail = offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com');
     $fromName = offer_setting_value('offer_mail_from_name', 'Wenzel Logistics');
     $replyTo = filter_var($customerEmail, FILTER_VALIDATE_EMAIL) ? $customerEmail : $fromEmail;
-    $subject = wenzel_offer_portal_action_label($action) . ': ' . (string)$offer['offer_number'] . ' · ' . (string)$offer['customer_name'];
+    $offerTitle = trim((string)($offer['title'] ?? ''));
+    $subjectParts = array_values(array_filter([
+        trim((string)($offer['offer_number'] ?? '')),
+        $offerTitle,
+        trim((string)($offer['customer_name'] ?? '')),
+    ], static fn(string $value): bool => $value !== ''));
+    $subject = wenzel_offer_portal_action_label($action) . ': ' . implode(' · ', $subjectParts);
     $body = "Im Kundenportal wurde eine Aktion zu einem Angebot ausgeführt.\n\n";
     $body .= "Angebot: " . (string)$offer['offer_number'] . "\n";
+    if ($offerTitle !== '') { $body .= "Angebotstitel: " . $offerTitle . "\n"; }
     $body .= "Kunde: " . (string)$offer['customer_name'] . "\n";
     $body .= "Aktion: " . wenzel_offer_portal_action_label($action) . "\n";
     $body .= "Name: " . ($customerName !== '' ? $customerName : '—') . "\n";
@@ -21841,7 +21845,8 @@ function wenzel_offer_portal_public_head(string $title): void {
     $colors = wenzel_portal_action_colors();
     $logoHeight = wenzel_customer_portal_logo_height();
     $mobileLogoHeight = max(28, min(64, $logoHeight - 8));
-    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).'</title>'.($seoNoindexNofollow ? '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">' : '').'<link rel="icon" href="/asset/favicon"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><style>:root{--w-portal-accept:'.e($colors['accepted']).';--w-portal-change:'.e($colors['change_requested']).';--w-portal-reject:'.e($colors['rejected']).';--w-portal-logo-height:'.(int)$logoHeight.'px;--w-portal-logo-height-mobile:'.(int)$mobileLogoHeight.'px;}body{background:#f4f5f7}.w-public-shell{max-width:1120px;margin:0 auto;padding:34px 18px 60px}.w-public-hero{background:#111429;color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:22px}.w-public-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px}.w-public-hero-content{min-width:0}.w-public-logo-wrap{display:flex;justify-content:flex-end;align-items:center}.w-public-logo{display:block;height:var(--w-portal-logo-height);width:auto;max-width:min(420px,34vw);object-fit:contain}.w-public-hero h1{color:#fff;margin:0}.w-public-hero .w-muted{color:rgba(255,255,255,.72)!important}.w-public-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:18px}.w-public-action-card textarea{min-height:120px}.w-public-contact{border-left:4px solid #82BC21}.w-public-contact-person{display:flex;gap:14px;align-items:flex-start}.w-public-contact-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;flex-shrink:0;background:#f4f5f7}.w-public-contact-placeholder{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef1f5;color:#111429;font-weight:800;flex-shrink:0;border:2px solid #e5e7eb}.w-public-contact-body{min-width:0}.w-public-contact-role{display:inline-flex;margin-bottom:7px;padding:3px 8px;border-radius:999px;background:#eef8e5;color:#315f0d;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em}.w-public-status{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.w-public-status span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;font-size:.9rem}.w-public-status .w-public-status-badge{border:0;font-weight:800;color:#fff}.w-public-status .w-public-status-accepted{background:var(--w-portal-accept)}.w-public-status .w-public-status-change{background:var(--w-portal-change);color:#111429}.w-public-status .w-public-status-rejected{background:var(--w-portal-reject)}.w-public-status .w-public-status-neutral{background:rgba(255,255,255,.16)}.w-public-btn-row{display:flex;gap:10px;flex-wrap:wrap}.w-public-action-btn{color:#fff!important;border:0!important;font-weight:700;box-shadow:0 10px 22px rgba(17,20,41,.12);}.w-public-action-btn:hover{filter:brightness(.94);color:#fff!important}.w-public-action-accept{background:var(--w-portal-accept)!important}.w-public-action-change{background:var(--w-portal-change)!important;color:#111429!important}.w-public-action-change:hover{color:#111429!important}.w-public-action-reject{background:var(--w-portal-reject)!important}.w-public-footer{margin-top:22px;padding:18px 22px;border-radius:16px;background:#fff;border:1px solid rgba(17,20,41,.08);display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.w-public-footer-links{display:flex;gap:10px;flex-wrap:wrap}.w-public-footer-links a{font-weight:700;color:#111429}.w-public-contact-list{display:grid;gap:12px}@media(max-width:900px){.w-public-grid{grid-template-columns:1fr}.w-public-hero-main{grid-template-columns:1fr}.w-public-logo-wrap{justify-content:flex-start;order:-1}.w-public-logo{height:var(--w-portal-logo-height-mobile);max-width:240px}} </style></head><body><div class="w-public-shell">';
+    $portalNoindexNofollow = (bool)($GLOBALS['seoNoindexNofollow'] ?? true);
+    echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.e($title).'</title>'.($portalNoindexNofollow ? '<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">' : '').'<link rel="icon" href="/asset/favicon"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><style>:root{--w-portal-accept:'.e($colors['accepted']).';--w-portal-change:'.e($colors['change_requested']).';--w-portal-reject:'.e($colors['rejected']).';--w-portal-logo-height:'.(int)$logoHeight.'px;--w-portal-logo-height-mobile:'.(int)$mobileLogoHeight.'px;}body{background:#f4f5f7}.w-public-shell{max-width:1120px;margin:0 auto;padding:34px 18px 60px}.w-public-hero{background:#111429;color:#fff;border-radius:20px;padding:22px 26px;margin-bottom:22px}.w-public-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:22px}.w-public-hero-content{min-width:0}.w-public-logo-wrap{display:flex;justify-content:flex-end;align-items:center}.w-public-logo{display:block;height:var(--w-portal-logo-height);width:auto;max-width:min(420px,34vw);object-fit:contain}.w-public-hero h1{color:#fff;margin:0}.w-public-hero .w-muted{color:rgba(255,255,255,.72)!important}.w-public-grid{display:grid;grid-template-columns:1.4fr .8fr;gap:18px}.w-public-action-card textarea{min-height:120px}.w-public-contact{border-left:4px solid #82BC21}.w-public-contact-person{display:flex;gap:14px;align-items:flex-start}.w-public-contact-photo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #e5e7eb;flex-shrink:0;background:#f4f5f7}.w-public-contact-placeholder{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#eef1f5;color:#111429;font-weight:800;flex-shrink:0;border:2px solid #e5e7eb}.w-public-contact-body{min-width:0}.w-public-contact-role{display:inline-flex;margin-bottom:7px;padding:3px 8px;border-radius:999px;background:#eef8e5;color:#315f0d;font-size:.74rem;font-weight:800;text-transform:uppercase;letter-spacing:.02em}.w-public-status{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.w-public-status span{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;font-size:.9rem}.w-public-status .w-public-status-badge{border:0;font-weight:800;color:#fff}.w-public-status .w-public-status-accepted{background:var(--w-portal-accept)}.w-public-status .w-public-status-change{background:var(--w-portal-change);color:#111429}.w-public-status .w-public-status-rejected{background:var(--w-portal-reject)}.w-public-status .w-public-status-neutral{background:rgba(255,255,255,.16)}.w-public-btn-row{display:flex;gap:10px;flex-wrap:wrap}.w-public-action-btn{color:#fff!important;border:0!important;font-weight:700;box-shadow:0 10px 22px rgba(17,20,41,.12);}.w-public-action-btn:hover{filter:brightness(.94);color:#fff!important}.w-public-action-accept{background:var(--w-portal-accept)!important}.w-public-action-change{background:var(--w-portal-change)!important;color:#111429!important}.w-public-action-change:hover{color:#111429!important}.w-public-action-reject{background:var(--w-portal-reject)!important}.w-public-footer{margin-top:22px;padding:18px 22px;border-radius:16px;background:#fff;border:1px solid rgba(17,20,41,.08);display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.w-public-footer-links{display:flex;gap:10px;flex-wrap:wrap}.w-public-footer-links a{font-weight:700;color:#111429}.w-public-contact-list{display:grid;gap:12px}@media(max-width:900px){.w-public-grid{grid-template-columns:1fr}.w-public-hero-main{grid-template-columns:1fr}.w-public-logo-wrap{justify-content:flex-start;order:-1}.w-public-logo{height:var(--w-portal-logo-height-mobile);max-width:240px}} </style></head><body><div class="w-public-shell">';
 }
 
 function wenzel_offer_portal_public_foot(): void {
@@ -23961,9 +23966,7 @@ function wenzel_qr_svg_data_uri(string $value, int $size = 116): string {
         if (!class_exists('Endroid\\QrCode\\QrCode') || !class_exists('Endroid\\QrCode\\Writer\\SvgWriter')) { return ''; }
         $qrCodeClass = 'Endroid\\QrCode\\QrCode';
         $writerClass = 'Endroid\\QrCode\\Writer\\SvgWriter';
-        $qrCode = method_exists($qrCodeClass, 'create') ? $qrCodeClass::create($value) : new $qrCodeClass($value);
-        if (method_exists($qrCode, 'setSize')) { $qrCode = $qrCode->setSize($size); }
-        if (method_exists($qrCode, 'setMargin')) { $qrCode = $qrCode->setMargin(6); }
+        $qrCode = new $qrCodeClass(data: $value, size: max(32, $size), margin: 6);
         $writer = new $writerClass();
         $result = $writer->write($qrCode);
         if (method_exists($result, 'getString')) {
@@ -25529,7 +25532,6 @@ function offer_intermodal_geocode_address(string $address, string $countryCode =
     $body = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
-    curl_close($ch);
     if ($body === false || $status < 200 || $status >= 300) {
         return ['ok'=>false, 'message'=>'Adresse konnte nicht geokodiert werden.'.($error ? ' '.$error : '')];
     }
@@ -25570,7 +25572,6 @@ function offer_intermodal_http_get_json(string $url, int $timeout = 12): array {
     $body = curl_exec($ch);
     $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     $error = curl_error($ch);
-    curl_close($ch);
     if ($body === false || $status < 200 || $status >= 300) {
         return ['ok'=>false, 'message'=>'Externer Kartendienst konnte nicht erreicht werden.'.($error ? ' '.$error : ''), 'status'=>$status];
     }
@@ -26202,7 +26203,6 @@ function offer_intermodal_osm_fetch_tiles(array $tiles): array {
             $result[$key] = null;
         }
         curl_multi_remove_handle($mh, $ch);
-        curl_close($ch);
     }
     curl_multi_close($mh);
     return $result;
@@ -26289,7 +26289,6 @@ function offer_intermodal_pdf_rail_overpass_fetch(array $polygonLatLon, bool $ma
         ]);
         $body = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
         if ($body !== false && $status === 200) {
             $json = json_decode($body, true);
             if (is_array($json) && is_array($json['elements'] ?? null)) { return $json['elements']; }
@@ -32639,7 +32638,6 @@ function offer_block_structured_html(array $block, array $data): string {
             $title = trim((string)($item['title'] ?? ''));
             $description = trim((string)($item['description'] ?? ''));
             $runtimeLabel = offer_service_runtime_label($item);
-            $countryLabel = offer_service_countries_label($item);
             $priceLabel = $isIncluded ? '' : offer_service_price_label($item);
             $scaleHtml = offer_service_scale_rows_pdf_html($item, $pdfBaseFontSize, $pdfDescriptionFontSize);
 
@@ -32662,9 +32660,6 @@ function offer_block_structured_html(array $block, array $data): string {
             }
             if ($priceLabel !== '') {
                 $html .= '<div style="color:#6b7280;font-size:'.htmlspecialchars((string)$pdfMetaFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.2;margin-top:3px;">Aufpreis: '.htmlspecialchars($priceLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
-            }
-            if ($countryLabel !== 'alle Länder') {
-                $html .= '<div style="color:#6b7280;font-size:'.htmlspecialchars((string)max(5.0, $pdfMetaFontSize - 0.3), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.2;margin-top:2px;">Gültig für: '.htmlspecialchars($countryLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div>';
             }
             $html .= '</div>';
         }

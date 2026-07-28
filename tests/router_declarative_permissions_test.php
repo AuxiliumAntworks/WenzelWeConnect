@@ -126,6 +126,7 @@ foreach (['GET', 'POST'] as $method) {
 
 $offerRouteExpectations = [
     ['GET', '/admin/offers/documents', 'documents', 'offers.view'],
+    ['GET', '/admin/offers/lead-document-download', 'leadDocumentDownload', 'offers.view'],
     ['GET', '/admin/offers/send-mail', 'sendMail', 'offers.mail'],
     ['POST', '/admin/offers/send-mail', 'sendMail', 'offers.mail'],
     ['GET', '/admin/offers/send-link-mail', 'sendLinkMail', 'offers.mail'],

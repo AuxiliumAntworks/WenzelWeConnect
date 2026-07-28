@@ -8,7 +8,7 @@ $service=file_get_contents($root.'/app/Services/OfferDocumentService.php');
 $view=file_get_contents($root.'/app/Views/offers/documents.php');
 foreach([$controller,$legacy,$service,$view] as $source){if(!is_string($source)){throw new RuntimeException('offer document structure source unavailable');}}
 foreach(['wenzel_offer_documents_dispatch','wenzel_offer_source_mail_attach_dispatch','wenzel_offer_source_mail_download_dispatch'] as $dispatcher){if(str_contains($legacy,'function '.$dispatcher)){throw new RuntimeException('legacy offer document dispatcher remains: '.$dispatcher);}}
-foreach(['page()','attachSourceMail()','downloadSourceMail()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('offer document controller call missing: '.$call);}}
+foreach(['page()','attachSourceMail()','downloadSourceMail()','downloadLeadDocument()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('offer document controller call missing: '.$call);}}
 if(!str_contains($service,'final class OfferDocumentService')||!str_contains($service,"hash_file('sha256'")||!str_contains($view,"page_start('Dokumente zum Angebot'")){throw new RuntimeException('offer document service/view split incomplete');}
 if(substr_count($view,'class="wc-card uk-margin-top"')!==2||substr_count($view,'class="wc-table-wrap"')!==2||substr_count($view,'class="wc-table"')!==2||!str_contains($view,'class="wc-actionbar"')){throw new RuntimeException('offer document spacing must use canonical design-system card and table components');}
 if(str_contains($view,'w-table-card')||str_contains($view,'class="w-actionbar"')){throw new RuntimeException('offer document view must not mix legacy spacing components with design-system components');}
@@ -20,12 +20,39 @@ foreach([
     if(!str_contains($service,$relatedDocumentInvariant)){throw new RuntimeException('related customer document lookup missing: '.$relatedDocumentInvariant);}
 }
 foreach([
-    'Dokumente aus Leads → Dokumente',
-    'Erstellte Anschreiben und Uploads mit Bezug auf dieses Angebot.',
+    'Weitere Dokumente zum Angebot',
+    'Direkt zugeordnete Dokumente und Dateien aus verknüpften Leads in einer gemeinsamen Liste.',
     '/admin/documents/show?id=',
     '/admin/documents/pdf?id=',
     '/admin/documents/download?id=',
 ] as $relatedDocumentFeature){
     if(!str_contains($view,$relatedDocumentFeature)){throw new RuntimeException('related customer document UI missing: '.$relatedDocumentFeature);}
+}
+foreach([
+    "db_table_exists(\$pdo,'lead_documents')",
+    'INNER JOIN leads l ON l.id=d.lead_id',
+    'WHERE l.offer_id=:offer_id',
+    '$relatedLeadDocuments',
+    'd.id=:document_id AND l.offer_id=:offer_id',
+] as $relatedLeadDocumentInvariant){
+    if(!str_contains($service,$relatedLeadDocumentInvariant)){throw new RuntimeException('related lead document lookup missing: '.$relatedLeadDocumentInvariant);}
+}
+foreach([
+    '$relatedDocuments',
+    "['_document_source']='customer_document'",
+    "['_document_source']='lead_document'",
+    'usort($relatedDocuments',
+] as $mergedDocumentInvariant){
+    if(!str_contains($service,$mergedDocumentInvariant)){throw new RuntimeException('merged related document lookup missing: '.$mergedDocumentInvariant);}
+}
+foreach([
+    '/admin/offers/lead-document-download?offer_id=',
+    '/admin/leads/show?id=',
+] as $relatedLeadDocumentFeature){
+    if(!str_contains($view,$relatedLeadDocumentFeature)){throw new RuntimeException('related lead document UI missing: '.$relatedLeadDocumentFeature);}
+}
+$routes=file_get_contents($root.'/app/Http/routes.php');
+if(!is_string($routes)||!str_contains($routes,"->get('/admin/offers/lead-document-download', [OfferController::class, 'leadDocumentDownload'], 'offers.view')")){
+    throw new RuntimeException('offer lead document download route missing or insufficiently protected');
 }
 echo "offer documents new structure test passed\n";

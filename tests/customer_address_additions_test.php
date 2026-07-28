@@ -25,8 +25,9 @@ foreach (['customer_name_addition', 'customer_street_addition'] as $alias) {
         throw new RuntimeException('customer document address addition missing: '.$alias);
     }
 }
-if (!str_contains($customerShow, "\$customer['name_addition']")
-    || !str_contains($customerShow, "\$customer['street_addition']")) {
+if (!str_contains($customerShow, "\$c['name_addition']")
+    || !str_contains($customerShow, "\$c['street_addition']")
+    || str_contains($customerShow, "\$customer[")) {
     throw new RuntimeException('customer main address does not render both additions');
 }
 if (!str_contains($offerPdfService, 'c.name_addition AS customer_name_addition')

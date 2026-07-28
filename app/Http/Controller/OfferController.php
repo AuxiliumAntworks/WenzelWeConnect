@@ -236,6 +236,7 @@ final class OfferController extends AbstractController
     public function loadBlockTemplate(): void { (new OfferBlockActionService())->loadTemplate(); }
     public function sourceMailAttach(): void { (new OfferDocumentService())->attachSourceMail(); }
     public function sourceMailDownload(): void { (new OfferDocumentService())->downloadSourceMail(); }
+    public function leadDocumentDownload(): void { (new OfferDocumentService())->downloadLeadDocument(); }
     public function pdfDownload(): void { (new OfferPdfDownloadService())->downloadCurrent(); }
     public function pdfArchiveDownload(): void { (new OfferPdfDownloadService())->downloadArchive(); }
     public function priceRequestCreateSave(): void { (new OfferPriceRequestService())->create(); }
@@ -542,6 +543,50 @@ final class OfferController extends AbstractController
             $offerCustomerIdForBlock = (int)($offerCustomerStmt->fetchColumn() ?: 0);
         } catch (Throwable) {
             $offerCustomerIdForBlock = 0;
+        }
+
+        $isCoverCustomerBlock = offer_validation_is_cover_customer_block($block);
+        $coverCustomerPreview = [];
+        if ($isCoverCustomerBlock) {
+            try {
+                $nameAdditionSelect = db_column_exists('customers', 'name_addition') ? ',c.name_addition AS customer_name_addition' : ',NULL AS customer_name_addition';
+                $streetAdditionSelect = db_column_exists('customers', 'street_addition') ? ',c.street_addition' : ',NULL AS street_addition';
+                $logoSelect = db_column_exists('customers', 'customer_logo_path') ? ',c.customer_logo_path' : ',NULL AS customer_logo_path';
+                $coverStmt = $pdo->prepare('SELECT o.*,c.name AS customer_name,c.main_customer_number,c.street,c.zip,c.city,c.country_code,c.email AS customer_email,c.phone AS customer_phone'
+                    .$nameAdditionSelect.$streetAdditionSelect.$logoSelect.',
+                    cc.salutation AS contact_salutation,cc.first_name AS contact_first_name,cc.last_name AS contact_last_name,
+                    cc.title AS contact_title,cc.position AS contact_position,cc.department AS contact_department,
+                    cc.email AS contact_email,cc.phone AS contact_phone,cc.mobile AS contact_mobile
+                    FROM offers o
+                    INNER JOIN customers c ON c.id=o.customer_id
+                    LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id
+                    WHERE o.id=:offer_id
+                    LIMIT 1');
+                $coverStmt->execute([':offer_id'=>$offerId]);
+                $coverOffer = $coverStmt->fetch() ?: [];
+                if ($coverOffer) {
+                    $coverOffer = wenzel_offer_apply_recipient_address($pdo, $coverOffer);
+                    $coverCustomerLines = offer_cover_customer_lines($coverOffer);
+                    $coverCountryName = offer_cover_country_name((string)($coverOffer['country_code'] ?? ''));
+                    $coverAddressParts = array_values(array_filter([
+                        trim((string)($coverOffer['street'] ?? '')),
+                        trim((string)($coverOffer['street_addition'] ?? '')),
+                        trim(trim((string)($coverOffer['zip'] ?? '').' '.(string)($coverOffer['city'] ?? ''))),
+                        $coverCountryName,
+                    ], static fn(string $value): bool => $value !== ''));
+                    $coverCustomerPreview = [
+                        'offer'=>$coverOffer,
+                        'customer_lines'=>$coverCustomerLines,
+                        'address'=>implode(', ', $coverAddressParts),
+                        'contact_email'=>trim((string)($coverOffer['contact_email'] ?? '')),
+                        'customer_email'=>trim((string)($coverOffer['customer_email'] ?? '')),
+                        'has_logo'=>trim((string)($coverOffer['customer_logo_path'] ?? '')) !== '',
+                    ];
+                }
+            } catch (Throwable $e) {
+                error_log('Offer cover customer preview failed for offer '.$offerId.': '.$e->getMessage());
+                $coverCustomerPreview = ['error'=>'Kundendaten konnten nicht aus dem Stamm geladen werden.'];
+            }
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {

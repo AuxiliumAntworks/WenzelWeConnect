@@ -529,7 +529,6 @@ final class RouteDistanceService
         $body = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $error = curl_error($ch);
-        curl_close($ch);
         if ($body === false || $status < 200 || $status >= 300) {
             return ['ok' => false, 'message' => 'Externer Routendienst konnte nicht erreicht werden'.($status > 0 ? ' (HTTP '.$status.')' : '.').($error !== '' ? ' '.$error : '')];
         }

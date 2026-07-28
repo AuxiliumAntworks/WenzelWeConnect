@@ -3,13 +3,13 @@
   "description": "Starter package for Wenzel offer and calculation backend",
   "type": "project",
   "require": {
-    "php": ">=8.3",
+    "php": ">8.4",
     "ext-pdo": "*",
     "ext-json": "*",
     "ext-dom": "*",
     "ext-mbstring": "*",
     "spomky-labs/otphp": "^11.3",
-    "endroid/qr-code": "^5.0",
+    "endroid/qr-code": "^6.1",
     "mpdf/mpdf": "^8.2.5"
   },
   "autoload": {

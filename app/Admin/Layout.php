@@ -302,6 +302,7 @@ final class Layout
     {
         $activePath = $activePath ?: (parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH) ?: '/admin');
         $isSysadmin = $user && Auth::isSysadmin((int)($user['id'] ?? 0));
+        $isSuperadmin = $user && Auth::isSuperadmin((int)($user['id'] ?? 0));
 
         $mainItems = [
             ['/admin', 'Dashboard', 'home'],
@@ -433,9 +434,16 @@ final class Layout
                 ['/admin/settings/help', 'Hilfesystem', 'question'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
+                ['/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
         ];
+        if (!$isSuperadmin && isset($settingsSections['System & Kontrolle'])) {
+            $settingsSections['System & Kontrolle'] = array_values(array_filter(
+                $settingsSections['System & Kontrolle'],
+                static fn(array $item): bool => (string)($item[0] ?? '') !== '/admin/system/compatibility'
+            ));
+        }
         if (!$isSysadmin && isset($settingsSections['System & Kontrolle'])) {
             $sysadminOnlyPaths = [
                 '/admin/system/test-500',
@@ -606,7 +614,10 @@ final class Layout
             echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
             if (Auth::can('customers.view')) { echo '<li' . ($isActive('/admin/address-book-sync') ? ' class="uk-active"' : '') . '><a href="/admin/address-book-sync"><span uk-icon="refresh"></span><span>Adressbuch-Synchronisierung</span></a></li>'; }
             if ($helpVisible) { echo '<li' . ($isActive('/admin/help') ? ' class="uk-active"' : '') . '><a href="/admin/help"><span uk-icon="question"></span><span>Hilfe &amp; Handbuch</span></a></li>'; }
-            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) { echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>'; }
+            if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) {
+                echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>';
+                echo '<li' . ($isActive('/admin/system/compatibility') ? ' class="uk-active"' : '') . '><a href="/admin/system/compatibility"><span uk-icon="check"></span><span>Kompatibilitätsprüfung</span></a></li>';
+            }
             if ($isSysadmin) { echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
             echo '</ul>';

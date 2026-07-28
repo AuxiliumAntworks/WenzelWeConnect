@@ -1,13 +1,13 @@
 <?php return array(
     'root' => array(
         'name' => 'wenzel/offer-calculation-tool',
-        'pretty_version' => '1.0.0+no-version-set',
-        'version' => '1.0.0.0',
-        'reference' => null,
+        'pretty_version' => 'dev-main',
+        'version' => 'dev-main',
+        'reference' => '366fc72dbc43aebc25b0913aedc265e951432b53',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
-        'dev' => false,
+        'dev' => true,
     ),
     'versions' => array(
         'bacon/bacon-qr-code' => array(
@@ -29,9 +29,9 @@
             'dev_requirement' => false,
         ),
         'endroid/qr-code' => array(
-            'pretty_version' => '5.1.0',
-            'version' => '5.1.0.0',
-            'reference' => '393fec6c4cbdc1bd65570ac9d245704428010122',
+            'pretty_version' => '6.1.3',
+            'version' => '6.1.3.0',
+            'reference' => '5fa534856ed95649d67c0eab0cabc03ab1d8e0e2',
             'type' => 'library',
             'install_path' => __DIR__ . '/../endroid/qr-code',
             'aliases' => array(),
@@ -146,9 +146,9 @@
             'dev_requirement' => false,
         ),
         'wenzel/offer-calculation-tool' => array(
-            'pretty_version' => '1.0.0+no-version-set',
-            'version' => '1.0.0.0',
-            'reference' => null,
+            'pretty_version' => 'dev-main',
+            'version' => 'dev-main',
+            'reference' => '366fc72dbc43aebc25b0913aedc265e951432b53',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
