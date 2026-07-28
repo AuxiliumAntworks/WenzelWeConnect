@@ -87,14 +87,7 @@ page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldu
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="lead_calendar_auto_sync_enabled"'.checked(offer_setting_value('lead_calendar_auto_sync_enabled','1')==='1').'> Automatische Synchronisierung aktiv</label><div class="w-small w-muted">Webhooks verarbeiten Änderungen sofort; Delta-Abgleich dient als Sicherheitsnetz.</div></div>';
     echo '<div class="uk-width-1-4@m"><label>Delta-Intervall (Min.)</label><input class="uk-input" type="number" min="5" max="1440" name="lead_calendar_delta_interval_minutes" value="'.e(offer_setting_value('lead_calendar_delta_interval_minutes','10')).'"></div>';
     echo '<div class="uk-width-1-4@m"><label>Konfliktfenster (Min.)</label><input class="uk-input" type="number" min="0" max="1440" name="lead_calendar_conflict_minutes" value="'.e(offer_setting_value('lead_calendar_conflict_minutes','5')).'"></div>';
-    $leadCronKey=trim((string)offer_setting_value('lead_calendar_cron_key',''));
-    if($leadCronKey===''){
-        $leadCronKey=bin2hex(random_bytes(16));
-        // Den beim ersten Öffnen angezeigten Schlüssel sofort dauerhaft speichern.
-        // Sonst zeigt die Oberfläche einen gültig aussehenden, aber vom Cron-Endpunkt nicht akzeptierten Schlüssel.
-        wenzel_offer_setting_save('lead_calendar_cron_key',$leadCronKey,'text','Outlook Kalender Cron-Schlüssel','Schützt den automatischen Delta- und Subscription-Abgleich.');
-    }
-    echo '<div class="uk-width-1-1"><label>Cron-Schlüssel</label><input class="uk-input" name="lead_calendar_cron_key" value="'.e($leadCronKey).'"><div class="w-small w-muted">Kalender alle 5 Minuten: <code>/cron/lead-calendar-sync?key='.e($leadCronKey).'</code><br>Adressbuch-Queue jede Minute: <code>/cron/customer-contact-address-book-sync?key='.e($leadCronKey).'</code></div></div>';
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert>Kalender- und Adressbuchabgleich verwenden den gemeinsamen <strong>System-Cron-Schlüssel</strong>. <a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a>.</div></div>';
     echo '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><strong>Webhook-URL</strong><div><code>'.e(wenzel_lead_calendar_webhook_url()).'</code></div><div class="w-small w-muted">Subscriptions werden automatisch angelegt und vor Ablauf erneuert. Täglicher Vollabgleich erfolgt automatisch über denselben Cron-Endpunkt.</div></div></div>';
 
     echo '<div class="uk-width-2-3@m"><div class="w-soft uk-padding-small"><strong>Datumslogik</strong><div class="w-small w-muted">Beginn des Leads → Wiedervorlage → Erstellungszeitpunkt. Ende des Leads oder definierte Standarddauer.</div></div></div>';

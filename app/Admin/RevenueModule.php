@@ -25,7 +25,6 @@ final class RevenueModule
             '/admin/revenue/import-now',
             '/admin/revenue/import-reprocess',
             '/admin/revenue/encoding-repair',
-            '/admin/revenue/cron-key-save',
             '/admin/revenue/profile-save',
             '/admin/revenue/company-import-reprocess',
             '/admin/revenue/company-import-report-send',
@@ -65,7 +64,6 @@ final class RevenueModule
             '/admin/revenue/import-now' => self::importNow($pdo),
             '/admin/revenue/import-reprocess' => self::importReprocess($pdo),
             '/admin/revenue/encoding-repair' => self::encodingRepair($pdo),
-            '/admin/revenue/cron-key-save' => self::cronKeySave($pdo),
             '/admin/revenue/profiles' => self::profiles($pdo),
             '/admin/revenue/profile-edit' => self::profileEdit($pdo),
             '/admin/revenue/profile-save' => self::profileSave($pdo),
@@ -370,8 +368,7 @@ final class RevenueModule
     {
         Auth::requirePermission('revenue.import');$runs=RevenueService::importRuns($pdo,300);$root=RevenueService::rootDirectory();
         Layout::pageStart('Umsatzimporte','Automatische CSV-Verarbeitung, Importprotokolle und Fehlerkontrolle.',Auth::user(),'Controlling');self::moduleNav('imports');self::flash();
-        $cronKey=''; try{$stmt=$pdo->prepare("SELECT setting_value FROM offer_settings WHERE setting_key='revenue_import_cron_key' AND is_active=1 LIMIT 1");$stmt->execute();$cronKey=(string)($stmt->fetchColumn()?:'');}catch(Throwable){}
-        echo '<div class="wc-card"><div class="wc-actionbar"><div><h3>Automatischer Import</h3><p>Überwacht <code>'.\e($root).'</code>. Erfolgreiche Dateien werden archiviert; unbekannte Strukturen angehalten.</p></div><div class="wc-actions"><form method="post" action="/admin/revenue/import-now">'.\csrf_field().'<button class="wc-button wc-button--primary"><span uk-icon="refresh"></span><span>Import jetzt ausführen</span></button></form><form method="post" action="/admin/revenue/encoding-repair" onsubmit="return confirm(\'Bereits importierte Kunden-, Team- und Disponentennamen auf fehlerhafte Zeichenkodierung prüfen und reparieren?\')">'.\csrf_field().'<button class="wc-button wc-button--secondary"><span uk-icon="warning"></span><span>Zeichenkodierung reparieren</span></button></form></div></div><form method="post" action="/admin/revenue/cron-key-save" class="uk-margin-top">'.\csrf_field().'<div class="uk-grid-small" uk-grid><div class="uk-width-expand@m">'.self::input('revenue_import_cron_key','Cron-Schlüssel',$cronKey,'text','Sicherer, zufälliger Schlüssel').'</div><div class="uk-width-auto@m uk-flex uk-flex-bottom"><button class="wc-button wc-button--secondary"><span uk-icon="check"></span><span>Schlüssel speichern</span></button></div></div></form><p class="w-small w-muted">Cron: <code>/cron/revenue-import?key='.\e($cronKey !== '' ? $cronKey : 'CRON_KEY').'</code> · Empfohlen alle 15 Minuten.</p></div>';
+        echo '<div class="wc-card"><div class="wc-actionbar"><div><h3>Automatischer Import</h3><p>Überwacht <code>'.\e($root).'</code>. Erfolgreiche Dateien werden archiviert; unbekannte Strukturen angehalten.</p></div><div class="wc-actions"><form method="post" action="/admin/revenue/import-now">'.\csrf_field().'<button class="wc-button wc-button--primary"><span uk-icon="refresh"></span><span>Import jetzt ausführen</span></button></form><form method="post" action="/admin/revenue/encoding-repair" onsubmit="return confirm(\'Bereits importierte Kunden-, Team- und Disponentennamen auf fehlerhafte Zeichenkodierung prüfen und reparieren?\')">'.\csrf_field().'<button class="wc-button wc-button--secondary"><span uk-icon="warning"></span><span>Zeichenkodierung reparieren</span></button></form></div></div><p class="w-small w-muted">Der Import verwendet den gemeinsamen <strong>System-Cron-Schlüssel</strong>. <a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a> · empfohlen alle 15 Minuten.</p></div>';
         echo '<div class="wc-table-wrap uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle wc-table"><thead><tr><th>Import</th><th>Datei / Profil</th><th>Status</th><th class="uk-text-right">Zeilen</th><th class="uk-text-right">Neu</th><th class="uk-text-right">Aktualisiert</th><th class="uk-text-right">Unverändert</th><th class="uk-text-right">Nicht zugeordnet</th><th class="uk-text-right">Warnungen</th><th>Fehler</th><th></th></tr></thead><tbody>';
         foreach($runs as $run){$status=(string)$run['status'];$badge=$status==='imported'?'success':($status==='failed'?'danger':($status==='profile_unknown'?'warning':'info'));echo '<tr id="run-'.(int)$run['id'].'"><td><a href="/admin/revenue/imports/show?id='.(int)$run['id'].'"><strong>#'.(int)$run['id'].'</strong></a><div class="w-small w-muted">'.\e((string)($run['started_at']?:$run['created_at'])).'</div></td><td><strong>'.\e((string)$run['original_filename']).'</strong><div class="w-small w-muted">'.\e((string)($run['profile_name']?:'Kein Profil')).' v'.(int)($run['profile_version']??0).'</div></td><td>'.Ui::badge(self::importStatusLabel($status),$badge).'</td><td class="uk-text-right">'.(int)$run['total_rows'].'</td><td class="uk-text-right">'.(int)$run['inserted_rows'].'</td><td class="uk-text-right">'.(int)$run['updated_rows'].'</td><td class="uk-text-right">'.(int)$run['unchanged_rows'].'</td><td class="uk-text-right">'.(int)$run['unmatched_rows'].'</td><td class="uk-text-right">'.(int)$run['warning_rows'].'</td><td>'.($run['error_message']?'<strong>'.\e((string)$run['error_reference']).'</strong><div class="w-small">'.\e((string)$run['error_message']).'</div>':'—').'</td><td><div class="wc-table-actions"><a class="wc-button wc-button--ghost wc-button--small" href="/admin/revenue/imports/show?id='.(int)$run['id'].'"><span uk-icon="search"></span><span>Details</span></a>'.(in_array($status,['failed','profile_unknown'],true)?'<form method="post" action="/admin/revenue/import-reprocess">'.\csrf_field().'<input type="hidden" name="id" value="'.(int)$run['id'].'"><button class="wc-button wc-button--ghost wc-button--small"><span uk-icon="refresh"></span><span>Erneut</span></button></form>':'').'</div></td></tr>';}
         if(!$runs)echo '<tr><td colspan="11">'.Ui::emptyState('Noch keine Importläufe','CSV-Dateien in das Importverzeichnis legen oder manuell starten.','upload').'</td></tr>';echo '</tbody></table></div>';
@@ -451,15 +448,6 @@ final class RevenueModule
         } catch(Throwable $e) {
             $_SESSION['revenue_error'] = $e->getMessage();
         }
-        \redirect('/admin/revenue/imports');
-    }
-
-    private static function cronKeySave(PDO $pdo): bool
-    {
-        Auth::requirePermission('revenue.import');
-        $key=trim((string)($_POST['revenue_import_cron_key']??''));
-        if($key==='' || mb_strlen($key)<24){$_SESSION['revenue_error']='Der Cron-Schlüssel muss mindestens 24 Zeichen lang sein.';\redirect('/admin/revenue/imports');}
-        try{$stmt=$pdo->prepare("INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES ('revenue_import_cron_key',:value,'text','Umsatzimport Cron-Schlüssel','Cron-Schlüssel für den automatischen Umsatzimport',1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),is_active=1,updated_at=NOW()");$stmt->execute([':value'=>$key]);$_SESSION['revenue_flash']='Cron-Schlüssel gespeichert.';}catch(Throwable $e){$_SESSION['revenue_error']=$e->getMessage();}
         \redirect('/admin/revenue/imports');
     }
 

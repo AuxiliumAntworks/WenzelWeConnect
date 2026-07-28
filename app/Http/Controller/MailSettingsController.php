@@ -132,10 +132,6 @@ final class MailSettingsController extends AbstractController
                 $save('offer_sales_reminder_enabled', isset($_POST['offer_sales_reminder_enabled']) ? '1' : '0', 'boolean', 'Außendienst-Reminder aktiv', 'Steuert, ob offene Angebote automatisch beim Außendienst nachgefasst werden.');
                 $save('offer_sales_reminder_default_days', (string)max(0, (int)($_POST['offer_sales_reminder_default_days'] ?? 7)), 'number', 'Standard-Reminder Außendienst Tage', 'Wird bei neuen Angeboten als Standard übernommen. 0 deaktiviert.');
                 $save('offer_sales_reminder_repeat_days', (string)max(0, (int)($_POST['offer_sales_reminder_repeat_days'] ?? 0)), 'number', 'Wiedererinnerung Außendienst Tage', 'Nach einer gesendeten Erinnerung wird nach dieser Anzahl Tage erneut erinnert. 0 deaktiviert.');
-                $postedCronKey = trim((string)($_POST['offer_sales_reminder_cron_key'] ?? ''));
-                if ($postedCronKey === '') { $postedCronKey = offer_setting_value('offer_sales_reminder_cron_key', ''); }
-                if ($postedCronKey === '') { $postedCronKey = bin2hex(random_bytes(16)); }
-                $save('offer_sales_reminder_cron_key', $postedCronKey, 'text', 'Außendienst-Reminder Cron-Schlüssel', 'Optionaler Schlüssel für externen Cron-Aufruf.');
                 $save('offer_mail_m365_client_id', trim((string)($_POST['offer_mail_m365_client_id'] ?? '')), 'text', 'Microsoft 365 Client ID', 'Microsoft Entra App Registration / Application Client ID.');
                 $postedM365Secret = (string)($_POST['offer_mail_m365_client_secret'] ?? '');
                 if ($postedM365Secret !== '') {

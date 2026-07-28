@@ -47,23 +47,35 @@ final class LeadCalendarIntegrationService
     public function cron(): void
     {
         header('Content-Type: application/json; charset=utf-8');
-        $expected = trim((string) offer_setting_value('lead_calendar_cron_key', ''));
-        $provided = trim((string) ($_GET['key'] ?? ($_SERVER['HTTP_X_CRON_KEY'] ?? '')));
-        if ($provided === '' && !empty($_SERVER['HTTP_AUTHORIZATION']) && preg_match('/^Bearer\s+(.+)$/i', (string) $_SERVER['HTTP_AUTHORIZATION'], $match)) {
-            $provided = trim((string) $match[1]);
-        }
+        header('Cache-Control: no-store');
+        header('Referrer-Policy: no-referrer');
+        $expected = wenzel_system_cron_key();
+        $provided = wenzel_cron_provided_key();
         if ($expected === '') {
-            $this->json(503, ['ok' => false, 'error' => 'cron_key_not_configured', 'hint' => 'Microsoft- und Kalendereinstellungen einmal öffnen und speichern.']);
+            $this->json(503, ['ok' => false, 'error' => 'cron_key_not_configured', 'hint' => 'Unter System → Cronjobs einen System-Cron-Schlüssel erzeugen.']);
         }
         if ($provided === '' || !hash_equals($expected, $provided)) {
-            $this->json(403, ['ok' => false, 'error' => 'forbidden', 'hint' => 'Der übergebene Cron-Schlüssel stimmt nicht mit dem unter System → Microsoft Login gespeicherten Schlüssel überein.']);
+            $this->json(403, ['ok' => false, 'error' => 'forbidden', 'hint' => 'Der übergebene Schlüssel stimmt nicht mit dem System-Cron-Schlüssel überein.']);
         }
+        $deadline = microtime(true) + 30.0;
+        $hadGraphDeadline = array_key_exists('wenzel_graph_request_deadline', $GLOBALS);
+        $previousGraphDeadline = $GLOBALS['wenzel_graph_request_deadline'] ?? null;
+        $GLOBALS['wenzel_graph_request_deadline'] = $deadline;
         try {
-            $result = wenzel_lead_calendar_auto_run(Database::pdo(), !empty($_GET['force']));
-            $this->json(200, ['ok' => true, 'result' => $result, 'time' => date('c')]);
+            $result = wenzel_lead_calendar_auto_run(Database::pdo(), !empty($_GET['force']), $deadline);
+            $status = 200;
+            $payload = ['ok' => true, 'result' => $result, 'time' => date('c')];
         } catch (Throwable $exception) {
-            $this->json(500, ['ok' => false, 'error' => $exception->getMessage()]);
+            $status = 500;
+            $payload = ['ok' => false, 'error' => $exception->getMessage()];
+        } finally {
+            if ($hadGraphDeadline) {
+                $GLOBALS['wenzel_graph_request_deadline'] = $previousGraphDeadline;
+            } else {
+                unset($GLOBALS['wenzel_graph_request_deadline']);
+            }
         }
+        $this->json($status, $payload);
     }
 
     private function json(int $status, array $payload): never

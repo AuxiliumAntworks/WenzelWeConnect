@@ -15,7 +15,7 @@ if (PHP_SAPI === 'cli') {
     }
     $_GET['key'] = $_GET['key'] ?? $key;
     $_SERVER['REQUEST_METHOD'] = 'GET';
-    $_SERVER['REQUEST_URI'] = '/cron/sales-reminders?key=' . rawurlencode((string)($_GET['key'] ?? ''));
+    $_SERVER['REQUEST_URI'] = '/cron/sales-reminders';
     $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 } else {
     // Wenn dieser physische Pfad direkt per URL aufgerufen wird, normalisieren wir

@@ -434,6 +434,7 @@ final class Layout
                 ['/admin/settings/help', 'Hilfesystem', 'question'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
+                ['/admin/system/cron-jobs', 'Cronjobs', 'clock'],
                 ['/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
                 ['/admin/system', 'Systemstatus', 'server'],
             ],

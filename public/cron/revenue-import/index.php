@@ -1,6 +1,6 @@
 <?php
 // Automatischer Umsatzimport für Shipping.net und Translogica.
-// CLI: php public/cron/revenue-import/index.php CRON_KEY
+// Direkter CLI-Aufruf: php index.php --key=SYSTEM_CRON_KEY
 if (PHP_SAPI === 'cli') {
     global $argv;
     $key = '';
@@ -12,7 +12,7 @@ if (PHP_SAPI === 'cli') {
     }
     $_GET['key'] = $_GET['key'] ?? $key;
     $_SERVER['REQUEST_METHOD'] = 'GET';
-    $_SERVER['REQUEST_URI'] = '/cron/revenue-import?key=' . rawurlencode((string)($_GET['key'] ?? ''));
+    $_SERVER['REQUEST_URI'] = '/cron/revenue-import';
     $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 } else {
     $query = $_SERVER['QUERY_STRING'] ?? '';

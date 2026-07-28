@@ -96,7 +96,7 @@ $expectations = [
     'UNIQUE KEY uq_contact_address_book_queue_target' => $queueMigration,
     '/cron/customer-contact-address-book-sync' => $cronWrapper,
     '/cron/customer-contact-address-book-sync/index.php' => $legacy,
-    'Adressbuch-Queue jede Minute' => (string)file_get_contents($root.'/app/Views/system/oauth-login.php'),
+    '/admin/system/cron-jobs' => (string)file_get_contents($root.'/app/Views/system/oauth-login.php'),
     'ADD COLUMN IF NOT EXISTS birthday DATE NULL' => $birthdayMigration,
     "'birthday' => 'DATE NULL'" => $legacy,
 ];

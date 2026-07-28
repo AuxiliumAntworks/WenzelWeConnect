@@ -8464,13 +8464,8 @@ function wenzel_render_exchange_rate_tools(array $rateData, bool $canRefresh = f
 if ($path === '/cron/revenue-import') {
     header('Content-Type: application/json; charset=utf-8');
     $pdo = Database::pdo();
-    $expected = '';
-    try {
-        $stmt = $pdo->prepare("SELECT setting_value FROM offer_settings WHERE setting_key='revenue_import_cron_key' AND is_active=1 LIMIT 1");
-        $stmt->execute();
-        $expected = trim((string)($stmt->fetchColumn() ?: ''));
-    } catch (Throwable) {}
-    $provided = trim((string)($_GET['key'] ?? ''));
+    $expected = wenzel_system_cron_key();
+    $provided = wenzel_cron_provided_key();
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
         echo json_encode(['ok'=>false,'error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
@@ -8490,8 +8485,8 @@ if ($path === '/cron/revenue-import') {
 if ($path === '/cron/monthly-vat-check') {
     header('Content-Type: application/json; charset=utf-8');
     $pdo = Database::pdo();
-    $expected = trim((string)offer_setting_value('monthly_vat_check_cron_key', ''));
-    $provided = trim((string)($_GET['key'] ?? ''));
+    $expected = wenzel_system_cron_key();
+    $provided = wenzel_cron_provided_key();
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
         $response = ['ok'=>false,'status'=>'forbidden','error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.','configured'=>$expected !== '','provided'=>$provided !== ''];
@@ -8553,9 +8548,11 @@ if ($path === '/cron/monthly-vat-check') {
 
 if ($path === '/cron/mssql-address-jobs') {
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
     $pdo = Database::pdo();
-    $expected = trim((string)offer_setting_value('mssql_address_queue_cron_key', ''));
-    $provided = trim((string)($_GET['key'] ?? ''));
+    $expected = wenzel_system_cron_key();
+    $provided = wenzel_cron_provided_key();
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
         echo json_encode(['ok'=>false,'status'=>'forbidden','error'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
@@ -8573,8 +8570,8 @@ if ($path === '/cron/mssql-address-jobs') {
 if ($path === '/cron/address0-bmd-import') {
     header('Content-Type: application/json; charset=utf-8');
     $pdo = Database::pdo();
-    $expected = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
-    $provided = trim((string)($_GET['key'] ?? ''));
+    $expected = wenzel_system_cron_key();
+    $provided = wenzel_cron_provided_key();
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
         $response = ['ok'=>false,'status'=>'forbidden','error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.','configured'=>$expected !== '','provided'=>$provided !== ''];
@@ -8598,9 +8595,11 @@ if ($path === '/cron/address0-bmd-import') {
 
 if ($path === '/cron/contact-data-completion') {
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    header('Referrer-Policy: no-referrer');
     $pdo = Database::pdo();
-    $expected = trim((string)offer_setting_value('contact_data_completion_cron_key', ''));
-    $provided = trim((string)($_GET['key'] ?? ''));
+    $expected = wenzel_system_cron_key();
+    $provided = wenzel_cron_provided_key();
     if ($expected === '' || !hash_equals($expected, $provided)) {
         http_response_code(403);
         echo json_encode(['ok'=>false,'error'=>'forbidden','hint'=>'Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
@@ -8789,8 +8788,6 @@ function wenzel_admin_dashboard_dispatch(): void {
     $dashboardBmdStatusMessage = '';
     $dashboardVatRunCount = null;
     $dashboardBmdRunCount = null;
-    $dashboardVatCronKey = trim((string)offer_setting_value('monthly_vat_check_cron_key', ''));
-    $dashboardBmdCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
     $dashboardVatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
     $dashboardVatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
     $dashboardCronStatuses = [
@@ -8854,16 +8851,7 @@ function wenzel_admin_dashboard_dispatch(): void {
         echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div>';
         echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($dashboardBmdStatusMessage !== '' ? ' · '.e($dashboardBmdStatusMessage) : '').'</div>';
         echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
-        if ($dashboardVatCronKey !== '') {
-            echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/monthly-vat-check?key='.e(rawurlencode($dashboardVatCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> UID-Cron testen</a>';
-        } else {
-            echo '<span class="uk-label uk-label-warning">UID-Cron-Key fehlt</span>';
-        }
-        if ($dashboardBmdCronKey !== '') {
-            echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/address0-bmd-import?key='.e(rawurlencode($dashboardBmdCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> BMD-Cron testen</a>';
-        } else {
-            echo '<span class="uk-label uk-label-warning">BMD-Cron-Key fehlt</span>';
-        }
+        echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/cron-jobs"><span uk-icon="clock"></span> Cronjobs verwalten</a>';
         echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/build-check"><span uk-icon="search"></span> Build prüfen</a>';
         echo '</div>';
         echo '</div>';
@@ -11301,38 +11289,66 @@ function wenzel_lead_calendar_apply_delta(\PDO $pdo,int $userId,bool $forceFull=
     $pdo->prepare($sql)->execute([':uid'=>$userId,':cid'=>$calendarId,':delta'=>$deltaLink?:($state['delta_link']??null),':ws'=>$start->setTimezone(new DateTimeZone('Europe/Vienna'))->format('Y-m-d H:i:s'),':we'=>$end->setTimezone(new DateTimeZone('Europe/Vienna'))->format('Y-m-d H:i:s')]);
     return $result;
 }
-function wenzel_lead_calendar_auto_run(\PDO $pdo,bool $force=false): array {
-    wenzel_lead_calendar_schema_ensure($pdo);$total=['users'=>0,'processed'=>0,'updated'=>0,'unchanged'=>0,'conflict'=>0,'deleted'=>0,'imported'=>0,'failed'=>0,'subscriptions'=>0];
-    $rows=$pdo->query('SELECT user_id,last_synced_at FROM user_m365_calendar_connections WHERE connection_status="connected"')->fetchAll();
-    foreach($rows as $row){$uid=(int)$row['user_id'];$total['users']++;
-        try{$sub=wenzel_lead_calendar_subscription_ensure($pdo,$uid,false);if(($sub['status']??'')==='active')$total['subscriptions']++;}catch(Throwable $e){$total['failed']++;}
-        // v1035: bestehende oder noch nicht verknüpfte Angebotsversände automatisch
-        // in „Wenzel WeLead“ anlegen bzw. auf den Wenzel-Stand zurücksetzen.
+function wenzel_lead_calendar_auto_run(\PDO $pdo,bool $force=false,?float $deadline=null): array {
+    wenzel_lead_calendar_schema_ensure($pdo);
+    $total=['users'=>0,'processed'=>0,'updated'=>0,'unchanged'=>0,'conflict'=>0,'deleted'=>0,'imported'=>0,'failed'=>0,'subscriptions'=>0,'partial'=>false];
+    $deadlineReached=static fn(): bool=>$deadline!==null&&microtime(true)>=$deadline;
+    $rows=$pdo->query('SELECT user_id,last_synced_at FROM user_m365_calendar_connections WHERE connection_status="connected" ORDER BY user_id ASC')->fetchAll();
+    foreach($rows as $row){
+        if($deadlineReached()){$total['partial']=true;break;}
+        $uid=(int)$row['user_id'];
+        $total['users']++;
         try{
-            $protected=$pdo->prepare('SELECT id FROM leads WHERE responsible_user_id=:uid AND source="offer_mail" AND created_at>=DATE_SUB(NOW(),INTERVAL 365 DAY) ORDER BY id ASC');
+            $sub=wenzel_lead_calendar_subscription_ensure($pdo,$uid,false);
+            if(($sub['status']??'')==='active')$total['subscriptions']++;
+        }catch(Throwable $e){$total['failed']++;}
+
+        // Delta zuerst verarbeiten: Änderungen aus Outlook dürfen nicht hinter
+        // umfangreichen Wiederholungsjobs warten.
+        if($deadlineReached()){$total['partial']=true;break;}
+        $st=$pdo->prepare('SELECT last_delta_at,last_full_at FROM lead_calendar_sync_states WHERE user_id=:uid');
+        $st->execute([':uid'=>$uid]);
+        $state=$st->fetch()?:[];
+        $due=$force||empty($state['last_delta_at'])||strtotime((string)$state['last_delta_at'])<=time()-wenzel_lead_calendar_delta_minutes()*60;
+        if($due){
+            $full=empty($state['last_full_at'])||strtotime((string)$state['last_full_at'])<=time()-86400;
+            try{
+                $r=wenzel_lead_calendar_apply_delta($pdo,$uid,$full);
+                foreach(['processed','updated','unchanged','conflict','deleted','imported','failed'] as $k)$total[$k]+=(int)$r[$k];
+            }catch(Throwable $e){
+                $total['failed']++;
+                $pdo->prepare('INSERT INTO lead_calendar_sync_states (user_id,calendar_id,last_status,last_error,created_at,updated_at) VALUES (:uid,"","error",:err,NOW(),NOW()) ON DUPLICATE KEY UPDATE last_status="error",last_error=VALUES(last_error),updated_at=NOW()')->execute([':uid'=>$uid,':err'=>$e->getMessage()]);
+            }
+        }
+
+        // Nur fehlende, fehlerhafte oder seit der letzten Übertragung geänderte
+        // Angebotsversände nachholen. Erfolgreiche Einträge werden nicht bei jedem
+        // Fünf-Minuten-Lauf erneut an Microsoft gesendet.
+        if($deadlineReached()){$total['partial']=true;break;}
+        try{
+            $protected=$pdo->prepare('SELECT id FROM leads WHERE responsible_user_id=:uid AND source="offer_mail" AND created_at>=DATE_SUB(NOW(),INTERVAL 365 DAY) AND (outlook_event_id IS NULL OR COALESCE(outlook_sync_status,"")<>"synced" OR outlook_last_synced_at IS NULL OR updated_at>outlook_last_synced_at) ORDER BY id ASC LIMIT 25');
             $protected->execute([':uid'=>$uid]);
             foreach($protected->fetchAll() as $protectedLead){
-                if(!wenzel_lead_calendar_sync($pdo,(int)$protectedLead['id'],false)){$total['failed']++;}
+                if($deadlineReached()){$total['partial']=true;break 2;}
+                if(!wenzel_lead_calendar_sync($pdo,(int)$protectedLead['id'],false))$total['failed']++;
             }
         }catch(Throwable $e){$total['failed']++;}
-        // v1339: Wiedervorlagen aus Bearbeitungsverlaufseinträgen werden beim
-        // periodischen Lauf erneut abgeglichen. Damit werden temporäre Graph-
-        // Fehler oder erst später verbundene Microsoft-Konten automatisch geheilt.
+
+        // Wiedervorlagen sind ebenfalls ein inkrementeller Reparaturlauf.
+        if($deadlineReached()){$total['partial']=true;break;}
         try{
-            $followUps=$pdo->prepare('SELECT DISTINCT l.id FROM leads l LEFT JOIN lead_entries le ON le.lead_id=l.id WHERE l.responsible_user_id=:uid AND (l.follow_up_at>=DATE_SUB(NOW(),INTERVAL 30 DAY) OR le.follow_up_at>=DATE_SUB(NOW(),INTERVAL 30 DAY)) ORDER BY l.id ASC LIMIT 500');
+            $followUps=$pdo->prepare('SELECT DISTINCT l.id FROM leads l LEFT JOIN lead_entries le ON le.lead_id=l.id WHERE l.responsible_user_id=:uid AND (l.follow_up_at>=DATE_SUB(NOW(),INTERVAL 30 DAY) OR le.follow_up_at>=DATE_SUB(NOW(),INTERVAL 30 DAY)) AND (NOT EXISTS (SELECT 1 FROM lead_follow_up_outlook_events foe WHERE foe.lead_id=l.id) OR EXISTS (SELECT 1 FROM lead_follow_up_outlook_events foe WHERE foe.lead_id=l.id AND foe.sync_status<>"synced")) ORDER BY l.id ASC LIMIT 25');
             $followUps->execute([':uid'=>$uid]);
             foreach($followUps->fetchAll() as $followUpLead){
-                if(!wenzel_lead_follow_up_calendar_sync($pdo,(int)$followUpLead['id'],false)){$total['failed']++;}
+                if($deadlineReached()){$total['partial']=true;break 2;}
+                if(!wenzel_lead_follow_up_calendar_sync($pdo,(int)$followUpLead['id'],false))$total['failed']++;
             }
         }catch(Throwable $e){
             $total['failed']++;
             Audit::log('lead.outlook.follow_up_retry_failed',current_user_id(),'user',(string)$uid,['error'=>$e->getMessage()]);
         }
-        $st=$pdo->prepare('SELECT last_delta_at,last_full_at FROM lead_calendar_sync_states WHERE user_id=:uid');$st->execute([':uid'=>$uid]);$state=$st->fetch()?:[];
-        $due=$force||empty($state['last_delta_at'])||strtotime((string)$state['last_delta_at'])<=time()-wenzel_lead_calendar_delta_minutes()*60;
-        if(!$due)continue;$full=empty($state['last_full_at'])||strtotime((string)$state['last_full_at'])<=time()-86400;
-        try{$r=wenzel_lead_calendar_apply_delta($pdo,$uid,$full);foreach(['processed','updated','unchanged','conflict','deleted','imported','failed'] as $k)$total[$k]+=(int)$r[$k];}catch(Throwable $e){$total['failed']++;$pdo->prepare('INSERT INTO lead_calendar_sync_states (user_id,calendar_id,last_status,last_error,created_at,updated_at) VALUES (:uid,"","error",:err,NOW(),NOW()) ON DUPLICATE KEY UPDATE last_status="error",last_error=VALUES(last_error),updated_at=NOW()')->execute([':uid'=>$uid,':err'=>$e->getMessage()]);}
-    }return $total;
+    }
+    return $total;
 }
 function wenzel_graph_error_is_missing_object(string $message): bool {
     $m=mb_strtolower($message);
@@ -14911,6 +14927,33 @@ function offer_setting_value(string $key, string $default = ''): string {
         $singleCache[$key] = '';
         return $default;
     }
+}
+
+function wenzel_system_cron_key(bool $create = false): string {
+    static $createdKey = '';
+    if ($createdKey !== '') { return $createdKey; }
+    $key = trim((string)offer_setting_value('system_cron_key', ''));
+    if ($key === '' && $create) {
+        $key = bin2hex(random_bytes(32));
+        wenzel_offer_setting_save(
+            'system_cron_key',
+            $key,
+            'text',
+            'System-Cron-Schlüssel',
+            'Gemeinsamer Schlüssel für alle serverseitigen Cronjobs.'
+        );
+        $createdKey = $key;
+    }
+    return $key;
+}
+
+function wenzel_cron_provided_key(): string {
+    $provided = trim((string)($_GET['key'] ?? ($_SERVER['HTTP_X_CRON_KEY'] ?? '')));
+    if ($provided === '' && !empty($_SERVER['HTTP_AUTHORIZATION'])
+        && preg_match('/^Bearer\s+(.+)$/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $matches)) {
+        $provided = trim((string)$matches[1]);
+    }
+    return $provided;
 }
 
 function wenzel_cron_status_record(string $name, array $payload): void {
@@ -21040,12 +21083,19 @@ function wenzel_http_post_form(string $url, array $data): array {
 
 function wenzel_graph_request(string $method, string $url, string $accessToken, ?array $payload = null): array {
     if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.'); }
+    $timeout=30;
+    $deadline=$GLOBALS['wenzel_graph_request_deadline']??null;
+    if(is_numeric($deadline)){
+        $remaining=(float)$deadline-microtime(true);
+        if($remaining<=0)throw new RuntimeException('Zeitbudget des Kalender-Cronlaufs ausgeschöpft; Fortsetzung beim nächsten Lauf.');
+        $timeout=max(1,min(30,(int)ceil($remaining)));
+    }
     $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
     if (strpos($url, '/events') !== false || strpos($url, '/calendar') !== false || strpos($url, '/calendars') !== false) {
         $headers[] = 'Prefer: outlook.timezone="'.wenzel_lead_graph_timezone_name().'"';
     }
     $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => strtoupper($method), CURLOPT_TIMEOUT => 30]);
+    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => strtoupper($method), CURLOPT_CONNECTTIMEOUT => min(8,$timeout), CURLOPT_TIMEOUT => $timeout]);
     if ($payload !== null) {
         $headers[] = 'Content-Type: application/json';
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -37260,11 +37310,11 @@ function wenzel_smtp_connection_test(): array {
 
 if ($path === '/cron/sales-reminders') {
     header('Content-Type: application/json; charset=utf-8');
-    $expectedKey = trim((string)offer_setting_value('offer_sales_reminder_cron_key', ''));
-    $givenKey = trim((string)($_GET['key'] ?? ''));
+    $expectedKey = wenzel_system_cron_key();
+    $givenKey = wenzel_cron_provided_key();
     if ($expectedKey === '' || !hash_equals($expectedKey, $givenKey)) {
         http_response_code(403);
-        echo json_encode(['ok'=>false, 'error'=>'forbidden', 'hint'=>'Cron-Schluessel fehlt oder stimmt nicht. Erwartet wird /cron/sales-reminders?key=...'], JSON_UNESCAPED_UNICODE);
+        echo json_encode(['ok'=>false, 'error'=>'forbidden', 'hint'=>'System-Cron-Schlüssel fehlt oder stimmt nicht.'], JSON_UNESCAPED_UNICODE);
         exit;
     }
     $result = wenzel_process_due_offer_reminders(50);
@@ -41954,11 +42004,6 @@ if ($path === '/admin/system/address0-import-test') {
     }
 
     $fmt = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
-    $address0BmdImportCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
-    if ($address0BmdImportCronKey === '') {
-        $address0BmdImportCronKey = bin2hex(random_bytes(20));
-        wenzel_offer_setting_save('address0_bmd_import_cron_key', $address0BmdImportCronKey, 'text', 'BMD-UID-Import Cron-Schlüssel', 'Schützt /cron/address0-bmd-import für die serverseitige Fortsetzung laufender BMD-Importläufe.');
-    }
     $renderRows = static function (string $title, array $rows, array $columns): void {
         echo '<div class="uk-card uk-card-default w-card w-table-card uk-margin-top"><div class="uk-card-body"><h3 class="w-section-title">'.e($title).'</h3></div><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr>';
         foreach ($columns as $label => $key) { echo '<th>'.e((string)$label).'</th>'; }
@@ -41991,7 +42036,7 @@ if ($path === '/admin/system/address0-import-test') {
     page_start('ADDRESS0-Importtest', 'Trockenlauf fuer Firmen, Ansprechpartner und externe Nummern aus ADDRESS0.');
     $address0TechnicalActions = current_user_is_sysadmin() ? '<a class="uk-button uk-button-default" href="/admin/system/mssql-drivers"><span uk-icon="cog"></span> Treiber prüfen</a><a class="uk-button uk-button-default" href="/admin/system">Systemstatus</a>' : '';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">ADDRESS0-Importtest</h2><p class="w-card-subtitle">Keine Daten werden gespeichert. Die Auswertung prueft UID, Shipping.net/Translogica und Mehrfachadressen.</p></div><div class="w-actions">'.$address0TechnicalActions.'</div></div>';
-    echo '<div class="uk-alert-primary" uk-alert><strong>Hintergrundverarbeitung aktiv:</strong> Laufende BMD-UID-Importe werden serverseitig fortgesetzt. Cron empfohlen alle 1-5 Minuten: <code>/cron/address0-bmd-import?key='.e($address0BmdImportCronKey).'</code></div>';
+    echo '<div class="uk-alert-primary" uk-alert><strong>Hintergrundverarbeitung aktiv:</strong> Laufende BMD-UID-Importe werden serverseitig fortgesetzt. Die Aufgabe verwendet den gemeinsamen <strong>System-Cron-Schlüssel</strong>. <a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a>.</div>';
     if ($address0Error !== '') {
         echo '<div class="uk-alert-danger" uk-alert><h3>Auswertung nicht moeglich</h3><p>'.e($address0Error).'</p></div>';
     }

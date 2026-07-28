@@ -21,7 +21,7 @@ if (PHP_SAPI === 'cli') {
     }
     $_GET['key'] = $_GET['key'] ?? $key;
     $_SERVER['REQUEST_METHOD'] = 'GET';
-    $_SERVER['REQUEST_URI'] = '/cron/customer-contact-address-book-sync?key='.rawurlencode((string)($_GET['key'] ?? ''));
+    $_SERVER['REQUEST_URI'] = '/cron/customer-contact-address-book-sync';
     $_SERVER['HTTP_HOST'] = $_SERVER['HTTP_HOST'] ?? 'localhost';
 } else {
     $query = $_SERVER['QUERY_STRING'] ?? '';

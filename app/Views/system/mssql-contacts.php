@@ -83,11 +83,6 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
         ];
         if (!isset($addressStatusLabels[$addressStatus])) { $addressStatus = 'all'; }
 
-        $mssqlQueueCronKey = trim((string)offer_setting_value('mssql_address_queue_cron_key', ''));
-        if ($mssqlQueueCronKey === '') {
-            $mssqlQueueCronKey = bin2hex(random_bytes(20));
-            wenzel_offer_setting_save('mssql_address_queue_cron_key', $mssqlQueueCronKey, 'text', 'MSSQL-Adressqueue: Cron-Schlüssel', 'Schlüssel für die serialisierte Verarbeitung von MSSQL-Adressjobs.');
-        }
         $recentAddressJobs = MssqlAddressJobService::recent($mssqlQueuePdo, 10);
         $pendingAddressJobs = MssqlAddressJobService::pendingCount($mssqlQueuePdo);
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar"><div><h3 class="w-card-title">Adress-Abgleich MSSQL ↔ WeConnect</h3><p class="w-card-subtitle">Tests, Zuordnungen und Auffüllungen werden serialisiert über eine Queue verarbeitet. Sammelaktionen laufen in kleinen Batches.</p></div><div><span class="uk-label '.($pendingAddressJobs > 0 ? 'uk-label-warning' : 'w-badge-active').'">'.($pendingAddressJobs > 0 ? $pendingAddressJobs.' offen' : 'Queue frei').'</span></div></div>';
@@ -115,7 +110,8 @@ page_start('MSSQL-Datenbank', 'Verbindung, Datenbankstruktur und fachliche Refer
                 $jobUrl = '/admin/system/mssql-contacts?address_test=1&job_id='.(int)$queueJob['id'];
                 echo '<tr><td><a href="'.e($jobUrl).'"><strong>#'.(int)$queueJob['id'].'</strong></a><div class="w-small">'.e(MssqlAddressJobService::typeLabel((string)$queueJob['job_type'])).'</div></td><td><span class="uk-label '.$queueStatusClass.'">'.e($queueStatus).'</span></td><td>'.e($progressText).'</td><td>'.e((string)($queueJob['created_at'] ?? '')).'</td><td>'.e((string)($queueJob['message'] ?? '')).'</td></tr>';
             }
-            echo '</tbody></table></div><div class="w-small w-muted">Cron empfohlen alle 1–2 Minuten: <code>/cron/mssql-address-jobs?key='.e($mssqlQueueCronKey).'</code></div></details>';
+            $mssqlCronScriptPath = dirname(__DIR__, 3).'/public/cron/mssql-address-jobs/index.php';
+            echo '</tbody></table></div><div class="w-small w-muted"><strong>PHP-Skript ausführen</strong><br><code>'.e($mssqlCronScriptPath).'</code><br><strong>Argument:</strong> <code>--key=&lt;System-Cron-Schlüssel&gt;</code><br><strong>Zeitplan:</strong> <code>* * * * *</code><br><a href="/admin/system/cron-jobs">Cronjobs zentral verwalten</a>.</div></details>';
         }
 
         $addressNumberErrors = MssqlContacts::recentAddressNumberErrors($mssqlQueuePdo, 100);

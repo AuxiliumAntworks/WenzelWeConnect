@@ -194,7 +194,10 @@ if ($companyOtherRelated) {
 echo '</div>';
 $customerDefaultProcessorOptions = wenzel_contact_options_for_offer_role($pdo, 'processor');
 $customerDefaultSalesOptions = wenzel_contact_options_for_offer_role($pdo, 'sales');
-echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Außendienst für neue Angebote dieses Kunden.</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a></div><div class="uk-margin-small-top">'.wenzel_customer_default_offer_contact_cards($pdo, $c).'</div>';
+$customerOfferContactsManageLink = Auth::can('offers.blocks')
+    ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a>'
+    : '';
+echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Außendienst für neue Angebote dieses Kunden.</div></div>'.$customerOfferContactsManageLink.'</div><div class="uk-margin-small-top">'.wenzel_customer_default_offer_contact_cards($pdo, $c).'</div>';
 if (Auth::can('customers.edit')) {
     echo '<form method="post" action="/admin/customers/default-offer-contacts" class="uk-margin-top"><input type="hidden" name="_csrf" value="'.e(csrf_token()).'"><input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';

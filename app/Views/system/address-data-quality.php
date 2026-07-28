@@ -33,16 +33,7 @@ page_start('Adressdaten & UID', 'Adressimport, Adressprüfung und UID-Prüfung z
     echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($bmdStatusMessage !== '' ? ' · '.e($bmdStatusMessage) : '').'</div>';
     echo '<div class="w-small"><strong>Kontaktdaten-Cron:</strong> '.e(wenzel_cron_status_line($cronStatuses['contact_data_completion'] ?? [])).'</div>';
     echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
-    if ($vatCronKey !== '') {
-        echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/monthly-vat-check?key='.e(rawurlencode($vatCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> UID-Cron testen</a>';
-    } else {
-        echo '<span class="uk-label uk-label-warning">UID-Cron-Key fehlt</span>';
-    }
-    if ($bmdCronKey !== '') {
-        echo '<a class="uk-button uk-button-default uk-button-small" href="/cron/address0-bmd-import?key='.e(rawurlencode($bmdCronKey)).'" target="_blank" rel="noopener"><span uk-icon="bolt"></span> BMD-Cron testen</a>';
-    } else {
-        echo '<span class="uk-label uk-label-warning">BMD-Cron-Key fehlt</span>';
-    }
+    echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/cron-jobs"><span uk-icon="clock"></span> Cronjobs verwalten</a>';
     echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contact-data-completion"><span uk-icon="receiver"></span> Adressprüfung konfigurieren</a>';
     echo '</div></div>';
 

@@ -58,11 +58,9 @@ final class CommunicationSettingsController extends AbstractController
             }
             if (!$selected) { $this->redirect('/admin/settings/contact-data-completion?recipient_error='.rawurlencode('Bitte mindestens einen Empfänger für den Kontaktdaten-Gesamtbericht auswählen.')); }
             $day = max(1, min(28, (int)($_POST['check_day'] ?? 1)));
-            $cronKey = trim((string)($_POST['cron_key'] ?? '')) ?: bin2hex(random_bytes(20));
             $values = [
                 ['contact_data_completion_enabled', isset($_POST['enabled']) ? '1' : '0', 'bool', 'Kontaktdaten-Prüfung aktiv'],
                 ['contact_data_completion_day', (string)$day, 'number', 'Kontaktdaten-Prüfung: Tag'],
-                ['contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel'],
                 ['contact_data_completion_user_subject', trim((string)($_POST['user_subject'] ?? '')) ?: ContactDataCompletionService::defaultUserSubject(), 'text', 'Kontaktdaten-Prüfung: User-Betreff'],
                 ['contact_data_completion_user_body', trim((string)($_POST['user_body'] ?? '')) ?: ContactDataCompletionService::defaultUserBody(), 'text', 'Kontaktdaten-Prüfung: User-Text'],
                 ['contact_data_completion_superadmin_subject', trim((string)($_POST['superadmin_subject'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminSubject(), 'text', 'Kontaktdaten-Prüfung: Superadmin-Betreff'],
@@ -74,8 +72,6 @@ final class CommunicationSettingsController extends AbstractController
             $this->redirect('/admin/settings/contact-data-completion?saved=1');
         }
 
-        $cronKey = trim((string)\offer_setting_value('contact_data_completion_cron_key', ''));
-        if ($cronKey === '') { $cronKey = bin2hex(random_bytes(20)); \wenzel_offer_setting_save('contact_data_completion_cron_key', $cronKey, 'text', 'Kontaktdaten-Prüfung: Cron-Schlüssel'); }
         $selected = [];
         foreach (preg_split('/[\s,;]+/u', \offer_setting_value('contact_data_completion_report_recipients', '')) ?: [] as $email) { if ($email !== '') { $selected[mb_strtolower($email, 'UTF-8')] = true; } }
         if (!$selected) { foreach ($options as $key=>$option) { if ($option['is_superadmin']) { $selected[$key] = true; } } }

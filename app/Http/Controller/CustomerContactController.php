@@ -50,11 +50,8 @@ final class CustomerContactController extends AbstractController
     {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
-        $expected = trim((string)\offer_setting_value('lead_calendar_cron_key', ''));
-        $provided = trim((string)($_GET['key'] ?? ($_SERVER['HTTP_X_CRON_KEY'] ?? '')));
-        if ($provided === '' && !empty($_SERVER['HTTP_AUTHORIZATION']) && preg_match('/^Bearer\s+(.+)$/i', (string)$_SERVER['HTTP_AUTHORIZATION'], $matches)) {
-            $provided = trim((string)$matches[1]);
-        }
+        $expected = \wenzel_system_cron_key();
+        $provided = \wenzel_cron_provided_key();
         if ($expected === '') {
             http_response_code(503);
             echo $this->json(['ok' => false, 'error' => 'cron_key_not_configured'], 503);

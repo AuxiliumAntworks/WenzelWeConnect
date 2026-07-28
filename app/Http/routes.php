@@ -204,6 +204,8 @@ $router->get('/admin/settings/improvement-suggestions', [SystemAdministrationCon
 $router->get('/admin/system', [SystemAdministrationController::class, 'status'], 'system.view');
 $router->post('/admin/system', [SystemAdministrationController::class, 'status'], 'system.view');
 $router->get('/admin/system/compatibility', [SystemAdministrationController::class, 'compatibility'], Router::SUPERADMIN);
+$router->get('/admin/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN);
+$router->post('/admin/system/cron-jobs', [SystemAdministrationController::class, 'cronJobs'], Router::SUPERADMIN);
 $router->get('/admin/settings', [SystemAdministrationController::class, 'settings'], 'settings.view');
 $router->get('/admin/settings/block-categories', [SystemAdministrationController::class, 'blockCategories'], 'offers.blocks');
 $router->get('/admin/settings/customer-defaults', [SystemAdministrationController::class, 'customerDefaults'], 'settings.view');
@@ -509,7 +511,6 @@ $revenueGetRoutes = [
     '/admin/revenue/import-now',
     '/admin/revenue/import-reprocess',
     '/admin/revenue/encoding-repair',
-    '/admin/revenue/cron-key-save',
     '/admin/revenue/profiles',
     '/admin/revenue/profile-edit',
     '/admin/revenue/profile-save',
@@ -521,7 +522,7 @@ $revenueGetRoutes = [
     '/admin/revenue/customer-search',
     '/admin/revenue/customer-addresses',
 ];
-$revenueImportRoutes = ['/admin/revenue/imports','/admin/revenue/imports/show','/admin/revenue/import-now','/admin/revenue/import-reprocess','/admin/revenue/encoding-repair','/admin/revenue/cron-key-save','/admin/revenue/profiles','/admin/revenue/profile-edit','/admin/revenue/profile-save','/admin/revenue/profile-preview','/admin/revenue/company-imports','/admin/revenue/company-imports/show','/admin/revenue/company-import-reprocess','/admin/revenue/company-import-report-send'];
+$revenueImportRoutes = ['/admin/revenue/imports','/admin/revenue/imports/show','/admin/revenue/import-now','/admin/revenue/import-reprocess','/admin/revenue/encoding-repair','/admin/revenue/profiles','/admin/revenue/profile-edit','/admin/revenue/profile-save','/admin/revenue/profile-preview','/admin/revenue/company-imports','/admin/revenue/company-imports/show','/admin/revenue/company-import-reprocess','/admin/revenue/company-import-report-send'];
 $revenueManageRoutes = ['/admin/revenue/mappings','/admin/revenue/mapping-edit','/admin/revenue/mapping-save','/admin/revenue/customer-mappings','/admin/revenue/customer-mapping-save','/admin/revenue/customer-mapping-disable'];
 foreach ($revenueGetRoutes as $routePath) {
     $access = in_array($routePath, $revenueImportRoutes, true) ? 'revenue.import'
@@ -536,7 +537,6 @@ $revenuePostRoutes = [
     '/admin/revenue/import-now',
     '/admin/revenue/import-reprocess',
     '/admin/revenue/encoding-repair',
-    '/admin/revenue/cron-key-save',
     '/admin/revenue/profile-save',
     '/admin/revenue/company-import-reprocess',
     '/admin/revenue/company-import-report-send',

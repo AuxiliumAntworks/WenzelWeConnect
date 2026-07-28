@@ -230,8 +230,6 @@ final class SystemAdministrationController extends AbstractController
                 wenzel_offer_setting_save('lead_calendar_auto_sync_enabled', !empty($_POST['lead_calendar_auto_sync_enabled']) ? '1' : '0', 'bool', 'Automatische Outlook-Synchronisierung', 'Webhook und Delta-Abgleich für die persönlichen WeConnect-/WeLead-Kalender.');
                 wenzel_offer_setting_save('lead_calendar_delta_interval_minutes', (string)max(5,min(1440,(int)($_POST['lead_calendar_delta_interval_minutes']??10))), 'number', 'Outlook Delta-Intervall', 'Automatischer Sicherheitsabgleich in Minuten.');
                 wenzel_offer_setting_save('lead_calendar_conflict_minutes', (string)max(0,min(1440,(int)($_POST['lead_calendar_conflict_minutes']??5))), 'number', 'Outlook Konfliktfenster', 'Zeitfenster in Minuten für parallele Änderungen.');
-                $calendarCronKey=trim((string)($_POST['lead_calendar_cron_key']??'')); if($calendarCronKey==='')$calendarCronKey=bin2hex(random_bytes(16));
-                wenzel_offer_setting_save('lead_calendar_cron_key',$calendarCronKey,'text','Outlook Kalender Cron-Schlüssel','Schützt den automatischen Delta- und Subscription-Abgleich.');
                 Audit::log('system.oauth_login_settings_saved', current_user_id(), 'offer_settings', 'auth_m365');
                 redirect('/admin/system/oauth-login?saved=1');
             }
@@ -306,8 +304,6 @@ final class SystemAdministrationController extends AbstractController
             $bmdStatusMessage = '';
             $vatRunCount = null;
             $bmdRunCount = null;
-            $vatCronKey = trim((string)offer_setting_value('monthly_vat_check_cron_key', ''));
-            $bmdCronKey = trim((string)offer_setting_value('address0_bmd_import_cron_key', ''));
             $vatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
             $vatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
             $cronStatuses = [
@@ -392,8 +388,6 @@ final class SystemAdministrationController extends AbstractController
                 $cronWindowStart=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_start']??''))?(string)$_POST['cron_window_start']:'00:00';
                 $cronWindowEnd=preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/',(string)($_POST['cron_window_end']??''))?(string)$_POST['cron_window_end']:'05:00';
                 $subject=trim((string)($_POST['report_subject']??''))?:'Monatliche UID-/VAT-Prüfung {month}: {status}';
-                $cronKey=trim((string)($_POST['cron_key']??''));if($cronKey==='')$cronKey=bin2hex(random_bytes(20));
-        
                 $oldHmrcEnvironment=strtolower(trim((string)offer_setting_value('hmrc_vat_environment','sandbox')));
                 $oldHmrcClientId=trim((string)offer_setting_value('hmrc_vat_client_id',''));
                 $oldHmrcSecretPayload=trim((string)offer_setting_value('hmrc_vat_client_secret_encrypted',''));
@@ -415,7 +409,6 @@ final class SystemAdministrationController extends AbstractController
                 wenzel_offer_setting_save('monthly_vat_check_report_extra_emails',implode("
 ",array_values($extra)),'text','Monatliche UID-/VAT-Prüfung: zusätzliche Empfänger','Zusätzliche E-Mail-Adressen für den monatlichen Prüfbericht.');
                 wenzel_offer_setting_save('monthly_vat_check_report_subject',$subject,'text','Monatliche UID-/VAT-Prüfung: Betreff','Platzhalter: {month}, {status}, {valid}, {invalid}, {warnings}, {errors}.');
-                wenzel_offer_setting_save('monthly_vat_check_cron_key',$cronKey,'text','Monatliche UID-/VAT-Prüfung: Cron-Schlüssel','Schlüssel für /cron/monthly-vat-check.');
                 wenzel_offer_setting_save('hmrc_vat_check_enabled',isset($_POST['hmrc_enabled'])?'1':'0','bool','HMRC VAT-Prüfung aktiv','Prüft britische VAT IDs mit Länderkennzeichen GB über die HMRC Check a UK VAT number API v2.');
                 wenzel_offer_setting_save('hmrc_vat_environment',$hmrcEnvironment,'text','HMRC VAT Umgebung','Sandbox oder Produktion.');
                 wenzel_offer_setting_save('hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
@@ -989,6 +982,26 @@ final class SystemAdministrationController extends AbstractController
             ];
         }
         echo $this->render('system/compatibility', get_defined_vars());
+    }
+
+    public function cronJobs(): void
+    {
+        require_login();
+        if (!current_user_is_superadmin()) {
+            http_response_code(403);
+            exit('Die Cronjob-Verwaltung ist ausschließlich für Superadmins verfügbar.');
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            if ((string)($_POST['action'] ?? '') === 'rotate') {
+                $cronKey = bin2hex(random_bytes(32));
+                wenzel_offer_setting_save('system_cron_key', $cronKey, 'text', 'System-Cron-Schlüssel', 'Gemeinsamer Schlüssel für alle serverseitigen Cronjobs.');
+                Audit::log('system.cron_key_rotated', current_user_id(), 'offer_settings', 'system_cron_key');
+                redirect('/admin/system/cron-jobs?rotated=1');
+            }
+        }
+        $cronKey = wenzel_system_cron_key(true);
+        echo $this->render('system/cron-jobs', get_defined_vars());
     }
 
     public function customerDefaults(): void

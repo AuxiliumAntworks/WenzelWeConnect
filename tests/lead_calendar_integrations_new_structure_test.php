@@ -4,6 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $service = (string) file_get_contents($root.'/app/Services/LeadCalendarIntegrationService.php');
+$settingsView = (string) file_get_contents($root.'/app/Views/system/oauth-login.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 foreach ([
     "->get('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC)" => $routes,
@@ -12,14 +13,28 @@ foreach ([
     "\$_GET['validationToken']" => $service,
     'subscription_id=:sid AND client_state=:state' => $service,
     'hash_equals($expected, $provided)' => $service,
-    "\$_SERVER['HTTP_X_CRON_KEY']" => $service,
-    "HTTP_AUTHORIZATION" => $service,
+    'wenzel_system_cron_key()' => $service,
+    'wenzel_cron_provided_key()' => $service,
     'cron_key_not_configured' => $service,
+    "header('Cache-Control: no-store')" => $service,
+    'microtime(true) + 30.0' => $service,
+    'wenzel_graph_request_deadline' => $service,
+    '?float $deadline=null' => $legacy,
+    "'partial'=>false" => $legacy,
+    'COALESCE(outlook_sync_status,"")<>"synced"' => $legacy,
+    'LIMIT 25' => $legacy,
+    'Zeitbudget des Kalender-Cronlaufs ausgeschöpft' => $legacy,
+    '/admin/system/cron-jobs' => $settingsView,
+    'System-Cron-Schlüssel' => $settingsView,
 ] as $needle => $haystack) {
     if (!str_contains($haystack, $needle)) {
         fwrite(STDERR, "Missing lead calendar integration invariant: {$needle}\n");
         exit(1);
     }
+}
+if (str_contains($settingsView, '/cron/lead-calendar-sync?key=')) {
+    fwrite(STDERR, "Cron-Schlüssel darf nicht mehr als URL-Parameter empfohlen werden.\n");
+    exit(1);
 }
 foreach (['/webhooks/microsoft/lead-calendar', '/cron/lead-calendar-sync'] as $path) {
     if (str_contains($legacy, "if(\$path==='{$path}')")) {
