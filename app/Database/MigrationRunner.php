@@ -61,7 +61,9 @@ final class MigrationRunner
     public function applied(): array
     {
         $this->ensureTable();
-        $rows = $this->pdo->query('SELECT migration,checksum,batch,execution_ms,executed_at FROM schema_migrations ORDER BY migration')->fetchAll() ?: [];
+        $stmt = $this->pdo->query('SELECT migration,checksum,batch,execution_ms,executed_at FROM schema_migrations ORDER BY migration');
+        $rows = $stmt->fetchAll() ?: [];
+        $stmt->closeCursor();
         $result = [];
         foreach ($rows as $row) {
             $result[(string)$row['migration']] = [
@@ -121,7 +123,9 @@ final class MigrationRunner
                     'execution_ms'=>0,
                 ], $status['pending']);
             }
-            $batch = (int)$this->pdo->query('SELECT COALESCE(MAX(batch),0)+1 FROM schema_migrations')->fetchColumn();
+            $batchStmt = $this->pdo->query('SELECT COALESCE(MAX(batch),0)+1 FROM schema_migrations');
+            $batch = (int)$batchStmt->fetchColumn();
+            $batchStmt->closeCursor();
             $executed = [];
             foreach ($status['pending'] as $migration) {
                 $sql = file_get_contents($migration['path']);
@@ -200,15 +204,19 @@ final class MigrationRunner
         if ($mysql) {
             $stmt = $this->pdo->prepare('SELECT GET_LOCK(:name, 10)');
             $stmt->execute([':name'=>self::LOCK_NAME]);
-            if ((int)$stmt->fetchColumn() !== 1) { throw new RuntimeException('Migration-Lock konnte nicht erworben werden.'); }
+            $lockAcquired = (int)$stmt->fetchColumn() === 1;
+            $stmt->closeCursor();
+            if (!$lockAcquired) { throw new RuntimeException('Migration-Lock konnte nicht erworben werden.'); }
         }
         try {
             return $callback();
         } finally {
             if ($mysql) {
                 try {
-                    $stmt = $this->pdo->prepare('SELECT RELEASE_LOCK(:name)');
-                    $stmt->execute([':name'=>self::LOCK_NAME]);
+                    $releaseStmt = $this->pdo->prepare('SELECT RELEASE_LOCK(:name)');
+                    $releaseStmt->execute([':name'=>self::LOCK_NAME]);
+                    $releaseStmt->fetchColumn();
+                    $releaseStmt->closeCursor();
                 } catch (Throwable) {}
             }
         }

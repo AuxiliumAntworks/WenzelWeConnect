@@ -65,4 +65,12 @@ $assert(count(array_unique(array_column($realMigrations, 'migration'))) === coun
 $assert(count($realRunner->baseline()) === count($realMigrations), 'baseline must record the complete historical migration set');
 $assert(count($realRunner->applied()) === count($realMigrations), 'every historical migration must be visible as applied after baseline');
 
+$runnerSource = (string)file_get_contents(dirname(__DIR__).'/app/Database/MigrationRunner.php');
+$assert(
+    str_contains($runnerSource, '$stmt->closeCursor();')
+    && str_contains($runnerSource, '$batchStmt->closeCursor();')
+    && str_contains($runnerSource, '$releaseStmt->closeCursor();'),
+    'migration runner must close scalar MySQL result sets before executing the next query'
+);
+
 fwrite(STDOUT, 'migration runner tests passed ('.count($realMigrations)." migrations discovered)\n");
