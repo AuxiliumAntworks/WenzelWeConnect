@@ -11,7 +11,7 @@
     var files = Array.prototype.slice.call(input.files || []);
     var names = files.map(function (file) { return file.name; });
     output.textContent = files.length === 0
-      ? (picker.dataset.emptyLabel || 'Keine Dateien ausgewählt')
+      ? (picker.dataset.emptyLabel || 'Dateien hier ablegen oder auswählen')
       : (files.length === 1 ? names[0] : files.length + ' Dateien ausgewählt');
     output.title = names.join('\n');
     picker.dataset.hasFiles = files.length > 0 ? '1' : '0';
@@ -24,11 +24,41 @@
     input.classList.add('wc-file-picker__input');
     picker.dataset.wcFilePickerReady = '1';
     input.addEventListener('change', function () { update(picker); });
+    ['dragenter', 'dragover'].forEach(function (eventName) {
+      picker.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        if (input.disabled) return;
+        if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+        picker.classList.add('is-drag-over');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (eventName) {
+      picker.addEventListener(eventName, function (event) {
+        event.preventDefault();
+        if (eventName === 'dragleave' && event.relatedTarget && picker.contains(event.relatedTarget)) return;
+        picker.classList.remove('is-drag-over');
+      });
+    });
+    picker.addEventListener('drop', function (event) {
+      if (input.disabled || !event.dataTransfer || !event.dataTransfer.files.length) return;
+      var droppedFiles = event.dataTransfer.files;
+      if (!input.multiple && droppedFiles.length > 1 && window.DataTransfer) {
+        var singleFile = new DataTransfer();
+        singleFile.items.add(droppedFiles[0]);
+        droppedFiles = singleFile.files;
+      }
+      try {
+        input.files = droppedFiles;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      } catch (error) {
+        input.click();
+      }
+    });
     update(picker);
   }
 
   function enhance(input) {
-    if (!input || input.dataset.wcFilePickerIgnore === '1') return;
+    if (!input) return;
     var existing = input.closest('[data-wc-file-picker]');
     if (existing) {
       bind(existing);
@@ -39,7 +69,7 @@
     if (!input.id) input.id = 'wc-file-picker-input-' + pickerCounter;
     var multiple = input.multiple;
     var buttonLabel = input.dataset.fileButtonLabel || (multiple ? 'Dateien auswählen' : 'Datei auswählen');
-    var emptyLabel = input.dataset.fileEmptyLabel || (multiple ? 'Keine Dateien ausgewählt' : 'Keine Datei ausgewählt');
+    var emptyLabel = input.dataset.fileEmptyLabel || (multiple ? 'Dateien hier ablegen oder auswählen' : 'Datei hier ablegen oder auswählen');
 
     var picker = document.createElement('div');
     picker.className = 'wc-file-picker';

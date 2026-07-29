@@ -16,7 +16,7 @@ final class OfferDocumentService
     {
         require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
         $pdo=Database::pdo();$offerId=(int)($_GET['id'] ?? 0);
-        $offerStmt=$pdo->prepare('SELECT o.id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
+        $offerStmt=$pdo->prepare('SELECT o.id,o.customer_id,o.offer_number,o.title,c.name customer_name FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);$documentOffer=$offerStmt->fetch();
         if(!$documentOffer){http_response_code(404);exit('Angebot nicht gefunden');}
         $documentStmt=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:offer_id ORDER BY created_at DESC,id DESC');

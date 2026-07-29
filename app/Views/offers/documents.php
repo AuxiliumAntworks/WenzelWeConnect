@@ -18,7 +18,15 @@ if (isset($_GET['related_document_deleted'])) {
 if (isset($_GET['related_document_error'])) {
     Ui::toast((string)$_GET['related_document_error'], 'danger', 'Dokument konnte nicht gelöscht werden');
 }
+if (isset($_GET['documents_uploaded'])) {
+    $uploadedDocumentCount = max(1, (int)$_GET['documents_uploaded']);
+    Ui::toast($uploadedDocumentCount === 1 ? 'Das Dokument wurde hochgeladen.' : $uploadedDocumentCount.' Dokumente wurden hochgeladen.', 'success', 'Upload abgeschlossen');
+}
+if (!empty($_GET['document_upload_error'])) {
+    Ui::toast((string)$_GET['document_upload_error'], 'danger', 'Upload fehlgeschlagen');
+}
 $canDeleteRelatedDocuments = Auth::can('offers.edit');
+$canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocumentsReady;
 ?>
 <div class="wc-actionbar">
     <div>
@@ -83,6 +91,25 @@ $canDeleteRelatedDocuments = Auth::can('offers.edit');
         </div>
         <?= Ui::badge((string)count($relatedDocuments), 'neutral') ?>
     </div>
+    <?php if ($canUploadOfferDocuments): ?>
+        <div class="wc-card__body">
+            <form method="post" action="/admin/documents/upload" enctype="multipart/form-data">
+                <?= csrf_field() ?>
+                <input type="hidden" name="customer_id" value="<?= (int)$documentOffer['customer_id'] ?>">
+                <input type="hidden" name="offer_id" value="<?= (int)$offerId ?>">
+                <input type="hidden" name="return_to_offer" value="1">
+                <div class="wc-field">
+                    <label class="wc-field__label" for="offerDocumentFiles">Dokumente hochladen</label>
+                    <?= Ui::filePicker('documents[]', 'offerDocumentFiles', true, '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.zip,.txt,.csv,.eml,.msg,message/rfc822,application/vnd.ms-outlook', ['required'=>true]) ?>
+                    <div class="wc-field__help">Dateien hier ablegen oder auswählen · PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG) · maximal 25 MB je Datei</div>
+                    <div class="wc-field__help"><strong>Outlook für Mac:</strong> Falls eine Mail beim direkten Ziehen nicht erkannt wird, die Mail zuerst in den Finder ziehen und die erzeugte <code>.eml</code>-Datei hier ablegen. Alternativ übernimmt „Kundenmail hinzufügen“ die Originalmail direkt aus Microsoft 365.</div>
+                </div>
+                <div class="wc-actions uk-flex-right uk-margin-small-top">
+                    <?= Ui::button('Hochladen', '', 'primary', 'upload', ['type'=>'submit']) ?>
+                </div>
+            </form>
+        </div>
+    <?php endif; ?>
     <?php if (!$relatedCustomerDocumentsReady): ?>
         <div class="wc-card__body">
             <?= Ui::alert('Die Zuordnung wird nach Ausführung der Dokumentenmigration 244_customer_document_offer.sql verfügbar.', 'warning') ?>

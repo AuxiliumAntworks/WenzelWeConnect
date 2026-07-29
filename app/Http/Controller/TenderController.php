@@ -260,6 +260,284 @@ final class TenderController extends AbstractController
         $this->redirect('/admin/tenders/show?id='.$id.'&documents_uploaded='.(int)$result['count'].'#tender-documents');
     }
 
+    public function noteEdit(): void
+    {
+        [$pdo] = $this->adminContext(true);
+        \wenzel_tender_render_note_edit($pdo, (int)($_GET['id'] ?? 0));
+    }
+
+    public function noteCreate(): never
+    {
+        [$pdo, $uid] = $this->adminContext(true);
+        \csrf_check();
+        $tenderId = (int)($_POST['tender_id'] ?? 0);
+        \wenzel_tender_full($pdo, $tenderId);
+        $status = (string)($_POST['status_code'] ?? 'note');
+        if (!isset(\wenzel_tender_note_statuses()[$status])) { $status = 'note'; }
+        $documentId = (int)($_POST['document_id'] ?? 0);
+        if ($documentId > 0) {
+            $document = $pdo->prepare('SELECT id FROM tender_documents WHERE id=:id AND tender_id=:tender_id LIMIT 1');
+            $document->execute([':id'=>$documentId, ':tender_id'=>$tenderId]);
+            if (!$document->fetchColumn()) { $documentId = 0; }
+        }
+        $requestedImageIds = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['image_ids'] ?? [])), static fn(int $id): bool=>$id>0)));
+        $imageIds = [];
+        if ($requestedImageIds) {
+            $placeholders = implode(',', array_fill(0, count($requestedImageIds), '?'));
+            $imageStmt = $pdo->prepare('SELECT id FROM tender_note_images WHERE tender_id=? AND uploaded_by=? AND note_id IS NULL AND id IN ('.$placeholders.')');
+            $imageStmt->execute([$tenderId, $uid, ...$requestedImageIds]);
+            $imageIds = array_map('intval', $imageStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+        }
+        $bodyHtml = \wenzel_tender_note_sanitize_html((string)($_POST['body_html'] ?? ''), $imageIds);
+        if (!\wenzel_tender_note_has_content($bodyHtml)) {
+            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.').'&tab=notes#tender-notes');
+        }
+        $pdo->beginTransaction();
+        try {
+            $insert = $pdo->prepare('INSERT INTO tender_notes (tender_id,document_id,status_code,body_html,created_by,created_at) VALUES (:tender_id,:document_id,:status_code,:body_html,:created_by,NOW())');
+            $insert->execute([
+                ':tender_id'=>$tenderId,
+                ':document_id'=>$documentId ?: null,
+                ':status_code'=>$status,
+                ':body_html'=>$bodyHtml,
+                ':created_by'=>$uid ?: null,
+            ]);
+            $noteId = (int)$pdo->lastInsertIdForTable('tender_notes');
+            if ($noteId < 1) { throw new \RuntimeException('Die Notiz konnte nicht wieder geladen werden.'); }
+            if ($imageIds) {
+                $placeholders = implode(',', array_fill(0, count($imageIds), '?'));
+                $linkImages = $pdo->prepare('UPDATE tender_note_images SET note_id=? WHERE tender_id=? AND uploaded_by=? AND note_id IS NULL AND id IN ('.$placeholders.')');
+                $linkImages->execute([$noteId, $tenderId, $uid, ...$imageIds]);
+            }
+            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_created', 'Notiz hinzugefügt', [
+                'note_id'=>$noteId,
+                'status_code'=>$status,
+                'document_id'=>$documentId ?: null,
+                'image_ids'=>$imageIds,
+            ]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
+        }
+        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_saved=1&tab=notes#tender-notes');
+    }
+
+    public function noteUpdate(): never
+    {
+        [$pdo, $uid] = $this->adminContext(true);
+        \csrf_check();
+        $noteId = (int)($_POST['note_id'] ?? 0);
+        $tenderId = (int)($_POST['tender_id'] ?? 0);
+        \wenzel_tender_full($pdo, $tenderId);
+
+        $noteStmt = $pdo->prepare('SELECT id,tender_id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
+        $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
+        if (!$noteStmt->fetch()) {
+            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
+        }
+
+        $status = (string)($_POST['status_code'] ?? 'note');
+        if (!isset(\wenzel_tender_note_statuses()[$status])) { $status = 'note'; }
+        $documentId = (int)($_POST['document_id'] ?? 0);
+        if ($documentId > 0) {
+            $document = $pdo->prepare('SELECT id FROM tender_documents WHERE id=:id AND tender_id=:tender_id LIMIT 1');
+            $document->execute([':id'=>$documentId, ':tender_id'=>$tenderId]);
+            if (!$document->fetchColumn()) { $documentId = 0; }
+        }
+
+        $existingStmt = $pdo->prepare('SELECT id,storage_path FROM tender_note_images WHERE note_id=:note_id AND tender_id=:tender_id');
+        $existingStmt->execute([':note_id'=>$noteId, ':tender_id'=>$tenderId]);
+        $existingRows = $existingStmt->fetchAll() ?: [];
+        $existingIds = array_map(static fn(array $row): int=>(int)$row['id'], $existingRows);
+
+        $requestedImageIds = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['image_ids'] ?? [])), static fn(int $id): bool=>$id>0)));
+        $newRows = [];
+        if ($requestedImageIds) {
+            $placeholders = implode(',', array_fill(0, count($requestedImageIds), '?'));
+            $newStmt = $pdo->prepare('SELECT id,storage_path FROM tender_note_images WHERE tender_id=? AND uploaded_by=? AND note_id IS NULL AND id IN ('.$placeholders.')');
+            $newStmt->execute([$tenderId, $uid, ...$requestedImageIds]);
+            $newRows = $newStmt->fetchAll() ?: [];
+        }
+        $newIds = array_map(static fn(array $row): int=>(int)$row['id'], $newRows);
+        $allowedIds = array_values(array_unique([...$existingIds, ...$newIds]));
+        $bodyHtml = \wenzel_tender_note_sanitize_html((string)($_POST['body_html'] ?? ''), $allowedIds);
+        if (!\wenzel_tender_note_has_content($bodyHtml)) {
+            $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.'));
+        }
+
+        preg_match_all('/data-tender-note-image-id="(\d+)"/', $bodyHtml, $imageMatches);
+        $usedIds = array_values(array_unique(array_map('intval', $imageMatches[1] ?? [])));
+        $linkIds = array_values(array_intersect($newIds, $usedIds));
+        $deleteIds = array_values(array_diff([...$existingIds, ...$newIds], $usedIds));
+        $rowsById = [];
+        foreach ([...$existingRows, ...$newRows] as $row) { $rowsById[(int)$row['id']] = $row; }
+        $pathsToDelete = [];
+        foreach ($deleteIds as $deleteId) {
+            $path = (string)($rowsById[$deleteId]['storage_path'] ?? '');
+            if ($path !== '') { $pathsToDelete[] = $path; }
+        }
+
+        $pdo->beginTransaction();
+        try {
+            $update = $pdo->prepare('UPDATE tender_notes SET document_id=:document_id,status_code=:status_code,body_html=:body_html,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND tender_id=:tender_id');
+            $update->execute([
+                ':document_id'=>$documentId ?: null,
+                ':status_code'=>$status,
+                ':body_html'=>$bodyHtml,
+                ':updated_by'=>$uid ?: null,
+                ':id'=>$noteId,
+                ':tender_id'=>$tenderId,
+            ]);
+            if ($linkIds) {
+                $placeholders = implode(',', array_fill(0, count($linkIds), '?'));
+                $link = $pdo->prepare('UPDATE tender_note_images SET note_id=? WHERE tender_id=? AND uploaded_by=? AND note_id IS NULL AND id IN ('.$placeholders.')');
+                $link->execute([$noteId, $tenderId, $uid, ...$linkIds]);
+            }
+            if ($deleteIds) {
+                $placeholders = implode(',', array_fill(0, count($deleteIds), '?'));
+                $delete = $pdo->prepare('DELETE FROM tender_note_images WHERE tender_id=? AND id IN ('.$placeholders.')');
+                $delete->execute([$tenderId, ...$deleteIds]);
+            }
+            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_updated', 'Notiz bearbeitet', [
+                'note_id'=>$noteId,
+                'status_code'=>$status,
+                'document_id'=>$documentId ?: null,
+                'image_ids'=>$usedIds,
+            ]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode($e->getMessage()));
+        }
+
+        $root = realpath(\wenzel_tender_storage_root());
+        foreach ($pathsToDelete as $relativePath) {
+            $path = $root ? realpath($root.'/'.ltrim($relativePath, '/')) : false;
+            if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
+        }
+        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_updated=1&tab=notes#tender-notes');
+    }
+
+    public function noteDelete(): never
+    {
+        [$pdo] = $this->adminContext(true);
+        \csrf_check();
+        $noteId = (int)($_POST['note_id'] ?? 0);
+        $tenderId = (int)($_POST['tender_id'] ?? 0);
+        \wenzel_tender_full($pdo, $tenderId);
+
+        $noteStmt = $pdo->prepare('SELECT id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
+        $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
+        if (!$noteStmt->fetchColumn()) {
+            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Notiz nicht gefunden.').'&tab=notes#tender-notes');
+        }
+
+        $imageStmt = $pdo->prepare('SELECT id,storage_path FROM tender_note_images WHERE note_id=:note_id AND tender_id=:tender_id');
+        $imageStmt->execute([':note_id'=>$noteId, ':tender_id'=>$tenderId]);
+        $imageRows = $imageStmt->fetchAll() ?: [];
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('DELETE FROM tender_note_images WHERE note_id=:note_id AND tender_id=:tender_id')
+                ->execute([':note_id'=>$noteId, ':tender_id'=>$tenderId]);
+            $delete = $pdo->prepare('DELETE FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
+            $delete->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
+            if ($delete->rowCount() < 1) { throw new \RuntimeException('Die Notiz konnte nicht gelöscht werden.'); }
+            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_deleted', 'Notiz gelöscht', [
+                'note_id'=>$noteId,
+                'deleted_images'=>count($imageRows),
+            ]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
+        }
+
+        $root = realpath(\wenzel_tender_storage_root());
+        foreach ($imageRows as $imageRow) {
+            $path = $root ? realpath($root.'/'.ltrim((string)($imageRow['storage_path'] ?? ''), '/')) : false;
+            if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
+        }
+        $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_deleted=1&tab=notes#tender-notes');
+    }
+
+    public function noteImageUpload(): never
+    {
+        [$pdo, $uid] = $this->adminContext(true);
+        \csrf_check();
+        $tenderId = (int)($_POST['tender_id'] ?? 0);
+        \wenzel_tender_full($pdo, $tenderId);
+        $storedFile = '';
+        $imageId = 0;
+        try {
+            $file = $_FILES['image'] ?? [];
+            $error = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
+            if ($error !== UPLOAD_ERR_OK) { throw new \RuntimeException('Bild-Uploadfehler '.$error.'.'); }
+            $size = (int)($file['size'] ?? 0);
+            if ($size < 1 || $size > 8 * 1024 * 1024) { throw new \RuntimeException('Das Bild darf maximal 8 MB groß sein.'); }
+            $tmp = (string)($file['tmp_name'] ?? '');
+            if ($tmp === '' || !is_uploaded_file($tmp)) { throw new \RuntimeException('Ungültige Bilddatei.'); }
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: '';
+            $extensions = ['image/jpeg'=>'jpg', 'image/png'=>'png', 'image/webp'=>'webp'];
+            if (!isset($extensions[$mime])) { throw new \RuntimeException('Erlaubt sind JPG, PNG und WEBP.'); }
+            $dir = \wenzel_tender_storage_root().'/'.$tenderId.'/note-images';
+            if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
+                throw new \RuntimeException('Der Bildordner konnte nicht angelegt werden.');
+            }
+            $storedName = bin2hex(random_bytes(18)).'.'.$extensions[$mime];
+            $storedFile = $dir.'/'.$storedName;
+            if (!move_uploaded_file($tmp, $storedFile)) {
+                throw new \RuntimeException('Das Bild konnte nicht gespeichert werden.');
+            }
+            $storagePath = $tenderId.'/note-images/'.$storedName;
+            $insert = $pdo->prepare('INSERT INTO tender_note_images (tender_id,note_id,original_name,storage_path,mime_type,size_bytes,uploaded_by,created_at) VALUES (:tender_id,NULL,:original_name,:storage_path,:mime_type,:size_bytes,:uploaded_by,NOW())');
+            $insert->execute([
+                ':tender_id'=>$tenderId,
+                ':original_name'=>basename((string)($file['name'] ?? 'bild.'.$extensions[$mime])),
+                ':storage_path'=>$storagePath,
+                ':mime_type'=>$mime,
+                ':size_bytes'=>$size,
+                ':uploaded_by'=>$uid ?: null,
+            ]);
+            $imageId = (int)$pdo->lastInsertIdForTable('tender_note_images');
+            if ($imageId < 1) { throw new \RuntimeException('Das Bild konnte nicht registriert werden.'); }
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok'=>true, 'id'=>$imageId, 'url'=>'/admin/tenders/note-image?id='.$imageId], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        } catch (Throwable $e) {
+            if ($imageId < 1 && $storedFile !== '' && is_file($storedFile)) { @unlink($storedFile); }
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(422);
+            echo json_encode(['ok'=>false, 'error'=>$e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            exit;
+        }
+    }
+
+    public function noteImage(): never
+    {
+        [$pdo] = $this->adminContext();
+        $imageId = (int)($_GET['id'] ?? 0);
+        $stmt = $pdo->prepare('SELECT * FROM tender_note_images WHERE id=:id LIMIT 1');
+        $stmt->execute([':id'=>$imageId]);
+        $image = $stmt->fetch();
+        $root = realpath(\wenzel_tender_storage_root());
+        $path = $root ? realpath($root.'/'.ltrim((string)($image['storage_path'] ?? ''), '/')) : false;
+        if (!$image || !$root || !$path || !str_starts_with($path, $root.DIRECTORY_SEPARATOR) || !is_file($path)) {
+            http_response_code(404);
+            exit('Bild nicht gefunden');
+        }
+        $mime = (string)$image['mime_type'];
+        if (!in_array($mime, ['image/jpeg','image/png','image/webp'], true)) { $mime = 'application/octet-stream'; }
+        header('Content-Type: '.$mime);
+        header('Content-Length: '.filesize($path));
+        header('Content-Disposition: inline; filename="tender-note-image-'.$imageId.'"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store, no-cache, must-revalidate');
+        readfile($path);
+        exit;
+    }
+
     public function documentDelete(): never
     {
         [$pdo] = $this->adminContext(true);

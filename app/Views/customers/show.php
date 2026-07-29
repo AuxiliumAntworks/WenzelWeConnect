@@ -8,6 +8,13 @@ use App\Services\CustomerDocumentService;
 use App\Services\RevenueService;
 
 page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
+if (isset($_GET['documents_uploaded'])) {
+    $uploadedDocumentCount = max(1, (int)$_GET['documents_uploaded']);
+    Ui::toast($uploadedDocumentCount === 1 ? 'Das Dokument wurde hochgeladen.' : $uploadedDocumentCount.' Dokumente wurden hochgeladen.', 'success', 'Upload abgeschlossen');
+}
+if (!empty($_GET['document_upload_error'])) {
+    Ui::toast((string)$_GET['document_upload_error'], 'danger', 'Upload fehlgeschlagen');
+}
 if ($vatChecks) {
     $latestVatCheck = $vatChecks[0];
     $latestStatus = (string)($latestVatCheck['comparison_status'] ?? '');
@@ -410,7 +417,13 @@ echo '<div id="customer-tab-panel-documents" class="uk-card uk-card-default uk-c
 echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Dokumente</h3><div class="w-small w-muted">Anschreiben und hochgeladene Dokumente dieses Unternehmens, nach letzter Änderung gereiht.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/documents?customer_id='.(int)$id.'"><span uk-icon="folder"></span> Alle Dokumente</a>'.(Auth::can('customers.edit') ? '<a class="uk-button w-primary uk-button-small" href="/admin/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Neues Anschreiben</a>' : '').'</div></div>';
 if (!$customerDocumentsReady) {
     echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Das Dokumentenmodul ist noch nicht vollständig eingerichtet. Bitte die Migration <code>242_customer_documents.sql</code> ausführen.</div>';
-} elseif ($customerDocuments) {
+} else {
+    if (Auth::can('customers.edit')) {
+        $documentAccept = '.pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.zip,.txt,.csv,.eml,.msg,message/rfc822,application/vnd.ms-outlook';
+        echo '<style>.w-customer-document-upload{padding:14px;border:1px solid var(--wc-color-border);border-radius:var(--wc-radius-md);background:var(--wc-color-surface-muted)}.w-customer-document-upload .wc-file-picker{min-height:96px;justify-content:center;border-style:dashed}.w-customer-document-upload__actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}@media(max-width:520px){.w-customer-document-upload__actions{align-items:stretch;flex-direction:column}.w-customer-document-upload__actions .uk-button{width:100%}}</style>';
+        echo '<form class="w-customer-document-upload uk-margin-top" method="post" action="/admin/documents/upload" enctype="multipart/form-data">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="return_to_customer" value="1"><label class="wc-field__label" for="customerDocumentFiles">Dokumente hochladen</label>'.Ui::filePicker('documents[]', 'customerDocumentFiles', true, $documentAccept, ['required'=>true]).'<div class="w-customer-document-upload__actions"><span class="w-small w-muted">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG) · maximal 25 MB je Datei</span><button class="uk-button w-primary" type="submit"><span uk-icon="upload"></span> Hochladen</button></div></form>';
+    }
+    if ($customerDocuments) {
     echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Dokument</th><th>Ansprechpartner</th><th>Art</th><th>Status</th><th>Downloads</th><th>Aktualisiert</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($customerDocuments as $documentRow) {
         $documentId = (int)($documentRow['id'] ?? 0);
@@ -425,8 +438,9 @@ if (!$customerDocumentsReady) {
         echo '<tr id="customer-document-'.$documentId.'"><td><a href="/admin/documents/show?id='.$documentId.'"><strong>'.e((string)($documentRow['document_number'] ?: $documentRow['title'] ?: 'Dokument #'.$documentId)).'</strong></a><div class="w-small w-muted">'.e((string)($documentRow['title'] ?: $documentRow['original_name'] ?: '—')).'</div></td><td>'.e($documentContact !== '' ? $documentContact : '—').'</td><td>'.($documentType === 'letter' ? 'Anschreiben' : 'Upload').'</td><td>'.Ui::badge(CustomerDocumentService::statusLabel($documentStatus), $documentBadgeStatus).'</td><td>'.(int)($documentRow['download_count'] ?? 0).'</td><td>'.e($documentUpdatedAt !== '' ? date('d.m.Y H:i', strtotime($documentUpdatedAt)) : '—').'</td><td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($documentOpenUrl).'" target="_blank" rel="noopener" title="Dokument öffnen" aria-label="Dokument öffnen"><span uk-icon="'.($documentType === 'letter' ? 'file-pdf' : 'download').'"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/documents/show?id='.$documentId.'">Details</a></div></td></tr>';
     }
     echo '</tbody></table></div>';
-} else {
-    echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen sind noch keine Dokumente vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Erstelle ein Kundenanschreiben oder lade ein Dokument in die Kundenakte.</div></div>'.(Auth::can('customers.edit') ? '<a class="uk-button w-primary" href="/admin/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Anschreiben erstellen</a>' : '').'</div>';
+    } else {
+        echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen sind noch keine Dokumente vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Erstelle ein Kundenanschreiben oder lade ein Dokument in die Kundenakte.</div></div>'.(Auth::can('customers.edit') ? '<a class="uk-button w-primary" href="/admin/documents/edit?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Anschreiben erstellen</a>' : '').'</div>';
+    }
 }
 echo '</div>';
 

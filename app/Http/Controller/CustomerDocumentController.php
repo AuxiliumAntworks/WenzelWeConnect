@@ -282,19 +282,72 @@ final class CustomerDocumentController extends AbstractController
     {
         $pdo = Database::pdo();
         csrf_check();
+        $customerId = (int)($_POST['customer_id'] ?? 0);
+        $offerId = (int)($_POST['offer_id'] ?? 0);
+        $returnToCustomer = (string)($_POST['return_to_customer'] ?? '') === '1';
+        $returnToOffer = (string)($_POST['return_to_offer'] ?? '') === '1';
+        $uploadedIds = [];
         try {
-            $id = CustomerDocumentService::storeUpload(
-                $pdo,
-                (int)($_POST['customer_id'] ?? 0),
-                (int)($_POST['customer_contact_id'] ?? 0) ?: null,
-                (int)($_POST['offer_id'] ?? 0) ?: null,
-                $_FILES['document'] ?? [],
-                current_user_id()
-            );
-            redirect('/admin/documents/show?id='.$id.'&uploaded=1');
+            $files = $this->normalizeUploads($_FILES['documents'] ?? ($_FILES['document'] ?? []));
+            if (!$files) {
+                throw new RuntimeException('Bitte mindestens eine Datei auswählen.');
+            }
+            foreach ($files as $file) {
+                $uploadedIds[] = CustomerDocumentService::storeUpload(
+                    $pdo,
+                    $customerId,
+                    (int)($_POST['customer_contact_id'] ?? 0) ?: null,
+                    $offerId ?: null,
+                    $file,
+                    current_user_id()
+                );
+            }
+            if ($returnToCustomer) {
+                redirect('/admin/customers/show?id='.$customerId.'&documents_uploaded='.count($uploadedIds).'#customer-tab-documents');
+            }
+            if ($returnToOffer && $offerId > 0) {
+                redirect('/admin/offers/documents?id='.$offerId.'&documents_uploaded='.count($uploadedIds));
+            }
+            redirect('/admin/documents/show?id='.(int)$uploadedIds[0].'&uploaded=1');
         } catch (Throwable $e) {
+            if ($returnToCustomer && $customerId > 0) {
+                $message = $uploadedIds
+                    ? count($uploadedIds).' Datei(en) wurden hochgeladen. Eine weitere Datei ist fehlgeschlagen: '.$e->getMessage()
+                    : $e->getMessage();
+                redirect('/admin/customers/show?id='.$customerId.'&document_upload_error='.rawurlencode($message).'#customer-tab-documents');
+            }
+            if ($returnToOffer && $offerId > 0) {
+                $message = $uploadedIds
+                    ? count($uploadedIds).' Datei(en) wurden hochgeladen. Eine weitere Datei ist fehlgeschlagen: '.$e->getMessage()
+                    : $e->getMessage();
+                redirect('/admin/offers/documents?id='.$offerId.'&document_upload_error='.rawurlencode($message));
+            }
             redirect('/admin/documents?upload_error='.rawurlencode($e->getMessage()));
         }
+    }
+
+    /**
+     * @return list<array{name:mixed,type:mixed,tmp_name:mixed,error:mixed,size:mixed}>
+     */
+    private function normalizeUploads(array $files): array
+    {
+        if (!isset($files['name'])) {
+            return [];
+        }
+        if (!is_array($files['name'])) {
+            return [$files];
+        }
+        $normalized = [];
+        foreach (array_keys($files['name']) as $index) {
+            $normalized[] = [
+                'name'=>$files['name'][$index] ?? '',
+                'type'=>$files['type'][$index] ?? '',
+                'tmp_name'=>$files['tmp_name'][$index] ?? '',
+                'error'=>$files['error'][$index] ?? UPLOAD_ERR_NO_FILE,
+                'size'=>$files['size'][$index] ?? 0,
+            ];
+        }
+        return $normalized;
     }
 
     public function download(): void

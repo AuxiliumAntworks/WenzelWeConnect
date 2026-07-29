@@ -28,6 +28,8 @@ $assert(str_contains($service, 'customer_document_access_log'), 'Downloadanzahl 
 $assert(str_contains($view, "'documents','Dokumente'"), 'Dokumente-Tab fehlt im Kundendetail.');
 $assert(str_contains($view, 'customer-tab-panel-documents'), 'Dokumente-Panel fehlt im Kundendetail.');
 $assert(str_contains($view, '/admin/documents/edit?customer_id='), 'Neues Anschreiben übernimmt den Kunden nicht.');
+$assert(str_contains($view, "Ui::filePicker('documents[]'"), 'Drag-and-drop-Mehrfachupload fehlt im Dokumente-Tab.');
+$assert(str_contains($view, 'name="return_to_customer"'), 'Dokumentupload kehrt nicht in die Kundenakte zurück.');
 $assert(str_contains($view, 'use App\\Auth\\Auth;'), 'Auth-Import der Kundendetail-View fehlt.');
 $assert(!str_contains($legacy, 'function wenzel_customer_show_page'), 'Legacy-Kundendetailfunktion ist noch vorhanden.');
 $assert(!str_contains($legacy, "if (\$path === '/admin/customers/show')"), 'Legacy-Kundendetailroute ist noch vorhanden.');

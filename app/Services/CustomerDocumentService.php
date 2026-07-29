@@ -453,7 +453,7 @@ final class CustomerDocumentService
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: 'application/octet-stream';
         $allowed = [
             'application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip',
-            'application/msword','application/vnd.ms-excel',
+            'application/msword','application/vnd.ms-excel','application/vnd.ms-outlook',
             'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         ];

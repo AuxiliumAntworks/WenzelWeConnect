@@ -334,16 +334,14 @@ use App\Admin\Ui;
             </div>
         </section>
 
-        <section class="wc-card wc-catalog-half" id="upload-button">
-            <div class="wc-card__header"><div><h2 class="wc-card__title">Upload-Button</h2><p class="wc-card__subtitle">Dateien werden über ein natives Dateifeld innerhalb der globalen Button-Komponente ausgewählt.</p></div><?= Ui::badge('Global aktiv', 'success', 'check') ?></div>
+        <section class="wc-card wc-catalog-half" id="file-picker">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Dateiwähler &amp; Drag-and-drop</h2><p class="wc-card__subtitle">Jeder Upload bietet standardmäßig Dateiauswahl und Drag-and-drop über dieselbe globale Komponente.</p></div><?= Ui::badge('Verbindlicher Standard', 'success', 'check') ?></div>
             <div class="wc-field">
-                <span class="wc-field__label">Dokument</span>
-                <div class="wc-stack">
-                    <label class="wc-button wc-button--secondary wc-upload-button"><input class="wc-upload-button__input" type="file" aria-label="Dokument auswählen"><span uk-icon="upload" aria-hidden="true"></span><span>Datei auswählen</span></label>
-                    <span class="wc-field__help">PDF, DOCX oder XLSX · maximal 25 MB</span>
-                </div>
+                <label class="wc-field__label" for="design-system-file-picker">Dokumente</label>
+                <?= Ui::filePicker('design_system_files[]', 'design-system-file-picker', true, '.pdf,.doc,.docx,.xls,.xlsx') ?>
+                <span class="wc-field__help">Dateien ablegen oder auswählen · PDF, DOCX oder XLSX · maximal 25 MB je Datei</span>
             </div>
-            <ul class="wc-guideline-list"><li>Das native <code>input[type=file]</code> füllt die gesamte sichtbare Buttonfläche aus und bleibt fokussierbar.</li><li>Der Button beschreibt die Aktion; ausgewählter Dateiname, erlaubte Formate und Größenlimit stehen separat daneben oder darunter.</li><li>Mehrfachauswahl und akzeptierte Dateitypen werden fachlich über <code>multiple</code> und <code>accept</code> eingeschränkt.</li></ul>
+            <ul class="wc-guideline-list"><li>Neue Uploads verwenden verbindlich <code>Ui::filePicker()</code>; bestehende native Dateifelder werden global auf dieselbe Komponente angehoben.</li><li>Drag-and-drop ergänzt den nativen Dateidialog. Tastaturbedienung und mobile Dateiauswahl bleiben vollständig erhalten.</li><li>Einzel- oder Mehrfachauswahl und sichtbare Dateitypen werden über <code>multiple</code> und <code>accept</code> definiert.</li><li>Dateityp, Dateigröße und Berechtigung werden unabhängig davon immer serverseitig validiert.</li></ul>
         </section>
 
         <section class="wc-card wc-catalog-half" id="icon-buttons">

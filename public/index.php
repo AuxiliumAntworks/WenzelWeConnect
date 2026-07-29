@@ -12028,6 +12028,43 @@ function wenzel_tender_schema_ensure(PDO $pdo): void {
         INDEX idx_tender_mail_log_request (request_id, created_at, id)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tender_notes (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        tender_id BIGINT UNSIGNED NOT NULL,
+        document_id BIGINT UNSIGNED NULL,
+        status_code VARCHAR(30) NOT NULL DEFAULT 'note',
+        body_html MEDIUMTEXT NOT NULL,
+        created_by INT UNSIGNED NULL,
+        updated_by INT UNSIGNED NULL,
+        created_at DATETIME NOT NULL,
+        updated_at DATETIME NULL,
+        INDEX idx_tender_notes_tender (tender_id, created_at, id),
+        INDEX idx_tender_notes_status (tender_id, status_code, created_at),
+        INDEX idx_tender_notes_document (document_id),
+        INDEX idx_tender_notes_creator (created_by),
+        INDEX idx_tender_notes_updater (updated_by)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+    foreach ([
+        'updated_by'=>'INT UNSIGNED NULL',
+        'updated_at'=>'DATETIME NULL',
+    ] as $col=>$def) { wenzel_tender_add_column_if_missing($pdo,'tender_notes',$col,$def); }
+
+    $pdo->exec("CREATE TABLE IF NOT EXISTS tender_note_images (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        tender_id BIGINT UNSIGNED NOT NULL,
+        note_id BIGINT UNSIGNED NULL,
+        original_name VARCHAR(255) NOT NULL,
+        storage_path VARCHAR(500) NOT NULL,
+        mime_type VARCHAR(120) NOT NULL,
+        size_bytes BIGINT UNSIGNED NOT NULL DEFAULT 0,
+        uploaded_by INT UNSIGNED NULL,
+        created_at DATETIME NOT NULL,
+        INDEX idx_tender_note_images_tender (tender_id, created_at, id),
+        INDEX idx_tender_note_images_note (note_id, id),
+        INDEX idx_tender_note_images_uploader (uploaded_by)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
     $pdo->exec("CREATE TABLE IF NOT EXISTS tender_general_reminders (
         id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
         tender_id BIGINT UNSIGNED NOT NULL,
@@ -12598,6 +12635,59 @@ function wenzel_tender_rich_text(?string $value): string {
     return trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $value)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
 }
 
+function wenzel_tender_note_statuses(): array {
+    return [
+        'note'=>['Hinweis','neutral'],
+        'open'=>['Offen','warning'],
+        'progress'=>['In Bearbeitung','info'],
+        'done'=>['Erledigt','success'],
+    ];
+}
+
+function wenzel_tender_note_sanitize_html(string $html, array $allowedImageIds = []): string {
+    $html = trim($html);
+    if ($html === '') { return ''; }
+    $allowedImageIds = array_fill_keys(array_values(array_unique(array_filter(array_map('intval', $allowedImageIds), static fn(int $id): bool=>$id>0))), true);
+    $html = preg_replace('#<(script|style)\b[^>]*>.*?</\1>#isu', '', $html) ?? '';
+    $html = strip_tags($html, '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote><a><h3><h4><hr><img>');
+    $html = preg_replace_callback('/<([a-z0-9]+)\b([^>]*)>/isu', static function(array $match) use ($allowedImageIds): string {
+        $tag = strtolower((string)$match[1]);
+        $attributes = (string)$match[2];
+        if ($tag === 'img') {
+            $imageId = 0;
+            if (preg_match('/\bdata-tender-note-image-id\s*=\s*["\']?(\d+)/iu', $attributes, $idMatch) === 1) {
+                $imageId = (int)$idMatch[1];
+            } elseif (preg_match('#\bsrc\s*=\s*["\']/admin/tenders/note-image\?id=(\d+)#iu', $attributes, $idMatch) === 1) {
+                $imageId = (int)$idMatch[1];
+            }
+            if ($imageId < 1 || !isset($allowedImageIds[$imageId])) { return ''; }
+            $alt = '';
+            if (preg_match('/\balt\s*=\s*(["\'])(.*?)\1/isu', $attributes, $altMatch) === 1) {
+                $alt = trim(strip_tags((string)$altMatch[2]));
+            }
+            return '<img src="/admin/tenders/note-image?id='.$imageId.'" data-tender-note-image-id="'.$imageId.'" alt="'.e($alt).'" loading="lazy">';
+        }
+        if ($tag === 'a') {
+            $href = '';
+            if (preg_match('/\bhref\s*=\s*(["\'])(.*?)\1/isu', $attributes, $hrefMatch) === 1) {
+                $candidate = trim(html_entity_decode((string)$hrefMatch[2], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+                if (preg_match('#^(https?://|mailto:|/)#iu', $candidate) === 1 && !str_starts_with($candidate, '//')) {
+                    $href = $candidate;
+                }
+            }
+            return $href !== '' ? '<a href="'.e($href).'" target="_blank" rel="noopener noreferrer">' : '<a>';
+        }
+        return '<'.$tag.'>';
+    }, $html) ?? '';
+    return trim($html);
+}
+
+function wenzel_tender_note_has_content(string $html): bool {
+    if (preg_match('/<img\b/iu', $html) === 1) { return true; }
+    $plain = trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $html)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
+    return $plain !== '';
+}
+
 function wenzel_tender_activity(PDO $pdo, int $tenderId, string $event, string $message = '', array $metadata = []): void {
     if ($tenderId < 1) { return; }
     try {
@@ -12751,12 +12841,28 @@ function wenzel_tender_delete(PDO $pdo, int $tenderId): array {
     } catch (Throwable $e) {
         error_log('Tender delete document lookup failed: '.$e->getMessage());
     }
+    $noteImageRows = [];
+    try {
+        $st = $pdo->prepare('SELECT id, storage_path FROM tender_note_images WHERE tender_id=:id');
+        $st->execute([':id'=>$tenderId]);
+        $noteImageRows = $st->fetchAll() ?: [];
+    } catch (Throwable $e) {
+        error_log('Tender delete note image lookup failed: '.$e->getMessage());
+    }
 
     $root = dirname(__DIR__) . '/storage/tender_documents';
     $rootReal = realpath($root) ?: $root;
     $pathsToDelete = [];
     foreach ($documentRows as $doc) {
         $rel = ltrim((string)($doc['storage_path'] ?? ''), '/');
+        if ($rel === '') { continue; }
+        $full = realpath($root . '/' . $rel);
+        if ($full && str_starts_with($full, $rootReal) && is_file($full)) {
+            $pathsToDelete[] = $full;
+        }
+    }
+    foreach ($noteImageRows as $image) {
+        $rel = ltrim((string)($image['storage_path'] ?? ''), '/');
         if ($rel === '') { continue; }
         $full = realpath($root . '/' . $rel);
         if ($full && str_starts_with($full, $rootReal) && is_file($full)) {
@@ -12770,12 +12876,15 @@ function wenzel_tender_delete(PDO $pdo, int $tenderId): array {
         'customer_id' => (int)($tender['customer_id'] ?? 0),
         'customer_name' => (string)($tender['customer_name'] ?? ''),
         'documents' => count($documentRows),
+        'notes' => 0,
+        'note_images' => count($noteImageRows),
         'requests' => 0,
         'messages' => 0,
     ];
 
     try { $st = $pdo->prepare('SELECT COUNT(*) FROM tender_price_requests WHERE tender_id=:id'); $st->execute([':id'=>$tenderId]); $summary['requests'] = (int)$st->fetchColumn(); } catch (Throwable) {}
     try { $st = $pdo->prepare('SELECT COUNT(*) FROM tender_price_request_messages m JOIN tender_price_requests r ON r.id=m.request_id WHERE r.tender_id=:id'); $st->execute([':id'=>$tenderId]); $summary['messages'] = (int)$st->fetchColumn(); } catch (Throwable) {}
+    try { $st = $pdo->prepare('SELECT COUNT(*) FROM tender_notes WHERE tender_id=:id'); $st->execute([':id'=>$tenderId]); $summary['notes'] = (int)$st->fetchColumn(); } catch (Throwable) {}
 
     $pdo->beginTransaction();
     try {
@@ -12786,6 +12895,8 @@ function wenzel_tender_delete(PDO $pdo, int $tenderId): array {
         $pdo->prepare('DELETE FROM tender_reminders WHERE tender_id=:id')->execute([':id'=>$tenderId]);
         $pdo->prepare('DELETE FROM tender_mail_log WHERE tender_id=:id')->execute([':id'=>$tenderId]);
         $pdo->prepare('DELETE FROM tender_activity_log WHERE tender_id=:id')->execute([':id'=>$tenderId]);
+        $pdo->prepare('DELETE FROM tender_note_images WHERE tender_id=:id')->execute([':id'=>$tenderId]);
+        $pdo->prepare('DELETE FROM tender_notes WHERE tender_id=:id')->execute([':id'=>$tenderId]);
         $pdo->prepare('DELETE FROM tender_documents WHERE tender_id=:id')->execute([':id'=>$tenderId]);
         $del = $pdo->prepare('DELETE FROM tenders WHERE id=:id LIMIT 1');
         $del->execute([':id'=>$tenderId]);
@@ -12797,6 +12908,8 @@ function wenzel_tender_delete(PDO $pdo, int $tenderId): array {
     }
 
     foreach ($pathsToDelete as $full) { @unlink($full); }
+    $noteImageDir = $root . '/' . $tenderId . '/note-images';
+    if (is_dir($noteImageDir)) { @rmdir($noteImageDir); }
     $dir = $root . '/' . $tenderId;
     if (is_dir($dir)) { @rmdir($dir); }
 
@@ -13622,6 +13735,43 @@ function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
 HTML;
 }
 
+function wenzel_tender_render_note_edit(PDO $pdo, int $noteId): void {
+    wenzel_tender_schema_ensure($pdo);
+    $stmt=$pdo->prepare('SELECT n.*,t.title AS tender_title,c.name AS customer_name
+        FROM tender_notes n
+        JOIN tenders t ON t.id=n.tender_id
+        JOIN customers c ON c.id=t.customer_id
+        WHERE n.id=:id LIMIT 1');
+    $stmt->execute([':id'=>$noteId]);
+    $note=$stmt->fetch();
+    if(!$note){ throw new RuntimeException('Notiz nicht gefunden.'); }
+    $tenderId=(int)$note['tender_id'];
+
+    $documentStmt=$pdo->prepare('SELECT id,original_name,document_group FROM tender_documents WHERE tender_id=:id ORDER BY document_group,created_at DESC,id DESC');
+    $documentStmt->execute([':id'=>$tenderId]);
+    $documents=$documentStmt->fetchAll() ?: [];
+
+    $imageStmt=$pdo->prepare('SELECT id FROM tender_note_images WHERE note_id=:note_id AND tender_id=:tender_id ORDER BY id');
+    $imageStmt->execute([':note_id'=>$noteId,':tender_id'=>$tenderId]);
+    $imageIds=array_map('intval',$imageStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
+    $bodyHtml=wenzel_tender_note_sanitize_html((string)$note['body_html'],$imageIds);
+
+    page_start('Notiz bearbeiten', e((string)$note['customer_name']).' · '.e((string)$note['tender_title']));
+    echo '<link rel="stylesheet" href="/vendor/jodit/jodit.min.css"><link rel="stylesheet" href="/assets/admin/tender-notes.css?v=1">';
+    if(!empty($_GET['error'])){ echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['error']).'</div>'; }
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">Notiz bearbeiten</h2><p class="w-card-subtitle uk-margin-small-top">Status, Inhalt, Screenshots und Dokumentbezug anpassen.</p></div><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$tenderId.'&tab=notes#tender-notes"><span uk-icon="arrow-left"></span> Zum Notizverlauf</a></div>';
+    echo '<form method="post" action="/admin/tenders/note-update" class="uk-card uk-card-default uk-card-body w-card" data-tender-note-editor>'.csrf_field().'<input type="hidden" name="note_id" value="'.$noteId.'"><input type="hidden" name="tender_id" value="'.$tenderId.'"><div data-note-image-ids></div>';
+    echo '<div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label class="wc-field__label" for="tenderNoteEditStatus">Status</label><select class="wc-select" id="tenderNoteEditStatus" name="status_code">';
+    foreach(wenzel_tender_note_statuses() as $statusCode=>$statusMeta){ echo '<option value="'.e($statusCode).'"'.selected((string)$note['status_code'],$statusCode).'>'.e((string)$statusMeta[0]).'</option>'; }
+    echo '</select></div><div class="uk-width-1-2@m"><label class="wc-field__label" for="tenderNoteEditDocument">Bezug auf Dokument</label><select class="wc-select" id="tenderNoteEditDocument" name="document_id"><option value="">Kein Dokumentbezug</option>';
+    foreach($documents as $document){ echo '<option value="'.(int)$document['id'].'"'.selected((string)($note['document_id'] ?? ''),(string)$document['id']).'>'.e((string)$document['original_name']).' · '.e(wenzel_tender_document_group_label((string)$document['document_group'])).'</option>'; }
+    echo '</select></div><div class="uk-width-1-1"><label class="wc-field__label" for="tenderNoteEditBody">Notiz</label><textarea class="uk-textarea" id="tenderNoteEditBody" name="body_html" rows="14" data-note-body data-editorjs="off">'.e($bodyHtml).'</textarea></div>';
+    echo '<div class="uk-width-1-1"><label class="wc-field__label" for="tenderNoteEditImages">Weitere Bilder oder Screenshots</label>'.Ui::filePicker('note_image_picker[]','tenderNoteEditImages',true,'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp').'<div class="wc-field__help">Screenshot mit Cmd+V beziehungsweise Strg+V direkt im Editor einfügen. Aus dem Text entfernte Bilder werden beim Speichern gelöscht.</div><div class="w-small w-muted w-tender-note-image-status" data-note-image-status role="status"></div></div></div>';
+    echo '<div class="uk-margin-top uk-flex uk-flex-between"><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.$tenderId.'&tab=notes#tender-notes">Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Änderungen speichern</button></div></form>';
+    echo '<script src="/vendor/jodit/jodit.min.js"></script><script src="/assets/admin/tender-note-editor.js?v=5"></script>';
+    page_end();
+}
+
 function wenzel_tender_render_detail(PDO $pdo, int $id): void {
     $t=wenzel_tender_full($pdo,$id); $counts=wenzel_tender_counts($pdo,$id); [$ampel,$ampelText]=wenzel_tender_ampel($t,$counts);
     wenzel_tender_sync_response_documents($pdo,$id);
@@ -13652,8 +13802,18 @@ function wenzel_tender_render_detail(PDO $pdo, int $id): void {
     }
     [$customers,$ccs,$wcs,$users]=wenzel_tender_form_selects($pdo);
     $act=$pdo->prepare('SELECT a.*,u.name AS user_name FROM tender_activity_log a LEFT JOIN users u ON u.id=a.actor_user_id WHERE a.tender_id=:id ORDER BY a.created_at DESC,a.id DESC LIMIT 30'); $act->execute([':id'=>$id]); $activity=$act->fetchAll() ?: [];
+    $noteStmt=$pdo->prepare('SELECT n.*,u.name AS user_name,d.original_name AS document_name,
+        (SELECT GROUP_CONCAT(ni.id ORDER BY ni.id SEPARATOR ",") FROM tender_note_images ni WHERE ni.note_id=n.id) AS image_ids
+        FROM tender_notes n
+        LEFT JOIN users u ON u.id=n.created_by
+        LEFT JOIN tender_documents d ON d.id=n.document_id AND d.tender_id=n.tender_id
+        WHERE n.tender_id=:id
+        ORDER BY n.created_at DESC,n.id DESC');
+    $noteStmt->execute([':id'=>$id]);
+    $tenderNotes=$noteStmt->fetchAll() ?: [];
 
     page_start('Ausschreibung: '.$t['title'], e($t['customer_name']).' · '.wenzel_tender_status_label((string)$t['status_code']));
+    echo '<link rel="stylesheet" href="/vendor/jodit/jodit.min.css"><link rel="stylesheet" href="/assets/admin/tender-notes.css?v=1">';
     echo '<style>.w-tender-ampel{display:inline-flex;align-items:center;gap:7px}.w-tender-dot{width:12px;height:12px;border-radius:50%;display:inline-block}.w-tender-dot.green{background:#46b450}.w-tender-dot.yellow{background:#f0b429}.w-tender-dot.red{background:#d63638}.w-tender-dot.grey{background:#98a2b3}.w-tender-detail-tabs{margin-top:22px;border-bottom:1px solid rgba(17,20,41,.10)}.w-tender-detail-tabs>li>a{font-weight:800;text-transform:none;letter-spacing:0;border-radius:12px 12px 0 0}.w-tender-detail-tabs .w-tender-tab-count{display:inline-flex;margin-left:6px;border-radius:999px;padding:1px 7px;background:#f3f4f6;color:#344054;font-size:.75rem}.w-tender-tab-panel{padding-top:4px}.w-tender-chat{border-left:3px solid rgba(130,188,33,.35);padding-left:12px}.w-tender-msg{display:grid;grid-template-columns:170px minmax(0,1fr);gap:12px;align-items:start;margin-top:10px}.w-tender-msg-meta{background:#f7f8fa;border:1px solid rgba(17,20,41,.08);border-radius:12px;padding:10px;color:#667085;font-size:.78rem;line-height:1.35}.w-tender-msg-meta strong{display:block;color:#111429;font-size:.84rem;margin-top:3px}.w-tender-msg-meta .w-tender-result-flag{display:inline-flex;margin-top:7px;border-radius:999px;background:#f3faeb;border:1px solid rgba(130,188,33,.35);padding:2px 7px;color:#111429;font-weight:900;font-size:1rem;line-height:1}.w-tender-msg-body{background:#f7f8fa;border-radius:12px;padding:10px 12px;min-height:48px}.w-tender-msg.result .w-tender-msg-body{border:2px solid #82BC21;background:#f3faeb}.w-tender-msg-actions{margin-top:8px;text-align:right}.w-tender-msg-attachments{margin-top:8px;display:grid;gap:6px}.w-tender-msg-attachment{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid rgba(17,20,41,.10);border-radius:10px;background:#fff;padding:7px 8px}.w-tender-chat-upload{margin-top:8px;background:#fbfcfd;border:1px dashed rgba(17,20,41,.18);border-radius:12px;padding:8px}.w-tender-doc-grid{display:grid;gap:8px}.w-tender-kpi-grid{align-items:stretch}.w-tender-kpi-grid>div{display:flex}.w-tender-kpi-card{width:100%;height:100%;min-height:116px;display:flex;flex-direction:column;justify-content:space-between}.w-tender-kpi-card .w-kpi-label{min-height:18px}.w-tender-kpi-card .w-card-title{min-height:38px;display:flex;align-items:center;line-height:1.15;margin-top:4px}.w-tender-kpi-card .w-tender-progress{margin-top:8px}.w-tender-progress{height:10px;background:#edf0f4;border-radius:99px;overflow:hidden}.w-tender-progress span{display:block;height:100%;background:#82BC21}.w-tender-request-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}.w-tender-request-meta-item{background:#f7f8fa;border:1px solid rgba(17,20,41,.07);border-radius:12px;padding:10px}.w-tender-request-meta-item span{display:block;font-size:.75rem;color:#667085;text-transform:uppercase;letter-spacing:.03em}.w-tender-request-docs{display:grid;gap:8px;margin-top:10px}.w-tender-request-doc{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid rgba(17,20,41,.08);border-radius:12px;background:#fff;padding:9px 10px}.w-tender-request-section-title{font-size:.82rem;font-weight:800;color:#111429;text-transform:uppercase;letter-spacing:.035em;margin-top:12px}.w-tender-document-edit{background:#fbfcfd;border:1px dashed rgba(17,20,41,.18);border-radius:14px;padding:10px;margin-top:10px}.w-tender-document-edit-list{display:grid;gap:6px;margin-top:6px}.w-tender-request-accordion{border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;overflow:hidden}.w-tender-request-accordion>summary{list-style:none;cursor:pointer;padding:14px 16px;background:#f7f8fa;display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap}.w-tender-request-accordion>summary::-webkit-details-marker{display:none}.w-tender-request-summary-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.w-tender-request-summary-title strong{font-size:1.05rem}.w-tender-request-summary-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.w-tender-pill{display:inline-flex;align-items:center;gap:5px;border:1px solid rgba(17,20,41,.10);background:#fff;border-radius:999px;padding:4px 9px;font-size:.78rem;font-weight:700;color:#344054}.w-tender-pill.primary{background:#f3faeb;border-color:rgba(130,188,33,.35);color:#111429}.w-tender-request-body{padding:14px 16px}.w-tender-request-edit-panel{margin-top:16px;border:1px solid rgba(17,20,41,.10);border-radius:16px;background:#fff;overflow:hidden}.w-tender-request-edit-panel>summary{cursor:pointer;font-weight:900;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;background:#f7f8fa;list-style:none}.w-tender-request-edit-panel>summary::-webkit-details-marker{display:none}.w-tender-request-edit-form{padding:16px}.w-tender-request-edit-grid{margin-top:0}.w-tender-edit-block{border:1px solid rgba(17,20,41,.08);background:#fbfcfd;border-radius:14px;padding:12px}.w-tender-edit-block-title{font-size:.78rem;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#667085;margin-bottom:8px}.w-tender-edit-doc-list{max-height:240px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.w-tender-edit-doc-option{border:1px solid rgba(17,20,41,.10);border-radius:12px;background:#fff;padding:9px 10px;display:flex;gap:8px;align-items:flex-start}.w-tender-edit-doc-option input{margin-top:3px}.w-tender-edit-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.w-tender-reminder-list{display:grid;gap:10px}.w-tender-general-reminder{border:1px solid rgba(17,20,41,.10);border-radius:14px;background:#fff;overflow:hidden}.w-tender-general-reminder>summary{cursor:pointer;list-style:none;padding:12px 14px;background:#f7f8fa;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.w-tender-general-reminder>summary::-webkit-details-marker{display:none}.w-tender-general-reminder>form{padding:12px 14px}@media(max-width:960px){.w-tender-request-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.w-tender-edit-doc-list{grid-template-columns:1fr}}@media(max-width:640px){.w-tender-request-meta{grid-template-columns:1fr}.w-tender-request-doc{align-items:flex-start;flex-direction:column}.w-tender-request-accordion>summary{align-items:flex-start;flex-direction:column}.w-tender-msg{grid-template-columns:1fr}.w-tender-msg-actions{text-align:left}.w-tender-detail-tabs{overflow-x:auto;white-space:nowrap;flex-wrap:nowrap}}.w-tender-chat-workspace{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px;align-items:start;margin-top:14px}.w-tender-chat-sidebar{display:grid;gap:12px}.w-tender-side-card{background:#fbfcfd;border:1px solid rgba(17,20,41,.08);border-radius:16px;padding:14px}.w-tender-side-title{font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.055em;color:#667085;margin-bottom:9px}.w-tender-fact-list{display:grid;gap:8px;margin:0}.w-tender-fact-list div{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;align-items:start}.w-tender-fact-list dt{font-size:.74rem;color:#667085;font-weight:800;text-transform:uppercase;letter-spacing:.025em}.w-tender-fact-list dd{margin:0;font-weight:700;color:#111429;min-width:0;overflow-wrap:anywhere}.w-tender-side-text{font-size:.88rem;line-height:1.55;color:#273044}.w-tender-side-text .w-editor-content p{margin:.35rem 0}.w-tender-doc-quiet{display:grid;gap:7px}.w-tender-doc-quiet-item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#fff;border:1px solid rgba(17,20,41,.08);border-radius:12px;padding:9px 10px}.w-tender-doc-quiet-item strong{font-size:.86rem}.w-tender-doc-quiet-item .uk-button{flex:0 0 auto}.w-tender-chat-panel{background:#f6f8fb;border:1px solid rgba(17,20,41,.08);border-radius:18px;padding:14px;min-width:0}.w-tender-chat-panel-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid rgba(17,20,41,.08);padding-bottom:12px;margin-bottom:12px}.w-tender-chat-panel-head h4{margin:0;font-size:1.05rem;font-weight:900;color:#111429}.w-tender-section-eyebrow{font-size:.73rem;font-weight:900;text-transform:uppercase;letter-spacing:.055em;color:#667085}.w-tender-message-list{display:grid;gap:12px}.w-tender-chat-panel .w-tender-msg{grid-template-columns:128px minmax(0,1fr);gap:14px;margin-top:0}.w-tender-chat-panel .w-tender-msg-meta{background:transparent;border:0;border-radius:0;padding:3px 0 0;color:#667085;text-align:left}.w-tender-chat-panel .w-tender-msg-meta strong{font-size:.82rem;color:#111429;margin-top:4px;line-height:1.25}.w-tender-chat-panel .w-tender-msg-body{background:#fff;border:1px solid rgba(17,20,41,.09);border-radius:16px;padding:14px 16px;box-shadow:0 8px 22px rgba(17,20,41,.045);min-height:44px}.w-tender-chat-panel .w-tender-msg.result .w-tender-msg-body{border-color:rgba(130,188,33,.45);background:#f8fcf3;box-shadow:inset 4px 0 0 #82BC21,0 8px 22px rgba(17,20,41,.045)}.w-tender-chat-panel .w-tender-msg-attachments{margin-top:10px}.w-tender-chat-panel .w-tender-msg-attachment{background:#f9fafb;border-radius:12px;padding:8px 10px}.w-tender-chat-panel .w-tender-msg-actions{text-align:left;margin:7px 0 0 0}.w-tender-chat-reply{margin-top:14px;border-top:1px solid rgba(17,20,41,.08);padding-top:14px}.w-tender-chat-reply textarea{background:#fff!important;border-radius:14px!important}.w-tender-chat-reply .w-tender-chat-upload{background:#fff;border-color:rgba(17,20,41,.14)}.w-tender-request-edit-panel{background:#fff}.w-tender-request-edit-panel>summary{outline:none}.w-tender-request-body{background:#fff}@media(max-width:1100px){.w-tender-chat-workspace{grid-template-columns:1fr}.w-tender-chat-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}.w-tender-side-card:nth-child(2),.w-tender-side-card:nth-child(3),.w-tender-request-edit-panel{grid-column:1/-1}}@media(max-width:700px){.w-tender-chat-sidebar{grid-template-columns:1fr}.w-tender-chat-panel .w-tender-msg{grid-template-columns:1fr}.w-tender-chat-panel .w-tender-msg-actions{margin-left:0}.w-tender-chat-panel-head{flex-direction:column}.w-tender-fact-list div{grid-template-columns:1fr;gap:2px}.w-tender-doc-quiet-item{align-items:flex-start;flex-direction:column}}</style>';
     if(isset($_GET['request_contact_email_missing'])) echo '<div class="uk-alert-warning" uk-alert>Die Preisabfrage wurde nicht erstellt. Bitte mindestens einen Anfrage-Empfänger mit gültiger E-Mail-Adresse auswählen.</div>';
     if(isset($_GET['saved'])) echo '<div class="uk-alert-success" uk-alert>Ausschreibung wurde gespeichert.</div>';
@@ -13694,6 +13854,10 @@ function wenzel_tender_render_detail(PDO $pdo, int $id): void {
     if(isset($_GET['result_marked'])) echo '<div class="uk-alert-success" uk-alert>Antwort wurde als Ergebnis markiert und der Ansprechpartner informiert.</div>';
     if(isset($_GET['documents_uploaded'])) echo '<div class="uk-alert-success" uk-alert>'.(int)$_GET['documents_uploaded'].' Dokument(e) hochgeladen.</div>';
     if(isset($_GET['document_deleted'])) echo '<div class="uk-alert-success" uk-alert>Dokument wurde gelöscht.</div>';
+    if(isset($_GET['note_saved'])) Ui::toast('Die Notiz wurde zum Verlauf hinzugefügt.','success','Notiz gespeichert');
+    if(isset($_GET['note_updated'])) Ui::toast('Die Änderungen an der Notiz wurden gespeichert.','success','Notiz aktualisiert');
+    if(isset($_GET['note_deleted'])) Ui::toast('Die Notiz und ihre eingebetteten Bilder wurden gelöscht.','success','Notiz gelöscht');
+    if(!empty($_GET['note_error'])) Ui::toast((string)$_GET['note_error'],'danger','Notizaktion fehlgeschlagen');
     if(isset($_GET['reminder_saved'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gespeichert.</div>';
     if(isset($_GET['reminder_deleted'])) echo '<div class="uk-alert-success" uk-alert>Allgemeiner Reminder wurde gelöscht.</div>';
     echo '<div class="w-actionbar"><div><h2 class="w-card-title uk-margin-remove">'.e($t['title']).'</h2><p class="w-card-subtitle uk-margin-small-top">'.e($t['customer_name']).' · '.e(wenzel_tender_status_label((string)$t['status_code'])).'</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders/approval?id='.$id.'"><span uk-icon="check"></span> Zur Freigabe senden</a><a class="uk-button w-primary" href="/admin/tenders/final-documents-mail?id='.$id.'"><span uk-icon="mail"></span> Ergebnisdokumente dem Kunden senden</a><form method="post" action="/admin/tenders/document-portal-upload" style="display:inline" onsubmit="return confirm(&quot;Portal-Upload der Ergebnisdokumente jetzt dokumentieren?&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><button class="uk-button uk-button-default" type="submit"><span uk-icon="upload"></span> Portal-Upload dokumentieren</button></form><a class="uk-button uk-button-default" href="/admin/tenders/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a><a class="uk-button uk-button-default" href="/admin/tenders"><span uk-icon="list"></span> Übersicht</a>'; if(current_user_is_superadmin()){ echo '<form method="post" action="/admin/tenders/delete" style="display:inline" onsubmit="return confirm(&quot;Ausschreibung endgültig löschen? Dokumente, Preisanfragen, Chat, Reminder und Aktivitäten werden entfernt. Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><button class="uk-button uk-button-danger" type="submit"><span uk-icon="trash"></span> Löschen</button></form>'; } echo '</div></div>';
@@ -13705,12 +13869,13 @@ function wenzel_tender_render_detail(PDO $pdo, int $id): void {
     echo '</div>';
 
     $activeTenderTab = (string)($_GET['tab'] ?? 'basis');
-    if(!in_array($activeTenderTab, ['basis','reminder','documents','chats','activity'], true)){ $activeTenderTab = 'basis'; }
+    if(!in_array($activeTenderTab, ['basis','notes','reminder','documents','chats','activity'], true)){ $activeTenderTab = 'basis'; }
     echo '<ul id="tender-detail-tabs" class="uk-tab w-tender-detail-tabs" uk-tab>';
     echo '<li'.($activeTenderTab==='basis'?' class="uk-active"':'').'><a href="#" data-tender-tab="basis"><span uk-icon="info"></span> Basisdaten</a></li>';
+    echo '<li'.($activeTenderTab==='notes'?' class="uk-active"':'').'><a href="#" data-tender-tab="notes"><span uk-icon="comments"></span> Notizen <span class="w-tender-tab-count">'.count($tenderNotes).'</span></a></li>';
     echo '<li'.($activeTenderTab==='reminder'?' class="uk-active"':'').'><a href="#" data-tender-tab="reminder"><span uk-icon="bell"></span> Reminder</a></li>';
     echo '<li'.($activeTenderTab==='documents'?' class="uk-active"':'').'><a href="#" data-tender-tab="documents"><span uk-icon="folder"></span> Dokumente <span class="w-tender-tab-count">'.count($documents).'</span></a></li>';
-    echo '<li'.($activeTenderTab==='chats'?' class="uk-active"':'').'><a href="#" data-tender-tab="chats"><span uk-icon="comment"></span> Chats <span class="w-tender-tab-count">'.count($requests).'</span></a></li>';
+    echo '<li'.($activeTenderTab==='chats'?' class="uk-active"':'').'><a href="#" data-tender-tab="chats"><span uk-icon="comment"></span> Preisanfragen <span class="w-tender-tab-count">'.count($requests).'</span></a></li>';
     echo '<li'.($activeTenderTab==='activity'?' class="uk-active"':'').'><a href="#" data-tender-tab="activity"><span uk-icon="history"></span> Aktivitätsprotokoll</a></li>';
     echo '</ul><ul class="uk-switcher uk-margin w-tender-tab-switcher">';
 
@@ -13722,6 +13887,44 @@ function wenzel_tender_render_detail(PDO $pdo, int $id): void {
     if($hasPortalPassword){
         echo '<style>.w-tender-credential{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.w-tender-credential code{min-width:110px;padding:7px 9px;border:1px solid var(--wc-color-border,#dfe4ea);border-radius:8px;background:var(--wc-color-surface-muted,#f7f8fa);color:var(--wc-color-dark,#111429);font-size:.9rem;letter-spacing:.04em}</style>';
         echo '<script>(function(){const output=document.getElementById("tenderPortalPassword"),status=document.getElementById("tenderCredentialStatus"),buttons=document.querySelectorAll("[data-tender-credential]");if(!output||!buttons.length)return;let hideTimer=null;function hide(button,message){output.textContent="••••••••";button.innerHTML="<span uk-icon=\"eye\"></span> Einblenden";button.setAttribute("data-tender-credential","reveal");status.textContent=message||"Passwort wurde ausgeblendet.";clearTimeout(hideTimer);}async function load(action){buttons.forEach(function(item){item.disabled=true;});status.textContent="Passwort wird sicher geladen …";try{const body=new URLSearchParams({_csrf:"'.e(csrf_token()).'",id:"'.(int)$id.'",action:action});const response=await fetch("/admin/tenders/credentials",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json","Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:body.toString()});const data=await response.json();if(!response.ok||!data.ok||!data.password)throw new Error(data.error||"Passwort konnte nicht geladen werden.");return String(data.password);}finally{buttons.forEach(function(item){item.disabled=false;});}}buttons.forEach(function(button){button.addEventListener("click",async function(){const action=button.getAttribute("data-tender-credential");if(action==="hide"){hide(button);return;}try{const password=await load(action);if(action==="copy"){await navigator.clipboard.writeText(password);status.textContent="Passwort wurde in die Zwischenablage kopiert.";return;}output.textContent=password;button.innerHTML="<span uk-icon=\"eye-slash\"></span> Ausblenden";button.setAttribute("data-tender-credential","hide");status.textContent="Passwort wird nach 30 Sekunden wieder ausgeblendet.";clearTimeout(hideTimer);hideTimer=setTimeout(function(){hide(button);},30000);}catch(error){status.textContent=error&&error.message?error.message:"Passwort konnte nicht geladen werden.";}});});})();</script>';
+    }
+    echo '</li>';
+
+    echo '<li id="tender-notes" class="w-tender-tab-panel'.($activeTenderTab==='notes'?' uk-active':'').'" data-tender-tab-panel="notes">';
+    echo '<div class="w-tender-note-layout"><section class="uk-card uk-card-default uk-card-body w-card"><div class="w-actionbar uk-margin-remove"><div><h2 class="w-card-title">Notizverlauf</h2><p class="w-card-subtitle">Interne Notizen mit Status, Autor, Zeitstempel und Dokumentbezug.</p></div><div class="w-actions"><span class="uk-label">'.count($tenderNotes).' Einträge</span>'.(Auth::can('tenders.edit')?'<a class="uk-button w-primary uk-button-small" href="#tender-note-compose" data-tender-note-compose-link><span uk-icon="arrow-down"></span> Notiz hinzufügen</a>':'').'</div></div>';
+    if($tenderNotes){
+        echo '<div class="w-tender-note-list uk-margin-top">';
+        foreach($tenderNotes as $noteRow){
+            $noteStatus=(string)($noteRow['status_code'] ?? 'note');
+            [$noteStatusLabel,$noteStatusTone]=wenzel_tender_note_statuses()[$noteStatus] ?? wenzel_tender_note_statuses()['note'];
+            $noteImageIds=array_values(array_filter(array_map('intval',explode(',',(string)($noteRow['image_ids'] ?? '')))));
+            $noteBody=wenzel_tender_note_sanitize_html((string)$noteRow['body_html'],$noteImageIds);
+            $noteEdited=!empty($noteRow['updated_at']) ? '<span class="w-tender-note__edited">Bearbeitet '.e(date('d.m.Y H:i',strtotime((string)$noteRow['updated_at']))).'</span>' : '';
+            echo '<article class="w-tender-note"><div class="w-tender-note__meta">'.e(date('d.m.Y H:i',strtotime((string)$noteRow['created_at']))).'<strong>'.e((string)($noteRow['user_name'] ?: 'System')).'</strong>'.Ui::badge($noteStatusLabel,$noteStatusTone).$noteEdited.'</div><div class="w-tender-note__body">'.$noteBody;
+            if(!empty($noteRow['document_id']) && !empty($noteRow['document_name'])){
+                echo '<a class="w-tender-note__document" href="/admin/tenders/document-download?tender_id='.$id.'&document_id='.(int)$noteRow['document_id'].'" target="_blank" rel="noopener"><span uk-icon="file-text"></span>'.e((string)$noteRow['document_name']).'</a>';
+            }
+            if(Auth::can('tenders.edit')){
+                echo '<div class="w-tender-note__actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/tenders/note-edit?id='.(int)$noteRow['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a><form method="post" action="/admin/tenders/note-delete" class="uk-display-inline" onsubmit="return confirm(&quot;Notiz und eingebettete Screenshots endgültig löschen?&quot;);">'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><input type="hidden" name="note_id" value="'.(int)$noteRow['id'].'"><button class="uk-button uk-button-danger uk-button-small" type="submit"><span uk-icon="trash"></span> Löschen</button></form></div>';
+            }
+            echo '</div></article>';
+        }
+        echo '</div>';
+    }else{
+        echo '<div class="w-empty uk-margin-top">Noch keine Notizen vorhanden.</div>';
+    }
+    echo '</section>';
+    if(Auth::can('tenders.edit')){
+        echo '<section id="tender-note-compose" class="uk-card uk-card-default uk-card-body w-card w-tender-note-editor-card"><div class="w-tender-note-compose-head"><div><h3 class="w-card-title">Notiz hinzufügen</h3><p class="w-card-subtitle">Status, Dokumentbezug, Text und Screenshots in einem Schritt erfassen.</p></div><span class="w-tender-note-shortcut">⌘/Strg + Enter</span></div><form method="post" action="/admin/tenders/note-create" data-tender-note-editor>'.csrf_field().'<input type="hidden" name="tender_id" value="'.$id.'"><div data-note-image-ids></div><div class="w-tender-note-compose-meta">';
+        echo '<div class="wc-field"><label class="wc-field__label" for="tenderNoteStatus">Status</label><select class="wc-select" id="tenderNoteStatus" name="status_code">'; foreach(wenzel_tender_note_statuses() as $statusCode=>$statusMeta){ echo '<option value="'.e($statusCode).'">'.e((string)$statusMeta[0]).'</option>'; } echo '</select></div>';
+        echo '<div class="wc-field"><label class="wc-field__label" for="tenderNoteDocument">Bezug auf Dokument</label><select class="wc-select" id="tenderNoteDocument" name="document_id"><option value="">Kein Dokumentbezug</option>'; foreach($documents as $documentOption){ echo '<option value="'.(int)$documentOption['id'].'">'.e((string)$documentOption['original_name']).' · '.e(wenzel_tender_document_group_label((string)$documentOption['document_group'])).'</option>'; } echo '</select></div></div>';
+        echo '<div class="wc-field uk-margin-small-top"><label class="wc-field__label" for="tenderNoteBody">Notiz</label><textarea class="uk-textarea" id="tenderNoteBody" name="body_html" rows="10" data-note-body data-editorjs="off"></textarea></div>';
+        echo '<div class="wc-field uk-margin-small-top"><label class="wc-field__label" for="tenderNoteImagePicker">Bilder oder Screenshots einfügen</label>'.Ui::filePicker('note_image_picker[]','tenderNoteImagePicker',true,'.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp').'<div class="wc-field__help">Screenshot kopieren, in den Editor klicken und mit Cmd+V (Mac) beziehungsweise Strg+V einfügen. Alternativ Bilder hier ablegen · je Bild maximal 8 MB.</div><div class="w-small w-muted w-tender-note-image-status" data-note-image-status role="status"></div></div>';
+        echo '<div class="w-tender-note-compose-actions"><button class="uk-button w-primary uk-margin-small-top" type="submit"><span uk-icon="comment"></span> Notiz speichern</button></div></form></section>';
+    }
+    echo '</div>';
+    if(Auth::can('tenders.edit')){
+        echo '<script src="/vendor/jodit/jodit.min.js"></script><script src="/assets/admin/tender-note-editor.js?v=5"></script>';
     }
     echo '</li>';
 

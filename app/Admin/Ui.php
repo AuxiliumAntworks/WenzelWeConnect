@@ -85,7 +85,10 @@ final class Ui
     }
 
     /**
-     * Globaler Dateiwähler im WeConnect-Systemdesign.
+     * Verbindlicher Dateiwähler im WeConnect-Systemdesign.
+     *
+     * Unterstützt durch die globale JavaScript-Erweiterung sowohl den nativen
+     * Dateidialog als auch Drag-and-drop für Einzel- und Mehrfachuploads.
      *
      * @param array<string, scalar|null|bool> $attributes Zusätzliche Attribute für das file-Input.
      */
@@ -106,7 +109,7 @@ final class Ui
             'accept' => $accept !== '' ? $accept : null,
         ]);
         $buttonLabel = $multiple ? 'Dateien auswählen' : 'Datei auswählen';
-        $emptyLabel = $multiple ? 'Keine Dateien ausgewählt' : 'Keine Datei ausgewählt';
+        $emptyLabel = $multiple ? 'Dateien hier ablegen oder auswählen' : 'Datei hier ablegen oder auswählen';
 
         return '<div class="wc-file-picker" data-wc-file-picker data-empty-label="' . e($emptyLabel) . '">'
             . '<input' . self::attributes($inputAttributes) . '>'

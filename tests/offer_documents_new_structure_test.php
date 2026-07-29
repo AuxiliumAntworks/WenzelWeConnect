@@ -22,11 +22,24 @@ foreach([
 foreach([
     'Weitere Dokumente zum Angebot',
     'Direkt zugeordnete Dokumente und Dateien aus verknüpften Leads in einer gemeinsamen Liste.',
+    "Ui::filePicker('documents[]', 'offerDocumentFiles', true",
+    'name="return_to_offer"',
+    'Outlook für Mac:',
+    'die Mail zuerst in den Finder ziehen',
     '/admin/documents/show?id=',
     '/admin/documents/pdf?id=',
     '/admin/documents/download?id=',
 ] as $relatedDocumentFeature){
     if(!str_contains($view,$relatedDocumentFeature)){throw new RuntimeException('related customer document UI missing: '.$relatedDocumentFeature);}
+}
+if(!str_contains($service,'o.customer_id')||!str_contains($view,"Auth::can('customers.edit')")){
+    throw new RuntimeException('offer document upload is missing customer ownership or permission context');
+}
+$customerDocumentController=file_get_contents($root.'/app/Http/Controller/CustomerDocumentController.php');
+if(!is_string($customerDocumentController)
+    ||!str_contains($customerDocumentController,"'/admin/offers/documents?id='.\$offerId.'&documents_uploaded='")
+    ||!str_contains($customerDocumentController,"'/admin/offers/documents?id='.\$offerId.'&document_upload_error='")){
+    throw new RuntimeException('offer document upload does not return to the offer document page');
 }
 foreach([
     "db_table_exists(\$pdo,'lead_documents')",

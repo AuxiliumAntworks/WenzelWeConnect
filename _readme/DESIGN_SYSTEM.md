@@ -36,6 +36,7 @@ Neue Oberflächen und Designänderungen werden nicht mehr isoliert auf einzelnen
 <?= \App\Admin\Ui::checkbox('is_active', 'Zugang aktiv', true) ?>
 <?= \App\Admin\Ui::textField('title', 'Titel', $title, ['required' => true]) ?>
 <?= \App\Admin\Ui::badge('Angenommen', 'success') ?>
+<?= \App\Admin\Ui::filePicker('documents[]', 'documents', true, '.pdf,.docx') ?>
 ```
 
 ## Migration des Bestands
@@ -84,6 +85,26 @@ page_start('Dokument bearbeiten', 'Kundendokument');
 - Position: unten rechts; mobil mit seitlichem Sicherheitsabstand über die verfügbare Breite.
 - Maximal vier Meldungen gleichzeitig. Hover und Tastaturfokus pausieren den Ablauf.
 - `danger` verwendet `role="alert"`; alle anderen Varianten verwenden `role="status"`.
+
+### Datei-Uploads und Drag-and-drop
+
+- `Ui::filePicker()` ist die verbindliche Upload-Komponente für neue WeConnect-Administrationsoberflächen.
+- Jeder Dateiwähler unterstützt standardmäßig sowohl den nativen Dateidialog als auch Drag-and-drop. Drag-and-drop ist eine zusätzliche Bedienmöglichkeit und darf Tastaturbedienung oder mobile Dateiauswahl nicht ersetzen.
+- Bereits vorhandene `input[type=file]` werden durch `public/assets/admin/file-picker.js` automatisch auf den globalen Standard angehoben. Ein optisches oder funktionales Opt-out ist nicht vorgesehen.
+- Einzel- und Mehrfachauswahl werden mit dem Parameter `multiple`, sichtbare Dateifilter mit `accept` konfiguriert. Die ausgewählten Dateinamen werden in einem Bereich mit `aria-live="polite"` ausgegeben.
+- Erlaubte MIME-Typen, Dateiendungen, Größenlimits und Berechtigungen müssen zusätzlich serverseitig geprüft werden. Das HTML-Attribut `accept` ist keine Sicherheitsprüfung.
+- Größenlimit und erlaubte Formate stehen als Hilfetext unmittelbar beim Dateiwähler.
+
+Beispiel:
+
+```php
+<?= \App\Admin\Ui::filePicker(
+    'documents[]',
+    'customer-documents',
+    true,
+    '.pdf,.doc,.docx,.xls,.xlsx'
+) ?>
+```
 
 ## Kommentare und Notizen in Detailansichten
 

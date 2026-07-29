@@ -25,7 +25,7 @@ $selectedCustomerLabel = $selectedCustomer
     </div>
 
     <section class="wc-card uk-margin-top">
-        <div class="wc-card__header"><div><h3 class="wc-card__title">Dokument hochladen</h3><p class="wc-card__subtitle">PDF, Office, Bild, ZIP, Text oder EML; maximal 25 MB.</p></div></div>
+        <div class="wc-card__header"><div><h3 class="wc-card__title">Dokument hochladen</h3><p class="wc-card__subtitle">PDF, Office, Bild, ZIP, Text oder Outlook-E-Mail (EML/MSG); maximal 25 MB.</p></div></div>
         <div class="wc-card__body">
             <form method="post" action="/admin/documents/upload" enctype="multipart/form-data" class="uk-grid-small" data-document-live-context="upload" uk-grid>
                 <?= csrf_field() ?>
@@ -53,7 +53,7 @@ $selectedCustomerLabel = $selectedCustomer
                         <div class="w-lead-live-results" data-search-results role="listbox"></div>
                     </div>
                 </div>
-                <div class="uk-width-1-4@m"><label>Datei *</label><input class="wc-input" type="file" name="document" required accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.zip,.txt,.csv,.eml,message/rfc822"></div>
+                <div class="uk-width-1-4@m"><label>Datei *</label><input class="wc-input" type="file" name="document" required accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.zip,.txt,.csv,.eml,.msg,message/rfc822,application/vnd.ms-outlook"></div>
                 <div class="uk-width-1-1 uk-text-right"><?= Ui::button('Hochladen', '', 'secondary', 'upload', ['type'=>'submit']) ?></div>
             </form>
         </div>

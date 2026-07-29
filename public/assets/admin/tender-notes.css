@@ -1,0 +1,155 @@
+.w-tender-note-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.w-tender-note-list {
+  display: grid;
+  gap: 12px;
+}
+
+.w-tender-note {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.w-tender-note__meta {
+  padding-top: 5px;
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-xs);
+  line-height: 1.45;
+}
+
+.w-tender-note__meta strong {
+  display: block;
+  margin: 4px 0 6px;
+  color: var(--wc-color-dark);
+  font-size: var(--wc-font-size-sm);
+}
+
+.w-tender-note__edited {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.7rem;
+}
+
+.w-tender-note__body {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-lg);
+  background: var(--wc-color-surface);
+  box-shadow: var(--wc-shadow-sm);
+}
+
+.w-tender-note__body p:first-child {
+  margin-top: 0;
+}
+
+.w-tender-note__body p:last-child {
+  margin-bottom: 0;
+}
+
+.w-tender-note__body img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 10px 0;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-md);
+}
+
+.w-tender-note__document {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 6px 9px;
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface-muted);
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-semibold);
+}
+
+.w-tender-note__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.w-tender-note-editor-card {
+  position: static;
+  scroll-margin-top: 90px;
+}
+
+.w-tender-note-compose-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.w-tender-note-compose-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.w-tender-note-compose-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.w-tender-note-shortcut {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface-muted);
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-semibold);
+}
+
+.w-tender-note-image-status {
+  min-height: 20px;
+}
+
+.w-tender-note-editor-card .jodit-wysiwyg img {
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 960px) {
+  .w-tender-note-layout {
+    grid-template-columns: 1fr;
+  }
+
+}
+
+@media (max-width: 640px) {
+  .w-tender-note-compose-head {
+    display: block;
+  }
+
+  .w-tender-note-compose-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .w-tender-note-shortcut {
+    display: inline-flex;
+    margin-top: 8px;
+  }
+
+  .w-tender-note {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

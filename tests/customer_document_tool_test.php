@@ -22,6 +22,7 @@ $showView = (string)file_get_contents($root.'/app/Views/documents/show.php');
 $customerShowService = (string)file_get_contents($root.'/app/Services/CustomerShowService.php');
 $customerShowView = (string)file_get_contents($root.'/app/Views/customers/show.php');
 $liveSearch = (string)file_get_contents($root.'/public/assets/admin/customer-document-livesearch.js');
+$filePicker = (string)file_get_contents($root.'/public/assets/admin/file-picker.js');
 $designSystemGuide = (string)file_get_contents($root.'/_readme/DESIGN_SYSTEM.md');
 
 $assertContains = static function (string $haystack, string $needle, string $message): void {
@@ -291,8 +292,10 @@ $assertContains($editView, 'data-kind="offer"', 'Missing offer live-search field
 $assertContains($editView, 'name="offer_id"', 'Missing selected offer id in document editor');
 $assertContains($indexView, 'id="documentUploadOfferSearch"', 'Missing offer live-search field for customer-document uploads');
 $assertContains($indexView, 'name="offer_id"', 'Missing offer reference in customer-document upload form');
-$assertContains($controller, "(int)(\$_POST['offer_id'] ?? 0) ?: null", 'Uploaded customer document does not pass its offer reference');
+$assertContains($controller, "\$offerId = (int)(\$_POST['offer_id'] ?? 0)", 'Uploaded customer document does not read its offer reference');
+$assertContains($controller, "\$offerId ?: null", 'Uploaded customer document does not pass its offer reference');
 $assertContains($service, 'public static function storeUpload(PDO $pdo, int $customerId, ?int $contactId, ?int $offerId', 'Customer-document upload does not accept an offer reference');
+$assertContains($service, "'application/vnd.ms-outlook'", 'Customer-document upload does not allow Outlook MSG files');
 $assertContains($service, '(customer_id,customer_contact_id,offer_id,document_type', 'Uploaded customer document does not persist its offer reference');
 $assertContains($service, "Das ausgewählte Angebot gehört nicht zum ausgewählten Kunden.", 'Uploaded customer document does not validate its offer ownership');
 $assertContains($editView, "Ui::button('Angebot öffnen'", 'Missing open-offer button next to offer picker');
@@ -351,6 +354,12 @@ $assertContains($controller, "\$saveAction === 'save_close'", 'Missing save-and-
 $assertContains($controller, "redirect('/admin/documents?saved=1')", 'Save-and-close must return to the document list');
 $assertContains($customerShowService, 'CustomerDocumentService::ready', 'Customer detail does not load customer documents safely');
 $assertContains($customerShowView, 'customer-tab-panel-documents', 'Customer detail is missing the documents tab');
+$assertContains($customerShowView, "Ui::filePicker('documents[]'", 'Customer detail is missing multi-file upload');
+$assertContains($customerShowView.$indexView, '.msg,message/rfc822,application/vnd.ms-outlook', 'Customer-document file pickers do not offer Outlook MSG files');
+$assertContains($controller, 'normalizeUploads', 'Customer-document controller does not normalize multi-file uploads');
+$assertContains($controller, "'&documents_uploaded='.count(\$uploadedIds)", 'Multi-file upload does not return to the customer document tab');
+$assertContains($filePicker, "picker.addEventListener('drop'", 'Global file picker is missing drag-and-drop support');
+$assertContains($filePicker, "input.files = droppedFiles", 'Dropped files are not transferred to the file input');
 
 foreach ([
     'Eine Freigabe reicht (1 von X)',

@@ -26,7 +26,8 @@ if (!(strpos($context, "Auth::requirePermission('tenders.view');") < strpos($con
 
 foreach ([
     'create', 'edit', 'delete', 'sendApproval', 'sendFinalDocuments', 'documentPortalUpload',
-    'documentUpload', 'documentDelete', 'requestCreate', 'requestResend', 'requestDelete',
+    'documentUpload', 'documentDelete', 'noteCreate', 'noteUpdate', 'noteDelete', 'noteImageUpload',
+    'requestCreate', 'requestResend', 'requestDelete',
     'requestUpdate', 'requestDocumentsUpdate', 'requestMessage', 'requestResult',
     'reminderSave', 'reminderDelete',
 ] as $method) {

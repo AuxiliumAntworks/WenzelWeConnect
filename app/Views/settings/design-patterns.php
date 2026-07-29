@@ -212,7 +212,7 @@ $nameTag = static function (string $name, string $code = ''): string {
                         <?= $nameTag('Dateiwähler', 'field.file-picker') ?>
                         <label class="wc-field__label" for="pattern-file-picker">Dokumente</label>
                         <?= Ui::filePicker('pattern_files[]', 'pattern-file-picker', true, '.pdf,.doc,.docx,.xls,.xlsx') ?>
-                        <div class="wc-field__help">Globale Upload-Komponente mit Einzel- und Mehrfachauswahl.</div>
+                        <div class="wc-field__help">Verbindliche Upload-Komponente mit Drag-and-drop sowie Einzel- und Mehrfachauswahl.</div>
                     </div>
                 </div>
             </div>
