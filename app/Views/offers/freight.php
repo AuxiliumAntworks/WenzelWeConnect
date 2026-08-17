@@ -351,7 +351,7 @@
         foreach ($customerRows as $r) {
             $rowIdForEdit = (int)$r['id'];
             echo '<tr><td class="w-matrix-row-cell"><div class="w-matrix-row-box">';
-            echo '<div class="w-matrix-row-title"><input class="uk-input uk-form-small w-matrix-row-label-input" name="offer_row_label['.$rowIdForEdit.']" value="'.e($r['row_label']).'" required aria-label="Zeilenbezeichnung"></div>';
+            echo '<div class="w-matrix-row-title"><input class="uk-input uk-form-small w-matrix-row-label-input" value="'.e($r['row_label']).'" readonly aria-readonly="true" aria-label="Zeilenbezeichnung aus der Tarifmatrix"></div>';
             echo '<div class="w-matrix-row-tools"><button class="uk-button uk-button-default uk-button-small" name="move_row_up" value="'.$rowIdForEdit.'" formnovalidate title="Nach oben"><span uk-icon="chevron-up"></span></button><button class="uk-button uk-button-default uk-button-small" name="move_row_down" value="'.$rowIdForEdit.'" formnovalidate title="Nach unten"><span uk-icon="chevron-down"></span></button><button class="uk-button uk-button-small w-matrix-delete-button w-icon-button" name="delete_offer_matrix_row" value="'.$rowIdForEdit.'" formnovalidate title="Zeile löschen" aria-label="Zeile löschen" onclick="return confirm(&quot;Diese Zeile aus der kundenspezifischen Matrix löschen?&quot;);"><span uk-icon="trash"></span><span class="uk-hidden">Zeile löschen</span></button></div>';
             echo '</div></td>';
             foreach ($zones as $z) {

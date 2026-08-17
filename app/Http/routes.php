@@ -67,6 +67,7 @@ $router->post('/admin/customers/request-access/update', [CustomerController::cla
 $router->get('/admin/customers/open-by-phone', [CustomerController::class, 'openByPhone'], 'customers.view');
 $router->get('/admin/customers/search', [CustomerController::class, 'search'], 'customers.view');
 $router->get('/admin/customers/logo', [CustomerController::class, 'logo'], 'customers.view');
+$router->get('/admin/load-securing/image', [CustomerController::class, 'loadSecuringImage'], Router::LOGIN);
 $router->get('/admin/customer-contacts', [CustomerContactController::class, 'index'], 'customers.view');
 $router->post('/admin/customer-contacts', [CustomerContactController::class, 'index'], 'customers.edit');
 $router->get('/admin/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');

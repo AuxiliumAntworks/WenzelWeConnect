@@ -22,10 +22,12 @@ final class CustomerFormService
     try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
+    try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
     $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
+    $loadSecuringProfile = ['text'=>'', 'images'=>[]];
     $paymentDiscountTiers = [];
     if ($id) {
         $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $customer=$stmt->fetch() ?: $customer;
@@ -35,6 +37,7 @@ final class CustomerFormService
         if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
         try { $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
         try { $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
+        try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { error_log('Customer load securing load failed: '.$e->getMessage()); }
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery'])) {
         $recovery = $_SESSION['customer_form_recovery'];
@@ -224,6 +227,14 @@ final class CustomerFormService
             wenzel_save_shippingnet_address_numbers($pdo, $id, null, $shippingnetCustomerNumberPosted, $shippingnetAddressNumberPosted, (string)$customerData['name'], current_user_id());
             wenzel_save_translogica_address_numbers($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], current_user_id());
             wenzel_customer_payment_discount_tiers_save($pdo, $id, $paymentDiscountTiers);
+            LoadSecuringService::saveCustomerProfile(
+                $pdo,
+                $id,
+                (string)($_POST['load_securing_requirements'] ?? ''),
+                (array)($_FILES['load_securing_images'] ?? []),
+                (array)($_POST['remove_load_securing_image_ids'] ?? []),
+                (int)(current_user_id() ?: 0)
+            );
         }
         if (db_table_exists($pdo, 'customer_system_numbers')) {
             $numCols = db_table_columns($pdo, 'customer_system_numbers');

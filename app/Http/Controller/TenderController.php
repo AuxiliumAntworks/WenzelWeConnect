@@ -21,6 +21,26 @@ final class TenderController extends AbstractController
 
         $query = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
+        $sortOptions = [
+            'created_desc' => 'Erstellt – neueste zuerst',
+            'created_asc' => 'Erstellt – älteste zuerst',
+            'deadline_asc' => 'Frist – früheste zuerst',
+            'deadline_desc' => 'Frist – späteste zuerst',
+            'customer_asc' => 'Kunde – A bis Z',
+            'title_asc' => 'Titel – A bis Z',
+        ];
+        $sort = trim((string)($_GET['sort'] ?? 'created_desc'));
+        if (!isset($sortOptions[$sort])) {
+            $sort = 'created_desc';
+        }
+        $orderBy = match ($sort) {
+            'created_asc' => 't.created_at ASC,t.id ASC',
+            'deadline_asc' => 'CASE WHEN t.submission_deadline IS NULL THEN 1 ELSE 0 END,t.submission_deadline ASC,t.created_at DESC,t.id DESC',
+            'deadline_desc' => 'CASE WHEN t.submission_deadline IS NULL THEN 1 ELSE 0 END,t.submission_deadline DESC,t.created_at DESC,t.id DESC',
+            'customer_asc' => 'c.name ASC,t.created_at DESC,t.id DESC',
+            'title_asc' => 't.title ASC,t.created_at DESC,t.id DESC',
+            default => 't.created_at DESC,t.id DESC',
+        };
         $where = [];
         $params = [];
         if ($query !== '') {
@@ -39,7 +59,7 @@ final class TenderController extends AbstractController
                 JOIN customers c ON c.id=t.customer_id
                 LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id'
                 .($where ? ' WHERE '.implode(' AND ', $where) : '')
-                .' ORDER BY COALESCE(t.submission_deadline,"2999-12-31") ASC,t.updated_at DESC LIMIT 200';
+                .' ORDER BY '.$orderBy.' LIMIT 200';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
 
@@ -47,6 +67,8 @@ final class TenderController extends AbstractController
             'rows' => $stmt->fetchAll() ?: [],
             'query' => $query,
             'status' => $status,
+            'sort' => $sort,
+            'sortOptions' => $sortOptions,
             'statuses' => \wenzel_tender_statuses(),
             'isSuperadmin' => \current_user_is_superadmin(),
         ]);
@@ -74,6 +96,11 @@ final class TenderController extends AbstractController
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
+            $statusOptions = \wenzel_tender_statuses();
+            $status = trim((string)($_POST['status_code'] ?? ''));
+            if (!isset($statusOptions[$status])) {
+                $status = isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? '');
+            }
             $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
             $portalPassword=(string)($_POST['portal_password'] ?? '');
             $portalPasswordEncrypted=$portalPassword!=='' ? \wenzel_tender_portal_password_encrypt($portalPassword) : null;
@@ -82,7 +109,7 @@ final class TenderController extends AbstractController
                 ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
                 ':portal_username'=>trim((string)($_POST['portal_username'] ?? '')) ?: null, ':portal_password'=>$portalPasswordEncrypted,
                 ':price_request_mail_text'=>trim((string)($_POST['price_request_mail_text'] ?? '')) ?: null,
-                ':status'=>(string)($_POST['status_code'] ?? 'draft'), ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
+                ':status'=>$status, ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
                 ':deadline'=>$deadline !== '' ? str_replace('T', ' ', $deadline).':00' : null, ':reminder'=>max(0, (int)($_POST['reminder_days_before'] ?? 3)),
                 ':owner'=>$uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null, ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null,
                 ':description'=>trim((string)($_POST['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
@@ -106,6 +133,12 @@ final class TenderController extends AbstractController
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
+            $statusOptions = \wenzel_tender_statuses();
+            $currentStatus = trim((string)($tender['status_code'] ?? ''));
+            $status = trim((string)($_POST['status_code'] ?? ''));
+            if (!isset($statusOptions[$status]) && $status !== $currentStatus) {
+                $status = isset($statusOptions[$currentStatus]) ? $currentStatus : (isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? ''));
+            }
             $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
             $portalPasswordEncrypted=(string)($tender['portal_password_encrypted'] ?? '');
             if(!empty($_POST['clear_portal_password'])){ $portalPasswordEncrypted=''; }
@@ -115,7 +148,7 @@ final class TenderController extends AbstractController
                 ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
                 ':portal_username'=>trim((string)($_POST['portal_username'] ?? '')) ?: null, ':portal_password'=>$portalPasswordEncrypted!==''?$portalPasswordEncrypted:null,
                 ':price_request_mail_text'=>trim((string)($_POST['price_request_mail_text'] ?? '')) ?: null,
-                ':status'=>(string)($_POST['status_code'] ?? 'draft'), ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
+                ':status'=>$status, ':priority'=>(string)($_POST['priority_code'] ?? 'normal'),
                 ':deadline'=>$deadline !== '' ? str_replace('T', ' ', $deadline).':00' : null, ':reminder'=>max(0, (int)($_POST['reminder_days_before'] ?? 3)),
                 ':owner'=>(int)($tender['owner_user_id'] ?? 0) ?: $uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null,
                 ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null, ':description'=>trim((string)($_POST['description'] ?? '')), ':updated_by'=>$uid, ':id'=>$id,

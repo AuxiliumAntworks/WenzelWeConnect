@@ -30,11 +30,14 @@ $customerId = (int)($lead['customer_id'] ?? 0);
 $contactId = (int)($lead['contact_id'] ?? $lead['customer_contact_id'] ?? 0);
 $customerName = trim((string)($lead['customer_name'] ?? '')) ?: 'Kunde nicht zugeordnet';
 $contactName = trim((string)($lead['contact_name'] ?? ''));
+$hasSelectedCustomerAddress = (int)($lead['customer_address_id'] ?? 0) > 0;
 $customerAddress = trim(implode(', ', array_filter([
-    trim((string)($lead['customer_street'] ?? '')),
-    trim(trim((string)($lead['customer_zip'] ?? '')).' '.trim((string)($lead['customer_city'] ?? ''))),
-    trim((string)($lead['customer_country_code'] ?? '')),
+    trim((string)($hasSelectedCustomerAddress ? ($lead['lead_address_name'] ?? '') : '')),
+    trim((string)($hasSelectedCustomerAddress ? ($lead['lead_address_street'] ?? '') : ($lead['customer_street'] ?? ''))),
+    trim(trim((string)($hasSelectedCustomerAddress ? ($lead['lead_address_zip'] ?? '') : ($lead['customer_zip'] ?? ''))).' '.trim((string)($hasSelectedCustomerAddress ? ($lead['lead_address_city'] ?? '') : ($lead['customer_city'] ?? '')))),
+    trim((string)($hasSelectedCustomerAddress ? ($lead['lead_address_country_code'] ?? '') : ($lead['customer_country_code'] ?? ''))),
 ], static fn(string $value): bool => $value !== '')));
+$customerAddressLabel = $hasSelectedCustomerAddress ? (trim((string)($lead['lead_address_label'] ?? '')) ?: 'Niederlassung') : 'Hauptadresse';
 
 $contactMeta = array_values(array_filter(array_unique([
     trim((string)($lead['contact_position'] ?? '')),
@@ -263,7 +266,7 @@ if ($leadIsDeleted) {
         <div class="w-lead-kpi w-lead-kpi--span-2">
             <div class="w-lead-kpi-label">Unternehmen</div>
             <div class="w-lead-kpi-value"><?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>"><?= e($customerName) ?></a><?php else: ?><?= e($customerName) ?><?php endif; ?></div>
-            <div class="w-lead-kpi-sub"><?= e($customerAddress !== '' ? $customerAddress : 'Keine Adresse hinterlegt') ?></div>
+            <div class="w-lead-kpi-sub"><?= e($customerAddress !== '' ? $customerAddressLabel.' · '.$customerAddress : 'Keine Adresse hinterlegt') ?></div>
         </div>
         <div class="w-lead-kpi">
             <div class="w-lead-kpi-label">Ansprechpartner</div>
@@ -476,7 +479,7 @@ if ($leadIsDeleted) {
                 <div class="w-lead-kicker">Kontakt</div><h3>Kunde & Ansprechpartner</h3>
                 <div class="w-lead-contact-block">
                     <div class="w-lead-contact-title"><strong><?= e($customerName) ?></strong><?php if ($customerId > 0): ?><a href="/admin/customers/show?id=<?= $customerId ?>">Kundenakt</a><?php endif; ?></div>
-                    <?php if ($customerAddress !== ''): ?><div class="w-lead-contact-meta"><?= e($customerAddress) ?></div><?php endif; ?>
+                    <?php if ($customerAddress !== ''): ?><div class="w-lead-contact-meta"><?= e($customerAddressLabel.' · '.$customerAddress) ?></div><?php endif; ?>
                     <div class="w-lead-contact-actions"><?php if ($customerPhone !== ''): ?><a href="<?= e($normalizePhoneHref($customerPhone)) ?>"><span uk-icon="receiver"></span><?= e($customerPhone) ?></a><?php endif; ?><?php if ($customerEmailHref !== ''): ?><a href="<?= e($customerEmailHref) ?>"><span uk-icon="mail"></span><?= e($customerEmailAddress) ?></a><?php endif; ?></div>
                 </div>
                 <div class="w-lead-contact-block">
@@ -577,4 +580,4 @@ if ($leadIsDeleted) {
 </div>
 <?php endif; ?>
 
-<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1447" defer></script>
+<script src="/assets/admin/lead-detail-workspace-v1442.js?v=1449" defer></script>

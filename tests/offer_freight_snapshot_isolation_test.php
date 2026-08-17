@@ -20,6 +20,19 @@ foreach(['JOIN freight_tariff_sets','JOIN freight_tariff_zones'] as $forbidden){
     if(str_contains($reader,$forbidden)){throw new RuntimeException('snapshot reader still depends on legacy freight tables: '.$forbidden);}
 }
 
+$labelStart=strpos($source,'function wenzel_freight_pdf_apply_system_matrix_labels');
+$labelEnd=strpos($source,'function offer_freight_matrix_groups',$labelStart);
+$labelReader=substr($source,$labelStart,$labelEnd-$labelStart);
+foreach(['freight_tariff_price_rows','freight_tariff_zones',"\$line['customer_matrix_row_label'] = \$label"] as $required){
+    if(!str_contains($labelReader,$required)){throw new RuntimeException('system matrix label reader incomplete: '.$required);}
+}
+$renderStart=strpos($source,'function offer_pdf_freight_html');
+$renderEnd=strpos($source,'function offer_pdf_matrix_html',$renderStart);
+$renderBlock=substr($source,$renderStart,$renderEnd-$renderStart);
+if(!str_contains($renderBlock,'wenzel_freight_pdf_apply_system_matrix_labels')){
+    throw new RuntimeException('freight PDF must apply current system zone and row labels before rendering');
+}
+
 $basisStart=strpos($source,'function wenzel_freight_pdf_offer_basis_data');
 $basisEnd=strpos($source,'function wenzel_freight_pdf_customer_matrix_id',$basisStart);
 $basis=substr($source,$basisStart,$basisEnd-$basisStart);

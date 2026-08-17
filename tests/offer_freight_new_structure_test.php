@@ -72,5 +72,19 @@ if (!str_contains($view, 'Wird automatisch durch den Baustein bestimmt.')
     || !str_contains($saveService, 'offer_logistics_freight_type_from_block($block)')) {
     throw new RuntimeException('specialized LTL/FTL freight blocks must determine their own freight type');
 }
+if (!str_contains($controller, 'WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id')
+    || !str_contains($controller, "AND l.block_instance_id=:block_instance_id")
+    || !str_contains($controller, "if (!\$lines)")
+    || str_contains($controller, 'AND (l.block_instance_id=:block_instance_id OR l.block_instance_id IS NULL)')) {
+    throw new RuntimeException('offer matrix lines must be isolated by tariff set and block, with legacy rows used only as fallback');
+}
+if (!str_contains($controller, "'row_label' => (string)(\$masterRowLabel ?: ('Zeile '.\$customerPriceRowId))")
+    || str_contains($view, 'name="offer_row_label[')
+    || str_contains($saveService, "\$_POST['offer_row_label']")) {
+    throw new RuntimeException('offer matrix zone and row labels must come from the central tariff matrix');
+}
+if (!str_contains($saveService, 'COALESCE(NULLIF(r.row_label,""), NULLIF(l.from_text,"")')) {
+    throw new RuntimeException('matrix renumbering must classify rows from the central system label first');
+}
 
 echo "offer freight new structure test passed\n";

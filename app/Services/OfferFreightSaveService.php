@@ -290,7 +290,7 @@ final class OfferFreightSaveService
                     $whereBlockUpdate = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
                     $rowParams = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
                     if ($blockInstanceId > 0) { $rowParams[':block_instance_id'] = $blockInstanceId; }
-                    $rowStmt = $pdo->prepare('SELECT l.price_row_id, COALESCE(NULLIF(l.from_text,""), NULLIF(l.route_label,""), r.row_label, "") AS label, COALESCE(r.pallet_count, l.pallet_count, 0) AS pallet_count, MIN(COALESCE(r.sort_order,l.sort_order,0)) AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$whereBlock.' AND l.price_row_id IS NOT NULL GROUP BY l.price_row_id, label, pallet_count ORDER BY row_sort_order, l.price_row_id');
+                    $rowStmt = $pdo->prepare('SELECT l.price_row_id, COALESCE(NULLIF(r.row_label,""), NULLIF(l.from_text,""), NULLIF(l.route_label,""), "") AS label, COALESCE(r.pallet_count, l.pallet_count, 0) AS pallet_count, MIN(COALESCE(r.sort_order,l.sort_order,0)) AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id AND r.tariff_set_id=l.tariff_set_id WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id'.$whereBlock.' AND l.price_row_id IS NOT NULL GROUP BY l.price_row_id, label, pallet_count ORDER BY row_sort_order, l.price_row_id');
                     $rowStmt->execute($rowParams);
                     $matrixRowsForRenumber = $rowStmt->fetchAll();
                     if ($matrixRowsForRenumber) {
@@ -483,28 +483,9 @@ final class OfferFreightSaveService
                         $updated += $updateLine->rowCount();
                     }
                 }
-                $postedRowLabels = $_POST['offer_row_label'] ?? [];
-                if (is_array($postedRowLabels) && $tariffSetIdForRows > 0) {
-                    // v1136/KAL-200: Zeilenbezeichnungen im Angebot sind Angebotsdaten.
-                    // Eine Bearbeitung hier darf die Stammmatrix nicht verändern.
-                    $whereBlockForLabel = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
-                    $rowUpd = $pdo->prepare('UPDATE offer_freight_tariff_lines SET from_text=:row_label, route_label=:route_label, note=:note, updated_by=:uid, updated_at=NOW() WHERE offer_id=:offer_id AND tariff_set_id=:tariff_set_id AND price_row_id=:row_id'.$whereBlockForLabel);
-                    foreach ($postedRowLabels as $rowIdRaw => $labelRaw) {
-                        $rowId = (int)$rowIdRaw;
-                        $label = trim((string)$labelRaw);
-                        if ($rowId <= 0 || $label === '') { continue; }
-                        $paramsLabel = [
-                            ':row_label'=>$label,
-                            ':route_label'=>'Frachtkosten · '.$label,
-                            ':note'=>'Kundenspezifisch bearbeitete Matrixzeile.',
-                            ':uid'=>current_user_id(),
-                            ':offer_id'=>$offerId,
-                            ':tariff_set_id'=>$tariffSetIdForRows,
-                            ':row_id'=>$rowId,
-                        ];
-                        if ($blockInstanceId > 0) { $paramsLabel[':block_instance_id'] = $blockInstanceId; }
-                        $rowUpd->execute($paramsLabel);
-                    }
+                if ($tariffSetIdForRows > 0) {
+                    // Zonen- und Zeilenbezeichnungen stammen aus der zentralen Matrix.
+                    // Im Angebot werden ausschließlich Preise und Reihung gepflegt.
                     wenzel_rebuild_offer_matrix_line_sort($pdo, $offerId, $tariffSetIdForRows, $blockInstanceId);
                 }
                 if ($tariffSetIdForRows > 0) {

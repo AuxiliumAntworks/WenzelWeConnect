@@ -631,8 +631,30 @@ final class OfferSettingsController extends AbstractController
         }
         $selectedMatrixName = $selectedSet ? wenzel_matrix_classification_label($selectedSet).' · '.(string)$selectedSet['name'] : 'Keine Matrix ausgewählt';
 
-        $ls=$pdo->prepare('SELECT l.*, s.name AS tariff_name, s.country_code, s.country_scope, s.tariff_basis, s.pallet_type_code, s.pallet_type_name, s.loading_equipment_code, s.loading_equipment_name, s.pallet_height_cm, s.max_weight_from_kg, s.max_weight_to_kg, s.max_weight_kg, z.zone_name, z.zone_number, z.description AS zone_description, z.sort_order AS zone_sort_order, r.row_label, r.sort_order AS row_sort_order FROM offer_freight_tariff_lines l LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id WHERE l.offer_id=:offer_id '.($blockInstanceId ? 'AND (l.block_instance_id=:block_instance_id OR l.block_instance_id IS NULL)' : '').' ORDER BY COALESCE(r.sort_order, l.sort_order), r.row_label, COALESCE(z.sort_order,z.zone_number), l.id');
-        $params=[':offer_id'=>$offerId]; if ($blockInstanceId) { $params[':block_instance_id']=$blockInstanceId; } $ls->execute($params); $lines=$ls->fetchAll();
+        $lineSelectSql = 'SELECT l.*, s.name AS tariff_name, s.country_code, s.country_scope, s.tariff_basis, s.pallet_type_code, s.pallet_type_name, s.loading_equipment_code, s.loading_equipment_name, s.pallet_height_cm, s.max_weight_from_kg, s.max_weight_to_kg, s.max_weight_kg, z.zone_name, z.zone_number, z.description AS zone_description, z.sort_order AS zone_sort_order, r.row_label, r.pallet_count AS row_pallet_count, r.sort_order AS row_sort_order
+            FROM offer_freight_tariff_lines l
+            LEFT JOIN freight_tariff_sets s ON s.id=l.tariff_set_id
+            LEFT JOIN freight_tariff_zones z ON z.id=l.zone_id AND z.tariff_set_id=l.tariff_set_id
+            LEFT JOIN freight_tariff_price_rows r ON r.id=l.price_row_id AND r.tariff_set_id=l.tariff_set_id
+            WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id';
+        $lineOrderSql = ' ORDER BY COALESCE(r.sort_order, l.sort_order), r.row_label, COALESCE(z.sort_order,z.zone_number), l.id';
+        $params = [':offer_id'=>$offerId, ':tariff_set_id'=>$selectedSetId];
+        if ($blockInstanceId > 0) {
+            // Der konkrete Angebotsbaustein ist maßgeblich. Historische globale Zeilen
+            // werden nur verwendet, wenn für den Baustein noch keine eigenen Zeilen bestehen.
+            $ls = $pdo->prepare($lineSelectSql.' AND l.block_instance_id=:block_instance_id'.$lineOrderSql);
+            $ls->execute($params + [':block_instance_id'=>$blockInstanceId]);
+            $lines = $ls->fetchAll();
+            if (!$lines) {
+                $ls = $pdo->prepare($lineSelectSql.' AND l.block_instance_id IS NULL'.$lineOrderSql);
+                $ls->execute($params);
+                $lines = $ls->fetchAll();
+            }
+        } else {
+            $ls = $pdo->prepare($lineSelectSql.' AND l.block_instance_id IS NULL'.$lineOrderSql);
+            $ls->execute($params);
+            $lines = $ls->fetchAll();
+        }
 
         $offerLineByRowZone = [];
         $customerRowsById = [];
@@ -641,16 +663,12 @@ final class OfferSettingsController extends AbstractController
             if ($rzKey !== '0_0') { $offerLineByRowZone[$rzKey] = $freightLineForGrid; }
             $customerPriceRowId = (int)($freightLineForGrid['price_row_id'] ?? 0);
             if ($customerPriceRowId > 0 && !isset($customerRowsById[$customerPriceRowId])) {
-                $lineFromText = trim((string)($freightLineForGrid['from_text'] ?? ''));
                 $masterRowLabel = trim((string)($freightLineForGrid['row_label'] ?? ''));
-                if ($masterRowLabel !== '' && preg_match('/^[A-Z]{2}\s*·.*\bkg\b/iu', $lineFromText)) {
-                    $lineFromText = $masterRowLabel;
-                }
                 $customerRowsById[$customerPriceRowId] = [
                     'id' => $customerPriceRowId,
-                    'row_label' => (string)($lineFromText ?: $masterRowLabel ?: $freightLineForGrid['route_label'] ?: ('Zeile '.$customerPriceRowId)),
+                    'row_label' => (string)($masterRowLabel ?: ('Zeile '.$customerPriceRowId)),
                     'sort_order' => (int)($freightLineForGrid['row_sort_order'] ?? $freightLineForGrid['sort_order'] ?? 0),
-                    'pallet_count' => (int)($freightLineForGrid['pallet_count'] ?? 0),
+                    'pallet_count' => (int)($freightLineForGrid['row_pallet_count'] ?? $freightLineForGrid['pallet_count'] ?? 0),
                 ];
             }
         }

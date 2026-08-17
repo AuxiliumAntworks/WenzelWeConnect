@@ -42,13 +42,27 @@ function verify_csrf(): void
     // X-CSRF-Token-Header, dann auf ein "csrf"-Feld im JSON-Body selbst
     // (falls ein Proxy/CDN benutzerdefinierte Header filtert).
     $token = $_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
+    $sessionToken = (string)($_SESSION['_csrf'] ?? '');
+
+    // Ist eine Admin-Sitzung vollständig abgelaufen, fehlen sowohl Benutzer
+    // als auch serverseitiges CSRF-Token. Die Anmeldungskontrolle der Route
+    // muss dann den sicheren Login-/Rücksprungablauf übernehmen. Würden wir
+    // hier bereits mit 419 abbrechen, sähe der Benutzer fälschlich nur
+    // "CSRF-Prüfung fehlgeschlagen" und käme nicht mehr zum Login zurück.
+    $normalizedPath = rtrim($path, '/') ?: '/';
+    if (str_starts_with($normalizedPath, '/admin')
+        && empty($_SESSION['user_id'])
+        && $sessionToken === '') {
+        return;
+    }
+
     if ($token === '' && str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
         $jsonBody = json_decode((string)file_get_contents('php://input'), true);
         $token = (string)(is_array($jsonBody) ? ($jsonBody['csrf'] ?? '') : '');
     }
-    if (!hash_equals($_SESSION['_csrf'] ?? '', $token)) {
+    if (!hash_equals($sessionToken, $token)) {
         http_response_code(419);
-        exit('CSRF-Prüfung fehlgeschlagen.');
+        exit('Die Formularsitzung ist nicht mehr gültig. Bitte die Seite neu laden und erneut speichern.');
     }
 }
 

@@ -18,6 +18,7 @@ use App\Services\OfferFormValidationException;
 use App\Services\OfferMailPrefillService;
 use App\Services\OfferLookupService;
 use App\Services\OfferLifecycleActionService;
+use App\Services\LoadSecuringService;
 use App\Services\OfferMailPageService;
 use App\Services\OfferPdfService;
 use App\Services\OfferPriceRequestService;
@@ -192,15 +193,25 @@ final class OfferController extends AbstractController
     public function customerInternalNote(): void
     {
         header('Content-Type: application/json; charset=utf-8');
-        $empty=['ok'=>false,'note'=>'','customer_name'=>''];
+        $empty=['ok'=>false,'note'=>'','customer_name'=>'','load_securing'=>['text'=>'','images'=>[]],'has_load_securing'=>false];
         $customerId=(int)($_GET['customer_id'] ?? 0);
         if($customerId<=0){echo json_encode($empty, JSON_UNESCAPED_UNICODE); return;}
         try {
-            $stmt=Database::pdo()->prepare('SELECT id,name,main_customer_number,internal_note FROM customers WHERE id=:id LIMIT 1');
+            $pdo=Database::pdo();
+            $stmt=$pdo->prepare('SELECT id,name,main_customer_number,internal_note FROM customers WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>$customerId]); $row=$stmt->fetch();
             if(!$row){echo json_encode($empty, JSON_UNESCAPED_UNICODE); return;}
             $note=trim(\editorjs_plain_text((string)($row['internal_note'] ?? '')));
-            echo json_encode(['ok'=>true,'customer_id'=>(int)$row['id'],'customer_name'=>(string)($row['name'] ?? ''),'customer_number'=>(string)($row['main_customer_number'] ?? ''),'note'=>$note,'has_note'=>$note!==''], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+            $loadSecuring=LoadSecuringService::customerProfile($pdo, $customerId);
+            $loadSecuringPayload=[
+                'text'=>trim((string)($loadSecuring['text'] ?? '')),
+                'images'=>array_map(static fn(array $image): array => [
+                    'id'=>(int)($image['id'] ?? 0),
+                    'name'=>(string)($image['original_name'] ?? 'Ladungssicherung'),
+                    'url'=>'/admin/load-securing/image?id='.(int)($image['id'] ?? 0),
+                ], (array)($loadSecuring['images'] ?? [])),
+            ];
+            echo json_encode(['ok'=>true,'customer_id'=>(int)$row['id'],'customer_name'=>(string)($row['name'] ?? ''),'customer_number'=>(string)($row['main_customer_number'] ?? ''),'note'=>$note,'has_note'=>$note!=='','load_securing'=>$loadSecuringPayload,'has_load_securing'=>$loadSecuringPayload['text']!=='' || $loadSecuringPayload['images']!==[]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         } catch(\Throwable) { http_response_code(500); echo json_encode($empty+['error'=>'note_lookup_failed'], JSON_UNESCAPED_UNICODE); }
     }
 
@@ -447,7 +458,7 @@ final class OfferController extends AbstractController
         try{
             \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\wenzel_customer_default_offer_contacts_schema_ensure($pdo);\wenzel_offer_customer_contacts_schema_ensure($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
-            $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
+            $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}

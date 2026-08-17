@@ -49,7 +49,7 @@ $expect(
     'Anlage und Bearbeitung müssen leere EditorJS-Dokumente serverseitig ablehnen.'
 );
 $expect(
-    str_contains($view, 'lead-detail-workspace-v1442.js?v=1447'),
+    str_contains($view, 'lead-detail-workspace-v1442.js?v=1449'),
     'Das geänderte Lead-JavaScript benötigt eine neue Cache-Version.'
 );
 $expect(

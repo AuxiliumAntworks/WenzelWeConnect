@@ -2,6 +2,8 @@
 /** @var array<int,array<string,mixed>> $rows */
 /** @var string $query */
 /** @var string $status */
+/** @var string $sort */
+/** @var array<string,string> $sortOptions */
 /** @var array<string,string> $statuses */
 /** @var bool $isSuperadmin */
 
@@ -34,13 +36,17 @@ if (isset($_GET['deleted'])): ?>
             <label>Status</label>
             <select class="uk-select" name="status"><option value="">Alle</option><?= \wenzel_tender_options_html($statuses, $status) ?></select>
         </div>
+        <div class="uk-width-1-4@m">
+            <label>Sortierung</label>
+            <select class="uk-select" name="sort"><?= \wenzel_tender_options_html($sortOptions, $sort) ?></select>
+        </div>
         <div><button class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button></div>
     </div>
 </form>
 
 <div class="uk-card uk-card-default w-card w-table-card">
     <table class="uk-table uk-table-divider uk-table-hover uk-table-small">
-        <thead><tr><th>Ampel</th><th>Frist</th><th>Kunde / Titel</th><th>Status</th><th>Preisanfragen</th><th>Dokumente</th><th>Innendienst</th><th class="uk-text-right">Aktion</th></tr></thead>
+        <thead><tr><th>Ampel</th><th>Erstellt</th><th>Frist</th><th>Kunde / Titel</th><th>Status</th><th>Preisanfragen</th><th>Dokumente</th><th>Innendienst</th><th class="uk-text-right">Aktion</th></tr></thead>
         <tbody>
         <?php foreach ($rows as $row):
             $counts = ['docs'=>(int)$row['doc_count'], 'requests'=>(int)$row['request_count'], 'open_requests'=>(int)$row['open_request_count'], 'accepted_requests'=>0, 'messages'=>0];
@@ -48,6 +54,7 @@ if (isset($_GET['deleted'])): ?>
         ?>
             <tr>
                 <td><span class="w-tender-dot <?= \e($signal) ?>" title="<?= \e($signalTitle) ?>"></span></td>
+                <td><?= !empty($row['created_at']) ? \e(date('d.m.Y', strtotime((string)$row['created_at']))) : '—' ?></td>
                 <td><?= \wenzel_tender_deadline_break_html($row['submission_deadline'] ?? '') ?></td>
                 <td><strong><?= \e((string)$row['title']) ?></strong><div class="w-small w-muted"><?= \e((string)$row['customer_name']) ?></div></td>
                 <td><?= \e(\wenzel_tender_status_label((string)$row['status_code'])) ?></td>
@@ -65,7 +72,7 @@ if (isset($_GET['deleted'])): ?>
                 </td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="8"><div class="w-empty">Keine Ausschreibungen gefunden.</div></td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="9"><div class="w-empty">Keine Ausschreibungen gefunden.</div></td></tr><?php endif; ?>
         </tbody>
     </table>
 </div>

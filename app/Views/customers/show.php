@@ -139,6 +139,18 @@ echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Stammdate
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Unternehmensprofil</h3><div class="w-customer-overview-text"><h4>Allgemeine Infos</h4><p>'.nl2br(e($customerGeneralInfoText !== '' ? $customerGeneralInfoText : '—')).'</p><h4>Finanzdaten</h4><p>'.nl2br(e($customerFinancialDataText !== '' ? $customerFinancialDataText : '—')).'</p><div class="w-small w-muted">Quelle: '.e((string)(($c['financial_data_source'] ?? '') ?: '—')).(!empty($c['financial_data_updated_at']) ? ' · Aktualisiert: '.e(date('d.m.Y H:i', strtotime((string)$c['financial_data_updated_at']))) : '').'</div></div></section>';
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Systemnummern</h3><div class="w-dashboard-list w-customer-system-list">'; foreach($customerOverviewSystemNumbers as $systemNumber) echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e((string)$systemNumber['label']).'</strong><div class="w-small w-muted">'.e((string)$systemNumber['hint']).'</div></div><div class="w-dashboard-list-status"><code>'.e((string)$systemNumber['value']).'</code></div></div>'; if(!$customerOverviewSystemNumbers) echo '<div class="w-empty">Keine Nummern hinterlegt.</div>'; echo '</div></section>';
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Interne Notiz</h3><div class="w-customer-overview-note">'.nl2br(e(editorjs_plain_text(($c['internal_note'] ?? '') ?: '—'))).'</div></section>';
+$customerLoadSecuringText = trim((string)($loadSecuringProfile['text'] ?? ''));
+$customerLoadSecuringImages = (array)($loadSecuringProfile['images'] ?? []);
+echo '<section class="uk-card uk-card-default uk-card-body w-card"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><h3 class="uk-margin-remove">Ladungssicherung</h3>'.(Auth::can('customers.edit')?'<a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'#customer-load-securing"><span uk-icon="pencil"></span> Bearbeiten</a>':'').'</div><div class="w-customer-overview-note uk-margin-small-top">'.nl2br(e($customerLoadSecuringText !== '' ? $customerLoadSecuringText : 'Keine besonderen Anforderungen hinterlegt.')).'</div>';
+if ($customerLoadSecuringImages) {
+    echo '<div class="uk-grid-small uk-child-width-1-2@s uk-margin-small-top" uk-grid>';
+    foreach ($customerLoadSecuringImages as $customerLoadSecuringImage) {
+        $customerLoadSecuringImageId = (int)($customerLoadSecuringImage['id'] ?? 0);
+        echo '<div><a href="/admin/load-securing/image?id='.$customerLoadSecuringImageId.'" target="_blank" rel="noopener"><img src="/admin/load-securing/image?id='.$customerLoadSecuringImageId.'" alt="'.e((string)($customerLoadSecuringImage['original_name'] ?? 'Ladungssicherung')).'" style="width:100%;height:130px;object-fit:cover;border-radius:10px"></a></div>';
+    }
+    echo '</div>';
+}
+echo '</section>';
 $customerCasNotes = wenzel_cas_notes_plain($c['cas_notes'] ?? '');
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Notizen CAS</h3><div class="w-customer-overview-note">'.nl2br(e($customerCasNotes !== '' ? $customerCasNotes : '—')).'</div></section>';
 echo '</div></div>';

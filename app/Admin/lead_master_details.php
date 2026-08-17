@@ -10,12 +10,14 @@ $leadEditUsers = isset($leadEditUsers) && is_array($leadEditUsers) ? $leadEditUs
 $leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
 $leadEditOffers = isset($leadEditOffers) && is_array($leadEditOffers) ? $leadEditOffers : [];
 $leadEditAddresses = isset($leadEditAddresses) && is_array($leadEditAddresses) ? $leadEditAddresses : [];
+$leadEditCustomerAddresses = isset($leadEditCustomerAddresses) && is_array($leadEditCustomerAddresses) ? $leadEditCustomerAddresses : [];
 $leadEditAddressGroups = isset($leadEditAddressGroups) && is_array($leadEditAddressGroups) ? $leadEditAddressGroups : [];
 $selectedAttendeeUsers = isset($selectedAttendeeUsers) && is_array($selectedAttendeeUsers) ? $selectedAttendeeUsers : [];
 $selectedAttendeeContacts = isset($selectedAttendeeContacts) && is_array($selectedAttendeeContacts) ? $selectedAttendeeContacts : [];
 $externalAttendeeLines = isset($externalAttendeeLines) && is_array($externalAttendeeLines) ? $externalAttendeeLines : [];
 $leadChainLocked = !empty($leadChainLocked);
 $currentCustomerId = (int)($lead['customer_id'] ?? 0);
+$currentCustomerAddressId = (int)($lead['customer_address_id'] ?? 0);
 $currentContactId = (int)($lead['customer_contact_id'] ?? $lead['contact_id'] ?? 0);
 $currentOfferId = (int)($lead['offer_id'] ?? 0);
 $currentResponsibleId = (int)($lead['responsible_user_id'] ?? 0);
@@ -101,6 +103,18 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                             <strong><?= e($customerName) ?></strong><span><?= e($customerMeta !== '' ? $customerMeta : 'Unternehmen ausgewählt') ?></span>
                         </div>
                         <?php if ($leadChainLocked): ?><div class="w-lead-master-note"><span uk-icon="lock"></span> Das Unternehmen ist wegen der bestehenden Lead-Kette gesperrt. Zum Ändern zuerst die Verknüpfung lösen.</div><?php endif; ?>
+                    </div>
+
+                    <div class="w-lead-master-field w-lead-master-field--full">
+                        <label for="leadMasterCustomerAddress">Kundenadresse / Niederlassung</label>
+                        <select class="uk-select" name="customer_address_id" id="leadMasterCustomerAddress">
+                            <?php $masterHasMainAddress=false; foreach ($leadEditCustomerAddresses as $addressRow): ?>
+                                <?php $addressId=(int)($addressRow['customer_address_id']??0); if($addressId===0){$masterHasMainAddress=true;} ?>
+                                <option value="<?= $addressId>0?$addressId:'' ?>" data-formatted="<?= e((string)($addressRow['formatted']??$addressRow['value']??'')) ?>"<?= selected((string)$currentCustomerAddressId,(string)$addressId) ?>><?= e((string)($addressRow['label']??'Adresse').' · '.(string)($addressRow['formatted']??$addressRow['value']??'')) ?></option>
+                            <?php endforeach; ?>
+                            <?php if(!$masterHasMainAddress): ?><option value=""<?= selected((string)$currentCustomerAddressId,'0') ?>>Hauptadresse</option><?php endif; ?>
+                        </select>
+                        <div class="w-lead-master-help">Die Zuordnung bleibt unabhängig von einem Terminort am Lead gespeichert.</div>
                     </div>
 
                     <div class="w-lead-master-field w-lead-master-field--full">

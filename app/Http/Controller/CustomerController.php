@@ -10,6 +10,7 @@ use App\Services\CustomerShowService;
 use App\Services\CustomerActionService;
 use App\Services\CustomerLookupService;
 use App\Services\CustomerLogoService;
+use App\Services\LoadSecuringService;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
@@ -73,6 +74,21 @@ final class CustomerController extends AbstractController
     public function logo(): never
     {
         (new CustomerLogoService())->stream();
+    }
+
+    public function loadSecuringImage(): never
+    {
+        \require_login();
+        $image = LoadSecuringService::image(Database::pdo(), (int)($_GET['id'] ?? 0));
+        if (!$image) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: '.(string)$image['mime_type']);
+        header('Content-Length: '.(string)filesize((string)$image['absolute_path']));
+        header('Content-Disposition: inline; filename="'.rawurlencode((string)$image['original_name']).'"');
+        readfile((string)$image['absolute_path']);
+        exit;
     }
 
     public function index(): string

@@ -26,7 +26,7 @@
         echo '<div class="uk-alert-danger" uk-alert>Der ausgewählte Besitzer ist nicht verfügbar. Bitte einen aktiven Benutzer auswählen.</div>';
     }
     echo '<link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css?v=1430">';
-    echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
+    echo '<style>.w-customer-note-inline{display:none;margin-top:10px;padding:12px 14px;border-radius:14px;background:#fff7ed;border:1px solid #fed7aa;color:#92400e}.w-customer-note-inline.is-visible{display:block}.w-customer-note-inline strong{display:block;margin-bottom:4px}.w-offer-load-securing-preview{display:none;margin-top:10px;padding:14px;border-radius:14px;background:#f1f7e9;border:1px solid rgba(130,188,33,.55);color:#263b0e}.w-offer-load-securing-preview.is-visible{display:block}.w-offer-load-securing-preview__head{display:flex;gap:8px;align-items:center;font-weight:850;margin-bottom:6px}.w-offer-load-securing-preview__text{white-space:pre-wrap;line-height:1.45}.w-offer-load-securing-preview__images{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.w-offer-load-securing-preview__images img{display:block;width:100%;height:86px;object-fit:cover;border-radius:9px;border:1px solid rgba(17,20,41,.12)}.w-customer-note-modal{max-width:680px}.w-note-modal-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:18px}.w-note-modal-icon{width:42px;height:42px;border-radius:14px;background:#fff7ed;color:#b45309;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}.w-note-modal-customer{font-weight:800;font-size:1.05rem;margin:10px 0 8px}.w-note-modal-text{white-space:pre-wrap;background:#f8fafc;border:1px solid #e5e7eb;border-radius:14px;padding:16px;line-height:1.5;color:#111827}</style>';
     echo '<form method="post" class="w-form-panel" id="offer-form" data-customer-search-url="/admin/offers/customer-search" data-contact-search-url="/admin/offers/contact-search" data-address-search-url="/admin/offers/address-search">'.csrf_field().'<input type="hidden" name="return_to" value="'.e($offerReturnTo).'"><input type="hidden" name="customer_contacts_present" value="1">'.($offerMailMessageId!==''?'<input type="hidden" name="mail_message_id" value="'.e($offerMailMessageId).'"><input type="hidden" name="mail_connection_id" value="'.$offerMailConnectionId.'"><input type="hidden" name="mail_mailbox_id" value="'.$offerMailMailboxId.'"><input type="hidden" name="mail_folder_id" value="'.e($offerMailFolderId).'"><input type="hidden" name="mail_subject" value="'.e($offerMailSubject).'">':'');
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Angebotsdaten</h2><p class="w-card-subtitle">Kunde, Ansprechpartner, Gültigkeit und Notizen sind die Basis des Angebotsdokuments.</p></div><div class="w-actions"><button class="uk-button uk-button-default" type="submit" name="save_action" value="save"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" type="submit" name="save_action" value="save_close"><span uk-icon="check"></span> Speichern &amp; schließen</button><a class="uk-button uk-button-default" href="'.e($offerReturnTo).'">Abbrechen</a></div></div>';
 
@@ -37,7 +37,7 @@
         $customerLocation = trim((string)($c['zip'] ?? '').' '.(string)($c['city'] ?? ''));
         echo '<option value="'.(int)$c['id'].'" data-customer-name="'.e((string)$c['name']).'" data-customer-number="'.e((string)($c['main_customer_number'] ?? '')).'" data-customer-city="'.e((string)($c['city'] ?? '')).'" data-customer-location="'.e($customerLocation).'" data-internal-note="'.e($customerInternalNote).'" data-default-processor-contact-id="'.(int)($c['default_processor_contact_id'] ?? 0).'" data-default-sales-contact-id="'.(int)($c['default_sales_contact_id'] ?? 0).'"'.selected($offer['customer_id'],$c['id']).'>'.e($c['name'].((string)($c['main_customer_number'] ?? '') !== '' ? ' · '.$c['main_customer_number'] : '')).'</option>';
     }
-    echo '</select><div id="customer-internal-note-inline" class="w-customer-note-inline"><strong>Interne Kundennotiz</strong><span id="customer-internal-note-inline-text"></span></div></div>';
+    echo '</select><div id="customer-internal-note-inline" class="w-customer-note-inline"><strong>Interne Kundennotiz</strong><span id="customer-internal-note-inline-text"></span></div>'.(!$id?'<div id="offer-load-securing-preview" class="w-offer-load-securing-preview" aria-live="polite"><div class="w-offer-load-securing-preview__head"><span uk-icon="image"></span><span>Ladungssicherungsanforderungen des Unternehmens</span></div><div id="offer-load-securing-preview-text" class="w-offer-load-securing-preview__text"></div><div id="offer-load-securing-preview-images" class="w-offer-load-securing-preview__images"></div></div>':'').'</div>';
     echo '<div class="w-offer-live-field" id="offerContactPicker"><div class="w-offer-live-label"><label for="offer-contact-search">Ansprechpartner</label><span><span uk-icon="user"></span> Livesuche</span></div><div class="w-offer-search-control"><span class="w-offer-search-control__icon" uk-icon="user"></span><input class="uk-input" type="search" id="offer-contact-search" autocomplete="off" placeholder="Name, Funktion, E-Mail oder Telefon …" aria-autocomplete="list" aria-controls="offer-contact-results"><button class="w-offer-search-clear" type="button" id="offer-contact-clear" aria-label="Ansprechpartner entfernen"><span uk-icon="close"></span></button></div><div class="w-offer-live-results" id="offer-contact-results" role="listbox"></div><div class="w-offer-selected-value" id="offer-contact-selected" aria-live="polite"></div><select class="w-offer-hidden-select" name="customer_contact_id" id="offer-contact-select" aria-hidden="true" tabindex="-1"><option value="">Kein Ansprechpartner ausgewählt</option>';
     foreach($contacts as $ct) {
         $contactName = trim(($ct['title'] ? $ct['title'].' ' : '').($ct['first_name'] ?? '').' '.($ct['last_name'] ?? ''));
@@ -107,6 +107,12 @@
     echo '<div class="w-form-section"><h3 class="w-section-title">Notizen</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Kundennotiz</label><textarea class="uk-textarea" rows="5" name="customer_note">'.e($offer['customer_note']).'</textarea></div>';
     echo '<div class="uk-width-1-2@m"><label>Interne Notiz</label><textarea class="uk-textarea" rows="5" name="internal_note">'.e($offer['internal_note']).'</textarea></div>';
+    $loadSecuringMode = (string)($offer['load_securing_mode'] ?? 'customer');
+    echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Ladungssicherung</h3><div class="w-small w-muted uk-margin-small-bottom">Unternehmensstandard übernehmen, für dieses Angebot abweichend definieren oder deaktivieren.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label>Vorgabe</label><select class="uk-select" name="load_securing_mode" id="offerLoadSecuringMode"><option value="customer"'.selected($loadSecuringMode,'customer').'>Unternehmensstandard übernehmen</option><option value="custom"'.selected($loadSecuringMode,'custom').'>Abweichend für dieses Angebot</option><option value="none"'.selected($loadSecuringMode,'none').'>Keine Ladungssicherungsanforderung</option></select></div>';
+    echo '<div class="uk-width-1-2@m"><label>Darstellung</label><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="show_load_securing" value="1"'.checked(!empty($offer['show_load_securing'])).'> Im Angebots-PDF darstellen</label><div class="w-small w-muted uk-margin-small-top">Die Unternehmensbilder werden als Galerie ergänzt.</div></div>';
+    echo '<div class="uk-width-1-1" id="offerLoadSecuringCustom"><label>Abweichende Anforderungen</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="load_securing_requirements" placeholder="Nur ausfüllen, wenn „Abweichend“ gewählt ist">'.e((string)($offer['load_securing_requirements'] ?? '')).'</textarea></div>';
+    echo '<script>(function(){var mode=document.getElementById("offerLoadSecuringMode"),box=document.getElementById("offerLoadSecuringCustom");function sync(){if(box){box.hidden=!mode||mode.value!=="custom";}}if(mode){mode.addEventListener("change",sync);}sync();})();</script>';
     echo '</div></div>';
 
     echo '<div class="uk-margin-top"><button class="uk-button w-primary"><span uk-icon="check"></span> Angebot speichern</button></div></form>';
@@ -140,6 +146,9 @@
   const noteText = document.getElementById("customer-note-modal-text");
   const noteInline = document.getElementById("customer-internal-note-inline");
   const noteInlineText = document.getElementById("customer-internal-note-inline-text");
+  const loadSecuringPreview = document.getElementById("offer-load-securing-preview");
+  const loadSecuringPreviewText = document.getElementById("offer-load-securing-preview-text");
+  const loadSecuringPreviewImages = document.getElementById("offer-load-securing-preview-images");
   const isCreateMode = '.($id ? 'false' : 'true').';
   const shownNotes = new Set();
   function setInlineNote(note){
@@ -152,6 +161,29 @@
     }
     noteInlineText.textContent = note;
     noteInline.classList.add("is-visible");
+  }
+  function setLoadSecuringPreview(loadSecuring){
+    if(!loadSecuringPreview || !loadSecuringPreviewText || !loadSecuringPreviewImages) return;
+    const data = loadSecuring && typeof loadSecuring === "object" ? loadSecuring : {};
+    const text = String(data.text || "").trim();
+    const images = Array.isArray(data.images) ? data.images : [];
+    loadSecuringPreviewText.textContent = text;
+    loadSecuringPreviewText.hidden = !text;
+    loadSecuringPreviewImages.replaceChildren();
+    images.forEach(function(image){
+      if(!image || !image.url) return;
+      const link = document.createElement("a");
+      link.href = String(image.url);
+      link.target = "_blank";
+      link.rel = "noopener";
+      const img = document.createElement("img");
+      img.src = String(image.url);
+      img.alt = String(image.name || "Ladungssicherung");
+      link.appendChild(img);
+      loadSecuringPreviewImages.appendChild(link);
+    });
+    loadSecuringPreviewImages.hidden = loadSecuringPreviewImages.children.length === 0;
+    loadSecuringPreview.classList.toggle("is-visible", !!text || loadSecuringPreviewImages.children.length > 0);
   }
   function openCustomerInternalNote(name, note, force){
     note = (note || "").trim();
@@ -170,7 +202,8 @@
   function showCustomerInternalNote(force){
     if(!customer) return;
     const opt = customer.options[customer.selectedIndex];
-    if(!opt || !opt.value) { setInlineNote(""); return; }
+    if(!opt || !opt.value) { setInlineNote(""); setLoadSecuringPreview(null); return; }
+    setLoadSecuringPreview(null);
     const fallbackName = opt.getAttribute("data-customer-name") || opt.textContent || "Kunde";
     const fallbackNote = (opt.getAttribute("data-internal-note") || "").trim();
     if(fallbackNote){
@@ -186,6 +219,7 @@
         const liveName = data.customer_name || fallbackName;
         const current = customer && customer.value ? String(customer.value) : "";
         if(current !== String(data.customer_id || opt.value)) return;
+        setLoadSecuringPreview(data.load_securing || null);
         if(liveNote){ openCustomerInternalNote(liveName, liveNote, force); }
         else if(!fallbackNote){ setInlineNote(""); }
       })

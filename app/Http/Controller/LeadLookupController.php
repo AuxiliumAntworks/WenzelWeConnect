@@ -217,7 +217,8 @@ final class LeadLookupController extends AbstractController
                 }
             }
 
-            $addresses = $this->customerAddressOptions($pdo, $customer);
+            $customerAddresses = $this->customerAddressOptions($pdo, $customer);
+            $addresses = $customerAddresses;
             $addressGroups = [];
             $addressGroups[] = ['label' => 'Kundenadressen', 'items' => $addresses];
 
@@ -233,7 +234,7 @@ final class LeadLookupController extends AbstractController
                 }
             }
 
-            return $this->json(['ok' => true, 'offers' => $offers, 'addresses' => $addresses, 'address_groups' => $addressGroups]);
+            return $this->json(['ok' => true, 'offers' => $offers, 'addresses' => $addresses, 'customer_addresses' => $customerAddresses, 'address_groups' => $addressGroups]);
         } catch (Throwable $e) {
             $reference = $this->errorReference('LEAD-CONTEXT');
             error_log('['.$reference.'] Lead customer context failed: '.$e->getMessage());
@@ -241,24 +242,25 @@ final class LeadLookupController extends AbstractController
         }
     }
 
-    /** @return array<int,array{label:string,value:string}> */
+    /** @return array<int,array{id:int|string,customer_address_id:?int,customer_id:int,label:string,type:string,value:string,formatted:string,is_default:bool}> */
     private function customerAddressOptions(PDO $pdo, array $customer): array
     {
         $addresses = [];
+        $customerId = (int)($customer['id'] ?? 0);
         $mainParts = array_values(array_filter([
             trim((string)($customer['street'] ?? '')),
             trim((string)($customer['zip'] ?? '').' '.(string)($customer['city'] ?? '')),
             $this->countryLabel((string)($customer['country_code'] ?? '')),
         ], static fn($v): bool => $v !== ''));
         if ($mainParts) {
-            $addresses[] = ['label' => 'Hauptadresse', 'value' => implode(', ', $mainParts)];
+            $formatted = implode(', ', $mainParts);
+            $addresses[] = ['id' => 'main-'.$customerId, 'customer_address_id' => null, 'customer_id' => $customerId, 'label' => 'Hauptadresse', 'type' => 'main', 'value' => $formatted, 'formatted' => $formatted, 'is_default' => true];
         }
 
         if (!$this->tableExists($pdo, 'customer_addresses')) {
             return $addresses;
         }
 
-        $customerId = (int)($customer['id'] ?? 0);
         if ($customerId < 1) {
             return $addresses;
         }
@@ -266,7 +268,7 @@ final class LeadLookupController extends AbstractController
         $addressColumns = $this->tableColumns($pdo, 'customer_addresses');
         $activeSql = isset($addressColumns['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
         $order = isset($addressColumns['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
-        $addressStmt = $pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$activeSql.' ORDER BY '.$order);
+        $addressStmt = $pdo->prepare('SELECT id,customer_id,address_type,label,name,street,zip,city,country_code'.(isset($addressColumns['is_default']) ? ',is_default' : ',0 AS is_default').' FROM customer_addresses WHERE customer_id=:customer_id'.$activeSql.' ORDER BY '.$order);
         $addressStmt->execute([':customer_id' => $customerId]);
         $typeLabels = ['project' => 'Projektadresse', 'branch' => 'Niederlassung', 'shipping' => 'Lieferadresse', 'delivery' => 'Zustelladresse', 'loading' => 'Abholadresse', 'billing' => 'Rechnungsadresse', 'warehouse' => 'Lageradresse', 'other' => 'Weitere Adresse', 'main' => 'Hauptadresse'];
         foreach ($addressStmt->fetchAll() ?: [] as $row) {
@@ -279,7 +281,11 @@ final class LeadLookupController extends AbstractController
                 continue;
             }
             $type = (string)($row['address_type'] ?? 'other');
-            $addresses[] = ['label' => $typeLabels[$type] ?? 'Adresse', 'value' => implode(', ', $parts)];
+            $typeLabel = $typeLabels[$type] ?? 'Adresse';
+            $customLabel = trim((string)($row['label'] ?? ''));
+            $label = $customLabel !== '' ? $typeLabel.' · '.$customLabel : $typeLabel;
+            $formatted = implode(', ', $parts);
+            $addresses[] = ['id' => (int)$row['id'], 'customer_address_id' => (int)$row['id'], 'customer_id' => $customerId, 'label' => $label, 'type' => $type, 'value' => $formatted, 'formatted' => $formatted, 'is_default' => !empty($row['is_default'])];
         }
 
         return $addresses;

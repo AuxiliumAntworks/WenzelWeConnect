@@ -121,7 +121,7 @@ if (in_array($path, ['/index.php', '/public/index.php'], true)) {
 
 // v1228: eindeutiger Deploy-/Build-Marker fuer Fehleranalyse auf Plesk/fcgid.
 if (!defined('WENZEL_BUILD_ID')) {
-    define('WENZEL_BUILD_ID', 'v1446_offer_service_type');
+    define('WENZEL_BUILD_ID', 'v1447_admin_csrf_session_recovery');
 }
 if (!headers_sent()) {
     header('X-Wenzel-Build: ' . WENZEL_BUILD_ID);
@@ -12376,6 +12376,20 @@ function wenzel_tender_statuses(bool $activeOnly = true): array {
     } catch (Throwable) { return $fallback; }
 }
 function wenzel_tender_status_label(string $code): string { $m=wenzel_tender_statuses(false); return $m[$code] ?? ($code!==''?$code:'—'); }
+/** @return array{options:array<string,string>,selected:string} */
+function wenzel_tender_form_status_context(array $tender=[]): array {
+    $options = wenzel_tender_statuses();
+    $current = trim((string)($tender['status_code'] ?? ''));
+    // Ein inzwischen deaktivierter Status bleibt beim Bearbeiten sichtbar und
+    // kann unverändert gespeichert werden. Neue Ausschreibungen bieten dagegen
+    // exakt dieselben aktiven Stati wie der Filter der Ausschreibungsliste an.
+    if ($current !== '' && !isset($options[$current])) {
+        $all = wenzel_tender_statuses(false);
+        if (isset($all[$current])) { $options[$current] = $all[$current].' (inaktiv)'; }
+    }
+    $selected = isset($options[$current]) ? $current : (isset($options['draft']) ? 'draft' : (string)(array_key_first($options) ?? ''));
+    return ['options'=>$options, 'selected'=>$selected];
+}
 function wenzel_tender_final_statuses(): array {
     static $cache = null;
     if (is_array($cache)) { return $cache; }
@@ -13598,6 +13612,7 @@ function wenzel_tender_render_approval_form(PDO $pdo, int $id): void {
 
 function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
     [$customers,$customerContacts,$wenzelContacts,$users]=wenzel_tender_form_selects($pdo);
+    $statusContext=wenzel_tender_form_status_context($tender);
     $id=(int)($tender['id'] ?? 0); $isEdit=$id>0;
     $hasPortalPassword=trim((string)($tender['portal_password_encrypted'] ?? ''))!=='';
     $selectedCustomerId=(int)($tender['customer_id'] ?? 0);
@@ -13627,7 +13642,7 @@ function wenzel_tender_render_form(PDO $pdo, array $tender=[]): void {
     echo '<div class="uk-width-1-4@m"><label>Benutzername Portal</label><input class="uk-input" name="portal_username" value="'.e((string)($tender['portal_username']??'')).'" autocomplete="off" spellcheck="false" placeholder="Benutzername"></div>';
     echo '<div class="uk-width-1-4@m"><label>Passwort Portal</label><input class="uk-input" type="password" name="portal_password" value="" autocomplete="new-password" spellcheck="false" placeholder="'.($hasPortalPassword?'Gespeichertes Passwort beibehalten':'Passwort eingeben').'">'.($hasPortalPassword?'<div class="w-small w-muted uk-margin-small-top">Passwort ist verschlüsselt gespeichert. Leer lassen, um es beizubehalten.</div><label class="w-small uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="clear_portal_password" value="1"> Gespeichertes Passwort entfernen</label>':'<div class="w-small w-muted uk-margin-small-top">Das Passwort wird verschlüsselt gespeichert und später nicht automatisch angezeigt.</div>').'</div>';
     echo '<div class="uk-width-1-1"><label>Mailtext für Preisabfragen</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" name="price_request_mail_text" rows="5" data-editorjs="on" data-editor-type="mail" placeholder="Guten Tag {name},\n\nbitte prüfen Sie die folgende Ausschreibung und geben Sie uns bis {frist} eine Rückmeldung.">'.e((string)($tender['price_request_mail_text']??'')).'</textarea><div class="w-small w-muted uk-margin-small-top">Verfügbare Variablen: <code>{name}</code>, <code>{ausschreibung}</code>, <code>{kunde}</code>, <code>{frist}</code>. Der Anfrage-Link wird nur bei echten Anfrage-Empfängern automatisch ergänzt.</div></div>';
-    echo '<div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'.wenzel_tender_options_html(wenzel_tender_statuses(),(string)($tender['status_code']??'draft')).'</select></div>';
+    echo '<div class="uk-width-1-4@m"><label>Status</label><select class="uk-select" name="status_code">'.wenzel_tender_options_html($statusContext['options'],$statusContext['selected']).'</select><div class="w-small w-muted uk-margin-small-top">Entspricht der aktiven Statusliste unter Einstellungen.</div></div>';
     echo '<div class="uk-width-1-4@m"><label>Priorität</label><select class="uk-select" name="priority_code">'.wenzel_tender_options_html(wenzel_tender_priorities(),(string)($tender['priority_code']??'normal')).'</select></div>';
     $deadline=!empty($tender['submission_deadline'])?date('Y-m-d\TH:i',strtotime((string)$tender['submission_deadline'])):'';
     echo '<div class="uk-width-1-4@m"><label>Frist der Abgabe</label><input class="uk-input" type="datetime-local" name="submission_deadline" value="'.e($deadline).'"></div>';
@@ -19061,6 +19076,68 @@ function wenzel_freight_pdf_apply_offer_matrix_row_labels(PDO $pdo, int $offerId
     return $freightRows;
 }
 
+function wenzel_freight_pdf_apply_system_matrix_labels(PDO $pdo, array $freightRows): array {
+    if (!$freightRows) { return $freightRows; }
+    try {
+        $rowIds = [];
+        $zoneIds = [];
+        foreach ($freightRows as $line) {
+            $rowId = (int)($line['price_row_id'] ?? 0);
+            $zoneId = (int)($line['zone_id'] ?? 0);
+            if ($rowId > 0) { $rowIds[] = $rowId; }
+            if ($zoneId > 0) { $zoneIds[] = $zoneId; }
+        }
+        $rowIds = array_values(array_unique($rowIds));
+        $zoneIds = array_values(array_unique($zoneIds));
+        $systemRows = [];
+        $systemZones = [];
+
+        if ($rowIds && db_table_exists($pdo, 'freight_tariff_price_rows')) {
+            $stmt = $pdo->query('SELECT id,tariff_set_id,row_label,pallet_count,sort_order FROM freight_tariff_price_rows WHERE id IN ('.implode(',', $rowIds).')');
+            foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
+                $systemRows[(int)$row['id']] = $row;
+            }
+        }
+        if ($zoneIds && db_table_exists($pdo, 'freight_tariff_zones')) {
+            $stmt = $pdo->query('SELECT id,tariff_set_id,zone_name,zone_number,description,sort_order FROM freight_tariff_zones WHERE id IN ('.implode(',', $zoneIds).')');
+            foreach (($stmt ? $stmt->fetchAll() : []) as $zone) {
+                $systemZones[(int)$zone['id']] = $zone;
+            }
+        }
+
+        foreach ($freightRows as &$line) {
+            $tariffSetId = (int)($line['tariff_set_id'] ?? 0);
+            $rowId = (int)($line['price_row_id'] ?? 0);
+            $systemRow = $systemRows[$rowId] ?? null;
+            if ($systemRow && ($tariffSetId <= 0 || (int)$systemRow['tariff_set_id'] === $tariffSetId)) {
+                $label = trim((string)($systemRow['row_label'] ?? ''));
+                if ($label !== '') {
+                    // Exakt aus der Systemmatrix übernehmen, z. B. „1 EUP“.
+                    $line['row_label'] = $label;
+                    $line['customer_matrix_row_label'] = $label;
+                    $line['from_text'] = $label;
+                }
+                $line['pallet_count'] = (int)($systemRow['pallet_count'] ?? $line['pallet_count'] ?? 0);
+                $line['row_sort_order'] = (int)($systemRow['sort_order'] ?? $line['row_sort_order'] ?? 0);
+            }
+
+            $zoneId = (int)($line['zone_id'] ?? 0);
+            $systemZone = $systemZones[$zoneId] ?? null;
+            if ($systemZone && ($tariffSetId <= 0 || (int)$systemZone['tariff_set_id'] === $tariffSetId)) {
+                $zoneLabel = trim((string)($systemZone['zone_name'] ?? ''));
+                if ($zoneLabel !== '') { $line['zone_name'] = $zoneLabel; }
+                $line['zone_number'] = (int)($systemZone['zone_number'] ?? $line['zone_number'] ?? 0);
+                $line['zone_description'] = (string)($systemZone['description'] ?? '');
+                $line['zone_sort_order'] = (int)($systemZone['sort_order'] ?? $line['zone_sort_order'] ?? 0);
+            }
+        }
+        unset($line);
+    } catch (Throwable $e) {
+        error_log('freight pdf system matrix labels failed: '.$e->getMessage());
+    }
+    return $freightRows;
+}
+
 function offer_freight_matrix_groups(array $freightRows, ?int $blockInstanceId = null): array {
     $groups = [];
     foreach ($freightRows as $line) {
@@ -19220,6 +19297,9 @@ function wenzel_freight_pdf_first_column_label(array $group, array $blockData = 
 }
 
 function offer_pdf_freight_html(array $freightRows, ?int $blockInstanceId = null, array $blockData = [], int $offerId = 0): string {
+    // Preise und Angebotsgrunddaten bleiben im Snapshot; Zonen- und
+    // Zeilenbezeichnungen kommen für die aktuelle PDF-Ausgabe aus dem System.
+    $freightRows = wenzel_freight_pdf_apply_system_matrix_labels(Database::pdo(), $freightRows);
     $groups = offer_freight_matrix_groups($freightRows, $blockInstanceId);
     if ($offerId > 0 && $blockInstanceId !== null && $blockInstanceId > 0) {
         $blockData = wenzel_freight_pdf_offer_basis_data(Database::pdo(), $offerId, (int)$blockInstanceId, $blockData);
@@ -19711,6 +19791,14 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     }
     if (!$hasAnyDocumentBlock) {
         $html .= '<p>Noch keine Bausteine geladen.</p>';
+    }
+    try {
+        $loadSecuringPdfHtml = \App\Services\LoadSecuringService::offerPdfHtml(Database::pdo(), $offer);
+        if ($loadSecuringPdfHtml !== '') {
+            $html .= offer_pdf_pagebreak_html().$loadSecuringPdfHtml;
+        }
+    } catch (Throwable $e) {
+        error_log('Offer load securing PDF rendering failed: '.$e->getMessage());
     }
 
     // v313: Kein Frachtkosten-Fallback mehr.
@@ -23630,7 +23718,7 @@ function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = '
     }
 
     $data=[];
-    $copyCols = ['customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','customer_reminder_days','sales_reminder_days'];
+    $copyCols = ['customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
     foreach ($copyCols as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
     $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
     if (isset($cols['status'])) { $data['status']='draft'; }
@@ -30302,6 +30390,9 @@ function wenzel_spot_price_request_payload_from_post(array $dataJson): array {
         'loading_date_to' => trim((string)($_POST['spot_request_loading_date_to'] ?? '')),
         'transit_time' => trim((string)($_POST['spot_request_transit_time'] ?? '')),
         'note' => trim((string)($_POST['spot_request_note'] ?? '')),
+        // Bereits versandte Anforderungen bleiben als Snapshot erhalten, auch wenn
+        // Stammdaten oder die Transportpositionen später bearbeitet werden.
+        'load_securing' => is_array($dataJson['load_securing'] ?? null) ? $dataJson['load_securing'] : [],
     ];
     if ($type === 'ftl') {
         $relations = wenzel_spot_request_ftl_relations_from_post();
@@ -30454,6 +30545,10 @@ function wenzel_spot_price_request_summary_html(array $payload): string {
         }
     }
     $html .= '</tbody></table></div></td></tr>';
+    $loadSecuringHtml = \App\Services\LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []));
+    if ($loadSecuringHtml !== '') {
+        $html .= '<tr><th>Ladungssicherung</th><td>'.$loadSecuringHtml.'</td></tr>';
+    }
     return $html.'</tbody></table>';
 }
 
@@ -30534,6 +30629,7 @@ function wenzel_spot_price_request_email_summary_html(array $payload): string {
     if ($note !== '') {
         $html .= '<div style="margin-top:14px;padding:12px 13px;background:#fff8e6;border:1px solid #f2dfaa;border-radius:12px;color:#4d3b00"><strong>Zusätzliche Information</strong><br>'.nl2br(e($note)).'</div>';
     }
+    $html .= \App\Services\LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []), true);
     return $html;
 }
 
@@ -31160,6 +31256,13 @@ function wenzel_spot_price_request_create(PDO $pdo, ?int $offerId, ?int $blockIn
             $cid = (int)$st->fetchColumn();
             if ($cid > 0) { $customerId = $cid; }
         } catch (Throwable) {}
+    }
+    if ($customerId !== null && (!is_array($payload['load_securing'] ?? null) || !$payload['load_securing'])) {
+        try {
+            $payload['load_securing'] = \App\Services\LoadSecuringService::snapshot($pdo, $customerId, $offerId);
+        } catch (Throwable $e) {
+            error_log('Load securing snapshot for price request failed: '.$e->getMessage());
+        }
     }
     $dispatcherUserIds = wenzel_spot_filter_dispatcher_user_ids($pdo, $dispatcherUserIds);
     if (!$dispatcherUserIds) { throw new RuntimeException('Bitte mindestens einen User mit der Rolle Disponent auswählen.'); }

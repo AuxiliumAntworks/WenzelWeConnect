@@ -200,7 +200,11 @@ final class LeadController extends AbstractController
             }
             $leadId=(int)($_GET['id'] ?? $_POST['id'] ?? 0);
             $leadReturnTo=wenzel_admin_list_return_url($_POST['return_to'] ?? $_GET['return_to'] ?? '', ['/admin/leads'], '/admin/leads');
-            $lead=null; if($leadId){$st=$pdo->prepare('SELECT l.*,COALESCE(c.name,"Öffentliche Anfrage / Kunde fehlt") customer_name,c.main_customer_number,c.street customer_street,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,c.phone customer_phone,o.offer_number,u.name user_name,u.email user_email,cc.id contact_id,cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.position contact_position,cc.department contact_department,TRIM(CONCAT_WS(" ",NULLIF(cc.title,""),NULLIF(cc.first_name,""),NULLIF(cc.last_name,""))) contact_name,cc.email contact_email,cc.phone contact_phone,cc.mobile contact_mobile FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE l.id=:id LIMIT 1');$st->execute([':id'=>$leadId]);$lead=$st->fetch(); if(!$lead){
+            $lead=null; if($leadId){
+                $leadAddressJoinEnabled=db_column_exists('leads','customer_address_id')&&db_table_exists($pdo,'customer_addresses');
+                $leadAddressSelect=$leadAddressJoinEnabled?',ca.label lead_address_label,ca.name lead_address_name,ca.street lead_address_street,ca.zip lead_address_zip,ca.city lead_address_city,ca.country_code lead_address_country_code':'';
+                $leadAddressJoin=$leadAddressJoinEnabled?' LEFT JOIN customer_addresses ca ON ca.id=l.customer_address_id AND ca.customer_id=l.customer_id':'';
+                $st=$pdo->prepare('SELECT l.*,COALESCE(c.name,"Öffentliche Anfrage / Kunde fehlt") customer_name,c.main_customer_number,c.street customer_street,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,c.phone customer_phone,o.offer_number,u.name user_name,u.email user_email,cc.id contact_id,cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.position contact_position,cc.department contact_department,TRIM(CONCAT_WS(" ",NULLIF(cc.title,""),NULLIF(cc.first_name,""),NULLIF(cc.last_name,""))) contact_name,cc.email contact_email,cc.phone contact_phone,cc.mobile contact_mobile'.$leadAddressSelect.' FROM leads l LEFT JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.$leadAddressJoin.' WHERE l.id=:id LIMIT 1');$st->execute([':id'=>$leadId]);$lead=$st->fetch(); if(!$lead){
                 // Reparatur für alte Outlook-Übernahmen: Durch lastInsertId()/Audit-Wrapper konnte converted_lead_id auf eine Nicht-Lead-ID zeigen.
                 try{
                     if(db_table_exists($pdo,'lead_outlook_inbox')){
@@ -236,7 +240,7 @@ final class LeadController extends AbstractController
                 if(!empty($lead['deleted_at']) || (string)($lead['source']??'')==='offer_mail'){http_response_code(403);exit('Diese Lead-Stammdaten dürfen nicht bearbeitet werden.');}
                 $failMaster=static function(string $message) use($leadId):void{redirect('/admin/leads/show?id='.$leadId.'&master_error='.urlencode($message).'#lead-tab-details');};
                 $dt=static function($value):?string{$value=trim((string)$value);if($value==='')return null;$normalized=str_replace('T',' ',$value);return $normalized.(strlen($normalized)===16?':00':'');};
-                $customerId=max(0,(int)($_POST['customer_id']??0));$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
+                $customerId=max(0,(int)($_POST['customer_id']??0));$customerAddressColumnEnabled=db_column_exists('leads','customer_address_id');$customerAddressId=$customerAddressColumnEnabled?max(0,(int)($_POST['customer_address_id']??0)):0;$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
                 $type=trim((string)($_POST['lead_type_code']??'phone'));$status=trim((string)($_POST['status_code']??'open'));$subject=trim((string)($_POST['subject']??''));$description=trim((string)($_POST['description']??''));$resultText=trim((string)($_POST['result_text']??''));
                 $startAt=$dt($_POST['start_at']??'');$endAt=$dt($_POST['end_at']??'');$followUpAt=$dt($_POST['follow_up_at']??'');$isTeamsMeeting=($type==='appointment'&&!empty($_POST['is_teams_meeting']))?1:0;$location=trim((string)($_POST['location']??''));if($isTeamsMeeting)$location='Microsoft Teams';
                 if($customerId<1)$failMaster('Bitte ein Unternehmen auswählen.');
@@ -248,6 +252,7 @@ final class LeadController extends AbstractController
                 if($resultText==='Neuen Termin vereinbaren'&&$followUpAt===null)$failMaster('Bei „Neuen Termin vereinbaren“ ist eine Wiedervorlage erforderlich.');
                 if(wenzel_lead_status_is_closed($status))$followUpAt=null;
                 $customerCheck=$pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');$customerCheck->execute([':id'=>$customerId]);if(!$customerCheck->fetchColumn())$failMaster('Das ausgewählte Unternehmen wurde nicht gefunden.');
+                if($customerAddressId>0){$addressStmt=$pdo->prepare('SELECT id FROM customer_addresses WHERE id=:id AND customer_id=:customer_id LIMIT 1');$addressStmt->execute([':id'=>$customerAddressId,':customer_id'=>$customerId]);if(!$addressStmt->fetchColumn())$failMaster('Die ausgewählte Adresse gehört nicht zum Unternehmen.');}
                 $oldCustomerId=(int)($lead['customer_id']??0);
                 if($customerId!==$oldCustomerId&&db_column_exists('leads','parent_lead_id')){
                     $chainStmt=$pdo->prepare('SELECT (CASE WHEN parent_lead_id IS NOT NULL THEN 1 ELSE 0 END)+(SELECT COUNT(*) FROM leads child WHERE child.parent_lead_id=leads.id) FROM leads WHERE id=:id');$chainStmt->execute([':id'=>$leadId]);
@@ -258,14 +263,17 @@ final class LeadController extends AbstractController
                 if($responsibleUserId<1)$responsibleUserId=(int)(current_user_id()?:0);
                 if($responsibleUserId>0){$userStmt=$pdo->prepare('SELECT id FROM users WHERE id=:id AND status="active" LIMIT 1');$userStmt->execute([':id'=>$responsibleUserId]);if(!$userStmt->fetchColumn())$failMaster('Der verantwortliche Benutzer ist nicht aktiv.');}
                 $currentUid=(int)(current_user_id()?:0);$snapshotBefore=wenzel_lead_appointment_snapshot($pdo,$leadId);
-                $before=['customer_id'=>$oldCustomerId,'contact_id'=>(int)($lead['customer_contact_id']??0),'offer_id'=>(int)($lead['offer_id']??0),'responsible_user_id'=>(int)($lead['responsible_user_id']??0),'lead_type_code'=>(string)($lead['lead_type_code']??''),'status_code'=>(string)($lead['status_code']??''),'subject'=>(string)($lead['subject']??''),'start_at'=>$lead['start_at']??null,'end_at'=>$lead['end_at']??null,'follow_up_at'=>$lead['follow_up_at']??null,'location'=>(string)($lead['location']??'')];
-                $after=['customer_id'=>$customerId,'contact_id'=>$contactId,'offer_id'=>$offerId,'responsible_user_id'=>$responsibleUserId,'lead_type_code'=>$type,'status_code'=>$status,'subject'=>$subject,'start_at'=>$startAt,'end_at'=>$endAt,'follow_up_at'=>$followUpAt,'location'=>$location];
+                $before=['customer_id'=>$oldCustomerId,'customer_address_id'=>(int)($lead['customer_address_id']??0),'contact_id'=>(int)($lead['customer_contact_id']??0),'offer_id'=>(int)($lead['offer_id']??0),'responsible_user_id'=>(int)($lead['responsible_user_id']??0),'lead_type_code'=>(string)($lead['lead_type_code']??''),'status_code'=>(string)($lead['status_code']??''),'subject'=>(string)($lead['subject']??''),'start_at'=>$lead['start_at']??null,'end_at'=>$lead['end_at']??null,'follow_up_at'=>$lead['follow_up_at']??null,'location'=>(string)($lead['location']??'')];
+                $after=['customer_id'=>$customerId,'customer_address_id'=>$customerAddressId,'contact_id'=>$contactId,'offer_id'=>$offerId,'responsible_user_id'=>$responsibleUserId,'lead_type_code'=>$type,'status_code'=>$status,'subject'=>$subject,'start_at'=>$startAt,'end_at'=>$endAt,'follow_up_at'=>$followUpAt,'location'=>$location];
                 wenzel_lead_calendar_schema_ensure($pdo);
                 try{
                     $pdo->beginTransaction();
-                    $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([
+                    $masterAddressUpdateSql=$customerAddressColumnEnabled?',customer_address_id=:customer_address_id':'';
+                    $masterUpdateData=[
                         ':customer_id'=>$customerId,':contact_id'=>$contactId?:null,':offer_id'=>$offerId?:null,':responsible_user_id'=>$responsibleUserId?:null,':lead_type_code'=>$type,':status_code'=>$status,':subject'=>$subject,':description'=>$description,':result_text'=>$resultText,':start_at'=>$startAt,':end_at'=>$endAt,':follow_up_at'=>$followUpAt,':completed_at'=>wenzel_lead_status_is_closed($status)?date('Y-m-d H:i:s'):null,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':keep_teams_url'=>$isTeamsMeeting,':keep_teams_id'=>$isTeamsMeeting,':updated_by'=>$currentUid?:null,':id'=>$leadId,
-                    ]);
+                    ];
+                    if($customerAddressColumnEnabled){$masterUpdateData[':customer_address_id']=$customerAddressId?:null;}
+                    $pdo->prepare('UPDATE leads SET customer_id=:customer_id'.$masterAddressUpdateSql.',customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($masterUpdateData);
                     wenzel_lead_attendees_save_from_post($pdo,$leadId,$_POST);
                     Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after]);
                     $pdo->commit();
@@ -694,6 +702,7 @@ final class LeadController extends AbstractController
                 $followupUsers=$pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
                 $leadAddressOptionsForCustomer=static function(PDO $pdo,array $customer):array{
                     $addresses=[];
+                    $customerId=(int)($customer['id']??$customer['customer_id']??0);
                     $countryLabel=static function(string $code):string{
                         $code=strtoupper(trim($code));
                         if($code===''){return '';}
@@ -702,26 +711,30 @@ final class LeadController extends AbstractController
                         return $label!=='' ? $label : $code;
                     };
                     $mainAddressParts=array_values(array_filter([trim((string)($customer['street']??$customer['customer_street']??'')),trim((string)($customer['zip']??$customer['customer_zip']??'').' '.(string)($customer['city']??$customer['customer_city']??'')),$countryLabel((string)($customer['country_code']??$customer['customer_country_code']??''))],static fn($v)=>$v!==''));
-                    if($mainAddressParts){$addresses[]=['label'=>'Hauptadresse','value'=>implode(', ',$mainAddressParts)];}
-                    $customerId=(int)($customer['id']??$customer['customer_id']??0);
+                    if($mainAddressParts){$addresses[]=['id'=>'main-'.$customerId,'customer_address_id'=>null,'customer_id'=>$customerId,'label'=>'Hauptadresse','type'=>'main','value'=>implode(', ',$mainAddressParts),'formatted'=>implode(', ',$mainAddressParts)];}
                     if($customerId<1 || !db_table_exists($pdo,'customer_addresses')){return $addresses;}
                     $addressCols=db_table_columns($pdo,'customer_addresses');
                     $addressActiveSql=isset($addressCols['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
                     $addressOrder=isset($addressCols['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
-                    $addressStmt=$pdo->prepare('SELECT address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY '.$addressOrder);
+                    $addressStmt=$pdo->prepare('SELECT id,customer_id,address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY '.$addressOrder);
                     $addressStmt->execute([':customer_id'=>$customerId]);
                     $typeLabels=['project'=>'Projektadresse','branch'=>'Niederlassung','shipping'=>'Lieferadresse','delivery'=>'Zustelladresse','loading'=>'Abholadresse','billing'=>'Rechnungsadresse','warehouse'=>'Lageradresse','other'=>'Weitere Adresse','main'=>'Hauptadresse'];
                     foreach($addressStmt->fetchAll() ?: [] as $addressRow){
                         $parts=array_values(array_filter([trim((string)($addressRow['street']??'')),trim((string)($addressRow['zip']??'').' '.(string)($addressRow['city']??'')),$countryLabel((string)($addressRow['country_code']??''))],static fn($v)=>$v!==''));
                         if(!$parts)continue;
                         $type=(string)($addressRow['address_type']??'other');
-                        $addresses[]=['label'=>$typeLabels[$type]??'Adresse','value'=>implode(', ',$parts)];
+                        $typeLabel=$typeLabels[$type]??'Adresse';
+                        $customLabel=trim((string)($addressRow['label']??''));
+                        $label=$customLabel!==''?$typeLabel.' · '.$customLabel:$typeLabel;
+                        $formatted=implode(', ',$parts);
+                        $addresses[]=['id'=>(int)$addressRow['id'],'customer_address_id'=>(int)$addressRow['id'],'customer_id'=>$customerId,'label'=>$label,'type'=>$type,'value'=>$formatted,'formatted'=>$formatted];
                     }
                     return $addresses;
                 };
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];
                 $customerAddressOptions=$leadAddressOptionsForCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
+                $leadEditCustomerAddresses=$customerAddressOptions;
                 $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
                 $followupAddressOptions=$customerAddressOptions;
                 $wenzelCustomer=null;
@@ -858,6 +871,15 @@ final class LeadController extends AbstractController
                         }
                     }
                 }
+                $leadAddressColumnEnabled=db_column_exists('leads','customer_address_id');
+                $customerAddressId=$leadAddressColumnEnabled ? max(0,(int)($_POST['customer_address_id']??0)) : 0;
+                if($customerAddressId>0){
+                    $leadAddressCheck=$pdo->prepare('SELECT id FROM customer_addresses WHERE id=:address_id AND customer_id=:customer_id LIMIT 1');
+                    $leadAddressCheck->execute([':address_id'=>$customerAddressId,':customer_id'=>$customer]);
+                    if(!$leadAddressCheck->fetchColumn()){
+                        redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'address_selection','return_to'=>$leadReturnTo]));
+                    }
+                }
                 $type=trim((string)($_POST['lead_type_code']??'phone')); $statusCode=trim((string)($_POST['status_code']??'open')); if(!array_key_exists($statusCode,wenzel_lead_status_options())){$statusCode='open';} $subject=trim((string)($_POST['subject']??''));
                 $postedTeamsMeeting=($type==='appointment' && !empty($_POST['is_teams_meeting']));
                 if($customer<1||$subject===''||($type==='appointment' && !$postedTeamsMeeting && trim((string)($_POST['location']??''))==='')){ redirect(wenzel_admin_url_with_query($leadId?'/admin/leads/edit?id='.$leadId:'/admin/leads/create',['error'=>'validation','return_to'=>$leadReturnTo])); }
@@ -878,6 +900,7 @@ final class LeadController extends AbstractController
                 $location=trim((string)($_POST['location']??''));
                 if($isTeamsMeeting){ $location='Microsoft Teams'; }
                 $data=[':customer_id'=>$customer,':contact_id'=>$contactId?:null,':offer_id'=>(int)($_POST['offer_id']??0)?:null,':user_id'=>(int)($_POST['responsible_user_id']??0)?:current_user_id(),':type'=>$type,':status'=>$statusCode,':subject'=>$subject,':location'=>$location,':is_teams_meeting'=>$isTeamsMeeting,':description'=>trim((string)($_POST['description']??'')),':result'=>trim((string)($_POST['result_text']??'')),':start_at'=>$dt($_POST['start_at']??''),':end_at'=>$dt($_POST['end_at']??''),':follow_up_at'=>$dt($_POST['follow_up_at']??''),':completed_at'=>wenzel_lead_status_is_closed($statusCode)?date('Y-m-d H:i:s'):null];
+                if($leadAddressColumnEnabled){$data[':customer_address_id']=$customerAddressId?:null;}
                 $startWasEntered=trim((string)($_POST['start_at']??''))!=='';
                 $endWasEntered=trim((string)($_POST['end_at']??''))!=='';
                 if(($startWasEntered && $data[':start_at']===null) || ($endWasEntered && $data[':end_at']===null) || ($data[':start_at']!==null && $data[':end_at']!==null && $data[':end_at']<=$data[':start_at'])){
@@ -897,7 +920,8 @@ final class LeadController extends AbstractController
                     $updateData[':id']=$leadId;
                     $updateData[':is_teams_meeting_keep_url']=$isTeamsMeeting;
                     $updateData[':is_teams_meeting_keep_id']=$isTeamsMeeting;
-                    $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:user_id,updated_by=:uid,lead_type_code=:type,status_code=:status,subject=:subject,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :is_teams_meeting_keep_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :is_teams_meeting_keep_id=1 THEN teams_online_meeting_id ELSE NULL END,description=:description,result_text=:result,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,updated_at=NOW() WHERE id=:id')->execute($updateData);
+                    $leadAddressUpdateSql=$leadAddressColumnEnabled?',customer_address_id=:customer_address_id':'';
+                    $pdo->prepare('UPDATE leads SET customer_id=:customer_id'.$leadAddressUpdateSql.',customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:user_id,updated_by=:uid,lead_type_code=:type,status_code=:status,subject=:subject,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :is_teams_meeting_keep_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :is_teams_meeting_keep_id=1 THEN teams_online_meeting_id ELSE NULL END,description=:description,result_text=:result,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,updated_at=NOW() WHERE id=:id')->execute($updateData);
                 }else{
                     $creatorId=current_user_id();
                     $insertData=$data;
@@ -908,7 +932,9 @@ final class LeadController extends AbstractController
                     $insertData[':source']=$newLeadSource;
                     $insertData[':source_reference']=$newLeadSourceReference;
                     $insertData[':parent_lead_id']=$parentLeadId?:null;
-                    $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,parent_lead_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:user_id,:created_by,:updated_by,:type,:status,:subject,:location,:is_teams_meeting,:description,:result,:start_at,:end_at,:follow_up_at,:completed_at,:source,:source_reference,:parent_lead_id,NOW(),NOW())')->execute($insertData);
+                    $leadAddressInsertColumn=$leadAddressColumnEnabled?',customer_address_id':'';
+                    $leadAddressInsertValue=$leadAddressColumnEnabled?',:customer_address_id':'';
+                    $pdo->prepare('INSERT INTO leads (customer_id'.$leadAddressInsertColumn.',customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,parent_lead_id,created_at,updated_at) VALUES (:customer_id'.$leadAddressInsertValue.',:contact_id,:offer_id,:user_id,:created_by,:updated_by,:type,:status,:subject,:location,:is_teams_meeting,:description,:result,:start_at,:end_at,:follow_up_at,:completed_at,:source,:source_reference,:parent_lead_id,NOW(),NOW())')->execute($insertData);
         
                     // v585: AuditedPDOStatement schreibt nach dem Lead-INSERT einen Audit-Datensatz.
                     // Dadurch kann PDO::lastInsertId() bereits die Audit-ID statt der Lead-ID liefern.
@@ -977,7 +1003,7 @@ final class LeadController extends AbstractController
                     wenzel_lead_appointment_snapshot_hash($appointmentSnapshotAfter)
                 ));
                 wenzel_lead_calendar_sync($pdo,$leadId,false,$appointmentChanged);
-                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null]);
+                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null]);
                 wenzel_lead_notify_responsible($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')));
                 if((string)($_POST['save_action']??'save')==='save_close'){
                     redirect(wenzel_admin_url_with_query($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
@@ -1053,68 +1079,45 @@ final class LeadController extends AbstractController
                 $addressWhere=isset($addressCols['status'])?" WHERE `status`<>'archived'":'';
                 $customerAddresses=[];
             }
-            $leadAddressPayload=[];
             $leadAddressTypeLabels=wenzel_customer_address_type_labels();
-            // v1419: Die Hauptadresse liegt direkt in customers und muss ausdrücklich
-            // in die optionale Terminauswahl aufgenommen werden. Bisher enthielt die
-            // Auswahl ausschließlich customer_addresses und funktionierte daher bei
-            // Kunden ohne Subadresse nicht.
-            foreach($customers as $customerRow){
-                $parts=[];
-                $name=trim((string)($customerRow['name']??''));
-                $street=trim((string)($customerRow['street']??''));
-                $zip=trim((string)($customerRow['zip']??''));
-                $city=trim((string)($customerRow['city']??''));
-                $country=trim((string)($customerRow['country_code']??''));
-                if($name!=='')$parts[]=$name;
-                if($street!=='')$parts[]=$street;
-                $place=trim($zip.' '.$city);
-                if($place!=='')$parts[]=$place;
-                if($country!=='')$parts[]=$country;
-                $formatted=implode(', ',$parts);
-                if($formatted!==''){
-                    $leadAddressPayload[]=[
-                        'id'=>'main-'.(int)($customerRow['id']??0),
-                        'customer_id'=>(int)($customerRow['id']??0),
-                        'label'=>'Hauptadresse',
-                        'type'=>'main',
-                        'formatted'=>$formatted,
-                        'is_default'=>true,
-                    ];
+            $buildLeadAddressPayload=static function(array $customerRows,array $addressRows) use($leadAddressTypeLabels):array{
+                $payload=[];
+                // Die Hauptadresse liegt direkt in customers; NULL bleibt die
+                // persistierte Kennzeichnung für diese Adresse.
+                foreach($customerRows as $customerRow){
+                    $parts=array_values(array_filter([
+                        trim((string)($customerRow['name']??'')),
+                        trim((string)($customerRow['street']??'')),
+                        trim((string)($customerRow['zip']??'').' '.(string)($customerRow['city']??'')),
+                        trim((string)($customerRow['country_code']??'')),
+                    ],static fn(string $value):bool=>$value!==''));
+                    $formatted=implode(', ',$parts);
+                    if($formatted!==''){$payload[]=['id'=>'main-'.(int)($customerRow['id']??0),'customer_address_id'=>null,'customer_id'=>(int)($customerRow['id']??0),'label'=>'Hauptadresse','type'=>'main','formatted'=>$formatted,'value'=>$formatted,'is_default'=>true];}
                 }
-            }
-            foreach($customerAddresses as $addr){
-                $parts=[];
-                $name=trim((string)($addr['name']??''));
-                $street=trim((string)($addr['street']??''));
-                $zip=trim((string)($addr['zip']??''));
-                $city=trim((string)($addr['city']??''));
-                $country=trim((string)($addr['country_code']??''));
-                if($name!=='')$parts[]=$name;
-                if($street!=='')$parts[]=$street;
-                $place=trim($zip.' '.$city);
-                if($place!=='')$parts[]=$place;
-                if($country!=='')$parts[]=$country;
-                $formatted=implode(', ',$parts);
-                $label=trim((string)($addr['label']??''));
-                $addressTypeCode=trim((string)($addr['address_type']??''));
-                if($label==='')$label=$leadAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
-                if($label==='')$label=$formatted;
-                $leadAddressPayload[]=[
-                    'id'=>(int)($addr['id']??0),
-                    'customer_id'=>(int)($addr['customer_id']??0),
-                    'label'=>$label,
-                    'type'=>$addressTypeCode,
-                    'formatted'=>$formatted,
-                    'is_default'=>!empty($addr['is_default']),
-                ];
-            }
+                foreach($addressRows as $addr){
+                    $parts=array_values(array_filter([
+                        trim((string)($addr['name']??'')),
+                        trim((string)($addr['street']??'')),
+                        trim((string)($addr['zip']??'').' '.(string)($addr['city']??'')),
+                        trim((string)($addr['country_code']??'')),
+                    ],static fn(string $value):bool=>$value!==''));
+                    $formatted=implode(', ',$parts);
+                    if($formatted==='')continue;
+                    $addressTypeCode=trim((string)($addr['address_type']??''));
+                    $typeLabel=$leadAddressTypeLabels[$addressTypeCode]??($addressTypeCode!==''?$addressTypeCode:'Adresse');
+                    $customLabel=trim((string)($addr['label']??''));
+                    $label=$customLabel!==''?$typeLabel.' · '.$customLabel:$typeLabel;
+                    $payload[]=['id'=>(int)($addr['id']??0),'customer_address_id'=>(int)($addr['id']??0),'customer_id'=>(int)($addr['customer_id']??0),'label'=>$label,'type'=>$addressTypeCode,'formatted'=>$formatted,'value'=>$formatted,'is_default'=>!empty($addr['is_default'])];
+                }
+                return $payload;
+            };
             $formParentLead=null;
             $formParentLeadId=0;
             if(!$leadId && db_column_exists('leads','parent_lead_id')){
                 $formParentLeadId=(int)($_GET['parent_lead_id'] ?? 0);
                 if($formParentLeadId>0){
-                    $formParentStmt=$pdo->prepare('SELECT l.id,l.customer_id,l.customer_contact_id,l.offer_id,l.responsible_user_id,l.subject,l.lead_type_code,l.status_code,c.name customer_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id WHERE l.id=:parent_id LIMIT 1');
+                    $formParentAddressSelect=db_column_exists('leads','customer_address_id')?',l.customer_address_id':'';
+                    $formParentStmt=$pdo->prepare('SELECT l.id,l.customer_id'.$formParentAddressSelect.',l.customer_contact_id,l.offer_id,l.responsible_user_id,l.subject,l.lead_type_code,l.status_code,c.name customer_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id WHERE l.id=:parent_id LIMIT 1');
                     $formParentStmt->execute([':parent_id'=>$formParentLeadId]);
                     $formParentLead=$formParentStmt->fetch() ?: null;
                     if(!$formParentLead){$formParentLeadId=0;}
@@ -1124,6 +1127,7 @@ final class LeadController extends AbstractController
             if(!array_key_exists($defaultLeadType,wenzel_lead_type_options())){$defaultLeadType='phone';}
             $r=$lead?:[
                 'customer_id'=>$formParentLead?(int)$formParentLead['customer_id']:(int)($_GET['customer_id']??0),
+                'customer_address_id'=>$formParentLead?(int)($formParentLead['customer_address_id']??0):(int)($_GET['customer_address_id']??0),
                 'customer_contact_id'=>$formParentLead?(int)($formParentLead['customer_contact_id']??0):(int)($_GET['customer_contact_id']??0),
                 'offer_id'=>$formParentLead?(int)($formParentLead['offer_id']??0):(int)($_GET['offer_id']??0),
                 'responsible_user_id'=>$formParentLead?(int)($formParentLead['responsible_user_id']??0):current_user_id(),
@@ -1151,12 +1155,14 @@ final class LeadController extends AbstractController
             if(db_table_exists($pdo,'customer_addresses') && (int)($r['customer_id']??0)>0){
                 $customerAddresses=$safeFetchAll('SELECT `id`,`customer_id`,'.$addressLabel.','.$addressName.','.$addressStreet.','.$addressZip.','.$addressCity.','.$addressCountry.','.$addressType.','.$addressDefault.' FROM `customer_addresses` WHERE `customer_id`='.(int)$r['customer_id'].' ORDER BY `customer_id`, `is_default` DESC, `address_type`, `city`, `label`','Kundenadressen laden');
             }
+            $leadAddressPayload=$buildLeadAddressPayload($customers,$customerAddresses);
             $leadAttendees=$leadId?wenzel_lead_attendees_load($pdo,$leadId):[];
             $selectedAttendeeUsers=[];$selectedAttendeeContacts=[];$externalAttendeeLines=[];
             foreach($leadAttendees as $att){$attType=(string)($att['attendee_type']??'external');if($attType==='internal_user'&&!empty($att['reference_id']))$selectedAttendeeUsers[]=(int)$att['reference_id'];elseif($attType==='customer_contact'&&!empty($att['reference_id']))$selectedAttendeeContacts[]=(int)$att['reference_id'];else{$line=trim((string)($att['display_name']??''));$email=trim((string)($att['email']??''));$externalAttendeeLines[]=$line!==''?$line.' <'.$email.'>':$email;}}
             page_start($leadId?'Lead bearbeiten':($formParentLeadId>0?'Folgelead erstellen':'Neuer Lead'),$formParentLeadId>0?'Kunde, Ansprechpartner und Bezug aus dem Ausgangslead werden übernommen.':'Telefonat, Termin oder Mail kundenbezogen erfassen.');
             if(($_GET['error'] ?? '')==='followup_required'){ echo Ui::alert('Bitte eine Wiedervorlage eintragen, wenn als Ergebnis „Neuen Termin vereinbaren“ gewählt wurde.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='contact_selection'){ echo Ui::alert('Bitte den Ansprechpartner aus der Trefferliste auswählen oder das Suchfeld leeren.', 'danger', 'Eingabe prüfen'); }
+            elseif(($_GET['error'] ?? '')==='address_selection'){ echo Ui::alert('Bitte eine Adresse des ausgewählten Unternehmens verwenden.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='appointment_time'){ echo Ui::alert('Bitte gültige Uhrzeiten eingeben. Das Ende muss nach dem Beginn liegen.', 'danger', 'Eingabe prüfen'); }
             elseif(($_GET['error'] ?? '')==='validation'){ echo Ui::alert('Bitte mindestens Unternehmen und Betreff ausfüllen.', 'danger', 'Eingabe prüfen'); }
             if($leadFormErrors){
@@ -1204,7 +1210,15 @@ final class LeadController extends AbstractController
                 echo '<option data-customer="'.(int)$x['customer_id'].'" data-customer-name="'.e($contactCustomerName).'" data-search="'.e($contactSearch).'" data-name="'.e($contactName).'" data-email="'.e($contactEmail).'" data-position="'.e($contactPosition).'" data-phone="'.e($contactPhone).'" value="'.(int)$x['id'].'"'.selected((string)$r['customer_contact_id'],(string)$x['id']).'>'.e($contactLabel).'</option>';
             }
             echo '</select><div class="w-lead-help">Die Kontaktwahl setzt das zugehörige Unternehmen automatisch. Ein Ansprechpartner muss aus der Trefferliste übernommen werden.</div></div></div>';
-            echo '<div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field"><label for="leadOffer">Angebot zuordnen</label><select class="uk-select" name="offer_id" id="leadOffer"><option value="">Kein Angebot</option>';
+            echo '<div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadCustomerAddress">Kundenadresse / Niederlassung</label><select class="uk-select" name="customer_address_id" id="leadCustomerAddress">';
+            $renderedMainAddress=false;
+            foreach($leadAddressPayload as $addressOption){
+                $addressId=(int)($addressOption['customer_address_id']??0);
+                if($addressId===0){$renderedMainAddress=true;}
+                echo '<option value="'.($addressId>0?$addressId:'').'" data-formatted="'.e((string)($addressOption['formatted']??'')).'"'.selected((string)($r['customer_address_id']??0),(string)$addressId).'>'.e((string)($addressOption['label']??'Adresse').' · '.(string)($addressOption['formatted']??'')).'</option>';
+            }
+            if(!$renderedMainAddress){echo '<option value=""'.selected((string)($r['customer_address_id']??0),'').'>Hauptadresse</option>';}
+            echo '</select><div class="w-lead-help">Die gewählte Niederlassung oder Projektadresse bleibt am Lead gespeichert. Ohne Auswahl gilt die Hauptadresse.</div></div><div class="w-lead-field"><label for="leadOffer">Angebot zuordnen</label><select class="uk-select" name="offer_id" id="leadOffer"><option value="">Kein Angebot</option>';
             foreach($offers as $x){$offerLabel=trim((string)($x['offer_number']??'').' · '.(string)($x['title']??''),' ·');echo '<option data-customer="'.(int)$x['customer_id'].'" value="'.(int)$x['id'].'"'.selected((string)$r['offer_id'],(string)$x['id']).'>'.e($offerLabel).'</option>';}
             echo '</select><div class="w-lead-help">Nach Auswahl eines Unternehmens werden nur passende Angebote gezeigt.</div></div><div class="w-lead-field"><label for="leadResponsibleUser">Verantwortlicher User *</label><select class="uk-select" name="responsible_user_id" id="leadResponsibleUser">';
             foreach($users as $x){echo '<option value="'.(int)$x['id'].'"'.selected((string)$r['responsible_user_id'],(string)$x['id']).'>'.e($x['name']).'</option>';}
@@ -1233,7 +1247,7 @@ final class LeadController extends AbstractController
         
             echo '</main><aside class="w-lead-editor-aside"><section class="wc-focus-surface w-lead-editor-focus" aria-labelledby="leadOverviewTitle"><div class="w-lead-editor-aside__top"><div class="wc-focus-surface__eyebrow w-lead-editor-aside__eyebrow"><span uk-icon="icon: check; ratio: .7"></span> Lead</div><h3 class="wc-focus-surface__title" id="leadOverviewTitle">Lead im Überblick</h3><div class="wc-focus-surface__summary"><strong id="leadSummaryTitle">'.e(trim((string)($r['subject']??''))?:'Neuer Lead').'</strong></div><div class="w-lead-completion"><div class="w-lead-completion__line"><span>Vollständigkeit</span><strong id="leadCompletionValue">0 %</strong></div><div class="w-lead-completion__track"><div class="w-lead-completion__bar" id="leadCompletionBar"></div></div></div></div><div class="w-lead-editor-summary"><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="home"></span><div><span>Unternehmen</span><strong id="leadSummaryCustomer">Noch nicht gewählt</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="user"></span><div><span>Ansprechpartner</span><strong id="leadSummaryContact">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="bolt"></span><div><span>Leadart</span><strong id="leadSummaryType">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="users"></span><div><span>Verantwortlich</span><strong id="leadSummaryOwner">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="tag"></span><div><span>Status</span><strong id="leadSummaryStatus">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="calendar"></span><div><span>Beginn</span><strong id="leadSummaryDate">—</strong></div></div></div></section><div class="w-lead-editor-save">'.Ui::button($leadId?'Speichern':'Lead speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']).Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']).Ui::button('Abbrechen', $leadReturnTo, 'secondary').'<div class="w-lead-save-note">Pflichtfelder: Unternehmen und Betreff</div></div></aside></div></form>';
         
-            echo '<script src="/assets/admin/leads-form.js?v=4"></script>';
+            echo '<script src="/assets/admin/leads-form.js?v=5"></script>';
             page_end(); exit;
         
             } catch (Throwable $e) {
