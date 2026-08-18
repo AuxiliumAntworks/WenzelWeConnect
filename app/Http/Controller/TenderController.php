@@ -47,7 +47,7 @@ final class TenderController extends AbstractController
             $where[] = '(t.title LIKE :q OR c.name LIKE :q OR c.main_customer_number LIKE :q)';
             $params[':q'] = '%'.$query.'%';
         }
-        if ($status !== '' && isset(\wenzel_tender_statuses()[$status])) {
+        if ($status !== '' && isset(\wenzel_tender_statuses(false)[$status])) {
             $where[] = 't.status_code=:status';
             $params[':status'] = $status;
         }
@@ -69,7 +69,7 @@ final class TenderController extends AbstractController
             'status' => $status,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
-            'statuses' => \wenzel_tender_statuses(),
+            'statuses' => \wenzel_tender_statuses(false),
             'isSuperadmin' => \current_user_is_superadmin(),
         ]);
     }
@@ -96,7 +96,7 @@ final class TenderController extends AbstractController
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \wenzel_tender_statuses();
+            $statusOptions = \wenzel_tender_statuses(false);
             $status = trim((string)($_POST['status_code'] ?? ''));
             if (!isset($statusOptions[$status])) {
                 $status = isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? '');
@@ -133,7 +133,7 @@ final class TenderController extends AbstractController
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \wenzel_tender_statuses();
+            $statusOptions = \wenzel_tender_statuses(false);
             $currentStatus = trim((string)($tender['status_code'] ?? ''));
             $status = trim((string)($_POST['status_code'] ?? ''));
             if (!isset($statusOptions[$status]) && $status !== $currentStatus) {

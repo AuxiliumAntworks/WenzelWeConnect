@@ -33,8 +33,15 @@ final class CustomerContactController extends AbstractController
             'queue_summary' => ['pending' => 0, 'failed' => 0],
         ];
         $loadErrorReference = '';
+        $adminQueue = null;
         try {
-            $addressBook = (new CustomerContactAddressBookService())->listContext([], (int)\current_user_id());
+            $service = new CustomerContactAddressBookService();
+            $addressBook = $service->listContext([], (int)\current_user_id());
+            if (\current_user_is_superadmin()) {
+                $adminQueue = $service->queueOverview(50);
+                $adminQueue['cron'] = \wenzel_cron_status_read('customer_contact_address_book_queue');
+                $adminQueue['reconciliation_cron'] = \wenzel_cron_status_read('customer_contact_address_book_reconciliation');
+            }
         } catch (Throwable $e) {
             $loadErrorReference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-STATUS');
             error_log('['.$loadErrorReference.'] Customer contact address book status failed: '.$e->getMessage());
@@ -42,6 +49,7 @@ final class CustomerContactController extends AbstractController
 
         return $this->render('customer-contacts/address-book', [
             'addressBook' => $addressBook,
+            'adminQueue' => $adminQueue,
             'loadErrorReference' => $loadErrorReference,
         ]);
     }
@@ -65,11 +73,35 @@ final class CustomerContactController extends AbstractController
 
         try {
             $limit = max(1, min(100, (int)($_GET['limit'] ?? 25)));
-            $result = (new CustomerContactAddressBookService())->processQueue($limit);
-            echo $this->json(['ok' => true, 'result' => $result, 'time' => date('c')]);
+            $service = new CustomerContactAddressBookService();
+            $reconciliation = null;
+            $lastReconciliation = \wenzel_cron_status_read('customer_contact_address_book_reconciliation');
+            $lastReconciliationAt = strtotime((string)($lastReconciliation['recorded_at'] ?? '')) ?: 0;
+            $continueReconciliation = !empty($lastReconciliation['has_more']);
+            if ($continueReconciliation || $lastReconciliationAt <= time() - 900) {
+                try {
+                    $afterContactId = $continueReconciliation ? (int)($lastReconciliation['next_contact_id'] ?? 0) : 0;
+                    $reconciliation = $service->reconcileAssignedContacts(250, $afterContactId);
+                    \wenzel_cron_status_record('customer_contact_address_book_reconciliation', ['status' => 'ok'] + $reconciliation);
+                } catch (Throwable $e) {
+                    \wenzel_cron_status_record('customer_contact_address_book_reconciliation', [
+                        'status' => 'error',
+                        'error' => mb_substr($e->getMessage(), 0, 500, 'UTF-8'),
+                    ]);
+                    error_log('Customer contact address book reconciliation failed: '.$e->getMessage());
+                }
+            }
+            $result = $service->processQueue($limit);
+            \wenzel_cron_status_record('customer_contact_address_book_queue', ['status' => 'ok'] + $result);
+            echo $this->json(['ok' => true, 'result' => $result, 'reconciliation' => $reconciliation, 'time' => date('c')]);
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-QUEUE');
             error_log('['.$reference.'] Customer contact address book queue failed: '.$e->getMessage());
+            \wenzel_cron_status_record('customer_contact_address_book_queue', [
+                'status' => 'error',
+                'error' => mb_substr($e->getMessage(), 0, 500, 'UTF-8'),
+                'reference' => $reference,
+            ]);
             echo $this->json(['ok' => false, 'error' => 'queue_failed', 'reference' => $reference], 500);
         }
         exit;
@@ -277,7 +309,7 @@ final class CustomerContactController extends AbstractController
                         $stmt = $pdo->prepare('INSERT INTO customer_contacts (customer_id, salutation, title, first_name, last_name, position, department, email, phone, mobile, birthday, is_primary, is_offer_contact, is_invoice_contact, is_operations_contact, note, cas_notes, status, created_by, updated_by, created_at, updated_at) VALUES (:customer_id, :salutation, :title, :first_name, :last_name, :position, :department, :email, :phone, :mobile, :birthday, :is_primary, :is_offer_contact, :is_invoice_contact, :is_operations_contact, :note, :cas_notes, :status, :created_by, :updated_by, NOW(), NOW())');
                     }
                     $stmt->execute($params);
-                    $savedContactId = $id > 0 ? $id : (int)$pdo->lastInsertId();
+                    $savedContactId = $id > 0 ? $id : $this->customerContactInsertId($pdo);
                     $this->syncAddressBookAutomatically($savedContactId);
                     $this->redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-contacts');
                 } catch (Throwable $e) {
@@ -344,6 +376,30 @@ final class CustomerContactController extends AbstractController
             error_log('['.$reference.'] Customer contact bulk address book sync failed: '.$e->getMessage());
             $reason = mb_substr(trim($e->getMessage()), 0, 500, 'UTF-8');
             $this->redirect($returnUrl.'?address_book_error=1&ref='.rawurlencode($reference).'&reason='.rawurlencode($reason));
+        }
+    }
+
+    public function processAddressBookQueue(): never
+    {
+        \require_login();
+        if (!\current_user_is_superadmin()) {
+            http_response_code(403);
+            exit('Die Queue-Verarbeitung ist ausschließlich für Superadmins verfügbar.');
+        }
+        \csrf_check();
+
+        try {
+            $result = (new CustomerContactAddressBookService())->processQueue(100);
+            \wenzel_cron_status_record('customer_contact_address_book_queue', ['status' => 'manual'] + $result);
+            $this->redirect('/admin/address-book-sync?queue_processed=1'
+                .'&processed='.(int)$result['processed']
+                .'&synced='.(int)$result['synced']
+                .'&failed='.(int)$result['failed']
+                .'&pending='.(int)$result['pending']);
+        } catch (Throwable $e) {
+            $reference = $this->errorReference('CUSTOMER-CONTACT-ADDRESS-BOOK-MANUAL-QUEUE');
+            error_log('['.$reference.'] Manual customer contact address book queue failed: '.$e->getMessage());
+            $this->redirect('/admin/address-book-sync?queue_process_error=1&ref='.rawurlencode($reference));
         }
     }
 
@@ -598,7 +654,7 @@ final class CustomerContactController extends AbstractController
 
             $stmt = $pdo->prepare('INSERT INTO customer_contacts ('.implode(',', $insertColumns).') VALUES ('.implode(',', $insertPlaceholders).')');
             $stmt->execute($insertParams);
-            $this->syncAddressBookAutomatically((int)$pdo->lastInsertId());
+            $this->syncAddressBookAutomatically($this->customerContactInsertId($pdo));
             $this->redirect('/admin/customer-contacts?saved=1');
         } catch (Throwable $e) {
             $reference = $this->errorReference('CUSTOMER-CONTACT');
@@ -649,10 +705,30 @@ final class CustomerContactController extends AbstractController
             return;
         }
         try {
-            (new CustomerContactAddressBookService())->syncAssignedUsers($contactId);
+            $result = (new CustomerContactAddressBookService())->syncAssignedUsers($contactId);
+            if ((int)$result['skipped'] > 0) {
+                error_log('Automatic customer contact address book sync skipped '.$result['skipped'].' assignment(s) for contact '.$contactId.'.');
+            }
+            try {
+                Audit::log('customer_contact.address_book_auto_queued', \current_user_id(), 'customer_contact', (string)$contactId, $result);
+            } catch (Throwable $e) {
+                error_log('Automatic customer contact address book audit failed for contact '.$contactId.': '.$e->getMessage());
+            }
         } catch (Throwable $e) {
             error_log('Automatic customer contact address book sync failed for contact '.$contactId.': '.$e->getMessage());
         }
+    }
+
+    private function customerContactInsertId(PDO $pdo): int
+    {
+        $insertId = method_exists($pdo, 'lastInsertIdForTable')
+            ? $pdo->lastInsertIdForTable('customer_contacts')
+            : $pdo->lastInsertId();
+        $contactId = (int)$insertId;
+        if ($contactId <= 0) {
+            throw new RuntimeException('Die ID des angelegten Ansprechpartners konnte nicht ermittelt werden.');
+        }
+        return $contactId;
     }
 
     private function normalizeBirthday(string $value): ?string

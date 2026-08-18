@@ -366,7 +366,7 @@ final class CustomerContactAddressBookService
                 $userId = (int)$job['user_id'];
                 try {
                     if (!$this->isEligible($pdo, $contactId, $userId)) {
-                        $this->finishQueueJob($pdo, $jobId, $revision, 'completed', 'Nicht mehr zugeordnet; übersprungen.');
+                        $this->finishQueueJob($pdo, $jobId, $revision, 'skipped', 'Nicht mehr zugeordnet; übersprungen.');
                         $result['skipped']++;
                         continue;
                     }
@@ -406,6 +406,129 @@ final class CustomerContactAddressBookService
             } catch (Throwable) {
             }
         }
+    }
+
+    /** @return array{contacts:int,assignments:int,queued:int,current:int,pending:int,skipped:int,failed:int,has_more:bool,next_contact_id:int} */
+    public function reconcileAssignedContacts(int $limit = 250, int $afterContactId = 0): array
+    {
+        $pdo = Database::pdo();
+        $this->ensureSchema($pdo);
+        $this->ensureQueueSchema($pdo);
+        $limit = max(1, min(1000, $limit));
+        $afterContactId = max(0, $afterContactId);
+        $result = [
+            'contacts' => 0,
+            'assignments' => 0,
+            'queued' => 0,
+            'current' => 0,
+            'pending' => 0,
+            'skipped' => 0,
+            'failed' => 0,
+            'has_more' => false,
+            'next_contact_id' => 0,
+        ];
+        if (!\db_column_exists('customers', 'default_sales_contact_id')) {
+            return $result;
+        }
+
+        $conditions = ['cc.id>:after_contact_id'];
+        if (\db_column_exists('customer_contacts', 'status')) {
+            $conditions[] = 'cc.status="active"';
+        }
+        $stmt = $pdo->prepare('SELECT cc.id
+            FROM customer_contacts cc
+            INNER JOIN customers c ON c.id=cc.customer_id AND c.default_sales_contact_id IS NOT NULL
+            WHERE '.implode(' AND ', $conditions).'
+            ORDER BY cc.id
+            LIMIT '.($limit + 1));
+        $stmt->execute([':after_contact_id' => $afterContactId]);
+        $contactIds = array_map('intval', $stmt ? ($stmt->fetchAll(PDO::FETCH_COLUMN) ?: []) : []);
+        $result['has_more'] = count($contactIds) > $limit;
+        if ($result['has_more']) {
+            $contactIds = array_slice($contactIds, 0, $limit);
+        }
+        $result['contacts'] = count($contactIds);
+        $result['next_contact_id'] = $result['has_more'] && $contactIds !== [] ? (int)end($contactIds) : 0;
+
+        foreach ($contactIds as $contactId) {
+            foreach ($this->assignedFieldSalesUserIds($pdo, $contactId) as $userId) {
+                $result['assignments']++;
+                try {
+                    $status = $this->status($contactId, $userId);
+                    if (empty($status['available'])) {
+                        $result['skipped']++;
+                        continue;
+                    }
+                    $state = (string)($status['sync_state'] ?? 'not_synced');
+                    if (in_array($state, ['not_synced', 'changed'], true)) {
+                        $this->enqueueJob($pdo, $contactId, $userId);
+                        $result['queued']++;
+                    } elseif ($state === 'queued') {
+                        $result['pending']++;
+                    } elseif ($state === 'error') {
+                        $result['failed']++;
+                    } else {
+                        $result['current']++;
+                    }
+                } catch (Throwable $e) {
+                    $result['failed']++;
+                    error_log('Address book reconciliation failed for contact '.$contactId.' and user '.$userId.': '.$e->getMessage());
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /** @return array<string,mixed> */
+    public function queueOverview(int $limit = 50): array
+    {
+        $pdo = Database::pdo();
+        $this->ensureQueueSchema($pdo);
+        $limit = max(1, min(200, $limit));
+        $summary = ['queued' => 0, 'running' => 0, 'completed' => 0, 'skipped' => 0, 'failed' => 0];
+        $stmt = $pdo->query("SELECT status,COUNT(*) AS amount
+            FROM customer_contact_address_book_queue
+            GROUP BY status");
+        foreach ($stmt ? ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: []) : [] as $row) {
+            $status = (string)($row['status'] ?? '');
+            if (array_key_exists($status, $summary)) {
+                $summary[$status] = (int)($row['amount'] ?? 0);
+            }
+        }
+
+        $recent = $pdo->query('SELECT q.*,
+                CONCAT_WS(" ",cc.first_name,cc.last_name) AS contact_name,
+                cc.email AS contact_email,
+                c.name AS customer_name,
+                u.email AS user_email
+            FROM customer_contact_address_book_queue q
+            LEFT JOIN customer_contacts cc ON cc.id=q.customer_contact_id
+            LEFT JOIN customers c ON c.id=cc.customer_id
+            LEFT JOIN users u ON u.id=q.user_id
+            ORDER BY q.updated_at DESC,q.id DESC
+            LIMIT '.(int)$limit);
+
+        $lastSync = null;
+        if (\db_table_exists($pdo, 'customer_contact_address_book_sync')) {
+            $lastSyncStmt = $pdo->query('SELECT s.synced_at,
+                    CONCAT_WS(" ",cc.first_name,cc.last_name) AS contact_name,
+                    c.name AS customer_name,
+                    u.email AS user_email
+                FROM customer_contact_address_book_sync s
+                LEFT JOIN customer_contacts cc ON cc.id=s.customer_contact_id
+                LEFT JOIN customers c ON c.id=cc.customer_id
+                LEFT JOIN users u ON u.id=s.user_id
+                WHERE s.synced_at IS NOT NULL
+                ORDER BY s.synced_at DESC,s.id DESC
+                LIMIT 1');
+            $lastSync = $lastSyncStmt ? ($lastSyncStmt->fetch(PDO::FETCH_ASSOC) ?: null) : null;
+        }
+        return [
+            'summary' => $summary,
+            'recent' => $recent ? ($recent->fetchAll(PDO::FETCH_ASSOC) ?: []) : [],
+            'last_sync' => $lastSync,
+        ];
     }
 
     /** @param list<int> $contactIds @return array<string,mixed> */

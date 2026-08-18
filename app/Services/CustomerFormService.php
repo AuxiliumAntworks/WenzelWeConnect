@@ -22,11 +22,14 @@ final class CustomerFormService
     try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
+    try { wenzel_customer_addresses_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses schema init failed: '.$e->getMessage()); }
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
+    $customerOrderAccess = null;
+    $customerOrderAddresses = [];
     $loadSecuringProfile = ['text'=>'', 'images'=>[]];
     $paymentDiscountTiers = [];
     if ($id) {
@@ -37,6 +40,8 @@ final class CustomerFormService
         if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
         try { $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
         try { $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
+        try { $customerOrderAccess = wenzel_customer_request_access_get($pdo, $id, 'order'); } catch (Throwable $e) { error_log('Customer order access load failed: '.$e->getMessage()); }
+        try { $customerOrderAddresses = wenzel_customer_request_access_addresses($pdo, $customer); } catch (Throwable $e) { error_log('Customer order addresses load failed: '.$e->getMessage()); }
         try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { error_log('Customer load securing load failed: '.$e->getMessage()); }
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery'])) {
@@ -98,6 +103,9 @@ final class CustomerFormService
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
             'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
             'default_sales_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
+            'default_delivery_equipment'=>wenzel_public_request_equipment_normalize((string)($_POST['default_delivery_equipment'] ?? '')),
+            'default_loading_time_from'=>wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_from'] ?? '')) ?: null,
+            'default_loading_time_to'=>wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_to'] ?? '')) ?: null,
             'source'=>'manual',
             'created_by'=>current_user_id(),
             'updated_by'=>current_user_id(),

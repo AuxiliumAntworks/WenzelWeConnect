@@ -37,6 +37,14 @@ foreach ($fieldGroups as $fieldGroup) {
         }
         echo '</div>';
     }
+    if ((string)$fieldGroup['key'] === 'address') {
+        echo '<div class="uk-width-1-2@m"><label for="customerMainAddressDefaultDeliveryEquipment">Ausstattung Lieferung – Voreinstellung</label><select class="uk-select" id="customerMainAddressDefaultDeliveryEquipment" name="default_delivery_equipment">';
+        foreach ([''=>'Keine Voreinstellung'] + wenzel_public_request_equipment_options() as $equipmentCode=>$equipmentLabel) {
+            echo '<option value="'.e((string)$equipmentCode).'"'.selected((string)($customer['default_delivery_equipment'] ?? ''),(string)$equipmentCode).'>'.e((string)$equipmentLabel).'</option>';
+        }
+        echo '</select><div class="w-small w-muted uk-margin-small-top">Voreinstellung für Lieferungen an die Hauptadresse.</div></div>';
+        echo '<div class="uk-width-1-2@m"><label>Ladezeit – Voreinstellung Hauptadresse</label><div class="uk-grid-small" uk-grid><div class="uk-width-1-2"><input class="uk-input" type="time" step="900" name="default_loading_time_from" value="'.e(wenzel_public_request_quarter_time_normalize((string)($customer['default_loading_time_from'] ?? ''))).'" aria-label="Ladezeit von"><div class="w-small w-muted">von</div></div><div class="uk-width-1-2"><input class="uk-input" type="time" step="900" name="default_loading_time_to" value="'.e(wenzel_public_request_quarter_time_normalize((string)($customer['default_loading_time_to'] ?? ''))).'" aria-label="Ladezeit bis"><div class="w-small w-muted">bis</div></div></div><div class="w-small w-muted uk-margin-small-top">Voreinstellung von/bis für Abholung oder Lieferung an der Hauptadresse.</div></div>';
+    }
 }
 $companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
 $zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
@@ -491,7 +499,65 @@ if ($id > 0) {
         echo '<div class="uk-alert-primary uk-margin-top" uk-alert>Für dieses Unternehmen wurde noch kein Kundencode angelegt.</div>';
         echo '<form method="post" action="/admin/customers/request-access/generate">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-3@m"><label>Optional gültig bis</label><input class="uk-input" type="date" name="expires_at"></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Kundencode generieren</button></div></div></form>';
     }
-    echo '<div class="w-small w-muted uk-margin-top">Der Code erlaubt ausschließlich das Vorausfüllen des öffentlichen Anfrageformulars. Angebote, Leads und interne Kundendaten sind damit nicht zugänglich.</div></section>';
+    echo '<div class="w-small w-muted uk-margin-top">Der Code erlaubt ausschließlich das Vorausfüllen des öffentlichen Anfrageformulars. Angebote, Leads und interne Kundendaten sind damit nicht zugänglich.</div>';
+
+    $orderAccessCode = trim((string)($customerOrderAccess['code'] ?? ''));
+    $orderAccessUrl = $orderAccessCode !== '' ? wenzel_customer_request_access_public_url($orderAccessCode) : '';
+    $orderAccessExpiryDate = !empty($customerOrderAccess['expires_at']) ? date('Y-m-d', strtotime((string)$customerOrderAccess['expires_at'])) : '';
+    $orderPickupAddressId = $customerOrderAccess ? (int)($customerOrderAccess['pickup_address_id'] ?? 0) : -1;
+    $orderDeliveryAddressId = $customerOrderAccess ? (int)($customerOrderAccess['delivery_address_id'] ?? 0) : -1;
+    $renderOrderAddressOptions = static function(array $addresses, int $selectedAddressId): void {
+        echo '<option value="-1"'.selected($selectedAddressId,-1).'>Bitte Adresse auswählen</option>';
+        foreach ($addresses as $addressRow) {
+            $addressId = (int)($addressRow['id'] ?? 0);
+            $place = trim((string)($addressRow['zip'] ?? '').' '.(string)($addressRow['city'] ?? ''));
+            $label = trim((string)($addressRow['label'] ?? 'Adresse')).' · '.trim(implode(', ', array_filter([(string)($addressRow['street'] ?? ''),$place,(string)($addressRow['country_code'] ?? '')])));
+            echo '<option value="'.$addressId.'"'.selected($selectedAddressId,$addressId).'>'.e(trim($label,' ·')).'</option>';
+        }
+    };
+    $orderServiceOptions = wenzel_public_request_service_options();
+    $orderPackageOptions = offer_loading_unit_labels();
+    $orderAllowedServiceTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
+    $orderAllowedPackageTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);
+    $orderAllowDangerousGoods = !$customerOrderAccess || (int)($customerOrderAccess['allow_dangerous_goods'] ?? 1) === 1;
+    $orderDefaultStackable = wenzel_order_access_stackable_normalize($customerOrderAccess['default_stackable'] ?? null);
+    $renderOrderAvailability = static function(array $serviceOptions,array $packageOptions,array $allowedServices,array $allowedPackages,bool $allowDangerousGoods,?string $defaultStackable): void {
+        echo '<div class="uk-width-1-1"><h4 class="uk-margin-small-bottom">Verfügbare Eingaben</h4><div class="w-small w-muted">Festlegen, welche Auswahlmöglichkeiten diese Bestellvorlage anbietet.</div></div>';
+        echo '<div class="uk-width-1-2@m"><label>Leistungen</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
+        foreach ($serviceOptions as $code=>$label) { echo '<label><input class="uk-checkbox" type="checkbox" name="allowed_service_types[]" value="'.e((string)$code).'"'.checked(in_array((string)$code,$allowedServices,true)).'> '.e((string)$label).'</label>'; }
+        echo '</div></div><div class="uk-width-1-2@m"><label>Lademittel</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
+        foreach ($packageOptions as $code=>$label) { echo '<label><input class="uk-checkbox" type="checkbox" name="allowed_package_types[]" value="'.e((string)$code).'"'.checked(in_array((string)$code,$allowedPackages,true)).'> '.e((string)$label).'</label>'; }
+        echo '</div></div><div class="uk-width-1-2@m"><label class="wc-switch"><input class="wc-switch__control" type="checkbox" name="allow_dangerous_goods" value="1"'.checked($allowDangerousGoods).'><span>Gefahrgut im Bestellformular verfügbar</span></label></div>';
+        echo '<div class="uk-width-1-2@m"><label for="orderDefaultStackable">Stapelbar – Voreinstellung</label><select class="uk-select" id="orderDefaultStackable" name="default_stackable"><option value=""'.selected($defaultStackable,'').'>Keine Voreinstellung</option><option value="yes"'.selected($defaultStackable,'yes').'>Ja</option><option value="no"'.selected($defaultStackable,'no').'>Nein</option></select><div class="w-small w-muted uk-margin-small-top">Ohne Voreinstellung muss der Kunde die Auswahl treffen.</div></div>';
+    };
+    echo '<hr class="uk-margin-medium-top uk-margin-medium-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="w-section-title uk-margin-remove">Bestellformular</h3><div class="w-small w-muted uk-margin-small-top">Eigener Code mit festem Absender und Empfänger. Termine und Lieferdetails erfasst der Kunde schrittweise im Bestellformular.</div></div>';
+    if ($customerOrderAccess) { echo '<span class="uk-label '.(!empty($customerOrderAccess['is_active'])?'uk-label-success':'w-badge-inactive').'">'.(!empty($customerOrderAccess['is_active'])?'Aktiv':'Deaktiviert').'</span>'; }
+    echo '</div>';
+    if ($orderAccessCode !== '') {
+        echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-2@m"><label>Bestellcode</label><div class="uk-flex" style="gap:6px"><input class="uk-input" id="customerOrderAccessCode" value="'.e($orderAccessCode).'" readonly><button class="uk-button uk-button-default" type="button" data-copy-target="customerOrderAccessCode" title="Code kopieren"><span uk-icon="copy"></span></button></div></div><div class="uk-width-1-2@m"><label>Direkter Link</label><div class="uk-flex" style="gap:6px"><input class="uk-input" id="customerOrderAccessUrl" value="'.e($orderAccessUrl).'" readonly><button class="uk-button uk-button-default" type="button" data-copy-target="customerOrderAccessUrl" title="Link kopieren"><span uk-icon="copy"></span></button><a class="uk-button uk-button-default" href="'.e($orderAccessUrl).'" target="_blank" rel="noopener" title="Bestellformular öffnen"><span uk-icon="forward"></span></a></div></div></div>';
+        echo '<form method="post" action="/admin/customers/request-access/update" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Absenderadresse</label><select class="uk-select" name="pickup_address_id" required>';
+        $renderOrderAddressOptions($customerOrderAddresses,$orderPickupAddressId);
+        echo '</select></div><div class="uk-width-1-2@m"><label>Empfängeradresse</label><select class="uk-select" name="delivery_address_id" required>';
+        $renderOrderAddressOptions($customerOrderAddresses,$orderDeliveryAddressId);
+        echo '</select></div>';
+        $renderOrderAvailability($orderServiceOptions,$orderPackageOptions,$orderAllowedServiceTypes,$orderAllowedPackageTypes,$orderAllowDangerousGoods,$orderDefaultStackable);
+        echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="expires_at" value="'.e($orderAccessExpiryDate).'"></div><div class="uk-width-1-3@m"><label>Status</label><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="is_active" value="1"'.checked(!empty($customerOrderAccess['is_active'])).'> Zugang aktiv</label></div><div class="uk-width-1-3@m"><label>Nutzung</label><div class="uk-margin-small-top"><strong>'.(int)($customerOrderAccess['use_count'] ?? 0).' Aufruf'.((int)($customerOrderAccess['use_count'] ?? 0)===1?'':'e').'</strong><div class="w-small w-muted">Zuletzt: '.(!empty($customerOrderAccess['last_used_at'])?e(date('d.m.Y H:i',strtotime((string)$customerOrderAccess['last_used_at']))):'noch nie').'</div></div></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Bestellzugang speichern</button></div></div></form>';
+        echo '<form method="post" action="/admin/customers/request-access/generate" class="uk-margin-top" onsubmit="return confirm(&quot;Der bisherige Bestellcode wird sofort ungültig. Neuen Code erzeugen?&quot;);">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><input type="hidden" name="pickup_address_id" value="'.$orderPickupAddressId.'"><input type="hidden" name="delivery_address_id" value="'.$orderDeliveryAddressId.'"><input type="hidden" name="expires_at" value="'.e($orderAccessExpiryDate).'">';
+        foreach ($orderAllowedServiceTypes as $code) { echo '<input type="hidden" name="allowed_service_types[]" value="'.e($code).'">'; }
+        foreach ($orderAllowedPackageTypes as $code) { echo '<input type="hidden" name="allowed_package_types[]" value="'.e($code).'">'; }
+        if ($orderAllowDangerousGoods) { echo '<input type="hidden" name="allow_dangerous_goods" value="1">'; }
+        if ($orderDefaultStackable !== null) { echo '<input type="hidden" name="default_stackable" value="'.e($orderDefaultStackable).'">'; }
+        echo '<button class="uk-button uk-button-danger" type="submit"><span uk-icon="refresh"></span> Neuen Bestellcode generieren</button></form>';
+    } else {
+        echo '<div class="uk-alert-primary uk-margin-top" uk-alert>Für dieses Unternehmen wurde noch kein Bestellcode angelegt.</div><form method="post" action="/admin/customers/request-access/generate">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Absenderadresse</label><select class="uk-select" name="pickup_address_id" required>';
+        $renderOrderAddressOptions($customerOrderAddresses,-1);
+        echo '</select></div><div class="uk-width-1-2@m"><label>Empfängeradresse</label><select class="uk-select" name="delivery_address_id" required>';
+        $renderOrderAddressOptions($customerOrderAddresses,-1);
+        echo '</select></div>';
+        $renderOrderAvailability($orderServiceOptions,$orderPackageOptions,array_keys($orderServiceOptions),array_keys($orderPackageOptions),true,null);
+        echo '<div class="uk-width-1-3@m"><label>Optional gültig bis</label><input class="uk-input" type="date" name="expires_at"></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Bestellcode generieren</button></div></div></form>';
+    }
+    echo '</section>';
     echo '<script>(function(){document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-copy-target]");if(!btn)return;var input=document.getElementById(btn.getAttribute("data-copy-target"));if(!input)return;var text=input.value||"";if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text);}else{input.focus();input.select();document.execCommand("copy");}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"In Zwischenablage kopiert.",status:"success",timeout:1800});}});})();</script>';
 }
 page_end();

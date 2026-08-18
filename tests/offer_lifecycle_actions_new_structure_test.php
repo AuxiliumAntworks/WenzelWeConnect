@@ -5,4 +5,5 @@ foreach([$controller,$legacy,$service] as $source){if(!is_string($source)){throw
 foreach(['status_update','clone','hide','restore','comment_create','note_create'] as $name){if(str_contains($legacy,'function wenzel_offer_'.$name.'_dispatch')){throw new RuntimeException('legacy lifecycle dispatcher remains: '.$name);}}
 foreach(['updateStatus()','hide()','restore()','createComment()','createNote()'] as $call){if(!str_contains($controller,'->'.$call)){throw new RuntimeException('lifecycle controller call missing: '.$call);}}
 if(substr_count($controller,'->clone(')!==2||substr_count($service,'csrf_check();')<5||!str_contains($service,"Audit::log('offer.status.changed'")||!str_contains($service,'wenzel_offer_clone_as_version(')){throw new RuntimeException('offer lifecycle action behavior incomplete');}
+if(!str_contains($legacy,'id=:root_offer_id OR version_root_id=:family_root_id')||!str_contains($legacy,"[':root_offer_id'=>\$rootId, ':family_root_id'=>\$rootId]")){throw new RuntimeException('offer version family query must use unique native PDO placeholders');}
 echo "offer lifecycle actions new structure test passed\n";

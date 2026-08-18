@@ -137,8 +137,16 @@ final class CustomerActionService
         $pdo=Database::pdo();
         $check=$pdo->prepare('SELECT id FROM customers WHERE id=:id'); $check->execute([':id'=>$customerId]);
         if(!$check->fetchColumn()){ http_response_code(404); exit('Kunde nicht gefunden.'); }
-        $access=wenzel_customer_request_access_store($pdo,$customerId,current_user_id(),trim((string)($_POST['expires_at'] ?? '')));
-        Audit::log('customer.request_access.generated',current_user_id(),'customer',(string)$customerId,['expires_at'=>$access['expires_at'] ?? null]);
+        $accessType=(string)($_POST['access_type'] ?? 'request') === 'order' ? 'order' : 'request';
+        $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
+        $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
+        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],wenzel_public_request_service_options()) : null;
+        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()) : null;
+        if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
+        $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);
+        $defaultStackable=$accessType === 'order' ? wenzel_order_access_stackable_normalize($_POST['default_stackable'] ?? null) : null;
+        $access=wenzel_customer_request_access_store($pdo,$customerId,current_user_id(),trim((string)($_POST['expires_at'] ?? '')),$accessType,$pickupAddressId,$deliveryAddressId,$allowedServiceTypes,$allowedPackageTypes,$allowDangerousGoods,$defaultStackable);
+        Audit::log('customer.request_access.generated',current_user_id(),'customer',(string)$customerId,['access_type'=>$accessType,'expires_at'=>$access['expires_at'] ?? null,'pickup_address_id'=>$pickupAddressId,'delivery_address_id'=>$deliveryAddressId]);
         redirect('/admin/customers/edit?id='.$customerId.'&access_generated=1#customer-request-access');
     } catch (Throwable $e) {
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
@@ -154,12 +162,20 @@ final class CustomerActionService
     try {
         $pdo=Database::pdo();
         wenzel_customer_request_access_schema_ensure($pdo);
+        $accessType=(string)($_POST['access_type'] ?? 'request') === 'order' ? 'order' : 'request';
         $active=!empty($_POST['is_active'])?1:0;
         $expires=trim((string)($_POST['expires_at'] ?? ''));
         if($expires!==''){ $ts=strtotime($expires); $expires=$ts?date('Y-m-d 23:59:59',$ts):null; } else { $expires=null; }
-        $st=$pdo->prepare('UPDATE customer_request_access_tokens SET is_active=:active,expires_at=:expires_at,updated_by=:updated_by,updated_at=NOW() WHERE customer_id=:customer_id');
-        $st->execute([':active'=>$active,':expires_at'=>$expires,':updated_by'=>current_user_id()?:null,':customer_id'=>$customerId]);
-        Audit::log('customer.request_access.updated',current_user_id(),'customer',(string)$customerId,['is_active'=>$active,'expires_at'=>$expires]);
+        $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
+        $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
+        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],wenzel_public_request_service_options()) : null;
+        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()) : null;
+        if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
+        $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);
+        $defaultStackable=$accessType === 'order' ? wenzel_order_access_stackable_normalize($_POST['default_stackable'] ?? null) : null;
+        $st=$pdo->prepare('UPDATE customer_request_access_tokens SET is_active=:active,expires_at=:expires_at,pickup_address_id=:pickup_address_id,delivery_address_id=:delivery_address_id,allowed_service_types=:allowed_service_types,allowed_package_types=:allowed_package_types,allow_dangerous_goods=:allow_dangerous_goods,default_stackable=:default_stackable,updated_by=:updated_by,updated_at=NOW() WHERE customer_id=:customer_id AND access_type=:access_type');
+        $st->execute([':active'=>$active,':expires_at'=>$expires,':pickup_address_id'=>$pickupAddressId,':delivery_address_id'=>$deliveryAddressId,':allowed_service_types'=>$allowedServiceTypes===null?null:json_encode($allowedServiceTypes,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),':allowed_package_types'=>$allowedPackageTypes===null?null:json_encode($allowedPackageTypes,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),':allow_dangerous_goods'=>$allowDangerousGoods?1:0,':default_stackable'=>$defaultStackable,':updated_by'=>current_user_id()?:null,':customer_id'=>$customerId,':access_type'=>$accessType]);
+        Audit::log('customer.request_access.updated',current_user_id(),'customer',(string)$customerId,['access_type'=>$accessType,'is_active'=>$active,'expires_at'=>$expires,'pickup_address_id'=>$pickupAddressId,'delivery_address_id'=>$deliveryAddressId]);
         redirect('/admin/customers/edit?id='.$customerId.'&access_saved=1#customer-request-access');
     } catch (Throwable $e) {
         $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
@@ -167,5 +183,17 @@ final class CustomerActionService
         redirect('/admin/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#customer-request-access');
     }
     }
-}
 
+    private function validatedRequestAccessAddressId(\PDO $pdo, int $customerId, mixed $rawAddressId): int
+    {
+        $raw = trim((string)$rawAddressId);
+        if ($raw === '' || $raw === '-1') { throw new \RuntimeException('Bitte Absender- und Empfängeradresse auswählen.'); }
+        $addressId = (int)$raw;
+        if ($addressId === 0) { return 0; }
+        $statement = $pdo->prepare('SELECT COUNT(*) FROM customer_addresses WHERE id=:id AND customer_id=:customer_id');
+        $statement->execute([':id'=>$addressId, ':customer_id'=>$customerId]);
+        if ((int)$statement->fetchColumn() < 1) { throw new \RuntimeException('Die gewählte Kundenadresse ist ungültig.'); }
+        return $addressId;
+    }
+
+}

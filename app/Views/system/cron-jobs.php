@@ -44,6 +44,9 @@ $jobs = [
         Bestehende Aufgaben vom Typ „URL abrufen“, die <code>/cron/…?key=…</code> aufrufen, deaktivieren oder löschen.
         Andernfalls laufen sie zusätzlich weiter und erzeugen wegen des alten Schlüssels 403-Einträge im Webserver-Protokoll.
     </div>
+    <div class="uk-card-body uk-padding-small">
+        <strong>Adressbuch-Queue:</strong> <?= e(wenzel_cron_status_line(is_array($addressBookCronStatus ?? null) ? $addressBookCronStatus : [])) ?>
+    </div>
     <div class="w-table-wrap">
         <table class="uk-table uk-table-divider uk-table-small">
             <thead><tr><th>Aufgabe</th><th>Plesk-Konfiguration</th></tr></thead>

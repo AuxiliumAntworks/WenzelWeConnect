@@ -10,6 +10,7 @@ $legacy = (string)file_get_contents($root.'/public/index.php');
 $view = (string)file_get_contents($root.'/app/Views/customer-contacts/edit.php');
 $indexView = (string)file_get_contents($root.'/app/Views/customer-contacts/index.php');
 $addressBookView = (string)file_get_contents($root.'/app/Views/customer-contacts/address-book.php');
+$cronJobsView = (string)file_get_contents($root.'/app/Views/system/cron-jobs.php');
 $mailAccountsView = (string)file_get_contents($root.'/app/Views/leads/mail-accounts.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/248_customer_contact_address_book_sync.sql');
@@ -21,11 +22,16 @@ $cronWrapper = (string)file_get_contents($root.'/public/cron/customer-contact-ad
 $expectations = [
     "\$router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');" => $routes,
     "\$router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');" => $routes,
+    "\$router->post('/admin/customer-contacts/address-book-process-queue', [CustomerContactController::class, 'processAddressBookQueue'], 'customers.view');" => $routes,
     "\$router->get('/admin/address-book-sync', [CustomerContactController::class, 'addressBook'], 'customers.view');" => $routes,
     "\$router->get('/cron/customer-contact-address-book-sync', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);" => $routes,
     'function syncAddressBook(): never' => $controller,
     'function syncAllAddressBook(): never' => $controller,
     'function addressBookQueueCron(): never' => $controller,
+    'function processAddressBookQueue(): never' => $controller,
+    "lastInsertIdForTable('customer_contacts')" => $controller,
+    "wenzel_cron_status_record('customer_contact_address_book_queue'" => $controller,
+    "wenzel_cron_status_record('customer_contact_address_book_reconciliation'" => $controller,
     "'&reason='.rawurlencode(\$reason)" => $controller,
     'function addressBook(): string' => $controller,
     'function normalizeBirthday' => $controller,
@@ -50,6 +56,9 @@ $expectations = [
     'function syncAssignedUsers' => $service,
     'function syncAllForUser' => $service,
     'function processQueue' => $service,
+    'function reconcileAssignedContacts' => $service,
+    'function queueOverview' => $service,
+    "finishQueueJob(\$pdo, \$jobId, \$revision, 'skipped'" => $service,
     'function enqueueJob' => $service,
     'customer_contact_address_book_queue' => $service,
     "GET_LOCK('\".self::QUEUE_LOCK_NAME.\"',0)" => $service,
@@ -79,7 +88,13 @@ $expectations = [
     'Zugriff freigegeben' => $addressBookView,
     'Alle Kontakte einreihen' => $addressBookView,
     'Queue-Status' => $addressBookView,
+    'Administrative Überwachung' => $addressBookView,
+    'Queue jetzt verarbeiten' => $addressBookView,
+    'Automatischer Komplettabgleich' => $addressBookView,
+    'Erfolgreich synchronisiert' => $addressBookView,
+    "'skipped' => 'übersprungen'" => $addressBookView,
     'Contacts.ReadWrite' => $addressBookView,
+    'Adressbuch-Queue:' => $cronJobsView,
     'Adressbuch freigegeben' => $mailAccountsView,
     'Adressbuch-Berechtigung fehlt' => $mailAccountsView,
     'Adressbuch-Zugriff freigeben' => $mailAccountsView,
@@ -104,6 +119,16 @@ $expectations = [
 foreach ($expectations as $needle => $haystack) {
     if (!str_contains($haystack, $needle)) {
         fwrite(STDERR, "Missing address book sync structure: {$needle}\n");
+        exit(1);
+    }
+}
+
+foreach ([
+    '$savedContactId = $id > 0 ? $id : (int)$pdo->lastInsertId();',
+    '$this->syncAddressBookAutomatically((int)$pdo->lastInsertId());',
+] as $unsafeInsertIdUsage) {
+    if (str_contains($controller, $unsafeInsertIdUsage)) {
+        fwrite(STDERR, "Unsafe audited PDO insert ID usage remains: {$unsafeInsertIdUsage}\n");
         exit(1);
     }
 }

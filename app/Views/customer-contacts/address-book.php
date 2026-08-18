@@ -37,6 +37,18 @@ if (isset($_GET['address_book_bulk_queued'])) {
         echo '<div class="uk-alert-primary" uk-alert><strong>Synchronisierung eingereiht.</strong> Alle '.e((string)$queued).' betreffenden Kontakte werden im Hintergrund verarbeitet.</div>';
     }
 }
+if (isset($_GET['queue_processed'])) {
+    echo '<div class="uk-alert-success" uk-alert><strong>Queue verarbeitet.</strong> '
+        .(int)($_GET['processed'] ?? 0).' geprüft, '
+        .(int)($_GET['synced'] ?? 0).' synchronisiert, '
+        .(int)($_GET['failed'] ?? 0).' fehlgeschlagen, '
+        .(int)($_GET['pending'] ?? 0).' weiterhin offen.</div>';
+}
+if (isset($_GET['queue_process_error'])) {
+    echo '<div class="uk-alert-danger" uk-alert><strong>Queue konnte nicht verarbeitet werden.</strong>'
+        .(!empty($_GET['ref']) ? '<br>Fehlerreferenz: <code>'.e((string)$_GET['ref']).'</code>' : '')
+        .'</div>';
+}
 ?>
 
 <div class="uk-card uk-card-default uk-card-body w-card">
@@ -86,6 +98,99 @@ if (isset($_GET['address_book_bulk_queued'])) {
         </form>
     <?php endif; ?>
 </div>
+
+<?php if (is_array($adminQueue ?? null)): ?>
+    <?php
+    $adminSummary = is_array($adminQueue['summary'] ?? null) ? $adminQueue['summary'] : [];
+    $adminRecent = is_array($adminQueue['recent'] ?? null) ? $adminQueue['recent'] : [];
+    $queueCron = is_array($adminQueue['cron'] ?? null) ? $adminQueue['cron'] : [];
+    $reconciliationCron = is_array($adminQueue['reconciliation_cron'] ?? null) ? $adminQueue['reconciliation_cron'] : [];
+    $lastSync = is_array($adminQueue['last_sync'] ?? null) ? $adminQueue['last_sync'] : [];
+    ?>
+    <div class="uk-card uk-card-default uk-card-body w-card uk-margin-top">
+        <div class="w-section-heading">
+            <div>
+                <h2 class="uk-margin-remove">Administrative Überwachung</h2>
+                <div class="w-small w-muted">Queue, Cron-Lebenszeichen und letzte Verarbeitung für alle Außendienst-Benutzer.</div>
+            </div>
+            <form method="post" action="/admin/customer-contacts/address-book-process-queue" onsubmit="return confirm('Alle aktuell fälligen Adressbuch-Aufträge jetzt verarbeiten?');">
+                <?= csrf_field() ?>
+                <button class="uk-button uk-button-primary uk-button-small" type="submit"><span uk-icon="play"></span> Queue jetzt verarbeiten</button>
+            </form>
+        </div>
+
+        <div class="uk-grid-small uk-child-width-1-2 uk-child-width-1-5@l uk-margin-top" uk-grid>
+            <div><div class="uk-card uk-card-muted uk-card-body uk-padding-small"><strong><?= (int)($adminSummary['queued'] ?? 0) ?></strong><div class="w-small w-muted">Wartend</div></div></div>
+            <div><div class="uk-card uk-card-muted uk-card-body uk-padding-small"><strong><?= (int)($adminSummary['running'] ?? 0) ?></strong><div class="w-small w-muted">In Verarbeitung</div></div></div>
+            <div><div class="uk-card uk-card-muted uk-card-body uk-padding-small"><strong><?= (int)($adminSummary['completed'] ?? 0) ?></strong><div class="w-small w-muted">Erfolgreich synchronisiert</div></div></div>
+            <div><div class="uk-card uk-card-muted uk-card-body uk-padding-small"><strong><?= (int)($adminSummary['skipped'] ?? 0) ?></strong><div class="w-small w-muted">Übersprungen</div></div></div>
+            <div><div class="uk-card uk-card-muted uk-card-body uk-padding-small"><strong><?= (int)($adminSummary['failed'] ?? 0) ?></strong><div class="w-small w-muted">Dauerhaft fehlgeschlagen</div></div></div>
+        </div>
+
+        <dl class="uk-description-list uk-margin-top">
+            <dt>Queue-Cron</dt>
+            <dd><?= e(wenzel_cron_status_line($queueCron)) ?></dd>
+            <dt>Automatischer Komplettabgleich</dt>
+            <dd><?= e(wenzel_cron_status_line($reconciliationCron)) ?></dd>
+            <?php if ($reconciliationCron !== []): ?>
+                <dd class="w-small w-muted">
+                    <?= (int)($reconciliationCron['contacts'] ?? 0) ?> Kontakte geprüft ·
+                    <?= (int)($reconciliationCron['queued'] ?? 0) ?> eingereiht ·
+                    <?= (int)($reconciliationCron['skipped'] ?? 0) ?> ohne verfügbare Verbindung übersprungen ·
+                    <?= (int)($reconciliationCron['failed'] ?? 0) ?> fehlerhaft
+                </dd>
+            <?php endif; ?>
+            <dt>Letzte erfolgreiche Kontaktsynchronisierung</dt>
+            <dd>
+                <?php if ($lastSync === []): ?>
+                    Noch keine
+                <?php else: ?>
+                    <?= e(trim((string)($lastSync['contact_name'] ?? '')) ?: 'Unbekannter Ansprechpartner') ?>
+                    · <?= e((string)($lastSync['customer_name'] ?? 'Unbekannter Kunde')) ?>
+                    · <?= e((string)($lastSync['user_email'] ?? 'Unbekannter Benutzer')) ?>
+                    · <?= e((string)($lastSync['synced_at'] ?? '')) ?>
+                <?php endif; ?>
+            </dd>
+        </dl>
+    </div>
+
+    <div class="uk-card uk-card-default w-card w-table-card uk-margin-top">
+        <div class="uk-card-header"><h2 class="w-card-title">Letzte Queue-Einträge</h2></div>
+        <div class="w-table-wrap">
+            <table class="uk-table uk-table-divider uk-table-small">
+                <thead><tr><th>Status</th><th>Ansprechpartner</th><th>Kunde</th><th>Microsoft-Benutzer</th><th>Versuche</th><th>Aktualisiert</th><th>Hinweis</th></tr></thead>
+                <tbody>
+                <?php if ($adminRecent === []): ?>
+                    <tr><td colspan="7" class="w-muted">Noch keine Queue-Einträge vorhanden.</td></tr>
+                <?php else: ?>
+                    <?php foreach ($adminRecent as $job): ?>
+                        <?php
+                        $jobStatus = (string)($job['status'] ?? '');
+                        $labelClass = $jobStatus === 'completed' ? 'uk-label-success' : ($jobStatus === 'failed' ? 'uk-label-danger' : ($jobStatus === 'running' ? 'uk-label-warning' : ''));
+                        $jobStatusLabel = [
+                            'queued' => 'wartend',
+                            'running' => 'in Verarbeitung',
+                            'completed' => 'synchronisiert',
+                            'skipped' => 'übersprungen',
+                            'failed' => 'fehlgeschlagen',
+                        ][$jobStatus] ?? ($jobStatus !== '' ? $jobStatus : '—');
+                        ?>
+                        <tr>
+                            <td><span class="uk-label <?= e($labelClass) ?>"><?= e($jobStatusLabel) ?></span></td>
+                            <td><?= e(trim((string)($job['contact_name'] ?? '')) ?: ('#'.(int)($job['customer_contact_id'] ?? 0))) ?><div class="w-small w-muted"><?= e((string)($job['contact_email'] ?? '')) ?></div></td>
+                            <td><?= e((string)($job['customer_name'] ?? '—')) ?></td>
+                            <td><?= e((string)($job['user_email'] ?? ('#'.(int)($job['user_id'] ?? 0)))) ?></td>
+                            <td><?= (int)($job['attempts'] ?? 0) ?></td>
+                            <td><?= e((string)($job['updated_at'] ?? '—')) ?></td>
+                            <td><?= e((string)($job['last_error'] ?? '')) ?: '—' ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
 
 <style>
 .w-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}

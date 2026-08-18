@@ -386,6 +386,7 @@ final class Layout
                 ['/admin/settings/weight-classes', 'Gewichte', 'database'],
                 ['/admin/settings/global-variables', 'Zentrale Variablen', 'code'],
                 ['/admin/settings/offer-statuses', 'Angebotsstati', 'tag'],
+                ['/admin/settings/tender-statuses', 'Ausschreibungsstati', 'tag'],
                 ['/admin/settings/lead-statuses', 'Leadstati', 'tag'],
             ],
             'Bausteine & Kalkulation' => [

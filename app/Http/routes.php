@@ -77,6 +77,7 @@ $router->post('/admin/customer-contact/edit', [CustomerContactController::class,
 $router->post('/admin/customer-contact/delete', [CustomerContactController::class, 'delete'], 'customers.edit');
 $router->post('/admin/customer-contact/address-book-sync', [CustomerContactController::class, 'syncAddressBook'], 'customers.view');
 $router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');
+$router->post('/admin/customer-contacts/address-book-process-queue', [CustomerContactController::class, 'processAddressBookQueue'], 'customers.view');
 $router->get('/cron/customer-contact-address-book-sync', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);
 $router->get('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');
 $router->post('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');
