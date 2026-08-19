@@ -26,6 +26,12 @@ final class CustomerShowService
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access show init failed: '.$e->getMessage()); }
     try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { $loadSecuringProfile=['text'=>'','images'=>[]]; error_log('Customer load securing show failed: '.$e->getMessage()); }
     $stmt=$pdo->prepare('SELECT * FROM customers WHERE id=:id'); $stmt->execute([':id'=>$id]); $c=$stmt->fetch(); if(!$c){http_response_code(404); exit('Kunde nicht gefunden.');}
+    $customerTags=[];
+    if (db_table_exists($pdo, 'customer_tags') && db_table_exists($pdo, 'customer_tag_assignments')) {
+        $stmt=$pdo->prepare('SELECT t.id,t.name,t.color,t.description,t.is_active FROM customer_tags t JOIN customer_tag_assignments a ON a.tag_id=t.id WHERE a.customer_id=:id ORDER BY t.is_active DESC,t.sort_order,t.name');
+        $stmt->execute([':id'=>$id]);
+        $customerTags=$stmt->fetchAll() ?: [];
+    }
     $companyHierarchy = wenzel_customer_company_hierarchy($pdo, $id);
     $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id);
     $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id);

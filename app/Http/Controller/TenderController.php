@@ -44,8 +44,11 @@ final class TenderController extends AbstractController
         $where = [];
         $params = [];
         if ($query !== '') {
-            $where[] = '(t.title LIKE :q OR c.name LIKE :q OR c.main_customer_number LIKE :q)';
-            $params[':q'] = '%'.$query.'%';
+            $where[] = '(t.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number)';
+            $searchTerm = '%'.$query.'%';
+            $params[':q_title'] = $searchTerm;
+            $params[':q_customer'] = $searchTerm;
+            $params[':q_number'] = $searchTerm;
         }
         if ($status !== '' && isset(\wenzel_tender_statuses(false)[$status])) {
             $where[] = 't.status_code=:status';

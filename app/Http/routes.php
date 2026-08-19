@@ -2,6 +2,8 @@
 
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\CustomerController;
+use App\Http\Controller\CustomerReconciliationController;
+use App\Http\Controller\CustomerTagController;
 use App\Http\Controller\CustomerDocumentController;
 use App\Http\Controller\CustomerContactController;
 use App\Http\Controller\CustomerAddressController;
@@ -54,6 +56,15 @@ $router->get('/admin/intermodal/pdf-map-diagnostics', [IntermodalController::cla
 $router->get('/', [DashboardController::class, 'index'], Router::LOGIN);
 $router->get('/admin', [DashboardController::class, 'index'], Router::LOGIN);
 $router->get('/admin/tools/structure-check', [StructureCheckController::class, 'show'], 'system.view');
+$router->get('/admin/tools/customer-reconciliation', [CustomerReconciliationController::class, 'index'], 'customer_reconciliation.view');
+$router->post('/admin/tools/customer-reconciliation/upload', [CustomerReconciliationController::class, 'upload'], 'customer_reconciliation.run');
+$router->get('/admin/tools/customer-reconciliation/map', [CustomerReconciliationController::class, 'map'], 'customer_reconciliation.run');
+$router->post('/admin/tools/customer-reconciliation/analyze', [CustomerReconciliationController::class, 'analyze'], 'customer_reconciliation.run');
+$router->get('/admin/tools/customer-reconciliation/review', [CustomerReconciliationController::class, 'review'], 'customer_reconciliation.view');
+$router->post('/admin/tools/customer-reconciliation/apply', [CustomerReconciliationController::class, 'apply'], 'customer_reconciliation.run');
+$router->get('/admin/tools/customer-reconciliation/download', [CustomerReconciliationController::class, 'download'], 'customer_reconciliation.view');
+$router->get('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
+$router->post('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->get('/admin/customers', [CustomerController::class, 'index'], 'customers.view');
 $router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');
 $router->get('/admin/customers/create', [CustomerController::class, 'create'], 'customers.edit');

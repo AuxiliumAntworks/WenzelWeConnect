@@ -12,10 +12,20 @@ foreach([
     "'customer_asc' =>",
     ".' ORDER BY '.\$orderBy.' LIMIT 200'",
     "'sortOptions' => \$sortOptions",
+    't.title LIKE :q_title',
+    'c.name LIKE :q_customer',
+    'c.main_customer_number LIKE :q_number',
+    "\$params[':q_title'] = \$searchTerm",
+    "\$params[':q_customer'] = \$searchTerm",
+    "\$params[':q_number'] = \$searchTerm",
 ] as $needle){
     if(!str_contains($controller,$needle)){
         throw new RuntimeException('Sortierung der Ausschreibungsliste unvollständig: '.$needle);
     }
+}
+
+if (preg_match('/LIKE\\s+:q(?:\\s|\\)|$)/', $controller) === 1) {
+    throw new RuntimeException('Die Ausschreibungssuche verwendet denselben nativen PDO-Platzhalter mehrfach.');
 }
 
 foreach([
@@ -30,4 +40,3 @@ foreach([
 }
 
 echo "tender list sorting test passed\n";
-

@@ -27,8 +27,12 @@ $customerStatusCode = (string)($c['status'] ?? 'active');
 $customerStatusText = ['active'=>'aktiv','inactive'=>'inaktiv','blocked'=>'gesperrt','archived'=>'archiviert'][$customerStatusCode] ?? ($customerStatusCode !== '' ? $customerStatusCode : 'aktiv');
 $customerRequestAccessChipClass = $customerRequestAccess && !empty($customerRequestAccess['is_active']) ? 'is-open' : 'is-approval';
 $customerUidAvailable = trim((string)($c['uid_number'] ?? '')) !== '';
+$customerTagChipsHtml = '';
+foreach ((array)($customerTags ?? []) as $customerTag) {
+    $customerTagChipsHtml .= '<span class="w-offer-action-chip" style="border-color:'.e((string)$customerTag['color']).';color:'.e((string)$customerTag['color']).'" title="'.e((string)($customerTag['description'] ?? '')).'"><span uk-icon="tag"></span>'.e((string)$customerTag['name']).'</span>';
+}
 echo '<section class="w-offer-action-surface tone-info uk-margin-bottom" aria-label="Kundenaktionen">';
-echo '<div class="w-offer-action-surface__head"><div class="w-offer-action-surface__identity"><span class="w-offer-action-surface__icon"><span uk-icon="home"></span></span><div><span class="w-offer-action-surface__eyebrow">Kundenakt</span><h2>Kundenaktionen</h2><div class="w-offer-action-surface__chips"><span class="w-offer-action-chip is-open"><span uk-icon="tag"></span>Status: '.e($customerStatusText).'</span><span class="w-offer-action-chip '.$customerRequestAccessChipClass.'"><span uk-icon="unlock"></span>Anfragezugang: '.e($customerRequestAccessText).'</span></div></div></div>';
+echo '<div class="w-offer-action-surface__head"><div class="w-offer-action-surface__identity"><span class="w-offer-action-surface__icon"><span uk-icon="home"></span></span><div><span class="w-offer-action-surface__eyebrow">Kundenakt</span><h2>Kundenaktionen</h2><div class="w-offer-action-surface__chips"><span class="w-offer-action-chip is-open"><span uk-icon="tag"></span>Status: '.e($customerStatusText).'</span><span class="w-offer-action-chip '.$customerRequestAccessChipClass.'"><span uk-icon="unlock"></span>Anfragezugang: '.e($customerRequestAccessText).'</span>'.$customerTagChipsHtml.'</div></div></div>';
 echo '<div class="w-offer-action-status"><label>Primäre nächste Schritte</label><div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span> Angebot anlegen</span></a><a class="uk-button uk-button-default" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span> Lead erfassen</span></a></div></div></div>';
 echo '<div class="w-offer-action-facts" aria-label="Kundendaten">';
 echo '<div><span>Hauptnummer</span><strong>'.e((string)(($c['main_customer_number'] ?? '') ?: '—')).'</strong></div>';

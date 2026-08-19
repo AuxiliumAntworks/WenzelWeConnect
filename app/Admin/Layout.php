@@ -323,6 +323,9 @@ final class Layout
             ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
         ];
+        if (Auth::can('customer_reconciliation.view')) {
+            $toolItems[] = ['/admin/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
+        }
         if (\current_user_is_superadmin()) {
             $toolItems[] = ['/admin/tools/customer-data-compare', 'MSSQL-Firmenkontrolle', 'database'];
         }
@@ -440,6 +443,9 @@ final class Layout
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
         ];
+        if (Auth::can('customer_tags.manage')) {
+            $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
+        }
         if (!$isSuperadmin && isset($settingsSections['System & Kontrolle'])) {
             $settingsSections['System & Kontrolle'] = array_values(array_filter(
                 $settingsSections['System & Kontrolle'],
