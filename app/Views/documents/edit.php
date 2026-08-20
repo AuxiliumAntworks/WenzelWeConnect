@@ -44,6 +44,17 @@ $selectedOfferLabel = $selectedOffer
     <section class="wc-card uk-margin-top">
         <div class="wc-card__body">
             <div class="uk-grid-small" uk-grid>
+            <div class="uk-width-1-1">
+                <label for="customerDocumentCompany">Absenden über *</label>
+                <select class="wc-select" id="customerDocumentCompany" name="offer_company_id"<?= (int)$document['id']>0?' disabled':'' ?> required>
+                    <option value="">Bitte wählen</option>
+                    <?php foreach($offerCompanies as $company): ?>
+                        <option value="<?= (int)$company['id'] ?>"<?= selected((int)($document['offer_company_id']??0),(int)$company['id']) ?>><?= e((string)$company['name'].' · '.(string)$company['number_prefix']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if((int)$document['id']>0): ?><input type="hidden" name="offer_company_id" value="<?= (int)($document['offer_company_id']??0) ?>"><?php endif; ?>
+                <div class="w-small w-muted uk-margin-small-top">Steuert Briefpapier, PDF-Absender und Ort. Bei einem Angebotsbezug muss dieselbe Firma verwendet werden; nach dem Anlegen bleibt die Zuordnung fest.</div>
+            </div>
             <div class="uk-width-1-2@m">
                 <label for="documentCustomerSearch">Kunde *</label>
                 <div class="w-document-live-picker" data-document-live-picker data-kind="customer">
@@ -96,6 +107,7 @@ $selectedOfferLabel = $selectedOffer
                         '{customer.contact}' => 'Ansprechpartner Kunde',
                         '{contact.name}' => 'Ansprechpartner',
                         '{contact.first_name}' => 'Vorname',
+                        '{company.name}' => 'Absendeunternehmen',
                         '{document.date}' => 'Datum',
                         '{document.page_break}' => 'Seitenumbruch',
                         '{user.signature}' => 'Signatur Benutzer',
@@ -110,7 +122,8 @@ $selectedOfferLabel = $selectedOffer
                     <code>{contact.briefanrede}</code>, <code>{contact.salutation_formal}</code>, <code>{contact.name}</code>,
                     <code>{contact.title}</code>, <code>{contact.first_name}</code>, <code>{contact.last_name}</code>,
                     <code>{contact.email}</code>, <code>{document.number}</code>, <code>{document.title}</code>,
-                    <code>{document.subject}</code>, <code>{document.date}</code>, <code>{document.place}</code>, <code>{document.page_break}</code>
+                    <code>{document.subject}</code>, <code>{document.date}</code>, <code>{document.place}</code>, <code>{document.page_break}</code>,
+                    <code>{company.name}</code>, <code>{company.sender_name}</code>, <code>{company.sender_address}</code>
                     sowie <code>{user.name}</code> und <code>{user.signature}</code>.
                     Jodit bearbeitet ausschließlich den Textkörper; das DIN-Layout bleibt geschützt.
                 </div>
@@ -167,6 +180,8 @@ $selectedOfferLabel = $selectedOffer
 (function(){
     var textarea=document.getElementById('customerDocumentBody');
     var title=document.getElementById('customerDocumentTitle'),subject=document.getElementById('customerDocumentSubject');
+    var offerSearch=document.getElementById('documentOfferSearch'),company=document.getElementById('customerDocumentCompany');
+    if(offerSearch&&company&&!company.disabled){offerSearch.addEventListener('document-live-selection',function(event){var item=event.detail||{};if(item.offer_company_id){company.value=String(item.offer_company_id);}});}
     if(title&&subject){
         function syncTitle(){if(title.dataset.titleAutofill==='1'){title.value=subject.value;}}
         subject.addEventListener('input',syncTitle);

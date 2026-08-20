@@ -33,7 +33,7 @@ foreach ((array)($customerTags ?? []) as $customerTag) {
 }
 echo '<section class="w-offer-action-surface tone-info uk-margin-bottom" aria-label="Kundenaktionen">';
 echo '<div class="w-offer-action-surface__head"><div class="w-offer-action-surface__identity"><span class="w-offer-action-surface__icon"><span uk-icon="home"></span></span><div><span class="w-offer-action-surface__eyebrow">Kundenakt</span><h2>Kundenaktionen</h2><div class="w-offer-action-surface__chips"><span class="w-offer-action-chip is-open"><span uk-icon="tag"></span>Status: '.e($customerStatusText).'</span><span class="w-offer-action-chip '.$customerRequestAccessChipClass.'"><span uk-icon="unlock"></span>Anfragezugang: '.e($customerRequestAccessText).'</span>'.$customerTagChipsHtml.'</div></div></div>';
-echo '<div class="w-offer-action-status"><label>Primäre nächste Schritte</label><div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span> Angebot anlegen</span></a><a class="uk-button uk-button-default" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span> Lead erfassen</span></a></div></div></div>';
+echo '<div class="w-offer-action-status"><label>Primäre nächste Schritte</label><div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span> Angebot anlegen</span></a>'.(Auth::can('tenders.edit') ? '<a class="uk-button uk-button-default" href="/admin/tenders/create?customer_id='.$id.'"><span uk-icon="plus-circle"></span><span> Ausschreibung anlegen</span></a>' : '').'<a class="uk-button uk-button-default" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span> Lead erfassen</span></a></div></div></div>';
 echo '<div class="w-offer-action-facts" aria-label="Kundendaten">';
 echo '<div><span>Hauptnummer</span><strong>'.e((string)(($c['main_customer_number'] ?? '') ?: '—')).'</strong></div>';
 echo '<div><span>Branche</span><strong>'.e((string)(($c['industry'] ?? '') ?: 'offen')).'</strong></div>';
@@ -44,16 +44,16 @@ echo '<div><span>UID</span><strong>'.e((string)(($c['uid_number'] ?? '') ?: '—
 echo '</div>';
 echo '<div class="w-offer-action-groups-compact">';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="pencil"></span><span>Stammdaten</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span><span>Kundendaten bearbeiten</span></a><a class="w-offer-action-button" href="/admin/customers"><span uk-icon="list"></span><span>Zur Liste</span></a></div></div>';
-echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="plus-circle"></span><span>Erfassen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span>Angebot anlegen</span></a><a class="w-offer-action-button" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span>Lead erfassen</span></a></div></div>';
+echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="plus-circle"></span><span>Erfassen</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button is-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="file-edit"></span><span>Angebot anlegen</span></a>'.(Auth::can('tenders.edit') ? '<a class="w-offer-action-button" href="/admin/tenders/create?customer_id='.$id.'"><span uk-icon="plus-circle"></span><span>Ausschreibung anlegen</span></a>' : '').'<a class="w-offer-action-button" href="/admin/leads/create?customer_id='.$id.'"><span uk-icon="plus"></span><span>Lead erfassen</span></a></div></div>';
 echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="search"></span><span>Prüfen &amp; Tools</span></div><div class="w-offer-action-cluster__buttons">'.($customerUidAvailable ? '<button class="w-offer-action-button" type="button" id="customerShowVatCheckBtn"><span uk-icon="search"></span><span>UID prüfen</span></button>' : '<span class="w-offer-action-button is-disabled" title="Keine UID beim Kunden hinterlegt"><span uk-icon="lock"></span><span>UID prüfen</span></span>').'<a class="w-offer-action-button" href="/admin/tools/route-distance?customer_id='.$id.'"><span uk-icon="world"></span><span>Entfernung</span></a></div></div>';
-echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote</span><b>'.(int)$customerOfferCount.'</b></a><a class="w-offer-action-button" href="#customer-tab-documents"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$customerDocumentCount.'</b></a></div></div>';
+echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="history"></span><span>Verlauf</span></div><div class="w-offer-action-cluster__buttons"><a class="w-offer-action-button" href="/admin/leads?customer_id='.$id.'"><span uk-icon="history"></span><span>Leads</span></a><a class="w-offer-action-button" href="#customer-tab-offers"><span uk-icon="file-text"></span><span>Angebote &amp; Ausschreibungen</span><b>'.(int)$customerCommercialCount.'</b></a><a class="w-offer-action-button" href="#customer-tab-documents"><span uk-icon="folder"></span><span>Dokumente</span><b>'.(int)$customerDocumentCount.'</b></a></div></div>';
 echo '</div><div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>Alle zentralen Kundenaktionen sind hier gebündelt. Der Firmenname bleibt im Seitenkopf.</span></div></div></section>';
 echo '<div id="customerShowVatCheckResult" class="uk-margin-small-bottom"></div>';
 echo '<nav class="w-tabs-shell w-customer-tabs" id="customerTabs" aria-label="Kundenakt Bereiche"><div class="w-tabs-nav" role="tablist" aria-label="Kundenakt">';
 $customerTabs = [
     ['overview','Übersicht','home',null,'customer-tab-panel-overview'],
     ['leads','Leads','comments',$customerLeadCount,'customer-leads-activities'],
-    ['offers','Angebote','file-text',$customerOfferCount,'customer-tab-panel-offers'],
+    ['offers','Angebote & Ausschreibungen','file-text',$customerCommercialCount,'customer-tab-panel-offers'],
     ['documents','Dokumente','folder',$customerDocumentCount,'customer-tab-panel-documents'],
     ...($customerRevenueReady ? [['revenue','Umsätze','database',$customerRevenueCount,'customer-tab-panel-revenue']] : []),
     ['contacts','Ansprechpartner','users',count($contacts),'customer-tab-panel-contacts'],
@@ -90,7 +90,7 @@ $customerOverviewBookings = $customerRevenueReady ? (int)($customerRevenueTotals
 $customerOverviewRevenueHref = $customerRevenueReady ? '#customer-tab-revenue' : '#customer-tab-overview';
 $customerOverviewTiles = [
     ['Leads', (string)$customerLeadCount, 'Einträge', 'comments', '#customer-tab-leads'],
-    ['Angebote', (string)$customerOfferCount, 'Angebote', 'file-text', '#customer-tab-offers'],
+    ['Angebote & Ausschreibungen', (string)$customerCommercialCount, $customerOfferCount.' Angebote · '.$customerTenderCount.' Ausschreibungen', 'file-text', '#customer-tab-offers'],
     ['Dokumente', (string)$customerDocumentCount, 'Anschreiben und Uploads', 'folder', '#customer-tab-documents'],
     ['Umsatz', $customerOverviewRevenue, $customerOverviewBookings, 'database', $customerOverviewRevenueHref],
     ['Ansprechpartner', (string)count($contacts), 'Kontakte', 'users', '#customer-tab-contacts'],
@@ -388,10 +388,12 @@ echo '</tbody></table></div></div>';
 
 $customerOfferStatusLabels = wenzel_offer_status_options($pdo);
 $customerOfferStatusOptions = $customerOfferStatusLabels;
-echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerOfferCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div><h3 class="uk-margin-remove">Angebote</h3><div class="w-small w-muted">Aktuelle Angebote dieses Unternehmens, nach letzter Änderung gereiht. Maximal 100 Einträge werden direkt geladen.</div></div>';
+echo '<div id="customer-tab-panel-offers" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerCommercialCount.'" data-customer-tab-panel="offers" role="tabpanel" aria-labelledby="customer-tab-button-offers" hidden><div><h3 class="uk-margin-remove">Angebote &amp; Ausschreibungen</h3><div class="w-small w-muted">Kommerzielle Vorgänge dieses Unternehmens mit direktem Zugriff auf Angebote und Ausschreibungen.</div></div>';
 if ($customerOffers) {
     echo '<div class="w-actionbar w-offers-actionbar uk-margin-top"><div class="w-filter-grid"><div><label for="customerOfferLiveSearch">Livesuche</label><input class="uk-input" id="customerOfferLiveSearch" type="search" autocomplete="off" placeholder="Angebotsnummer, Titel, Projekt, Status"></div><div><label for="customerOfferStatusFilter">Status</label><select class="uk-select" id="customerOfferStatusFilter"><option value="">Alle Stati</option>';
     foreach ($customerOfferStatusOptions as $offerStatusCode=>$offerStatusLabel) { echo '<option value="'.e($offerStatusCode).'">'.e($offerStatusLabel).'</option>'; }
+    echo '</select></div><div><label for="customerOfferCompanyFilter">Anbietendes Unternehmen</label><select class="uk-select" id="customerOfferCompanyFilter"><option value="">Alle Unternehmen</option>';
+    foreach($customerOfferCompanies as $companyId=>$companyName)echo '<option value="'.(int)$companyId.'">'.e($companyName).'</option>';
     echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerOfferFilterReset"><span uk-icon="refresh"></span> Zurücksetzen</button></div></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/offers?q='.rawurlencode((string)($c['name'] ?? '')).'"><span uk-icon="list"></span> In Angebotsliste öffnen</a><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small uk-margin-small-bottom" id="customerOfferFilterCount">'.count($customerOffers).' von '.$customerOfferCount.' Angeboten geladen</div>';
     $customerOfferOwnerInitials = static function (string $name): string {
         $parts = preg_split('/\s+/u', trim($name)) ?: [];
@@ -401,7 +403,7 @@ if ($customerOffers) {
         $last = count($parts) > 1 ? mb_substr($parts[count($parts)-1], 0, 1, 'UTF-8') : '';
         return mb_strtoupper($first.$last, 'UTF-8');
     };
-    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Inhaber</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+    echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Anbietende Firma</th><th>Inhaber</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($customerOffers as $offerRow) {
         $offerStatusCode = wenzel_offer_status_key((string)($offerRow['status'] ?? 'draft'));
         $offerStatusLabel = $customerOfferStatusLabels[$offerStatusCode] ?? $offerStatusCode;
@@ -421,11 +423,33 @@ if ($customerOffers) {
         } elseif ($versionRootId === (int)$offerRow['id'] && $versionRootId > 0) {
             $versionMeta = '<div class="w-small"><span class="uk-label">Version 1</span></div>';
         }
-        echo '<tr id="customer-offer-'.(int)$offerRow['id'].'" class="w-customer-offer-row js-offer-row" data-status="'.e($offerStatusCode).'" data-search="'.e($offerSearch).'"><td><strong>'.e((string)($offerRow['offer_number'] ?: 'Angebot #'.$offerRow['id'])).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html($offerTitle !== '' ? $offerTitle : '—').'</div></td><td class="wc-owner-cell">'.$offerOwnerAvatar.'</td><td>'.e($offerProject !== '' ? $offerProject : '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($offerValidUntil).'</div></td><td>'.offer_status_label($offerStatusCode).'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerRow['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offerRow['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offerRow['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerRow['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
+        echo '<tr id="customer-offer-'.(int)$offerRow['id'].'" class="w-customer-offer-row js-offer-row" data-status="'.e($offerStatusCode).'" data-company="'.(int)($offerRow['offer_company_id']??0).'" data-search="'.e($offerSearch.' '.mb_strtolower((string)($offerRow['offer_company_name']??''),'UTF-8')).'"><td><strong>'.e((string)($offerRow['offer_number'] ?: 'Angebot #'.$offerRow['id'])).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html($offerTitle !== '' ? $offerTitle : '—').'</div></td><td>'.e((string)($offerRow['offer_company_name']??'—')).'</td><td class="wc-owner-cell">'.$offerOwnerAvatar.'</td><td>'.e($offerProject !== '' ? $offerProject : '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($offerValidUntil).'</div></td><td>'.offer_status_label($offerStatusCode).'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerRow['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offerRow['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offerRow['id'].'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerRow['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
     }
     echo '</tbody></table></div><div class="w-empty uk-margin-small-top" id="customerOfferNoMatches" hidden>Keine passenden Angebote gefunden.</div>';
 } else {
     echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch kein Angebot vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Lege das erste Angebot direkt mit diesem Unternehmen als Kunde an.</div></div><a class="uk-button w-primary" href="/admin/offers/create?customer_id='.$id.'"><span uk-icon="plus"></span> Angebot anlegen</a></div>';
+}
+if (!empty($customerTendersVisible)) {
+    $customerTenderStatusLabels = wenzel_tender_statuses(false);
+    echo '<hr class="uk-margin-large-top uk-margin-medium-bottom"><div class="w-actionbar"><div><h3 class="uk-margin-remove">Ausschreibungen</h3><div class="w-small w-muted uk-margin-small-top">Ausschreibungen dieses Unternehmens, nach Einreichfrist und letzter Änderung gereiht.</div></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/tenders?customer_id='.$id.'"><span uk-icon="list"></span> In Ausschreibungsliste öffnen</a>'.(Auth::can('tenders.edit') ? '<a class="uk-button w-primary" href="/admin/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '').'</div></div>';
+    if ($customerTenders) {
+        $customerTenderFinalStatuses = wenzel_tender_final_statuses();
+        echo '<div class="w-muted w-small uk-margin-small-bottom">'.count($customerTenders).' von '.$customerTenderCount.' Ausschreibungen geladen</div><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Ausschreibung</th><th>Verantwortlich</th><th>Priorität</th><th>Einreichfrist</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+        foreach ($customerTenders as $tenderRow) {
+            $tenderStatusCode = (string)($tenderRow['status_code'] ?? 'draft');
+            $tenderStatusLabel = (string)($customerTenderStatusLabels[$tenderStatusCode] ?? $tenderStatusCode);
+            $tenderDeadline = !empty($tenderRow['submission_deadline']) ? date('d.m.Y H:i', strtotime((string)$tenderRow['submission_deadline'])) : '—';
+            $deadlineClass = '';
+            if (!empty($tenderRow['submission_deadline']) && !in_array($tenderStatusCode, $customerTenderFinalStatuses, true)) {
+                $deadlineTs = strtotime((string)$tenderRow['submission_deadline']);
+                $deadlineClass = $deadlineTs < time() ? ' uk-text-danger' : ($deadlineTs < strtotime('+7 days') ? ' uk-text-warning' : '');
+            }
+            echo '<tr><td><strong>'.wenzel_truncated_tooltip_html((string)($tenderRow['title'] ?? 'Ausschreibung #'.(int)$tenderRow['id'])).'</strong><div class="w-small w-muted">Ausschreibung #'.(int)$tenderRow['id'].'</div></td><td>'.e((string)(($tenderRow['processor_name'] ?? '') ?: ($tenderRow['owner_name'] ?? '') ?: '—')).'</td><td>'.e(wenzel_tender_priority_label((string)($tenderRow['priority_code'] ?? 'normal'))).'</td><td class="'.trim($deadlineClass).'">'.e($tenderDeadline).'</td><td><span class="uk-label w-badge-inactive">'.e($tenderStatusLabel).'</span></td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/tenders/show?id='.(int)$tenderRow['id'].'">Details</a>'.(Auth::can('tenders.edit') ? '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/tenders/edit?id='.(int)$tenderRow['id'].'" title="Ausschreibung bearbeiten" aria-label="Ausschreibung bearbeiten"><span uk-icon="pencil"></span></a>' : '').'</div></td></tr>';
+        }
+        echo '</tbody></table></div>';
+    } else {
+        echo '<div class="w-empty uk-margin-top"><div><strong>Für dieses Unternehmen ist noch keine Ausschreibung vorhanden.</strong><div class="w-small w-muted uk-margin-small-top">Ausschreibungen werden hier gemeinsam mit den Angeboten dargestellt.</div></div>'.(Auth::can('tenders.edit') ? '<a class="uk-button w-primary" href="/admin/tenders/create?customer_id='.$id.'"><span uk-icon="plus"></span> Ausschreibung anlegen</a>' : '').'</div>';
+    }
 }
 echo '</div>';
 
@@ -596,21 +620,36 @@ if ($customerRevenueReady) {
 
 $customerLeadTypeOptions = [];
 $customerLeadStatusOptions = [];
+$customerLeadOwnerOptions = [];
+$customerLeadHasUnassignedOwner = false;
 foreach ($customerLeads as $leadRowForFilter) {
     $typeCode = (string)($leadRowForFilter['lead_type_code'] ?? '');
     $statusCode = (string)($leadRowForFilter['status_code'] ?? '');
+    $ownerId = max(0, (int)($leadRowForFilter['responsible_user_id'] ?? 0));
+    $ownerName = trim((string)($leadRowForFilter['user_name'] ?? ''));
+    $ownerLabel = wenzel_user_last_first_label([
+        'name'=>$ownerName,
+        'first_name'=>(string)($leadRowForFilter['user_first_name'] ?? ''),
+        'last_name'=>(string)($leadRowForFilter['user_last_name'] ?? ''),
+    ]);
     if ($typeCode !== '') {
         $customerLeadTypeOptions[$typeCode] = wenzel_lead_type_label($typeCode);
     }
     if ($statusCode !== '') {
         $customerLeadStatusOptions[$statusCode] = wenzel_lead_status_label($statusCode);
     }
+    if ($ownerId > 0) {
+        $customerLeadOwnerOptions[$ownerId] = $ownerLabel !== '' ? $ownerLabel : 'Benutzer #'.$ownerId;
+    } else {
+        $customerLeadHasUnassignedOwner = true;
+    }
 }
 asort($customerLeadTypeOptions, SORT_NATURAL | SORT_FLAG_CASE);
 asort($customerLeadStatusOptions, SORT_NATURAL | SORT_FLAG_CASE);
+asort($customerLeadOwnerOptions, SORT_NATURAL | SORT_FLAG_CASE);
 
 echo '<style id="w-customer-lead-filter-css-v1232">
-.w-customer-lead-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(150px,.7fr) minmax(150px,.7fr) auto;gap:8px;align-items:end;background:#f8fafc;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:12px}.w-customer-lead-filter label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#667085;margin-bottom:4px;display:block}.w-customer-lead-filter-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.w-customer-lead-filter-count{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid rgba(17,20,41,.08);padding:4px 10px;font-size:.82rem;color:#344054}.w-customer-lead-row[hidden]{display:none!important}.w-customer-lead-matchmark{background:rgba(130,188,33,.16);border-radius:4px;padding:0 2px}@media(max-width:900px){.w-customer-lead-filter{grid-template-columns:1fr}.w-customer-lead-filter .uk-button{width:100%}}
+.w-customer-lead-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(145px,.7fr)) auto;gap:8px;align-items:end;background:#f8fafc;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:12px}.w-customer-lead-filter label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#667085;margin-bottom:4px;display:block}.w-customer-lead-filter-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.w-customer-lead-filter-count{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid rgba(17,20,41,.08);padding:4px 10px;font-size:.82rem;color:#344054}.w-customer-lead-row[hidden]{display:none!important}.w-customer-lead-matchmark{background:rgba(130,188,33,.16);border-radius:4px;padding:0 2px}@media(max-width:1100px){.w-customer-lead-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-lead-filter>div:first-child{grid-column:1/-1}}@media(max-width:700px){.w-customer-lead-filter{grid-template-columns:1fr}.w-customer-lead-filter>div:first-child{grid-column:auto}.w-customer-lead-filter .uk-button{width:100%}}
 </style>';
 echo '<div id="customer-leads-activities" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerLeadCount.'" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Leads & Aktivitäten</h3><div class="w-small w-muted">Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads?customer_id='.(int)$id.'"><span uk-icon="history"></span> Alle öffnen</a><a class="uk-button w-primary uk-button-small" href="/admin/leads/create?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Lead erfassen</a></div></div>';
 if ($customerLeads) {
@@ -622,6 +661,10 @@ if ($customerLeads) {
     foreach ($customerLeadStatusOptions as $statusCode => $statusLabel) {
         echo '<option value="'.e($statusCode).'">'.e($statusLabel).'</option>';
     }
+    echo '</select></div><div><label for="customerLeadOwnerFilter">Verantwortlich</label><select class="uk-select" id="customerLeadOwnerFilter"><option value="">Alle Verantwortlichen</option>'.($customerLeadHasUnassignedOwner ? '<option value="0">Nicht zugewiesen</option>' : '');
+    foreach ($customerLeadOwnerOptions as $ownerId => $ownerLabel) {
+        echo '<option value="'.(int)$ownerId.'">'.e($ownerLabel).'</option>';
+    }
     echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerLeadFilterReset"><span uk-icon="close"></span> Zurücksetzen</button></div></div><div class="w-customer-lead-filter-meta"><span class="w-customer-lead-filter-count" id="customerLeadFilterCount">'.count($customerLeads).' von '.$customerLeadCount.' Einträgen geladen</span><span class="w-small w-muted">Filtert nur die geladene Vorschau. Vollständige Suche über die Lead-Liste.</span></div>';
     echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle" id="customerLeadActivityTable"><thead><tr><th>Datum</th><th>Art</th><th>Betreff</th><th>Angebot</th><th>Verantwortlich</th><th>Status</th></tr></thead><tbody>';
     foreach($customerLeads as $leadRow){
@@ -629,13 +672,14 @@ if ($customerLeads) {
         $leadDateTs = $leadDate ? $leadDate->getTimestamp() : time();
         $typeCode = (string)($leadRow['lead_type_code'] ?? '');
         $statusCode = (string)($leadRow['status_code'] ?? '');
+        $ownerId = max(0, (int)($leadRow['responsible_user_id'] ?? 0));
         $typeLabel = wenzel_lead_type_label($typeCode);
         $statusLabel = wenzel_lead_status_label($statusCode);
         $offerNumber = (string)($leadRow['offer_number'] ?: '—');
         $userName = (string)($leadRow['user_name'] ?: '—');
         $subject = (string)($leadRow['subject'] ?? '');
         $searchText = trim($subject.' '.$offerNumber.' '.$userName.' '.$typeLabel.' '.$statusLabel.' '.$typeCode.' '.$statusCode.' '.date('d.m.Y H:i',$leadDateTs));
-        echo '<tr class="w-customer-lead-row" data-type="'.e($typeCode).'" data-status="'.e($statusCode).'" data-search="'.e(mb_strtolower($searchText,'UTF-8')).'"><td>'.e(date('d.m.Y',$leadDateTs)).'<div class="w-small w-muted">'.e(date('H:i',$leadDateTs)).'</div></td><td>'.e($typeLabel).'</td><td><a href="/admin/leads/show?id='.(int)$leadRow['id'].'"><strong>'.e($subject).'</strong></a></td><td>'.e($offerNumber).'</td><td>'.e($userName).'</td><td><span class="uk-label '.(in_array($statusCode,['completed'],true)?'w-badge-active':'w-badge-inactive').'">'.e($statusLabel).'</span></td></tr>';
+        echo '<tr class="w-customer-lead-row" data-type="'.e($typeCode).'" data-status="'.e($statusCode).'" data-owner="'.$ownerId.'" data-search="'.e(mb_strtolower($searchText,'UTF-8')).'"><td>'.e(date('d.m.Y',$leadDateTs)).'<div class="w-small w-muted">'.e(date('H:i',$leadDateTs)).'</div></td><td>'.e($typeLabel).'</td><td><a href="/admin/leads/show?id='.(int)$leadRow['id'].'"><strong>'.e($subject).'</strong></a></td><td>'.e($offerNumber).'</td><td>'.e($userName).'</td><td><span class="uk-label '.(in_array($statusCode,['completed'],true)?'w-badge-active':'w-badge-inactive').'">'.e($statusLabel).'</span></td></tr>';
     }
     echo '</tbody></table></div><div class="w-empty uk-margin-small-top" id="customerLeadNoMatches" hidden>Keine passenden Leads oder Aktivitäten gefunden.</div>';
     echo '<script id="w-customer-lead-filter-js-v1232">
@@ -645,6 +689,7 @@ if ($customerLeads) {
   var q=document.getElementById("customerLeadLiveSearch");
   var type=document.getElementById("customerLeadTypeFilter");
   var status=document.getElementById("customerLeadStatusFilter");
+  var owner=document.getElementById("customerLeadOwnerFilter");
   var reset=document.getElementById("customerLeadFilterReset");
   var count=document.getElementById("customerLeadFilterCount");
   var empty=document.getElementById("customerLeadNoMatches");
@@ -652,20 +697,21 @@ if ($customerLeads) {
   var total=parseInt(root.getAttribute("data-total")||String(rows.length),10)||rows.length;
   function norm(v){return String(v||"").toLowerCase().trim();}
   function apply(){
-var term=norm(q&&q.value); var typeVal=type?type.value:""; var statusVal=status?status.value:""; var visible=0;
+var term=norm(q&&q.value); var typeVal=type?type.value:""; var statusVal=status?status.value:""; var ownerVal=owner?owner.value:""; var visible=0;
 rows.forEach(function(row){
   var ok=true;
   if(term && String(row.getAttribute("data-search")||"").indexOf(term)===-1){ok=false;}
   if(typeVal && row.getAttribute("data-type")!==typeVal){ok=false;}
   if(statusVal && row.getAttribute("data-status")!==statusVal){ok=false;}
+  if(ownerVal !== "" && row.getAttribute("data-owner")!==ownerVal){ok=false;}
   row.hidden=!ok;
   if(ok){visible++;}
 });
 if(count){count.textContent=visible+" von "+rows.length+" geladen ("+total+" gesamt)";}
 if(empty){empty.hidden=visible!==0;}
   }
-  [q,type,status].forEach(function(el){if(el){el.addEventListener("input",apply);el.addEventListener("change",apply);}});
-  if(reset){reset.addEventListener("click",function(){if(q){q.value="";}if(type){type.value="";}if(status){status.value="";}apply();if(q){q.focus();}});}
+  [q,type,status,owner].forEach(function(el){if(el){el.addEventListener("input",apply);el.addEventListener("change",apply);}});
+  if(reset){reset.addEventListener("click",function(){if(q){q.value="";}if(type){type.value="";}if(status){status.value="";}if(owner){owner.value="";}apply();if(q){q.focus();}});}
   apply();
 })();
 </script>';
@@ -680,6 +726,7 @@ echo '<script id="w-customer-offer-filter-js-v1337">
   if(!root){return;}
   var q=document.getElementById("customerOfferLiveSearch");
   var status=document.getElementById("customerOfferStatusFilter");
+  var company=document.getElementById("customerOfferCompanyFilter");
   var reset=document.getElementById("customerOfferFilterReset");
   var count=document.getElementById("customerOfferFilterCount");
   var empty=document.getElementById("customerOfferNoMatches");
@@ -687,19 +734,20 @@ echo '<script id="w-customer-offer-filter-js-v1337">
   var total=parseInt(root.getAttribute("data-total")||String(rows.length),10)||rows.length;
   function norm(v){return String(v||"").toLowerCase().trim();}
   function apply(){
-var term=norm(q&&q.value),statusValue=status?status.value:"",visible=0;
+var term=norm(q&&q.value),statusValue=status?status.value:"",companyValue=company?company.value:"",visible=0;
 rows.forEach(function(row){
   var ok=true;
   if(term && String(row.getAttribute("data-search")||"").indexOf(term)===-1){ok=false;}
   if(statusValue && row.getAttribute("data-status")!==statusValue){ok=false;}
+  if(companyValue && row.getAttribute("data-company")!==companyValue){ok=false;}
   row.hidden=!ok;
   if(ok){visible++;}
 });
 if(count){count.textContent=visible+" von "+rows.length+" geladen ("+total+" gesamt)";}
 if(empty){empty.hidden=visible!==0;}
   }
-  [q,status].forEach(function(el){if(el){el.addEventListener("input",apply);el.addEventListener("change",apply);}});
-  if(reset){reset.addEventListener("click",function(){if(q){q.value="";}if(status){status.value="";}apply();if(q){q.focus();}});}
+  [q,status,company].forEach(function(el){if(el){el.addEventListener("input",apply);el.addEventListener("change",apply);}});
+  if(reset){reset.addEventListener("click",function(){if(q){q.value="";}if(status){status.value="";}if(company){company.value="";}apply();if(q){q.focus();}});}
   apply();
 })();
 </script>';

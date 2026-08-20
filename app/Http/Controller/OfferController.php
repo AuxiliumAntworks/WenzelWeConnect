@@ -14,6 +14,7 @@ use App\Services\OfferDiagnosticService;
 use App\Services\OfferEditGuard;
 use App\Services\OfferFormDataService;
 use App\Services\OfferFormSaveService;
+use App\Services\OfferCompanyService;
 use App\Services\OfferFormValidationException;
 use App\Services\OfferMailPrefillService;
 use App\Services\OfferLookupService;
@@ -868,11 +869,13 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
+        OfferCompanyService::ensureSchema($pdo);
         \wenzel_offer_visibility_schema_ensure($pdo);
         \wenzel_offer_approval_schema_ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
+        $offerCompanyId = max(0, (int)($_GET['offer_company_id'] ?? 0));
         $scope = trim((string)($_GET['scope'] ?? ''));
         if ($scope === 'all') { $scope = ''; }
         if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
@@ -908,20 +911,21 @@ final class OfferController extends AbstractController
             }
         }
         if ($q !== '') {
-            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number)';
+            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number OR oc.name LIKE :q_company)';
             $like = '%'.$q.'%';
-            foreach ([':q_offer', ':q_title', ':q_project', ':q_customer', ':q_number'] as $key) { $params[$key] = $like; }
+            foreach ([':q_offer', ':q_title', ':q_project', ':q_customer', ':q_number', ':q_company'] as $key) { $params[$key] = $like; }
         }
         if ($status !== '') { $where[] = 'o.status=:status'; $params[':status'] = $status; }
+        if ($offerCompanyId > 0) { $where[] = 'o.offer_company_id=:offer_company_id'; $params[':offer_company_id'] = $offerCompanyId; }
 
         $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id'.$whereSql);
+        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$whereSql);
         $countStmt->execute($params);
         $total = (int)($countStmt->fetchColumn() ?: 0);
         $pagination = \wenzel_admin_pagination_state($total, 25);
         $ownerSelect = \db_column_exists('offers', 'created_by') ? ',owner.name owner_name,owner.email owner_email' : ',NULL owner_name,NULL owner_email';
         $ownerJoin = \db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
+        $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
 
         $title = 'Angebote';
@@ -935,7 +939,7 @@ final class OfferController extends AbstractController
         }
 
         return $this->render('offers/index', [
-            'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'statusOptions'=>$statusOptions,
+            'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,
             'offerListScope'=>$offerListScope, 'offers'=>$stmt->fetchAll() ?: [], 'total'=>$total,

@@ -135,7 +135,7 @@ body.w-lead-editor-page {
 .w-lead-type-cell .w-lead-type-icon svg { width: 1.75rem; height: 1.75rem; }
 .w-lead-live-search { min-width: 17.5rem; }
 .w-lead-live-meta { white-space: nowrap; }
-.w-lead-list-filters { grid-template-columns: minmax(17.5rem, 1fr) repeat(3, minmax(9rem, 0.55fr)) auto; }
+.w-lead-list-filters { grid-template-columns: minmax(17.5rem, 1fr) repeat(4, minmax(9rem, 0.55fr)) auto; }
 .w-lead-period-jumps { justify-content: flex-end; }
 .w-lead-period-divider td {
   padding: var(--wc-space-3) var(--wc-space-4) var(--wc-space-2);

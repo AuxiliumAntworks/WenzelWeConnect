@@ -2,6 +2,7 @@
 /** @var array<int,array<string,mixed>> $rows */
 /** @var string $query */
 /** @var string $status */
+/** @var int $customerId */
 /** @var string $sort */
 /** @var array<string,string> $sortOptions */
 /** @var array<string,string> $statuses */
@@ -27,6 +28,7 @@ if (isset($_GET['deleted'])): ?>
 </div>
 
 <form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">
+    <?php if ($customerId > 0): ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><?php endif; ?>
     <div class="uk-grid-small uk-flex-bottom" uk-grid>
         <div class="uk-width-expand">
             <label>Suche</label>

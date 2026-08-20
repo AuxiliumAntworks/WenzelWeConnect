@@ -1,0 +1,99 @@
+# Systemüberblick
+
+## Zweck
+
+Wenzel WeConnect ist eine serverseitige PHP-Anwendung für Kunden- und Kontaktstammdaten, Leads, Angebote und Kalkulationen, Ausschreibungen, Preisabfragen, Kundendokumente, Umsätze, Freigaben, öffentliche Kundenlinks sowie administrative Einstellungen.
+
+Wichtige Fachbereiche:
+
+- Kunden, Standorte, Ansprechpartner, Tags und externe Systemnummern
+- Leads einschließlich Verlauf, Wiedervorlagen, Mailimport und Outlook-Kalender
+- Angebote mit Bausteinen, Tarifen, Freigaben, Versionen, PDF, Mailversand und Kundenportal
+- mehrere anbietende Unternehmen mit gemeinsamem laufenden Nummernkreis, Firmenpräfix, eigenem Briefpapier und Intermodal-Abgrenzung
+- Ausschreibungen mit Dokumenten, Anfragen, Kommunikation, Freigaben und öffentlichen Ergebnislinks
+- Systembriefe/Kundendokumente mit Freigabe, Versionen, Anhängen und firmenspezifischem Briefpapier
+- Umsatz-/Deckungsbeitragsimporte aus Shipping.net und Translogica
+- UID-/VAT-Prüfung über EU-VIES und optional HMRC
+- Rollen, Berechtigungen, Auditierung, TOTP, WebAuthn und Microsoft-Login
+
+## Technische Architektur
+
+Die Anwendung ist kein Framework-Projekt. Der zentrale HTTP-Einstieg ist `public/index.php`. Moderne Bereiche werden über `app/Http/routes.php`, Controller, Services und Views verarbeitet; historischer Code liegt weiterhin im großen Frontcontroller. Neue Funktionen sollen bevorzugt in `app/` entstehen.
+
+```text
+Browser / öffentlicher Link / Microsoft Webhook
+                    |
+          Apache oder Nginx + PHP-FPM
+                    |
+             public/index.php
+                    |
+        Router -> Controller -> Service
+                    |
+       MariaDB/MySQL + storage/ + APIs
+```
+
+Relevante Verzeichnisse:
+
+| Pfad | Bedeutung |
+| --- | --- |
+| `public/` | einziger empfohlener Webroot, Frontcontroller und öffentliche Assets |
+| `app/Http/routes.php` | moderne Routendefinitionen und Berechtigungen |
+| `app/Http/Controller/` | Controller |
+| `app/Services/` | Fach- und Integrationslogik |
+| `app/Views/` | Admin-Views |
+| `app/Auth/`, `app/Core/` | Anmeldung, Rechte, Datenbank, Umgebung, Security Header |
+| `_database/migrations/` | unveränderliche, nummerierte SQL-Migrationen |
+| `storage/` | Uploads, Archive, Branding, Briefpapier, Fonts und erzeugte Dateien |
+| `import/` | Dateieingang, Verarbeitung, Archiv und Fehlerablage für Importe |
+| `tools/` | Migration, Prüfungen und Backup-Skripte |
+| `tests/` | überwiegend ausführbare PHP-Regressionsprüfungen; `tests/e2e/` für Playwright |
+| `_docs/`, `_readme/` | historische Detail- und Änderungsdokumentation |
+| `_manual/` | aktuelles Admin- und Übergabehandbuch |
+
+## Datenhaltung
+
+Die operative Datenbank ist MariaDB/MySQL mit `utf8mb4`. Alle Schemaänderungen gehören in `_database/migrations/`. Große oder sensible Binärdateien werden unter `storage/` abgelegt und über kontrollierte Downloadrouten ausgeliefert.
+
+Besonders betriebsrelevante Tabellenfamilien:
+
+- `users`, `roles`, `permissions`, `user_roles`, `role_permissions`
+- `customers`, `customer_addresses`, `customer_contacts`, `customer_external_ids`
+- `leads`, `lead_entries`, `lead_documents`, `lead_email_imports`
+- `offers`, `offer_companies`, `offer_block_instances`, `offer_documents`, `offer_mail_log`
+- `tenders`, `tender_documents`, `tender_price_requests`, `tender_mail_log`
+- `customer_documents` und zugehörige Freigabe-, Versions- und Ereignistabellen
+- `revenue_facts` und Importtabellen
+- `offer_settings`, `design_settings`, `branding_assets`
+- `audit_logs`, `change_logs`, `schema_migrations`
+- `user_m365_connections`, `user_m365_mailboxes`, `user_m365_mail_preferences`
+
+Die Datei `_docs/datenbankstruktur.md` ist ein historischer Snapshot und kann hinter dem aktuellen Migrationsstand liegen. Für den Iststand gelten `schema_migrations`, die SQL-Dateien und eine Live-Schemaprüfung.
+
+## Rollen und Zugang
+
+Die Anwendung kennt rollenbasierte Berechtigungen. `superadmin` verwaltet fachlich privilegierte Bereiche; `sysadmin` darf zusätzlich besonders technische Funktionen und Diagnosen ausführen. Mindestens zwei namentlich zugeordnete Notfalladministratoren sind empfehlenswert.
+
+Anmeldewege:
+
+- lokales Kennwort, serverseitig gehasht
+- TOTP-Zwei-Faktor-Authentifizierung; Secret verschlüsselt
+- WebAuthn/FIDO2-Geräte
+- optional Microsoft-365-OAuth, aber nur für bereits angelegte aktive Benutzer und optional eingeschränkte Maildomains
+
+Ein Microsoft-Ausfall darf den einzigen Admin nicht aussperren. Mindestens ein geprüfter lokaler Notfallzugang mit TOTP muss vorhanden sein.
+
+## Mehrfirmenlogik
+
+Anbietende Rechtsträger werden unter „Nummernkreise & Grundwerte“ gepflegt. Jede Firma hat Name, Präfix, Leistungsumfang, Absenderdaten, Sortierung und Briefpapier. Der numerische Angebotszähler ist gemeinsam; nur das Präfix unterscheidet sich.
+
+Eine Intermodal-Firma akzeptiert nur Intermodal-Leistungsbausteine. Andere Firmen dürfen keine Intermodal-Leistungen enthalten. Die Firma Wenzel ist als „Alle außer Intermodal“ zu konfigurieren; damit sind insbesondere Stückgut, LTL, FTL und Tagespreise zulässig. Die Prüfung erkennt Intermodal ausschließlich an den technischen Baustein- und Strukturkennungen, nicht an den allgemeinen Datenfeldern eines Bausteins. Systembriefe speichern ebenfalls das Absendeunternehmen und verwenden dessen Briefpapier, Absender und Ort. Bestehende Briefe werden bei der Migration bevorzugt über ein verknüpftes Angebot zugeordnet.
+
+## Weitere Dokumentation im Repository
+
+- `_docs/externe-quellen.md`: erlaubte externe Runtime-Dienste
+- `_docs/security-risiken.md`: Sicherheitsbefunde und Härtungsstand
+- `_docs/migration-runner.md`: Details zum Migrationswerkzeug
+- `_docs/backup-onedrive.md`: vollständige Backup-Implementierung
+- `_readme/MICROSOFT_MULTI_ACCOUNT_MAIL.md`: Microsoft-Mehrkontenmodell
+- `_readme/REVENUE_IMPORT.md`: Umsatzimport und Datenmodell
+- `docs/helpdesk/`: Anwenderhilfe, nicht technisches Betriebshandbuch

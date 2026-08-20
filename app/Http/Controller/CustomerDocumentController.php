@@ -6,6 +6,7 @@ namespace App\Http\Controller;
 use App\Core\Audit;
 use App\Core\Database;
 use App\Services\CustomerDocumentService;
+use App\Services\OfferCompanyService;
 use App\Views\ViewRenderer;
 use PDO;
 use RuntimeException;
@@ -17,16 +18,18 @@ final class CustomerDocumentController extends AbstractController
     {
         $pdo = Database::pdo();
         $ready = CustomerDocumentService::ready($pdo);
+        if($ready)CustomerDocumentService::ensureCompanySchema($pdo);
         $rows = [];
+        $customerId = (int)($_GET['customer_id'] ?? 0);
+        $offerCompanyId = (int)($_GET['offer_company_id'] ?? 0);
         if ($ready) {
             $q = trim((string)($_GET['q'] ?? ''));
             $status = trim((string)($_GET['status'] ?? ''));
-            $customerId = (int)($_GET['customer_id'] ?? 0);
             $where = ['1=1'];
             $params = [];
             if ($q !== '') {
-                $where[] = '(d.document_number LIKE :q_number OR d.title LIKE :q_title OR d.subject LIKE :q_subject OR c.name LIKE :q_customer)';
-                foreach ([':q_number', ':q_title', ':q_subject', ':q_customer'] as $placeholder) {
+                $where[] = '(d.document_number LIKE :q_number OR d.title LIKE :q_title OR d.subject LIKE :q_subject OR c.name LIKE :q_customer OR oc.name LIKE :q_company)';
+                foreach ([':q_number', ':q_title', ':q_subject', ':q_customer', ':q_company'] as $placeholder) {
                     $params[$placeholder] = '%'.$q.'%';
                 }
             }
@@ -38,12 +41,17 @@ final class CustomerDocumentController extends AbstractController
                 $where[] = 'd.customer_id=:customer_id';
                 $params[':customer_id'] = $customerId;
             }
-            $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,cc.first_name contact_first_name,cc.last_name contact_last_name,u.name created_by_name,
+            if ($offerCompanyId > 0) {
+                $where[] = 'd.offer_company_id=:offer_company_id';
+                $params[':offer_company_id'] = $offerCompanyId;
+            }
+            $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,cc.first_name contact_first_name,cc.last_name contact_last_name,u.name created_by_name,oc.name offer_company_name,
                 (SELECT COUNT(*) FROM customer_document_access_log l WHERE l.document_id=d.id) download_count
                 FROM customer_documents d
                 JOIN customers c ON c.id=d.customer_id
                 LEFT JOIN customer_contacts cc ON cc.id=d.customer_contact_id
                 LEFT JOIN users u ON u.id=d.created_by
+                LEFT JOIN offer_companies oc ON oc.id=d.offer_company_id
                 WHERE '.implode(' AND ', $where).' ORDER BY d.created_at DESC,d.id DESC LIMIT 500');
             $stmt->execute($params);
             $rows = $stmt->fetchAll() ?: [];
@@ -54,6 +62,7 @@ final class CustomerDocumentController extends AbstractController
             $stmt->execute([':id'=>$customerId]);
             $selectedCustomer = $stmt->fetch() ?: null;
         }
+        $offerCompanies = $ready ? OfferCompanyService::all($pdo, false) : [];
         echo $this->render('documents/index', get_defined_vars());
     }
 
@@ -76,7 +85,7 @@ final class CustomerDocumentController extends AbstractController
                 $params[':offer_title_'.$index] = '%'.$term.'%';
                 $params[':offer_project_'.$index] = '%'.$term.'%';
             }
-            $stmt = $pdo->prepare('SELECT id,customer_id,offer_number,title,project_name,status,offer_date
+            $stmt = $pdo->prepare('SELECT id,customer_id,offer_company_id,offer_number,title,project_name,status,offer_date
                 FROM offers WHERE '.implode(' AND ', $where).' ORDER BY COALESCE(offer_date,created_at) DESC,id DESC LIMIT 30');
             $stmt->execute($params);
             $items = [];
@@ -87,6 +96,7 @@ final class CustomerDocumentController extends AbstractController
                 $items[] = [
                     'id'=>(int)$offer['id'],
                     'customer_id'=>(int)$offer['customer_id'],
+                    'offer_company_id'=>(int)($offer['offer_company_id']??0),
                     'name'=>implode(' · ', array_filter([$number, $title])),
                     'number'=>$number,
                     'title'=>$title,
@@ -106,6 +116,7 @@ final class CustomerDocumentController extends AbstractController
     {
         $pdo = Database::pdo();
         CustomerDocumentService::requireReady($pdo);
+        $offerCompanies=OfferCompanyService::all($pdo,true);
         $documentVersionsReady = db_table_exists($pdo, 'customer_document_versions');
         $documentDateReady = db_has_column($pdo, 'customer_documents', 'document_date');
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -122,12 +133,16 @@ final class CustomerDocumentController extends AbstractController
             }
         }
         $document = $id > 0 ? CustomerDocumentService::document($pdo, $id) : [
-            'id'=>0,'customer_id'=>$initialCustomerId,'customer_contact_id'=>$initialContactId,'offer_id'=>0,
+            'id'=>0,'customer_id'=>$initialCustomerId,'customer_contact_id'=>$initialContactId,'offer_id'=>0,'offer_company_id'=>OfferCompanyService::defaultId($pdo),
             'document_type'=>'letter','title'=>'','subject'=>'','body_html'=>'<p>{customer_briefanrede}</p><p><br></p>',
             'document_date'=>date('Y-m-d'),'status'=>'draft','document_number'=>'',
         ];
         if ($id > 0 && empty($document['document_date'])) {
             $document['document_date'] = date('Y-m-d', strtotime((string)$document['created_at']));
+        }
+        $selectedOfferCompanyId=(int)($document['offer_company_id']??0);
+        if($selectedOfferCompanyId>0&&!array_filter($offerCompanies,static fn(array $company):bool=>(int)$company['id']===$selectedOfferCompanyId)){
+            $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;
         }
         if ($id > 0 && (string)$document['document_type'] !== 'letter') {
             redirect('/admin/documents/show?id='.$id);
@@ -139,6 +154,9 @@ final class CustomerDocumentController extends AbstractController
             $customerId = (int)($_POST['customer_id'] ?? 0);
             $contactId = (int)($_POST['customer_contact_id'] ?? 0);
             $offerId = (int)($_POST['offer_id'] ?? 0);
+            $offerCompanyId=$id>0?(int)($document['offer_company_id']??0):(int)($_POST['offer_company_id']??0);
+            $offerCompany=OfferCompanyService::find($pdo,$offerCompanyId,$id<=0);
+            if(!$offerCompany)$errors[]='Bitte ein aktives absendendes Unternehmen auswählen.';
             $title = trim((string)($_POST['title'] ?? ''));
             $subject = trim((string)($_POST['subject'] ?? ''));
             $documentDate = trim((string)($_POST['document_date'] ?? ''));
@@ -159,9 +177,11 @@ final class CustomerDocumentController extends AbstractController
                 if (!$contact->fetchColumn()) { $errors[] = 'Der Ansprechpartner gehört nicht zum ausgewählten Kunden.'; }
             }
             if ($offerId > 0) {
-                $offer = $pdo->prepare('SELECT id FROM offers WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+                $offer = $pdo->prepare('SELECT id,offer_company_id FROM offers WHERE id=:id AND customer_id=:customer_id LIMIT 1');
                 $offer->execute([':id'=>$offerId, ':customer_id'=>$customerId]);
-                if (!$offer->fetchColumn()) { $errors[] = 'Das ausgewählte Angebot gehört nicht zum ausgewählten Kunden.'; }
+                $linkedOffer=$offer->fetch();
+                if (!$linkedOffer) { $errors[] = 'Das ausgewählte Angebot gehört nicht zum ausgewählten Kunden.'; }
+                elseif((int)($linkedOffer['offer_company_id']??0)!==$offerCompanyId){$errors[]='Das absendende Unternehmen muss mit dem verknüpften Angebot übereinstimmen.';}
             }
             if ($title === '') { $errors[] = 'Titel ist ein Pflichtfeld.'; }
             if ($subject === '') { $errors[] = 'Betreff ist ein Pflichtfeld.'; }
@@ -192,9 +212,9 @@ final class CustomerDocumentController extends AbstractController
                     } else {
                         $creationToken = bin2hex(random_bytes(32));
                         $stmt = $pdo->prepare('INSERT INTO customer_documents
-                            (customer_id,customer_contact_id,offer_id,document_type,title,subject,body_html,document_date,status,public_token,created_by,updated_by,created_at,updated_at)
-                            VALUES (:customer_id,:contact_id,:offer_id,"letter",:title,:subject,:body_html,:document_date,"draft",:public_token,:created_by,:updated_by,NOW(),NOW())');
-                        $stmt->execute([':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':offer_id'=>$offerId ?: null,':title'=>$title,':subject'=>$subject,':body_html'=>$bodyHtml,':document_date'=>$documentDate,':public_token'=>$creationToken,':created_by'=>current_user_id(),':updated_by'=>current_user_id()]);
+                            (customer_id,customer_contact_id,offer_id,offer_company_id,document_type,title,subject,body_html,document_date,status,public_token,created_by,updated_by,created_at,updated_at)
+                            VALUES (:customer_id,:contact_id,:offer_id,:offer_company_id,"letter",:title,:subject,:body_html,:document_date,"draft",:public_token,:created_by,:updated_by,NOW(),NOW())');
+                        $stmt->execute([':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':offer_id'=>$offerId ?: null,':offer_company_id'=>$offerCompanyId,':title'=>$title,':subject'=>$subject,':body_html'=>$bodyHtml,':document_date'=>$documentDate,':public_token'=>$creationToken,':created_by'=>current_user_id(),':updated_by'=>current_user_id()]);
                         $id = CustomerDocumentService::documentIdByToken($pdo, $creationToken);
                         CustomerDocumentService::reserveDocumentNumber($pdo, $customerId, $id);
                         CustomerDocumentService::event($pdo, $id, 'created', current_user_id());
@@ -217,7 +237,7 @@ final class CustomerDocumentController extends AbstractController
                     $errors[] = $e->getMessage();
                 }
             }
-            $document = array_merge($document, ['id'=>$id,'customer_id'=>$customerId,'customer_contact_id'=>$contactId,'offer_id'=>$offerId,'title'=>$title,'subject'=>$subject,'body_html'=>$bodyHtml,'document_date'=>$documentDate]);
+            $document = array_merge($document, ['id'=>$id,'customer_id'=>$customerId,'customer_contact_id'=>$contactId,'offer_id'=>$offerId,'offer_company_id'=>$offerCompanyId,'title'=>$title,'subject'=>$subject,'body_html'=>$bodyHtml,'document_date'=>$documentDate]);
         }
         $selectedCustomer = null;
         $selectedContact = null;
@@ -234,7 +254,7 @@ final class CustomerDocumentController extends AbstractController
             $selectedContact = $stmt->fetch() ?: null;
         }
         if ((int)($document['offer_id'] ?? 0) > 0) {
-            $stmt = $pdo->prepare('SELECT id,customer_id,offer_number,title,project_name,status,offer_date FROM offers WHERE id=:id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT id,customer_id,offer_company_id,offer_number,title,project_name,status,offer_date FROM offers WHERE id=:id LIMIT 1');
             $stmt->execute([':id'=>(int)$document['offer_id']]);
             $selectedOffer = $stmt->fetch() ?: null;
         }
@@ -478,10 +498,14 @@ final class CustomerDocumentController extends AbstractController
                     if (!$contactStmt->fetchColumn()) { $contactId = 0; }
                 }
                 $offerId = (int)($snapshot['offer_id'] ?? 0);
+                $offerCompanyId=(int)($snapshot['offer_company_id']??$document['offer_company_id']??0);
+                if(!OfferCompanyService::find($pdo,$offerCompanyId))$offerCompanyId=OfferCompanyService::defaultId($pdo);
                 if ($offerId > 0) {
-                    $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+                    $offerStmt = $pdo->prepare('SELECT id,offer_company_id FROM offers WHERE id=:id AND customer_id=:customer_id LIMIT 1');
                     $offerStmt->execute([':id'=>$offerId,':customer_id'=>$customerId]);
-                    if (!$offerStmt->fetchColumn()) { $offerId = 0; }
+                    $restoredOffer=$offerStmt->fetch();
+                    if (!$restoredOffer) { $offerId = 0; }
+                    else{$offerCompanyId=(int)($restoredOffer['offer_company_id']??$offerCompanyId);}
                 }
                 $title = trim((string)($snapshot['title'] ?? ''));
                 $subject = trim((string)($snapshot['subject'] ?? ''));
@@ -490,9 +514,9 @@ final class CustomerDocumentController extends AbstractController
                 if ($title === '' || $subject === '' || $bodyHtml === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $documentDate) !== 1) {
                     throw new RuntimeException('Die gespeicherte Dokumentversion enthält unvollständige Daten.');
                 }
-                $pdo->prepare('UPDATE customer_documents SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,title=:title,subject=:subject,body_html=:body_html,document_date=:document_date,
+                $pdo->prepare('UPDATE customer_documents SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,offer_company_id=:offer_company_id,title=:title,subject=:subject,body_html=:body_html,document_date=:document_date,
                     status="draft",public_enabled=0,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')
-                    ->execute([':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':offer_id'=>$offerId ?: null,':title'=>$title,':subject'=>$subject,':body_html'=>$bodyHtml,':document_date'=>$documentDate,':updated_by'=>$uid,':id'=>$id]);
+                    ->execute([':customer_id'=>$customerId,':contact_id'=>$contactId ?: null,':offer_id'=>$offerId ?: null,':offer_company_id'=>$offerCompanyId,':title'=>$title,':subject'=>$subject,':body_html'=>$bodyHtml,':document_date'=>$documentDate,':updated_by'=>$uid,':id'=>$id]);
                 $pdo->prepare('DELETE FROM customer_document_approvals WHERE document_id=:id')->execute([':id'=>$id]);
                 $pdo->prepare('DELETE FROM customer_document_attachments WHERE document_id=:id')->execute([':id'=>$id]);
                 $insertAttachment = $pdo->prepare('INSERT INTO customer_document_attachments (document_id,attachment_document_id,sort_order,created_at)

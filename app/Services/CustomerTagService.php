@@ -20,14 +20,23 @@ final class CustomerTagService
             $sql .= ' WHERE t.is_active=1';
         }
         $statement = $this->pdo->query($sql.' ORDER BY t.is_active DESC,t.sort_order,t.name');
-        return $statement ? ($statement->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        $rows = $statement ? ($statement->fetchAll(PDO::FETCH_ASSOC) ?: []) : [];
+        foreach ($rows as &$row) {
+            $row['description'] = self::plainDescription((string)($row['description'] ?? ''));
+        }
+        unset($row);
+        return $rows;
     }
 
     public function get(int $id, bool $activeOnly = false): ?array
     {
         $statement = $this->pdo->prepare('SELECT * FROM customer_tags WHERE id=:id'.($activeOnly ? ' AND is_active=1' : '').' LIMIT 1');
         $statement->execute([':id' => $id]);
-        return $statement->fetch(PDO::FETCH_ASSOC) ?: null;
+        $tag = $statement->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($tag) {
+            $tag['description'] = self::plainDescription((string)($tag['description'] ?? ''));
+        }
+        return $tag;
     }
 
     public function save(array $input, int $userId): int
@@ -42,7 +51,8 @@ final class CustomerTagService
             throw new RuntimeException('Die Tag-Farbe ist ungültig.');
         }
         $normalized = mb_strtolower(preg_replace('/\s+/u', ' ', $name) ?? $name);
-        $params = [':name' => $name, ':normalized' => $normalized, ':description' => trim((string)($input['description'] ?? '')) ?: null, ':color' => $color, ':active' => !empty($input['is_active']) ? 1 : 0, ':sort' => (int)($input['sort_order'] ?? 100), ':user' => $userId];
+        $description = self::plainDescription((string)($input['description'] ?? ''));
+        $params = [':name' => $name, ':normalized' => $normalized, ':description' => $description !== '' ? $description : null, ':color' => $color, ':active' => !empty($input['is_active']) ? 1 : 0, ':sort' => (int)($input['sort_order'] ?? 100), ':user' => $userId];
         try {
             if ($id > 0) {
                 $params[':id'] = $id;
@@ -70,5 +80,40 @@ final class CustomerTagService
         $statement = $this->pdo->prepare("INSERT IGNORE INTO customer_tag_assignments (customer_id,tag_id,source,import_id,assigned_by,assigned_at) VALUES (:customer,:tag,'excel_reconciliation',:import,:user,NOW())");
         $statement->execute([':customer' => $customerId, ':tag' => $tagId, ':import' => $importId, ':user' => $userId]);
         return $statement->rowCount() > 0;
+    }
+
+    public static function plainDescription(string $value): string
+    {
+        $value = trim($value);
+        if ($value === '' || !str_starts_with($value, '{')) {
+            return $value;
+        }
+        $document = json_decode($value, true);
+        if (!is_array($document) || !isset($document['blocks']) || !is_array($document['blocks'])) {
+            return $value;
+        }
+        $lines = [];
+        foreach ($document['blocks'] as $block) {
+            if (!is_array($block)) {
+                continue;
+            }
+            $data = is_array($block['data'] ?? null) ? $block['data'] : [];
+            if (isset($data['text']) && is_string($data['text'])) {
+                $text = trim(html_entity_decode(strip_tags($data['text']), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                if ($text !== '') {
+                    $lines[] = $text;
+                }
+            }
+            if (isset($data['items']) && is_array($data['items'])) {
+                foreach ($data['items'] as $item) {
+                    $text = is_array($item) ? (string)($item['content'] ?? '') : (string)$item;
+                    $text = trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                    if ($text !== '') {
+                        $lines[] = $text;
+                    }
+                }
+            }
+        }
+        return implode("\n", $lines);
     }
 }

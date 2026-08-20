@@ -75,6 +75,7 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/settings/dashboard-greetings','Startseiten-Begrüßung','Begrüßungen und Sprüche pflegen.','happy'],
                 ['/admin/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
                 ['/admin/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
+                ['/admin/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
                 ['/admin/users','Benutzer','Benutzerkonten verwalten.','users'],
                 ['/admin/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
                 ['/admin/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
@@ -83,6 +84,9 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/logout','Logout','Aktuelle Admin-Sitzung beenden.','sign-out'],
             ],
         ];
+        if (!\current_user_is_superadmin()) {
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>$card[0]!=='/admin/settings/backups'));
+        }
         if (!\current_user_is_sysadmin()) {
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/admin/settings/improvement-suggestions','/admin/system'],true)));
         }

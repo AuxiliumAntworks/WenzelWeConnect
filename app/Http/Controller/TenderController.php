@@ -21,6 +21,7 @@ final class TenderController extends AbstractController
 
         $query = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
+        $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
         $sortOptions = [
             'created_desc' => 'Erstellt – neueste zuerst',
             'created_asc' => 'Erstellt – älteste zuerst',
@@ -54,6 +55,10 @@ final class TenderController extends AbstractController
             $where[] = 't.status_code=:status';
             $params[':status'] = $status;
         }
+        if ($customerId > 0) {
+            $where[] = 't.customer_id=:customer_id';
+            $params[':customer_id'] = $customerId;
+        }
         $sql = 'SELECT t.*, c.name AS customer_name, pc.name AS processor_name,
                     (SELECT COUNT(DISTINCT CASE WHEN d.document_group="request" THEN CONCAT("request|",LOWER(TRIM(d.original_name)),"|",d.size_bytes,"|",COALESCE(d.created_at,"")) ELSE CONCAT("document|",d.id) END) FROM tender_documents d WHERE d.tender_id=t.id) AS doc_count,
                     (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id) AS request_count,
@@ -70,6 +75,7 @@ final class TenderController extends AbstractController
             'rows' => $stmt->fetchAll() ?: [],
             'query' => $query,
             'status' => $status,
+            'customerId' => $customerId,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
             'statuses' => \wenzel_tender_statuses(false),
@@ -121,8 +127,22 @@ final class TenderController extends AbstractController
             \wenzel_tender_activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
+        $tender = [];
+        $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
+        if ($customerId > 0) {
+            $customerStmt = $pdo->prepare('SELECT id,name,main_customer_number FROM customers WHERE id=:id LIMIT 1');
+            $customerStmt->execute([':id'=>$customerId]);
+            $customer = $customerStmt->fetch();
+            if (is_array($customer)) {
+                $tender = [
+                    'customer_id'=>(int)$customer['id'],
+                    'customer_name'=>(string)($customer['name'] ?? ''),
+                    'main_customer_number'=>(string)($customer['main_customer_number'] ?? ''),
+                ];
+            }
+        }
         \page_start('Ausschreibung anlegen', 'Neuen Tender-Prozess mit Kunde, Frist und Zuständigkeit starten.');
-        \wenzel_tender_render_form($pdo);
+        \wenzel_tender_render_form($pdo, $tender);
         \page_end();
     }
 

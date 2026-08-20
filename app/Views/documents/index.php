@@ -71,17 +71,19 @@ $selectedCustomerLabel = $selectedCustomer
                     <div class="w-lead-live-results" data-search-results role="listbox"></div>
                 </div>
             </div>
+            <div class="wc-field"><label class="wc-field__label">Unternehmen</label><select class="wc-select" name="offer_company_id"><option value="">Alle Unternehmen</option><?php foreach ($offerCompanies as $company): ?><option value="<?= (int)$company['id'] ?>"<?= selected((string)($_GET['offer_company_id'] ?? ''), (string)$company['id']) ?>><?= e((string)$company['name']) ?></option><?php endforeach; ?></select></div>
             <div class="wc-field"><label class="wc-field__label">Status</label><select class="wc-select" name="status"><option value="">Alle</option><?php foreach (['draft','internal_review','approved','released','rejected','revoked'] as $statusCode): ?><option value="<?= e($statusCode) ?>"<?= selected((string)($_GET['status'] ?? ''), $statusCode) ?>><?= e(CustomerDocumentService::statusLabel($statusCode)) ?></option><?php endforeach; ?></select></div>
             <div class="wc-actions"><?= Ui::button('Filtern', '', 'secondary', 'search', ['type'=>'submit']) ?><?= Ui::button('Zurücksetzen', '/admin/documents', 'ghost', 'refresh') ?></div>
         </div>
     </form>
 
     <section class="wc-card uk-margin-top">
-        <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Dokument</th><th>Kunde</th><th>Art</th><th>Status</th><th>Downloads</th><th>Erstellt</th><th></th></tr></thead><tbody>
+        <div class="wc-table-wrap"><table class="wc-table"><thead><tr><th>Dokument</th><th>Kunde</th><th>Absendeunternehmen</th><th>Art</th><th>Status</th><th>Downloads</th><th>Erstellt</th><th></th></tr></thead><tbody>
         <?php foreach ($rows as $row): ?>
             <tr data-row-link="/admin/documents/show?id=<?= (int)$row['id'] ?>">
                 <td><strong><?= e((string)($row['document_number'] ?: $row['title'])) ?></strong><div class="w-small w-muted"><?= e((string)$row['title']) ?></div></td>
                 <td><?= e((string)$row['customer_name']) ?></td>
+                <td><?= (string)$row['document_type'] === 'letter' ? e((string)($row['offer_company_name'] ?? '—')) : '—' ?></td>
                 <td><?= (string)$row['document_type'] === 'letter' ? 'Anschreiben' : 'Upload' ?></td>
                 <td><?= Ui::badge(CustomerDocumentService::statusLabel((string)$row['status']), (string)$row['status'] === 'released' ? 'success' : ((string)$row['status'] === 'rejected' ? 'danger' : 'neutral')) ?></td>
                 <td><?= (int)$row['download_count'] ?></td>
@@ -89,7 +91,7 @@ $selectedCustomerLabel = $selectedCustomer
                 <td class="uk-text-right"><?= Ui::button('Öffnen', '/admin/documents/show?id='.(int)$row['id'], 'ghost', 'search', ['class'=>'wc-button--small']) ?></td>
             </tr>
         <?php endforeach; ?>
-        <?php if (!$rows): ?><tr><td colspan="7"><?= Ui::emptyState('Keine Dokumente gefunden', 'Legen Sie ein Anschreiben an oder laden Sie ein Kundendokument hoch.', 'file-text') ?></td></tr><?php endif; ?>
+        <?php if (!$rows): ?><tr><td colspan="8"><?= Ui::emptyState('Keine Dokumente gefunden', 'Legen Sie ein Anschreiben an oder laden Sie ein Kundendokument hoch.', 'file-text') ?></td></tr><?php endif; ?>
         </tbody></table></div>
     </section>
 <?php endif; ?>

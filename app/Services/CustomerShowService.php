@@ -48,13 +48,16 @@ final class CustomerShowService
     $leadCountStmt=$pdo->prepare('SELECT COUNT(*) FROM leads l WHERE '.$leadWhere);
     $leadCountStmt->execute([':id'=>$id]);
     $customerLeadCount=(int)($leadCountStmt->fetchColumn() ?: 0);
-    $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
+    $leadUserFirstNameSelect=db_column_exists('users','first_name')?',u.first_name user_first_name':',NULL user_first_name';
+    $leadUserLastNameSelect=db_column_exists('users','last_name')?',u.last_name user_last_name':',NULL user_last_name';
+    $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name'.$leadUserFirstNameSelect.$leadUserLastNameSelect.' FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
     $leadStmt->execute([':id'=>$id]);
     $customerLeads=$leadStmt->fetchAll();
 
     $customerOffers = [];
     $customerOfferCount = 0;
     if (db_table_exists($pdo, 'offers')) {
+        OfferCompanyService::ensureSchema($pdo);
         $offerWhere = 'o.customer_id=:id';
         if (db_column_exists('offers', 'hidden_at')) { $offerWhere .= ' AND o.hidden_at IS NULL'; }
         $offerCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE '.$offerWhere);
@@ -62,10 +65,32 @@ final class CustomerShowService
         $customerOfferCount = (int)($offerCountStmt->fetchColumn() ?: 0);
         $offerOwnerSelect = db_column_exists('offers', 'created_by') ? ',owner.name AS owner_name,owner.email AS owner_email' : ',NULL AS owner_name,NULL AS owner_email';
         $offerOwnerJoin = db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
-        $offerStmt = $pdo->prepare('SELECT o.*'.$offerOwnerSelect.' FROM offers o'.$offerOwnerJoin.' WHERE '.$offerWhere.' ORDER BY COALESCE(o.updated_at,o.created_at) DESC,o.id DESC LIMIT 100');
+        $offerStmt = $pdo->prepare('SELECT o.*,oc.name AS offer_company_name,oc.number_prefix AS offer_company_prefix'.$offerOwnerSelect.' FROM offers o LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$offerOwnerJoin.' WHERE '.$offerWhere.' ORDER BY COALESCE(o.updated_at,o.created_at) DESC,o.id DESC LIMIT 100');
         $offerStmt->execute([':id'=>$id]);
         $customerOffers = $offerStmt->fetchAll();
     }
+    $customerOfferCompanies=[];
+    foreach($customerOffers as $customerOffer){$companyId=(int)($customerOffer['offer_company_id']??0);if($companyId>0)$customerOfferCompanies[$companyId]=(string)($customerOffer['offer_company_name']??'');}
+    asort($customerOfferCompanies,SORT_NATURAL|SORT_FLAG_CASE);
+    $customerTenders = [];
+    $customerTenderCount = 0;
+    $customerTendersVisible = Auth::can('tenders.view') && db_table_exists($pdo, 'tenders');
+    if ($customerTendersVisible) {
+        try {
+            $tenderCountStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders WHERE customer_id=:id');
+            $tenderCountStmt->execute([':id'=>$id]);
+            $customerTenderCount = (int)($tenderCountStmt->fetchColumn() ?: 0);
+            $tenderStmt = $pdo->prepare('SELECT t.*,u.name owner_name,pc.name processor_name FROM tenders t LEFT JOIN users u ON u.id=t.owner_user_id LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id WHERE t.customer_id=:id ORDER BY COALESCE(t.submission_deadline,t.updated_at,t.created_at) DESC,t.id DESC LIMIT 100');
+            $tenderStmt->execute([':id'=>$id]);
+            $customerTenders = $tenderStmt->fetchAll() ?: [];
+        } catch (Throwable $e) {
+            $customerTendersVisible = false;
+            $customerTenders = [];
+            $customerTenderCount = 0;
+            error_log('Customer tenders panel failed: '.$e->getMessage());
+        }
+    }
+    $customerCommercialCount = $customerOfferCount + $customerTenderCount;
 
     $customerDocumentsReady = false;
     $customerDocumentCount = 0;

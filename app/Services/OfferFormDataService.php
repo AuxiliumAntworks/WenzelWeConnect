@@ -10,6 +10,13 @@ final class OfferFormDataService
 {
     public function load(PDO $pdo,int $offerId,array &$offer): array
     {
+        OfferCompanyService::ensureSchema($pdo);
+        $offerCompanies=OfferCompanyService::all($pdo,true);
+        if((int)($offer['offer_company_id']??0)<=0)$offer['offer_company_id']=OfferCompanyService::defaultId($pdo);
+        $selectedOfferCompanyId=(int)($offer['offer_company_id']??0);
+        if($selectedOfferCompanyId>0&&!array_filter($offerCompanies,static fn(array $company):bool=>(int)$company['id']===$selectedOfferCompanyId)){
+            $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;
+        }
         $columns=['id','name'];foreach(['main_customer_number','internal_note','city','zip','street','country_code','default_processor_contact_id','default_sales_contact_id'] as $column)if(\db_column_exists('customers',$column))$columns[]=$column;
         $customers=[];$contacts=[];$selectedCustomerId=(int)($offer['customer_id']??0);$selectedContact=null;
         if($selectedCustomerId>0){$stmt=$pdo->prepare('SELECT '.implode(', ',$columns).' FROM customers WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$selectedCustomerId]);if($row=$stmt->fetch())$customers[]=$row;}
@@ -19,7 +26,7 @@ final class OfferFormDataService
         $templates=$pdo->query('SELECT id,name FROM offer_templates WHERE is_active=1 ORDER BY is_default DESC,name')->fetchAll();
         [$roles,$assigned,$pdf]=$this->internalContacts($pdo,$offerId,$offer);
         $ownerUsers=$this->ownerUsers($pdo,$offerId,$offer);
-        return ['customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf];
+        return ['customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array

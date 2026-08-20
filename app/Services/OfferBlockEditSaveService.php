@@ -432,6 +432,15 @@ final class OfferBlockEditSaveService
                 wenzel_offer_contact_assignments_save($pdo, (int)$offerId, $wenzelContactAssignmentsForBlock);
             }
             offer_structure_apply_auto($pdo, (int)$offerId, false);
+            try {
+                OfferCompanyService::assertOfferBlocksAllowed($pdo, (int)$offerId);
+            } catch (RuntimeException $exception) {
+                $pdo->prepare('UPDATE offer_block_instances SET title=:title,content=:content,data_json=:data_json,updated_at=NOW() WHERE id=:id AND offer_id=:offer_id')->execute([
+                    ':title'=>$block['title']??null, ':content'=>$block['content']??null, ':data_json'=>$block['data_json']??null,
+                    ':id'=>$blockInstanceId, ':offer_id'=>$offerId,
+                ]);
+                redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception));
+            }
             if ($saveEditorKind === 'freight_spot' && isset($_POST['spot_price_request_send'])) {
                 // Fachliche Korrektur v1279: Aus dem Angebotsbaustein heraus dürfen keine neuen Tagespreis-Preisanfragen
                 // mehr an die Disposition gesendet werden. Preisanfragen entstehen ausschließlich als eigenständige

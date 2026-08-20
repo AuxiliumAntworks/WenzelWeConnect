@@ -5847,11 +5847,11 @@ function wenzel_admin_filter_memory_routes(): array
         '/admin/customers' => ['q','status','initial','sort','direction','revenue_only','page','per_page'],
         '/admin/customer-contacts' => ['q','status','customer_id','page','per_page','sort','direction'],
         '/admin/customer-addresses' => ['q','type','customer_id','page','per_page','sort','direction'],
-        '/admin/leads' => ['q','type','status','completion','scope','customer_id','offer_id','page','per_page'],
+        '/admin/leads' => ['q','type','status','completion','responsible_user_id','scope','customer_id','offer_id','page','per_page'],
         '/admin/leads/calendar' => ['month','type','status','responsible_user_id','scope'],
         '/admin/leads/mail-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','page'],
         '/admin/leads/outlook-inbox' => ['connection_id','mailbox_id','folder_id','q','has_attachments','status','page'],
-        '/admin/offers' => ['q','status','scope','page','per_page','sort','direction'],
+        '/admin/offers' => ['q','status','scope','offer_company_id','page','per_page','sort','direction'],
         '/admin/offers/cooperations' => ['q','customer_id','page','per_page'],
         '/admin/offers/trash' => ['q','status','page','per_page','sort','direction'],
         '/admin/offers/price-requests' => ['q','status','type','scope','customer_id','offer_id','page','per_page'],
@@ -15014,11 +15014,17 @@ function offer_setting(string $key, string $default = ''): string {
     }
 }
 
-function offer_number_preview(string $format = '', ?int $next = null, ?DateTimeInterface $date = null): string {
+function offer_number_preview(string $format = '', ?int $next = null, ?DateTimeInterface $date = null, ?string $prefixOverride = null): string {
     $date = $date ?: new DateTimeImmutable('now');
-    $prefix = trim((string)offer_setting('offer_number_prefix', 'AN'));
+    $defaultPrefix = trim((string)offer_setting('offer_number_prefix', 'AN'));
+    $prefix = trim((string)($prefixOverride ?? $defaultPrefix));
     if ($format === '') {
         $format = (string)offer_setting('offer_number_format', 'AN{yy}-{number:5}');
+    }
+    if ($prefixOverride !== null && !str_contains($format, '{prefix}') && $defaultPrefix !== '' && str_starts_with($format, $defaultPrefix)) {
+        $format = $prefix.substr($format, strlen($defaultPrefix));
+    } elseif ($prefixOverride !== null && !str_contains($format, '{prefix}')) {
+        $format = preg_replace('/^[A-Za-z]+/', $prefix, $format, 1) ?? $format;
     }
     if ($next === null) {
         $next = max(1, (int)offer_setting('offer_number_next', '1'));
@@ -15117,14 +15123,14 @@ function offer_numbering_ensure_defaults(PDO $pdo): void {
     }
 }
 
-function offer_number_format_with_dynamic_number(string $format, int $next, ?DateTimeInterface $date = null): string {
+function offer_number_format_with_dynamic_number(string $format, int $next, ?DateTimeInterface $date = null, ?string $prefixOverride = null): string {
     // Unterstützt zusätzlich {number:4}, {number:5}, usw.
     $digits = max(1, min(10, (int)offer_setting('offer_number_digits', '5')));
     $format = preg_replace_callback('/\{number:(\d+)\}/', static function(array $m) use ($next): string {
         $d = max(1, min(10, (int)$m[1]));
         return str_pad((string)$next, $d, '0', STR_PAD_LEFT);
     }, $format) ?? $format;
-    return offer_number_preview($format, $next, $date);
+    return offer_number_preview($format, $next, $date, $prefixOverride);
 }
 
 
@@ -15299,11 +15305,12 @@ function reserve_customer_number(PDO $pdo): string {
     }
 }
 
-function reserve_offer_number(PDO $pdo): string {
+function reserve_offer_number(PDO $pdo, ?string $companyPrefix = null): string {
     offer_numbering_ensure_defaults($pdo);
     if (!db_table_exists($pdo, 'offer_settings')) {
         // Sicherheitsfallback, falls die Einstellungen noch nicht migriert sind.
-        return 'AN'.date('y').'-'.date('His');
+        $fallbackPrefix = trim((string)($companyPrefix ?? 'AN')) ?: 'AN';
+        return preg_replace('/[^A-Za-z0-9_-]+/', '', $fallbackPrefix).date('y').'-'.date('His');
     }
 
     $startedTransaction = false;
@@ -15326,7 +15333,7 @@ function reserve_offer_number(PDO $pdo): string {
         $candidate = '';
         $existsStmt = $pdo->prepare('SELECT COUNT(*) FROM offers WHERE offer_number=:offer_number');
         do {
-            $candidate = offer_number_format_with_dynamic_number($format, $next);
+            $candidate = offer_number_format_with_dynamic_number($format, $next, null, $companyPrefix);
             $existsStmt->execute([':offer_number'=>$candidate]);
             $exists = (int)$existsStmt->fetchColumn() > 0;
             if ($exists) { $next++; }
@@ -21635,6 +21642,7 @@ function wenzel_offer_pdf_binary_for_mail(int $offerId): array {
     $stmt->execute([':id'=>$offerId]);
     $offer = $stmt->fetch();
     if (!$offer) { throw new RuntimeException('Angebot nicht gefunden.'); }
+    \App\Services\OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId);
     $rows = offer_pdf_rows($offerId);
     $settings = [
         'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
@@ -21645,7 +21653,7 @@ function wenzel_offer_pdf_binary_for_mail(int $offerId): array {
         'font_size_base'=>(float)offer_setting_value('pdf_font_size_base', '10'),
         'font_size_heading'=>(float)offer_setting_value('pdf_font_size_heading', '16'),
     ];
-    $letterheadPath = offer_setting_value('pdf_use_letterhead', '1') === '1' ? branding_asset_path('offer_letterhead_pdf') : null;
+    $letterheadPath = offer_setting_value('pdf_use_letterhead', '1') === '1' ? \App\Services\OfferCompanyService::letterheadPath($pdo, $offer) : null;
     if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar. Für den Mailversand mit PDF-Anhang wird mPDF benötigt.'); }
     $binary = render_offer_pdf_mpdf($offer, $rows, $settings, $letterheadPath);
     $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
@@ -24273,7 +24281,7 @@ function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = '
     }
 
     $data=[];
-    $copyCols = ['customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
+    $copyCols = ['offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
     foreach ($copyCols as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
     $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
     if (isset($cols['status'])) { $data['status']='draft'; }
@@ -24291,7 +24299,12 @@ function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = '
 
     try {
         if ($mode === 'duplicate') {
-            $newNo = reserve_offer_number($pdo);
+            $companyPrefix = null;
+            if (!empty($src['offer_company_id'])) {
+                $company = \App\Services\OfferCompanyService::find($pdo, (int)$src['offer_company_id']);
+                $companyPrefix = $company ? (string)$company['number_prefix'] : null;
+            }
+            $newNo = reserve_offer_number($pdo, $companyPrefix);
             if ($hasVersionSchema) {
                 $data['version_root_id'] = null;
                 $data['version_number'] = 1;

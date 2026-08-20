@@ -3,6 +3,7 @@
 use App\Auth\Auth;
 
     page_start('Angebot '.$o['offer_number'], (string)$o['title']); alert_saved();
+    echo '<div class="uk-alert-primary" uk-alert><strong>Anbietendes Unternehmen:</strong> '.e((string)($o['offer_company_name']??'—')).' <span class="w-small">('.e((string)($o['offer_company_prefix']??'')).')</span></div>';
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }
@@ -11,6 +12,32 @@ use App\Auth\Auth;
     if (isset($_GET['approval_notice_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die Freigabe wurde gespeichert, die Benachrichtigung konnte jedoch nicht versendet werden.</div>'; }
     if (isset($_GET['cooperation_deleted'])) { echo '<div class="uk-alert-success" uk-alert>Kooperationsvereinbarung '.e((string)($_GET['cooperation_number'] ?? '')).' wurde gelöscht.</div>'; }
     if (isset($_GET['edit_locked'])) { echo '<div class="uk-alert-warning" uk-alert>Dieses Angebot ist gesperrt und wurde nicht verändert. Status: '.e($offerEditLockReason ?: 'gesperrt').'.</div>'; }
+    $companyRule=(string)($_GET['company_rule']??'');
+    if ($companyRule==='standard_on_intermodal') {
+        echo '<div class="uk-alert-danger" uk-alert><strong>Leistung nicht zulässig.</strong><br>Die Firma <strong>'.e((string)($o['offer_company_name']??'')).'</strong> ist als „Nur Intermodal“ konfiguriert. Für Stückgut, LTL, FTL und Tagespreise muss bei dieser Firma der Leistungsumfang „Alle außer Intermodal“ eingestellt sein. <a href="/admin/settings/offer-numbering">Firmeneinstellung prüfen</a>.</div>';
+    } elseif ($companyRule==='intermodal_on_standard') {
+        $intermodalInstances=[];
+        foreach ((array)($blockInstances??[]) as $candidate) {
+            $identity=strtolower(implode(' ',[(string)($candidate['block_code']??''),(string)($candidate['library_code']??''),(string)($candidate['group_code']??''),(string)($candidate['structure_area_key']??''),(string)($candidate['library_structure_area_key']??'')]));
+            if (!str_contains($identity,'intermodal')) continue;
+            $intermodalInstances[]=[
+                'id'=>(int)($candidate['id']??0),
+                'name'=>trim((string)(($candidate['library_name']??'')?:($candidate['title']??'Intermodale Zustellung'))),
+                'code'=>trim((string)(($candidate['block_code']??'')?:($candidate['library_code']??'intermodal.delivery'))),
+            ];
+        }
+        echo '<div class="uk-alert-danger" uk-alert><strong>Intermodal-Baustein nicht zulässig.</strong><br>Dieses Angebot gehört zu <strong>'.e((string)($o['offer_company_name']??'')).'</strong>. Intermodal ist ausschließlich bei einer als „Nur Intermodal“ konfigurierten Firma möglich.';
+        if ($intermodalInstances) {
+            echo '<div class="uk-margin-small-top"><strong>Gefundener Baustein:</strong><ul class="uk-margin-small-top">';
+            foreach ($intermodalInstances as $intermodalInstance) {
+                echo '<li>'.e($intermodalInstance['name']).' <code>'.e($intermodalInstance['code']).'</code>'.($intermodalInstance['id']>0?' – <a href="/admin/offers/remove-block?offer_id='.(int)$o['id'].'&id='.$intermodalInstance['id'].'">Baustein entfernen</a>':'').'</li>';
+            }
+            echo '</ul></div>';
+        } else {
+            echo '<div class="uk-margin-small-top"><strong>Im Angebot selbst wurde kein Intermodal-Baustein gefunden.</strong> Damit stammt <code>intermodal.delivery</code> aus der gerade gewählten Vorlage. Bitte den Baustein „Intermodale Zustellung“ aus dieser Vorlage entfernen.</div>';
+        }
+        echo '</div>';
+    }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
     if (isset($_GET['pdf_archive_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>'; }
     if(isset($_GET['blocks_cleared'])){ $clearedCount=(int)$_GET['blocks_cleared']; echo '<div class="uk-alert-success" uk-alert>Alle eingefügten Bausteine wurden aus diesem Angebot entfernt. Deaktivierte Bausteine: '.(int)$clearedCount.'.</div>'; } if(($_GET['mail_sent'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Angebot wurde per E-Mail versendet und protokolliert.</div>'; } if(($_GET['mail_error'] ?? '')==='1'){ echo '<div class="uk-alert-danger" uk-alert>Mailversand fehlgeschlagen. Details stehen im Versandprotokoll.</div>'; } if(($_GET['offer_comment_saved'] ?? '')==='1'){ $createdCommentLeadId=(int)($_GET['lead_id'] ?? 0); echo '<div class="uk-alert-success" uk-alert>Kommentar wurde als Lead zum Angebot und Kunden gespeichert.'.($createdCommentLeadId>0?' <a href="/admin/leads/show?id='.$createdCommentLeadId.'">Lead öffnen</a>':'').'</div>'; } if(($_GET['offer_comment_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst einen Kommentar eingeben.</div>'; } if(($_GET['offer_comment_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Kommentar konnte nicht als Lead gespeichert werden. Details stehen im PHP-Error-Log.</div>'; } if(($_GET['offer_note_saved'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Notiz wurde nur im Angebot gespeichert.</div>'; } if(($_GET['offer_note_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst eine Notiz eingeben.</div>'; } if(($_GET['offer_note_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Notiz konnte nicht gespeichert werden. Details stehen im PHP-Error-Log.</div>'; }

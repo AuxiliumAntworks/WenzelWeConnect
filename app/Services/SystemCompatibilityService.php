@@ -29,6 +29,7 @@ final class SystemCompatibilityService
             'Composer'=>fn() => $this->checkComposer($root, $add),
             'Datenbank'=>fn() => $this->checkDatabase($pdo, $root, $add),
             'Dateisystem'=>fn() => $this->checkFilesystem($root, $add),
+            'Backup'=>fn() => $this->checkBackupPrerequisites($root, $add),
             'Komponenten'=>fn() => $this->checkComponents($add),
             'Aktualität'=>fn() => $this->checkAvailableUpdates($pdo, $root, $add),
         ] as $category => $checkSection) {
@@ -317,6 +318,255 @@ final class SystemCompatibilityService
             $ok = $free >= 500 * 1024 * 1024;
             $add('Dateisystem', 'Freier Speicher', $ok ? 'ok' : 'warning', $this->formatBytes((float)$free), 'Empfohlen: mindestens 500 MB frei.');
         }
+    }
+
+    private function checkBackupPrerequisites(string $root, callable $add): void
+    {
+        $configPath = getenv('WECONNECT_BACKUP_CONFIG') ?: $root.'/.backup.env';
+        $config = $this->envFile($configPath);
+        $configAvailable = is_file($configPath) && is_readable($configPath);
+        $add(
+            'Backup',
+            'Backup-Konfiguration',
+            $configAvailable ? 'ok' : 'warning',
+            $configAvailable ? 'vorhanden und lesbar' : 'noch nicht eingerichtet',
+            $configPath
+        );
+
+        $scriptPath = trim((string)($config['BACKUP_SCRIPT'] ?? '')) ?: $root.'/tools/backup-to-onedrive.sh';
+        $scriptPath = $this->hostPathForCheck($scriptPath, $root);
+        $scriptReadable = is_file($scriptPath) && is_readable($scriptPath) && (int)filesize($scriptPath) > 0;
+        $add(
+            'Backup',
+            'Backup-Skript',
+            $scriptReadable ? 'ok' : 'error',
+            $scriptReadable ? 'vorhanden und lesbar' : 'fehlt oder ist nicht lesbar',
+            $scriptPath.($scriptReadable && !is_executable($scriptPath) ? ' · Aufruf über /bin/bash erforderlich, da das Ausführungsrecht fehlt.' : '')
+        );
+
+        $commands = [
+            'Bash'=>[$this->hostPathForCheck($this->configuredCommand($config, 'BASH_BIN'), $root), ['bash']],
+            'MariaDB/MySQL-Dump'=>[$this->hostPathForCheck($this->configuredCommand($config, 'MYSQL_DUMP_BIN'), $root), ['mariadb-dump', 'mysqldump']],
+            'OneDrive-Übertragung'=>[$this->hostPathForCheck($this->configuredCommand($config, 'RCLONE_BIN'), $root), ['rclone']],
+            'SHA-256-Prüfsummen'=>[$this->hostPathForCheck($this->configuredCommand($config, 'SHA256_BIN'), $root), ['sha256sum', 'shasum']],
+        ];
+        foreach ($commands as $label => [$configured, $fallbacks]) {
+            $path = $this->findExecutable($configured !== '' ? [$configured] : $fallbacks);
+            $add(
+                'Backup',
+                $label,
+                $path !== '' ? 'ok' : 'error',
+                $path !== '' ? 'verfügbar' : 'fehlt',
+                $path !== '' ? $path : 'Gesucht: '.implode(', ', $configured !== '' ? [$configured] : $fallbacks)
+            );
+        }
+
+        $remote = trim((string)($config['RCLONE_REMOTE'] ?? 'onedrive')) ?: 'onedrive';
+        $rcloneConfigPath = trim((string)($config['RCLONE_CONFIG_FILE'] ?? ''));
+        $rcloneConfigPath = $this->hostPathForCheck($rcloneConfigPath, $root);
+        if ($rcloneConfigPath === '') {
+            $add('Backup', 'rclone-Konfiguration', 'warning', 'Pfad nicht festgelegt', 'RCLONE_CONFIG_FILE sollte auf eine geschützte Datei außerhalb von httpdocs zeigen.');
+        } else {
+            $rcloneConfigReadable = is_file($rcloneConfigPath) && is_readable($rcloneConfigPath);
+            $remoteConfigured = false;
+            if ($rcloneConfigReadable) {
+                $rcloneConfig = @parse_ini_file($rcloneConfigPath, true, INI_SCANNER_RAW);
+                $remoteConfigured = is_array($rcloneConfig) && isset($rcloneConfig[$remote]);
+            }
+            $add(
+                'Backup',
+                'rclone-Konfiguration',
+                $rcloneConfigReadable && $remoteConfigured ? 'ok' : 'error',
+                !$rcloneConfigReadable ? 'fehlt oder ist nicht lesbar' : ($remoteConfigured ? 'OneDrive-Remote vorhanden' : 'Remote fehlt'),
+                $rcloneConfigPath.' · erwartet: ['.$remote.']'
+            );
+        }
+
+        $reportUrl = trim((string)($config['BACKUP_REPORT_URL'] ?? ''));
+        $reportUrlValid = str_starts_with($reportUrl, 'https://') && filter_var($reportUrl, FILTER_VALIDATE_URL) !== false;
+        $appKeyConfigured = trim((string)Env::get('APP_KEY', '')) !== '';
+        $add(
+            'Backup',
+            'E-Mail-Reporting',
+            $reportUrlValid && $appKeyConfigured ? 'ok' : 'error',
+            $reportUrlValid && $appKeyConfigured ? 'für jeden Backup-Lauf eingerichtet' : 'nicht vollständig eingerichtet',
+            'Empfänger: weconnect@wenzel-logistics.com · HTTPS-Endpunkt: '.($reportUrlValid ? 'gültig' : 'fehlt/ungültig').' · APP_KEY: '.($appKeyConfigured ? 'gesetzt' : 'fehlt')
+        );
+
+        $zip = $this->findExecutable(
+            ($configured = $this->hostPathForCheck($this->configuredCommand($config, 'ZIP_BIN'), $root)) !== '' ? [$configured] : ['zip']
+        );
+        $unzip = $this->findExecutable(['unzip']);
+        $add(
+            'Backup',
+            'ZIP-Archive',
+            $zip !== '' && $unzip !== '' ? 'ok' : 'error',
+            $zip !== '' && $unzip !== '' ? 'verfügbar, unverschlüsselt konfiguriert' : 'ZIP-Werkzeuge fehlen',
+            'Die Archive werden bewusst ohne zusätzliches ZIP-Passwort erstellt.'
+        );
+
+        $databaseKeys = ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME'];
+        $missingDatabaseKeys = array_values(array_filter(
+            $databaseKeys,
+            static fn(string $key): bool => trim((string)Env::get($key, '')) === ''
+        ));
+        $add(
+            'Backup',
+            'Datenbank-Konfiguration',
+            $missingDatabaseKeys ? 'error' : 'ok',
+            $missingDatabaseKeys ? 'unvollständig' : 'vollständig',
+            $missingDatabaseKeys ? 'Fehlend: '.implode(', ', $missingDatabaseKeys) : 'Zugangsdaten sind gesetzt; Werte werden nicht ausgegeben.'
+        );
+
+        $workDir = $this->hostPathForCheck(trim((string)($config['BACKUP_WORK_DIR'] ?? '/var/tmp/weconnect-backup')), $root);
+        $writableBase = $this->nearestExistingDirectory($workDir);
+        $workReady = str_starts_with($workDir, DIRECTORY_SEPARATOR)
+            && $writableBase !== ''
+            && is_writable($writableBase)
+            && !$this->pathInside($workDir, $root);
+        $add(
+            'Backup',
+            'Arbeitsverzeichnis',
+            $workReady ? 'ok' : 'error',
+            $workReady ? 'anlegbar und außerhalb des Webprojekts' : 'nicht sicher nutzbar',
+            $workDir.($writableBase !== '' ? ' · nächster vorhandener Pfad: '.$writableBase : '')
+        );
+
+        $free = $writableBase !== '' ? @disk_free_space($writableBase) : false;
+        if (is_float($free) || is_int($free)) {
+            $minimum = 1024 * 1024 * 1024;
+            $add(
+                'Backup',
+                'Freier Backup-Speicher',
+                $free >= $minimum ? 'ok' : 'warning',
+                $this->formatBytes((float)$free),
+                'Empfohlen: mindestens 1 GB frei für Datei-ZIP und Datenbank-Dump.'
+            );
+        }
+
+        $disabledFunctions = array_filter(array_map('trim', explode(',', (string)ini_get('disable_functions'))));
+        $processFunctions = ['proc_open', 'exec', 'shell_exec'];
+        $availableProcessFunctions = array_values(array_filter(
+            $processFunctions,
+            static fn(string $function): bool => function_exists($function) && !in_array($function, $disabledFunctions, true)
+        ));
+        $add(
+            'Backup',
+            'PHP-Prozessfunktionen',
+            'info',
+            $availableProcessFunctions ? 'teilweise verfügbar' : 'für Web-PHP gesperrt',
+            ($availableProcessFunctions ? implode(', ', $availableProcessFunctions) : 'keine').' · Für einen Hosting-Cronjob, der Bash direkt startet, nicht erforderlich.'
+        );
+
+        $target = trim((string)($config['RCLONE_BASE_PATH'] ?? 'WeConnect-Backup')) ?: 'WeConnect-Backup';
+        $add(
+            'Backup',
+            'OneDrive-Ziel',
+            'info',
+            $remote.':'.$target,
+            'Die Anmeldung des rclone-Remotes wird erst beim manuellen Testlauf beziehungsweise Cronjob geprüft.'
+        );
+    }
+
+    private function envFile(string $path): array
+    {
+        if (!is_file($path) || !is_readable($path)) { return []; }
+        $values = [];
+        foreach (file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) { continue; }
+            [$key, $value] = explode('=', $line, 2);
+            $key = trim($key);
+            if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key)) { continue; }
+            $values[$key] = trim(trim($value), "\"'");
+        }
+        return $values;
+    }
+
+    private function configuredCommand(array $config, string $key): string
+    {
+        return trim((string)($config[$key] ?? ''));
+    }
+
+    private function hostPathForCheck(string $path, string $root): string
+    {
+        if ($path === '') { return ''; }
+        $subscriptionRoot = dirname($root);
+        foreach (['/httpdocs', '/private'] as $jailedRoot) {
+            if ($path === $jailedRoot || str_starts_with($path, $jailedRoot.'/')) {
+                return $subscriptionRoot.$path;
+            }
+        }
+        return $path;
+    }
+
+    private function findExecutable(array $commands): string
+    {
+        $searchPaths = array_values(array_unique(array_filter(array_merge(
+            explode(PATH_SEPARATOR, (string)getenv('PATH')),
+            ['/usr/local/bin', '/usr/bin', '/bin', '/usr/local/sbin', '/usr/sbin', '/sbin']
+        ))));
+        foreach ($commands as $command) {
+            $command = trim((string)$command);
+            if ($command === '') { continue; }
+            $candidates = [];
+            if (str_contains($command, DIRECTORY_SEPARATOR)) {
+                $candidates[] = $command;
+            } else {
+                $candidates[] = $command;
+                foreach ($searchPaths as $directory) {
+                    $candidates[] = rtrim($directory, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.$command;
+                }
+            }
+            foreach (array_unique($candidates) as $candidate) {
+                if (is_file($candidate) && is_executable($candidate)) { return realpath($candidate) ?: $candidate; }
+                if ($this->processStarts($candidate)) { return $candidate.' (durch Prozessprobe bestätigt)'; }
+            }
+        }
+        return '';
+    }
+
+    private function processStarts(string $command): bool
+    {
+        $disabledFunctions = array_filter(array_map('trim', explode(',', (string)ini_get('disable_functions'))));
+        if (!function_exists('proc_open') || in_array('proc_open', $disabledFunctions, true)) { return false; }
+        $descriptors = [
+            0=>['pipe', 'r'],
+            1=>['pipe', 'w'],
+            2=>['pipe', 'w'],
+        ];
+        $pipes = [];
+        try {
+            $process = @proc_open([$command, '--version'], $descriptors, $pipes, null, null, ['bypass_shell'=>true]);
+            if (!is_resource($process)) { return false; }
+            fclose($pipes[0]);
+            stream_get_contents($pipes[1]);
+            stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    private function nearestExistingDirectory(string $path): string
+    {
+        $candidate = $path;
+        while ($candidate !== '' && $candidate !== dirname($candidate)) {
+            if (is_dir($candidate)) { return realpath($candidate) ?: $candidate; }
+            $candidate = dirname($candidate);
+        }
+        return is_dir($candidate) ? (realpath($candidate) ?: $candidate) : '';
+    }
+
+    private function pathInside(string $child, string $parent): bool
+    {
+        $separator = DIRECTORY_SEPARATOR;
+        $child = rtrim($child, $separator).$separator;
+        $parent = rtrim($parent, $separator).$separator;
+        return str_starts_with($child, $parent);
     }
 
     private function checkComponents(callable $add): void

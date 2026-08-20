@@ -33,6 +33,21 @@ final class CustomerDocumentService
         if (!db_has_column($pdo, 'customer_documents', 'offer_id')) {
             throw new RuntimeException('Die Migration 244_customer_document_offer.sql wurde noch nicht ausgeführt.');
         }
+        self::ensureCompanySchema($pdo);
+    }
+
+    public static function ensureCompanySchema(PDO $pdo): void
+    {
+        OfferCompanyService::ensureSchema($pdo);
+        if (!self::ready($pdo)) return;
+        if (!\db_column_exists('customer_documents', 'offer_company_id')) {
+            $pdo->exec('ALTER TABLE customer_documents ADD COLUMN offer_company_id INT UNSIGNED NULL AFTER offer_id, ADD INDEX idx_customer_documents_offer_company (offer_company_id)');
+        }
+        $defaultId=OfferCompanyService::defaultId($pdo);
+        if($defaultId>0){
+            $stmt=$pdo->prepare('UPDATE customer_documents d LEFT JOIN offers o ON o.id=d.offer_id SET d.offer_company_id=COALESCE(o.offer_company_id,:default_company) WHERE d.offer_company_id IS NULL AND d.document_type="letter"');
+            $stmt->execute([':default_company'=>$defaultId]);
+        }
     }
 
     public static function requireApprovalWorkflowReady(PDO $pdo): void
@@ -138,8 +153,9 @@ final class CustomerDocumentService
         return $relativePath;
     }
 
-    public static function letterheadPath(): string
+    public static function letterheadPath(?PDO $pdo = null, array $document = []): string
     {
+        if($pdo){$companyPath=OfferCompanyService::documentLetterheadPath($pdo,$document,false);if($companyPath!==null)return $companyPath;}
         $configured = trim((string)offer_setting_value('customer_document_letterhead_path', ''));
         $fallback = self::templateRoot().'/Wenzel_Briefpapier.pdf';
         $candidate = $configured !== '' ? $configured : $fallback;
@@ -153,8 +169,14 @@ final class CustomerDocumentService
         return $real;
     }
 
-    public static function followingPageLetterheadPath(): ?string
+    public static function followingPageLetterheadPath(?PDO $pdo = null, array $document = []): ?string
     {
+        if($pdo){
+            $companyFirst=OfferCompanyService::documentLetterheadPath($pdo,$document,false);
+            $companyFollowing=OfferCompanyService::documentLetterheadPath($pdo,$document,true);
+            if($companyFollowing!==null)return $companyFollowing;
+            if($companyFirst!==null)return null;
+        }
         $configured = trim((string)offer_setting_value('customer_document_following_letterhead_path', ''));
         $candidate = $configured !== '' ? $configured : self::templateRoot().'/Wenzel_Briefpapier_Folgeseite.pdf';
         if (!str_starts_with($candidate, '/')) {
@@ -167,15 +189,16 @@ final class CustomerDocumentService
         return $real;
     }
 
-    public static function documentLetterheadTemplatePath(): string
+    public static function documentLetterheadTemplatePath(?PDO $pdo = null, array $document = []): string
     {
-        $firstPage = self::letterheadPath();
-        $followingPage = self::followingPageLetterheadPath();
+        $firstPage = self::letterheadPath($pdo,$document);
+        $followingPage = self::followingPageLetterheadPath($pdo,$document);
         if ($followingPage === null) {
             return $firstPage;
         }
 
-        $target = self::templateRoot().'/Wenzel_Briefpapier_Anschreiben.pdf';
+        $companyId=(int)($document['offer_company_id']??0);
+        $target = self::templateRoot().'/Briefpapier_Anschreiben_'.($companyId>0?'Firma_'.$companyId:'Standard').'.pdf';
         $targetMtime = is_file($target) ? (int)filemtime($target) : 0;
         if ($targetMtime >= max((int)filemtime($firstPage), (int)filemtime($followingPage))) {
             return $target;
@@ -264,11 +287,13 @@ final class CustomerDocumentService
         $stmt = $pdo->prepare('SELECT d.*,c.name customer_name,c.name_addition customer_name_addition,c.main_customer_number,c.street customer_street,c.street_addition customer_street_addition,c.zip customer_zip,c.city customer_city,c.country_code customer_country_code,c.email customer_email,
             cc.salutation contact_salutation,cc.title contact_title,cc.first_name contact_first_name,cc.last_name contact_last_name,cc.email contact_email,
             o.offer_number,o.title offer_title,o.project_name offer_project_name,o.status offer_status,
+            oc.name offer_company_name,oc.number_prefix offer_company_prefix,oc.sender_name offer_company_sender_name,oc.sender_address offer_company_sender_address,oc.document_place offer_company_document_place,
             u.name created_by_name
             FROM customer_documents d
             JOIN customers c ON c.id=d.customer_id
             LEFT JOIN customer_contacts cc ON cc.id=d.customer_contact_id
             LEFT JOIN offers o ON o.id=d.offer_id
+            LEFT JOIN offer_companies oc ON oc.id=d.offer_company_id
             LEFT JOIN users u ON u.id=d.created_by
             WHERE d.id=:id LIMIT 1');
         $stmt->execute([':id'=>$documentId]);
@@ -510,7 +535,7 @@ final class CustomerDocumentService
         if (!in_array($changeType, ['baseline', 'save', 'restore'], true)) {
             throw new RuntimeException('Ungültiger Typ der Dokumentversion.');
         }
-        $documentStmt = $pdo->prepare('SELECT customer_id,customer_contact_id,offer_id,title,subject,body_html,document_date
+        $documentStmt = $pdo->prepare('SELECT customer_id,customer_contact_id,offer_id,offer_company_id,title,subject,body_html,document_date
             FROM customer_documents WHERE id=:id AND document_type="letter" LIMIT 1');
         $documentStmt->execute([':id'=>$documentId]);
         $snapshot = $documentStmt->fetch();
@@ -692,6 +717,9 @@ final class CustomerDocumentService
             '{offer.number}' => (string)($document['offer_number'] ?? ''),
             '{offer.title}' => (string)($document['offer_title'] ?? ''),
             '{offer.project}' => (string)($document['offer_project_name'] ?? ''),
+            '{company.name}' => (string)($document['offer_company_name'] ?? ''),
+            '{company.sender_name}' => (string)($document['offer_company_sender_name'] ?? ''),
+            '{company.sender_address}' => (string)($document['offer_company_sender_address'] ?? ''),
             '{user.name}' => (string)($document['created_by_name'] ?? ''),
             '{user.signature}' => (string)($document['_user_signature_html'] ?? ''),
             '{user.signatur}' => (string)($document['_user_signature_html'] ?? ''),
@@ -899,6 +927,12 @@ final class CustomerDocumentService
             throw new RuntimeException('mPDF ist nicht verfügbar.');
         }
         $layout = self::documentLayoutSettings();
+        $offerCompany=OfferCompanyService::companyForDocument($pdo,$document);
+        $companySenderName=trim((string)($offerCompany['sender_name']??$offerCompany['name']??''));
+        $companySenderAddress=trim((string)($offerCompany['sender_address']??''));
+        $companySenderAddress=trim((string)preg_replace('/\s*[\r\n]+\s*/u', ' · ', $companySenderAddress));
+        if($companySenderAddress!==''&&$companySenderName!==''&&!str_starts_with(mb_strtolower($companySenderAddress,'UTF-8'),mb_strtolower($companySenderName,'UTF-8')))$companySenderAddress=$companySenderName.' - '.$companySenderAddress;
+        if($companySenderAddress!=='')$layout['sender_line']=$companySenderAddress;
         $document['_user_signature_html'] = self::documentUserSignatureHtml($pdo, $document);
         $fontCss = self::documentFontCss((string)$layout['font_family']);
         $bodyFontCss = self::documentFontCss((string)$layout['font_family'], (string)$layout['body_font_cut']);
@@ -958,8 +992,8 @@ final class CustomerDocumentService
             'footer'=>max(8, (float)$layout['following_margin_bottom'] - 9),
         ]);
         $mpdf->SetTitle((string)$document['document_number'].' - '.(string)$document['title']);
-        $mpdf->SetAuthor('Wenzel Logistics GmbH');
-        $mpdf->SetDocTemplate(self::documentLetterheadTemplatePath(), true);
+        $mpdf->SetAuthor($companySenderName!==''?$companySenderName:'Wenzel Logistics GmbH');
+        $mpdf->SetDocTemplate(self::documentLetterheadTemplatePath($pdo,$document), true);
         $contactName = self::contactName($document);
         $addressLines = array_filter([
             (string)$document['customer_name'],
@@ -972,7 +1006,8 @@ final class CustomerDocumentService
         ]);
         $attachments = $withAttachments ? self::attachmentRows($pdo, $documentId) : [];
         $attachmentNames = array_map(static fn(array $row): string => (string)($row['original_name'] ?: $row['title']), $attachments);
-        $place = trim((string)offer_setting_value('customer_document_place', 'Werndorf')) ?: 'Werndorf';
+        $place = trim((string)($offerCompany['document_place']??''));
+        if($place==='')$place=trim((string)offer_setting_value('customer_document_place', 'Werndorf')) ?: 'Werndorf';
         $css = 'body{font-family:'.$bodyFontCss.';font-size:'.$layout['font_size'].'pt;font-weight:'.$bodyWeight.';color:#111}
             strong,b{font-family:'.$boldFontCss.';font-weight:'.$boldWeight.'}
             .address{font-family:'.$addressFontCss.';font-size:'.$layout['address_font_size'].'pt;font-weight:'.$addressWeight.';line-height:'.$layout['address_line_height'].'mm}

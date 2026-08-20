@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use RuntimeException;
 use Throwable;
 
 final class OfferBlockActionService
@@ -70,6 +71,8 @@ final class OfferBlockActionService
         $stmt->execute([':id'=>$blockId]);
         $block=$stmt->fetch();
         if (!$offerId || !$block) { redirect('/admin/offers'); }
+        try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $block); }
+        catch (RuntimeException $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
         if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
             wenzel_offer_block_lock_page($offerId);
         }
@@ -246,6 +249,10 @@ final class OfferBlockActionService
             ORDER BY ti.sort_order, b.sort_order, b.id');
         $itemStmt->execute([':template_id'=>$templateId]);
         $blocks = offer_sort_block_templates(wenzel_offer_template_with_mandatory_blocks($pdo, $itemStmt->fetchAll() ?: []));
+        foreach ($blocks as $candidateBlock) {
+            try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $candidateBlock); }
+            catch (RuntimeException $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
+        }
 
         // Der Tagespreis-Baustein darf nicht als Rest einer automatischen
         // Standardbelegung im Angebot verbleiben. Eine Vorlage steuert diesen

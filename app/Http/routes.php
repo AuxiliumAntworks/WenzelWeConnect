@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controller\StructureCheckController;
+use App\Http\Controller\BackupReportController;
+use App\Http\Controller\BackupSettingsController;
 use App\Http\Controller\CustomerController;
 use App\Http\Controller\CustomerReconciliationController;
 use App\Http\Controller\CustomerTagController;
@@ -48,6 +50,10 @@ use App\Http\Router;
 
 $router = new Router();
 
+$router->get('/cron/backup-report', [BackupReportController::class, 'send'], Router::PUBLIC);
+$router->get('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
+$router->post('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
+
 $router->get('/admin/intermodal/place-search', [IntermodalController::class, 'placeSearch'], 'offers.edit');
 $router->get('/admin/intermodal/road-route', [IntermodalController::class, 'roadRoute'], 'offers.edit');
 $router->get('/admin/intermodal/geocode', [IntermodalController::class, 'geocode'], 'offers.edit');
@@ -60,6 +66,8 @@ $router->get('/admin/tools/customer-reconciliation', [CustomerReconciliationCont
 $router->post('/admin/tools/customer-reconciliation/upload', [CustomerReconciliationController::class, 'upload'], 'customer_reconciliation.run');
 $router->get('/admin/tools/customer-reconciliation/map', [CustomerReconciliationController::class, 'map'], 'customer_reconciliation.run');
 $router->post('/admin/tools/customer-reconciliation/analyze', [CustomerReconciliationController::class, 'analyze'], 'customer_reconciliation.run');
+$router->get('/admin/tools/customer-reconciliation/progress', [CustomerReconciliationController::class, 'progress'], 'customer_reconciliation.view');
+$router->post('/admin/tools/customer-reconciliation/process', [CustomerReconciliationController::class, 'process'], 'customer_reconciliation.run');
 $router->get('/admin/tools/customer-reconciliation/review', [CustomerReconciliationController::class, 'review'], 'customer_reconciliation.view');
 $router->post('/admin/tools/customer-reconciliation/apply', [CustomerReconciliationController::class, 'apply'], 'customer_reconciliation.run');
 $router->get('/admin/tools/customer-reconciliation/download', [CustomerReconciliationController::class, 'download'], 'customer_reconciliation.view');

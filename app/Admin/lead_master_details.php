@@ -1,7 +1,7 @@
 <?php
 /**
  * Inline-Bearbeitung der Lead-Stammdaten (v1441)
- * Erwartet: $lead, $leadId, $leadEditUsers, $leadEditOffers, $leadEditAddresses,
+ * Erwartet: $lead, $leadId, $leadEditUsers, $leadEditOffers, $leadEditTenders, $leadEditAddresses,
  * $leadChainLocked, $leadTypeCaption, $statusLabel, $sourceLabel, $leadIsDeleted,
  * $isOfferSentSystemEvent, $customerName, $contactName.
  */
@@ -9,6 +9,7 @@ $canEditLeadMaster = !$leadIsDeleted && !$isOfferSentSystemEvent && \App\Auth\Au
 $leadEditUsers = isset($leadEditUsers) && is_array($leadEditUsers) ? $leadEditUsers : [];
 $leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
 $leadEditOffers = isset($leadEditOffers) && is_array($leadEditOffers) ? $leadEditOffers : [];
+$leadEditTenders = isset($leadEditTenders) && is_array($leadEditTenders) ? $leadEditTenders : [];
 $leadEditAddresses = isset($leadEditAddresses) && is_array($leadEditAddresses) ? $leadEditAddresses : [];
 $leadEditCustomerAddresses = isset($leadEditCustomerAddresses) && is_array($leadEditCustomerAddresses) ? $leadEditCustomerAddresses : [];
 $leadEditAddressGroups = isset($leadEditAddressGroups) && is_array($leadEditAddressGroups) ? $leadEditAddressGroups : [];
@@ -20,6 +21,8 @@ $currentCustomerId = (int)($lead['customer_id'] ?? 0);
 $currentCustomerAddressId = (int)($lead['customer_address_id'] ?? 0);
 $currentContactId = (int)($lead['customer_contact_id'] ?? $lead['contact_id'] ?? 0);
 $currentOfferId = (int)($lead['offer_id'] ?? 0);
+$currentTenderId = (int)($lead['tender_id'] ?? 0);
+$leadTenderStatuses = function_exists('wenzel_tender_statuses') ? wenzel_tender_statuses(false) : [];
 $currentResponsibleId = (int)($lead['responsible_user_id'] ?? 0);
 $currentDescriptionText = wenzel_lead_content_text($lead['description'] ?? '');
 $currentResult = trim((string)($lead['result_text'] ?? ''));
@@ -65,9 +68,10 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             <div class="w-lead-empty w-lead-empty--compact">Für diesen Lead wurde keine zusätzliche Beschreibung hinterlegt.</div>
         <?php endif; ?>
 
-        <div class="w-lead-master-subhead">Angebot und Ergebnis</div>
+        <div class="w-lead-master-subhead">Angebot, Ausschreibung und Ergebnis</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Angebot</div><div class="w-lead-detail-box-value"><?php if ($currentOfferId > 0): ?><a href="/admin/offers/show?id=<?= $currentOfferId ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ausschreibung</div><div class="w-lead-detail-box-value"><?php if ($currentTenderId > 0): ?><a href="/admin/tenders/show?id=<?= $currentTenderId ?>"><?= e((string)(($lead['tender_title'] ?? '') ?: 'Ausschreibung öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
         </div>
 
@@ -128,6 +132,10 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                     <div class="w-lead-master-field">
                         <label for="leadMasterOffer">Angebot</label>
                         <select class="uk-select" name="offer_id" id="leadMasterOffer"><option value="">Kein Angebot</option><?php foreach ($leadEditOffers as $offerRow): ?><?php $offerLabel=trim((string)($offerRow['offer_number']??'').' · '.(string)($offerRow['title']??''),' ·'); ?><option value="<?= (int)$offerRow['id'] ?>"<?= selected((string)$currentOfferId,(string)$offerRow['id']) ?>><?= e($offerLabel !== '' ? $offerLabel : 'Angebot #'.(int)$offerRow['id']) ?></option><?php endforeach; ?></select>
+                    </div>
+                    <div class="w-lead-master-field">
+                        <label for="leadMasterTender">Ausschreibung</label>
+                        <select class="uk-select" name="tender_id" id="leadMasterTender"><option value="">Keine Ausschreibung</option><?php foreach ($leadEditTenders as $tenderRow): ?><?php $tenderStatus=(string)($leadTenderStatuses[(string)($tenderRow['status_code']??'')]??($tenderRow['status_code']??'')); $tenderDeadline=!empty($tenderRow['submission_deadline'])?date('d.m.Y',strtotime((string)$tenderRow['submission_deadline'])):''; $tenderLabel=trim((string)($tenderRow['title']??'').($tenderStatus!==''?' · '.$tenderStatus:'').($tenderDeadline!==''?' · Frist '.$tenderDeadline:''),' ·'); ?><option value="<?= (int)$tenderRow['id'] ?>"<?= selected((string)$currentTenderId,(string)$tenderRow['id']) ?>><?= e($tenderLabel !== '' ? $tenderLabel : 'Ausschreibung #'.(int)$tenderRow['id']) ?></option><?php endforeach; ?></select>
                     </div>
                     <div class="w-lead-master-field">
                         <label for="leadMasterResponsible">Verantwortlicher User *</label>

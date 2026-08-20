@@ -9,6 +9,7 @@ use App\Core\Audit;
 use App\Core\Database;
 use App\Services\CompanyMatchingService;
 use App\Services\CustomerReconciliationService;
+use App\Services\CustomerReconciliationQueueService;
 use App\Services\CustomerTagService;
 use App\Services\SpreadsheetWorkbookService;
 use RuntimeException;
@@ -19,7 +20,11 @@ final class CustomerReconciliationController extends AbstractController
     public function index(): string
     {
         $this->authorize('customer_reconciliation.view');
-        $statement = Database::pdo()->query('SELECT i.*,t.name tag_name FROM customer_reconciliation_imports i LEFT JOIN customer_tags t ON t.id=i.tag_id ORDER BY i.id DESC LIMIT 20');
+        $pdo = Database::pdo();
+        $tagSelect = \db_table_exists($pdo, 'customer_reconciliation_import_tags')
+            ? "COALESCE((SELECT GROUP_CONCAT(t2.name ORDER BY t2.sort_order,t2.name SEPARATOR ', ') FROM customer_reconciliation_import_tags it2 JOIN customer_tags t2 ON t2.id=it2.tag_id WHERE it2.import_id=i.id),t.name)"
+            : 't.name';
+        $statement = $pdo->query('SELECT i.*,'.$tagSelect.' tag_name FROM customer_reconciliation_imports i LEFT JOIN customer_tags t ON t.id=i.tag_id ORDER BY i.id DESC LIMIT 20');
         return $this->render('customer-reconciliation/index', [
             'imports' => $statement ? ($statement->fetchAll() ?: []) : [],
             'tags' => $this->tags()->all(true),
@@ -64,19 +69,55 @@ final class CustomerReconciliationController extends AbstractController
             foreach (['name', 'customer_number', 'uid', 'zip', 'city', 'country', 'website', 'email'] as $field) {
                 $mapping[$field] = max(0, (int)($_POST['column_'.$field] ?? 0));
             }
-            $summary = $this->service()->analyze($import, (int)($_POST['header_row'] ?? 0), $mapping, (int)($_POST['tag_id'] ?? 0));
-            Audit::log('customer_reconciliation.analyzed', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], $summary);
-            $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
+            $job = $this->queue()->enqueue($import, (int)($_POST['header_row'] ?? 0), $mapping, (array)($_POST['tag_ids'] ?? []));
+            Audit::log('customer_reconciliation.queued', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['total_rows' => (int)$job['total_rows']]);
+            $this->redirect('/admin/tools/customer-reconciliation/progress?token='.$import['import_token']);
         } catch (Throwable $exception) {
             $this->setFlash('danger', $exception->getMessage());
             $this->redirect('/admin/tools/customer-reconciliation/map?token='.$import['import_token']);
         }
     }
 
+    public function progress(): string
+    {
+        $this->authorize('customer_reconciliation.view');
+        $import = $this->import();
+        if (in_array((string)$import['status'], ['analyzed', 'completed'], true)) {
+            $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
+        }
+        return $this->render('customer-reconciliation/progress', [
+            'import' => $import,
+            'job' => $this->queue()->status((int)$import['id']),
+            'flash' => $this->flash(),
+        ]);
+    }
+
+    public function process(): never
+    {
+        $this->authorize('customer_reconciliation.run');
+        \verify_csrf();
+        header('Content-Type: application/json; charset=utf-8');
+        try {
+            $import = $this->import((string)($_POST['token'] ?? ''));
+            $job = $this->queue()->processBatch($import);
+            if ((string)$job['status'] === 'completed') {
+                Audit::log('customer_reconciliation.analyzed', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['total_rows' => (int)$job['total_rows']]);
+            }
+            echo json_encode(['ok' => (string)$job['status'] !== 'failed', 'job' => $job], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422);
+            echo json_encode(['ok' => false, 'error' => $exception->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
+
     public function review(): string
     {
         $this->authorize('customer_reconciliation.view');
         $import = $this->import('', true);
+        if (in_array((string)$import['status'], ['queued', 'processing'], true)) {
+            $this->redirect('/admin/tools/customer-reconciliation/progress?token='.$import['import_token']);
+        }
         if (!in_array((string)$import['status'], ['analyzed', 'completed'], true)) {
             $this->redirect('/admin/tools/customer-reconciliation/map?token='.$import['import_token']);
         }
@@ -101,7 +142,7 @@ final class CustomerReconciliationController extends AbstractController
                 $selections[(int)$rowId] = (int)$customerId;
             }
             $tagged = $this->service()->apply($import, $selections, $this->userId());
-            Audit::log('customer_reconciliation.applied', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['tagged_rows' => $tagged, 'tag_id' => (int)$import['tag_id']]);
+            Audit::log('customer_reconciliation.applied', $this->userId(), 'customer_reconciliation_import', (string)$import['id'], ['tagged_rows' => $tagged, 'tag_ids' => array_map(static fn (array $tag): int => (int)$tag['id'], (array)($import['tags'] ?? []))]);
             $this->setFlash('success', $tagged.' Unternehmen wurden bestätigt und mit dem Tag versehen.');
             $this->redirect('/admin/tools/customer-reconciliation/review?token='.$import['import_token']);
         } catch (Throwable $exception) {
@@ -141,6 +182,12 @@ final class CustomerReconciliationController extends AbstractController
     private function tags(): CustomerTagService
     {
         return new CustomerTagService(Database::pdo());
+    }
+
+    private function queue(): CustomerReconciliationQueueService
+    {
+        $pdo = Database::pdo();
+        return new CustomerReconciliationQueueService($pdo, new SpreadsheetWorkbookService(), new CompanyMatchingService(), new CustomerTagService($pdo));
     }
 
     private function import(string $token = '', bool $withRows = false): array

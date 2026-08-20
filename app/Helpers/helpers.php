@@ -4,6 +4,33 @@ function e(?string $value): string
     return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Formatiert Benutzer für alphabetische Verantwortlichenlisten einheitlich als
+ * "Nachname, Vorname". Historische Datensätze ohne getrennte Namensfelder
+ * werden best-effort über das letzte Wort des Anzeigenamens einsortiert.
+ */
+function wenzel_user_last_first_label(array $user): string
+{
+    $firstName = trim((string)($user['first_name'] ?? ''));
+    $lastName = trim((string)($user['last_name'] ?? ''));
+    $name = trim((string)($user['name'] ?? ''));
+
+    if ($firstName === '' && $lastName === '' && $name !== '') {
+        if (str_contains($name, ',')) {
+            [$lastName, $firstName] = array_pad(array_map('trim', explode(',', $name, 2)), 2, '');
+        } else {
+            $parts = preg_split('/\s+/u', $name) ?: [];
+            $lastName = trim((string)array_pop($parts));
+            $firstName = trim(implode(' ', $parts));
+        }
+    }
+
+    if ($lastName !== '' && $firstName !== '') {
+        return $lastName.', '.$firstName;
+    }
+    return $lastName !== '' ? $lastName : ($firstName !== '' ? $firstName : $name);
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . $path);

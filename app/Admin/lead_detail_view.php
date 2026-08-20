@@ -494,6 +494,7 @@ if ($leadIsDeleted) {
                 <div class="w-lead-facts">
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Verantwortlich</div><div class="w-lead-fact-value"><?= e((string)($lead['user_name'] ?: '—')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Angebot</div><div class="w-lead-fact-value"><?php if (!empty($lead['offer_id'])): ?><a href="/admin/offers/show?id=<?= (int)$lead['offer_id'] ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Ausschreibung</div><div class="w-lead-fact-value"><?php if (!empty($lead['tender_id'])): ?><a href="/admin/tenders/show?id=<?= (int)$lead['tender_id'] ?>"><?= e((string)(($lead['tender_title'] ?? '') ?: 'Ausschreibung öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Beginn</div><div class="w-lead-fact-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Ort</div><div class="w-lead-fact-value"><?= e((string)(($lead['location'] ?? '') ?: '—')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Teams</div><div class="w-lead-fact-value"><?php if (!empty($lead['teams_join_url'])): ?><a href="<?= e((string)$lead['teams_join_url']) ?>" target="_blank" rel="noopener">Besprechung öffnen</a><?php elseif (!empty($lead['is_teams_meeting'])): ?>Wird bei Sync erstellt<?php else: ?>—<?php endif; ?></div></div>
@@ -509,7 +510,7 @@ if ($leadIsDeleted) {
 <div id="lead-followup-appointment-modal" class="uk-modal-container w-lead-modal" uk-modal>
     <div class="uk-modal-dialog uk-modal-body">
         <button class="uk-modal-close-default" type="button" uk-close></button>
-        <div class="w-lead-kicker">Folgeaktivität</div><h2 class="uk-modal-title uk-margin-remove">Folgetermin anlegen</h2><p class="w-small w-muted uk-margin-small-top">Kunde, Ansprechpartner und Angebotsbezug werden automatisch übernommen.</p>
+        <div class="w-lead-kicker">Folgeaktivität</div><h2 class="uk-modal-title uk-margin-remove">Folgetermin anlegen</h2><p class="w-small w-muted uk-margin-small-top">Kunde, Ansprechpartner sowie Angebots- und Ausschreibungsbezug werden automatisch übernommen.</p>
         <?php $defaultStart = date('Y-m-d\TH:i', strtotime('+1 day 09:00')); $defaultEnd = date('Y-m-d\TH:i', strtotime('+1 day 10:00')); ?>
         <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" id="leadFollowupAppointmentForm" class="uk-margin-top">
             <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="create_followup_appointment"><input type="hidden" name="entry_id" id="leadFollowupEntryId" value="">

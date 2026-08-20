@@ -27,6 +27,7 @@ final class OfferPdfService
             http_response_code(404);
             exit('Angebot nicht gefunden');
         }
+        OfferCompanyService::assertOfferBlocksAllowed($pdo, $id);
     
         $marginLeft = (float)offer_setting_value('pdf_margin_left_mm', '15');
         $marginRight = (float)offer_setting_value('pdf_margin_right_mm', '15');
@@ -38,7 +39,7 @@ final class OfferPdfService
         $pdfFontSizeHeading = (float)offer_setting_value('pdf_font_size_heading', '16');
         $pdfEngine = offer_setting_value('pdf_engine', 'auto');
         $useLetterhead = offer_setting_value('pdf_use_letterhead', '1') === '1';
-        $letterheadPath = $useLetterhead ? branding_asset_path('offer_letterhead_pdf') : null;
+        $letterheadPath = $useLetterhead ? OfferCompanyService::letterheadPath($pdo, $offer) : null;
         $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
     
         $renderNativePdf = static function() use ($offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {

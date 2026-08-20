@@ -72,7 +72,7 @@ foreach ([
     "if (trim(strip_tags(\$resolvedValue)) === '')",
     '.meta td.meta-label{',
     '.meta td.meta-value{',
-    'SetDocTemplate(self::documentLetterheadTemplatePath(), true)',
+    'SetDocTemplate(self::documentLetterheadTemplatePath($pdo,$document), true)',
     "'tempDir'=>self::mpdfTempRoot()",
     'Seite {PAGENO} von {nbpg}',
     'applyTemplateVariables',

@@ -8,6 +8,8 @@ use App\Admin\Ui;
 /** @var string $type */
 /** @var string $status */
 /** @var string $completion */
+/** @var string $responsibleUserFilter */
+/** @var list<array{id:int|string,name:string,display_name:string}> $leadFilterUsers */
 /** @var string $scope */
 /** @var int $offerId */
 /** @var int $leadTotal */
@@ -106,6 +108,16 @@ foreach ($rows as $periodRow) {
                 <option value="active"<?= \selected($completion, 'active') ?>>Nicht abgeschlossen</option>
                 <option value="all"<?= \selected($completion, 'all') ?>>Alle Leads</option>
                 <option value="closed"<?= \selected($completion, 'closed') ?>>Nur abgeschlossen</option>
+            </select>
+        </div>
+        <div class="wc-field">
+            <label class="wc-field__label" for="leadResponsibleFilter">Verantwortlich</label>
+            <select class="wc-select" id="leadResponsibleFilter" name="responsible_user_id">
+                <option value="">Alle Verantwortlichen</option>
+                <option value="unassigned"<?= \selected($responsibleUserFilter, 'unassigned') ?>>Nicht zugewiesen</option>
+                <?php foreach ($leadFilterUsers as $user): ?>
+                    <option value="<?= (int)$user['id'] ?>"<?= \selected($responsibleUserFilter, (string)$user['id']) ?>><?= e((string)$user['display_name']) ?></option>
+                <?php endforeach; ?>
             </select>
         </div>
         <div class="wc-actions">

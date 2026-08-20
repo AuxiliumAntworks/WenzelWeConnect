@@ -35,6 +35,21 @@ final class CustomerReconciliationService
         $statement = $this->pdo->prepare('SELECT i.*,t.name tag_name,t.color tag_color FROM customer_reconciliation_imports i LEFT JOIN customer_tags t ON t.id=i.tag_id WHERE i.import_token=:token LIMIT 1');
         $statement->execute([':token' => $token]);
         $import = $statement->fetch(PDO::FETCH_ASSOC) ?: null;
+        if ($import) {
+            $import['tags'] = [];
+            try {
+                $tagStatement = $this->pdo->prepare('SELECT t.* FROM customer_tags t JOIN customer_reconciliation_import_tags it ON it.tag_id=t.id WHERE it.import_id=:id ORDER BY t.sort_order,t.name');
+                $tagStatement->execute([':id' => $import['id']]);
+                $import['tags'] = $tagStatement->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            } catch (Throwable) {
+                // Abwärtskompatibel, solange Migration 270 noch nicht eingespielt ist.
+            }
+            if ($import['tags'] === [] && !empty($import['tag_id'])) {
+                $legacyTag = $this->tags->get((int)$import['tag_id']);
+                $import['tags'] = $legacyTag ? [$legacyTag] : [];
+            }
+            $import['tag_names'] = implode(', ', array_map(static fn (array $tag): string => (string)$tag['name'], $import['tags']));
+        }
         if ($import && $withRows) {
             $rows = $this->pdo->prepare('SELECT r.*,c.main_customer_number,c.name customer_name,c.zip customer_zip,c.city customer_city FROM customer_reconciliation_rows r LEFT JOIN customers c ON c.id=r.customer_id WHERE r.import_id=:id ORDER BY r.source_row_number');
             $rows->execute([':id' => $import['id']]);
@@ -48,10 +63,16 @@ final class CustomerReconciliationService
         return $this->workbooks->inspect($this->workbooks->absolutePath((string)$import['source_path']));
     }
 
-    public function analyze(array $import, int $headerRow, array $mapping, int $tagId): array
+    public function analyze(array $import, int $headerRow, array $mapping, array $tagIds): array
     {
-        if (!$this->tags->get($tagId, true)) {
-            throw new RuntimeException('Bitte einen aktiven Tag auswählen.');
+        $tagIds = array_values(array_unique(array_filter(array_map('intval', $tagIds), static fn (int $id): bool => $id > 0)));
+        if ($tagIds === []) {
+            throw new RuntimeException('Bitte mindestens einen aktiven Tag auswählen.');
+        }
+        foreach ($tagIds as $tagId) {
+            if (!$this->tags->get($tagId, true)) {
+                throw new RuntimeException('Mindestens ein gewählter Tag ist nicht mehr aktiv.');
+            }
         }
         $nameColumn = (int)($mapping['name'] ?? 0);
         if ($headerRow < 1 || $nameColumn < 1) {
@@ -95,8 +116,14 @@ final class CustomerReconciliationService
             if ($summary['total'] < 1) {
                 throw new RuntimeException('Unterhalb der Kopfzeile wurden keine Datensätze gefunden.');
             }
+            $deleteTags = $this->pdo->prepare('DELETE FROM customer_reconciliation_import_tags WHERE import_id=:id');
+            $deleteTags->execute([':id' => $import['id']]);
+            $insertTag = $this->pdo->prepare('INSERT INTO customer_reconciliation_import_tags (import_id,tag_id,created_at) VALUES (:import,:tag,NOW())');
+            foreach ($tagIds as $tagId) {
+                $insertTag->execute([':import' => $import['id'], ':tag' => $tagId]);
+            }
             $update = $this->pdo->prepare("UPDATE customer_reconciliation_imports SET status='analyzed',header_row=:header,mapping_json=:mapping,summary_json=:summary,tag_id=:tag,total_rows=:total,matched_rows=:matched,review_rows=:review,ambiguous_rows=:ambiguous,unmatched_rows=:unmatched,analyzed_at=NOW(),updated_at=NOW() WHERE id=:id");
-            $update->execute([':header' => $headerRow, ':mapping' => json_encode($mapping), ':summary' => json_encode($summary), ':tag' => $tagId, ':total' => $summary['total'], ':matched' => $summary['matched'], ':review' => $summary['review'], ':ambiguous' => $summary['ambiguous'], ':unmatched' => $summary['unmatched'], ':id' => $import['id']]);
+            $update->execute([':header' => $headerRow, ':mapping' => json_encode($mapping), ':summary' => json_encode($summary), ':tag' => $tagIds[0], ':total' => $summary['total'], ':matched' => $summary['matched'], ':review' => $summary['review'], ':ambiguous' => $summary['ambiguous'], ':unmatched' => $summary['unmatched'], ':id' => $import['id']]);
             $this->pdo->commit();
         } catch (Throwable $exception) {
             if ($this->pdo->inTransaction()) {
@@ -109,9 +136,9 @@ final class CustomerReconciliationService
 
     public function apply(array $import, array $selections, int $userId): int
     {
-        $tag = $this->tags->get((int)$import['tag_id'], true);
-        if (!$tag) {
-            throw new RuntimeException('Der gewählte Tag ist nicht mehr aktiv.');
+        $tags = array_values(array_filter((array)($import['tags'] ?? []), static fn (array $tag): bool => !empty($tag['is_active'])));
+        if ($tags === []) {
+            throw new RuntimeException('Die gewählten Tags sind nicht mehr aktiv.');
         }
         $rowsStatement = $this->pdo->prepare('SELECT * FROM customer_reconciliation_rows WHERE import_id=:id ORDER BY source_row_number');
         $rowsStatement->execute([':id' => $import['id']]);
@@ -130,7 +157,9 @@ final class CustomerReconciliationService
                 if (!in_array($customerId, $allowed, true)) {
                     throw new RuntimeException('Eine gewählte Zuordnung ist für diesen Datensatz nicht zulässig.');
                 }
-                $this->tags->assign($customerId, (int)$tag['id'], (int)$import['id'], $userId);
+                foreach ($tags as $tag) {
+                    $this->tags->assign($customerId, (int)$tag['id'], (int)$import['id'], $userId);
+                }
                 $updateRow->execute([':customer' => $customerId, ':user' => $userId, ':id' => $rowId, ':import' => $import['id']]);
                 $row['customer_id'] = $customerId;
                 $row['tag_applied'] = 1;
@@ -138,7 +167,7 @@ final class CustomerReconciliationService
             }
             unset($row);
             $outputRelative = 'customer_reconciliation/'.$import['import_token'].'/result.xlsx';
-            $this->writeResult($import, $rows, $tag, $outputRelative);
+            $this->writeResult($import, $rows, $tags, $outputRelative);
             $update = $this->pdo->prepare("UPDATE customer_reconciliation_imports SET status='completed',output_path=:path,tagged_rows=:tagged,applied_by=:user,applied_at=NOW(),updated_at=NOW() WHERE id=:id");
             $update->execute([':path' => $outputRelative, ':tagged' => $tagged, ':user' => $userId, ':id' => $import['id']]);
             $this->pdo->commit();
@@ -151,7 +180,7 @@ final class CustomerReconciliationService
         return $tagged;
     }
 
-    private function writeResult(array $import, array $rows, array $tag, string $outputRelative): void
+    private function writeResult(array $import, array $rows, array $tags, string $outputRelative): void
     {
         $customerIds = array_values(array_unique(array_filter(array_map(static fn (array $row): int => (int)($row['customer_id'] ?? 0), $rows))));
         $customers = [];
@@ -171,7 +200,7 @@ final class CustomerReconciliationService
                 $confirmed ? 'Ja' : 'Nein',
                 $confirmed ? 'Bestätigt' : $this->statusLabel((string)$row['match_status']),
                 $customer['main_customer_number'] ?? '', $customer['name'] ?? '', (string)$row['match_score'].' %', (string)$row['match_method'],
-                $confirmed ? (string)$tag['name'] : '', $confirmed ? '' : 'Keine Zuordnung bestätigt',
+                $confirmed ? implode(', ', array_map(static fn (array $tag): string => (string)$tag['name'], $tags)) : '', $confirmed ? '' : 'Keine Zuordnung bestätigt',
             ];
         }
         $this->workbooks->appendResults($this->workbooks->absolutePath((string)$import['source_path']), $this->workbooks->absolutePath($outputRelative), (int)$import['header_row'], $results);
