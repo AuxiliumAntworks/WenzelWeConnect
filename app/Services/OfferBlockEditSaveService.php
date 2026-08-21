@@ -355,7 +355,7 @@ final class OfferBlockEditSaveService
                     : (in_array(trim((string)($_POST['edit_status'] ?? 'open')), ['open', 'complete', 'skipped'], true)
                         ? trim((string)($_POST['edit_status'] ?? 'open'))
                         : 'open'),
-                ':required_hint'=>trim((string)($_POST['required_hint'] ?? '')),
+                ':required_hint'=>trim((string)($_POST['required_hint'] ?? ($block['required_hint'] ?? ''))),
                 ':updated_by'=>current_user_id(),
                 ':id'=>$blockInstanceId,
                 ':offer_id'=>$offerId,

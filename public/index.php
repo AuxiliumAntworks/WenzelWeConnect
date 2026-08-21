@@ -6180,6 +6180,7 @@ function permission_category_label(string $category): string
         'system' => 'System',
         'blocks' => 'Bausteine & Preise',
         'communication' => 'Kommunikation',
+        'newsletters' => 'Newsletter',
         'revenue' => 'Umsätze & Deckungsbeiträge',
     ];
     return $labels[$category] ?? ucfirst($category);
@@ -29700,35 +29701,38 @@ function offer_service_options_form_html(array $items, string $prefix = 'service
             if ($selectedId <= 0 || !isset($servicesById[$selectedId])) {
                 $selectedId = $services ? (int)($services[0]['id'] ?? 0) : 0;
             }
-            $html = '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Laufzeiten · '.htmlspecialchars($freightTypeLabel, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong><br>Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zur Frachtart dieser Logistik-Gruppe und zum Empfängerland passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis.</div></div>';
-            $html .= '<div class="uk-width-1-1"><label>Enthaltene Leistung</label><select class="uk-select" name="selected_service_id">';
+            $transitTimeHint = 'Laufzeiten · '.$freightTypeLabel.'. Die Leistungen werden zentral gepflegt. Es werden nur Leistungen angezeigt, die zur Frachtart dieser Logistik-Gruppe und zum Empfängerland passen. In diesem Angebot wird genau eine enthaltene Leistung ausgewählt; diese hat keinen Aufpreis. Änderungen, neue Leistungen und Aufpreise erfolgen zentral unter Angebote → Leistungen.';
+            $html = '<div class="uk-width-1-1" data-transit-time-service-editor><label class="uk-flex uk-flex-middle"><span>Enthaltene Leistung</span><span class="uk-margin-small-left" data-transit-time-info role="img" tabindex="0" aria-label="Hinweis zu Laufzeiten" title="'.htmlspecialchars($transitTimeHint, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" uk-icon="info" uk-tooltip></span></label><select class="uk-select" name="selected_service_id" data-transit-time-service-select>';
             foreach ($services as $service) {
                 $label = trim((string)($service['title'] ?? '')) ?: ('Leistung #'.(int)($service['id'] ?? 0));
                 $countries = offer_service_countries_label($service);
                 $html .= '<option value="'.(int)$service['id'].'"'.selected((string)$selectedId, (string)(int)$service['id']).'>'.htmlspecialchars($label.' · '.$countries, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</option>';
             }
-            $html .= '</select><div class="w-small w-muted uk-margin-small-top">Änderungen, neue Leistungen und Aufpreise erfolgen zentral unter Angebote → Leistungen. Der Baustein Zusatzleistungen verwendet dieselbe Datenbasis automatisch.</div></div>';
-            if ($selectedId > 0 && isset($servicesById[$selectedId])) {
-                $selected = $servicesById[$selectedId];
-                $html .= '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card"><strong>'.htmlspecialchars((string)$selected['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong>';
-                if (trim((string)$selected['description']) !== '') { $html .= '<div class="uk-margin-small-top">'.offer_service_description_html((string)$selected['description']).'</div>'; }
+            $html .= '</select><div class="uk-margin-top" data-transit-time-service-previews>';
+            foreach ($services as $service) {
+                $serviceId = (int)($service['id'] ?? 0);
+                if ($serviceId <= 0) { continue; }
+                $html .= '<div data-transit-time-service-preview="'.$serviceId.'"'.($serviceId === $selectedId ? '' : ' hidden').'><div class="uk-card uk-card-default uk-card-body w-card"><strong>'.htmlspecialchars((string)$service['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong>';
+                if (trim((string)$service['description']) !== '') { $html .= '<div class="uk-margin-small-top">'.offer_service_description_html((string)$service['description']).'</div>'; }
                 $html .= '<div class="w-small w-muted uk-margin-small-top">Im Angebot enthalten · kein Aufpreis</div></div></div>';
             }
+            $html .= '</div></div>';
             return $html;
         }
         if ($isAdditionalServicesContext) {
             $offerId = (int)($contextBlock['offer_id'] ?? 0);
             $selectedId = $offerId > 0 ? offer_selected_transit_service_id_for_logistics_child($offerId, (int)($contextBlock['id'] ?? 0)) : 0;
             $count = 0;
-            $html = '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zusatzleistungen</strong><br>Diese Leistungen kommen aktuell noch aus der zentralen Leistungsdatenbasis. Für eine angebotsspezifische Bearbeitung übernehmen Sie die Leistungen zuerst in dieses Angebot. Danach öffnet sich derselbe Baustein automatisch als Bearbeitungsmaske mit editierbaren Feldern je Leistung.</div><input type="hidden" name="takeover_additional_services_marker" value="0"></div>';
-            $html .= '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Leistung</th><th>Aufpreis</th><th>Länder</th></tr></thead><tbody>';
+            $additionalServicesHint = 'Diese Leistungen kommen aktuell noch aus der zentralen Leistungsdatenbasis. Für eine angebotsspezifische Bearbeitung übernehmen Sie die Leistungen zuerst in dieses Angebot. Danach öffnet sich derselbe Baustein als Bearbeitungsmaske mit editierbaren Feldern je Leistung. Spätere Änderungen in den zentralen Einstellungen verändern dieses Angebot nicht automatisch.';
+            $html = '<input type="hidden" name="takeover_additional_services_marker" value="0">';
+            $html .= '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th><span class="uk-flex uk-flex-middle"><span>Leistung</span><span class="uk-margin-small-left" data-additional-services-info role="img" tabindex="0" aria-label="Hinweis zu Zusatzleistungen" title="'.htmlspecialchars($additionalServicesHint, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" uk-icon="info" uk-tooltip></span></span></th><th>Aufpreis</th><th>Länder</th></tr></thead><tbody>';
             foreach ($services as $service) {
                 if ($selectedId > 0 && (int)$service['id'] === $selectedId) { continue; }
                 $count++;
                 $html .= '<tr><td><strong>'.htmlspecialchars((string)$service['title'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</strong><div class="w-small w-muted">Laufzeit: '.htmlspecialchars(offer_service_runtime_label($service), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div class="w-small w-muted">'.htmlspecialchars(mb_strimwidth(offer_service_description_plain((string)$service['description']), 0, 180, '…', 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div></td><td>'.htmlspecialchars(offer_service_price_label($service), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td><td>'.htmlspecialchars(offer_service_countries_label($service), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</td></tr>';
             }
             if ($count === 0) { $html .= '<tr><td colspan="3"><div class="w-empty">Keine weitere aktive Zusatzleistung vorhanden.</div></td></tr>'; }
-            $html .= '</tbody></table></div><div class="uk-margin-small-top uk-flex uk-flex-wrap uk-flex-middle" style="gap:8px"><button type="submit" name="takeover_additional_services_marker" value="1" formmethod="post" formaction="/admin/offers/block-edit?offer_id='.(int)($contextBlock['offer_id'] ?? 0).'&amp;id='.(int)($contextBlock['id'] ?? 0).'&amp;force_takeover_additional_services=1" onclick="var f=document.getElementById(&#039;wSaveActionField&#039;); if(f){f.value=&#039;takeover_additional_services&#039;;}" class="uk-button w-primary uk-button-small"><span uk-icon="copy"></span> Leistungen übernehmen und bearbeiten</button><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/services"><span uk-icon="settings"></span> Zentrale Leistungen pflegen</a></div><div class="w-small w-muted uk-margin-small-top">Nach der Übernahme öffnet sich dieser Baustein als Angebotskopie mit editierbaren Feldern. Spätere Änderungen in den zentralen Einstellungen verändern dieses Angebot nicht automatisch.</div></div>';
+            $html .= '</tbody></table><div class="uk-card-footer" data-additional-services-actions><div class="w-actions"><button type="submit" name="takeover_additional_services_marker" value="1" formmethod="post" formaction="/admin/offers/block-edit?offer_id='.(int)($contextBlock['offer_id'] ?? 0).'&amp;id='.(int)($contextBlock['id'] ?? 0).'&amp;force_takeover_additional_services=1" class="uk-button w-primary"><span uk-icon="copy"></span> Leistungen übernehmen und bearbeiten</button><a class="uk-button uk-button-default" href="/admin/offers/services"><span uk-icon="settings"></span> Zentrale Leistungen pflegen</a></div></div></div></div>';
             return $html;
         }
         if (str_starts_with($prefix, 'default_service')) {

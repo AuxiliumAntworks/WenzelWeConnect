@@ -6,7 +6,9 @@
     if (isset($_GET['template_loaded'])) { echo '<div class="uk-alert-success" uk-alert>Aktuelle Bausteinvorlage wurde geladen. Bitte prüfen Sie den Inhalt und speichern Sie weitere Anpassungen bei Bedarf.</div>'; }
     if (isset($_GET['previous_completed'])) { echo '<div class="uk-alert-success" uk-alert><strong>Vorheriger Baustein abgeschlossen.</strong> Die Änderungen wurden gespeichert und der Bearbeitungsstatus auf „fertig“ gesetzt.</div>'; }
 
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">'.e($block['title'] ?: $block['library_name']).'</h2><p class="w-card-subtitle">'.e($block['group_name'] ?: $block['group_code']).' · '.e($block['block_code']).'</p></div><div class="w-actions">';
+    $blockDisplayTitle = trim((string)($block['title'] ?: $block['library_name']));
+    $blockContextHint = trim((string)($block['library_name'] ?: $blockDisplayTitle)).' · '.trim((string)($block['group_name'] ?: $block['group_code']));
+    echo '<div class="w-actionbar"><div class="uk-flex uk-flex-middle"><h2 class="w-card-title uk-margin-remove">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
     echo '<a class="uk-button w-block-toolbar-close" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span> Schließen</a>';
     if ($prevId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
     if ($nextId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
@@ -216,47 +218,41 @@
         if ($areaLabel !== '') { $positionParts[] = $areaLabel; }
     } catch (Throwable) {}
     if (!$positionParts) { $positionParts[] = trim((string)($block['title'] ?: $block['library_name'])); }
-
-    echo '<div class="w-form-section"><h3 class="w-section-title">Position im Angebot</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-2@m"><label>Struktur</label><div class="uk-input uk-flex uk-flex-middle" style="background:#f7f8fa;">'.e(implode(' → ', $positionParts)).'</div><div class="w-small w-muted">Wird zentral über die Strukturzuordnung des Bausteins gesteuert.</div></div>';
-    echo '<div class="uk-width-1-4@m"><label>Automatische Nummerierung</label><div class="uk-input uk-flex uk-flex-middle" style="background:#f7f8fa;">'.e((string)($block['display_number'] ?: '—')).'</div><div class="w-small w-muted">Nur Anzeige, nicht bearbeitbar.</div></div>';
     $currentPageBreakMode = offer_block_page_flow_mode($block, $blockData);
     $currentKeepTogether = offer_block_keep_together($block, $blockData);
+    $introLayoutMode = $currentPageBreakMode;
     if (offer_is_intro_pdf_block($block)) {
         $introLayoutMode = $currentPageBreakMode === 'none' ? 'none' : 'before';
-        echo '<div class="uk-width-1-4@m"><label>Deckblatt / Einleitung im PDF</label><select class="uk-select" name="page_break_mode">';
-        echo '<option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option>';
-        echo '<option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option>';
-        echo '</select><div class="w-small w-muted">Steuert ausschließlich, ob Deckblatt und Einleitung gemeinsam oder getrennt ausgegeben werden.</div></div>';
-    } else {
-        echo '<div class="uk-width-1-4@m"><label>Seitenumbruch im PDF</label><select class="uk-select" name="page_break_mode">';
-        foreach (offer_page_break_mode_options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
-        echo '</select><div class="w-small w-muted">Seitenumbrüche werden nur ausgeführt, wenn sie hier gesetzt sind.</div></div>';
     }
-    echo '</div></div>';
 
-    echo '<div class="w-form-section"><h3 class="w-section-title">Inhalt</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-1"><label>Bausteintitel</label><input class="uk-input" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">KAL-015: Dieser Titel erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
+    echo '<div class="w-form-section" data-priority-step="1"><h3 class="w-section-title">Position im Angebot</h3><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-2-3@m"><label>Struktur</label><div class="uk-input uk-flex uk-flex-middle w-soft">'.e(implode(' → ', $positionParts)).'</div><div class="w-small w-muted">Wird zentral über die Strukturzuordnung des Bausteins gesteuert.</div></div>';
+    echo '<div class="uk-width-1-3@m">';
+    if (offer_is_intro_pdf_block($block)) {
+        echo '<label>Deckblatt / Einleitung im PDF</label><select class="uk-select" name="page_break_mode"><option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option><option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option></select><div class="w-small w-muted">Steuert, ob Deckblatt und Einleitung gemeinsam oder getrennt ausgegeben werden.</div>';
+    } else {
+        echo '<label>Seitenumbruch im PDF</label><select class="uk-select" name="page_break_mode">';
+        foreach (offer_page_break_mode_options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
+        echo '</select><div class="w-small w-muted">Steuert den Seitenbeginn dieses Bausteins.</div>';
+    }
+    echo '</div></div></div>';
+
+    echo '<div class="w-form-section"><div class="uk-grid-small" uk-grid>';
     // v198: Seitenhinweis wird nicht mehr aktiv gepflegt. Der vorhandene Wert bleibt technisch erhalten, ist aber kein UI-Feld mehr.
     echo '<input type="hidden" name="page_hint" value="'.e((string)($block['page_hint'] ?? '')).'">';
     $currentAlign = offer_normalize_text_align($blockData['text_align'] ?? ($block['default_text_align'] ?? 'left'));
-    echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body" style="border-left:4px solid #82BC21;padding:14px 16px;"><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><label><strong>PDF-Textausrichtung für diesen Baustein</strong></label><div class="w-small w-muted">Diese Einstellung gilt für den gesamten freien Text dieses Angebotsbausteins im PDF. Sie gehört nicht zum ausgewählten Mustertext.</div></div><div class="uk-width-1-3@m"><select class="uk-select" name="text_align">';
-    foreach (offer_allowed_text_aligns() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
-    echo '</select></div></div></div></div>';
+    $templateTargetHint = '';
     if ($textTemplates) {
         $templateTargetHint = ($editorKind === 'free_text' || $editorKind === 'text')
             ? 'Fügt nur Text in das Inhaltsfeld ein. Die PDF-Ausrichtung oben bleibt unverändert und steuert den gesamten Baustein.'
             : 'Fügt nur Text in den einleitenden Text vor dem strukturierten Inhalt ein. Tabelle/Staffelwerte bleiben unverändert.';
-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body" style="padding:14px 16px;"><label><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select"><option value="">Mustertext wählen …</option>';
-        foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(offer_text_template_freight_types()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
-        echo '</select></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default js-insert-text-template">Text einfügen</button></div></div><div class="w-small w-muted uk-margin-small-top">Mustertexte werden unter Einstellungen → Mustertexte administriert.</div></div></div>';
     }
     $systemVariableChips = ['{customer_name}', '{offer_number}', '{offer.valid_until}', '{wenzel_signatur_innendienst}', '{wenzel_signatur_aussendienst}', '{pdf_pagebreak}'];
     if (wenzel_offer_is_offer_terms_block($block)) {
         array_unshift($systemVariableChips, wenzel_offer_customer_payment_terms_variable());
     }
-    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Variablen:</strong> '; $chips=[]; foreach($globalVariables as $gv){ $chips[]='<code>{'.e($gv['variable_key']).'}</code>'; } foreach($systemVariableChips as $chip){ $chips[]='<code>'.e($chip).'</code>'; } echo implode(' ', array_unique($chips)).'</div></div>';
     $isPlainTextEditor = ($editorKind === 'free_text' || $editorKind === 'text');
+    $deferStructuredPostContent = false;
     if ($editorKind === 'freight_spot') {
         // Neue Tagespreis-Bausteine starten vollständig leer. Zusätzlich werden
         // künstliche/inhaltslose Alt-Zeilen aus früheren Paketständen beim Laden entfernt.
@@ -295,7 +291,7 @@
             }
             return $html.'</select>';
         };
-        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Frachtkosten SPOT</strong><br>Dieser Baustein arbeitet nach der neuen Tagespreis-Logik: Werte werden entweder direkt in der Spot-Matrix erfasst oder aus einer beantworteten Schnell-Preisanfrage übernommen. Neue Preisanfragen werden ausschließlich unter Angebote → Preisanfragen erstellt.</div></div>';
+        $spotDirectHint = 'Frachtkosten SPOT. Werte werden entweder direkt in der Spot-Matrix erfasst oder aus einer beantworteten Schnell-Preisanfrage übernommen. Neue Preisanfragen werden ausschließlich unter Angebote → Preisanfragen erstellt.';
         if (isset($_GET['spot_takeover_error']) && (string)$_GET['spot_takeover_error'] === 'not_ready') { echo '<div class="uk-width-1-1"><div class="uk-alert-warning" uk-alert>Diese Preisanfrage kann noch nicht übernommen werden, weil keine verwertbaren Transport- oder Positionsdaten vorhanden sind.</div></div>'; }
         if (isset($_GET['spot_takeover_error']) && (string)$_GET['spot_takeover_error'] === 'no_selection') { echo '<div class="uk-width-1-1"><div class="uk-alert-warning" uk-alert>Bitte zuerst eine Preisanfrage auswählen.</div></div>'; }
         if (isset($_GET['spot_takeover_error']) && (string)$_GET['spot_takeover_error'] === 'missing') { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>Die ausgewählte Preisanfrage wurde nicht gefunden oder ist nicht mehr verfügbar.</div></div>'; }
@@ -303,7 +299,7 @@
         if (isset($_GET['spot_takeover_error']) && (string)$_GET['spot_takeover_error'] === 'invalid_target') { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>Die Übernahme konnte nicht ausgeführt werden, weil Angebot oder Baustein-ID fehlen.</div></div>'; }
         if (isset($_GET['spot_takeover_error']) && (string)$_GET['spot_takeover_error'] === 'failed') { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" uk-alert>Die Preisanfrage konnte technisch nicht übernommen werden. Bitte erneut speichern oder die Preisanfrage öffnen und prüfen.</div></div>'; }
         if (isset($_GET['spot_request_taken'])) { echo '<div class="uk-width-1-1"><div class="uk-alert-success" uk-alert>Preisanfrage #'.(int)$_GET['spot_request_taken'].' wurde in diesen Spot-Baustein übernommen.</div></div>'; }
-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card" style="border-left:4px solid #82BC21"><h3 class="w-section-title uk-margin-remove">Direkte Eingabe der Tagespreis-Werte</h3><p class="w-card-subtitle uk-margin-small-top">Für manuell erfasste Tagespreise: Art, Relation und Angebotszeilen direkt pflegen. Für disponierte Tagespreise bitte unten eine beantwortete Preisanfrage übernehmen.</p><div class="uk-grid-small uk-margin-small-top" uk-grid>';
+        echo '<div class="uk-width-1-1"><section class="wc-section" data-spot-direct-section><header class="wc-section__header"><div class="wc-section__heading"><div class="uk-flex uk-flex-middle"><h3 class="wc-section__title">Direkte Eingabe der Tagespreis-Werte</h3><span class="uk-margin-small-left" data-spot-direct-info role="img" tabindex="0" aria-label="Hinweis zur Tagespreis-Direkteingabe" title="'.e($spotDirectHint).'" uk-icon="info" uk-tooltip></span></div><p class="wc-section__subtitle">Für manuell erfasste Tagespreise: Art, Relation und Angebotszeilen direkt pflegen. Für disponierte Tagespreise bitte unten eine beantwortete Preisanfrage übernehmen.</p></div></header><div class="wc-section__body"><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-1-4@m"><label>Leistungsdatum von</label><input class="uk-input" type="date" name="spot_service_date_from" value="'.e((string)($blockData['spot_service_date_from'] ?? '')).'"></div>';
         echo '<div class="uk-width-1-4@m"><label>Leistungsdatum bis</label><input class="uk-input" type="date" name="spot_service_date_to" value="'.e((string)($blockData['spot_service_date_to'] ?? '')).'"></div>';
         echo '<div class="uk-width-1-4@m"><label>Laufzeit</label><input class="uk-input" name="spot_transit_time" value="'.e((string)($blockData['spot_transit_time'] ?? '')).'" placeholder="z.B. 24/48h oder 1–2 Werktage"></div>';
@@ -317,7 +313,7 @@
         echo '<div><label class="uk-flex uk-flex-top" style="gap:10px;cursor:pointer"><input class="uk-checkbox uk-margin-small-top" type="checkbox" name="spot_show_ftl_total_price_pdf" value="1"'.checked(!empty($spotPdfTotalSettings['ftl'])).'><span><strong>Gesamtpreis FTL</strong><span class="w-small w-muted uk-display-block">Gibt die Summe aus FTL-Anzahl × Einzelpreis im PDF aus.</span></span></label></div>';
         echo '</div></div></div>';
         echo '<div class="uk-width-1-1"><label>Einleitender Text vor der Spot-Matrix</label><textarea class="uk-textarea js-offer-block-content" rows="4" name="content">'.e($block['content']).'</textarea></div>';
-        echo '</div></div></div>';
+        echo '</div></div></section></div>';
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body"><h3 class="w-section-title uk-margin-remove">Spot-Angebotswerte</h3><p class="w-card-subtitle uk-margin-small-top">Die direkte Eingabe folgt derselben Struktur wie die Schnell-Preisanfrage: <strong>LTL-/Stückgut-Relation / Länderbereich</strong> mit mehreren Positionen oder <strong>FTL-Relation</strong>. Beim Speichern werden daraus die PDF-/Angebotszeilen erzeugt.</p></div></div></div>';
         $ltlGroups = offer_freight_spot_ltl_groups($spotRows);
         $ftlRows = offer_freight_spot_ftl_rows($spotRows);
@@ -604,7 +600,8 @@
 })();</script>
 HTML;
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card uk-margin-top" style="border-left:4px solid #111429"><div class="w-actionbar uk-margin-remove">';
-        echo '<div><h3 class="w-section-title uk-margin-remove">Werte aus Schnell-Preisanfrage übernehmen</h3><p class="w-card-subtitle uk-margin-small-top">Bestehende Schnell-Preisanfragen werden nicht mehr im Baustein gelistet. Öffnen Sie die eigene Suchseite, wählen Sie die passende Anfrage und übernehmen Sie diese mit einem Klick.</p></div>';
+        $spotTakeoverHint = 'Saubere Tagespreis-Logik. In diesem Baustein gibt es nur Direktwerte und die Übernahme aus beantworteten Schnell-Preisanfragen. Dadurch bleibt der Dispo-Workflow getrennt vom Angebot, während die Ergebniswerte einfach in Frachtkosten SPOT übernommen werden.';
+        echo '<div><div class="uk-flex uk-flex-middle"><h3 class="w-section-title uk-margin-remove">Werte aus Schnell-Preisanfrage übernehmen</h3><span class="uk-margin-small-left" data-spot-takeover-info role="img" tabindex="0" aria-label="Hinweis zur Tagespreis-Übernahme" title="'.e($spotTakeoverHint).'" uk-icon="info" uk-tooltip></span></div><p class="w-card-subtitle uk-margin-small-top">Bestehende Schnell-Preisanfragen werden nicht mehr im Baustein gelistet. Öffnen Sie die eigene Suchseite, wählen Sie die passende Anfrage und übernehmen Sie diese mit einem Klick.</p></div>';
         $spotSearchUrl = '/admin/offers/price-requests/search-for-spot?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'&popup=1';
         echo '<div class="w-actions"><a class="uk-button w-primary js-spot-search-popup" href="'.$spotSearchUrl.'" target="_blank" rel="noopener"><span uk-icon="search"></span> Schnell-Preisanfrage suchen</a></div>';
         echo '</div><div class="w-soft uk-margin-small-top" style="padding:12px 14px;border-radius:14px"><div class="w-small w-muted">Die Übernahme bringt Transportdaten, Positionen, vorhandene Positionspreise und – falls vorhanden – den Bearbeiter der Preisantwort in diesen Baustein. Bei manueller Preiseingabe kann optional ein zuständiger Disponent hinterlegt werden.</div></div>';
@@ -624,7 +621,6 @@ HTML;
         if (isset($_GET['spot_request_disabled'])) {
             echo '<div class="uk-width-1-1"><div class="uk-alert-warning uk-margin-top" uk-alert>Preisanfragen werden nicht direkt aus dem Angebotsbaustein gesendet. Bitte unter Angebote → Preisanfragen anlegen und hier nach der Dispo-Antwort übernehmen.</div></div>';
         }
-        echo '<div class="uk-width-1-1"><div class="uk-alert-primary uk-margin-top" uk-alert><strong>Saubere Tagespreis-Logik</strong><br>In diesem Baustein gibt es nur Direktwerte und die Übernahme aus beantworteten Schnell-Preisanfragen. Dadurch bleibt der Dispo-Workflow getrennt vom Angebot, während die Ergebniswerte einfach in <strong>Frachtkosten SPOT</strong> übernommen werden.</div></div>';
     } elseif ($editorKind === 'logistics_group') {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Logistik-Leistungen</strong><br>Dieser Überbaustein fasst vorhandene Bausteine dieses Angebots zusammen. Die Inhalte bleiben in den Originalbausteinen bearbeitbar; hier wird nur die Zuordnung für die gemeinsame PDF-Ausgabe gesteuert.</div></div>';
         $selectedFreightType = offer_logistics_freight_type_from_parent(
@@ -778,9 +774,9 @@ HTML;
         echo '<div class="uk-width-1-1"><label>Text / Inhalt</label><textarea class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Dieser Text wird als normaler Textbaustein im PDF ausgegeben.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } else {
-        $introLabel = offer_is_fuel_surcharge_block($block) ? 'Einleitender Text vor der Treibstoffzuschlags-Tabelle' : 'Einleitender Text vor dem strukturierten Inhalt';
-        echo '<div class="uk-width-1-1"><label>'.e($introLabel).'</label><textarea class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Erscheint im PDF vor dem strukturierten Inhalt dieses Bausteins.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Ausleitender Text nach dem strukturierten Inhalt</label><textarea class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Erscheint im PDF nach dem strukturierten Inhalt dieses Bausteins.</div></div>';
+        $introLabel = offer_is_fuel_surcharge_block($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
+        echo '<div class="uk-width-1-1" data-priority-step="2"><label>'.e($introLabel).'</label><textarea class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Erscheint im PDF vor den bausteinbezogenen Detailinformationen.</div></div>';
+        $deferStructuredPostContent = true;
     }
     if ($editorKind === 'scale') {
         $scaleRowsForEdit = $blockData['scale_rows'] ?? [];
@@ -830,7 +826,26 @@ HTML;
     if ($editorKind === 'service_options') {
         echo offer_service_options_form_html($blockData['service_options'] ?? [], 'service', $block, $blockData);
     }
+    if ($deferStructuredPostContent) {
+        echo '<div class="uk-width-1-1" data-priority-step="4"><label>Ausleittext</label><textarea class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Erscheint im PDF nach den bausteinbezogenen Detailinformationen.</div></div>';
+    }
     echo '</div></div>';
+
+    echo '<details class="w-form-section" data-block-details="text-tools"><summary class="w-section-title">Texthilfen &amp; Variablen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
+    if ($textTemplates) {
+        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body"><label><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select"><option value="">Mustertext wählen …</option>';
+        foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(offer_text_template_freight_types()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
+        echo '</select></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default js-insert-text-template">Text einfügen</button></div></div><div class="w-small w-muted uk-margin-small-top">Mustertexte werden unter Einstellungen → Mustertexte administriert.</div></div></div>';
+    }
+    echo '<div class="uk-width-1-1"><strong>Variablen für Textbereiche</strong><div class="uk-margin-small-top">'; $chips=[]; foreach($globalVariables as $gv){ $chips[]='<code>{'.e($gv['variable_key']).'}</code>'; } foreach($systemVariableChips as $chip){ $chips[]='<code>'.e($chip).'</code>'; } echo implode(' ', array_unique($chips)).'</div></div>';
+    echo '</div></details>';
+
+    echo '<details class="w-form-section" data-block-details="advanced-settings"><summary class="w-section-title">Weitere Einstellungen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
+    echo '<div class="uk-width-1-1"><label>Bausteintitel</label><input class="uk-input" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
+    echo '<div class="uk-width-1-1"><label>PDF-Textausrichtung</label><select class="uk-select" name="text_align">';
+    foreach (offer_allowed_text_aligns() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
+    echo '</select><div class="w-small w-muted">Gilt für den gesamten freien Text dieses Bausteins.</div></div>';
+    echo '</div></details>';
 
     if (($block['block_code'] ?? '') === 'surcharge.svs' && function_exists('svs_scale_ready') && svs_scale_ready()) {
         $svsRows = $pdo->query('SELECT * FROM offer_svs_insurance_scale WHERE is_active=1 ORDER BY sort_order,id')->fetchAll();
@@ -843,12 +858,7 @@ HTML;
         echo '</tbody></table></div><div class="uk-margin-small-top"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/svs-insurance">SVS-Staffel bearbeiten</a></div></div>';
     }
 
-    echo '<div class="w-form-section"><h3 class="w-section-title">Status</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-3@m"><label>Bearbeitungsstatus</label><select class="uk-select" name="edit_status"><option value="open"'.selected($block['edit_status'],'open').'>offen</option><option value="complete"'.selected($block['edit_status'],'complete').'>fertig</option><option value="skipped"'.selected($block['edit_status'],'skipped').'>übersprungen</option></select></div>';
-    echo '<div class="uk-width-2-3@m"><label>Prüfhinweis</label><input class="uk-input" name="required_hint" value="'.e($block['required_hint']).'"></div>';
-    echo '</div></div>';
-
-    echo '<div class="w-block-save-dock" role="group" aria-label="Baustein bearbeiten"><div class="w-block-save-dock__info"><span class="w-block-save-dock__eyebrow">Baustein bearbeiten</span><strong>Änderungen sicher übernehmen</strong><small>Wählen Sie, wie es nach dem Speichern weitergehen soll.</small></div><div class="w-block-save-dock__actions">';
+    echo '<div class="w-block-save-dock" role="group" aria-label="Baustein bearbeiten"><div class="w-block-save-dock__info"><label for="blockEditStatus">Bearbeitungsstatus</label><select class="uk-select" id="blockEditStatus" name="edit_status"><option value="open"'.selected($block['edit_status'],'open').'>offen</option><option value="complete"'.selected($block['edit_status'],'complete').'>fertig</option><option value="skipped"'.selected($block['edit_status'],'skipped').'>übersprungen</option></select></div><div class="w-block-save-dock__actions">';
     echo '<a class="uk-button w-block-action w-block-action--close" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span><span>Schließen</span></a>';
     echo '<button class="uk-button w-block-action w-block-action--save" type="submit" name="save_action" value="save" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save\';}" title="Speichert und bleibt in diesem Baustein"><span uk-icon="check"></span><span>Baustein speichern</span></button>';
     echo '<button class="uk-button w-block-action w-block-action--overview" type="submit" name="save_action" value="save_overview" onclick="var f=document.getElementById(\'wSaveActionField\'); if(f){f.value=\'save_overview\';}" title="Speichert und öffnet die Angebotsübersicht"><span uk-icon="list"></span><span>Speichern und zur Übersicht</span></button>';
@@ -857,6 +867,20 @@ HTML;
     echo '</div></div></form>';
     echo <<<'HTML'
 <script>
+(function(){
+  document.querySelectorAll('[data-transit-time-service-editor]').forEach(function(editor){
+    var select=editor.querySelector('[data-transit-time-service-select]');
+    if(!select){return;}
+    var syncPreview=function(){
+      var selectedId=String(select.value||'');
+      editor.querySelectorAll('[data-transit-time-service-preview]').forEach(function(preview){
+        preview.hidden=preview.getAttribute('data-transit-time-service-preview')!==selectedId;
+      });
+    };
+    select.addEventListener('change',syncPreview);
+    syncPreview();
+  });
+})();
 (function(){
   const sel=document.querySelector(".js-text-template-select"), btn=document.querySelector(".js-insert-text-template"), ta=document.querySelector(".js-offer-block-content");
   if(btn&&sel&&ta){

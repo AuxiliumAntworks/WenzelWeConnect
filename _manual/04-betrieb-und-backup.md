@@ -31,12 +31,29 @@ Aktueller Sollplan:
 | --- | --- | --- |
 | Kalenderabgleich | `public/cron/lead-calendar-sync/index.php` | `*/5 * * * *` |
 | Adressbuch-Queue | `public/cron/customer-contact-address-book-sync/index.php` | `* * * * *` |
+| Newsletter-Versandqueue | `public/cron/newsletters-process/index.php` | `* * * * *` |
 | MSSQL-Adressjobs | `public/cron/mssql-address-jobs/index.php` | `* * * * *` |
 | Kontaktdaten-Prüfung | `public/cron/contact-data-completion/index.php` | `15 3 * * *` |
 | Monatliche UID-/VAT-Prüfung | `public/cron/monthly-vat-check/index.php` | `*/5 * * * *` |
 | BMD-UID-Import | `public/cron/address0-bmd-import/index.php` | `*/5 * * * *` |
 | Umsatzimport | `public/cron/revenue-import/index.php` | `*/15 * * * *` |
 | Außendienst-Reminder | `public/cron/sales-reminders/index.php` | `0 7 * * *` |
+
+### Newsletter-Versandqueue
+
+Newsletter werden nach der Freigabe nicht im Browser vollständig versendet, sondern als einzelne Zustellungen in `newsletter_deliveries` eingereiht. Der Queue-Lauf verarbeitet die älteste aktive Kampagne und beachtet immer das globale rollierende Stundenlimit.
+
+- Administration: `/admin/settings/newsletters`
+- Standard: 100 E-Mails pro Stunde, 10 E-Mails pro Queue-Lauf
+- Empfohlenes Intervall: jede Minute
+- Authentisierung: gemeinsamer System-Cron-Schlüssel als `Authorization: Bearer …` oder `X-Cron-Key`
+- Status: Newsletter-Übersicht und `cron_status_newsletter_queue`
+
+Der URL-Parameter `key` bleibt technisch kompatibel, soll wegen möglicher Access-Logs im Betrieb aber nicht verwendet werden. Bei einem Fehler bleiben nicht verarbeitete Zustellungen in der Queue; ein neuer Lauf setzt die Verarbeitung fort. Abmeldungen werden in `newsletter_suppressions` global gespeichert und vor jedem Kampagnenversand berücksichtigt.
+
+Kampagnen können als klassischer Newsletter, kompakter Newsletter oder Info-Mail erstellt werden. Newsletter enthalten immer den technischen Abmeldelink und beachten die globale Sperrliste. Info-Mails besitzen keinen Abmeldelink und sind ausschließlich für notwendige, reguläre Information vorgesehen. Alle Designs können definierte Kunden-/Excel-Listen oder direkte Empfänger verwenden. Kampagnenanhänge liegen außerhalb des Webroots unter `storage/newsletters/<Kampagnen-ID>/`; maximal fünf Dateien, 15 MB je Datei und 30 MB je Kampagne. Dieses Verzeichnis muss in Backup und Restore enthalten sein.
+
+Header, Footer, Logoanzeige und die Texte für Newsletter und Info-Mail werden unter `/admin/settings/newsletters` gepflegt. Unterstützte Variablen sind `{vorname}`, `{nachname}`, `{firma}`, `{email}`, `{jahr}` und `{absender}`. Der Versand einer Firmenvorstellung wird über den vorbereiteten Einstieg „Firmenvorstellung senden“ im Newsletter-Modul als Info-Mail mit Anhang ausgeführt.
 
 Argument:
 

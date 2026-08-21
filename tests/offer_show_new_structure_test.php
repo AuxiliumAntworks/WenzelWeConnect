@@ -5,6 +5,8 @@ if(str_contains($controller,'wenzel_offer_show_page_dispatch')||str_contains($le
 foreach(['private function offerShow','OfferShowDataService','OfferShowMaintenanceService',"render('offers/show'"] as $needle)if(!str_contains($controller,$needle))throw new RuntimeException('offer show controller incomplete: '.$needle);
 foreach(['owner.name owner_name','LEFT JOIN users owner ON owner.id=o.created_by'] as $needle)if(!str_contains(file_get_contents($root.'/app/Services/OfferShowDataService.php'),$needle))throw new RuntimeException('offer owner data missing: '.$needle);
 foreach(['offerOwnerInitials','wc-offer-owner-chip','<small>Inhaber</small>','uk-tooltip'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer owner display missing: '.$needle);
+foreach(['$offerCompanyHeaderName', "Layout::pageStart('Angebot '.\$o['offer_number']", 'Auth::user(), $offerCompanyHeaderName'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer company page kicker missing: '.$needle);
+if(str_contains($view,'<strong>Anbietendes Unternehmen:</strong>'))throw new RuntimeException('offer company must not be repeated in a separate alert');
 $preferredLinkSend = '<a class="w-offer-action-button is-primary" href="/admin/offers/send-link-mail?id=';
 $standardPdfSend = '<a class="w-offer-action-button" href="/admin/offers/send-mail?id=';
 if(!str_contains($view,$preferredLinkSend)||!str_contains($view,$standardPdfSend)||strpos($view,$preferredLinkSend)>strpos($view,$standardPdfSend))throw new RuntimeException('preferred customer link send action missing');
@@ -13,4 +15,5 @@ $dataService=file_get_contents($root.'/app/Services/OfferShowDataService.php');$
 foreach(['Angebotsnotizen','Lead-Kommentare','offer-internal-note-modal','offerBlockPickerFilter','Fracht-/Tarifpositionen'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer show view incomplete: '.$needle);
 foreach(['action="/admin/offers/create-version"', 'Neue Version anlegen', 'action="/admin/offers/duplicate"', 'Duplizieren'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer version action missing from show view: '.$needle);
 if(str_contains($view,'Auth::')&&!str_contains($view,'use App\\Auth\\Auth;'))throw new RuntimeException('offer show view uses Auth without importing it');
+if(str_contains($view,'Layout::')&&!str_contains($view,'use App\\Admin\\Layout;'))throw new RuntimeException('offer show view uses Layout without importing it');
 echo "offer show new structure test passed\n";

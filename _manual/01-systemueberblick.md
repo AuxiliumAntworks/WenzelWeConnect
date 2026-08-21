@@ -9,6 +9,7 @@ Wichtige Fachbereiche:
 - Kunden, Standorte, Ansprechpartner, Tags und externe Systemnummern
 - Leads einschließlich Verlauf, Wiedervorlagen, Mailimport und Outlook-Kalender
 - Angebote mit Bausteinen, Tarifen, Freigaben, Versionen, PDF, Mailversand und Kundenportal
+- Newsletter und regulär wirkende Info-Mails mit gefilterten Kunden-Zielgruppen, Excel-Listen oder Direktempfängern, blockbasiertem Editor, Anhängen, Versandwarteschlange und globaler Newsletter-Abmeldeliste
 - mehrere anbietende Unternehmen mit gemeinsamem laufenden Nummernkreis, Firmenpräfix, eigenem Briefpapier und Intermodal-Abgrenzung
 - Ausschreibungen mit Dokumenten, Anfragen, Kommunikation, Freigaben und öffentlichen Ergebnislinks
 - Systembriefe/Kundendokumente mit Freigabe, Versionen, Anhängen und firmenspezifischem Briefpapier
@@ -73,6 +74,8 @@ Die Datei `_docs/datenbankstruktur.md` ist ein historischer Snapshot und kann hi
 
 Die Anwendung kennt rollenbasierte Berechtigungen. `superadmin` verwaltet fachlich privilegierte Bereiche; `sysadmin` darf zusätzlich besonders technische Funktionen und Diagnosen ausführen. Mindestens zwei namentlich zugeordnete Notfalladministratoren sind empfehlenswert.
 
+Das Newsletter-Modul verwendet die Berechtigung `newsletters.manage`. Die Migration weist sie initial ausschließlich den Rollen `superadmin` und `sysadmin` zu. Danach kann sie unter `/admin/roles` bewusst weiteren Rollen zugewiesen werden.
+
 Anmeldewege:
 
 - lokales Kennwort, serverseitig gehasht
@@ -86,6 +89,8 @@ Ein Microsoft-Ausfall darf den einzigen Admin nicht aussperren. Mindestens ein g
 
 Anbietende Rechtsträger werden unter „Nummernkreise & Grundwerte“ gepflegt. Jede Firma hat Name, Präfix, Leistungsumfang, Absenderdaten, Sortierung und Briefpapier. Der numerische Angebotszähler ist gemeinsam; nur das Präfix unterscheidet sich.
 
+Auf der Angebotsübersichtsseite wird das für das Angebot gewählte Unternehmen im Seitenkopf anstelle des allgemeinen Kickers „Admin-Bereich“ angezeigt.
+
 Eine Intermodal-Firma akzeptiert nur Intermodal-Leistungsbausteine. Andere Firmen dürfen keine Intermodal-Leistungen enthalten. Die Firma Wenzel ist als „Alle außer Intermodal“ zu konfigurieren; damit sind insbesondere Stückgut, LTL, FTL und Tagespreise zulässig. Die Prüfung erkennt Intermodal ausschließlich an den technischen Baustein- und Strukturkennungen, nicht an den allgemeinen Datenfeldern eines Bausteins. Systembriefe speichern ebenfalls das Absendeunternehmen und verwenden dessen Briefpapier, Absender und Ort. Bestehende Briefe werden bei der Migration bevorzugt über ein verknüpftes Angebot zugeordnet.
 
 ## Ansprechpartner in Angeboten
@@ -98,6 +103,10 @@ Die operative Auftragsmail wird unter **Einstellungen → Ansprechpartner → Ab
 
 Migration `275_offer_contacts_in_base_data_and_department_order_mail.sql` ergänzt die Abteilungseinstellung, übernimmt eindeutige bestehende Auftragsmail-Kontakte, überträgt bisherige PDF-Schalter in die Bausteinkonfiguration und ergänzt ableitbare Bereichsleitungen für Altangebote.
 
+## Bausteinbearbeitung im Angebot
+
+Die Eingabemaske priorisiert die laufende Angebotsarbeit in der Reihenfolge Position im Angebot, Einleittext, bausteinbezogene Detailinformationen und Ausleittext. Die Seitenumbruchsteuerung steht direkt neben der Angebotsstruktur. Kontextangaben zum Baustein stehen platzsparend am Informationssymbol. Mustertexte und Textvariablen sowie selten benötigte Einstellungen für Titel und PDF-Textausrichtung sind standardmäßig zugeklappt. Der Bearbeitungsstatus steht direkt in der Speicherleiste; der frühere Prüfhinweis wird in der Maske nicht mehr angeboten.
+
 ## Weitere Dokumentation im Repository
 
 - `_docs/externe-quellen.md`: erlaubte externe Runtime-Dienste
@@ -107,3 +116,5 @@ Migration `275_offer_contacts_in_base_data_and_department_order_mail.sql` ergän
 - `_readme/MICROSOFT_MULTI_ACCOUNT_MAIL.md`: Microsoft-Mehrkontenmodell
 - `_readme/REVENUE_IMPORT.md`: Umsatzimport und Datenmodell
 - `docs/helpdesk/`: Anwenderhilfe, nicht technisches Betriebshandbuch
+
+Das Newsletter-Modul verwendet die Berechtigung `newsletters.manage`. Die Migration weist sie initial ausschließlich den Rollen `superadmin` und `sysadmin` zu. Danach kann sie unter `/admin/roles` bewusst weiteren Rollen zugewiesen werden.

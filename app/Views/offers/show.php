@@ -1,9 +1,10 @@
 <?php declare(strict_types=1);
 
 use App\Auth\Auth;
+use App\Admin\Layout;
 
-    page_start('Angebot '.$o['offer_number'], (string)$o['title']); alert_saved();
-    echo '<div class="uk-alert-primary" uk-alert><strong>Anbietendes Unternehmen:</strong> '.e((string)($o['offer_company_name']??'—')).' <span class="w-small">('.e((string)($o['offer_company_prefix']??'')).')</span></div>';
+    $offerCompanyHeaderName = trim((string)($o['offer_company_name'] ?? '')) ?: 'Unternehmen nicht zugeordnet';
+    Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCompanyHeaderName); alert_saved();
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }

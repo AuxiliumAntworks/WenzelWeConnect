@@ -55,7 +55,8 @@ $assert(
 );
 $assert(
     str_contains($legacy, '!isset($servicesById[$selectedId])')
-    && str_contains($legacy, '$selected = $servicesById[$selectedId]'),
+    && str_contains($legacy, "data-transit-time-service-preview=\"'.\$serviceId.'\"")
+    && str_contains($legacy, 'foreach ($services as $service)'),
     'a stale selected transit service can bypass the filtered service list'
 );
 $assert(

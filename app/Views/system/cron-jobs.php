@@ -29,6 +29,7 @@ $projectRoot = dirname(__DIR__, 3);
 $jobs = [
     ['Kalenderabgleich', $projectRoot.'/public/cron/lead-calendar-sync/index.php', '*/5 * * * *'],
     ['Adressbuch-Queue', $projectRoot.'/public/cron/customer-contact-address-book-sync/index.php', '* * * * *'],
+    ['Newsletter-Versandqueue', $projectRoot.'/public/cron/newsletters-process/index.php', '* * * * *'],
     ['MSSQL-Adressjobs', $projectRoot.'/public/cron/mssql-address-jobs/index.php', '* * * * *'],
     ['Kontaktdaten-Prüfung', $projectRoot.'/public/cron/contact-data-completion/index.php', '15 3 * * *'],
     ['Monatliche UID-Prüfung', $projectRoot.'/public/cron/monthly-vat-check/index.php', '*/5 * * * *'],
@@ -46,6 +47,7 @@ $jobs = [
     </div>
     <div class="uk-card-body uk-padding-small">
         <strong>Adressbuch-Queue:</strong> <?= e(wenzel_cron_status_line(is_array($addressBookCronStatus ?? null) ? $addressBookCronStatus : [])) ?>
+        <br><strong>Newsletter-Queue:</strong> <?= e(wenzel_cron_status_line(is_array($newsletterCronStatus ?? null) ? $newsletterCronStatus : [])) ?>
     </div>
     <div class="w-table-wrap">
         <table class="uk-table uk-table-divider uk-table-small">

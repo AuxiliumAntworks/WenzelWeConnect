@@ -1002,6 +1002,7 @@ final class SystemAdministrationController extends AbstractController
         }
         $cronKey = wenzel_system_cron_key(true);
         $addressBookCronStatus = wenzel_cron_status_read('customer_contact_address_book_queue');
+        $newsletterCronStatus = wenzel_cron_status_read('newsletter_queue');
         echo $this->render('system/cron-jobs', get_defined_vars());
     }
 

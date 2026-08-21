@@ -29,6 +29,7 @@ Deployment besteht aus Code, Composer-Abhängigkeiten, Datenbankmigrationen, bes
 8. PHP-FPM/OPcache kontrolliert neu laden, wenn das Hosting alte Dateien cached.
 9. Smoke-Tests durchführen.
 10. Cronjobs, Mail, Microsoft-Verbindungen, öffentliche Links und Backupbericht beobachten.
+11. Nach Migration `276_newsletter_system.sql` den minütlichen Newsletter-Queue-Cron einrichten und Stundenlimit unter `/admin/settings/newsletters` prüfen.
 
 ## Migrationen
 

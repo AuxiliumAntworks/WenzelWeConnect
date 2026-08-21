@@ -4349,9 +4349,6 @@ body.w-tabs-size-compact .w-tab-count{
   backdrop-filter:blur(12px);
 }
 .w-block-save-dock__info{min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.w-block-save-dock__eyebrow{margin-bottom:2px;color:#6c7484;font-size:9px;font-weight:950;letter-spacing:.10em;text-transform:uppercase}
-.w-block-save-dock__info strong{color:#111429;font-size:13px;font-weight:950}
-.w-block-save-dock__info small{margin-top:2px;color:#717888;font-size:10px;font-weight:650}
 .w-block-save-dock__actions{min-width:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .w-block-action{
   min-width:0;
