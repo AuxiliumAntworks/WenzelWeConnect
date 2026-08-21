@@ -70,7 +70,42 @@
     }
     echo '</div><div class="w-offer-party-actions">'.(!$id ? '<a class="uk-button w-primary uk-button-small" href="/admin/leads/mail-inbox?target=offer"><span uk-icon="mail"></span> Kundenmail aus Posteingang</a>' : '').'<a class="uk-button uk-button-default uk-button-small" id="offer-new-contact-button" href="#new-customer-contact-modal" uk-toggle><span uk-icon="plus"></span> Neuen Ansprechpartner anlegen</a><a class="uk-button uk-button-text uk-button-small" id="offer-open-customer-button" href="/admin/customers" target="_blank" rel="noopener"><span uk-icon="database"></span> Kundenstamm öffnen</a></div></div>';
 
-    echo '<div class="uk-alert-primary" uk-alert><strong>Wenzel-Ansprechpartner</strong><br>Innendienst und Außendienst werden über Einleitung/Anschreiben geführt. Zusätzliche Ansprechpartner werden im Baustein „Ansprechpartner“ am Ende des Angebots ergänzt.</div>';
+    $dispatcherDerivations = [];
+    foreach ((array)($wenzelOfferContactRoles['dispatcher']['contacts'] ?? []) as $dispatcherContact) {
+        $dispatcherId = (int)($dispatcherContact['id'] ?? 0);
+        if ($dispatcherId <= 0) { continue; }
+        $leadLabels = [];
+        foreach (wenzel_area_lead_contexts_for_dispatchers($pdo, [$dispatcherId]) as $leadContext) {
+            $areas = array_values(array_filter(array_map(static fn(array $area): string => trim((string)($area['name'] ?? '')), (array)($leadContext['areas'] ?? []))));
+            $leadLabels[] = trim((string)($leadContext['name'] ?? 'Bereichsleitung')).($areas ? ' · '.implode(', ', $areas) : '');
+        }
+        $mailLabels = [];
+        foreach (wenzel_order_mail_contexts_for_dispatchers($pdo, [$dispatcherId]) as $mailContext) {
+            $mailLabels[] = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
+        }
+        $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];
+    }
+    echo '<input type="hidden" name="wenzel_contacts_present" value="1"><div class="w-form-section w-offer-internal-contacts"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title">Interne Ansprechpartner</h3><p class="w-card-subtitle">Die Auswahl gilt für das gesamte Angebot. Der Baustein „Ansprechpartner“ regelt anschließend nur die PDF-Ausgabe.</p></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts" target="_blank" rel="noopener"><span uk-icon="settings"></span> Ansprechpartner-Einstellungen</a></div>';
+    echo '<style>.w-offer-contact-grid{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:12px;margin-top:14px}.w-offer-contact-card{border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:12px}.w-offer-contact-card h4{margin:0 0 8px;font-size:.95rem}.w-offer-contact-choices{display:grid;gap:6px;max-height:210px;overflow:auto}.w-offer-contact-choice{display:flex;gap:8px;align-items:flex-start;border:1px solid #edf0f4;border-radius:8px;padding:8px;background:#fafbfc}.w-offer-contact-choice input{margin-top:3px}.w-offer-contact-choice strong,.w-offer-contact-choice small{display:block}.w-offer-contact-choice small{color:#64748b}.w-offer-derived-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.w-offer-derived-card{border:1px solid #cfe5aa;border-radius:10px;background:#f7fbef;padding:12px}.w-offer-derived-card h4{margin:0 0 7px}.w-offer-derived-list{display:grid;gap:5px}.w-offer-derived-item{border:1px solid #dceac6;border-radius:7px;background:#fff;padding:7px 9px}.w-offer-derived-empty{color:#64748b;font-size:.85rem}@media(max-width:900px){.w-offer-contact-grid{grid-template-columns:1fr}.w-offer-derived-grid{grid-template-columns:1fr}}</style><div class="w-offer-contact-grid">';
+    foreach ($wenzelOfferContactRoles as $roleKey => $roleConfig) {
+        $selectedIds = array_map('intval', (array)($assignedWenzelContacts[$roleKey] ?? []));
+        echo '<section class="w-offer-contact-card"><h4>'.e((string)$roleConfig['label']).(!empty($roleConfig['required']) ? ' *' : '').'</h4><div class="w-offer-contact-choices">';
+        foreach ((array)($roleConfig['contacts'] ?? []) as $internalContact) {
+            $contactId = (int)($internalContact['id'] ?? 0);
+            if ($contactId <= 0) { continue; }
+            $meta = array_values(array_filter([trim((string)($internalContact['department_name'] ?? '')), trim((string)($internalContact['area_name'] ?? '')), trim((string)($internalContact['email'] ?? ''))], static fn(string $value): bool => $value !== ''));
+            echo '<label class="w-offer-contact-choice"><input class="uk-checkbox" type="checkbox" name="wenzel_contacts['.e($roleKey).'][]" value="'.$contactId.'"'.(in_array($contactId,$selectedIds,true)?' checked':'').($roleKey==='dispatcher'?' data-offer-dispatcher':'').'><span><strong>'.e(wenzel_person_admin_name($internalContact) ?: (string)($internalContact['name'] ?? 'Kontakt')).'</strong><small>'.e(implode(' · ',$meta)).'</small></span></label>';
+        }
+        if (empty($roleConfig['contacts'])) { echo '<div class="w-offer-derived-empty">Keine aktiven Kontakte für diese Rolle gepflegt.</div>'; }
+        echo '</div></section>';
+    }
+    echo '</div><div class="w-offer-derived-grid"><section class="w-offer-derived-card"><h4>Bereichsleitung <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-area-leads>';
+    foreach ($derivedAreaLeadContexts as $leadContext) { $areas=array_values(array_filter(array_map(static fn(array $area): string=>trim((string)($area['name']??'')),(array)($leadContext['areas']??[])))); echo '<div class="w-offer-derived-item">'.e(trim((string)($leadContext['name']??'Bereichsleitung')).($areas?' · '.implode(', ',$areas):'')).'</div>'; }
+    if (!$derivedAreaLeadContexts) { echo '<div class="w-offer-derived-empty">Wird aus dem gewählten Disponenten und dessen Bereich ermittelt.</div>'; }
+    echo '</div></section><section class="w-offer-derived-card"><h4>Auftragsmail <span class="uk-label">automatisch</span></h4><div class="w-offer-derived-list" data-derived-order-mails>';
+    foreach ($derivedOrderMailContexts as $mailContext) { echo '<div class="w-offer-derived-item">'.e(trim((string)($mailContext['department_name']??'Abteilung')).' · '.trim((string)($mailContext['email']??''))).'</div>'; }
+    if (!$derivedOrderMailContexts) { echo '<div class="w-offer-derived-empty">Wird aus der Abteilung des gewählten Disponenten ermittelt.</div>'; }
+    echo '</div></section></div><script>(function(){const map='.json_encode($dispatcherDerivations,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT).';const dispatcherInputs=[...document.querySelectorAll("[data-offer-dispatcher]")],leadBox=document.querySelector("[data-derived-area-leads]"),mailBox=document.querySelector("[data-derived-order-mails]");function render(box,values,empty){if(!box)return;box.innerHTML="";[...new Set(values)].forEach(value=>{const item=document.createElement("div");item.className="w-offer-derived-item";item.textContent=value;box.appendChild(item);});if(!box.children.length){const item=document.createElement("div");item.className="w-offer-derived-empty";item.textContent=empty;box.appendChild(item);}}function sync(){let leads=[],mails=[];dispatcherInputs.filter(input=>input.checked).forEach(input=>{const data=map[input.value]||{};leads=leads.concat(data.area_leads||[]);mails=mails.concat(data.order_mails||[]);});render(leadBox,leads,"Wird aus dem gewählten Disponenten und dessen Bereich ermittelt.");render(mailBox,mails,"Keine Auftragsmail für die Abteilung des gewählten Disponenten hinterlegt.");}dispatcherInputs.forEach(input=>input.addEventListener("change",sync));sync();})();</script></div>';
 
     $offerFormStatusOptions = wenzel_offer_status_options($pdo);
     $offerFormStatusRaw = (string)($offer['status'] ?? 'draft');

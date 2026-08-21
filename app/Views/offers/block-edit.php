@@ -725,21 +725,20 @@ HTML;
         $placeholderSource = offer_contact_placeholder_source($block, $blockData);
         $placeholderTitle = $placeholderSource === 'contact_persons' ? 'Ansprechpartner-Platzhalter' : ($placeholderSource === 'booking_contact' ? 'Auftragskontakt / Editorial Operations' : 'Kontakt-Platzhalter');
         $placeholderText = $placeholderSource === 'contact_persons'
-            ? 'Innendienst und Außendienst werden aus Einleitung/Anschreiben übernommen. Disponenten werden hier gewählt; die zugehörige Bereichsleitung wird automatisch daraus ermittelt.'
+            ? 'Die Ansprechpartner werden in den Grunddaten des Angebots gewählt. Dieser Baustein regelt ausschließlich, welche Rollen im PDF ausgegeben werden.'
             : ($placeholderSource === 'booking_contact'
                 ? 'Kontaktdaten kommen zentral aus den Einstellungen. Headline, Hinweistext und Zusatzhinweis sind hier im Baustein wartbar.'
                 : 'Dieser Baustein ist bewusst gesperrt. Der Inhalt wird aus zentral administrierten Kontaktdaten erzeugt.');
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>'.e($placeholderTitle).'</strong><br>'.e($placeholderText).'</div></div>';
         if ($placeholderSource === 'contact_persons') {
-            $offerForContacts = [];
-            try {
-                $offerStmtForContacts = $pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
-                $offerStmtForContacts->execute([':id'=>(int)$offerId]);
-                $offerForContacts = $offerStmtForContacts->fetch() ?: [];
-            } catch (Throwable) {}
+            $contactOutputRoles = offer_contact_output_roles($blockData);
             echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body">';
-            echo '<div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Ansprechpartner für diesen Baustein</h3><p class="w-card-subtitle uk-margin-small-top">Die Auswahl ist angebotsbezogen. Bereichsleiter werden nicht manuell gewählt, sondern aus den ausgewählten Disponenten und deren Bereichen abgeleitet.</p></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts" target="_blank" rel="noopener"><span uk-icon="users"></span> Stammdaten</a></div></div>';
-            echo '<div class="uk-margin-top">'.wenzel_offer_contact_assignment_editor_html($pdo, (int)$offerId, $offerForContacts).'</div>';
+            echo '<div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Ausgabe im PDF</h3><p class="w-card-subtitle uk-margin-small-top">Die Zuordnung der Personen bleibt in den Angebotsgrunddaten. Nicht besetzte Rollen werden automatisch ausgelassen.</p></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/edit?id='.(int)$offerId.'"><span uk-icon="users"></span> Grunddaten</a></div></div>';
+            echo '<input type="hidden" name="contact_output_roles_present" value="1"><div class="uk-grid-small uk-child-width-1-2@s uk-child-width-1-4@m uk-margin-top" uk-grid>';
+            foreach (['processor'=>'Innendienst','sales'=>'Außendienst','dispatcher'=>'Disponent','area_lead'=>'Bereichsleitung'] as $outputRole => $outputLabel) {
+                echo '<div><label class="uk-card uk-card-default uk-card-body" style="display:block;padding:12px;cursor:pointer"><input class="uk-checkbox" type="checkbox" name="contact_output_roles['.e($outputRole).']" value="1"'.checked(!empty($contactOutputRoles[$outputRole])).'> <strong>'.e($outputLabel).'</strong></label></div>';
+            }
+            echo '</div>';
             echo '</div></div></div>';
         }
         if ($placeholderSource === 'booking_contact') {

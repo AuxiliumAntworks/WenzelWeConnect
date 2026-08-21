@@ -3787,6 +3787,62 @@ function wenzel_area_lead_contexts_for_dispatchers(PDO $pdo, array $dispatcherCo
     return $contexts;
 }
 
+/**
+ * Liefert die zentral je Abteilung konfigurierte Auftragsmail zu den gewählten
+ * Disponenten. Die Adresse wird bewusst live aus den Ansprechpartner-Einstellungen
+ * gelesen und nicht als manuelle Angebotszuordnung gepflegt.
+ */
+function wenzel_order_mail_contexts_for_dispatchers(PDO $pdo, array $dispatcherContactIds): array {
+    $dispatcherContactIds = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds))));
+    if (!$dispatcherContactIds
+        || !db_table_exists($pdo, 'wenzel_contact_departments')
+        || !db_table_exists($pdo, 'wenzel_contacts')
+        || !db_column_exists('wenzel_contact_departments', 'order_mail_contact_id')
+        || !db_column_exists('wenzel_contacts', 'department_id')) {
+        return [];
+    }
+    try {
+        $placeholders = implode(',', array_fill(0, count($dispatcherContactIds), '?'));
+        $stmt = $pdo->prepare('SELECT DISTINCT mail.id, mail.name, mail.first_name, mail.last_name,
+                mail.email, mail.phone, mail.mobile, d.id AS department_id, d.name AS department_name,
+                COALESCE(d.sort_order,999) AS department_sort
+            FROM wenzel_contacts dispatcher
+            JOIN wenzel_contact_departments d ON d.id=dispatcher.department_id AND d.is_active=1
+            JOIN wenzel_contacts mail ON mail.id=d.order_mail_contact_id AND mail.is_active=1
+            WHERE dispatcher.id IN ('.$placeholders.') AND dispatcher.is_active=1
+              AND TRIM(COALESCE(mail.email,""))<>""
+            ORDER BY COALESCE(d.sort_order,999), d.name, mail.name, mail.id');
+        $stmt->execute($dispatcherContactIds);
+        $contexts = [];
+        foreach ($stmt->fetchAll() ?: [] as $row) {
+            $contactId = (int)($row['id'] ?? 0);
+            if ($contactId <= 0) { continue; }
+            $row['display_name'] = wenzel_person_display_name(
+                (string)($row['first_name'] ?? ''),
+                (string)($row['last_name'] ?? ''),
+                (string)($row['name'] ?? '')
+            ) ?: 'Auftragsmail';
+            $contexts[$contactId] = $row;
+        }
+        return $contexts;
+    } catch (Throwable $e) {
+        error_log('Order mail context lookup failed: '.$e->getMessage());
+        return [];
+    }
+}
+
+function offer_contact_output_roles(array $data, ?array $legacyDefaults = null): array {
+    $supported = ['processor','sales','dispatcher','area_lead'];
+    $configured = $data['contact_output_roles'] ?? null;
+    if (!is_array($configured)) {
+        $defaults = $legacyDefaults ?? array_fill_keys($supported, 1);
+        return array_map(static fn(string $role): int => !empty($defaults[$role]) ? 1 : 0, array_combine($supported, $supported));
+    }
+    $roles = [];
+    foreach ($supported as $role) { $roles[$role] = !empty($configured[$role]) ? 1 : 0; }
+    return $roles;
+}
+
 function wenzel_contact_area_roles_ready(PDO $pdo): bool {
     try {
         $stmt = $pdo->query("SHOW TABLES LIKE ".$pdo->quote('wenzel_contact_area_roles'));
@@ -17243,6 +17299,13 @@ function offer_wenzel_contact_for_signature_variable(?int $offerId, string $role
         return $contact;
     }
 
+    // Die Außendienst-Signatur darf bei Angeboten ohne Außendienst nicht leer
+    // bleiben. In diesem Fall wird dieselbe zentrale Innendienst-Auflösung samt
+    // Verfasser-Fallback verwendet.
+    if ($role === 'sales') {
+        return offer_wenzel_contact_for_signature_variable($offerId, 'processor');
+    }
+
     // Ohne expliziten Innendienst wird der Verfasser nicht nur für die Ausgabe
     // verwendet, sondern zugleich verbindlich am Angebot hinterlegt.
     return $role === 'processor' ? offer_ensure_author_processor_assignment($offerId) : null;
@@ -17978,7 +18041,7 @@ function offer_system_text_variable_catalog(): array {
         ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_email', 'display'=>'{wenzel_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@wenzel-logistics.com', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
         ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_telefon', 'display'=>'{wenzel_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
         ['category'=>'Wenzel', 'key'=>'wenzel.signatur.innendienst', 'display'=>'{wenzel_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel.signatur.aussendienst', 'display'=>'{wenzel_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners.'],
+        ['category'=>'Wenzel', 'key'=>'wenzel.signatur.aussendienst', 'display'=>'{wenzel_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners; ohne Außendienst wird der Innendienst verwendet.'],
         ['category'=>'PDF', 'key'=>'pdf_pagebreak', 'display'=>'{pdf_pagebreak}', 'label'=>'Manueller Seitenumbruch', 'example'=>'–', 'description'=>'Erzeugt im Angebots-PDF einen Seitenumbruch und wird nicht sichtbar angedruckt.'],
     ];
 }
@@ -24541,7 +24604,7 @@ function offer_contact_placeholder_source(array $block, array $data = []): strin
     return $defaultSource;
 }
 
-function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): string {
+function offer_contact_persons_placeholder_pdf_html(?int $offerId = null, array $outputData = []): string {
     $pdo = Database::pdo();
     if (!db_table_exists($pdo, 'wenzel_contacts')) {
         return '';
@@ -24560,6 +24623,8 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
         'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 30],
         'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
     ];
+    $hasExplicitOutputRoles = is_array($outputData['contact_output_roles'] ?? null);
+    $contactOutputRoles = offer_contact_output_roles($outputData);
 
     $areaSelect = $hasArea ? ', ca.name AS area_name, COALESCE(ca.sort_order, 999) AS area_sort' : ', NULL AS area_name, 999 AS area_sort';
     $roleSelect = $hasRole ? ', cr.name AS contact_role_name, COALESCE(cr.sort_order, 999) AS contact_role_sort, cr.code AS contact_role_code' : ', NULL AS contact_role_name, 999 AS contact_role_sort, NULL AS contact_role_code';
@@ -24598,6 +24663,7 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
             $assignmentOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
             $assignmentOrderParts[] = 'wc.name';
             $assignmentOrderParts[] = 'wc.id';
+            $assignmentPdfWhere = $hasExplicitOutputRoles ? '' : ' AND '.$pdfExpr.'=1';
             $sql = 'SELECT wc.*, oca.assignment_role, COALESCE(d.name, "Allgemein") AS department_name, COALESCE(d.sort_order, 999) AS department_sort'
                 . $areaSelect . $roleSelect . $functionSelect . ', '.$pdfExpr.' AS assignment_show_on_pdf
                 FROM offer_contact_assignments oca
@@ -24608,14 +24674,15 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
                 WHERE oca.offer_id=:offer_id
                   AND oca.assignment_role IN ("processor","sales","dispatcher","area_lead")
                   AND wc.is_active=1
-                  AND '.$pdfExpr.'=1
+                  '.$assignmentPdfWhere.'
                 ORDER BY '.implode(', ', $assignmentOrderParts);
             $stmt = $pdo->prepare($sql);
             $stmt->execute([':offer_id'=>(int)$offerId]);
             $rows = $stmt->fetchAll() ?: [];
             if ($rows) {
-                $rows = array_values(array_filter($rows, static function(array $row) use ($pdo): bool {
+                $rows = array_values(array_filter($rows, static function(array $row) use ($pdo, $contactOutputRoles): bool {
                     $assignmentRole = (string)($row['assignment_role'] ?? '');
+                    if (array_key_exists($assignmentRole, $contactOutputRoles) && empty($contactOutputRoles[$assignmentRole])) { return false; }
                     if (!in_array($assignmentRole, ['processor','sales','dispatcher','area_lead'], true)) { return true; }
                     return wenzel_contact_is_valid_for_offer_role($pdo, (int)($row['id'] ?? 0), $assignmentRole);
                 }));
@@ -24709,6 +24776,11 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null): strin
     } catch (Throwable) {
         return '';
     }
+    if (!$rows) { return ''; }
+    $rows = array_values(array_filter($rows, static function(array $row) use ($contactOutputRoles): bool {
+        $role = (string)($row['assignment_role'] ?? '');
+        return !array_key_exists($role, $contactOutputRoles) || !empty($contactOutputRoles[$role]);
+    }));
     if (!$rows) { return ''; }
 
     // v516: Ansprechpartner abhängig vom automatisch erkannten Angebotsbereich.
@@ -24977,6 +25049,20 @@ function wenzel_offer_dispatcher_booking_contacts(int $offerId): array {
                 'sort_order' => 10 + count($rows),
             ];
         };
+        $dispatcherStmt = $pdo->prepare('SELECT contact_id FROM offer_contact_assignments
+            WHERE offer_id=:offer_id AND assignment_role="dispatcher"');
+        $dispatcherStmt->execute([':offer_id'=>$offerId]);
+        $dispatcherContactIds = array_values(array_unique(array_filter(array_map(
+            'intval',
+            $dispatcherStmt->fetchAll(PDO::FETCH_COLUMN) ?: []
+        ))));
+        foreach (wenzel_order_mail_contexts_for_dispatchers($pdo, $dispatcherContactIds) as $departmentMail) {
+            $departmentMail['area_name'] = (string)($departmentMail['department_name'] ?? 'Auftragsmail');
+            $appendBookingContact($departmentMail);
+        }
+        // Sobald die neue Abteilungszuordnung greift, dürfen alte manuelle bzw.
+        // bereichsbasierte Mailbox-Zuordnungen nicht zusätzlich ausgegeben werden.
+        if ($rows) { return $rows; }
         foreach ($stmt->fetchAll() ?: [] as $contact) {
             $appendBookingContact($contact);
         }
@@ -33456,7 +33542,7 @@ function offer_block_structured_html(array $block, array $data): string {
             return wenzel_company_contact_pdf_html();
         }
         if ($source === 'contact_persons') {
-            return offer_contact_persons_placeholder_pdf_html((int)($block['offer_id'] ?? 0));
+            return offer_contact_persons_placeholder_pdf_html((int)($block['offer_id'] ?? 0), $data);
         }
         if ($source === 'booking_contact') {
             return wenzel_booking_contacts_pdf_html((int)($block['offer_id'] ?? 0), $data);
@@ -34360,7 +34446,7 @@ function offer_contact_group_admin_number_map(array $blocks): array {
 function offer_pdf_render_contact_child_html(array $b, array $blockData, array $offer, array $rows): string {
     if (!offer_is_contact_placeholder_block($b)) { return ''; }
     $source = offer_contact_placeholder_source($b, $blockData);
-    if ($source === 'contact_persons') { return offer_contact_persons_placeholder_pdf_html((int)($offer['id'] ?? 0)); }
+    if ($source === 'contact_persons') { return offer_contact_persons_placeholder_pdf_html((int)($offer['id'] ?? 0), $blockData); }
     if ($source === 'booking_contact') { return wenzel_booking_contacts_pdf_html((int)($offer['id'] ?? 0), $blockData); }
     return wenzel_company_contact_pdf_html();
 }

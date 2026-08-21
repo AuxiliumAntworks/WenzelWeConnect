@@ -88,6 +88,16 @@ Anbietende Rechtsträger werden unter „Nummernkreise & Grundwerte“ gepflegt.
 
 Eine Intermodal-Firma akzeptiert nur Intermodal-Leistungsbausteine. Andere Firmen dürfen keine Intermodal-Leistungen enthalten. Die Firma Wenzel ist als „Alle außer Intermodal“ zu konfigurieren; damit sind insbesondere Stückgut, LTL, FTL und Tagespreise zulässig. Die Prüfung erkennt Intermodal ausschließlich an den technischen Baustein- und Strukturkennungen, nicht an den allgemeinen Datenfeldern eines Bausteins. Systembriefe speichern ebenfalls das Absendeunternehmen und verwenden dessen Briefpapier, Absender und Ort. Bestehende Briefe werden bei der Migration bevorzugt über ein verknüpftes Angebot zugeordnet.
 
+## Ansprechpartner in Angeboten
+
+Innendienst, Außendienst und Disponent werden in den Grunddaten des Angebots zugeordnet. Die Bereichsleitung wird aus der bestehenden Verantwortungsmatrix des Disponenten abgeleitet. Der Ansprechpartner-Baustein enthält keine Personenauswahl mehr, sondern nur die rollenweise Steuerung der PDF-Ausgabe.
+
+Die Variable `{wenzel_signatur_aussendienst}` verwendet den gewählten Außendienst. Ist keiner zugeordnet, wird die Innendienst-Signatur verwendet; fehlt auch der Innendienst, greift dessen bestehender Verfasser-Fallback.
+
+Die operative Auftragsmail wird unter **Einstellungen → Ansprechpartner → Abteilungen & Auftragsmail** je Abteilung konfiguriert. Der gewählte Disponent bestimmt über seine Abteilung die aktuelle Auftragsmail. Dafür muss der Disponent einer aktiven Abteilung zugeordnet sein; der gewählte Auftragsmail-Kontakt benötigt die aktive Rolle `mailbox` und eine gültige E-Mail-Adresse. Altangebote verwenden nur dann die frühere manuelle beziehungsweise bereichsbasierte Mailbox-Zuordnung, wenn noch keine neue Abteilungszuordnung aufgelöst werden kann.
+
+Migration `275_offer_contacts_in_base_data_and_department_order_mail.sql` ergänzt die Abteilungseinstellung, übernimmt eindeutige bestehende Auftragsmail-Kontakte, überträgt bisherige PDF-Schalter in die Bausteinkonfiguration und ergänzt ableitbare Bereichsleitungen für Altangebote.
+
 ## Weitere Dokumentation im Repository
 
 - `_docs/externe-quellen.md`: erlaubte externe Runtime-Dienste

@@ -1,9 +1,19 @@
 <?php
 declare(strict_types=1);
 
+require_once dirname(__DIR__).'/app/Services/OfferCompanyRuleViolation.php';
 require_once dirname(__DIR__).'/app/Services/OfferCompanyService.php';
 
 use App\Services\OfferCompanyService;
+use App\Services\OfferCompanyRuleViolation;
+
+$serviceSource = file_get_contents(dirname(__DIR__).'/app/Services/OfferCompanyService.php');
+if (!is_string($serviceSource) || !str_contains($serviceSource, 'structure_area AS structure_area_key')) {
+    throw new RuntimeException('Die Firmenprüfung liest nicht die reale Instanzspalte structure_area.');
+}
+if (str_contains($serviceSource, 'group_code,structure_area_key,data_json FROM offer_block_instances')) {
+    throw new RuntimeException('Die nicht existente Instanzspalte structure_area_key wird weiterhin direkt abgefragt.');
+}
 
 $standardRows = [
     ['block_code'=>'freight.matrix', 'group_code'=>'freight'],
@@ -47,8 +57,8 @@ $expectFailure = static function (string $scope, array $rows, string $messagePar
 $expectFailure('all', [['block_code'=>'intermodal.delivery']], 'ausschließlich');
 $expectFailure('intermodal', array_merge($standardRows, [['block_code'=>'intermodal.delivery']]), 'dürfen nicht');
 
-$standardViolation = new RuntimeException('Intermodal-Angebote dürfen nicht mit FTL kombiniert werden.');
-$intermodalViolation = new RuntimeException('Intermodal-Leistungen dürfen ausschließlich angeboten werden.');
+$standardViolation = new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit FTL kombiniert werden.');
+$intermodalViolation = new OfferCompanyRuleViolation('Intermodal-Leistungen dürfen ausschließlich angeboten werden.');
 if (OfferCompanyService::violationCode($standardViolation) !== 'standard_on_intermodal') {
     throw new RuntimeException('Fehlercode für reguläre Leistung bei Intermodal-Firma ist falsch.');
 }

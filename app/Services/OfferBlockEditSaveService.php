@@ -302,6 +302,11 @@ final class OfferBlockEditSaveService
                 $dataJson['placeholder_source'] = (string)$placeholderSource;
                 $postContent = $existingData['post_content'] ?? '';
                 $dataJson['post_content'] = is_scalar($postContent) ? (string)$postContent : '';
+                if (offer_contact_placeholder_source($block, $dataJson) === 'contact_persons'
+                    && isset($_POST['contact_output_roles_present'])) {
+                    $postedOutputRoles = is_array($_POST['contact_output_roles'] ?? null) ? $_POST['contact_output_roles'] : [];
+                    $dataJson['contact_output_roles'] = offer_contact_output_roles(['contact_output_roles'=>$postedOutputRoles]);
+                }
             }
     
             if (wenzel_offer_is_payment_terms_block($block)) {
@@ -315,11 +320,6 @@ final class OfferBlockEditSaveService
                 $dataJson['default_edit_status'] = 'complete';
                 $dataJson['loaded_from_block'] = true;
             }
-    
-            $saveWenzelContactAssignments = offer_is_contact_placeholder_block($block)
-                && offer_contact_placeholder_source($block, $existingData) === 'contact_persons'
-                && isset($_POST['wenzel_contacts_present']);
-            $wenzelContactAssignmentsForBlock = $saveWenzelContactAssignments ? wenzel_offer_contact_assignments_from_post($pdo, (int)$offerId) : [];
     
             $setParts = [
                 'group_code=:group_code',
@@ -428,13 +428,10 @@ final class OfferBlockEditSaveService
             if (offer_is_logistics_group_block($block) && isset($_POST['logistics_child_ids_marker'])) {
                 offer_structure_sync_selected_children($pdo, (int)$offerId, (int)$blockInstanceId, 'logistics_container', (array)($dataJson['logistics_child_ids'] ?? []));
             }
-            if ($saveWenzelContactAssignments) {
-                wenzel_offer_contact_assignments_save($pdo, (int)$offerId, $wenzelContactAssignmentsForBlock);
-            }
             offer_structure_apply_auto($pdo, (int)$offerId, false);
             try {
                 OfferCompanyService::assertOfferBlocksAllowed($pdo, (int)$offerId);
-            } catch (RuntimeException $exception) {
+            } catch (OfferCompanyRuleViolation $exception) {
                 $pdo->prepare('UPDATE offer_block_instances SET title=:title,content=:content,data_json=:data_json,updated_at=NOW() WHERE id=:id AND offer_id=:offer_id')->execute([
                     ':title'=>$block['title']??null, ':content'=>$block['content']??null, ':data_json'=>$block['data_json']??null,
                     ':id'=>$blockInstanceId, ':offer_id'=>$offerId,

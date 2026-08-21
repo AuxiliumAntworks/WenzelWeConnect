@@ -112,7 +112,7 @@ final class OfferCompanyService
         if (!$offer) throw new RuntimeException('Angebot nicht gefunden.');
         $rows = [];
         if ($candidate) $rows[] = $candidate;
-        $blocks = $pdo->prepare('SELECT block_code,group_code,structure_area_key,data_json FROM offer_block_instances WHERE offer_id=:id AND COALESCE(is_enabled,1)=1');
+        $blocks = $pdo->prepare('SELECT block_code,group_code,structure_area AS structure_area_key,data_json FROM offer_block_instances WHERE offer_id=:id AND COALESCE(is_enabled,1)=1');
         $blocks->execute([':id'=>$offerId]);
         $rows = array_merge($rows, $blocks->fetchAll() ?: []);
         $scope = (string)($offer['service_scope'] ?? 'all');
@@ -144,14 +144,14 @@ final class OfferCompanyService
             }
         }
         if ($scope === 'intermodal' && $hasOtherService) {
-            throw new RuntimeException('Intermodal-Angebote dürfen nicht mit FTL, LTL, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
+            throw new OfferCompanyRuleViolation('Intermodal-Angebote dürfen nicht mit FTL, LTL, Stückgut, Lager-, See- oder anderen Transportleistungen kombiniert werden.');
         }
         if ($scope !== 'intermodal' && $hasIntermodal) {
-            throw new RuntimeException('Intermodal-Leistungen dürfen ausschließlich über eine dafür konfigurierte Intermodal-Firma angeboten werden.');
+            throw new OfferCompanyRuleViolation('Intermodal-Leistungen dürfen ausschließlich über eine dafür konfigurierte Intermodal-Firma angeboten werden.');
         }
     }
 
-    public static function violationCode(RuntimeException $exception): string
+    public static function violationCode(OfferCompanyRuleViolation $exception): string
     {
         return str_starts_with($exception->getMessage(), 'Intermodal-Angebote dürfen nicht')
             ? 'standard_on_intermodal'

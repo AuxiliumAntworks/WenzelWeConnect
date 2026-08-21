@@ -52,6 +52,9 @@ final class ContactSettingsController extends AbstractController
                 if (!db_has_column($pdo, 'wenzel_contacts', 'signature_offset_y_mm')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN signature_offset_y_mm DECIMAL(6,2) NULL AFTER signature_height_mm"); }
                 if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_at')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_at DATETIME NULL AFTER updated_at"); }
                 if (!db_has_column($pdo, 'wenzel_contacts', 'deleted_by')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN deleted_by INT UNSIGNED NULL AFTER deleted_at"); }
+                if (db_table_exists($pdo, 'wenzel_contact_departments') && !db_has_column($pdo, 'wenzel_contact_departments', 'order_mail_contact_id')) {
+                    $pdo->exec("ALTER TABLE wenzel_contact_departments ADD COLUMN order_mail_contact_id INT UNSIGNED NULL AFTER sort_order");
+                }
                 if (db_table_exists($pdo, 'offer_contact_assignments') && !db_has_column($pdo, 'offer_contact_assignments', 'show_on_pdf')) { $pdo->exec("ALTER TABLE offer_contact_assignments ADD COLUMN show_on_pdf TINYINT(1) NOT NULL DEFAULT 1 AFTER show_on_offer"); }
                 if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'signature_text')) { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
                 if (db_table_exists($pdo, 'users') && !db_has_column($pdo, 'users', 'first_name')) { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
@@ -128,6 +131,10 @@ final class ContactSettingsController extends AbstractController
                                 }
                             }
                         }
+                        if (db_table_exists($pdo, 'wenzel_contact_departments') && db_column_exists('wenzel_contact_departments', 'order_mail_contact_id')) {
+                            $pdo->prepare('UPDATE wenzel_contact_departments SET order_mail_contact_id=NULL, updated_at=NOW() WHERE order_mail_contact_id=:id')
+                                ->execute([':id'=>$contactId]);
+                        }
                         $pdo->commit();
 
                         $after = $before;
@@ -146,17 +153,28 @@ final class ContactSettingsController extends AbstractController
         
                 if ($action === 'save_department') {
                     $id = (int)($_POST['id'] ?? 0);
+                    $orderMailContactId = (int)($_POST['order_mail_contact_id'] ?? 0);
+                    if ($orderMailContactId > 0) {
+                        $mailStmt = $pdo->prepare('SELECT wc.id FROM wenzel_contacts wc
+                            JOIN wenzel_contact_roles cr ON cr.id=wc.role_id
+                            WHERE wc.id=:id AND wc.is_active=1 AND cr.is_active=1
+                              AND cr.code IN ("mailbox","booking_mailbox")
+                              AND TRIM(COALESCE(wc.email,""))<>"" LIMIT 1');
+                        $mailStmt->execute([':id'=>$orderMailContactId]);
+                        if (!$mailStmt->fetchColumn()) { $orderMailContactId = 0; }
+                    }
                     $data = [
                         ':name' => trim((string)($_POST['name'] ?? '')),
                         ':sort_order' => (int)($_POST['sort_order'] ?? 100),
+                        ':order_mail_contact_id' => $orderMailContactId > 0 ? $orderMailContactId : null,
                         ':is_active' => isset($_POST['is_active']) ? 1 : 0,
                     ];
                     if ($data[':name'] !== '') {
                         if ($id > 0) {
                             $data[':id'] = $id;
-                            $pdo->prepare('UPDATE wenzel_contact_departments SET name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data);
+                            $pdo->prepare('UPDATE wenzel_contact_departments SET name=:name, sort_order=:sort_order, order_mail_contact_id=:order_mail_contact_id, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data);
                         } else {
-                            $pdo->prepare('INSERT INTO wenzel_contact_departments (name, sort_order, is_active, created_at, updated_at) VALUES (:name,:sort_order,:is_active,NOW(),NOW())')->execute($data);
+                            $pdo->prepare('INSERT INTO wenzel_contact_departments (name, sort_order, order_mail_contact_id, is_active, created_at, updated_at) VALUES (:name,:sort_order,:order_mail_contact_id,:is_active,NOW(),NOW())')->execute($data);
                         }
                     }
                     redirect('/admin/settings/contacts?saved=1#departments');
@@ -468,6 +486,12 @@ final class ContactSettingsController extends AbstractController
             if (db_column_exists('wenzel_contacts', 'first_name')) { $contactOrder[] = 'COALESCE(NULLIF(wc.first_name,""), "")'; }
             $contactOrder[] = 'wc.name';
             $contacts=$pdo->query($contactSelect . ' ORDER BY ' . implode(', ', $contactOrder))->fetchAll();
+            $orderMailWhere = ' WHERE wc.is_active=1 AND TRIM(COALESCE(wc.email,""))<>""';
+            if ($hasContactSoftDelete) { $orderMailWhere .= ' AND wc.deleted_at IS NULL'; }
+            $orderMailCandidates = $pdo->query($contactBaseSelect.$orderMailWhere.' ORDER BY '.implode(', ', $contactOrder))->fetchAll();
+            $orderMailContacts = array_values(array_filter($orderMailCandidates, static function(array $contact): bool {
+                return in_array((string)($contact['contact_role_code'] ?? ''), ['mailbox','booking_mailbox'], true);
+            }));
             $contactResponsibilityContacts = $contacts;
             if ($showDeletedContacts) {
                 $contactResponsibilityContacts = $pdo->query(
