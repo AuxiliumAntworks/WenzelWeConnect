@@ -119,6 +119,7 @@ $router->get('/admin/newsletters/campaigns/edit', [NewsletterController::class, 
 $router->post('/admin/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
 $router->get('/admin/newsletters/campaigns/preview', [NewsletterController::class, 'previewCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/test', [NewsletterController::class, 'testCampaign'], 'newsletters.manage');
+$router->post('/admin/newsletters/campaigns/duplicate-cancelled', [NewsletterController::class, 'duplicateCancelledCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/queue', [NewsletterController::class, 'queueCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/cancel', [NewsletterController::class, 'cancelCampaignQueue'], 'newsletters.manage');
 $router->post('/admin/newsletters/process', [NewsletterController::class, 'processQueue'], 'newsletters.manage');

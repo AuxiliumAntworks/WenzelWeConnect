@@ -394,6 +394,26 @@ final class NewsletterService
         return $campaign;
     }
 
+    public function duplicateCancelledCampaign(int $id, int $userId): array
+    {
+        $campaign = $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+        if ((string)$campaign['status'] !== 'cancelled') { throw new RuntimeException('Nur eine abgebrochene Kampagne kann als neuer Entwurf weiterbearbeitet werden.'); }
+        $this->pdo->beginTransaction();
+        try {
+            $insert = $this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,content_json,sender_name,reply_to,sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT CONCAT(title," – Entwurf"),subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,content_json,sender_name,reply_to,sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE id=:id AND status="cancelled"');
+            $insert->execute([':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null,':id'=>$id]);
+            if ($insert->rowCount() !== 1) { throw new RuntimeException('Die abgebrochene Kampagne konnte nicht übernommen werden.'); }
+            $draftId = $this->insertIdForTable('newsletter_campaigns');
+            $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            $attachments->execute([':draft_id'=>$draftId,':created_by'=>$userId ?: null,':source_id'=>$id]);
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
+            throw $exception;
+        }
+        return $this->findCampaign($draftId) ?? throw new RuntimeException('Der neue Kampagnenentwurf wurde nicht gefunden.');
+    }
+
     public function testCampaign(int $id, string $email): void
     {
         $campaign = $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
@@ -655,7 +675,9 @@ final class NewsletterService
             if (!$path) { continue; }
             $this->pdo->prepare('DELETE FROM newsletter_campaign_attachments WHERE id=:id AND campaign_id=:campaign')->execute([':id'=>$attachmentId,':campaign'=>$campaignId]);
             $absolute = $this->attachmentAbsolutePath((string)$path);
-            if (is_file($absolute)) { @unlink($absolute); }
+            $references=$this->pdo->prepare('SELECT COUNT(*) FROM newsletter_campaign_attachments WHERE storage_path=:path');
+            $references->execute([':path'=>(string)$path]);
+            if ((int)$references->fetchColumn() === 0 && is_file($absolute)) { @unlink($absolute); }
         }
 
         $normalized = $this->normalizeUploads($files);

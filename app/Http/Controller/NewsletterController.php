@@ -175,6 +175,19 @@ final class NewsletterController extends AbstractController
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
     }
 
+    public function duplicateCancelledCampaign(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=(int)($_POST['id'] ?? 0);
+        try {
+            $draft=$this->service()->duplicateCancelledCampaign($id,$this->userId());
+            Audit::log('newsletter.campaign_duplicated',$this->userId(),'newsletter_campaign',(string)$draft['id'],['source_campaign_id'=>$id]);
+            $this->setFlash('success','Die abgebrochene Kampagne wurde als neuer, bearbeitbarer Entwurf übernommen. Die Versandhistorie bleibt unverändert erhalten.');
+            $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+    }
+
     public function queueCampaign(): never
     {
         $this->authorize(); \verify_csrf();
