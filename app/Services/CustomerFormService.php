@@ -16,6 +16,12 @@ final class CustomerFormService
     ob_start();
     try {
     require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
+    $hasCustomerRecovery=!empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery']);
+    $requestedNewsletterDeliveryId=max(0,(int)($_POST['newsletter_delivery_id'] ?? $_GET['newsletter_delivery_id'] ?? 0));
+    $storedNewsletterDeliveryId=max(0,(int)($_SESSION['customer_form_newsletter_delivery_id'] ?? 0));
+    $newsletterDeliveryId=$requestedNewsletterDeliveryId>0 && $requestedNewsletterDeliveryId===$storedNewsletterDeliveryId ? $requestedNewsletterDeliveryId : ($hasCustomerRecovery ? $storedNewsletterDeliveryId : 0);
+    if (!$hasCustomerRecovery && $requestedNewsletterDeliveryId<1) { unset($_SESSION['customer_form_newsletter_delivery_id']); }
+    if ($newsletterDeliveryId>0) { Auth::requirePermission('newsletters.manage'); }
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
     try { wenzel_customer_defaults_ensure($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
     try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
@@ -26,7 +32,7 @@ final class CustomerFormService
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     $customerOrderAccess = null;
     $customerOrderAddresses = [];
@@ -58,6 +64,8 @@ final class CustomerFormService
     }
     if ($_SERVER['REQUEST_METHOD']==='POST') {
         csrf_check();
+        $loadingScheduleJson = wenzel_loading_schedule_from_post($_POST['default_loading_schedule'] ?? []);
+        $loadingScheduleFirst = wenzel_loading_schedule_first_window($loadingScheduleJson);
         $postedCustomerNumber = trim((string)($_POST['main_customer_number'] ?? ''));
         $cols = db_table_columns($pdo, 'customers');
         if (!$id && isset($cols['main_customer_number'])) {
@@ -104,8 +112,9 @@ final class CustomerFormService
             'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
             'default_sales_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
             'default_delivery_equipment'=>wenzel_public_request_equipment_normalize((string)($_POST['default_delivery_equipment'] ?? '')),
-            'default_loading_time_from'=>wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_from'] ?? '')) ?: null,
-            'default_loading_time_to'=>wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_to'] ?? '')) ?: null,
+            'default_loading_time_from'=>$loadingScheduleFirst['from'] ?: null,
+            'default_loading_time_to'=>$loadingScheduleFirst['to'] ?: null,
+            'default_loading_schedule_json'=>$loadingScheduleJson,
             'source'=>'manual',
             'created_by'=>current_user_id(),
             'updated_by'=>current_user_id(),
@@ -258,7 +267,15 @@ final class CustomerFormService
                 }
             }
         }
+        if ($requestedCustomerId===0 && $newsletterDeliveryId>0 && db_column_exists('newsletter_deliveries','customer_id')) {
+            try {
+                $link=$pdo->prepare('UPDATE newsletter_deliveries SET customer_id=:customer,customer_linked_at=NOW(),customer_linked_by=:user,updated_at=NOW() WHERE id=:delivery AND customer_id IS NULL');
+                $link->execute([':customer'=>$id,':user'=>current_user_id() ?: null,':delivery'=>$newsletterDeliveryId]);
+                Audit::log('newsletter.delivery_customer_created',current_user_id(),'newsletter_delivery',(string)$newsletterDeliveryId,['customer_id'=>$id]);
+            } catch (Throwable $newsletterLinkException) { error_log('Newsletter delivery customer link failed: '.$newsletterLinkException->getMessage()); }
+        }
         if ($customerSaveOwnsTransaction && $pdo->inTransaction()) { $pdo->commit(); }
+        if ($requestedCustomerId===0 && $newsletterDeliveryId>0) { unset($_SESSION['customer_form_newsletter_delivery_id']); }
         } catch (Throwable $saveException) {
             if ($customerSaveOwnsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
             $errorReference = 'CUSTOMER-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)), 0, 8);

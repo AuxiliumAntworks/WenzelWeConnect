@@ -19,7 +19,7 @@ final class CustomerAddressEditService
         $customerAddressTypeLabels = wenzel_customer_address_type_labels();
         $customerId = (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-        $addressData = ['address_type'=>'main','label'=>'','name'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','note'=>''];
+        $addressData = ['address_type'=>'main','label'=>'','name'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','note'=>''];
         $shippingnetAddress = ['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
 
         if ($customerId <= 0) {
@@ -45,6 +45,8 @@ final class CustomerAddressEditService
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             csrf_check();
+            $loadingScheduleJson = wenzel_loading_schedule_from_post($_POST['default_loading_schedule'] ?? []);
+            $loadingScheduleFirst = wenzel_loading_schedule_first_window($loadingScheduleJson);
             $submittedAddressType = (string)($_POST['address_type'] ?? 'main');
             if (!array_key_exists($submittedAddressType, $customerAddressTypeLabels)) {
                 $submittedAddressType = 'main';
@@ -61,8 +63,9 @@ final class CustomerAddressEditService
                 ':region_id' => wenzel_region_valid_id($pdo, (int)($_POST['region_id'] ?? 0), (string)($_POST['country_code'] ?? 'AT')),
                 ':is_default' => isset($_POST['is_default']) ? 1 : 0,
                 ':default_delivery_equipment' => wenzel_public_request_equipment_normalize((string)($_POST['default_delivery_equipment'] ?? '')),
-                ':default_loading_time_from' => wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_from'] ?? '')) ?: null,
-                ':default_loading_time_to' => wenzel_public_request_quarter_time_normalize((string)($_POST['default_loading_time_to'] ?? '')) ?: null,
+                ':default_loading_time_from' => $loadingScheduleFirst['from'] ?: null,
+                ':default_loading_time_to' => $loadingScheduleFirst['to'] ?: null,
+                ':default_loading_schedule_json' => $loadingScheduleJson,
                 ':note' => trim((string)($_POST['note'] ?? '')),
             ];
             $shippingnetCustomerNumber = trim((string)($_POST['shippingnet_customer_number'] ?? ''));
@@ -83,13 +86,13 @@ final class CustomerAddressEditService
                     $updateData = $baseData;
                     $updateData[':updated_by'] = current_user_id();
                     $updateData[':id'] = $id;
-                    $statement = $pdo->prepare('UPDATE customer_addresses SET address_type=:address_type,label=:label,name=:name,street=:street,zip=:zip,city=:city,country_code=:country_code,region_id=:region_id,is_default=:is_default,default_delivery_equipment=:default_delivery_equipment,default_loading_time_from=:default_loading_time_from,default_loading_time_to=:default_loading_time_to,note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
+                    $statement = $pdo->prepare('UPDATE customer_addresses SET address_type=:address_type,label=:label,name=:name,street=:street,zip=:zip,city=:city,country_code=:country_code,region_id=:region_id,is_default=:is_default,default_delivery_equipment=:default_delivery_equipment,default_loading_time_from=:default_loading_time_from,default_loading_time_to=:default_loading_time_to,default_loading_schedule_json=:default_loading_schedule_json,note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND customer_id=:customer_id');
                     $statement->execute($updateData);
                 } else {
                     $insertData = $baseData;
                     $insertData[':created_by'] = current_user_id();
                     $insertData[':updated_by'] = current_user_id();
-                    $statement = $pdo->prepare('INSERT INTO customer_addresses (customer_id,address_type,label,name,street,zip,city,country_code,region_id,is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,note,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:address_type,:label,:name,:street,:zip,:city,:country_code,:region_id,:is_default,:default_delivery_equipment,:default_loading_time_from,:default_loading_time_to,:note,:created_by,:updated_by,NOW(),NOW())');
+                    $statement = $pdo->prepare('INSERT INTO customer_addresses (customer_id,address_type,label,name,street,zip,city,country_code,region_id,is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,default_loading_schedule_json,note,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:address_type,:label,:name,:street,:zip,:city,:country_code,:region_id,:is_default,:default_delivery_equipment,:default_loading_time_from,:default_loading_time_to,:default_loading_schedule_json,:note,:created_by,:updated_by,NOW(),NOW())');
                     $statement->execute($insertData);
                     $id = (int)$pdo->lastInsertIdForTable('customer_addresses');
                 }

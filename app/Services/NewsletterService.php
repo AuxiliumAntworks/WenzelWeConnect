@@ -11,9 +11,29 @@ use Throwable;
 final class NewsletterService
 {
     private const MAX_IMPORT_ROWS = 50000;
-    private const BLOCK_TYPES = ['heading', 'text', 'button', 'image', 'divider', 'signature'];
+    private const BLOCK_TYPES = ['heading', 'text', 'button', 'image', 'two_column', 'divider', 'signature'];
     private const SIGNATURE_VARIABLES = ['name','position','email','phone','mobile','office','company','website','url','logo_url','extra','photo_url'];
     private array $attachmentCache = [];
+    private ?bool $attachmentLinkSchemaAvailable = null;
+    private ?bool $campaignFeedbackSchemaAvailable = null;
+    private ?bool $campaignTemplateSchemaAvailable = null;
+    private ?bool $feedbackCustomerSchemaAvailable = null;
+    private ?bool $systemRecipientLinkSchemaAvailable = null;
+    private ?bool $campaignCopyRecipientSchemaAvailable = null;
+    private ?bool $campaignDeletionSchemaAvailable = null;
+    private ?bool $globalAttachmentSchemaAvailable = null;
+    private ?bool $attachmentCategorySchemaAvailable = null;
+
+    private const FEEDBACK_OPTIONS = [
+        'positive' => 'Interesse / positive Rückmeldung',
+        'appointment' => 'Gespräch / Termin vereinbart',
+        'follow_up' => 'Wiedervorlage / später kontaktieren',
+        'information_requested' => 'Weitere Informationen gewünscht',
+        'no_interest' => 'Kein Interesse',
+        'wrong_contact' => 'Falscher Ansprechpartner',
+        'out_of_office' => 'Abwesend / automatische Antwort',
+        'other' => 'Sonstige Rückmeldung',
+    ];
 
     public function __construct(private readonly PDO $pdo) {}
 
@@ -21,7 +41,8 @@ final class NewsletterService
     {
         $activeListWhere=\db_column_exists('newsletter_recipient_lists','archived_at') ? ' WHERE l.archived_at IS NULL' : '';
         $lists = $this->pdo->query('SELECT l.*,COUNT(DISTINCT c.id) campaign_count FROM newsletter_recipient_lists l LEFT JOIN newsletter_campaigns c ON c.list_id=l.id'.$activeListWhere.' GROUP BY l.id ORDER BY l.id DESC LIMIT 50')->fetchAll() ?: [];
-        $campaigns = $this->pdo->query('SELECT c.*,l.name list_name FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id ORDER BY c.id DESC LIMIT 50')->fetchAll() ?: [];
+        $campaignDeleteWhere=$this->campaignDeletionSchemaReady() ? ' WHERE c.deleted_at IS NULL' : '';
+        $campaigns = $this->pdo->query('SELECT c.*,l.name list_name FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id'.$campaignDeleteWhere.' ORDER BY c.id DESC LIMIT 50')->fetchAll() ?: [];
         return ['lists' => $lists, 'campaigns' => $campaigns];
     }
 
@@ -30,6 +51,7 @@ final class NewsletterService
         return [
             'hourly_limit' => max(1, min(10000, (int)\offer_setting_value('newsletter_send_limit_per_hour', '100'))),
             'batch_size' => max(1, min(100, (int)\offer_setting_value('newsletter_send_batch_size', '10'))),
+            'mail_width' => max(480, min(800, (int)\offer_setting_value('newsletter_mail_width', '640'))),
             'status_recipient_email' => $this->normalizeEmail(\offer_setting_value('newsletter_queue_status_recipient_email','weconnect@wenzel-logistics.com')) ?: 'weconnect@wenzel-logistics.com',
             'show_logo' => \offer_setting_value('newsletter_show_logo', '1') === '1',
             'header_title' => \offer_setting_value('newsletter_header_title', 'Wenzel Logistics'),
@@ -37,6 +59,8 @@ final class NewsletterService
             'footer_text' => \offer_setting_value('newsletter_footer_text', 'Wenzel Logistics · Transport und Logistik'),
             'info_header_text' => \offer_setting_value('newsletter_info_header_text', ''),
             'info_footer_text' => \offer_setting_value('newsletter_info_footer_text', ''),
+            'company_presentation_subject' => \offer_setting_value('newsletter_company_presentation_subject', 'Unternehmensvorstellung Wenzel Logistics'),
+            'company_presentation_body' => \offer_setting_value('newsletter_company_presentation_body', '<p>Guten Tag {vorname} {nachname},</p><p>gerne möchten wir Ihnen Wenzel Logistics kurz vorstellen.</p><p>Wenzel Logistics unterstützt Unternehmen mit professionellen Logistiklösungen in den Bereichen Stückgut, Teil- und Komplettladungen sowie individuellen Transportkonzepten. Unser Ziel ist eine verlässliche, transparente und praxisnahe Betreuung Ihrer Transportanforderungen.</p><p>Wir freuen uns, wenn wir bei Gelegenheit über mögliche Anforderungen und Optimierungspotenziale in Ihrer Logistik sprechen.</p>'),
         ];
     }
 
@@ -44,6 +68,7 @@ final class NewsletterService
     {
         $hourlyLimit = max(1, min(10000, (int)($input['hourly_limit'] ?? 100)));
         $batchSize = max(1, min(100, (int)($input['batch_size'] ?? 10)));
+        $mailWidth=max(480,min(800,(int)($input['mail_width'] ?? 640)));
         $statusRecipientEmail=$this->normalizeEmail($input['status_recipient_email'] ?? '');
         if ($statusRecipientEmail === '') { throw new RuntimeException('Bitte eine gültige Empfängeradresse für die Newsletter-Statusmail eingeben.'); }
         $showLogo = !empty($input['show_logo']);
@@ -52,8 +77,12 @@ final class NewsletterService
         $footerText = mb_substr(trim((string)($input['footer_text'] ?? '')), 0, 2000);
         $infoHeaderText = mb_substr(trim((string)($input['info_header_text'] ?? '')), 0, 1000);
         $infoFooterText = mb_substr(trim((string)($input['info_footer_text'] ?? '')), 0, 2000);
+        $companyPresentationSubject=mb_substr(trim((string)($input['company_presentation_subject'] ?? '')),0,255);
+        $companyPresentationBody=$this->sanitizeRichText((string)($input['company_presentation_body'] ?? ''));
+        if ($companyPresentationSubject==='' || trim(strip_tags($companyPresentationBody))==='') { throw new RuntimeException('Bitte Betreff und Inhalt der Unternehmensvorstellung vollständig ausfüllen.'); }
         \wenzel_offer_setting_save('newsletter_send_limit_per_hour', (string)$hourlyLimit, 'number', 'Newsletter-Mails pro Stunde', 'Globales Versandlimit innerhalb eines rollierenden 60-Minuten-Fensters.');
         \wenzel_offer_setting_save('newsletter_send_batch_size', (string)$batchSize, 'number', 'Newsletter-Batchgröße', 'Maximale Anzahl E-Mails pro Queue-Lauf.');
+        \wenzel_offer_setting_save('newsletter_mail_width',(string)$mailWidth,'number','Breite der Newsletter-Mail','Maximale Inhaltsbreite von Newsletter und Info-Mail in Pixel.');
         \wenzel_offer_setting_save('newsletter_queue_status_recipient_email',$statusRecipientEmail,'text','Empfänger der Newsletter-Statusmail','Erhält nach Abschluss oder Abbruch einer Newsletter-Queue eine einmalige Zusammenfassung.');
         \wenzel_offer_setting_save('newsletter_show_logo', $showLogo ? '1' : '0', 'bool', 'Logo im Newsletter-Header', 'Zeigt das zentral gepflegte Logo im Newsletter-Header.');
         \wenzel_offer_setting_save('newsletter_header_title', $headerTitle, 'text', 'Newsletter-Header Titel', 'Grundtitel für klassische und kompakte Newsletter.');
@@ -61,7 +90,9 @@ final class NewsletterService
         \wenzel_offer_setting_save('newsletter_footer_text', $footerText, 'text', 'Newsletter-Footer', 'Text oberhalb des technisch verpflichtenden Abmeldelinks.');
         \wenzel_offer_setting_save('newsletter_info_header_text', $infoHeaderText, 'text', 'Info-Mail Header', 'Optionaler schlichter Kopftext für Info-Mails.');
         \wenzel_offer_setting_save('newsletter_info_footer_text', $infoFooterText, 'text', 'Info-Mail Footer', 'Optionaler zentraler Zusatz unterhalb des kampagnenbezogenen Signaturbausteins.');
-        return ['hourly_limit'=>$hourlyLimit,'batch_size'=>$batchSize,'status_recipient_email'=>$statusRecipientEmail,'show_logo'=>$showLogo];
+        \wenzel_offer_setting_save('newsletter_company_presentation_subject',$companyPresentationSubject,'text','Unternehmensvorstellung Betreff','Zentraler Betreff für den Versand einer Unternehmensvorstellung aus einem Lead.');
+        \wenzel_offer_setting_save('newsletter_company_presentation_body',$companyPresentationBody,'html','Unternehmensvorstellung Inhalt','Zentraler Rich-Text-Inhalt für den Versand einer Unternehmensvorstellung aus einem Lead.');
+        return ['hourly_limit'=>$hourlyLimit,'batch_size'=>$batchSize,'mail_width'=>$mailWidth,'status_recipient_email'=>$statusRecipientEmail,'show_logo'=>$showLogo];
     }
 
     public function queueOverview(): array
@@ -80,6 +111,7 @@ final class NewsletterService
 
     public function processQueue(): array
     {
+        if (function_exists('set_time_limit')) { @set_time_limit(0); }
         $lock = $this->pdo->query("SELECT GET_LOCK('weconnect_newsletter_queue',0)");
         if (!$lock || (int)$lock->fetchColumn() !== 1) {
             return $this->queueOverview() + ['processed'=>0,'rate_limited'=>false,'busy'=>true];
@@ -228,6 +260,135 @@ final class NewsletterService
         return $lists;
     }
 
+    public function customerContactPreset(int $contactId): array
+    {
+        $statement=$this->pdo->prepare('SELECT cc.*,c.name customer_name,c.main_customer_number,c.city customer_city,c.country_code customer_country_code,c.language_code customer_language_code FROM customer_contacts cc JOIN customers c ON c.id=cc.customer_id WHERE cc.id=:id LIMIT 1');
+        $statement->execute([':id'=>$contactId]);
+        $contact=$statement->fetch() ?: [];
+        if (!$contact) { throw new RuntimeException('Kundenkontakt nicht gefunden.'); }
+        $email=$this->normalizeEmail($contact['email'] ?? '');
+        if ($email==='') { throw new RuntimeException('Beim Kundenkontakt ist keine gültige E-Mail-Adresse hinterlegt.'); }
+        $name=trim((string)($contact['title'] ?? '').' '.(string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? ''));
+        $briefanrede=$this->customerContactFormalSalutation($contact);
+        $customFields=[
+            'briefanrede'=>$briefanrede,
+            'anrede'=>$briefanrede,
+            'titel'=>trim((string)($contact['title'] ?? '')),
+            'position'=>trim((string)($contact['position'] ?? '')),
+            'telefon'=>trim((string)($contact['phone'] ?? '')),
+            'mobil'=>trim((string)($contact['mobile'] ?? '')),
+            'kundennummer'=>trim((string)($contact['main_customer_number'] ?? '')),
+            'kundenort'=>trim((string)($contact['customer_city'] ?? '')),
+        ];
+        $recipientContext=[
+            'email'=>$email,
+            'first_name'=>(string)($contact['first_name'] ?? ''),
+            'last_name'=>(string)($contact['last_name'] ?? ''),
+            'company_name'=>(string)($contact['customer_name'] ?? ''),
+            'country_code'=>(string)($contact['customer_country_code'] ?? ''),
+            'language_code'=>(string)($contact['customer_language_code'] ?? ''),
+            'department'=>(string)($contact['department'] ?? ''),
+            'custom_fields'=>$customFields,
+        ];
+        return [
+            'contact'=>$contact,
+            'recipient_line'=>$name!=='' ? $name.' <'.$email.'>' : $email,
+            'salutation_formal'=>$briefanrede,
+            'recipient_context'=>$recipientContext,
+        ];
+    }
+
+    public function leadContactPreset(int $leadId): array
+    {
+        $statement=$this->pdo->prepare('SELECT l.id lead_id,l.subject lead_subject,l.customer_id,l.metadata_json,cc.id contact_id FROM leads l LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id AND cc.customer_id=l.customer_id WHERE l.id=:id LIMIT 1');
+        $statement->execute([':id'=>$leadId]);
+        $lead=$statement->fetch() ?: [];
+        if (!$lead) { throw new RuntimeException('Lead nicht gefunden.'); }
+        if ((int)($lead['contact_id'] ?? 0)>0) { return $this->customerContactPreset((int)$lead['contact_id']) + ['lead'=>$lead]; }
+
+        $customer=$this->pdo->prepare('SELECT id customer_id,name customer_name,main_customer_number,city customer_city,country_code customer_country_code,language_code customer_language_code,email FROM customers WHERE id=:id LIMIT 1');
+        $customer->execute([':id'=>(int)$lead['customer_id']]);
+        $contact=$customer->fetch() ?: [];
+        if (!$contact) { throw new RuntimeException('Das Unternehmen des Leads wurde nicht gefunden.'); }
+        $metadata=json_decode((string)($lead['metadata_json'] ?? ''),true);
+        $metadata=is_array($metadata) ? $metadata : [];
+        $email=$this->normalizeEmail($metadata['recipient_email'] ?? $contact['email'] ?? '');
+        if ($email==='') { throw new RuntimeException('Beim Unternehmen ist keine gültige allgemeine E-Mail-Adresse hinterlegt.'); }
+        $contact+=['id'=>0,'customer_id'=>(int)$lead['customer_id'],'salutation'=>'','title'=>'','first_name'=>'','last_name'=>'','position'=>'','department'=>'','phone'=>'','mobile'=>''];
+        $contact['email']=$email;
+        $briefanrede='Sehr geehrte Damen und Herren';
+        $recipientContext=[
+            'email'=>$email,'first_name'=>'','last_name'=>'','company_name'=>(string)$contact['customer_name'],
+            'country_code'=>(string)($contact['customer_country_code'] ?? ''),'language_code'=>(string)($contact['customer_language_code'] ?? ''),'department'=>'',
+            'custom_fields'=>['briefanrede'=>$briefanrede,'anrede'=>$briefanrede,'titel'=>'','position'=>'','telefon'=>'','mobil'=>'','kundennummer'=>(string)($contact['main_customer_number'] ?? ''),'kundenort'=>(string)($contact['customer_city'] ?? '')],
+        ];
+        return ['contact'=>$contact,'recipient_line'=>$email,'salutation_formal'=>$briefanrede,'recipient_context'=>$recipientContext,'lead'=>$lead];
+    }
+
+    public function createCompanyPresentationLead(int $customerId, int $contactId, int $userId): array
+    {
+        if ($customerId < 1 || $userId < 1) {
+            throw new RuntimeException('Unternehmen oder verantwortlicher Benutzer fehlt.');
+        }
+
+        if ($contactId>0) {
+            $statement=$this->pdo->prepare('SELECT cc.id contact_id,cc.customer_id,cc.salutation,cc.title,cc.first_name,cc.last_name,cc.email,c.name customer_name FROM customer_contacts cc INNER JOIN customers c ON c.id=cc.customer_id WHERE cc.id=:contact_id AND cc.customer_id=:customer_id LIMIT 1');
+            $statement->execute([':contact_id'=>$contactId,':customer_id'=>$customerId]);
+        } else {
+            $statement=$this->pdo->prepare('SELECT 0 contact_id,c.id customer_id,"" salutation,"" title,"" first_name,"" last_name,c.email,c.name customer_name FROM customers c WHERE c.id=:customer_id LIMIT 1');
+            $statement->execute([':customer_id'=>$customerId]);
+        }
+        $contact=$statement->fetch() ?: [];
+        if (!$contact) { throw new RuntimeException($contactId>0 ? 'Der gewählte Ansprechpartner gehört nicht zu diesem Unternehmen.' : 'Das Unternehmen wurde nicht gefunden.'); }
+        $email=$this->normalizeEmail($contact['email'] ?? '');
+        if ($email==='') { throw new RuntimeException($contactId>0 ? 'Beim gewählten Ansprechpartner ist keine gültige E-Mail-Adresse hinterlegt.' : 'Beim Unternehmen ist keine gültige allgemeine E-Mail-Adresse hinterlegt.'); }
+
+        $contactName=trim((string)($contact['title'] ?? '').' '.(string)($contact['first_name'] ?? '').' '.(string)($contact['last_name'] ?? ''));
+        $subject='Unternehmensvorstellung · '.($contactName!=='' ? $contactName : (string)$contact['customer_name']);
+        $sourceReference='company_presentation:'.bin2hex(random_bytes(16));
+        $metadata=json_encode([
+            'workflow'=>'company_presentation',
+            'customer_id'=>$customerId,
+            'customer_contact_id'=>$contactId ?: null,
+            'recipient_email'=>$email,
+            'recipient_kind'=>$contactId>0 ? 'customer_contact' : 'company_email',
+        ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        $startedTransaction=!$this->pdo->inTransaction();
+
+        try {
+            if ($startedTransaction) { $this->pdo->beginTransaction(); }
+            $insert=$this->pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:contact_id,NULL,:user_id,:created_by,:updated_by,"mail","open",:subject,:description,NULL,NOW(),NULL,NULL,NULL,"company_presentation",:source_reference,:metadata_json,NOW(),NOW())');
+            $insert->execute([
+                ':customer_id'=>$customerId,
+                ':contact_id'=>$contactId ?: null,
+                ':user_id'=>$userId,
+                ':created_by'=>$userId,
+                ':updated_by'=>$userId,
+                ':subject'=>$subject,
+                ':description'=>$contactId>0 ? 'Unternehmensvorstellung im Newsletter-System als persönliche Info-Mail vorbereitet.' : 'Unternehmensvorstellung an die allgemeine Unternehmensadresse im Newsletter-System vorbereitet.',
+                ':source_reference'=>$sourceReference,
+                ':metadata_json'=>$metadata,
+            ]);
+            $resolve=$this->pdo->prepare('SELECT id FROM leads WHERE source="company_presentation" AND source_reference=:source_reference LIMIT 1');
+            $resolve->execute([':source_reference'=>$sourceReference]);
+            $leadId=(int)($resolve->fetchColumn() ?: 0);
+            if ($leadId < 1) { throw new RuntimeException('Der Lead wurde gespeichert, konnte aber nicht verifiziert werden.'); }
+
+            $entry=$this->pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');
+            $entry->execute([
+                ':lead_id'=>$leadId,
+                ':user_id'=>$userId,
+                ':entry_text'=>'Firmenvorstellung für '.($contactName!=='' ? $contactName.' <'.$email.'>' : (string)$contact['customer_name'].' <'.$email.'>').' vorbereitet. Der Versand erfolgt über das Newsletter-System.',
+            ]);
+            if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->commit(); }
+
+            return ['lead_id'=>$leadId,'contact'=>$contact,'recipient_email'=>$email];
+        } catch (Throwable $exception) {
+            if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->rollBack(); }
+            throw $exception;
+        }
+    }
+
     public function senderOptions(int $userId): array
     {
         $user=['id'=>$userId,'name'=>'Angemeldeter Benutzer','email'=>'','signature_text'=>'','phone'=>'','mobile'=>''];
@@ -303,6 +464,64 @@ final class NewsletterService
         return $image;
     }
 
+    public function globalAttachmentImages(): array
+    {
+        $images=[];
+        foreach ($this->globalAttachments() as $attachment) {
+            if (!in_array((string)($attachment['mime_type'] ?? ''),['image/jpeg','image/png'],true)) { continue; }
+            if ((int)($attachment['size_bytes'] ?? 0)<1 || (int)$attachment['size_bytes']>8*1024*1024) { continue; }
+            $attachment['preview_url']=\wenzel_absolute_admin_url('/newsletter/attachment-image?token='.rawurlencode((string)$attachment['public_token']));
+            $images[]=$attachment;
+        }
+        return $images;
+    }
+
+    public function importGlobalAttachmentImage(int $attachmentId, int $userId): array
+    {
+        if (!\db_table_exists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert. Bitte Migration 277 ausführen.'); }
+        if (!$this->globalAttachmentSchemaReady() || $attachmentId<1) { throw new RuntimeException('Der globale Anhang wurde nicht gefunden.'); }
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_global_attachments WHERE id=:id AND archived_at IS NULL LIMIT 1');
+        $statement->execute([':id'=>$attachmentId]);
+        $attachment=$statement->fetch() ?: null;
+        if (!$attachment || !in_array((string)($attachment['mime_type'] ?? ''),['image/jpeg','image/png'],true)) {
+            throw new RuntimeException('Der globale Anhang ist kein verwendbares JPG- oder PNG-Bild.');
+        }
+        if ((int)$attachment['size_bytes']<1 || (int)$attachment['size_bytes']>8*1024*1024) { throw new RuntimeException('Bilder aus globalen Anhängen dürfen maximal 8 MB groß sein.'); }
+        $token=(string)($attachment['public_token'] ?? '');
+        if (!preg_match('/^[a-f0-9]{64}$/',$token)) { throw new RuntimeException('Der globale Bildanhang besitzt keinen gültigen Zugriffsschlüssel.'); }
+        $existing=$this->pdo->prepare('SELECT id FROM newsletter_images WHERE public_token=:token LIMIT 1');
+        $existing->execute([':token'=>$token]);
+        $existingId=(int)($existing->fetchColumn() ?: 0);
+        if ($existingId>0) {
+            $this->pdo->prepare('UPDATE newsletter_images SET is_active=1,updated_at=NOW() WHERE id=:id')->execute([':id'=>$existingId]);
+            return $this->findImage($existingId) ?? throw new RuntimeException('Das übernommene Bild konnte nicht geladen werden.');
+        }
+        $source=$this->attachmentAbsolutePath((string)$attachment['storage_path']);
+        if (!is_file($source) || (int)filesize($source)!==(int)$attachment['size_bytes']) { throw new RuntimeException('Die Datei des globalen Bildanhangs ist nicht verfügbar.'); }
+        $dimensions=@getimagesize($source);
+        if (!is_array($dimensions) || (int)($dimensions[0] ?? 0)<1 || (int)($dimensions[1] ?? 0)<1) { throw new RuntimeException('Der globale Bildanhang ist ungültig.'); }
+        $extension=(string)$attachment['mime_type']==='image/png' ? 'png' : 'jpg';
+        $relative='newsletters/images/'.$token.'.'.$extension;
+        $directory=dirname(__DIR__,2).'/storage/newsletters/images';
+        if (!is_dir($directory) && !mkdir($directory,0770,true) && !is_dir($directory)) { throw new RuntimeException('Der Bildordner konnte nicht angelegt werden.'); }
+        $target=dirname(__DIR__,2).'/storage/'.$relative;
+        $createdFile=false;
+        if (!is_file($target)) {
+            if (!copy($source,$target)) { throw new RuntimeException('Der globale Bildanhang konnte nicht übernommen werden.'); }
+            $createdFile=true;
+        }
+        try {
+            $insert=$this->pdo->prepare('INSERT INTO newsletter_images (public_token,original_name,storage_path,mime_type,size_bytes,width_px,height_px,alt_text,is_active,created_by,created_at,updated_at) VALUES (:token,:name,:path,:mime,:size,:width,:height,:alt,1,:user,NOW(),NOW())');
+            $insert->execute([':token'=>$token,':name'=>(string)$attachment['original_name'],':path'=>$relative,':mime'=>(string)$attachment['mime_type'],':size'=>(int)$attachment['size_bytes'],':width'=>(int)$dimensions[0],':height'=>(int)$dimensions[1],':alt'=>mb_substr(trim((string)$attachment['display_name']),0,255) ?: null,':user'=>$userId ?: null]);
+            $imageId=$this->insertIdForTable('newsletter_images');
+        } catch (Throwable $exception) {
+            $existing->execute([':token'=>$token]);
+            $imageId=(int)($existing->fetchColumn() ?: 0);
+            if ($imageId<1) { if ($createdFile) { @unlink($target); } throw $exception; }
+        }
+        return $this->findImage($imageId) ?? throw new RuntimeException('Das übernommene Bild konnte nicht geladen werden.');
+    }
+
     public function archiveImage(int $id): void
     {
         if (!\db_table_exists($this->pdo,'newsletter_images')) { throw new RuntimeException('Die Newsletter-Bildverwaltung ist noch nicht installiert.'); }
@@ -325,6 +544,157 @@ final class NewsletterService
         return is_file((string)$image['absolute_path']) ? $image : null;
     }
 
+    public function publicAttachment(string $token): ?array
+    {
+        if (!$this->attachmentLinkSchemaReady() || !preg_match('/^[a-f0-9]{64}$/',$token)) { return null; }
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_attachments WHERE public_token=:token LIMIT 1');
+        $statement->execute([':token'=>$token]);
+        $attachment=$statement->fetch() ?: null;
+        if (!$attachment && $this->globalAttachmentSchemaReady()) {
+            $statement=$this->pdo->prepare('SELECT *,display_name AS original_name FROM newsletter_global_attachments WHERE public_token=:token LIMIT 1');
+            $statement->execute([':token'=>$token]);
+            $attachment=$statement->fetch() ?: null;
+        }
+        if (!$attachment) { return null; }
+        try { $attachment['absolute_path']=$this->attachmentAbsolutePath((string)$attachment['storage_path']); }
+        catch (RuntimeException) { return null; }
+        $path=(string)$attachment['absolute_path'];
+        return is_file($path) && (int)filesize($path)===(int)$attachment['size_bytes'] ? $attachment : null;
+    }
+
+    public function attachmentCategories(bool $includeInactive = false): array
+    {
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $where=$includeInactive ? '' : ' WHERE category.is_active=1 AND category.archived_at IS NULL';
+        return $this->pdo->query('SELECT category.*,COUNT(attachment.id) attachment_count FROM newsletter_attachment_categories category LEFT JOIN newsletter_global_attachments attachment ON attachment.category_id=category.id'.$where.' GROUP BY category.id ORDER BY category.is_active DESC,category.sort_order,category.name,category.id')->fetchAll() ?: [];
+    }
+
+    public function saveAttachmentCategory(array $input, int $userId): array
+    {
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $id=max(0,(int)($input['id'] ?? 0));
+        $name=mb_substr(trim((string)($input['name'] ?? '')),0,100);
+        $sortOrder=max(0,min(9999,(int)($input['sort_order'] ?? 100)));
+        if ($name==='') { throw new RuntimeException('Bitte einen Namen für die Anhangskategorie eingeben.'); }
+        $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_attachment_categories WHERE LOWER(name)=LOWER(:name) AND id<>:id LIMIT 1');
+        $duplicate->execute([':name'=>$name,':id'=>$id]);
+        if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Anhangskategorie mit diesem Namen besteht bereits.'); }
+        if ($id>0) {
+            $statement=$this->pdo->prepare('UPDATE newsletter_attachment_categories SET name=:name,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
+            $statement->execute([':name'=>$name,':sort_order'=>$sortOrder,':updated_by'=>$userId ?: null,':id'=>$id]);
+            if ($statement->rowCount()<1) {
+                $exists=$this->pdo->prepare('SELECT id FROM newsletter_attachment_categories WHERE id=:id'); $exists->execute([':id'=>$id]);
+                if (!$exists->fetchColumn()) { throw new RuntimeException('Die Anhangskategorie wurde nicht gefunden.'); }
+            }
+        } else {
+            $statement=$this->pdo->prepare('INSERT INTO newsletter_attachment_categories (name,sort_order,is_active,is_system,created_by,updated_by,created_at,updated_at) VALUES (:name,:sort_order,1,0,:created_by,:updated_by,NOW(),NOW())');
+            $statement->execute([':name'=>$name,':sort_order'=>$sortOrder,':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
+            $id=$this->insertIdForTable('newsletter_attachment_categories');
+        }
+        foreach ($this->attachmentCategories(true) as $category) { if ((int)$category['id']===$id) { return $category; } }
+        throw new RuntimeException('Die Anhangskategorie konnte nicht geladen werden.');
+    }
+
+    public function archiveAttachmentCategory(int $id, int $userId): array
+    {
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_attachment_categories WHERE id=:id LIMIT 1'); $statement->execute([':id'=>$id]);
+        $category=$statement->fetch() ?: null;
+        if (!$category) { throw new RuntimeException('Die Anhangskategorie wurde nicht gefunden.'); }
+        if (!empty($category['is_system'])) { throw new RuntimeException('Die Systemkategorie „Allgemein“ kann nicht ausgeblendet werden.'); }
+        $activeCount=(int)$this->pdo->query('SELECT COUNT(*) FROM newsletter_attachment_categories WHERE is_active=1 AND archived_at IS NULL')->fetchColumn();
+        if ($activeCount<2) { throw new RuntimeException('Mindestens eine aktive Anhangskategorie muss erhalten bleiben.'); }
+        $this->pdo->prepare('UPDATE newsletter_attachment_categories SET is_active=0,archived_at=COALESCE(archived_at,NOW()),archived_by=COALESCE(archived_by,:archived_by),updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([':archived_by'=>$userId ?: null,':updated_by'=>$userId ?: null,':id'=>$id]);
+        return $category;
+    }
+
+    public function restoreAttachmentCategory(int $id, int $userId): array
+    {
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $statement=$this->pdo->prepare('UPDATE newsletter_attachment_categories SET is_active=1,archived_at=NULL,archived_by=NULL,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
+        $statement->execute([':updated_by'=>$userId ?: null,':id'=>$id]);
+        foreach ($this->attachmentCategories(true) as $category) { if ((int)$category['id']===$id) { return $category; } }
+        throw new RuntimeException('Die Anhangskategorie wurde nicht gefunden.');
+    }
+
+    public function globalAttachments(?int $campaignId = null, bool $includeArchived = false): array
+    {
+        if (!$this->globalAttachmentSchemaReady()) { throw new RuntimeException('Die zentrale Anhangsbibliothek ist noch nicht installiert. Bitte Migration 295 ausführen.'); }
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $campaignId=max(0,(int)$campaignId);
+        $where=$includeArchived ? '' : ' WHERE a.archived_at IS NULL';
+        if ($campaignId>0) {
+            $where=' WHERE a.archived_at IS NULL OR selection.campaign_id IS NOT NULL';
+            $statement=$this->pdo->prepare('SELECT a.*,category.name category_name,category.sort_order category_sort_order,IF(selection.campaign_id IS NULL,0,1) selected FROM newsletter_global_attachments a JOIN newsletter_attachment_categories category ON category.id=a.category_id LEFT JOIN newsletter_campaign_global_attachments selection ON selection.attachment_id=a.id AND selection.campaign_id=:campaign_id'.$where.' ORDER BY a.archived_at IS NOT NULL,category.sort_order,category.name,a.display_name,a.id');
+            $statement->execute([':campaign_id'=>$campaignId]);
+            return $statement->fetchAll() ?: [];
+        }
+        return $this->pdo->query('SELECT a.*,category.name category_name,category.sort_order category_sort_order,0 selected FROM newsletter_global_attachments a JOIN newsletter_attachment_categories category ON category.id=a.category_id'.$where.' ORDER BY a.archived_at IS NOT NULL,category.sort_order,category.name,a.display_name,a.id')->fetchAll() ?: [];
+    }
+
+    public function saveGlobalAttachment(array $file, string $displayName, int $categoryId, int $userId): array
+    {
+        if (!$this->globalAttachmentSchemaReady()) { throw new RuntimeException('Die zentrale Anhangsbibliothek ist noch nicht installiert. Bitte Migration 295 ausführen.'); }
+        if (!$this->attachmentCategorySchemaReady()) { throw new RuntimeException('Die Anhangskategorien sind noch nicht installiert. Bitte Migration 298 ausführen.'); }
+        $category=$this->pdo->prepare('SELECT id FROM newsletter_attachment_categories WHERE id=:id AND is_active=1 AND archived_at IS NULL LIMIT 1'); $category->execute([':id'=>$categoryId]);
+        if (!$category->fetchColumn()) { throw new RuntimeException('Bitte eine aktive Anhangskategorie auswählen.'); }
+        $upload=$this->normalizeUploads($file)[0] ?? null;
+        if (!$upload || (int)$upload['error']!==UPLOAD_ERR_OK || !is_file((string)$upload['tmp_name'])) { throw new RuntimeException('Bitte eine gültige Datei auswählen.'); }
+        $size=(int)$upload['size'];
+        if ($size<1 || $size>15*1024*1024) { throw new RuntimeException('Ein zentraler Anhang darf maximal 15 MB groß sein.'); }
+        $original=mb_substr(preg_replace('/[^\\pL\\pN._ -]+/u','_',basename((string)$upload['name'])) ?: 'Anhang',0,255);
+        $displayName=mb_substr(trim($displayName),0,190) ?: pathinfo($original,PATHINFO_FILENAME);
+        $extension=strtolower(pathinfo($original,PATHINFO_EXTENSION));
+        $allowed=['pdf'=>['application/pdf'],'jpg'=>['image/jpeg'],'jpeg'=>['image/jpeg'],'png'=>['image/png'],'doc'=>['application/msword','application/octet-stream'],'xls'=>['application/vnd.ms-excel','application/octet-stream'],'ppt'=>['application/vnd.ms-powerpoint','application/octet-stream'],'docx'=>['application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/zip','application/octet-stream'],'xlsx'=>['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip','application/octet-stream'],'pptx'=>['application/vnd.openxmlformats-officedocument.presentationml.presentation','application/zip','application/octet-stream']];
+        if (!isset($allowed[$extension])) { throw new RuntimeException('Nicht unterstützter Anhangstyp: '.$extension); }
+        $mime=(new \finfo(FILEINFO_MIME_TYPE))->file((string)$upload['tmp_name']) ?: 'application/octet-stream';
+        if (!in_array($mime,$allowed[$extension],true)) { throw new RuntimeException('Dateiinhalt und Dateiendung des Anhangs stimmen nicht überein.'); }
+        $directory=dirname(__DIR__,2).'/storage/newsletters/library';
+        if (!is_dir($directory) && !mkdir($directory,0770,true) && !is_dir($directory)) { throw new RuntimeException('Der zentrale Anhangsordner konnte nicht angelegt werden.'); }
+        $stored=bin2hex(random_bytes(16)).'.'.$extension; $target=$directory.'/'.$stored;
+        if (!move_uploaded_file((string)$upload['tmp_name'],$target) && !copy((string)$upload['tmp_name'],$target)) { throw new RuntimeException('Der zentrale Anhang konnte nicht gespeichert werden.'); }
+        try {
+            $statement=$this->pdo->prepare('INSERT INTO newsletter_global_attachments (category_id,display_name,original_name,storage_path,public_token,mime_type,size_bytes,is_active,created_by,updated_by,created_at,updated_at) VALUES (:category_id,:display_name,:original_name,:storage_path,:public_token,:mime_type,:size_bytes,1,:created_by,:updated_by,NOW(),NOW())');
+            $statement->execute([':category_id'=>$categoryId,':display_name'=>$displayName,':original_name'=>$original,':storage_path'=>'newsletters/library/'.$stored,':public_token'=>bin2hex(random_bytes(32)),':mime_type'=>$mime,':size_bytes'=>$size,':created_by'=>$userId?:null,':updated_by'=>$userId?:null]);
+        } catch (Throwable $exception) { @unlink($target); throw $exception; }
+        $id=$this->insertIdForTable('newsletter_global_attachments');
+        foreach ($this->globalAttachments(null,true) as $attachment) { if ((int)$attachment['id']===$id) { return $attachment; } }
+        throw new RuntimeException('Der zentrale Anhang konnte nicht geladen werden.');
+    }
+
+    public function archiveGlobalAttachment(int $id, int $userId): array
+    {
+        if (!$this->globalAttachmentSchemaReady()) { throw new RuntimeException('Die zentrale Anhangsbibliothek ist noch nicht installiert. Bitte Migration 295 ausführen.'); }
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_global_attachments WHERE id=:id LIMIT 1'); $statement->execute([':id'=>$id]);
+        $attachment=$statement->fetch() ?: null;
+        if (!$attachment) { throw new RuntimeException('Der zentrale Anhang wurde nicht gefunden.'); }
+        $this->pdo->prepare('UPDATE newsletter_global_attachments SET is_active=0,archived_at=COALESCE(archived_at,NOW()),archived_by=COALESCE(archived_by,:archived_by),updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([':archived_by'=>$userId?:null,':updated_by'=>$userId?:null,':id'=>$id]);
+        return $attachment;
+    }
+
+    public function syncCampaignGlobalAttachments(int $campaignId, array $attachmentIds, int $userId): void
+    {
+        if (!$this->globalAttachmentSchemaReady()) { return; }
+        $campaign=$this->findCampaign($campaignId) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+        if ((string)$campaign['status']!=='draft') { throw new RuntimeException('Anhänge können nur bei Entwürfen geändert werden.'); }
+        $ids=array_values(array_unique(array_filter(array_map('intval',$attachmentIds),static fn(int $id): bool=>$id>0)));
+        if (count($ids)>5) { throw new RuntimeException('Pro Kampagne sind maximal fünf zentrale Anhänge möglich.'); }
+        if ($ids!==[]) {
+            $placeholders=implode(',',array_fill(0,count($ids),'?'));
+            $statement=$this->pdo->prepare('SELECT DISTINCT a.id FROM newsletter_global_attachments a LEFT JOIN newsletter_campaign_global_attachments selection ON selection.attachment_id=a.id AND selection.campaign_id=? WHERE (a.archived_at IS NULL OR selection.campaign_id IS NOT NULL) AND a.id IN ('.$placeholders.')');
+            $statement->execute(array_merge([$campaignId],$ids)); $valid=array_map('intval',$statement->fetchAll(PDO::FETCH_COLUMN) ?: []);
+            if (count($valid)!==count($ids)) { throw new RuntimeException('Mindestens ein ausgewählter zentraler Anhang ist nicht mehr verfügbar.'); }
+        }
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('DELETE FROM newsletter_campaign_global_attachments WHERE campaign_id=:campaign_id')->execute([':campaign_id'=>$campaignId]);
+            $insert=$this->pdo->prepare('INSERT INTO newsletter_campaign_global_attachments (campaign_id,attachment_id,created_by,created_at) VALUES (:campaign_id,:attachment_id,:created_by,NOW())');
+            foreach ($ids as $id) { $insert->execute([':campaign_id'=>$campaignId,':attachment_id'=>$id,':created_by'=>$userId?:null]); }
+            $this->pdo->commit();
+        } catch (Throwable $exception) { if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); } throw $exception; }
+        unset($this->attachmentCache[$campaignId]);
+    }
+
     public function findList(int $id, bool $withRecipients = false): ?array
     {
         $statement = $this->pdo->prepare('SELECT * FROM newsletter_recipient_lists WHERE id=:id LIMIT 1');
@@ -338,20 +708,268 @@ final class NewsletterService
         return $list;
     }
 
+    public static function campaignTemplateCategoryOptions(): array
+    {
+        return [
+            'general'=>'Allgemein',
+            'newsletter'=>'Newsletter',
+            'presentation'=>'Vorstellung',
+            'information'=>'Information',
+        ];
+    }
+
+    private function normalizeCampaignTemplateCategory(mixed $value): string
+    {
+        $category=trim((string)$value);
+        return array_key_exists($category,self::campaignTemplateCategoryOptions()) ? $category : 'general';
+    }
+
+    private function campaignTemplateCategory(array $template): string
+    {
+        if (\db_column_exists('newsletter_campaign_templates','category')) {
+            return $this->normalizeCampaignTemplateCategory($template['category'] ?? 'general');
+        }
+        return (string)($template['name'] ?? '') === 'Firmenvorstellung' ? 'presentation' : 'general';
+    }
+
+    public function campaignTemplateFilterForCampaign(array $campaign): ?string
+    {
+        $leadId=(int)($campaign['system_lead_id'] ?? 0);
+        if ($leadId < 1 || !\db_table_exists($this->pdo,'leads')) { return null; }
+        $statement=$this->pdo->prepare('SELECT source FROM leads WHERE id=:id LIMIT 1');
+        $statement->execute([':id'=>$leadId]);
+        return (string)($statement->fetchColumn() ?: '') === 'company_presentation' ? 'presentation' : null;
+    }
+
+    public function campaignTemplates(?string $category = null): array
+    {
+        if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        if ($category !== null) {
+            $category=$this->normalizeCampaignTemplateCategory($category);
+            if (\db_column_exists('newsletter_campaign_templates','category')) {
+                $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE category=:category ORDER BY is_system DESC,name,id');
+                $statement->execute([':category'=>$category]);
+                return $statement->fetchAll() ?: [];
+            }
+            if ($category === 'presentation') {
+                $statement=$this->pdo->query("SELECT * FROM newsletter_campaign_templates WHERE name='Firmenvorstellung' ORDER BY is_system DESC,name,id");
+                return $statement ? ($statement->fetchAll() ?: []) : [];
+            }
+            return [];
+        }
+        return $this->pdo->query('SELECT * FROM newsletter_campaign_templates ORDER BY is_system DESC,name,id')->fetchAll() ?: [];
+    }
+
+    public function findCampaignTemplate(int $id): ?array
+    {
+        if (!$this->campaignTemplateSchemaReady() || $id < 1) { return null; }
+        $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_templates WHERE id=:id LIMIT 1');
+        $statement->execute([':id'=>$id]);
+        $template=$statement->fetch() ?: null;
+        if ($template) { $template['blocks']=json_decode((string)$template['content_json'],true) ?: []; }
+        return $template;
+    }
+
+    public function campaignTemplatePreset(int $id): array
+    {
+        $template=$this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.');
+        return [
+            'template_id'=>(int)$template['id'],
+            'template_name'=>(string)$template['name'],
+            'title'=>(string)$template['name'].' · '.date('d.m.Y'),
+            'subject'=>(string)$template['subject'],
+            'preview_text'=>(string)($template['preview_text'] ?? ''),
+            'design_style'=>(string)$template['design_style'],
+            'blocks'=>(array)$template['blocks'],
+        ];
+    }
+
+    public function companyPresentationTemplatePreset(array $contact = [], int $templateId = 0): array
+    {
+        $preset=[];
+        if ($this->campaignTemplateSchemaReady()) {
+            if ($templateId > 0) {
+                $template=$this->findCampaignTemplate($templateId) ?? throw new RuntimeException('Die gewählte Vorstellungsvorlage wurde nicht gefunden.');
+                $category=$this->campaignTemplateCategory($template);
+                if ($category !== 'presentation') { throw new RuntimeException('Für eine Vorstellung kann nur eine Vorlage der Kategorie „Vorstellung“ verwendet werden.'); }
+                $preset=$this->campaignTemplatePreset($templateId);
+            } else {
+                $templates=$this->campaignTemplates('presentation');
+                $defaultTemplate=$templates[0] ?? null;
+                if ($defaultTemplate) { $preset=$this->campaignTemplatePreset((int)$defaultTemplate['id']); }
+            }
+        }
+        if (!$preset) {
+            $settings=$this->settings();
+            $preset=[
+                'title'=>'Firmenvorstellung · '.date('d.m.Y'),
+                'subject'=>(string)$settings['company_presentation_subject'],
+                'preview_text'=>'',
+                'design_style'=>'info_mail',
+                'blocks'=>[['type'=>'text','text'=>(string)$settings['company_presentation_body'],'url'=>'']],
+            ];
+        }
+        if ($contact) {
+            $briefanrede=$this->customerContactFormalSalutation($contact);
+            foreach ($preset['blocks'] as &$block) {
+                $text=(string)($block['text'] ?? '');
+                $text=str_replace(['{briefanrede}','{anrede}','{contact.salutation_formal}'],$briefanrede,$text);
+                $text=preg_replace('/Guten\s+Tag\s+\{vorname\}\s+\{nachname\}\s*,?/iu',$briefanrede.',',$text) ?? $text;
+                $block['text']=$text;
+            }
+            unset($block);
+            $preset['briefanrede']=$briefanrede;
+        }
+        return $preset;
+    }
+
+    public function saveCampaignAsTemplate(int $campaignId, string $name, string $description, string $category, int $userId): array
+    {
+        if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        $campaign=$this->findCampaign($campaignId) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+        $name=$this->required($name,'Bitte einen Namen für die Vorlage eingeben.',190);
+        $description=mb_substr(trim($description),0,500);
+        $category=$this->normalizeCampaignTemplateCategory($category);
+        $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE name=:name LIMIT 1');
+        $duplicate->execute([':name'=>$name]);
+        if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
+        $statement=$this->pdo->prepare('INSERT INTO newsletter_campaign_templates (name,description,category,design_style,subject,preview_text,content_json,is_system,created_by,updated_by,created_at,updated_at) VALUES (:name,:description,:category,:design,:subject,:preview,:content,0,:created_by,:updated_by,NOW(),NOW())');
+        $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>(string)$campaign['design_style'],':subject'=>(string)$campaign['subject'],':preview'=>$campaign['preview_text'] ?: null,':content'=>(string)$campaign['content_json'],':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
+        return $this->findCampaignTemplate($this->insertIdForTable('newsletter_campaign_templates')) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+    }
+
+    public function createCampaignTemplate(array $input, int $userId): array
+    {
+        if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        $name=$this->required($input['name'] ?? '','Bitte einen Namen für die Vorlage eingeben.',190);
+        $description=mb_substr(trim((string)($input['description'] ?? '')),0,500);
+        $category=$this->normalizeCampaignTemplateCategory($input['category'] ?? 'general');
+        $design=$this->allowed($input['design_style'] ?? 'newsletter_classic',['newsletter_classic','newsletter_compact','info_mail'],'newsletter_classic');
+        $subject=$this->required($input['subject'] ?? '','Bitte einen Betreff eingeben.',255);
+        $preview=mb_substr(trim((string)($input['preview_text'] ?? '')),0,255);
+        $blocks=$this->normalizeBlocks((string)($input['content_json'] ?? ''));
+        $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE name=:name LIMIT 1');
+        $duplicate->execute([':name'=>$name]);
+        if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
+        $statement=$this->pdo->prepare('INSERT INTO newsletter_campaign_templates (name,description,category,design_style,subject,preview_text,content_json,is_system,created_by,updated_by,created_at,updated_at) VALUES (:name,:description,:category,:design,:subject,:preview,:content,0,:created_by,:updated_by,NOW(),NOW())');
+        $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>$design,':subject'=>$subject,':preview'=>$preview ?: null,':content'=>$this->json($blocks),':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
+        return $this->findCampaignTemplate($this->insertIdForTable('newsletter_campaign_templates')) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+    }
+
+    public function updateCampaignTemplate(int $id, array $input, int $userId): array
+    {
+        if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        if (!\db_column_exists('newsletter_campaign_templates','category')) { throw new RuntimeException('Vorlagenkategorien sind noch nicht installiert. Bitte Migration 297 ausführen.'); }
+        if (!$this->findCampaignTemplate($id)) { throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.'); }
+        $name=$this->required($input['name'] ?? '','Bitte einen Namen für die Vorlage eingeben.',190);
+        $description=mb_substr(trim((string)($input['description'] ?? '')),0,500);
+        $category=$this->normalizeCampaignTemplateCategory($input['category'] ?? 'general');
+        $design=$this->allowed($input['design_style'] ?? 'newsletter_classic',['newsletter_classic','newsletter_compact','info_mail'],'newsletter_classic');
+        $subject=$this->required($input['subject'] ?? '','Bitte einen Betreff eingeben.',255);
+        $preview=mb_substr(trim((string)($input['preview_text'] ?? '')),0,255);
+        $blocks=$this->normalizeBlocks((string)($input['content_json'] ?? ''));
+        $duplicate=$this->pdo->prepare('SELECT id FROM newsletter_campaign_templates WHERE name=:name AND id<>:id LIMIT 1');
+        $duplicate->execute([':name'=>$name,':id'=>$id]);
+        if ($duplicate->fetchColumn()) { throw new RuntimeException('Eine Newsletter-Vorlage mit diesem Namen besteht bereits.'); }
+        $statement=$this->pdo->prepare('UPDATE newsletter_campaign_templates SET name=:name,description=:description,category=:category,design_style=:design,subject=:subject,preview_text=:preview,content_json=:content,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
+        $statement->execute([':name'=>$name,':description'=>$description ?: null,':category'=>$category,':design'=>$design,':subject'=>$subject,':preview'=>$preview ?: null,':content'=>$this->json($blocks),':updated_by'=>$userId ?: null,':id'=>$id]);
+        return $this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage konnte nicht gespeichert werden.');
+    }
+
+    public function deleteCampaignTemplate(int $id): array
+    {
+        if (!$this->campaignTemplateSchemaReady()) { throw new RuntimeException('Newsletter-Vorlagen sind noch nicht installiert. Bitte Migration 288 ausführen.'); }
+        $template=$this->findCampaignTemplate($id) ?? throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.');
+        if (!empty($template['is_system'])) { throw new RuntimeException('Systemvorlagen können nicht gelöscht werden.'); }
+        $statement=$this->pdo->prepare('DELETE FROM newsletter_campaign_templates WHERE id=:id AND is_system=0');
+        $statement->execute([':id'=>$id]);
+        return $template;
+    }
+
+    public function applyCampaignTemplate(int $campaignId, int $templateId, int $userId): array
+    {
+        $campaign=$this->findCampaign($campaignId) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+        if ((string)($campaign['status'] ?? '') !== 'draft') { throw new RuntimeException('Vorlagen können nur auf Kampagnenentwürfe angewendet werden.'); }
+        $template=$this->findCampaignTemplate($templateId) ?? throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.');
+        $requiredCategory=$this->campaignTemplateFilterForCampaign($campaign);
+        if ($requiredCategory !== null && $this->campaignTemplateCategory($template) !== $requiredCategory) {
+            throw new RuntimeException('Für diese Firmenvorstellung kann nur eine Vorlage der Kategorie „Vorstellung“ verwendet werden.');
+        }
+        $statement=$this->pdo->prepare('UPDATE newsletter_campaigns SET design_style=:design,subject=:subject,preview_text=:preview,content_json=:content,updated_by=:updated_by,updated_at=NOW() WHERE id=:id AND status="draft"');
+        $statement->execute([
+            ':design'=>(string)$template['design_style'],
+            ':subject'=>(string)$template['subject'],
+            ':preview'=>$template['preview_text'] ?: null,
+            ':content'=>(string)$template['content_json'],
+            ':updated_by'=>$userId ?: null,
+            ':id'=>$campaignId,
+        ]);
+        return ['campaign'=>$this->findCampaign($campaignId) ?? $campaign,'template'=>$template];
+    }
+
     public function saveCampaign(array $input, int $userId): array
     {
         if (!$this->campaignSenderSchemaReady()) { throw new RuntimeException('Die Newsletter-Absendersteuerung ist noch nicht installiert. Bitte Migration 278 ausführen.'); }
+        if (!$this->campaignCopyRecipientSchemaReady()) { throw new RuntimeException('CC- und BCC-Empfänger sind noch nicht installiert. Bitte Migration 292 ausführen.'); }
         $id = max(0, (int)($input['id'] ?? 0));
+        $existing=$id>0 ? $this->findCampaign($id) : null;
+        if ($id>0 && !$existing) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
+        if ($existing && (string)$existing['status']!=='draft') { throw new RuntimeException('Nur Entwürfe können bearbeitet werden.'); }
         $title = $this->required($input['title'] ?? '', 'Bitte einen internen Kampagnennamen eingeben.', 190);
         $subject = $this->required($input['subject'] ?? '', 'Bitte einen Betreff eingeben.', 255);
         $designStyle = $this->allowed($input['design_style'] ?? 'newsletter_classic', ['newsletter_classic','newsletter_compact','info_mail'], 'newsletter_classic');
-        $recipientMode = $this->allowed($input['recipient_mode'] ?? 'list', ['list','direct'], 'list');
+        $recipientMode = $this->allowed($input['recipient_mode'] ?? ($existing['recipient_mode'] ?? 'list'), ['list','direct','system'], 'list');
         $listId = max(0, (int)($input['list_id'] ?? 0));
+        $systemLinkSchema=$this->systemRecipientLinkSchemaReady();
+        $systemCustomerId=$systemLinkSchema ? max(0,(int)($input['system_customer_id'] ?? 0)) : 0;
+        $systemContactId=$systemLinkSchema ? max(0,(int)($input['system_customer_contact_id'] ?? 0)) : 0;
+        $systemLeadId=$systemLinkSchema ? max(0,(int)($input['system_lead_id'] ?? 0)) : 0;
         $directRecipients = [];
-        if ($recipientMode === 'direct') {
+        if (in_array($recipientMode,['direct','system'],true)) {
             $listId = 0;
-            $directRecipients = $this->directRecipients((string)($input['direct_recipients'] ?? ''));
+            $recipientLine=(string)($input['direct_recipients'] ?? '');
+            $recipientContextJson='';
+            if ($recipientMode==='system') {
+                if (!$systemLinkSchema) { throw new RuntimeException('Systemempfänger sind noch nicht vollständig installiert. Bitte Migration 291 ausführen.'); }
+                if ($existing && (string)($existing['recipient_mode'] ?? '')==='system') {
+                    $directRecipients=$this->storedSystemRecipients($existing);
+                    if ($directRecipients===[]) { throw new RuntimeException('Der gespeicherte Systemempfänger dieser Kampagne ist unvollständig. Bitte die Kampagne aus dem zugehörigen Lead neu anlegen.'); }
+                    $systemCustomerId=max(0,(int)($existing['system_customer_id'] ?? 0));
+                    $systemContactId=max(0,(int)($existing['system_customer_contact_id'] ?? 0));
+                    $systemLeadId=max(0,(int)($existing['system_lead_id'] ?? 0));
+                } else {
+                    $systemPreset=$systemContactId>0 ? $this->customerContactPreset($systemContactId) : $this->leadContactPreset($systemLeadId);
+                    $systemContact=(array)$systemPreset['contact'];
+                    if ($systemCustomerId<1 || (int)($systemContact['customer_id'] ?? 0)!==$systemCustomerId) { throw new RuntimeException('Der verknüpfte Systemempfänger gehört nicht zum angegebenen Unternehmen.'); }
+                    if ($systemLeadId>0) {
+                        $contactClause=$systemContactId>0 ? 'customer_contact_id=:contact_id' : 'customer_contact_id IS NULL';
+                        $leadCheck=$this->pdo->prepare('SELECT id FROM leads WHERE id=:lead_id AND customer_id=:customer_id AND '.$contactClause.' LIMIT 1');
+                        $leadParameters=[':lead_id'=>$systemLeadId,':customer_id'=>$systemCustomerId];
+                        if ($systemContactId>0) { $leadParameters[':contact_id']=$systemContactId; }
+                        $leadCheck->execute($leadParameters);
+                        if (!$leadCheck->fetchColumn()) { throw new RuntimeException('Der verknüpfte Ausgangslead passt nicht zum Systemempfänger.'); }
+                    }
+                    $recipientLine=(string)$systemPreset['recipient_line'];
+                    $recipientContextJson=$this->json([(array)$systemPreset['recipient_context']]);
+                    $directRecipients=$this->directRecipients($recipientLine,$recipientContextJson);
+                }
+                if ($systemLeadId>0) {
+                    $linkedCampaign=$this->campaignForSystemLead($systemLeadId);
+                    if ($linkedCampaign && (int)$linkedCampaign['id']!==$id) { throw new RuntimeException('Für diesen Lead besteht bereits die Kampagne „'.(string)$linkedCampaign['title'].'“. Bitte diese Kampagne öffnen oder für eine weitere Unternehmensvorstellung einen neuen Lead anlegen.'); }
+                }
+            }
+            if ($recipientMode==='direct') { $directRecipients=$this->directRecipients($recipientLine,$recipientContextJson); }
             if ($directRecipients === []) { throw new RuntimeException('Bitte mindestens eine gültige Empfängeradresse eingeben.'); }
+            if ($recipientMode==='system') {
+                $hasSystemContext=false;
+                foreach ($directRecipients as $directRecipient) {
+                    $custom=json_decode((string)($directRecipient['custom_fields_json'] ?? ''),true);
+                    if (is_array($custom) && array_key_exists('briefanrede',$custom)) { $hasSystemContext=true; break; }
+                }
+                if (!$hasSystemContext) { throw new RuntimeException('Für die Empfängerquelle „System“ fehlt der gebundene Systemdatensatz.'); }
+            }
         } elseif (!$this->findList($listId)) {
             throw new RuntimeException('Bitte eine gültige Empfängerliste auswählen.');
         }
@@ -359,53 +977,188 @@ final class NewsletterService
         $previewText = mb_substr(trim((string)($input['preview_text'] ?? '')), 0, 255);
         $senderName = mb_substr(trim((string)($input['sender_name'] ?? '')), 0, 190);
         $replyTo = $this->normalizeEmail($input['reply_to'] ?? '');
+        $ccRecipients=$this->normalizeCopyRecipients((string)($input['cc_recipients'] ?? ''),'CC');
+        $bccRecipients=$this->normalizeCopyRecipients((string)($input['bcc_recipients'] ?? ''),'BCC');
+        $copyOverlap=array_values(array_intersect($ccRecipients,$bccRecipients));
+        if ($copyOverlap!==[]) { throw new RuntimeException('Eine Adresse darf nicht gleichzeitig als CC und BCC eingetragen sein: '.$copyOverlap[0]); }
+        $ccRecipientsText=implode(', ',$ccRecipients);
+        $bccRecipientsText=implode(', ',$bccRecipients);
         $senderMode=$this->allowed($input['sender_mode'] ?? 'user',['user','contact','weconnect'],'user');
         $senderUserId=$senderMode==='user' ? $userId : 0;
         $senderContactId=$senderMode==='contact' ? max(0,(int)($input['sender_contact_id'] ?? 0)) : 0;
+        $attachmentsAsLinks=!empty($input['attachments_as_links']);
+        if ($attachmentsAsLinks && !$this->attachmentLinkSchemaReady()) { throw new RuntimeException('Anhang-Links sind noch nicht installiert. Bitte Migration 286 ausführen.'); }
         if ($senderMode==='contact' && !$this->senderContact($senderContactId)) { throw new RuntimeException('Bitte einen gültigen Wenzel-Ansprechpartner als Absender auswählen.'); }
         if (trim((string)($input['reply_to'] ?? '')) !== '' && $replyTo === '') { throw new RuntimeException('Die Reply-To-Adresse ist ungültig.'); }
 
+        if ($recipientMode!=='system') { $systemCustomerId=0; $systemContactId=0; $systemLeadId=0; }
+        $systemUpdateSql=$systemLinkSchema ? ',system_customer_id=:system_customer_id,system_customer_contact_id=:system_contact_id,system_lead_id=:system_lead_id' : '';
+        $systemInsertColumns=$systemLinkSchema ? ',system_customer_id,system_customer_contact_id,system_lead_id' : '';
+        $systemInsertValues=$systemLinkSchema ? ',:system_customer_id,:system_contact_id,:system_lead_id' : '';
+        $systemParameters=$systemLinkSchema ? [':system_customer_id'=>$systemCustomerId?:null,':system_contact_id'=>$systemContactId?:null,':system_lead_id'=>$systemLeadId?:null] : [];
+
         if ($id > 0) {
-            $existing = $this->findCampaign($id);
-            if (!$existing) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
-            if ((string)$existing['status'] !== 'draft') { throw new RuntimeException('Nur Entwürfe können bearbeitet werden.'); }
-            $statement = $this->pdo->prepare('UPDATE newsletter_campaigns SET title=:title,subject=:subject,preview_text=:preview,list_id=:list_id,recipient_mode=:mode,design_style=:design,direct_recipients_json=:direct,content_json=:content,sender_name=:sender,reply_to=:reply,sender_mode=:sender_mode,sender_user_id=:sender_user,sender_contact_id=:sender_contact,sender_snapshot_json=NULL,updated_by=:user,updated_at=NOW() WHERE id=:id');
-            $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':user'=>$userId ?: null,':id'=>$id]);
+            $statement = $this->pdo->prepare('UPDATE newsletter_campaigns SET title=:title,subject=:subject,preview_text=:preview,list_id=:list_id,recipient_mode=:mode,design_style=:design,direct_recipients_json=:direct'.$systemUpdateSql.',content_json=:content,sender_name=:sender,reply_to=:reply,cc_recipients=:cc_recipients,bcc_recipients=:bcc_recipients,sender_mode=:sender_mode,sender_user_id=:sender_user,sender_contact_id=:sender_contact,sender_snapshot_json=NULL,updated_by=:user,updated_at=NOW() WHERE id=:id');
+            $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':cc_recipients'=>$ccRecipientsText ?: null,':bcc_recipients'=>$bccRecipientsText ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':user'=>$userId ?: null,':id'=>$id]+$systemParameters);
         } else {
-            $statement = $this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,content_json,sender_name,reply_to,sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) VALUES (:title,:subject,:preview,:list_id,:mode,:design,:direct,:content,:sender,:reply,:sender_mode,:sender_user,:sender_contact,"draft",:created_by,:updated_by,NOW(),NOW())');
-            $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]);
+            $statement = $this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json'.$systemInsertColumns.',content_json,sender_name,reply_to,cc_recipients,bcc_recipients,sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) VALUES (:title,:subject,:preview,:list_id,:mode,:design,:direct'.$systemInsertValues.',:content,:sender,:reply,:cc_recipients,:bcc_recipients,:sender_mode,:sender_user,:sender_contact,"draft",:created_by,:updated_by,NOW(),NOW())');
+            $statement->execute([':title'=>$title,':subject'=>$subject,':preview'=>$previewText ?: null,':list_id'=>$listId ?: null,':mode'=>$recipientMode,':design'=>$designStyle,':direct'=>$directRecipients ? $this->json($directRecipients) : null,':content'=>$this->json($blocks),':sender'=>$senderName ?: null,':reply'=>$replyTo ?: null,':cc_recipients'=>$ccRecipientsText ?: null,':bcc_recipients'=>$bccRecipientsText ?: null,':sender_mode'=>$senderMode,':sender_user'=>$senderUserId ?: null,':sender_contact'=>$senderContactId ?: null,':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null]+$systemParameters);
             $id = $this->insertIdForTable('newsletter_campaigns');
+        }
+        if ($this->attachmentLinkSchemaReady()) {
+            $statement=$this->pdo->prepare('UPDATE newsletter_campaigns SET attachments_as_links=:enabled WHERE id=:id');
+            $statement->execute([':enabled'=>$attachmentsAsLinks ? 1 : 0,':id'=>$id]);
+        }
+        if ($recipientMode==='system' && $systemLeadId>0) {
+            $leadMetadata=$this->pdo->prepare('UPDATE leads SET metadata_json=JSON_SET(CASE WHEN JSON_VALID(metadata_json) THEN metadata_json ELSE "{}" END,"$.newsletter_campaign_id",:campaign_id),updated_at=NOW() WHERE id=:lead_id');
+            $leadMetadata->execute([':campaign_id'=>$id,':lead_id'=>$systemLeadId]);
         }
         return $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne konnte nicht gespeichert werden.');
     }
 
+    private function storedSystemRecipients(array $campaign): array
+    {
+        $recipients=[];
+        foreach ((array)($campaign['direct_recipients'] ?? []) as $storedRecipient) {
+            if (!is_array($storedRecipient)) { continue; }
+            $email=$this->normalizeEmail($storedRecipient['email'] ?? '');
+            if ($email==='') { continue; }
+            $storedRecipient['email']=$email;
+            $custom=is_array($storedRecipient['custom_fields'] ?? null)
+                ? $storedRecipient['custom_fields']
+                : json_decode((string)($storedRecipient['custom_fields_json'] ?? ''),true);
+            $custom=is_array($custom) ? $custom : [];
+            if (!array_key_exists('briefanrede',$custom)) {
+                $recipientName=trim((string)($storedRecipient['first_name'] ?? '').' '.(string)($storedRecipient['last_name'] ?? ''));
+                $custom['briefanrede']=$recipientName!=='' ? 'Guten Tag '.$recipientName.',' : 'Sehr geehrte Damen und Herren,';
+                $custom['anrede']=$custom['briefanrede'];
+            }
+            $storedRecipient['custom_fields_json']=$this->json($custom);
+            unset($storedRecipient['custom_fields']);
+            $recipients[]=$storedRecipient;
+        }
+        if ($recipients!==[]) { return $recipients; }
+
+        $leadId=max(0,(int)($campaign['system_lead_id'] ?? 0));
+        if ($leadId<1) { return []; }
+        $statement=$this->pdo->prepare('SELECT l.metadata_json,c.name company_name FROM leads l LEFT JOIN customers c ON c.id=l.customer_id WHERE l.id=:lead_id LIMIT 1');
+        $statement->execute([':lead_id'=>$leadId]);
+        $lead=$statement->fetch() ?: [];
+        $metadata=json_decode((string)($lead['metadata_json'] ?? ''),true);
+        $metadata=is_array($metadata) ? $metadata : [];
+        $email=$this->normalizeEmail($metadata['recipient_email'] ?? '');
+        if ($email==='') { return []; }
+        $custom=['briefanrede'=>'Sehr geehrte Damen und Herren,','anrede'=>'Sehr geehrte Damen und Herren,'];
+        return [[
+            'email'=>$email,
+            'first_name'=>'',
+            'last_name'=>'',
+            'company_name'=>(string)($lead['company_name'] ?? ''),
+            'country_code'=>'',
+            'language_code'=>'',
+            'department'=>'',
+            'custom_fields_json'=>$this->json($custom),
+        ]];
+    }
+
     public function findCampaign(int $id): ?array
     {
-        $statement = $this->pdo->prepare('SELECT c.*,l.name list_name,l.recipient_count list_recipient_count FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id WHERE c.id=:id LIMIT 1');
+        $deletedWhere=$this->campaignDeletionSchemaReady() ? ' AND c.deleted_at IS NULL' : '';
+        $statement = $this->pdo->prepare('SELECT c.*,l.name list_name,l.recipient_count list_recipient_count FROM newsletter_campaigns c LEFT JOIN newsletter_recipient_lists l ON l.id=c.list_id WHERE c.id=:id'.$deletedWhere.' LIMIT 1');
         $statement->execute([':id'=>$id]);
         $campaign = $statement->fetch() ?: null;
         if ($campaign) {
             $campaign['blocks'] = json_decode((string)$campaign['content_json'], true) ?: [];
             $campaign['direct_recipients'] = json_decode((string)($campaign['direct_recipients_json'] ?? ''), true) ?: [];
+            foreach ($campaign['direct_recipients'] as &$directRecipient) {
+                if (!is_array($directRecipient)) { $directRecipient=[]; continue; }
+                $directRecipient['custom_fields']=json_decode((string)($directRecipient['custom_fields_json'] ?? ''),true) ?: [];
+            }
+            unset($directRecipient);
             $attachments = $this->pdo->prepare('SELECT * FROM newsletter_campaign_attachments WHERE campaign_id=:id ORDER BY id');
             $attachments->execute([':id'=>$id]);
             $campaign['attachments'] = $attachments->fetchAll() ?: [];
+            $campaign['global_attachments'] = $this->globalAttachmentSchemaReady() ? array_values(array_filter($this->globalAttachments($id),static fn(array $attachment): bool=>(int)($attachment['selected'] ?? 0)===1)) : [];
         }
         return $campaign;
+    }
+
+    public function deleteDraftCampaign(int $id, int $userId): array
+    {
+        if (!$this->campaignDeletionSchemaReady()) { throw new RuntimeException('Das Löschen von Kampagnen ist noch nicht installiert. Bitte Migration 294 ausführen.'); }
+        $statement=$this->pdo->prepare('SELECT id,title,status,system_lead_id FROM newsletter_campaigns WHERE id=:id AND deleted_at IS NULL LIMIT 1');
+        $statement->execute([':id'=>$id]);
+        $campaign=$statement->fetch() ?: null;
+        if (!$campaign) { throw new RuntimeException('Die Kampagne wurde nicht gefunden oder bereits gelöscht.'); }
+        if ((string)$campaign['status']!=='draft') { throw new RuntimeException('Nur Kampagnen im Status „Entwurf“ können gelöscht werden. Versand- und Queuehistorien bleiben unveränderbar.'); }
+        if ((int)($campaign['system_lead_id'] ?? 0)>0) { throw new RuntimeException('Diese Kampagne ist fest mit einem Lead verbunden und bleibt als Vorgangsnachweis erhalten. Für eine weitere Unternehmensvorstellung bitte einen neuen Lead anlegen.'); }
+        $delete=$this->pdo->prepare('UPDATE newsletter_campaigns SET deleted_at=NOW(),deleted_by=:user_id,updated_at=NOW() WHERE id=:id AND status="draft" AND deleted_at IS NULL');
+        $delete->execute([':user_id'=>$userId ?: null,':id'=>$id]);
+        if ($delete->rowCount()!==1) { throw new RuntimeException('Die Kampagne konnte nicht gelöscht werden.'); }
+        return $campaign;
+    }
+
+    public function campaignForSystemLead(int $leadId): ?array
+    {
+        if ($leadId<1 || !$this->systemRecipientLinkSchemaReady()) { return null; }
+        $activeCampaignWhere=$this->campaignDeletionSchemaReady() ? ' AND deleted_at IS NULL' : '';
+        $statement=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE system_lead_id=:lead_id'.$activeCampaignWhere.' ORDER BY CASE status WHEN "draft" THEN 1 WHEN "queued" THEN 2 WHEN "sending" THEN 3 WHEN "sent" THEN 4 WHEN "failed" THEN 5 WHEN "cancelled" THEN 6 ELSE 7 END,id DESC LIMIT 1');
+        $statement->execute([':lead_id'=>$leadId]);
+        $campaign=$statement->fetch() ?: null;
+        if ($campaign) { return $campaign; }
+
+        $leadStatement=$this->pdo->prepare('SELECT id,customer_id,customer_contact_id,source,metadata_json,created_at FROM leads WHERE id=:lead_id LIMIT 1');
+        $leadStatement->execute([':lead_id'=>$leadId]);
+        $lead=$leadStatement->fetch() ?: null;
+        if (!$lead || (string)($lead['source'] ?? '')!=='company_presentation') { return null; }
+        $metadata=json_decode((string)($lead['metadata_json'] ?? ''),true);
+        $metadata=is_array($metadata) ? $metadata : [];
+        $metadataCampaignId=max(0,(int)($metadata['newsletter_campaign_id'] ?? 0));
+        if ($metadataCampaignId>0) {
+            $metadataCampaign=$this->pdo->prepare('SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE id=:campaign_id'.$activeCampaignWhere.' LIMIT 1');
+            $metadataCampaign->execute([':campaign_id'=>$metadataCampaignId]);
+            $campaign=$metadataCampaign->fetch() ?: null;
+            if ($campaign) { return $campaign; }
+        }
+        $recipientEmail=$this->normalizeEmail($metadata['recipient_email'] ?? '');
+        if ($recipientEmail==='') { return null; }
+
+        $nextLeadStatement=$this->pdo->prepare('SELECT MIN(created_at) FROM leads WHERE source="company_presentation" AND id<>:lead_id AND created_at>:created_at AND LOWER(CASE WHEN JSON_VALID(metadata_json) THEN JSON_UNQUOTE(JSON_EXTRACT(metadata_json,"$.recipient_email")) ELSE "" END)=:recipient_email');
+        $nextLeadStatement->execute([':lead_id'=>$leadId,':created_at'=>(string)$lead['created_at'],':recipient_email'=>$recipientEmail]);
+        $nextLeadAt=(string)($nextLeadStatement->fetchColumn() ?: '');
+        $legacySql='SELECT id,title,status,system_customer_id,system_customer_contact_id,system_lead_id,created_at,updated_at FROM newsletter_campaigns WHERE system_lead_id IS NULL'.$activeCampaignWhere.' AND recipient_mode IN ("system","direct") AND LOWER(CASE WHEN JSON_VALID(direct_recipients_json) THEN JSON_UNQUOTE(JSON_EXTRACT(direct_recipients_json,"$[0].email")) ELSE "" END)=:recipient_email AND created_at>=:created_at AND (system_customer_id IS NULL OR system_customer_id=:customer_id)';
+        $legacyParameters=[':recipient_email'=>$recipientEmail,':created_at'=>(string)$lead['created_at'],':customer_id'=>(int)$lead['customer_id']];
+        if ($nextLeadAt!=='') { $legacySql.=' AND created_at<:next_lead_at'; $legacyParameters[':next_lead_at']=$nextLeadAt; }
+        $legacySql.=' ORDER BY CASE status WHEN "draft" THEN 1 WHEN "queued" THEN 2 WHEN "sending" THEN 3 WHEN "sent" THEN 4 WHEN "failed" THEN 5 WHEN "cancelled" THEN 6 ELSE 7 END,id DESC LIMIT 1';
+        $legacyStatement=$this->pdo->prepare($legacySql);
+        $legacyStatement->execute($legacyParameters);
+        return $legacyStatement->fetch() ?: null;
     }
 
     public function duplicateCancelledCampaign(int $id, int $userId): array
     {
         $campaign = $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
         if ((string)$campaign['status'] !== 'cancelled') { throw new RuntimeException('Nur eine abgebrochene Kampagne kann als neuer Entwurf weiterbearbeitet werden.'); }
+        if ((int)($campaign['system_lead_id'] ?? 0)>0) { throw new RuntimeException('Für eine weitere Unternehmensvorstellung muss ein neuer Lead angelegt werden. Die abgebrochene Kampagne bleibt beim bisherigen Lead dokumentiert.'); }
+        $systemLinkColumns=$this->systemRecipientLinkSchemaReady() ? ',system_customer_id,system_customer_contact_id,system_lead_id' : '';
+        $copyRecipientColumns=$this->campaignCopyRecipientSchemaReady() ? ',cc_recipients,bcc_recipients' : '';
         $this->pdo->beginTransaction();
         try {
-            $insert = $this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,content_json,sender_name,reply_to,sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT CONCAT(title," – Entwurf"),subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,content_json,sender_name,reply_to,sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE id=:id AND status="cancelled"');
+            $insert = $this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json'.$systemLinkColumns.',content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT CONCAT(title," – Entwurf"),subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json'.$systemLinkColumns.',content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE id=:id AND status="cancelled"');
             $insert->execute([':created_by'=>$userId ?: null,':updated_by'=>$userId ?: null,':id'=>$id]);
             if ($insert->rowCount() !== 1) { throw new RuntimeException('Die abgebrochene Kampagne konnte nicht übernommen werden.'); }
             $draftId = $this->insertIdForTable('newsletter_campaigns');
-            $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            if ($this->attachmentLinkSchemaReady()) {
+                $this->pdo->prepare('UPDATE newsletter_campaigns target JOIN newsletter_campaigns source ON source.id=:source_id SET target.attachments_as_links=source.attachments_as_links WHERE target.id=:draft_id')->execute([':source_id'=>$id,':draft_id'=>$draftId]);
+                $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,SHA2(CONCAT(UUID(),":",id,":",RAND()),256),mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            } else {
+                $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            }
             $attachments->execute([':draft_id'=>$draftId,':created_by'=>$userId ?: null,':source_id'=>$id]);
+            if ($this->globalAttachmentSchemaReady()) {
+                $globalAttachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_global_attachments (campaign_id,attachment_id,created_by,created_at) SELECT :draft_id,attachment_id,:created_by,NOW() FROM newsletter_campaign_global_attachments WHERE campaign_id=:source_id');
+                $globalAttachments->execute([':draft_id'=>$draftId,':created_by'=>$userId?:null,':source_id'=>$id]);
+            }
             $this->pdo->commit();
         } catch (Throwable $exception) {
             if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
@@ -437,15 +1190,20 @@ final class NewsletterService
         // Die Signatur-/Absenderauflösung verwendet bestehende Schema-Kompatibilitätshelfer.
         // Deren DDL-Prüfungen dürfen wegen impliziter MySQL-Commits nie in der Queue-Transaktion laufen.
         $senderSnapshot=$this->senderIdentity($campaign);
+        $deliveryCustomerSchema=$this->feedbackCustomerSchemaReady();
         $this->pdo->beginTransaction();
         try {
             $infoMail = (string)($campaign['design_style'] ?? '') === 'info_mail';
-            if ((string)($campaign['recipient_mode'] ?? 'list') === 'direct') {
-                $insert = $this->pdo->prepare('INSERT IGNORE INTO newsletter_deliveries (campaign_id,recipient_id,email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json,unsubscribe_token,status,created_at,updated_at) VALUES (:campaign,NULL,:email,:first,:last,:company,NULL,NULL,NULL,NULL,:token,:status,NOW(),NOW())');
+            if (in_array((string)($campaign['recipient_mode'] ?? 'list'),['direct','system'],true)) {
+                $customerColumn=$deliveryCustomerSchema ? ',customer_id' : '';
+                $customerValue=$deliveryCustomerSchema ? ',:customer_id' : '';
+                $insert = $this->pdo->prepare('INSERT IGNORE INTO newsletter_deliveries (campaign_id,recipient_id,email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json'.$customerColumn.',unsubscribe_token,status,created_at,updated_at) VALUES (:campaign,NULL,:email,:first,:last,:company,:country,:language,:department,:custom_fields'.$customerValue.',:token,:status,NOW(),NOW())');
                 $suppression = $this->pdo->prepare('SELECT 1 FROM newsletter_suppressions WHERE email=:email LIMIT 1');
                 foreach ((array)$campaign['direct_recipients'] as $recipient) {
                     $suppression->execute([':email'=>$recipient['email']]);
-                    $insert->execute([':campaign'=>$id,':email'=>$recipient['email'],':first'=>$recipient['first_name'] ?: null,':last'=>$recipient['last_name'] ?: null,':company'=>$recipient['company_name'] ?: null,':token'=>$infoMail ? null : bin2hex(random_bytes(32)),':status'=>(!$infoMail && $suppression->fetchColumn()) ? 'suppressed' : 'pending']);
+                    $deliveryParameters=[':campaign'=>$id,':email'=>$recipient['email'],':first'=>$recipient['first_name'] ?: null,':last'=>$recipient['last_name'] ?: null,':company'=>$recipient['company_name'] ?: null,':country'=>$recipient['country_code'] ?: null,':language'=>$recipient['language_code'] ?: null,':department'=>$recipient['department'] ?: null,':custom_fields'=>$recipient['custom_fields_json'] ?: null,':token'=>$infoMail ? null : bin2hex(random_bytes(32)),':status'=>(!$infoMail && $suppression->fetchColumn()) ? 'suppressed' : 'pending'];
+                    if ($deliveryCustomerSchema) { $deliveryParameters[':customer_id']=(string)($campaign['recipient_mode'] ?? '')==='system' ? ((int)($campaign['system_customer_id'] ?? 0) ?: null) : null; }
+                    $insert->execute($deliveryParameters);
                 }
             } else {
                 $statusSql = $infoMail ? 'CASE WHEN r.status<>"invalid" THEN "pending" ELSE "suppressed" END' : 'CASE WHEN s.id IS NULL AND r.status="active" THEN "pending" ELSE "suppressed" END';
@@ -513,7 +1271,7 @@ final class NewsletterService
             if ((string)$currentStatus->fetchColumn() !== 'sending') { return $this->progress($id); }
         }
         $suppressionClause = (string)($campaign['design_style'] ?? '') === 'info_mail' ? '' : ' AND s.id IS NULL';
-        $statement = $this->pdo->prepare('SELECT d.id delivery_id,d.email,d.first_name,d.last_name,d.company_name,COALESCE(d.country_code,r.country_code) country_code,COALESCE(d.language_code,r.language_code) language_code,COALESCE(d.department,r.department) department,COALESCE(d.custom_fields_json,r.custom_fields_json) custom_fields_json,COALESCE(d.unsubscribe_token,r.unsubscribe_token) unsubscribe_token FROM newsletter_deliveries d LEFT JOIN newsletter_recipients r ON r.id=d.recipient_id LEFT JOIN newsletter_suppressions s ON s.email=LOWER(TRIM(d.email)) WHERE d.campaign_id=:id AND d.status="pending"'.$suppressionClause.' ORDER BY d.id LIMIT '.max(1, min(25, $limit)));
+        $statement = $this->pdo->prepare('SELECT d.id delivery_id,d.email,d.first_name,d.last_name,d.company_name,COALESCE(d.country_code,r.country_code) country_code,COALESCE(d.language_code,r.language_code) language_code,COALESCE(d.department,r.department) department,COALESCE(d.custom_fields_json,r.custom_fields_json) custom_fields_json,COALESCE(d.unsubscribe_token,r.unsubscribe_token) unsubscribe_token FROM newsletter_deliveries d LEFT JOIN newsletter_recipients r ON r.id=d.recipient_id LEFT JOIN newsletter_suppressions s ON s.email=LOWER(TRIM(d.email)) WHERE d.campaign_id=:id AND d.status="pending"'.$suppressionClause.' ORDER BY d.id LIMIT '.max(1, min(100, $limit)));
         $statement->execute([':id'=>$id]);
         foreach ($statement->fetchAll() ?: [] as $recipient) {
             $deliveryId = (int)$recipient['delivery_id'];
@@ -544,6 +1302,82 @@ final class NewsletterService
         $row = $statement->fetch() ?: ['status'=>'draft','total'=>0,'pending'=>0,'sent'=>0,'failed'=>0,'suppressed'=>0];
         foreach (['total','pending','sent','failed','suppressed','cancelled'] as $key) { $row[$key] = (int)($row[$key] ?? 0); }
         return $row;
+    }
+
+    public function feedbackOptions(): array
+    {
+        return self::FEEDBACK_OPTIONS;
+    }
+
+    public function campaignDeliveries(int $campaignId, string $search = '', int $limit = 200): array
+    {
+        if (!$this->campaignFeedbackSchemaReady()) { throw new RuntimeException('Kampagnen-Rückmeldungen sind noch nicht installiert. Bitte Migration 287 ausführen.'); }
+        if (!$this->findCampaign($campaignId)) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
+        $search=mb_substr(trim($search),0,190);
+        $where='campaign_id=:campaign';
+        $params=[':campaign'=>$campaignId];
+        if ($search !== '') {
+            $where.=' AND (email LIKE :search_email OR first_name LIKE :search_first OR last_name LIKE :search_last OR company_name LIKE :search_company OR feedback_note LIKE :search_note)';
+            foreach ([':search_email',':search_first',':search_last',':search_company',':search_note'] as $parameter) { $params[$parameter]='%'.$search.'%'; }
+        }
+        $count=$this->pdo->prepare('SELECT COUNT(*) total,SUM(feedback_status IS NOT NULL OR TRIM(COALESCE(feedback_note,""))<>"") documented FROM newsletter_deliveries WHERE '.$where);
+        $count->execute($params);
+        $summary=$count->fetch() ?: ['total'=>0,'documented'=>0];
+        $customerFields=$this->feedbackCustomerSchemaReady() ? ',customer_id,customer_linked_at,customer_linked_by' : ',NULL customer_id,NULL customer_linked_at,NULL customer_linked_by';
+        $statement=$this->pdo->prepare('SELECT id,email,first_name,last_name,company_name,status,sent_at,error_message,custom_fields_json,feedback_status,feedback_note,feedback_updated_at,feedback_updated_by'.$customerFields.' FROM newsletter_deliveries WHERE '.$where.' ORDER BY (feedback_status IS NOT NULL OR TRIM(COALESCE(feedback_note,""))<>"") DESC,COALESCE(feedback_updated_at,sent_at,created_at) DESC,id DESC LIMIT '.max(1,min(200,$limit)));
+        $statement->execute($params);
+        return ['rows'=>$statement->fetchAll() ?: [],'total'=>(int)$summary['total'],'documented'=>(int)$summary['documented'],'search'=>$search];
+    }
+
+    public function saveDeliveryFeedback(int $campaignId, int $deliveryId, string $status, string $note, int $userId): array
+    {
+        if (!$this->campaignFeedbackSchemaReady()) { throw new RuntimeException('Kampagnen-Rückmeldungen sind noch nicht installiert. Bitte Migration 287 ausführen.'); }
+        $status=trim($status);
+        if ($status !== '' && !isset(self::FEEDBACK_OPTIONS[$status])) { throw new RuntimeException('Bitte eine gültige Rückmeldung auswählen.'); }
+        $note=mb_substr(trim($note),0,2000);
+        $statement=$this->pdo->prepare('UPDATE newsletter_deliveries SET feedback_status=:status,feedback_note=:note,feedback_updated_at=:feedback_at,feedback_updated_by=:feedback_by,updated_at=NOW() WHERE id=:id AND campaign_id=:campaign');
+        $hasFeedback=$status !== '' || $note !== '';
+        $statement->execute([':status'=>$status ?: null,':note'=>$note ?: null,':feedback_at'=>$hasFeedback ? date('Y-m-d H:i:s') : null,':feedback_by'=>$hasFeedback && $userId > 0 ? $userId : null,':id'=>$deliveryId,':campaign'=>$campaignId]);
+        $delivery=$this->pdo->prepare('SELECT id,email,feedback_status,feedback_note,feedback_updated_at FROM newsletter_deliveries WHERE id=:id AND campaign_id=:campaign LIMIT 1');
+        $delivery->execute([':id'=>$deliveryId,':campaign'=>$campaignId]);
+        return $delivery->fetch() ?: throw new RuntimeException('Der Kampagnen-Empfänger wurde nicht gefunden.');
+    }
+
+    public function customerPrefillForDelivery(int $campaignId, int $deliveryId, int $userId): array
+    {
+        if (!$this->feedbackCustomerSchemaReady()) { throw new RuntimeException('Die Unternehmensanlage aus Rückmeldungen ist noch nicht installiert. Bitte Migration 289 ausführen.'); }
+        $statement=$this->pdo->prepare('SELECT d.*,c.title campaign_title,r.customer_id source_customer_id FROM newsletter_deliveries d JOIN newsletter_campaigns c ON c.id=d.campaign_id LEFT JOIN newsletter_recipients r ON r.id=d.recipient_id WHERE d.id=:id AND d.campaign_id=:campaign LIMIT 1');
+        $statement->execute([':id'=>$deliveryId,':campaign'=>$campaignId]);
+        $delivery=$statement->fetch() ?: throw new RuntimeException('Der Kampagnen-Empfänger wurde nicht gefunden.');
+        if ((int)($delivery['customer_id'] ?? 0)>0) { return ['customer_id'=>(int)$delivery['customer_id'],'delivery'=>$delivery,'customer'=>[]]; }
+        if ((int)($delivery['source_customer_id'] ?? 0)>0) {
+            $sourceCustomerId=(int)$delivery['source_customer_id'];
+            $this->pdo->prepare('UPDATE newsletter_deliveries SET customer_id=:customer,customer_linked_at=NOW(),customer_linked_by=:user,updated_at=NOW() WHERE id=:delivery AND campaign_id=:campaign AND customer_id IS NULL')->execute([':customer'=>$sourceCustomerId,':user'=>$userId ?: null,':delivery'=>$deliveryId,':campaign'=>$campaignId]);
+            return ['customer_id'=>$sourceCustomerId,'delivery'=>$delivery,'customer'=>[]];
+        }
+        $custom=json_decode((string)($delivery['custom_fields_json'] ?? ''),true) ?: [];
+        $value=static function(array $keys) use ($custom): string { foreach($keys as $key){$candidate=trim((string)($custom[$key]??''));if($candidate!==''){return $candidate;}} return ''; };
+        $name=trim((string)($delivery['company_name'] ?? '')) ?: $value(['ausstellername','firmenname','unternehmen','firma','company_name','name']);
+        if ($name === '') { throw new RuntimeException('Im Rückmeldungsdatensatz fehlt ein Unternehmensname. Bitte diesen zuerst in der Datenquelle ergänzen oder das Unternehmen manuell anlegen.'); }
+        $duplicate=$this->pdo->prepare('SELECT id,name FROM customers WHERE LOWER(TRIM(name))=LOWER(TRIM(:name)) ORDER BY id LIMIT 1');
+        $duplicate->execute([':name'=>$name]);
+        if ($existing=$duplicate->fetch()) {
+            $this->pdo->prepare('UPDATE newsletter_deliveries SET customer_id=:customer,customer_linked_at=NOW(),customer_linked_by=:user,updated_at=NOW() WHERE id=:delivery AND campaign_id=:campaign AND customer_id IS NULL')->execute([':customer'=>(int)$existing['id'],':user'=>$userId ?: null,':delivery'=>$deliveryId,':campaign'=>$campaignId]);
+            return ['customer_id'=>(int)$existing['id'],'delivery'=>$delivery,'customer'=>[],'existing_name'=>(string)$existing['name']];
+        }
+        $country=strtoupper($value(['laendercode','landercode','country_code','country']));
+        $countryNames=['ÖSTERREICH'=>'AT','OESTERREICH'=>'AT','AUSTRIA'=>'AT','DEUTSCHLAND'=>'DE','GERMANY'=>'DE','SCHWEIZ'=>'CH','SWITZERLAND'=>'CH','ITALIEN'=>'IT','ITALY'=>'IT','SLOWENIEN'=>'SI','SLOVENIA'=>'SI'];
+        $country=$countryNames[$country] ?? $country;
+        if (strlen($country)!==2) { $country='AT'; }
+        $feedback=trim((string)($delivery['feedback_note'] ?? ''));
+        $sourceNote='Quelle: Newsletter-Kampagne „'.trim((string)$delivery['campaign_title']).'“ · '.trim((string)$delivery['email']);
+        return ['customer_id'=>0,'delivery'=>$delivery,'customer'=>[
+            'name'=>$name,'street'=>$value(['strasse','straße','street']),'zip'=>$value(['plz','zip','postal_code']),
+            'city'=>$value(['ort','city']),'country_code'=>$country,'email'=>trim((string)$delivery['email']),
+            'phone'=>$value(['telefon','phone','mobil','mobile']),'website'=>$value(['website','webseite','url']),
+            'industry'=>$value(['warengruppen','branche','industry']),'general_info'=>$feedback !== '' ? $feedback : '',
+            'internal_note'=>$sourceNote,
+        ]];
     }
 
     private function processCompletionNotifications(int $limit): void
@@ -602,6 +1436,8 @@ final class NewsletterService
         $senderName = trim((string)($campaign['sender_name'] ?? '')) ?: (string)$identity['name'];
         $variables = $recipient + ['sender_name'=>$senderName,'sender_email'=>$identity['email'],'sender_phone'=>$identity['phone'],'sender_signature'=>$identity['signature'],'sender_signature_html'=>$identity['signature_html'] ?? '','signature_values'=>$identity['signature_values'] ?? []];
         $parts = [];
+        $attachmentLinks=$this->attachmentLinksHtml($campaign);
+        $attachmentLinksAdded=false;
         foreach ((array)($campaign['blocks'] ?? json_decode((string)($campaign['content_json'] ?? '[]'), true)) as $block) {
             $type = (string)($block['type'] ?? 'text');
             $rawText = (string)($block['text'] ?? '');
@@ -620,19 +1456,38 @@ final class NewsletterService
                     if ($link !== '') { $imageHtml = '<a href="'.htmlspecialchars($link,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'" style="display:block;text-decoration:none">'.$imageHtml.'</a>'; }
                     $parts[] = '<div style="margin:0 0 20px">'.$imageHtml.'</div>';
                 }
+            } elseif ($type === 'two_column') {
+                $columnHtml=[];
+                foreach (array_slice((array)($block['columns'] ?? []),0,2) as $column) {
+                    $content='';
+                    $image=$this->findImage((int)($column['image_id'] ?? 0));
+                    if ($image) {
+                        $source=htmlspecialchars((string)$image['url'],ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
+                        $alt=htmlspecialchars($this->replaceVariables((string)($column['alt'] ?? $image['alt_text'] ?? ''),$variables),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
+                        $content.='<img src="'.$source.'" alt="'.$alt.'" width="'.(int)$image['width_px'].'" style="display:block;width:100%;max-width:100%;height:auto;margin:0 0 12px;border:0">';
+                    }
+                    $content.='<div style="line-height:1.6;color:#252a35">'.$this->renderRichText((string)($column['text'] ?? ''),$variables).'</div>';
+                    $columnHtml[]=$content;
+                }
+                if (count($columnHtml)===2) { $parts[]='<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px"><tr><td class="wc-newsletter-column" width="50%" valign="top" style="width:50%;padding:0 10px 0 0">'.$columnHtml[0].'</td><td class="wc-newsletter-column" width="50%" valign="top" style="width:50%;padding:0 0 0 10px">'.$columnHtml[1].'</td></tr></table>'; }
             } elseif ($type === 'divider') { $parts[] = '<hr style="border:0;border-top:1px solid #d9dde3;margin:24px 0">'; }
-            elseif ($type === 'signature') { $parts[] = '<div style="margin:28px 0 0;line-height:1.55;color:#252a35">'.$this->renderRichText($rawText,$variables,true).'</div>'; }
+            elseif ($type === 'signature') {
+                if ($attachmentLinks !== '' && !$attachmentLinksAdded) { $parts[]=$attachmentLinks; $attachmentLinksAdded=true; }
+                $parts[] = '<div style="margin:28px 0 0;line-height:1.55;color:#252a35">'.$this->renderRichText($rawText,$variables,true).'</div>';
+            }
             else { $parts[] = '<div style="margin:0 0 16px;line-height:1.65;color:#252a35">'.$this->renderRichText($rawText,$variables).'</div>'; }
         }
+        if ($attachmentLinks !== '' && !$attachmentLinksAdded) { $parts[]=$attachmentLinks; }
         $designStyle = (string)($campaign['design_style'] ?? 'newsletter_classic');
         $design = $this->settings();
+        $mailWidth=(int)$design['mail_width'];
         $unsubscribeUrl = '#';
         if ($designStyle !== 'info_mail' && preg_match('/^[a-f0-9]{64}$/', (string)($recipient['unsubscribe_token'] ?? ''))) { $unsubscribeUrl = \wenzel_absolute_admin_url('/newsletter/unsubscribe?token='.rawurlencode((string)$recipient['unsubscribe_token']).'&campaign='.(int)($campaign['id'] ?? 0)); }
         $preview = $this->replaceVariables(trim((string)($campaign['preview_text'] ?? '')),$variables);
         if ($designStyle === 'info_mail') {
             $infoHeader = $this->designText((string)$design['info_header_text'], $variables, '0 0 20px');
             $infoFooter = $this->designText((string)$design['info_footer_text'], $variables, '28px 0 0');
-            return '<!doctype html><html><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div style="max-width:720px;padding:8px 0">'.$infoHeader.implode('', $parts).$infoFooter.'</div></body></html>';
+            return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div style="width:100%;max-width:'.$mailWidth.'px;padding:8px 0">'.$infoHeader.implode('', $parts).$infoFooter.'</div></body></html>';
         }
         $logo = !empty($design['show_logo']) ? '<img src="'.htmlspecialchars(\wenzel_absolute_admin_url('/asset/public-logo-dark'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="" style="display:block;max-width:180px;max-height:52px;margin:0 0 16px">' : '';
         $headerTitle = htmlspecialchars($this->replaceVariables((string)$design['header_title'], $variables), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -641,7 +1496,7 @@ final class NewsletterService
         $footerText = $this->designText((string)$design['footer_text'], $variables, '0 0 12px');
         $outerBackground = $designStyle === 'newsletter_compact' ? '#ffffff' : '#f5f5f5';
         $innerPadding = $designStyle === 'newsletter_compact' ? '20px' : '32px';
-        return '<!doctype html><html><body style="margin:0;background:'.$outerBackground.';font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="640" cellspacing="0" cellpadding="0" style="max-width:640px;width:100%;background:#fff;border-radius:8px"><tr><td style="padding:'.$innerPadding.'">'.$header.implode('', $parts).'<div style="margin:32px 0 0;padding-top:16px;border-top:1px solid #d9dde3;font-size:12px;color:#697080">'.$footerText.'<div>Sie möchten diese Informationen nicht mehr erhalten? <a href="'.htmlspecialchars($unsubscribeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">Newsletter abbestellen</a>.</div></div></td></tr></table></td></tr></table></body></html>';
+        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head><body style="margin:0;background:'.$outerBackground.';font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" style="max-width:'.$mailWidth.'px;width:100%;background:#fff;border-radius:8px"><tr><td style="padding:'.$innerPadding.'">'.$header.implode('', $parts).'<div style="margin:32px 0 0;padding-top:16px;border-top:1px solid #d9dde3;font-size:12px;color:#697080">'.$footerText.'<div>Sie möchten diese Informationen nicht mehr erhalten? <a href="'.htmlspecialchars($unsubscribeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">Newsletter abbestellen</a>.</div></div></td></tr></table></td></tr></table></body></html>';
     }
 
     public function unsubscribe(string $token, ?int $campaignId = null): bool
@@ -712,8 +1567,13 @@ final class NewsletterService
             $target = $directory.'/'.$stored;
             if (!move_uploaded_file((string)$file['tmp_name'],$target) && !copy((string)$file['tmp_name'],$target)) { throw new RuntimeException('Ein Anhang konnte nicht gespeichert werden.'); }
             $relative = 'newsletters/'.$campaignId.'/'.$stored;
-            $insert = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) VALUES (:campaign,:name,:path,:mime,:size,:user,NOW())');
-            $insert->execute([':campaign'=>$campaignId,':name'=>$original,':path'=>$relative,':mime'=>$mime,':size'=>$size,':user'=>$userId ?: null]);
+            if ($this->attachmentLinkSchemaReady()) {
+                $insert = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) VALUES (:campaign,:name,:path,:token,:mime,:size,:user,NOW())');
+                $insert->execute([':campaign'=>$campaignId,':name'=>$original,':path'=>$relative,':token'=>bin2hex(random_bytes(32)),':mime'=>$mime,':size'=>$size,':user'=>$userId ?: null]);
+            } else {
+                $insert = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) VALUES (:campaign,:name,:path,:mime,:size,:user,NOW())');
+                $insert->execute([':campaign'=>$campaignId,':name'=>$original,':path'=>$relative,':mime'=>$mime,':size'=>$size,':user'=>$userId ?: null]);
+            }
         }
     }
 
@@ -856,10 +1716,12 @@ final class NewsletterService
         $subject = $this->replaceVariables((string)$campaign['subject'], $variables);
         $html = $this->previewHtml($campaign, $variables);
         if ($test) { $subject = '[TEST] '.$subject; }
-        $attachments = $this->mailAttachments((int)$campaign['id']);
+        $cc=$test ? '' : (string)($campaign['cc_recipients'] ?? '');
+        $bcc=$test ? '' : (string)($campaign['bcc_recipients'] ?? '');
+        $attachments = !empty($campaign['attachments_as_links']) ? [] : $this->mailAttachments((int)$campaign['id']);
         $sent = $attachments
-            ? \wenzel_send_mail_with_attachments((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $attachments, '', '', true, $m365Sender)
-            : \wenzel_send_mail_text((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, '', '', true, $m365Sender);
+            ? \wenzel_send_mail_with_attachments((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $attachments, $cc, $bcc, true, $m365Sender)
+            : \wenzel_send_mail_text((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, $m365Sender);
         if (!$sent) {
             throw new RuntimeException('Die E-Mail konnte nicht an den Mailserver übergeben werden.');
         }
@@ -868,7 +1730,11 @@ final class NewsletterService
     private function sampleRecipientForCampaign(array $campaign): array
     {
         $fallback=['email'=>'max@beispiel.at','first_name'=>'Max','last_name'=>'Mustermann','company_name'=>'Musterfirma','country_code'=>'AT','language_code'=>'de','department'=>'Einkauf','custom_fields_json'=>null,'unsubscribe_token'=>'preview'];
-        if ((string)($campaign['recipient_mode'] ?? 'list') !== 'list' || (int)($campaign['list_id'] ?? 0) <= 0) { return $fallback; }
+        if (in_array((string)($campaign['recipient_mode'] ?? 'list'),['direct','system'],true)) {
+            $recipient=(array)($campaign['direct_recipients'][0] ?? []);
+            return $recipient ? array_merge($fallback,$recipient) : $fallback;
+        }
+        if ((int)($campaign['list_id'] ?? 0) <= 0) { return $fallback; }
         try {
             $statement=$this->pdo->prepare('SELECT email,first_name,last_name,company_name,country_code,language_code,department,custom_fields_json,unsubscribe_token FROM newsletter_recipients WHERE list_id=:list AND status<>"invalid" ORDER BY id LIMIT 1');
             $statement->execute([':list'=>(int)$campaign['list_id']]);
@@ -880,8 +1746,15 @@ final class NewsletterService
         }
     }
 
-    private function directRecipients(string $value): array
+    private function directRecipients(string $value, string $contextJson = ''): array
     {
+        $contexts=json_decode($contextJson,true);
+        $contextByEmail=[];
+        foreach (is_array($contexts) ? $contexts : [] as $context) {
+            if (!is_array($context)) { continue; }
+            $contextEmail=$this->normalizeEmail($context['email'] ?? '');
+            if ($contextEmail!=='') { $contextByEmail[$contextEmail]=$context; }
+        }
         $recipients = [];
         foreach (preg_split('/[;,\r\n]+/', $value) ?: [] as $entry) {
             $entry = trim($entry); if ($entry === '') { continue; }
@@ -889,7 +1762,20 @@ final class NewsletterService
             if (preg_match('/^(.*?)<([^>]+)>$/', $entry, $matches)) { $name=trim($matches[1]," \t\n\r\0\x0B\""); $emailCandidate=trim($matches[2]); }
             $email = $this->normalizeEmail($emailCandidate); if ($email === '') { continue; }
             $nameParts = preg_split('/\s+/', $name, 2) ?: [];
-            $recipients[$email] = ['email'=>$email,'first_name'=>(string)($nameParts[0] ?? ''),'last_name'=>(string)($nameParts[1] ?? ''),'company_name'=>''];
+            $recipient=['email'=>$email,'first_name'=>(string)($nameParts[0] ?? ''),'last_name'=>(string)($nameParts[1] ?? ''),'company_name'=>'','country_code'=>'','language_code'=>'','department'=>'','custom_fields_json'=>null];
+            $context=$contextByEmail[$email] ?? [];
+            foreach (['first_name'=>120,'last_name'=>120,'company_name'=>190,'country_code'=>10,'language_code'=>10,'department'=>120] as $field=>$length) {
+                if (isset($context[$field]) && !is_array($context[$field]) && !is_object($context[$field])) { $recipient[$field]=mb_substr(trim((string)$context[$field]),0,$length); }
+            }
+            $custom=is_array($context['custom_fields'] ?? null) ? $context['custom_fields'] : json_decode((string)($context['custom_fields_json'] ?? ''),true);
+            $safeCustom=[];
+            foreach (is_array($custom) ? $custom : [] as $key=>$customValue) {
+                $key=(string)$key;
+                if (preg_match('/^[a-z][a-z0-9_]{0,79}$/',$key)!==1 || is_array($customValue) || is_object($customValue)) { continue; }
+                $safeCustom[$key]=mb_substr((string)$customValue,0,2000);
+            }
+            $recipient['custom_fields_json']=$safeCustom ? $this->json($safeCustom) : null;
+            $recipients[$email]=$recipient;
         }
         return array_values($recipients);
     }
@@ -1104,7 +1990,12 @@ final class NewsletterService
         if (isset($this->attachmentCache[$campaignId])) { return $this->attachmentCache[$campaignId]; }
         $statement = $this->pdo->prepare('SELECT original_name,storage_path,mime_type,size_bytes FROM newsletter_campaign_attachments WHERE campaign_id=:id ORDER BY id');
         $statement->execute([':id'=>$campaignId]); $attachments=[];
-        foreach ($statement->fetchAll() ?: [] as $row) {
+        $rows=$statement->fetchAll() ?: [];
+        if ($this->globalAttachmentSchemaReady()) {
+            $global=$this->pdo->prepare('SELECT a.display_name original_name,a.storage_path,a.mime_type,a.size_bytes FROM newsletter_campaign_global_attachments selection INNER JOIN newsletter_global_attachments a ON a.id=selection.attachment_id WHERE selection.campaign_id=:id ORDER BY a.display_name,a.id');
+            $global->execute([':id'=>$campaignId]); $rows=array_merge($rows,$global->fetchAll() ?: []);
+        }
+        foreach ($rows as $row) {
             $absolute=$this->attachmentAbsolutePath((string)$row['storage_path']);
             if (!is_file($absolute) || (int)filesize($absolute) !== (int)$row['size_bytes']) { throw new RuntimeException('Ein Kampagnenanhang fehlt oder wurde verändert.'); }
             $content=file_get_contents($absolute); if ($content===false) { throw new RuntimeException('Ein Kampagnenanhang konnte nicht gelesen werden.'); }
@@ -1113,10 +2004,98 @@ final class NewsletterService
         return $this->attachmentCache[$campaignId]=$attachments;
     }
 
+    private function attachmentLinksHtml(array $campaign): string
+    {
+        if (empty($campaign['attachments_as_links']) || !$this->attachmentLinkSchemaReady()) { return ''; }
+        $attachments=(array)($campaign['attachments'] ?? []);
+        if ($attachments === [] && (int)($campaign['id'] ?? 0) > 0) {
+            $statement=$this->pdo->prepare('SELECT * FROM newsletter_campaign_attachments WHERE campaign_id=:id ORDER BY id');
+            $statement->execute([':id'=>(int)$campaign['id']]);
+            $attachments=$statement->fetchAll() ?: [];
+        }
+        $globalAttachments=(array)($campaign['global_attachments'] ?? []);
+        if ($globalAttachments===[] && (int)($campaign['id'] ?? 0)>0 && $this->globalAttachmentSchemaReady()) {
+            $statement=$this->pdo->prepare('SELECT a.*,a.display_name original_name FROM newsletter_campaign_global_attachments selection INNER JOIN newsletter_global_attachments a ON a.id=selection.attachment_id WHERE selection.campaign_id=:id ORDER BY a.display_name,a.id');
+            $statement->execute([':id'=>(int)$campaign['id']]); $globalAttachments=$statement->fetchAll() ?: [];
+        }
+        $attachments=array_merge($attachments,$globalAttachments);
+        $links=[];
+        foreach ($attachments as $attachment) {
+            $token=(string)($attachment['public_token'] ?? '');
+            if (!preg_match('/^[a-f0-9]{64}$/',$token)) { continue; }
+            $name=htmlspecialchars((string)$attachment['original_name'],ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
+            $url=htmlspecialchars($this->attachmentUrl($token),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
+            $links[]='<tr><td style="padding:0 0 8px"><a href="'.$url.'" style="display:inline-block;padding:11px 16px;background:#f1f4f6;color:#111429;text-decoration:none;font-weight:700;border-radius:4px">&#8595;&nbsp; '.$name.'</a></td></tr>';
+        }
+        return $links === [] ? '' : '<div style="margin:24px 0"><div style="margin:0 0 10px;font-weight:700;color:#111429">Dokumente zum Download</div><table role="presentation" cellspacing="0" cellpadding="0">'.implode('',$links).'</table></div>';
+    }
+
+    private function attachmentUrl(string $token): string
+    {
+        return \wenzel_absolute_admin_url('/newsletter/attachment?token='.rawurlencode($token));
+    }
+
+    private function attachmentLinkSchemaReady(): bool
+    {
+        return $this->attachmentLinkSchemaAvailable ??= \db_column_exists('newsletter_campaigns','attachments_as_links')
+            && \db_column_exists('newsletter_campaign_attachments','public_token');
+    }
+
+    private function globalAttachmentSchemaReady(): bool
+    {
+        return $this->globalAttachmentSchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_global_attachments')
+            && \db_table_exists($this->pdo,'newsletter_campaign_global_attachments');
+    }
+
+    private function attachmentCategorySchemaReady(): bool
+    {
+        return $this->attachmentCategorySchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_attachment_categories')
+            && \db_column_exists('newsletter_global_attachments','category_id');
+    }
+
+    private function campaignFeedbackSchemaReady(): bool
+    {
+        return $this->campaignFeedbackSchemaAvailable ??= \db_column_exists('newsletter_deliveries','feedback_status')
+            && \db_column_exists('newsletter_deliveries','feedback_note')
+            && \db_column_exists('newsletter_deliveries','feedback_updated_at')
+            && \db_column_exists('newsletter_deliveries','feedback_updated_by');
+    }
+
+    private function campaignTemplateSchemaReady(): bool
+    {
+        return $this->campaignTemplateSchemaAvailable ??= \db_table_exists($this->pdo,'newsletter_campaign_templates');
+    }
+
+    private function feedbackCustomerSchemaReady(): bool
+    {
+        return $this->feedbackCustomerSchemaAvailable ??= \db_column_exists('newsletter_deliveries','customer_id')
+            && \db_column_exists('newsletter_deliveries','customer_linked_at')
+            && \db_column_exists('newsletter_deliveries','customer_linked_by');
+    }
+
+    private function systemRecipientLinkSchemaReady(): bool
+    {
+        return $this->systemRecipientLinkSchemaAvailable ??= \db_column_exists('newsletter_campaigns','system_customer_id')
+            && \db_column_exists('newsletter_campaigns','system_customer_contact_id')
+            && \db_column_exists('newsletter_campaigns','system_lead_id');
+    }
+
+    private function campaignCopyRecipientSchemaReady(): bool
+    {
+        return $this->campaignCopyRecipientSchemaAvailable ??= \db_column_exists('newsletter_campaigns','cc_recipients')
+            && \db_column_exists('newsletter_campaigns','bcc_recipients');
+    }
+
+    private function campaignDeletionSchemaReady(): bool
+    {
+        return $this->campaignDeletionSchemaAvailable ??= \db_column_exists('newsletter_campaigns','deleted_at')
+            && \db_column_exists('newsletter_campaigns','deleted_by');
+    }
+
     private function attachmentAbsolutePath(string $relative): string
     {
         $relative=ltrim(str_replace('\\','/',$relative),'/');
-        if (!preg_match('#^newsletters/[0-9]+/[a-f0-9]{32}\.[a-z0-9]+$#',$relative)) { throw new RuntimeException('Ungültiger Anhangspfad.'); }
+        if (!preg_match('#^newsletters/(?:[0-9]+|library)/[a-f0-9]{32}\.[a-z0-9]+$#',$relative)) { throw new RuntimeException('Ungültiger Anhangspfad.'); }
         return dirname(__DIR__,2).'/storage/'.$relative;
     }
 
@@ -1151,6 +2130,21 @@ final class NewsletterService
         foreach (array_slice($decoded, 0, 100) as $block) {
             if (!is_array($block)) { continue; }
             $type = $this->allowed($block['type'] ?? 'text', self::BLOCK_TYPES, 'text');
+            if ($type === 'two_column') {
+                $columns=[];
+                foreach (array_slice((array)($block['columns'] ?? []),0,2) as $column) {
+                    if (!is_array($column)) { $column=[]; }
+                    $columnText=$this->sanitizeRichText(mb_substr(trim((string)($column['text'] ?? '')),0,30000));
+                    $columnImageId=max(0,(int)($column['image_id'] ?? 0));
+                    $columnImage=$columnImageId>0 ? $this->findImage($columnImageId) : null;
+                    if ($columnImageId>0 && !$columnImage) { throw new RuntimeException('Mindestens ein Bild im 2-Spalten-Baustein ist nicht mehr verfügbar.'); }
+                    if (trim(strip_tags($columnText))==='' && !$columnImage) { throw new RuntimeException('Beide Bereiche des 2-Spalten-Bausteins benötigen Text oder ein Bild.'); }
+                    $columns[]=['text'=>$columnText,'image_id'=>$columnImageId,'alt'=>mb_substr(trim((string)($column['alt'] ?? $columnImage['alt_text'] ?? '')),0,255)];
+                }
+                if (count($columns)!==2) { throw new RuntimeException('Der 2-Spalten-Baustein benötigt genau zwei Bereiche.'); }
+                $blocks[]=['type'=>'two_column','columns'=>$columns];
+                continue;
+            }
             $text = in_array($type,['text','signature'],true)
                 ? $this->sanitizeRichText(mb_substr(trim((string)($block['text'] ?? '')),0,50000))
                 : mb_substr(trim((string)($block['text'] ?? '')), 0, 10000);
@@ -1369,6 +2363,20 @@ final class NewsletterService
         return $map;
     }
 
+    private function customerContactFormalSalutation(array $contact): string
+    {
+        $salutation=mb_strtolower(trim((string)($contact['salutation'] ?? '')),'UTF-8');
+        $salutation=str_replace(['ä','ö','ü','ß'],['ae','oe','ue','ss'],$salutation);
+        $title=trim((string)($contact['title'] ?? ''));
+        $firstName=trim((string)($contact['first_name'] ?? ''));
+        $lastName=trim((string)($contact['last_name'] ?? ''));
+        $lastNameWithTitle=trim(($title!=='' ? $title.' ' : '').$lastName);
+        if (in_array($salutation,['frau','female','mrs','ms'],true) && $lastNameWithTitle!=='') { return 'Sehr geehrte Frau '.$lastNameWithTitle; }
+        if (in_array($salutation,['herr','male','mr'],true) && $lastNameWithTitle!=='') { return 'Sehr geehrter Herr '.$lastNameWithTitle; }
+        $fullName=trim(($title!=='' ? $title.' ' : '').$firstName.' '.$lastName);
+        return $fullName!=='' ? 'Guten Tag '.$fullName : 'Sehr geehrte Damen und Herren';
+    }
+
     private function designText(string $text, array $variables, string $margin): string
     {
         $text = $this->replaceVariables(trim($text), $variables);
@@ -1394,6 +2402,22 @@ final class NewsletterService
     {
         $email = strtolower(trim((string)$email));
         return filter_var($email, FILTER_VALIDATE_EMAIL) ? mb_substr($email,0,320) : '';
+    }
+
+    private function normalizeCopyRecipients(string $value, string $label): array
+    {
+        $recipients=[];
+        foreach (preg_split('/[;,\r\n]+/',$value) ?: [] as $entry) {
+            $entry=trim($entry);
+            if ($entry==='') { continue; }
+            $emailCandidate=$entry;
+            if (preg_match('/^.*?<([^>]+)>$/',$entry,$matches)===1) { $emailCandidate=trim($matches[1]); }
+            $email=$this->normalizeEmail($emailCandidate);
+            if ($email==='') { throw new RuntimeException('Ungültige '.$label.'-Adresse: '.$entry); }
+            $recipients[$email]=$email;
+            if (count($recipients)>50) { throw new RuntimeException($label.' unterstützt maximal 50 eindeutige Adressen.'); }
+        }
+        return array_values($recipients);
     }
 
     private function required(mixed $value, string $message, int $length): string

@@ -22,7 +22,7 @@ if (!str_contains($migration, 'ALTER TABLE customers')) {
 foreach ([
     "':default_delivery_equipment' => wenzel_public_request_equipment_normalize",
     'default_delivery_equipment=:default_delivery_equipment',
-    'is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,note',
+    'is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,default_loading_schedule_json,note',
 ] as $needle) {
     if (!str_contains($service, $needle)) { throw new RuntimeException('Speicherung der Standard-Lieferausstattung fehlt: '.$needle); }
 }

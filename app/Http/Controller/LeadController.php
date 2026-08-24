@@ -6,6 +6,7 @@ use App\Admin\Ui;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Services\NewsletterService;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
@@ -184,8 +185,10 @@ final class LeadController extends AbstractController
                 $countSql='SELECT COUNT(*) FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id WHERE '.implode(' AND ',$where);
                 $countSt=$pdo->prepare($countSql); $countSt->execute($params); $leadTotal=(int)($countSt->fetchColumn() ?: 0);
                 $pagination=wenzel_admin_pagination_state($leadTotal,25);
-                $listDateSql='CASE WHEN TRIM(COALESCE(ls.name,""))="Nachfassen" AND l.follow_up_at IS NOT NULL THEN l.follow_up_at ELSE COALESCE(l.start_at,l.created_at) END';
-                $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name,CONCAT_WS(" ",cc.first_name,cc.last_name) contact_name,'.$listDateSql.' list_display_at,CASE WHEN TRIM(COALESCE(ls.name,""))="Nachfassen" AND l.follow_up_at IS NOT NULL THEN "follow_up" ELSE "activity" END list_date_kind FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id LEFT JOIN lead_statuses ls ON ls.code=l.status_code WHERE '.implode(' AND ',$where).' ORDER BY list_display_at DESC,l.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
+                $entryFollowUpJoin=' LEFT JOIN (SELECT lead_id,MIN(follow_up_at) entry_follow_up_at,COUNT(*) entry_follow_up_count FROM lead_entries WHERE follow_up_at IS NOT NULL GROUP BY lead_id) lfu ON lfu.lead_id=l.id';
+                $effectiveFollowUpSql='CASE WHEN l.follow_up_at IS NULL THEN lfu.entry_follow_up_at WHEN lfu.entry_follow_up_at IS NULL THEN l.follow_up_at ELSE LEAST(l.follow_up_at,lfu.entry_follow_up_at) END';
+                $listDateSql='COALESCE('.$effectiveFollowUpSql.',l.start_at,l.created_at)';
+                $sql='SELECT l.*,c.name customer_name,o.offer_number,u.name user_name,CONCAT_WS(" ",cc.first_name,cc.last_name) contact_name,'.$effectiveFollowUpSql.' list_follow_up_at,(COALESCE(lfu.entry_follow_up_count,0)+CASE WHEN l.follow_up_at IS NULL THEN 0 ELSE 1 END) follow_up_count,'.$listDateSql.' list_display_at,CASE WHEN '.$effectiveFollowUpSql.' IS NOT NULL THEN "follow_up" ELSE "activity" END list_date_kind FROM leads l JOIN customers c ON c.id=l.customer_id LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id LEFT JOIN customer_contacts cc ON cc.id=l.customer_contact_id'.$entryFollowUpJoin.' WHERE '.implode(' AND ',$where).' ORDER BY list_display_at DESC,l.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
                 $st=$pdo->prepare($sql); $st->execute($params); $rows=$st->fetchAll();
                 $leadFilterFirstNameSelect=db_column_exists('users','first_name')?'first_name':'NULL AS first_name';
                 $leadFilterLastNameSelect=db_column_exists('users','last_name')?'last_name':'NULL AS last_name';
@@ -821,6 +824,10 @@ final class LeadController extends AbstractController
                 $leadEditAddresses=$followupAddressOptions;
                 $leadEditAddressGroups=$followupAddressGroups;
                 $leadChainLocked=(bool)$leadParent || !empty($leadChildren);
+                $leadCompanyPresentationCampaign=null;
+                if(db_table_exists($pdo,'newsletter_campaigns') && db_column_exists('newsletter_campaigns','system_lead_id')){
+                    $leadCompanyPresentationCampaign=(new NewsletterService($pdo))->campaignForSystemLead($leadId);
+                }
                 page_back_action('/admin/leads','Zur Übersicht');
                 page_start($lead['subject'],'Lead-Detail');
                 require dirname(__DIR__, 2).'/Admin/lead_detail_view.php';

@@ -49,7 +49,7 @@ foreach ($rows as $periodRow) {
     $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
 }
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=13">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=14">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -164,7 +164,7 @@ foreach ($rows as $periodRow) {
             <thead>
                 <tr>
                     <th class="w-lead-type-cell"><span class="uk-hidden">Leadart</span></th>
-                    <th>Datum</th>
+                    <th>Datum / Wiedervorlage</th>
                     <th>Lead</th>
                     <th>Kunde / Angebot</th>
                     <th>Verantwortlich</th>
@@ -190,6 +190,8 @@ foreach ($rows as $periodRow) {
                 $typeLabel = \wenzel_lead_type_label($typeCode);
                 $statusCode = (string)$row['status_code'];
                 $statusVariant = $statusCode === 'waiting_customer' ? 'warning' : ($statusCode === 'completed' ? 'success' : 'neutral');
+                $followUpCount = max(0, (int)($row['follow_up_count'] ?? 0));
+                $followUpState = $isFollowUpDate ? ($leadDateTimestamp < $leadTodayStart->getTimestamp() ? 'overdue' : ($leadDateTimestamp < $leadTomorrowStart->getTimestamp() ? 'today' : 'planned')) : '';
                 $searchText = implode(' ', array_filter([
                     (string)$row['subject'],
                     $typeLabel,
@@ -209,9 +211,9 @@ foreach ($rows as $periodRow) {
                         </td>
                     </tr>
                 <?php endif; ?>
-                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
+                <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
-                    <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?><?= $isFollowUpDate ? ' · Nachfassen' : '' ?></div></td>
+                    <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>
                     <td><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
                     <td><?= e((string)($row['user_name'] ?: '—')) ?></td>

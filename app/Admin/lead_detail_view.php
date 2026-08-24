@@ -4,14 +4,27 @@
  *
  * Expected variables:
  * $pdo, $leadId, $lead, $leadEntries, $leadEntryComments, $leadDocuments,
- * $followupUsers, $followupAddressOptions, $leadParent, $leadChildren
+ * $followupUsers, $followupAddressOptions, $leadParent, $leadChildren,
+ * $leadCompanyPresentationCampaign
  */
 
 $leadParent = isset($leadParent) && is_array($leadParent) ? $leadParent : null;
 $leadChildren = isset($leadChildren) && is_array($leadChildren) ? $leadChildren : [];
+$leadCompanyPresentationCampaign = isset($leadCompanyPresentationCampaign) && is_array($leadCompanyPresentationCampaign) ? $leadCompanyPresentationCampaign : null;
 
 $leadIsDeleted = !empty($lead['deleted_at']);
 $canSendLeadMail = \App\Auth\Auth::can('offers.mail');
+$canSendCompanyPresentation = \App\Auth\Auth::can('newsletters.manage');
+$companyPresentationCampaignId=(int)($leadCompanyPresentationCampaign['id'] ?? 0);
+$companyPresentationTemplates=[];
+if ($canSendCompanyPresentation && db_table_exists($pdo,'newsletter_campaign_templates')) {
+    try { $companyPresentationTemplates=(new \App\Services\NewsletterService($pdo))->campaignTemplates('presentation'); }
+    catch (Throwable $e) { error_log('Lead presentation templates load failed: '.$e->getMessage()); }
+}
+$companyPresentationTemplateOptions='';
+foreach ($companyPresentationTemplates as $presentationTemplate) { $companyPresentationTemplateOptions.='<option value="'.(int)$presentationTemplate['id'].'">Vorlage · '.e((string)$presentationTemplate['name']).'</option>'; }
+$companyPresentationHref=$companyPresentationCampaignId>0 ? '/admin/newsletters/campaigns/edit?id='.$companyPresentationCampaignId : '/admin/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$leadId;
+$companyPresentationLabel=$companyPresentationCampaignId>0 ? 'Kampagne öffnen' : 'Unternehmensvorstellung';
 $isOfferSentSystemEvent = (string)($lead['source'] ?? '') === 'offer_mail';
 $leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : wenzel_lead_type_label((string)($lead['lead_type_code'] ?? ''));
 $leadTypeIcon = wenzel_lead_type_icon((string)($lead['lead_type_code'] ?? ''));
@@ -204,6 +217,7 @@ if ($leadIsDeleted) {
 <link rel="stylesheet" href="/assets/admin/lead-detail-workspace-v1442.css?v=1444">
 <link rel="stylesheet" href="/assets/admin/leads.css?v=11">
 <link rel="stylesheet" href="/assets/admin/lead-detail-design-system.css?v=3">
+<style>.wc-lead-presentation-choice{display:inline-flex;align-items:center;gap:6px;margin:0}.wc-lead-presentation-choice .wc-select{width:auto;min-width:190px;max-width:260px;min-height:40px}@media(max-width:760px){.wc-lead-presentation-choice{display:flex;width:100%;flex-wrap:wrap}.wc-lead-presentation-choice .wc-select,.wc-lead-presentation-choice .wc-button{width:100%;max-width:none}}</style>
 
 <div class="w-lead-workspace">
     <section class="wc-focus-surface w-lead-action-surface" aria-label="Lead im Überblick">
@@ -231,6 +245,8 @@ if ($leadIsDeleted) {
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="file-pdf"></span> PDF</a>
                 <a class="wc-button wc-button--secondary" href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank" rel="noopener"><span uk-icon="copy"></span> PDF mit Dokumenten</a>
                 <?php if (!$leadIsDeleted && $canSendLeadMail): ?><a class="wc-button wc-button--secondary" href="/admin/leads/send-external?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Extern senden</a><?php endif; ?>
+                <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><a class="wc-button wc-button--secondary" href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> <?= e($companyPresentationLabel) ?></a><?php elseif($canSendCompanyPresentation && !$leadIsDeleted && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="get" action="/admin/newsletters/campaigns/edit" class="wc-lead-presentation-choice"><input type="hidden" name="preset" value="company_presentation"><input type="hidden" name="lead_id" value="<?= (int)$leadId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="album"></span> Unternehmensvorstellung</button></form><?php endif; ?>
+                <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplateOptions!==''): ?><form method="post" action="/admin/newsletters/company-presentation/customer" class="wc-lead-presentation-choice"><?= csrf_field() ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><input type="hidden" name="customer_contact_id" value="<?= $contactId ?>"><select class="wc-select" name="template_id" required aria-label="Vorstellungsvorlage"><?= $companyPresentationTemplateOptions ?></select><button class="wc-button wc-button--secondary" type="submit"><span uk-icon="plus-circle"></span> Neue Leadkampagne</button></form><?php endif; ?>
                 <div class="uk-inline">
                     <button class="wc-button wc-button--secondary" type="button"><span uk-icon="more-vertical"></span> Mehr</button>
                     <div class="w-lead-more-menu" uk-dropdown="mode: click; pos: bottom-right; boundary: .w-lead-action-surface">
@@ -238,6 +254,8 @@ if ($leadIsDeleted) {
                             <li><a href="/admin/leads/pdf?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="file-pdf"></span> PDF-Bericht öffnen</a></li>
                             <li><a href="/admin/leads/pdf-with-documents?id=<?= (int)$leadId ?>" target="_blank"><span uk-icon="copy"></span> PDF mit Dokumenten öffnen</a></li>
                             <?php if (!$leadIsDeleted && $canSendLeadMail): ?><li><a href="/admin/leads/send-external?id=<?= (int)$leadId ?>"><span uk-icon="mail"></span> Extern senden</a></li><li><a href="/admin/leads/send-internal?id=<?= (int)$leadId ?>"><span uk-icon="forward"></span> Intern senden</a></li><?php endif; ?>
+                            <?php if ($canSendCompanyPresentation && $companyPresentationCampaignId>0): ?><li><a href="<?= e($companyPresentationHref) ?>"><span uk-icon="album"></span> Verknüpfte Kampagne öffnen</a></li><?php endif; ?>
+                            <?php if ($companyPresentationCampaignId>0 && !$leadIsDeleted && $canSendCompanyPresentation && $customerId>0 && $contactId>0 && $contactEmailAddress!=='' && $companyPresentationTemplates): ?><li><a href="/admin/customers/show?id=<?= $customerId ?>#customer-tab-leads"><span uk-icon="plus-circle"></span> Neue Leadkampagne anlegen</a></li><?php endif; ?>
                             <?php if (!$isOfferSentSystemEvent && !$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-tab-details" class="js-lead-open-master-edit"><span uk-icon="pencil"></span> Details bearbeiten</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="/admin/leads/create?parent_lead_id=<?= (int)$leadId ?>&type=appointment"><span uk-icon="link"></span> Folgelead erstellen</a></li><?php endif; ?>
                             <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?><li><a href="#lead-link-modal" uk-toggle><span uk-icon="git-branch"></span> Lead-Verknüpfung bearbeiten</a></li><?php endif; ?>

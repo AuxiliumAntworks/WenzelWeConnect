@@ -11,6 +11,16 @@ $customFieldsMigration = (string)file_get_contents($root.'/_database/migrations/
 $listManagementMigration = (string)file_get_contents($root.'/_database/migrations/283_newsletter_excel_list_management.sql');
 $queueCancellationMigration = (string)file_get_contents($root.'/_database/migrations/284_newsletter_queue_cancellation.sql');
 $queueStatusMailMigration = (string)file_get_contents($root.'/_database/migrations/285_newsletter_queue_status_mail.sql');
+$attachmentLinksMigration = (string)file_get_contents($root.'/_database/migrations/286_newsletter_attachment_links.sql');
+$campaignFeedbackMigration = (string)file_get_contents($root.'/_database/migrations/287_newsletter_campaign_feedback.sql');
+$campaignTemplatesMigration = (string)file_get_contents($root.'/_database/migrations/288_newsletter_campaign_templates.sql');
+$feedbackCustomerMigration = (string)file_get_contents($root.'/_database/migrations/289_newsletter_feedback_customer.sql');
+$systemRecipientModeMigration = (string)file_get_contents($root.'/_database/migrations/290_newsletter_system_recipient_mode.sql');
+$systemSourceLinksMigration = (string)file_get_contents($root.'/_database/migrations/291_newsletter_system_source_links.sql');
+$campaignCopyRecipientsMigration = (string)file_get_contents($root.'/_database/migrations/292_newsletter_campaign_cc_bcc.sql');
+$uniqueLeadCampaignMigration = (string)file_get_contents($root.'/_database/migrations/293_newsletter_campaign_unique_lead.sql');
+$campaignSoftDeleteMigration = (string)file_get_contents($root.'/_database/migrations/294_newsletter_campaign_soft_delete.sql');
+$globalAttachmentsMigration = (string)file_get_contents($root.'/_database/migrations/295_newsletter_global_attachments.sql');
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $service = (string)file_get_contents($root.'/app/Services/NewsletterService.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/NewsletterController.php');
@@ -22,6 +32,14 @@ $indexView = (string)file_get_contents($root.'/app/Views/newsletters/index.php')
 $listCreateView = (string)file_get_contents($root.'/app/Views/newsletters/list-create.php');
 $listShowView = (string)file_get_contents($root.'/app/Views/newsletters/list-show.php');
 $listEditView = (string)file_get_contents($root.'/app/Views/newsletters/list-edit.php');
+$templatesView = (string)file_get_contents($root.'/app/Views/newsletters/templates.php');
+$templateEditView = (string)file_get_contents($root.'/app/Views/newsletters/template-edit.php');
+$attachmentsView = (string)file_get_contents($root.'/app/Views/newsletters/attachments.php');
+$customerFormService = (string)file_get_contents($root.'/app/Services/CustomerFormService.php');
+$customerFormView = (string)file_get_contents($root.'/app/Views/customers/form.php');
+$customerShowView = (string)file_get_contents($root.'/app/Views/customers/show.php');
+$leadController = (string)file_get_contents($root.'/app/Http/Controller/LeadController.php');
+$leadDetailView = (string)file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $editorCss = (string)file_get_contents($root.'/public/assets/admin/newsletters.css');
 $editorJs = (string)file_get_contents($root.'/public/assets/admin/newsletters.js');
 $frontController = (string)file_get_contents($root.'/public/index.php');
@@ -58,10 +76,40 @@ foreach (["'cancelled'",'cancelled_at DATETIME NULL','cancelled_by INT UNSIGNED 
 foreach (['completion_notification_claimed_at','completion_notified_at','completion_notification_error','newsletter_queue_status_recipient_email','weconnect@wenzel-logistics.com'] as $needle) {
     if (!str_contains($queueStatusMailMigration,$needle)) { throw new RuntimeException('Newsletter-Queue-Statusmailmigration unvollständig: '.$needle); }
 }
+foreach (['attachments_as_links TINYINT(1)','public_token CHAR(64)','uq_newsletter_attachment_public_token'] as $needle) {
+    if (!str_contains($attachmentLinksMigration,$needle)) { throw new RuntimeException('Newsletter-Anhang-Linkmigration unvollständig: '.$needle); }
+}
+foreach (['feedback_status VARCHAR(40)','feedback_note TEXT','feedback_updated_at DATETIME','feedback_updated_by INT UNSIGNED','idx_newsletter_delivery_feedback'] as $needle) {
+    if (!str_contains($campaignFeedbackMigration,$needle)) { throw new RuntimeException('Newsletter-Rückmeldungsmigration unvollständig: '.$needle); }
+}
+foreach (['CREATE TABLE IF NOT EXISTS newsletter_campaign_templates','Standard-Newsletter','Firmenvorstellung','content_json LONGTEXT','uq_newsletter_campaign_template_name'] as $needle) {
+    if (!str_contains($campaignTemplatesMigration,$needle)) { throw new RuntimeException('Newsletter-Vorlagenmigration unvollständig: '.$needle); }
+}
+foreach (['customer_id INT UNSIGNED','customer_linked_at DATETIME','customer_linked_by INT UNSIGNED','idx_newsletter_delivery_customer','fk_newsletter_delivery_customer','ON DELETE SET NULL'] as $needle) {
+    if (!str_contains($feedbackCustomerMigration,$needle)) { throw new RuntimeException('Newsletter-Unternehmensmigration unvollständig: '.$needle); }
+}
 $recipientSection = substr($migration, strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_recipients'), strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_campaigns') - strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_recipients'));
 $campaignSection = substr($migration, strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_campaigns'), strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_deliveries') - strpos($migration, 'CREATE TABLE IF NOT EXISTS newsletter_campaigns'));
 if (!str_contains($campaignSection, 'recipient_mode ENUM') || str_contains($recipientSection, 'recipient_mode ENUM')) {
     throw new RuntimeException('Die Direktempfänger-Konfiguration liegt nicht ausschließlich auf Kampagnenebene.');
+}
+foreach (["ENUM('list','direct','system')",'ALTER TABLE newsletter_campaigns'] as $needle) {
+    if (!str_contains($systemRecipientModeMigration,$needle)) { throw new RuntimeException('Newsletter-Systemquellenmigration unvollständig: '.$needle); }
+}
+foreach (['system_customer_id','system_customer_contact_id','system_lead_id','JSON_EXTRACT','company_presentation','ON DELETE SET NULL'] as $needle) {
+    if (!str_contains($systemSourceLinksMigration,$needle)) { throw new RuntimeException('Newsletter-Systemverknüpfungsmigration unvollständig: '.$needle); }
+}
+foreach (['cc_recipients TEXT','bcc_recipients TEXT','ALTER TABLE newsletter_campaigns'] as $needle) {
+    if (!str_contains($campaignCopyRecipientsMigration,$needle)) { throw new RuntimeException('Newsletter-CC/BCC-Migration unvollständig: '.$needle); }
+}
+foreach (['newsletter_campaign_lead_keeper','SET c.system_lead_id=NULL','ADD UNIQUE KEY uq_newsletter_campaign_system_lead'] as $needle) {
+    if (!str_contains($uniqueLeadCampaignMigration,$needle)) { throw new RuntimeException('Newsletter-Lead-Kampagnenmigration unvollständig: '.$needle); }
+}
+foreach (['deleted_at DATETIME','deleted_by INT UNSIGNED','idx_newsletter_campaign_deleted','fk_newsletter_campaign_deleted_by'] as $needle) {
+    if (!str_contains($campaignSoftDeleteMigration,$needle)) { throw new RuntimeException('Newsletter-Löschmigration unvollständig: '.$needle); }
+}
+foreach (['CREATE TABLE IF NOT EXISTS newsletter_global_attachments','CREATE TABLE IF NOT EXISTS newsletter_campaign_global_attachments','public_token CHAR(64)','ON DELETE RESTRICT','archived_at DATETIME'] as $needle) {
+    if (!str_contains($globalAttachmentsMigration,$needle)) { throw new RuntimeException('Newsletter-Anhangsbibliotheksmigration unvollständig: '.$needle); }
 }
 foreach ([
     "('newsletters.manage'" => $migration,
@@ -72,15 +120,33 @@ foreach ([
     "'/admin/newsletters/lists/edit'" => $routes,
     "'/admin/newsletters/lists/delete'" => $routes,
     "'/admin/newsletters/campaigns/cancel'" => $routes,
+    "'/admin/newsletters/campaigns/delete'" => $routes,
     "'/admin/newsletters/campaigns/duplicate-cancelled'" => $routes,
+    "'/admin/newsletters/campaigns/progress'" => $routes,
+    "'/admin/newsletters/campaigns/feedback'" => $routes,
+    "'/admin/newsletters/campaigns/feedback/customer'" => $routes,
+    "'/admin/newsletters/templates'" => $routes,
+    "'/admin/newsletters/templates/create'" => $routes,
+    "'/admin/newsletters/attachments'" => $routes,
+    "'/admin/newsletters/attachments/upload'" => $routes,
+    "'/admin/newsletters/attachments/archive'" => $routes,
+    "'/admin/newsletters/templates/from-campaign'" => $routes,
+    "'/admin/newsletters/templates/delete'" => $routes,
+    "'/admin/newsletters/templates/edit'" => $routes,
     "'/admin/newsletters/images/archive'" => $routes,
     "'/newsletter/image'" => $routes,
+    "'/newsletter/attachment'" => $routes,
     "'/cron/newsletters/process'" => $routes,
     "Router::PUBLIC" => $routes,
     'newsletter_send_limit_per_hour' => $service,
     'newsletter_header_title' => $service,
     'newsletter_info_footer_text' => $service,
     'recipient_mode' => $service,
+    "['list','direct','system']" => $service,
+    'customerContactPreset' => $service,
+    'leadContactPreset' => $service,
+    'newsletter_company_presentation_subject' => $service,
+    'newsletter_company_presentation_body' => $service,
     'personalization_fields' => $service,
     'importSourceFields' => $service,
     'personalizationKey' => $service,
@@ -107,7 +173,51 @@ foreach ([
     "'{sprache}'" => $service,
     "'{abteilung}'" => $service,
     'wenzel_send_mail_with_attachments' => $service,
-    "private const BLOCK_TYPES = ['heading', 'text', 'button', 'image', 'divider', 'signature']" => $service,
+    'publicAttachment' => $service,
+    'attachmentLinksHtml' => $service,
+    'attachmentLinkSchemaReady' => $service,
+    'campaignDeliveries' => $service,
+    'saveDeliveryFeedback' => $service,
+    'campaignFeedbackSchemaReady' => $service,
+    'FEEDBACK_OPTIONS' => $service,
+    'customerPrefillForDelivery' => $service,
+    'feedbackCustomerSchemaReady' => $service,
+    'systemRecipientLinkSchemaReady' => $service,
+    'campaignCopyRecipientSchemaReady' => $service,
+    'public function campaignForSystemLead' => $service,
+    'deleteDraftCampaign' => $service,
+    'campaignDeletionSchemaReady' => $service,
+    'globalAttachments' => $service,
+    'saveGlobalAttachment' => $service,
+    'archiveGlobalAttachment' => $service,
+    'syncCampaignGlobalAttachments' => $service,
+    'globalAttachmentSchemaReady' => $service,
+    'newsletters/library' => $service,
+    'newsletter_campaign_global_attachments' => $service,
+    'deleted_at IS NULL' => $service,
+    "unset(\$storedRecipient['custom_fields'])" => $service,
+    "\$existing && (string)(\$existing['recipient_mode'] ?? '')==='system'" => $service,
+    'Der gespeicherte Systemempfänger dieser Kampagne ist unvollständig' => $service,
+    'storedSystemRecipients' => $service,
+    "metadata['recipient_email']" => $service,
+    "\$existing['recipient_mode'] ?? 'list'" => $service,
+    'newsletter_campaign_id' => $service,
+    'recipient_mode IN ("system","direct")' => $service,
+    'JSON_EXTRACT(direct_recipients_json' => $service,
+    'für eine weitere Unternehmensvorstellung einen neuen Lead anlegen' => $service,
+    'normalizeCopyRecipients' => $service,
+    "\$cc=\$test ? ''" => $service,
+    "\$bcc=\$test ? ''" => $service,
+    'system_customer_contact_id' => $service,
+    "[':customer_id']" => $service,
+    'campaignTemplates' => $service,
+    'createCampaignTemplate' => $service,
+    'campaignTemplatePreset' => $service,
+    'saveCampaignAsTemplate' => $service,
+    'deleteCampaignTemplate' => $service,
+    'updateCampaignTemplate' => $service,
+    "!empty(\$campaign['attachments_as_links']) ? []" => $service,
+    "private const BLOCK_TYPES = ['heading', 'text', 'button', 'image', 'two_column', 'divider', 'signature']" => $service,
     "private const SIGNATURE_VARIABLES = ['name','position','email','phone','mobile','office','company','website','url','logo_url','extra','photo_url']" => $service,
     'sanitizeRichText' => $service,
     'signatureVariableMap' => $service,
@@ -135,8 +245,17 @@ foreach ([
     'normalizeScheduledAt' => $service,
     'scheduled_at<=NOW()' => $service,
     'Newsletter campaign editor sender options failed' => $controller,
+    'campaignForSystemLead' => $controller,
+    'newsletter.campaign_deleted' => $controller,
+    "preset=company_presentation" => $controller,
+    "preg_match('/^[1-9][0-9]*$/',\$leadIdRaw)" => $controller,
+    'Die Lead-ID ist ungültig' => $controller,
     'Newsletter campaign editor recipient lists failed' => $controller,
     'Newsletter campaign editor images failed' => $controller,
+    'Newsletter campaign editor global attachments failed' => $controller,
+    "!empty(\$_POST['global_attachments_loaded'])" => $controller,
+    'newsletter.global_attachment_created' => $controller,
+    'newsletter.global_attachment_archived' => $controller,
     'Cache-Control: public, max-age=31536000, immutable' => $controller,
     'DATE_SUB(NOW(), INTERVAL 1 HOUR)' => $service,
     "insertIdForTable('newsletter_recipient_lists')" => $service,
@@ -144,15 +263,37 @@ foreach ([
     "lastInsertIdForTable" => $service,
     ':created_by,:updated_by' => $service,
     'processQueue()' => $controller,
+    'campaignProgress()' => $controller,
+    'saveCampaignFeedback()' => $controller,
+    'newsletter.delivery_feedback_saved' => $controller,
+    'prepareCustomerFromFeedback()' => $controller,
+    "Auth::requirePermission('customers.edit')" => $controller,
+    'saveCampaignTemplate()' => $controller,
+    'deleteCampaignTemplate()' => $controller,
+    'editCampaignTemplate()' => $controller,
+    'createCampaignTemplate()' => $controller,
+    "'source'=>'direct'" => $controller,
+    'newsletter.campaign_template_updated' => $controller,
     "\$_POST['scheduled_at']" => $controller,
     '\\wenzel_system_cron_key()' => $controller,
     "Auth::can('newsletters.manage')" => $layout,
     'Maximale E-Mails pro Stunde' => $settings,
     'Newsletter-Grunddesign' => $settings,
     'Statusmail nach Queue-Ende' => $settings,
+    'Vorlage Unternehmensvorstellung' => $settings,
+    'data-newsletter-template-editor' => $settings,
     '{absender}' => $settings,
     'data-newsletter-blocks' => $editor,
+    'campaignPreset' => $editor,
     'data-newsletter-personalization' => $editor,
+    'data-direct-recipient-context' => $editor,
+    'Verfügbare Variablen' => $editor,
+    'Personalisierung aus Datenquelle' => $editor,
+    'System &amp; Absender' => $editor,
+    'Signaturbaustein' => $editor,
+    '{briefanrede}' => $editor,
+    '{logo_url}' => $editor,
+    '{photo_url}' => $editor,
     'data-personalization-fields' => $editor,
     'data-personalization-custom-fields' => $editor,
     'data-personalization-sample' => $editor,
@@ -168,23 +309,93 @@ foreach ([
     'name="sender_mode"' => $editor,
     '{absender_email}' => $editor,
     'name="recipient_mode"' => $editor,
+    'value="system"' => $editor,
+    'systemRecipientModeAvailable' => $editor,
+    'Systemempfänger' => $editor,
+    'name="system_customer_id"' => $editor,
+    'name="system_customer_contact_id"' => $editor,
+    'name="system_lead_id"' => $editor,
+    'Ausgangslead öffnen' => $editor,
+    'name="cc_recipients"' => $editor,
+    'name="bcc_recipients"' => $editor,
+    'Kopie jeder einzelnen personalisierten Mail' => $editor,
     "filePicker('attachments[]'" => $editor,
+    'name="attachments_as_links"' => $editor,
+    'name="global_attachment_ids[]"' => $editor,
+    'name="global_attachments_loaded"' => $editor,
+    'Globale Anhänge verwalten' => $editor,
+    'Als Download-Links in die Mail einbauen' => $editor,
     'Info-Mail' => $editor,
     "textField('scheduled_at'" => $editor,
     'Versand einplanen' => $editor,
     'Versandqueue abbrechen' => $editor,
+    'Kampagne löschen' => $editor,
+    'action="/admin/newsletters/campaigns/delete"' => $editor,
     'Als Entwurf weiterbearbeiten' => $editor,
+    'data-newsletter-campaign-progress' => $editor,
+    'data-progress-pending' => $editor,
+    'Kampagnen-Rückmeldungen' => $editor,
+    'name="feedback_status"' => $editor,
+    'name="feedback_note"' => $editor,
+    'Unternehmen anlegen' => $editor,
+    'Unternehmen öffnen' => $editor,
+    'Als Vorlage speichern' => $editor,
+    "campaignPreset['design_style']" => $editor,
     'next_scheduled_at' => $indexView,
     "'cancelled'=>'Abgebrochen'" => $indexView,
     'height: 240px' => $editorCss,
     'resizePreviewFrame' => $editorJs,
     'ResizeObserver' => $editorJs,
     'updatePersonalizationFields' => $editorJs,
+    'directRecipientSample' => $editorJs,
+    'function campaignProgress()' => $editorJs,
     'data-personalization-custom-fields' => $editorJs,
     'Alle Spalten der Excel-Datei werden vollständig übernommen' => $listCreateView,
     'custom_fields_json' => $listShowView,
     'Excel-Datei ersetzen' => $listEditView,
     'Verwendete Listen werden lediglich ausgeblendet' => $listEditView,
+    'Kampagne erstellen' => $templatesView,
+    'Neue Vorlage' => $templatesView,
+    '/admin/newsletters/templates/create' => $templatesView,
+    'Systemvorlage' => $templatesView,
+    'Bearbeiten' => $templatesView,
+    'data-newsletter-campaign-form' => $templateEditView,
+    '{briefanrede}' => $templateEditView,
+    'data-newsletter-blocks' => $templateEditView,
+    'data-newsletter-preview-frame' => $templateEditView,
+    'Vorlage speichern' => $templateEditView,
+    'Vorlage anlegen' => $templateEditView,
+    'Vorstellung Ansprechpartner' => $templateEditView,
+    'data-open-image-library' => $templateEditView,
+    'Zentralen Anhang speichern' => $attachmentsView,
+    'Bereits verknüpfte Kampagnen bleiben unverändert' => $attachmentsView,
+    'Globale Anhänge' => $indexView,
+    'customer_form_newsletter_delivery_id' => $customerFormService,
+    'newsletter.delivery_customer_created' => $customerFormService,
+    'createCompanyPresentationLead' => $service,
+    "'recipient_kind'=>\$contactId>0 ? 'customer_contact' : 'company_email'" => $service,
+    'Beim Unternehmen ist keine gültige allgemeine E-Mail-Adresse hinterlegt.' => $service,
+    'customer_contact_id IS NULL' => $service,
+    'direct_recipient_context_json' => $editor,
+    "'custom_fields_json'=>null" => $service,
+    'companyPresentationTemplatePreset' => $service,
+    'customerContactFormalSalutation' => $service,
+    "['{briefanrede}','{anrede}','{contact.salutation_formal}']" => $service,
+    '"company_presentation"' => $service,
+    'newsletter.company_presentation_lead_created' => $controller,
+    '/admin/newsletters/company-presentation/customer' => $routes,
+    'Vorstellung senden' => $customerShowView,
+    'name="customer_contact_id"' => $customerShowView,
+    'Allgemeine Unternehmensadresse' => $customerShowView,
+    'customerPresentationGeneralEmail' => $customerShowView,
+    'customer_linked_at=NOW()' => $customerFormService,
+    'name="newsletter_delivery_id"' => $customerFormView,
+    'new NewsletterService($pdo)' => $leadController,
+    'leadCompanyPresentationCampaign' => $leadController,
+    'Kampagne öffnen' => $leadDetailView,
+    'Verknüpfte Kampagne öffnen' => $leadDetailView,
+    'Neue Leadkampagne' => $leadDetailView,
+    '/admin/newsletters/company-presentation/customer' => $leadDetailView,
     'wenzel_signature_website_values' => $frontController,
     'href="{url}"' => $frontController,
     'grid-template-columns: repeat(auto-fit,minmax(210px,1fr))' => $editorCss,
@@ -196,6 +407,19 @@ foreach ([
     if (!str_contains($source, $needle)) {
         throw new RuntimeException('Newsletter-Invariante fehlt: '.$needle);
     }
+}
+
+if (str_contains($service,'direct_recipient_context_json')) {
+    throw new RuntimeException('Systemempfänger dürfen beim Speichern nicht aus dem manipulierbaren Vorschaukontext übernommen werden.');
+}
+
+$saveCampaignStart=strpos($service,'public function saveCampaign');
+$saveCampaignEnd=$saveCampaignStart===false ? false : strpos($service,'public function findCampaign',$saveCampaignStart);
+$saveCampaignSection=$saveCampaignStart===false ? '' : substr($service,$saveCampaignStart,$saveCampaignEnd===false ? null : $saveCampaignEnd-$saveCampaignStart);
+$storedSnapshotBranch=strpos($saveCampaignSection,"\$existing && (string)(\$existing['recipient_mode'] ?? '')==='system'");
+$liveContactLookup=strpos($saveCampaignSection,'$this->customerContactPreset($systemContactId)');
+if ($storedSnapshotBranch===false || $liveContactLookup===false || $storedSnapshotBranch>$liveContactLookup) {
+    throw new RuntimeException('Bestehende Systemkampagnen verwenden nicht vorrangig ihren gespeicherten Empfänger-Snapshot.');
 }
 
 $queueStart=strpos($service,'public function queueCampaign');
@@ -215,6 +439,10 @@ if (str_contains($editorCss, 'height: max(880px, calc(100vh - 72px))') || str_co
 
 if (str_contains($service, '"draft",:user,:user')) {
     throw new RuntimeException('Kampagnen-INSERT verwendet einen benannten PDO-Parameter mehrfach.');
+}
+
+if (str_contains($service, 'min(25, $limit)') || !str_contains($service, 'min(100, $limit)')) {
+    throw new RuntimeException('Die einstellbare Newsletter-Batchgröße bis 100 wird intern weiterhin kleiner begrenzt.');
 }
 
 $mailLogoInfo=is_file($mailLogo) ? getimagesize($mailLogo) : false;

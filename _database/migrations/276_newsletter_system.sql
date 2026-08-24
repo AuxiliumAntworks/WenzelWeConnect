@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS newsletter_campaigns (
     subject VARCHAR(255) NOT NULL,
     preview_text VARCHAR(255) NULL,
     list_id BIGINT UNSIGNED NULL,
-    recipient_mode ENUM('list','direct') NOT NULL DEFAULT 'list',
+    recipient_mode ENUM('list','direct','system') NOT NULL DEFAULT 'list',
     design_style ENUM('newsletter_classic','newsletter_compact','info_mail') NOT NULL DEFAULT 'newsletter_classic',
     direct_recipients_json LONGTEXT NULL,
     content_json LONGTEXT NOT NULL,

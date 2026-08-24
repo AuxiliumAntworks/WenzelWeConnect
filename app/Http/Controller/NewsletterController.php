@@ -23,6 +23,168 @@ final class NewsletterController extends AbstractController
         ]);
     }
 
+    public function templates(): string
+    {
+        $this->authorize();
+        return $this->render('newsletters/templates',['templates'=>$this->service()->campaignTemplates(),'flash'=>$this->flash()]);
+    }
+
+    public function createCampaignTemplate(): string
+    {
+        $this->authorize();
+        $service=$this->service();
+        $template=null;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \verify_csrf();
+            try {
+                $template=$service->createCampaignTemplate($_POST,$this->userId());
+                Audit::log('newsletter.campaign_template_created',$this->userId(),'newsletter_campaign_template',(string)$template['id'],['name'=>$template['name'],'source'=>'direct']);
+                $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde angelegt.');
+                $this->redirect('/admin/newsletters/templates/edit?id='.(int)$template['id']);
+            } catch (Throwable $exception) {
+                $this->setFlash('danger',$exception->getMessage());
+                $postedBlocks=json_decode((string)($_POST['content_json'] ?? ''),true);
+                $template=[
+                    'id'=>0,
+                    'name'=>(string)($_POST['name'] ?? ''),
+                    'description'=>(string)($_POST['description'] ?? ''),
+                    'category'=>(string)($_POST['category'] ?? 'general'),
+                    'design_style'=>(string)($_POST['design_style'] ?? 'newsletter_classic'),
+                    'subject'=>(string)($_POST['subject'] ?? ''),
+                    'preview_text'=>(string)($_POST['preview_text'] ?? ''),
+                    'blocks'=>is_array($postedBlocks) ? $postedBlocks : [],
+                ];
+            }
+        }
+        $template ??= [
+            'id'=>0,
+            'name'=>'',
+            'description'=>'',
+            'category'=>(string)($_GET['category'] ?? 'general'),
+            'design_style'=>'newsletter_classic',
+            'subject'=>'',
+            'preview_text'=>'',
+            'blocks'=>[['type'=>'text','text'=>'','url'=>''],['type'=>'signature','text'=>'<p>Freundliche Grüße</p>{signatur}','url'=>'']],
+        ];
+        try { $images=$service->images(false); }
+        catch (Throwable $exception) { $images=[]; $this->setFlash('danger','Die Bildverwaltung ist derzeit nicht verfügbar.'); }
+        try { $globalAttachmentImages=$service->globalAttachmentImages(); }
+        catch (Throwable $exception) { $globalAttachmentImages=[]; }
+        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$service->settings()['mail_width'],'isNew'=>true,'flash'=>$this->flash()]);
+    }
+
+    public function attachments(): string
+    {
+        $this->authorize();
+        $service=$this->service();
+        return $this->render('newsletters/attachments',['attachments'=>$service->globalAttachments(null,true),'categories'=>$service->attachmentCategories(),'flash'=>$this->flash()]);
+    }
+
+    public function uploadAttachment(): never
+    {
+        $this->authorize(); \verify_csrf();
+        try {
+            $attachment=$this->service()->saveGlobalAttachment($_FILES['attachment'] ?? [],(string)($_POST['display_name'] ?? ''),(int)($_POST['category_id'] ?? 0),$this->userId());
+            Audit::log('newsletter.global_attachment_created',$this->userId(),'newsletter_global_attachment',(string)$attachment['id'],['display_name'=>$attachment['display_name'],'category_id'=>(int)$attachment['category_id']]);
+            $this->setFlash('success','Der zentrale Anhang „'.(string)$attachment['display_name'].'“ wurde gespeichert.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/attachments');
+    }
+
+    public function archiveAttachment(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $attachment=$this->service()->archiveGlobalAttachment($id,$this->userId());
+            Audit::log('newsletter.global_attachment_archived',$this->userId(),'newsletter_global_attachment',(string)$id,['display_name'=>$attachment['display_name']]);
+            $this->setFlash('success','Der zentrale Anhang wurde für neue Kampagnen ausgeblendet. Bestehende Verknüpfungen bleiben erhalten.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/attachments');
+    }
+
+    public function saveAttachmentCategory(): never
+    {
+        $this->authorize(); \verify_csrf();
+        try {
+            $category=$this->service()->saveAttachmentCategory($_POST,$this->userId());
+            Audit::log('newsletter.attachment_category_saved',$this->userId(),'newsletter_attachment_category',(string)$category['id'],['name'=>$category['name'],'sort_order'=>(int)$category['sort_order']]);
+            $this->setFlash('success','Die Anhangskategorie „'.(string)$category['name'].'“ wurde gespeichert.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/settings/newsletters#attachment-categories');
+    }
+
+    public function archiveAttachmentCategory(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $category=$this->service()->archiveAttachmentCategory($id,$this->userId());
+            Audit::log('newsletter.attachment_category_archived',$this->userId(),'newsletter_attachment_category',(string)$id,['name'=>$category['name']]);
+            $this->setFlash('success','Die Anhangskategorie wurde für neue Anhänge ausgeblendet. Bestehende Zuordnungen bleiben erhalten.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/settings/newsletters#attachment-categories');
+    }
+
+    public function restoreAttachmentCategory(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $category=$this->service()->restoreAttachmentCategory($id,$this->userId());
+            Audit::log('newsletter.attachment_category_restored',$this->userId(),'newsletter_attachment_category',(string)$id,['name'=>$category['name']]);
+            $this->setFlash('success','Die Anhangskategorie „'.(string)$category['name'].'“ ist wieder für neue Anhänge verfügbar.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/settings/newsletters#attachment-categories');
+    }
+
+    public function editCampaignTemplate(): string
+    {
+        $this->authorize();
+        $service=$this->service();
+        $id=max(0,(int)($_GET['id'] ?? $_POST['id'] ?? 0));
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \verify_csrf();
+            try {
+                $template=$service->updateCampaignTemplate($id,$_POST,$this->userId());
+                Audit::log('newsletter.campaign_template_updated',$this->userId(),'newsletter_campaign_template',(string)$id,['name'=>$template['name']]);
+                $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde gespeichert.');
+            } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+            $this->redirect('/admin/newsletters/templates/edit?id='.$id);
+        }
+        $template=$service->findCampaignTemplate($id);
+        if (!$template) { throw new RuntimeException('Die Newsletter-Vorlage wurde nicht gefunden.'); }
+        try { $images=$service->images(false); }
+        catch (Throwable $exception) { $images=[]; $this->setFlash('danger','Die Bildverwaltung ist derzeit nicht verfügbar.'); }
+        try { $globalAttachmentImages=$service->globalAttachmentImages(); }
+        catch (Throwable $exception) { $globalAttachmentImages=[]; }
+        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$service->settings()['mail_width'],'flash'=>$this->flash()]);
+    }
+
+    public function saveCampaignTemplate(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $campaignId=max(0,(int)($_POST['campaign_id'] ?? 0));
+        try {
+            $template=$this->service()->saveCampaignAsTemplate($campaignId,(string)($_POST['name'] ?? ''),(string)($_POST['description'] ?? ''),(string)($_POST['category'] ?? 'general'),$this->userId());
+            Audit::log('newsletter.campaign_template_created',$this->userId(),'newsletter_campaign_template',(string)$template['id'],['source_campaign_id'=>$campaignId,'name'=>$template['name']]);
+            $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde erstellt.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.'#kampagnenvorlage');
+    }
+
+    public function deleteCampaignTemplate(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $template=$this->service()->deleteCampaignTemplate($id);
+            Audit::log('newsletter.campaign_template_deleted',$this->userId(),'newsletter_campaign_template',(string)$id,['name'=>$template['name']]);
+            $this->setFlash('success','Vorlage „'.(string)$template['name'].'“ wurde gelöscht.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/templates');
+    }
+
     public function createList(): string
     {
         $this->authorize();
@@ -100,11 +262,18 @@ final class NewsletterController extends AbstractController
         $this->authorize();
         $service = $this->service();
         $id = max(0, (int)($_GET['id'] ?? $_POST['id'] ?? 0));
+        $leadIdRaw=trim((string)($_GET['lead_id'] ?? ''));
+        $presetLeadId=preg_match('/^[1-9][0-9]*$/',$leadIdRaw)===1 ? (int)$leadIdRaw : 0;
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET')==='GET' && $id<1 && (string)($_GET['preset'] ?? '')==='company_presentation' && $presetLeadId>0) {
+            $linkedCampaign=$service->campaignForSystemLead($presetLeadId);
+            if ($linkedCampaign) { $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$linkedCampaign['id']); }
+        }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \verify_csrf();
             try {
                 $campaign = $service->saveCampaign($_POST, $this->userId());
                 $service->saveAttachments((int)$campaign['id'], $_FILES['attachments'] ?? [], (array)($_POST['remove_attachment_ids'] ?? []), $this->userId());
+                if (!empty($_POST['global_attachments_loaded'])) { $service->syncCampaignGlobalAttachments((int)$campaign['id'],(array)($_POST['global_attachment_ids'] ?? []),$this->userId()); }
                 Audit::log('newsletter.campaign_saved', $this->userId(), 'newsletter_campaign', (string)$campaign['id']);
                 $this->setFlash('success', 'Kampagnenentwurf gespeichert.');
                 $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$campaign['id']);
@@ -116,6 +285,27 @@ final class NewsletterController extends AbstractController
         $campaign = $id > 0 ? $service->findCampaign($id) : null;
         if ($id > 0 && !$campaign) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
         $editorWarnings=[];
+        if (!$campaign && (string)($_GET['preset'] ?? '')==='company_presentation' && $leadIdRaw!=='' && $presetLeadId<1) {
+            $editorWarnings[]='Die Lead-ID ist ungültig. Für eine neue Unternehmensvorstellung bitte über „Neue Leadkampagne“ einen neuen Lead anlegen.';
+        }
+        $campaignPreset=[];
+        if (!$campaign && (int)($_GET['template_id'] ?? 0)>0) {
+            try { $campaignPreset=$service->campaignTemplatePreset((int)$_GET['template_id']); }
+            catch (Throwable $exception) { $editorWarnings[]=$exception->getMessage(); }
+        }
+        if (!$campaign && (string)($_GET['preset'] ?? '')==='company_presentation' && ($presetLeadId>0 || (int)($_GET['contact_id'] ?? 0)>0)) {
+            try {
+                $preset=$presetLeadId>0 ? $service->leadContactPreset($presetLeadId) : $service->customerContactPreset((int)$_GET['contact_id']);
+                $contact=(array)$preset['contact'];
+                $campaignPreset=$service->companyPresentationTemplatePreset($contact, max(0,(int)($_GET['template_id'] ?? 0)));
+                $campaignPreset['title']='Unternehmensvorstellung · '.(string)$contact['customer_name'];
+                $campaignPreset['direct_recipients']=(string)$preset['recipient_line'];
+                $campaignPreset['direct_recipient_context']=[(array)$preset['recipient_context']];
+                $campaignPreset['system_customer_id']=(int)($contact['customer_id'] ?? 0);
+                $campaignPreset['system_customer_contact_id']=(int)($contact['id'] ?? 0);
+                $campaignPreset['system_lead_id']=(int)($preset['lead']['lead_id'] ?? 0);
+            } catch (Throwable $exception) { $editorWarnings[]=$exception->getMessage(); }
+        }
         $senderOptions=[
             'senderUser'=>['id'=>$this->userId(),'name'=>'Angemeldeter Benutzer','email'=>'','phone'=>'','mobile'=>'','signature_text'=>''],
             'senderContacts'=>[],
@@ -136,20 +326,103 @@ final class NewsletterController extends AbstractController
             error_log('Newsletter campaign editor images failed: '.$exception->getMessage());
             $images=[]; $editorWarnings[]='Die Bildverwaltung ist noch nicht verfügbar.';
         }
+        $globalAttachmentsAvailable=false;
+        try { $globalAttachments=$service->globalAttachments($campaign ? (int)$campaign['id'] : null); $globalAttachmentsAvailable=true; }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign editor global attachments failed: '.$exception->getMessage());
+            $globalAttachments=[]; $editorWarnings[]='Die zentrale Anhangsbibliothek ist noch nicht verfügbar.';
+        }
         try { $previewHtml=$campaign ? $service->previewHtml($campaign) : ''; }
         catch (Throwable $exception) {
             error_log('Newsletter campaign editor preview failed: '.$exception->getMessage());
             $previewHtml=''; $editorWarnings[]='Die Vorschau konnte nicht vorbereitet werden.';
         }
+        try { $campaignProgress=$campaign ? $service->progress((int)$campaign['id']) : null; }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign progress failed: '.$exception->getMessage());
+            $campaignProgress=null; $editorWarnings[]='Der Queue-Fortschritt konnte nicht geladen werden.';
+        }
+        $campaignTemplates=[];
+        $campaignTemplateFilter=null;
+        if ($campaign && (string)($campaign['status'] ?? '') === 'draft') {
+            try {
+                $campaignTemplateFilter=$service->campaignTemplateFilterForCampaign($campaign);
+                $campaignTemplates=$service->campaignTemplates($campaignTemplateFilter);
+            } catch (Throwable $exception) {
+                error_log('Newsletter campaign templates load failed: '.$exception->getMessage());
+                $editorWarnings[]='Die Vorlagenauswahl ist derzeit nicht verfügbar.';
+            }
+        }
+        $deliveryFeedback=['rows'=>[],'total'=>0,'documented'=>0,'search'=>''];
+        if ($campaign && (string)$campaign['status'] !== 'draft') {
+            try { $deliveryFeedback=$service->campaignDeliveries((int)$campaign['id'],(string)($_GET['feedback_q'] ?? '')); }
+            catch (Throwable $exception) {
+                error_log('Newsletter campaign feedback failed: '.$exception->getMessage());
+                $editorWarnings[]=$exception->getMessage();
+            }
+        }
         return $this->render('newsletters/campaign-edit', $senderOptions + [
             'campaign'=>$campaign,
             'lists'=>$lists,
             'images'=>$images,
+            'globalAttachments'=>$globalAttachments,
+            'globalAttachmentsAvailable'=>$globalAttachmentsAvailable,
             'previewHtml'=>$previewHtml,
+            'campaignProgress'=>$campaignProgress,
+            'campaignTemplates'=>$campaignTemplates,
+            'campaignTemplateFilter'=>$campaignTemplateFilter,
+            'mailWidth'=>(int)$service->settings()['mail_width'],
+            'deliveryFeedback'=>$deliveryFeedback,
+            'feedbackOptions'=>$service->feedbackOptions(),
+            'canCreateCustomer'=>Auth::can('customers.edit'),
             'editorWarning'=>$editorWarnings ? implode(' ',array_unique($editorWarnings)) : '',
+            'campaignPreset'=>$campaignPreset,
             'preset'=>(string)($_GET['preset'] ?? ''),
             'flash'=>$this->flash(),
         ]);
+    }
+
+    public function applyCampaignTemplate(): never
+    {
+        $this->authorize();
+        \verify_csrf();
+        $campaignId=max(0,(int)($_POST['campaign_id'] ?? 0));
+        $templateId=max(0,(int)($_POST['template_id'] ?? 0));
+        try {
+            if ($templateId < 1) { throw new RuntimeException('Bitte eine Vorlage auswählen.'); }
+            $result=$this->service()->applyCampaignTemplate($campaignId,$templateId,$this->userId());
+            Audit::log('newsletter.campaign_template_applied',$this->userId(),'newsletter_campaign',(string)$campaignId,['template_id'=>$templateId,'template_name'=>(string)$result['template']['name']]);
+            $this->setFlash('success','Vorlage „'.(string)$result['template']['name'].'“ wurde in den Kampagnenentwurf übernommen.');
+        } catch (Throwable $exception) {
+            $this->setFlash('danger',$exception->getMessage());
+        }
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId);
+    }
+
+    public function prepareCustomerPresentation(): never
+    {
+        $this->authorize();
+        Auth::requirePermission('customers.edit');
+        \verify_csrf();
+        $customerId=max(0,(int)($_POST['customer_id'] ?? 0));
+        $contactId=max(0,(int)($_POST['customer_contact_id'] ?? 0));
+        $templateId=max(0,(int)($_POST['template_id'] ?? 0));
+        try {
+            if ($templateId < 1) { throw new RuntimeException('Bitte eine Vorstellungsvorlage auswählen.'); }
+            $this->service()->companyPresentationTemplatePreset([], $templateId);
+            $lead=$this->service()->createCompanyPresentationLead($customerId,$contactId,$this->userId());
+            Audit::log('newsletter.company_presentation_lead_created',$this->userId(),'lead',(string)$lead['lead_id'],[
+                'customer_id'=>$customerId,
+                'customer_contact_id'=>$contactId,
+                'template_id'=>$templateId,
+                'recipient_email'=>$lead['recipient_email'],
+            ]);
+            $this->setFlash('success','Die Firmenvorstellung ist vorbereitet und wurde als offener Mail-Lead erfasst.');
+            $this->redirect('/admin/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$lead['lead_id'].'&template_id='.$templateId);
+        } catch (Throwable $exception) {
+            $_SESSION['customer_presentation_flash']=['type'=>'danger','message'=>$exception->getMessage()];
+            $this->redirect($customerId>0 ? '/admin/customers/show?id='.$customerId.'#customer-tab-leads' : '/admin/customers');
+        }
     }
 
     public function previewCampaign(): never
@@ -163,6 +436,57 @@ final class NewsletterController extends AbstractController
         exit;
     }
 
+    public function campaignProgress(): never
+    {
+        $this->authorize();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        try {
+            $id=max(0,(int)($_GET['id'] ?? 0));
+            if ($id < 1 || !$this->service()->findCampaign($id)) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
+            echo json_encode(['ok'=>true,'progress'=>$this->service()->progress($id),'checked_at'=>date(DATE_ATOM)],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422);
+            echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
+
+    public function saveCampaignFeedback(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $campaignId=max(0,(int)($_POST['campaign_id'] ?? 0));
+        $deliveryId=max(0,(int)($_POST['delivery_id'] ?? 0));
+        try {
+            $delivery=$this->service()->saveDeliveryFeedback($campaignId,$deliveryId,(string)($_POST['feedback_status'] ?? ''),(string)($_POST['feedback_note'] ?? ''),$this->userId());
+            Audit::log('newsletter.delivery_feedback_saved',$this->userId(),'newsletter_delivery',(string)$deliveryId,['campaign_id'=>$campaignId,'feedback_status'=>$delivery['feedback_status'] ?? null]);
+            $this->setFlash('success','Rückmeldung zu '.(string)$delivery['email'].' gespeichert.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $search=mb_substr(trim((string)($_POST['feedback_q'] ?? '')),0,190);
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.($search !== '' ? '&feedback_q='.rawurlencode($search) : '').'#kampagnen-rueckmeldungen');
+    }
+
+    public function prepareCustomerFromFeedback(): never
+    {
+        $this->authorize(); Auth::requirePermission('customers.edit'); \verify_csrf();
+        $campaignId=max(0,(int)($_POST['campaign_id'] ?? 0));
+        $deliveryId=max(0,(int)($_POST['delivery_id'] ?? 0));
+        try {
+            $prefill=$this->service()->customerPrefillForDelivery($campaignId,$deliveryId,$this->userId());
+            if ((int)($prefill['customer_id'] ?? 0)>0) {
+                $this->setFlash('success','Das Unternehmen ist bereits als Kundendatensatz vorhanden.');
+                $this->redirect('/admin/customers/show?id='.(int)$prefill['customer_id']);
+            }
+            $_SESSION['customer_form_recovery']=['customer_id'=>0,'customer'=>(array)$prefill['customer']];
+            $_SESSION['customer_form_newsletter_delivery_id']=$deliveryId;
+            Audit::log('newsletter.delivery_customer_prepare',$this->userId(),'newsletter_delivery',(string)$deliveryId,['campaign_id'=>$campaignId]);
+            $this->redirect('/admin/customers/create?newsletter_delivery_id='.$deliveryId);
+        } catch (Throwable $exception) {
+            $this->setFlash('danger',$exception->getMessage());
+            $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId.'#kampagnen-rueckmeldungen');
+        }
+    }
+
     public function testCampaign(): never
     {
         $this->authorize(); \verify_csrf();
@@ -172,6 +496,19 @@ final class NewsletterController extends AbstractController
             Audit::log('newsletter.test_sent', $this->userId(), 'newsletter_campaign', (string)$id);
             $this->setFlash('success', 'Testmail wurde versendet.');
         } catch (Throwable $exception) { $this->setFlash('danger', $exception->getMessage()); }
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+    }
+
+    public function deleteCampaign(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $campaign=$this->service()->deleteDraftCampaign($id,$this->userId());
+            Audit::log('newsletter.campaign_deleted',$this->userId(),'newsletter_campaign',(string)$id,['title'=>(string)$campaign['title'],'status'=>(string)$campaign['status']]);
+            $this->setFlash('success','Die Kampagne „'.(string)$campaign['title'].'“ wurde gelöscht.');
+            $this->redirect('/admin/newsletters');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
     }
 
@@ -239,6 +576,21 @@ final class NewsletterController extends AbstractController
         exit;
     }
 
+    public function importAttachmentImage(): never
+    {
+        $this->authorize(); \verify_csrf();
+        header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+        $attachmentId=max(0,(int)($_POST['attachment_id'] ?? 0));
+        try {
+            $image=$this->service()->importGlobalAttachmentImage($attachmentId,$this->userId());
+            Audit::log('newsletter.global_attachment_image_imported',$this->userId(),'newsletter_image',(string)$image['id'],['global_attachment_id'=>$attachmentId]);
+            echo json_encode(['ok'=>true,'image'=>$image],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422); echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
+
     public function archiveImage(): never
     {
         $this->authorize(); \verify_csrf();
@@ -262,6 +614,34 @@ final class NewsletterController extends AbstractController
         header('Content-Type: '.(string)$image['mime_type']);
         header('Content-Length: '.(string)filesize($path));
         header('Cache-Control: public, max-age=31536000, immutable');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path); exit;
+    }
+
+    public function attachment(): never
+    {
+        $attachment=$this->service()->publicAttachment((string)($_GET['token'] ?? ''));
+        if (!$attachment) { http_response_code(404); exit('Anhang nicht gefunden'); }
+        $path=(string)$attachment['absolute_path'];
+        $name=preg_replace('/[\x00-\x1F\x7F"\\\\]+/u','_',basename((string)$attachment['original_name'])) ?: 'Anhang';
+        $ascii=preg_replace('/[^A-Za-z0-9._ -]+/','_',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$name) ?: $name) ?: 'Anhang';
+        header('Content-Type: '.((string)($attachment['mime_type'] ?? '') ?: 'application/octet-stream'));
+        header('Content-Length: '.(string)filesize($path));
+        header('Content-Disposition: attachment; filename="'.$ascii.'"; filename*=UTF-8\'\''.rawurlencode($name));
+        header('Cache-Control: private, no-store');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path); exit;
+    }
+
+    public function attachmentImage(): never
+    {
+        $attachment=$this->service()->publicAttachment((string)($_GET['token'] ?? ''));
+        if (!$attachment || !in_array((string)($attachment['mime_type'] ?? ''),['image/jpeg','image/png'],true)) { http_response_code(404); exit('Bildanhang nicht gefunden'); }
+        $path=(string)$attachment['absolute_path'];
+        header('Content-Type: '.(string)$attachment['mime_type']);
+        header('Content-Length: '.(string)filesize($path));
+        header('Content-Disposition: inline');
+        header('Cache-Control: public, max-age=3600');
         header('X-Content-Type-Options: nosniff');
         readfile($path); exit;
     }
@@ -293,10 +673,12 @@ final class NewsletterController extends AbstractController
             \verify_csrf();
             $settings = $service->saveSettings($_POST);
             Audit::log('newsletter.settings_saved', $this->userId(), 'newsletter_settings', 'delivery', $settings);
-            $this->setFlash('success', 'Versandeinstellungen wurden gespeichert.');
+            $this->setFlash('success', 'Newsletter-Einstellungen wurden gespeichert.');
             $this->redirect('/admin/settings/newsletters');
         }
-        return $this->render('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'cronKeyConfigured'=>\wenzel_system_cron_key() !== '','flash'=>$this->flash()]);
+        try { $attachmentCategories=$service->attachmentCategories(true); }
+        catch (Throwable $exception) { $attachmentCategories=[]; }
+        return $this->render('newsletters/settings', ['settings'=>$service->settings(),'queue'=>$service->queueOverview(),'attachmentCategories'=>$attachmentCategories,'cronKeyConfigured'=>\wenzel_system_cron_key() !== '','flash'=>$this->flash()]);
     }
 
     public function unsubscribe(): string

@@ -14,6 +14,9 @@ foreach ([
     'id="lead-period-<?= e($leadPeriod) ?>"',
     'w-lead-period-divider',
     'w-lead-period-row',
+    'Datum / Wiedervorlage',
+    'w-lead-follow-up-label',
+    "'Überfällige Wiedervorlage'",
 ] as $needle) {
     if (!str_contains($view, $needle)) {
         fwrite(STDERR, "Missing lead period separation invariant: {$needle}\n");
@@ -27,7 +30,7 @@ if (!str_contains($view, "new \\DateTimeZone('Europe/Vienna')")
     exit(1);
 }
 
-foreach (['.w-lead-period-jumps', '.w-lead-period-divider', '.w-lead-period-divider.is-current'] as $needle) {
+foreach (['.w-lead-period-jumps', '.w-lead-period-divider', '.w-lead-period-divider.is-current', '.w-lead-follow-up-label', '.w-lead-period-row.is-follow-up-overdue'] as $needle) {
     if (!str_contains($css, $needle)) {
         fwrite(STDERR, "Missing lead period styling: {$needle}\n");
         exit(1);
@@ -39,7 +42,7 @@ if (str_contains($css, '.w-lead-period-overview')) {
     exit(1);
 }
 
-if (!str_contains($view, '/assets/admin/leads.css?v=13')) {
+if (!str_contains($view, '/assets/admin/leads.css?v=14')) {
     fwrite(STDERR, "Lead list stylesheet cache version was not raised.\n");
     exit(1);
 }

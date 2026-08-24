@@ -53,6 +53,11 @@ final class CustomerShowService
     $leadStmt=$pdo->prepare('SELECT l.*,o.offer_number,u.name user_name'.$leadUserFirstNameSelect.$leadUserLastNameSelect.' FROM leads l LEFT JOIN offers o ON o.id=l.offer_id LEFT JOIN users u ON u.id=l.responsible_user_id WHERE '.$leadWhere.' ORDER BY COALESCE(l.start_at,l.created_at) DESC,l.id DESC LIMIT 100');
     $leadStmt->execute([':id'=>$id]);
     $customerLeads=$leadStmt->fetchAll();
+    $customerPresentationTemplates=[];
+    if (Auth::can('customers.edit') && Auth::can('newsletters.manage') && db_table_exists($pdo,'newsletter_campaign_templates')) {
+        try { $customerPresentationTemplates=(new NewsletterService($pdo))->campaignTemplates('presentation'); }
+        catch (Throwable $e) { error_log('Customer presentation templates load failed: '.$e->getMessage()); }
+    }
 
     $customerOffers = [];
     $customerOfferCount = 0;

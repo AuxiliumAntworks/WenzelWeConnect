@@ -13,6 +13,7 @@ final class CustomerContactIntroductionService
     {
         require_login();
         Auth::requirePermission('customers.view');
+        Auth::requirePermission('newsletters.manage');
         $pdo = Database::pdo();
         if (!db_table_exists($pdo, 'customers') || !db_table_exists($pdo, 'customer_contacts')) {
             return $this->render(['tablesUnavailable' => true]);
@@ -26,26 +27,20 @@ final class CustomerContactIntroductionService
             return $this->render(['contactNotFound' => true]);
         }
 
-        $sendError = '';
+        $newsletterService=new NewsletterService($pdo);
+        $templates=$newsletterService->campaignTemplates('presentation');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            Auth::requirePermission('customers.edit');
             csrf_check();
+            $templateId=max(0,(int)($_POST['template_id'] ?? 0));
             try {
-                $result = wenzel_customer_contact_send_introduction($pdo, $contactId, (string)($_POST['subject'] ?? ''), (string)($_POST['body'] ?? ''));
-                redirect('/admin/customer-contacts?introduction_sent=1&lead_id='.(int)$result['lead_id']);
+                if ($templateId < 1) { throw new \RuntimeException('Bitte eine Vorstellungsvorlage auswählen.'); }
+                $newsletterService->companyPresentationTemplatePreset($contact,$templateId);
+                redirect('/admin/newsletters/campaigns/edit?preset=company_presentation&contact_id='.$contactId.'&template_id='.$templateId);
             } catch (Throwable $e) {
-                $sendError = $e->getMessage();
+                return $this->render(['contact'=>$contact,'contactId'=>$contactId,'templates'=>$templates,'selectionError'=>$e->getMessage()]);
             }
         }
-
-        $email = trim((string)($contact['email'] ?? ''));
-        $defaults = wenzel_customer_contact_intro_defaults();
-        $user = Auth::user() ?: [];
-        $subjectValue = wenzel_customer_contact_introduction_subject(offer_setting_value('lead_introduction_subject', $defaults['subject']), $contact, $user);
-        $bodyRaw = offer_setting_value('lead_introduction_body', $defaults['body']);
-        $bodyValue = wenzel_mail_template_textarea_value(wenzel_editorjs_apply_template_map($bodyRaw, wenzel_customer_contact_introduction_template_map($contact, $user)));
-
-        return $this->render(get_defined_vars());
+        return $this->render(['contact'=>$contact,'contactId'=>$contactId,'templates'=>$templates]);
     }
 
     /** @param array<string,mixed> $data */

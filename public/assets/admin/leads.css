@@ -131,6 +131,12 @@ body.w-lead-editor-page {
 .w-lead-date-cell { min-width: 5.75rem; white-space: nowrap; }
 .w-lead-date-day { font-weight: var(--wc-font-weight-medium); line-height: var(--wc-line-height-tight); }
 .w-lead-date-time { margin-top: var(--wc-space-1); line-height: var(--wc-line-height-tight); }
+.w-lead-follow-up-label { display: inline-flex; align-items: center; gap: .25rem; margin-top: var(--wc-space-2); padding: .2rem .45rem; border-radius: 999px; background: var(--wc-color-neutral-surface); color: var(--wc-color-text-muted); font-size: var(--wc-font-size-xs); font-weight: var(--wc-font-weight-bold); }
+.w-lead-follow-up-label [uk-icon] svg { width: .8rem; height: .8rem; }
+.w-lead-follow-up-label.is-today { background: color-mix(in srgb,var(--wc-color-primary) 15%,white); color: var(--wc-color-primary-strong); }
+.w-lead-follow-up-label.is-overdue { background: #fff0ee; color: #b42318; }
+.w-lead-period-row.has-follow-up td:first-child { box-shadow: inset 3px 0 0 color-mix(in srgb,var(--wc-color-primary) 65%,transparent); }
+.w-lead-period-row.is-follow-up-overdue td:first-child { box-shadow: inset 3px 0 0 #d92d20; }
 .w-lead-type-icon { display: inline-flex; align-items: center; justify-content: center; color: var(--wc-color-primary-strong); }
 .w-lead-type-cell .w-lead-type-icon svg { width: 1.75rem; height: 1.75rem; }
 .w-lead-live-search { min-width: 17.5rem; }

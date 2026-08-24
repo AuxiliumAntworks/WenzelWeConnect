@@ -8,6 +8,11 @@ use App\Services\CustomerDocumentService;
 use App\Services\RevenueService;
 
 page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
+$customerPresentationFlash=$_SESSION['customer_presentation_flash'] ?? null;
+unset($_SESSION['customer_presentation_flash']);
+if (is_array($customerPresentationFlash)) {
+    Ui::toast((string)($customerPresentationFlash['message'] ?? 'Die Firmenvorstellung konnte nicht vorbereitet werden.'),(string)($customerPresentationFlash['type'] ?? 'danger'),'Firmenvorstellung');
+}
 if (isset($_GET['documents_uploaded'])) {
     $uploadedDocumentCount = max(1, (int)$_GET['documents_uploaded']);
     Ui::toast($uploadedDocumentCount === 1 ? 'Das Dokument wurde hochgeladen.' : $uploadedDocumentCount.' Dokumente wurden hochgeladen.', 'success', 'Upload abgeschlossen');
@@ -647,11 +652,45 @@ foreach ($customerLeads as $leadRowForFilter) {
 asort($customerLeadTypeOptions, SORT_NATURAL | SORT_FLAG_CASE);
 asort($customerLeadStatusOptions, SORT_NATURAL | SORT_FLAG_CASE);
 asort($customerLeadOwnerOptions, SORT_NATURAL | SORT_FLAG_CASE);
+$customerPresentationContacts=[];
+foreach ((array)$contacts as $presentationContact) {
+    $presentationEmail=trim((string)($presentationContact['email'] ?? ''));
+    if ($presentationEmail==='' || filter_var($presentationEmail,FILTER_VALIDATE_EMAIL)===false) { continue; }
+    $presentationName=trim((string)($presentationContact['title'] ?? '').' '.(string)($presentationContact['first_name'] ?? '').' '.(string)($presentationContact['last_name'] ?? ''));
+    $customerPresentationContacts[]=[
+        'id'=>(int)$presentationContact['id'],
+        'label'=>($presentationName!=='' ? $presentationName : $presentationEmail).' · '.$presentationEmail,
+        'is_primary'=>!empty($presentationContact['is_primary']),
+    ];
+}
+usort($customerPresentationContacts,static fn(array $left,array $right): int => ((int)$right['is_primary'] <=> (int)$left['is_primary']) ?: strcasecmp((string)$left['label'],(string)$right['label']));
+$customerPresentationGeneralEmail=trim((string)($c['email'] ?? ''));
+if (filter_var($customerPresentationGeneralEmail,FILTER_VALIDATE_EMAIL)===false) { $customerPresentationGeneralEmail=''; }
+$canPrepareCustomerPresentation=Auth::can('customers.edit') && Auth::can('newsletters.manage');
+$customerPresentationAction='';
+if ($canPrepareCustomerPresentation && ($customerPresentationContacts || $customerPresentationGeneralEmail!=='') && !empty($customerPresentationTemplates)) {
+    $customerPresentationOptions='';
+    foreach ($customerPresentationContacts as $presentationContact) {
+        $customerPresentationOptions.='<option value="'.(int)$presentationContact['id'].'">Empfänger · '.e((string)$presentationContact['label']).'</option>';
+    }
+    if ($customerPresentationGeneralEmail!=='') {
+        $customerPresentationOptions.='<option value="0">Empfänger · Allgemeine Unternehmensadresse · '.e($customerPresentationGeneralEmail).'</option>';
+    }
+    $customerPresentationTemplateOptions='';
+    foreach ((array)$customerPresentationTemplates as $presentationTemplate) {
+        $customerPresentationTemplateOptions.='<option value="'.(int)$presentationTemplate['id'].'">Vorlage · '.e((string)$presentationTemplate['name']).'</option>';
+    }
+    $customerPresentationAction='<form method="post" action="/admin/newsletters/company-presentation/customer" class="w-customer-presentation-form">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><label class="uk-hidden" for="customerPresentationTemplate">Vorlage für die Firmenvorstellung</label><select class="uk-select uk-form-small" id="customerPresentationTemplate" name="template_id" required aria-label="Vorlage für die Firmenvorstellung">'.$customerPresentationTemplateOptions.'</select><label class="uk-hidden" for="customerPresentationContact">Empfänger der Firmenvorstellung</label><select class="uk-select uk-form-small" id="customerPresentationContact" name="customer_contact_id" required aria-label="Empfänger der Firmenvorstellung">'.$customerPresentationOptions.'</select><button class="uk-button uk-button-default uk-button-small" type="submit"><span uk-icon="mail"></span> Vorstellung senden</button></form>';
+} elseif ($canPrepareCustomerPresentation) {
+    $customerPresentationAction=empty($customerPresentationTemplates)
+        ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/newsletters/templates/create?category=presentation" title="Zuerst eine Vorlage der Kategorie Vorstellung anlegen"><span uk-icon="plus"></span> Vorstellungsvorlage anlegen</a>'
+        : '<a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.(int)$id.'" title="Zuerst eine allgemeine E-Mail-Adresse oder einen Ansprechpartner mit gültiger E-Mail-Adresse erfassen"><span uk-icon="mail"></span> Vorstellung senden</a>';
+}
 
 echo '<style id="w-customer-lead-filter-css-v1232">
-.w-customer-lead-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(145px,.7fr)) auto;gap:8px;align-items:end;background:#f8fafc;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:12px}.w-customer-lead-filter label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#667085;margin-bottom:4px;display:block}.w-customer-lead-filter-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.w-customer-lead-filter-count{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid rgba(17,20,41,.08);padding:4px 10px;font-size:.82rem;color:#344054}.w-customer-lead-row[hidden]{display:none!important}.w-customer-lead-matchmark{background:rgba(130,188,33,.16);border-radius:4px;padding:0 2px}@media(max-width:1100px){.w-customer-lead-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-lead-filter>div:first-child{grid-column:1/-1}}@media(max-width:700px){.w-customer-lead-filter{grid-template-columns:1fr}.w-customer-lead-filter>div:first-child{grid-column:auto}.w-customer-lead-filter .uk-button{width:100%}}
+.w-customer-presentation-form{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.w-customer-presentation-form .uk-select{width:auto;min-width:220px;max-width:320px}.w-customer-lead-filter{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(3,minmax(145px,.7fr)) auto;gap:8px;align-items:end;background:#f8fafc;border:1px solid rgba(17,20,41,.08);border-radius:14px;padding:12px}.w-customer-lead-filter label{font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:#667085;margin-bottom:4px;display:block}.w-customer-lead-filter-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.w-customer-lead-filter-count{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#fff;border:1px solid rgba(17,20,41,.08);padding:4px 10px;font-size:.82rem;color:#344054}.w-customer-lead-row[hidden]{display:none!important}.w-customer-lead-matchmark{background:rgba(130,188,33,.16);border-radius:4px;padding:0 2px}@media(max-width:1100px){.w-customer-lead-filter{grid-template-columns:repeat(2,minmax(0,1fr))}.w-customer-lead-filter>div:first-child{grid-column:1/-1}}@media(max-width:700px){.w-customer-presentation-form,.w-customer-presentation-form .uk-select,.w-customer-presentation-form .uk-button{width:100%;max-width:none}.w-customer-lead-filter{grid-template-columns:1fr}.w-customer-lead-filter>div:first-child{grid-column:auto}.w-customer-lead-filter .uk-button{width:100%}}
 </style>';
-echo '<div id="customer-leads-activities" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerLeadCount.'" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Leads & Aktivitäten</h3><div class="w-small w-muted">Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><a class="uk-button uk-button-default uk-button-small" href="/admin/leads?customer_id='.(int)$id.'"><span uk-icon="history"></span> Alle öffnen</a><a class="uk-button w-primary uk-button-small" href="/admin/leads/create?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Lead erfassen</a></div></div>';
+echo '<div id="customer-leads-activities" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-total="'.(int)$customerLeadCount.'" data-customer-tab-panel="leads" role="tabpanel" aria-labelledby="customer-tab-button-leads" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Leads & Aktivitäten</h3><div class="w-small w-muted">Telefonate, Termine, Kommentare und automatisch protokollierte Angebotsmails. Zeitangaben: Europe/Vienna.</div></div><div class="uk-flex uk-flex-wrap uk-flex-middle" style="gap:6px">'.$customerPresentationAction.'<a class="uk-button uk-button-default uk-button-small" href="/admin/leads?customer_id='.(int)$id.'"><span uk-icon="history"></span> Alle öffnen</a><a class="uk-button w-primary uk-button-small" href="/admin/leads/create?customer_id='.(int)$id.'"><span uk-icon="plus"></span> Lead erfassen</a></div></div>';
 if ($customerLeads) {
     echo '<div class="w-customer-lead-filter uk-margin-top" aria-label="Leads und Aktivitäten filtern"><div><label for="customerLeadLiveSearch">Schnellfilter</label><input class="uk-input" id="customerLeadLiveSearch" type="search" autocomplete="off" placeholder="Geladene Aktivitäten filtern …"></div><div><label for="customerLeadTypeFilter">Art</label><select class="uk-select" id="customerLeadTypeFilter"><option value="">Alle Arten</option>';
     foreach ($customerLeadTypeOptions as $typeCode => $typeLabel) {

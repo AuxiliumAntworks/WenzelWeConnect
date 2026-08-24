@@ -100,7 +100,7 @@ foreach ($contacts as $r) {
     $status = (string)($r['status'] ?? 'active');
     $statusLabel = ['active'=>'Aktiv','inactive'=>'Inaktiv','archived'=>'Archiviert'][$status] ?? $status;
     $statusClass = $status === 'active' ? 'is-active' : ($status === 'archived' ? 'is-archived' : 'is-inactive');
-    $introButton = filter_var($email, FILTER_VALIDATE_EMAIL) ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='.(int)$r['id'].'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>' : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
+    $introButton = '';
     $addressBookButton = '';
     $addressBookStatus = '';
     if ($addressBookIsFieldSales && isset($addressBookEligibleCustomers[(int)$r['customer_id']])) {
@@ -203,9 +203,7 @@ var customerName=String(item.customer_name||'').trim()||'Ohne Unternehmen';
 var customerLink=customerId>0?'<a href="/admin/customers/show?id='+customerId+'">'+escapeHtml(customerName)+'</a>':escapeHtml(customerName);
 var number=String(item.main_customer_number||'').trim(), city=String(item.customer_city||'').trim();
 var companyMeta=(number?'Kundennr. '+escapeHtml(number):'Keine Kundennummer')+(city?' · '+escapeHtml(city):'');
-var intro=validEmail(email)
-  ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/customer-contact/introduction?id='+contactId+'" title="Vorstellung senden"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></a>'
-  : '<button class="uk-button uk-button-default uk-button-small w-contact-disabled" disabled title="Keine E-Mail-Adresse"><span uk-icon="mail"></span><span class="uk-visible@m"> Vorstellung</span></button>';
+var intro='';
 var editUrl='/admin/customer-contact/edit?customer_id='+customerId+'&id='+contactId;
 var edit='<a class="wc-button wc-button--secondary wc-button--small wc-button--icon" href="'+editUrl+'" title="Bearbeiten" aria-label="Ansprechpartner bearbeiten"><span uk-icon="pencil" aria-hidden="true"></span></a>';
 var remove=status!=='archived'?'<form method="post" action="/admin/customer-contact/delete" class="uk-display-inline" onsubmit="return confirm(\'Ansprechpartner wirklich löschen? Der Kontakt wird archiviert; historische Verknüpfungen bleiben erhalten.\');"><input type="hidden" name="_csrf" value="'+escapeHtml(customerContactCsrf)+'"><input type="hidden" name="id" value="'+contactId+'"><input type="hidden" name="customer_id" value="'+customerId+'"><input type="hidden" name="return_to" value="list"><button class="wc-button wc-button--danger wc-button--small wc-button--icon" type="submit" aria-label="Ansprechpartner löschen" title="Ansprechpartner löschen"><span uk-icon="trash" aria-hidden="true"></span></button></form>':'';
