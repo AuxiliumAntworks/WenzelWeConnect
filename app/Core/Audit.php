@@ -117,6 +117,9 @@ final class Audit
 
     public static function ensureChangeLogStorage(PDO $pdo): void
     {
+        // MySQL beendet aktive Transaktionen bei DDL implizit. Schema-Reparaturen
+        // dürfen daher ausschließlich außerhalb fachlicher Transaktionen laufen.
+        if ($pdo->inTransaction()) { return; }
         try {
             $pdo->exec("CREATE TABLE IF NOT EXISTS change_logs (
                 id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -296,6 +299,7 @@ final class Audit
 
     private static function ensureChangeLogCompatible(PDO $pdo): void
     {
+        if ($pdo->inTransaction()) { return; }
         if (!self::tableExists($pdo, 'change_logs')) { return; }
         $cols = self::columns($pdo, 'change_logs');
         $definitions = [

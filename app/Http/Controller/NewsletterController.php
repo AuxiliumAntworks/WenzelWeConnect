@@ -53,6 +53,48 @@ final class NewsletterController extends AbstractController
         return $this->render('newsletters/list-show', ['list'=>$list,'flash'=>$this->flash()]);
     }
 
+    public function editList(): string
+    {
+        $this->authorize();
+        $service=$this->service();
+        $id=max(0,(int)($_GET['id'] ?? $_POST['id'] ?? 0));
+        $list=$service->findList($id);
+        if (!$list) { throw new RuntimeException('Die Empfängerliste wurde nicht gefunden.'); }
+        if ((string)$list['source_type'] !== 'excel') { throw new RuntimeException('Nur importierte Excel-Listen können hier bearbeitet werden.'); }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \verify_csrf();
+            try {
+                $updated=$service->updateExcelList($id,(string)($_POST['name'] ?? ''),$_FILES['workbook'] ?? []);
+                Audit::log('newsletter.list_updated',$this->userId(),'newsletter_recipient_list',(string)$id,['recipient_count'=>(int)$updated['recipient_count'],'source_filename'=>(string)($updated['source_filename'] ?? '')]);
+                $this->setFlash('success','Excel-Empfängerliste gespeichert. Sie enthält '.number_format((int)$updated['recipient_count'],0,',','.').' eindeutige Adressen.');
+                $this->redirect('/admin/newsletters/lists/show?id='.$id);
+            } catch (Throwable $exception) {
+                $this->setFlash('danger',$exception->getMessage());
+                $this->redirect('/admin/newsletters/lists/edit?id='.$id);
+            }
+        }
+        return $this->render('newsletters/list-edit',['list'=>$list,'flash'=>$this->flash()]);
+    }
+
+    public function deleteList(): never
+    {
+        $this->authorize();
+        \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $deleted=$this->service()->deleteExcelList($id);
+            $archived=!empty($deleted['archived']);
+            Audit::log($archived?'newsletter.list_archived':'newsletter.list_deleted',$this->userId(),'newsletter_recipient_list',(string)$id,['name'=>$deleted['name'],'campaigns'=>(int)$deleted['campaign_count']]);
+            $message=$archived
+                ? 'Die verwendete Excel-Empfängerliste „'.$deleted['name'].'“ wurde ausgeblendet. Bestehende Kampagnen und Empfänger bleiben vollständig erhalten.'
+                : 'Die unbenutzte Excel-Empfängerliste „'.$deleted['name'].'“ wurde dauerhaft gelöscht.';
+            $this->setFlash('success',$message);
+        } catch (Throwable $exception) {
+            $this->setFlash('danger',$exception->getMessage());
+        }
+        $this->redirect('/admin/newsletters');
+    }
+
     public function editCampaign(): string
     {
         $this->authorize();
@@ -73,10 +115,38 @@ final class NewsletterController extends AbstractController
         }
         $campaign = $id > 0 ? $service->findCampaign($id) : null;
         if ($id > 0 && !$campaign) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
-        return $this->render('newsletters/campaign-edit', [
+        $editorWarnings=[];
+        $senderOptions=[
+            'senderUser'=>['id'=>$this->userId(),'name'=>'Angemeldeter Benutzer','email'=>'','phone'=>'','mobile'=>'','signature_text'=>''],
+            'senderContacts'=>[],
+            'weconnectSender'=>['name'=>'WeConnect','email'=>'','phone'=>'','signature'=>''],
+        ];
+        try { $senderOptions=$service->senderOptions($this->userId()); }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign editor sender options failed: '.$exception->getMessage());
+            $editorWarnings[]='Die Absenderauswahl ist derzeit nur eingeschränkt verfügbar.';
+        }
+        try { $lists=$service->lists(((int)($campaign['list_id'] ?? 0)) ?: null); }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign editor recipient lists failed: '.$exception->getMessage());
+            $lists=[]; $editorWarnings[]='Die Empfängerlisten konnten nicht geladen werden.';
+        }
+        try { $images=$service->images(false); }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign editor images failed: '.$exception->getMessage());
+            $images=[]; $editorWarnings[]='Die Bildverwaltung ist noch nicht verfügbar.';
+        }
+        try { $previewHtml=$campaign ? $service->previewHtml($campaign) : ''; }
+        catch (Throwable $exception) {
+            error_log('Newsletter campaign editor preview failed: '.$exception->getMessage());
+            $previewHtml=''; $editorWarnings[]='Die Vorschau konnte nicht vorbereitet werden.';
+        }
+        return $this->render('newsletters/campaign-edit', $senderOptions + [
             'campaign'=>$campaign,
-            'lists'=>$service->lists(),
-            'previewHtml'=>$campaign ? $service->previewHtml($campaign) : '',
+            'lists'=>$lists,
+            'images'=>$images,
+            'previewHtml'=>$previewHtml,
+            'editorWarning'=>$editorWarnings ? implode(' ',array_unique($editorWarnings)) : '',
             'preset'=>(string)($_GET['preset'] ?? ''),
             'flash'=>$this->flash(),
         ]);
@@ -110,11 +180,27 @@ final class NewsletterController extends AbstractController
         $this->authorize(); \verify_csrf();
         $id = (int)($_POST['id'] ?? 0);
         try {
-            $campaign = $this->service()->queueCampaign($id);
-            Audit::log('newsletter.campaign_queued', $this->userId(), 'newsletter_campaign', (string)$id, ['recipient_count'=>(int)$campaign['recipient_count']]);
-            $this->setFlash('success', 'Die Kampagne wurde in die Versandwarteschlange gestellt.');
+            $campaign = $this->service()->queueCampaign($id,(string)($_POST['scheduled_at'] ?? ''));
+            $scheduledAt=trim((string)($campaign['scheduled_at'] ?? ''));
+            Audit::log('newsletter.campaign_queued', $this->userId(), 'newsletter_campaign', (string)$id, ['recipient_count'=>(int)$campaign['recipient_count'],'scheduled_at'=>$scheduledAt ?: null]);
+            $message=$scheduledAt !== '' && strtotime($scheduledAt)>time()
+                ? 'Die Kampagne wurde für den '.date('d.m.Y \u\m H:i',strtotime($scheduledAt)).' Uhr eingeplant.'
+                : 'Die Kampagne wurde zur sofortigen Verarbeitung in die Versandwarteschlange gestellt.';
+            $this->setFlash('success', $message);
         } catch (Throwable $exception) { $this->setFlash('danger', $exception->getMessage()); }
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+    }
+
+    public function cancelCampaignQueue(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=(int)($_POST['id'] ?? 0);
+        try {
+            $result=$this->service()->cancelCampaignQueue($id,$this->userId());
+            Audit::log('newsletter.campaign_cancelled',$this->userId(),'newsletter_campaign',(string)$id,['cancelled_deliveries'=>(int)$result['cancelled_deliveries']]);
+            $this->setFlash('success','Die Versandqueue wurde abgebrochen. '.number_format((int)$result['cancelled_deliveries'],0,',','.').' offene Zustellungen wurden gestoppt; bereits versendete E-Mails bleiben protokolliert.');
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters');
     }
 
     public function processQueue(): never
@@ -124,6 +210,47 @@ final class NewsletterController extends AbstractController
         try { echo json_encode(['ok'=>true,'queue'=>$this->service()->processQueue()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
         catch (Throwable $exception) { http_response_code(422); echo json_encode(['ok'=>false,'error'=>$exception->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
         exit;
+    }
+
+    public function uploadImage(): never
+    {
+        $this->authorize(); \verify_csrf();
+        header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+        try {
+            $image = $this->service()->saveImage($_FILES['image'] ?? [],(string)($_POST['alt_text'] ?? ''),$this->userId());
+            Audit::log('newsletter.image_uploaded',$this->userId(),'newsletter_image',(string)$image['id'],['mime_type'=>$image['mime_type'],'size_bytes'=>(int)$image['size_bytes']]);
+            echo json_encode(['ok'=>true,'image'=>$image],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422); echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
+
+    public function archiveImage(): never
+    {
+        $this->authorize(); \verify_csrf();
+        header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            $this->service()->archiveImage($id);
+            Audit::log('newsletter.image_archived',$this->userId(),'newsletter_image',(string)$id);
+            echo json_encode(['ok'=>true],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422); echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
+
+    public function image(): never
+    {
+        $image=$this->service()->publicImage((string)($_GET['token'] ?? ''));
+        if (!$image) { http_response_code(404); exit('Bild nicht gefunden'); }
+        $path=(string)$image['absolute_path'];
+        header('Content-Type: '.(string)$image['mime_type']);
+        header('Content-Length: '.(string)filesize($path));
+        header('Cache-Control: public, max-age=31536000, immutable');
+        header('X-Content-Type-Options: nosniff');
+        readfile($path); exit;
     }
 
     public function cron(): never

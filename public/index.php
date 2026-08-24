@@ -20565,6 +20565,32 @@ function wenzel_offer_mail_template_map(array $offer, array $user): array {
     $userSignature = wenzel_user_effective_signature_plain($user);
     $contactName = trim((string)(($offer['first_name'] ?? $offer['contact_first_name'] ?? '') . ' ' . ($offer['last_name'] ?? $offer['contact_last_name'] ?? '')));
     $offerId = (int)($offer['id'] ?? 0);
+    $signatureWebsite = wenzel_signature_website_values();
+    $globalCompanyContact = wenzel_company_contact_data();
+    $globalCompanyCentral = is_array($globalCompanyContact['central'] ?? null) ? $globalCompanyContact['central'] : [];
+    $companySignatureValues = wenzel_offer_company_signature_values($offer, [
+        'company'=>offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
+        'website'=>$signatureWebsite['website'],
+        'url'=>$signatureWebsite['url'],
+        'logo_url'=>offer_setting_value('signature_logo_url', ''),
+        'office'=>'',
+        'extra'=>'',
+        'company_phone'=>(string)($globalCompanyCentral['phone'] ?? ''),
+        'company_uid'=>(string)($globalCompanyCentral['uid'] ?? ''),
+        'company_register'=>(string)($globalCompanyCentral['company_register'] ?? ''),
+        'company_court'=>(string)($globalCompanyCentral['court'] ?? ''),
+        'company_legal_notes'=>(string)($globalCompanyCentral['legal_notes'] ?? ''),
+        'company_certifications'=>(string)($globalCompanyCentral['certifications'] ?? ''),
+    ]);
+    $userId = (int)($user['id'] ?? 0);
+    if ($offerId > 0 && $userId > 0) {
+        try {
+            $signatureValues = wenzel_signature_effective_values(Database::pdo(), $userId);
+            $userSignature = wenzel_signature_render_plain(wenzel_offer_company_signature_values($offer, $signatureValues));
+        } catch (Throwable $e) {
+            error_log('Offer company signature values failed for offer '.$offerId.': '.$e->getMessage());
+        }
+    }
     $portalUrl = ($offerId > 0 && function_exists('wenzel_offer_portal_url')) ? wenzel_offer_portal_url($offerId) : '';
     $processorContact = $offerId > 0 ? offer_wenzel_contact_for_signature_variable($offerId, 'processor') : null;
     $salesContact = $offerId > 0 ? offer_wenzel_contact_for_signature_variable($offerId, 'sales') : null;
@@ -20623,6 +20649,19 @@ function wenzel_offer_mail_template_map(array $offer, array $user): array {
         '{user.name}' => $userName,
         '{user.email}' => $userEmail,
         '{user.signature}' => $userSignature,
+        '{company}' => (string)($companySignatureValues['company'] ?? ''),
+        '{company.name}' => (string)($companySignatureValues['company'] ?? ''),
+        '{company.website}' => (string)($companySignatureValues['website'] ?? ''),
+        '{company.url}' => (string)($companySignatureValues['url'] ?? ''),
+        '{company.address}' => (string)($companySignatureValues['office'] ?? ''),
+        '{company.logo_url}' => (string)($companySignatureValues['logo_url'] ?? ''),
+        '{company.extra}' => (string)($companySignatureValues['extra'] ?? ''),
+        '{company.phone}' => (string)($companySignatureValues['company_phone'] ?? ''),
+        '{company.uid}' => (string)($companySignatureValues['company_uid'] ?? ''),
+        '{company.register}' => (string)($companySignatureValues['company_register'] ?? ''),
+        '{company.court}' => (string)($companySignatureValues['company_court'] ?? ''),
+        '{company.legal_notes}' => (string)($companySignatureValues['company_legal_notes'] ?? ''),
+        '{company.certifications}' => (string)($companySignatureValues['company_certifications'] ?? ''),
         '{wenzel.signatur.innendienst}' => $processorSignature,
         '{wenzel.innendienst.signatur}' => $processorSignature,
         '{{wenzel_signatur_innendienst}}' => $processorSignature,
@@ -20837,6 +20876,10 @@ function wenzel_mail_signature_html(array $offer = [], array $user = []): string
 
     $textRaw = trim((string)offer_setting_value('offer_mail_signature_text', ''));
     $logoUrl = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
+    $companySignatureValues = wenzel_offer_company_signature_values($offer, []);
+    if (trim((string)($companySignatureValues['logo_url'] ?? '')) !== '') {
+        $logoUrl = trim((string)$companySignatureValues['logo_url']);
+    }
     $logoHeight = max(20, min(180, (int)offer_setting_value('offer_mail_signature_logo_height', '52')));
 
     $textHtml = '';
@@ -21218,6 +21261,7 @@ function wenzel_signature_field_definitions(): array {
         'office' => ['label'=>'Standort', 'source'=>'ad', 'ad_attribute'=>'officeLocation', 'editable'=>true, 'writeback'=>true, 'approval'=>true],
         'company' => ['label'=>'Firma', 'source'=>'system', 'ad_attribute'=>'companyName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
         'website' => ['label'=>'Website', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
+        'url' => ['label'=>'Website-URL', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
         'logo_url' => ['label'=>'Logo-URL', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
         'extra' => ['label'=>'Zusatzzeile', 'source'=>'weconnect', 'ad_attribute'=>'', 'editable'=>true, 'writeback'=>false, 'approval'=>false],
         'photo_url' => ['label'=>'Profilbild-URL', 'source'=>'weconnect', 'ad_attribute'=>'photo', 'editable'=>true, 'writeback'=>false, 'approval'=>true],
@@ -21228,7 +21272,7 @@ function wenzel_signature_default_template_html(): string {
     return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#111429;">
   <tr>
     <td style="padding:0;vertical-align:top;">
-      <img src="{logo_url}" alt="Wenzel Logistics" width="150" style="display:block;width:150px;height:auto;border:0;margin:0 0 12px 0;">
+      <img src="{logo_url:70}" alt="Wenzel Logistics" height="70" style="display:block;height:70px;width:auto;max-width:none;border:0;margin:0 0 12px 0;">
       <div style="font-size:15px;font-weight:bold;color:#111429;">{name}</div>
       <div style="color:#657080;">{position}</div>
       <div style="margin-top:8px;color:#111429;">{company}</div>
@@ -21236,7 +21280,7 @@ function wenzel_signature_default_template_html(): string {
         <span style="color:#657080;">T</span> {phone}<br>
         <span style="color:#657080;">M</span> {mobile}<br>
         <span style="color:#657080;">E</span> <a href="mailto:{email}" style="color:#111429;text-decoration:none;">{email}</a><br>
-        <span style="color:#657080;">W</span> <a href="{website}" style="color:#111429;text-decoration:none;">{website}</a>
+        <span style="color:#657080;">W</span> <a href="{url}" style="color:#111429;text-decoration:none;">{website}</a>
       </div>
       <div style="margin-top:8px;color:#657080;">{office}</div>
       <div style="margin-top:8px;color:#657080;">{extra}</div>
@@ -21361,7 +21405,7 @@ function wenzel_signature_normalize_template_html(string $template): string {
     $template = trim($template);
     if ($template === '') { return wenzel_signature_default_template_html(); }
     $plainProbe = trim(strip_tags(str_replace(['&nbsp;', "\xc2\xa0"], ' ', $template)));
-    preg_match_all('/\{([a-z0-9_]+)\}/i', $template, $placeholderMatches);
+    preg_match_all('/\{([a-z0-9_]+)(?::\d{1,3})?\}/i', $template, $placeholderMatches);
     $placeholders = array_unique($placeholderMatches[1] ?? []);
     $contentPlaceholders = array_diff($placeholders, ['logo_url', 'photo_url']);
     if ($plainProbe === '' && !$contentPlaceholders) {
@@ -21389,6 +21433,7 @@ function wenzel_signature_user_defaults(PDO $pdo, int $userId): array {
     $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
     $name = trim((string)($user['m365_display_name'] ?? '')) ?: trim((string)($user['name'] ?? ''));
     $email = trim((string)($user['email'] ?? ''));
+    $website = wenzel_signature_website_values();
     return [
         'name' => $name,
         'position' => '',
@@ -21397,7 +21442,8 @@ function wenzel_signature_user_defaults(PDO $pdo, int $userId): array {
         'mobile' => '',
         'office' => '',
         'company' => offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
-        'website' => offer_setting_value('signature_website_url', 'https://www.wenzel-logistics.com'),
+        'website' => $website['website'],
+        'url' => $website['url'],
         'logo_url' => offer_setting_value('signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo'),
         'extra' => '',
         'photo_url' => offer_setting_value('signature_default_photo_url', ''),
@@ -21612,11 +21658,51 @@ function wenzel_signature_writeback_to_ad(PDO $pdo, int $userId, string $fieldKe
 
 function wenzel_signature_render_html(array $values, ?string $template = null): string {
     $template = $template ?? wenzel_signature_template_html();
+    $website = wenzel_signature_website_values((string)($values['url'] ?? $values['website'] ?? ''));
+    $values['website'] = $website['website'];
+    $values['url'] = $website['url'];
+    $template = preg_replace('/href=("|\')\{website\}\1/i', 'href=$1{url}$1', $template) ?? $template;
+    $logoUrl = e((string)($values['logo_url'] ?? ''));
+    $template = preg_replace_callback(
+        '~<img\b([^>]*?)src\s*=\s*(["\'])\{logo_url:(\d{1,3})\}\2([^>]*)>~i',
+        static function(array $match) use ($logoUrl): string {
+            $height = max(10, min(300, (int)$match[3]));
+            $attrs = (string)$match[1].(string)$match[4];
+            $attrs = preg_replace('~\s(?:width|height)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)~i', '', $attrs) ?? $attrs;
+            $hasStyle = false;
+            $attrs = preg_replace_callback('~\sstyle\s*=\s*(["\'])(.*?)\1~is', static function(array $styleMatch) use ($height, &$hasStyle): string {
+                $hasStyle = true;
+                $style = preg_replace('~(?:^|;)\s*(?:width|height|max-width)\s*:[^;]*~i', '', (string)$styleMatch[2]) ?? (string)$styleMatch[2];
+                $style = trim($style, " ;\t\n\r\0\x0B");
+                return ' style="'.($style !== '' ? $style.';' : '').'height:'.$height.'px;width:auto;max-width:none;"';
+            }, $attrs, 1) ?? $attrs;
+            if (!$hasStyle) {
+                $attrs .= ' style="height:'.$height.'px;width:auto;max-width:none;"';
+            }
+            return '<img'.$attrs.' src="'.$logoUrl.'" height="'.$height.'">';
+        },
+        $template
+    ) ?? $template;
+    $template = preg_replace('/\{logo_url:\d{1,3}\}/i', $logoUrl, $template) ?? $template;
     $replace = [];
     foreach (wenzel_signature_field_definitions() as $key => $_def) {
         $replace['{'.$key.'}'] = e((string)($values[$key] ?? ''));
     }
     return strtr($template, $replace);
+}
+
+/** @return array{website:string,url:string} */
+function wenzel_signature_website_values(string $configured = ''): array {
+    $configured = trim($configured !== '' ? $configured : (string)offer_setting_value('signature_website_url', 'https://wenzel-logistics.com'));
+    if (!preg_match('~^https?://~i', $configured)) { $configured = 'https://'.ltrim($configured, '/'); }
+    $parts = parse_url($configured);
+    $host = strtolower(trim((string)($parts['host'] ?? '')));
+    $host = preg_replace('/^www\./i', '', $host) ?? $host;
+    if ($host === '' || !filter_var('https://'.$host, FILTER_VALIDATE_URL)) { $host = 'wenzel-logistics.com'; }
+    $path = (string)($parts['path'] ?? '');
+    $path = $path === '/' ? '' : '/'.ltrim($path, '/');
+    $query = isset($parts['query']) && (string)$parts['query'] !== '' ? '?'.(string)$parts['query'] : '';
+    return ['website'=>$host, 'url'=>'https://'.$host.$path.$query];
 }
 
 function wenzel_signature_render_plain(array $values): string {
@@ -21626,6 +21712,66 @@ function wenzel_signature_render_plain(array $values): string {
         if ($value !== '') { $lines[] = $value; }
     }
     return wenzel_signature_normalize_text(trim(implode("\n", $lines)));
+}
+
+function wenzel_offer_company_signature_values(array $offer, array $fallbackValues = []): array {
+    $values = $fallbackValues;
+    $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
+    $companyId = (int)($offer['offer_company_id'] ?? 0);
+    if ($companyId <= 0 && $offerId > 0) {
+        try {
+            $stmt = Database::pdo()->prepare('SELECT offer_company_id FROM offers WHERE id=:id LIMIT 1');
+            $stmt->execute([':id'=>$offerId]);
+            $companyId = (int)($stmt->fetchColumn() ?: 0);
+        } catch (Throwable $e) {
+            error_log('Offer company lookup failed for signature of offer '.$offerId.': '.$e->getMessage());
+        }
+    }
+    if ($companyId <= 0) { return $values; }
+
+    try {
+        $company = \App\Services\OfferCompanyService::find(Database::pdo(), $companyId);
+        if (!$company) { return $values; }
+
+        $companyName = trim((string)($company['name'] ?? ''));
+        if ($companyName !== '') { $values['company'] = $companyName; }
+
+        $websiteUrl = trim((string)($company['signature_website_url'] ?? ''));
+        if ($websiteUrl !== '') {
+            $website = wenzel_signature_website_values($websiteUrl);
+            $values['website'] = $website['website'];
+            $values['url'] = $website['url'];
+        }
+
+        $logoUrl = trim((string)($company['signature_logo_url'] ?? ''));
+        if ($logoUrl !== '') {
+            if (str_starts_with($logoUrl, '/')) {
+                $logoUrl = rtrim(wenzel_public_base_url(), '/').'/'.ltrim($logoUrl, '/');
+            }
+            $values['logo_url'] = $logoUrl;
+        }
+
+        $address = trim((string)(($company['signature_address'] ?? '') ?: ($company['sender_address'] ?? '')));
+        if ($address !== '') { $values['office'] = $address; }
+
+        $extra = trim((string)($company['signature_extra'] ?? ''));
+        if ($extra !== '') { $values['extra'] = $extra; }
+
+        foreach ([
+            'signature_phone'=>'company_phone',
+            'signature_uid'=>'company_uid',
+            'signature_company_register'=>'company_register',
+            'signature_court'=>'company_court',
+            'signature_legal_notes'=>'company_legal_notes',
+            'signature_certifications'=>'company_certifications',
+        ] as $column=>$key) {
+            $value = trim((string)($company[$column] ?? ''));
+            if ($value !== '') { $values[$key] = $value; }
+        }
+    } catch (Throwable $e) {
+        error_log('Offer company signature resolution failed for company '.$companyId.': '.$e->getMessage());
+    }
+    return $values;
 }
 
 function wenzel_signature_ad_status_label(string $status): string {

@@ -75,6 +75,7 @@ final class SignatureSettingsController extends AbstractController
             $pendingStmt = $pdo->query("SELECT v.id,v.user_id,v.field_key,v.value_text,v.pending_ad_value,v.ad_status,v.ad_error_text,u.name,u.email FROM user_signature_values v LEFT JOIN users u ON u.id=v.user_id WHERE v.ad_status IN ('pending_approval','pending_sync','failed') ORDER BY v.updated_at DESC LIMIT 100");
             $pending = $pendingStmt ? ($pendingStmt->fetchAll() ?: []) : [];
         } catch (Throwable) {}
+        $websiteValues = \wenzel_signature_website_values();
         $preview = \wenzel_signature_render_html([
             'name' => 'Max Mustermann',
             'position' => 'Sales Manager',
@@ -83,7 +84,8 @@ final class SignatureSettingsController extends AbstractController
             'mobile' => '+43 664 000000',
             'office' => 'Werndorf',
             'company' => \offer_setting_value('signature_company_name', \offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
-            'website' => \offer_setting_value('signature_website_url', 'https://www.wenzel-logistics.com'),
+            'website' => $websiteValues['website'],
+            'url' => $websiteValues['url'],
             'logo_url' => $selectedLogoUrl,
             'extra' => 'Your logistics partner.',
             'photo_url' => \offer_setting_value('signature_default_photo_url', ''),
@@ -114,7 +116,7 @@ final class SignatureSettingsController extends AbstractController
         echo '<div class="uk-card uk-card-default uk-card-body w-card"><h3>Vorschau</h3><div style="padding:18px;border:1px solid #dfe5ec;background:#fff;overflow:auto;">'.$preview.'</div></div>';
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin"><h3>Globale Standardwerte</h3><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-1-1"><label>Firma</label><input class="uk-input" name="company_name" value="'.\e(\offer_setting_value('signature_company_name', \offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'))).'"></div>';
-        echo '<div class="uk-width-1-1"><label>Website</label><input class="uk-input" name="website_url" value="'.\e(\offer_setting_value('signature_website_url', 'https://www.wenzel-logistics.com')).'"></div>';
+        echo '<div class="uk-width-1-1"><label>Website-URL</label><input class="uk-input" name="website_url" value="'.\e(\offer_setting_value('signature_website_url', 'https://wenzel-logistics.com')).'"><div class="w-small w-muted uk-margin-small-top"><code>{website}</code> gibt nur die lesbare Domain aus, <code>{url}</code> die vollständige HTTPS-Adresse.</div></div>';
         echo '<div class="uk-width-1-1"><label>Logo aus Einstellungen</label><select class="uk-select" name="logo_choice" id="signatureLogoChoice">';
         foreach ($logoOptions as $url => $label) {
             echo '<option value="'.\e($url).'"'.\selected($selectedLogoChoice, $url).'>'.\e($label).'</option>';

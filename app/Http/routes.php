@@ -54,6 +54,7 @@ $router = new Router();
 $router->get('/cron/backup-report', [BackupReportController::class, 'send'], Router::PUBLIC);
 $router->get('/cron/newsletters/process', [NewsletterController::class, 'cron'], Router::PUBLIC);
 $router->get('/newsletter/unsubscribe', [NewsletterController::class, 'unsubscribe'], Router::PUBLIC);
+$router->get('/newsletter/image', [NewsletterController::class, 'image'], Router::PUBLIC);
 $router->get('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
 $router->post('/admin/settings/backups', [BackupSettingsController::class, 'index'], Router::SUPERADMIN);
 
@@ -111,12 +112,18 @@ $router->get('/admin/newsletters', [NewsletterController::class, 'index'], 'news
 $router->get('/admin/newsletters/lists/create', [NewsletterController::class, 'createList'], 'newsletters.manage');
 $router->post('/admin/newsletters/lists/create', [NewsletterController::class, 'createList'], 'newsletters.manage');
 $router->get('/admin/newsletters/lists/show', [NewsletterController::class, 'showList'], 'newsletters.manage');
+$router->get('/admin/newsletters/lists/edit', [NewsletterController::class, 'editList'], 'newsletters.manage');
+$router->post('/admin/newsletters/lists/edit', [NewsletterController::class, 'editList'], 'newsletters.manage');
+$router->post('/admin/newsletters/lists/delete', [NewsletterController::class, 'deleteList'], 'newsletters.manage');
 $router->get('/admin/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
 $router->get('/admin/newsletters/campaigns/preview', [NewsletterController::class, 'previewCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/test', [NewsletterController::class, 'testCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/queue', [NewsletterController::class, 'queueCampaign'], 'newsletters.manage');
+$router->post('/admin/newsletters/campaigns/cancel', [NewsletterController::class, 'cancelCampaignQueue'], 'newsletters.manage');
 $router->post('/admin/newsletters/process', [NewsletterController::class, 'processQueue'], 'newsletters.manage');
+$router->post('/admin/newsletters/images/upload', [NewsletterController::class, 'uploadImage'], 'newsletters.manage');
+$router->post('/admin/newsletters/images/archive', [NewsletterController::class, 'archiveImage'], 'newsletters.manage');
 $router->get('/admin/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
 $router->post('/admin/settings/newsletters', [NewsletterController::class, 'settings'], 'newsletters.manage');
 $router->get('/admin/settings/dashboard-greetings', [DashboardGreetingController::class, 'index'], 'settings.dashboard');

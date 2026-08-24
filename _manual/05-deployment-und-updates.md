@@ -30,6 +30,15 @@ Deployment besteht aus Code, Composer-Abhängigkeiten, Datenbankmigrationen, bes
 9. Smoke-Tests durchführen.
 10. Cronjobs, Mail, Microsoft-Verbindungen, öffentliche Links und Backupbericht beobachten.
 11. Nach Migration `276_newsletter_system.sql` den minütlichen Newsletter-Queue-Cron einrichten und Stundenlimit unter `/admin/settings/newsletters` prüfen.
+12. Nach Migration `277_newsletter_image_library.sql` einen Bild-Upload und den externen Abruf über `/newsletter/image?token=...` prüfen; `storage/newsletters/images/` muss für PHP beschreibbar sein.
+13. Migration `278_newsletter_signature_block.sql` ausführen und anschließend die drei Absenderarten sowie den festen Signaturbaustein mit einer Testmail prüfen.
+14. Migration `279_newsletter_scheduled_delivery.sql` ausführen. Danach eine Kampagne mit zukünftigem Termin einreihen und prüfen, dass der minütliche Queue-Cron sie erst ab diesem Zeitpunkt verarbeitet.
+15. Migration `280_offer_company_signatures.sql` ausführen. Anschließend unter `/admin/settings/company-contact/` je anbietendem Unternehmen die Signaturdaten pflegen und eine Angebotsmail mit Firmenlogo, Website und Anschrift prüfen.
+16. Migration `281_offer_company_legal_contact_data.sql` ausführen. Danach je Unternehmen allgemeine Telefonnummer, UID, Firmenbuchdaten, rechtliche Angaben und Zertifizierungen erfassen und die zugehörigen `{company.*}`-Variablen in einer Testmail prüfen.
+17. Migration `282_newsletter_excel_custom_fields.sql` ausführen. Danach bestehende Excel-Empfängerlisten neu importieren und je eine Variable aus einer seltenen Quellspalte in Betreff, Textblock, Link, Vorschau, Testmail und Queue-Versand prüfen.
+18. Migration `283_newsletter_excel_list_management.sql` ausführen. Danach eine Excel-Liste umbenennen, mit einer neuen Datei ersetzen und eine unbenutzte Testliste löschen. Eine von einer Kampagne verwendete Testliste muss beim Entfernen lediglich aus Übersicht und Neuauswahl verschwinden; Kampagne, Empfänger, Zustellungen und Personalisierungswerte müssen unverändert bleiben.
+19. Migration `284_newsletter_queue_cancellation.sql` ausführen. Danach eine zukünftig geplante Kampagne abbrechen und prüfen, dass Kampagne und offene Zustellungen als „Abgebrochen“ erscheinen und der Queue-Cron sie nicht mehr verarbeitet. Zusätzlich einen Abbruch während eines Testlaufs prüfen; bereits versendete Zustellungen müssen protokolliert bleiben.
+20. Migration `285_newsletter_queue_status_mail.sql` ausführen. Unter `/admin/settings/newsletters` den Empfänger `weconnect@wenzel-logistics.com` prüfen. Anschließend je eine abgeschlossene und abgebrochene Testkampagne kontrollieren: Es darf je Kampagne genau eine Statusmail eintreffen; bei einem simulierten Mailfehler muss der nächste Cron-Lauf erneut versuchen.
 
 ## Migrationen
 

@@ -1,9 +1,27 @@
 <?php
 
-page_start('Firmendaten', 'Pflicht-Systembaustein für jedes Angebots-PDF: Zentrale, Rechtliches und Niederlassungen.');
+page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentrale PDF-Kontaktdaten verwalten.');
     alert_saved();
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
-    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Firmenkontaktdaten von Wenzel</h2><p class="w-card-subtitle">Diese Daten werden automatisch in jedem Angebot ausgegeben und sind nur zentral administrierbar.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a></div></div>';
+    echo '<div class="w-actionbar"><div><h2 class="w-card-title">Unternehmens- und Signaturdaten</h2><p class="w-card-subtitle">Firmenabhängige Signaturwerte und die zentralen Kontaktdaten für Angebots-PDFs administrieren.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering#offer-companies">Unternehmen verwalten</a></div></div>';
+    echo '<div class="w-form-section"><h3 class="w-section-title">Signaturdaten je anbietendem Unternehmen</h3><div class="w-small w-muted uk-margin-small-bottom">Bei angebotsbezogenen Mails wird die Firma über das Angebot bestimmt. Leere Felder verwenden die globalen Werte des Signaturgenerators.</div>';
+    foreach ($offerCompanies as $company) {
+        $companyId = (int)($company['id'] ?? 0);
+        if ($companyId <= 0) { continue; }
+        echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-small-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><div><strong>'.e((string)($company['name'] ?? '')).'</strong><div class="w-small w-muted">Präfix '.e((string)($company['number_prefix'] ?? '')).'</div></div><span class="uk-label '.(!empty($company['is_active'])?'w-badge-active':'w-badge-inactive').'">'.(!empty($company['is_active'])?'Aktiv':'Inaktiv').'</span></div><div class="uk-grid-small" uk-grid>';
+        echo '<div class="uk-width-1-2@m"><label>Website-URL</label><input class="uk-input" name="company_signature['.$companyId.'][website_url]" value="'.e((string)($company['signature_website_url']??'')).'" placeholder="https://beispiel.at"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Öffentliche Logo-URL</label><input class="uk-input" name="company_signature['.$companyId.'][logo_url]" value="'.e((string)($company['signature_logo_url']??'')).'" placeholder="https://…/logo.png"><div class="w-small w-muted uk-margin-small-top">Für externe Mailprogramme eine öffentlich erreichbare HTTPS-Adresse verwenden.</div></div>';
+        echo '<div class="uk-width-1-2@m"><label>Firmenanschrift</label><input class="uk-input" name="company_signature['.$companyId.'][address]" value="'.e((string)($company['signature_address']??'')).'" placeholder="Straße | PLZ Ort | Land"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Rechtlicher Zusatz</label><input class="uk-input" name="company_signature['.$companyId.'][extra]" value="'.e((string)($company['signature_extra']??'')).'" placeholder="optional"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Allgemeine Telefonnummer</label><input class="uk-input" name="company_signature['.$companyId.'][phone]" value="'.e((string)($company['signature_phone']??'')).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>UID</label><input class="uk-input" name="company_signature['.$companyId.'][uid]" value="'.e((string)($company['signature_uid']??'')).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_signature['.$companyId.'][company_register]" value="'.e((string)($company['signature_company_register']??'')).'"></div>';
+        echo '<div class="uk-width-1-2@m"><label>Firmenbuchgericht</label><input class="uk-input" name="company_signature['.$companyId.'][court]" value="'.e((string)($company['signature_court']??'')).'"></div>';
+        echo '<div class="uk-width-1-1"><label>Weitere rechtliche Angaben</label><textarea class="uk-textarea" rows="3" name="company_signature['.$companyId.'][legal_notes]" data-editorjs="off" data-plain-text="1">'.e((string)($company['signature_legal_notes']??'')).'</textarea></div>';
+        echo '<div class="uk-width-1-1"><label>Zertifizierungen</label><textarea class="uk-textarea" rows="3" name="company_signature['.$companyId.'][certifications]" data-editorjs="off" data-plain-text="1" placeholder="z. B. ISO 9001:2015">'.e((string)($company['signature_certifications']??'')).'</textarea></div>';
+        echo '</div></div>';
+    }
+    echo '</div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Pflichtbaustein:</strong> Der Block wird im PDF automatisch ergänzt. Benutzer können ihn im Angebot nicht entfernen oder überschreiben.</div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">PDF-Ausgabe</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Bausteinname im PDF</label><input class="uk-input" name="pdf_title" value="'.e((string)($pdfSettings['title'] ?? 'Firmenkontaktdaten Wenzel')).'" placeholder="z.B. Firmenkontakt"></div>';

@@ -121,6 +121,26 @@ a:hover{color:#224604}
 .uk-grid-large > * > .uk-card{
   height:100%;
 }
+.w-signature-grid{
+  align-items:flex-start;
+}
+.w-signature-grid > *{
+  align-self:flex-start;
+}
+.w-signature-grid > * > .w-card,
+.w-signature-grid > * > .uk-card{
+  height:auto;
+}
+.w-signature-layout-grid{
+  align-items:flex-start;
+}
+.w-signature-layout-grid > *{
+  align-self:flex-start;
+}
+.w-signature-layout-grid > * > .w-card,
+.w-signature-layout-grid > * > .uk-card{
+  height:auto;
+}
 .w-improvement-detail-grid{
   align-items:flex-start;
 }

@@ -18,6 +18,16 @@ final class OfferCompanyService
             letterhead_path VARCHAR(500) NULL,
             sender_name VARCHAR(190) NULL,
             sender_address VARCHAR(500) NULL,
+            signature_website_url VARCHAR(500) NULL,
+            signature_logo_url VARCHAR(500) NULL,
+            signature_address VARCHAR(500) NULL,
+            signature_extra TEXT NULL,
+            signature_phone VARCHAR(100) NULL,
+            signature_uid VARCHAR(100) NULL,
+            signature_company_register VARCHAR(190) NULL,
+            signature_court VARCHAR(190) NULL,
+            signature_legal_notes TEXT NULL,
+            signature_certifications TEXT NULL,
             is_default TINYINT(1) NOT NULL DEFAULT 0,
             is_active TINYINT(1) NOT NULL DEFAULT 1,
             sort_order INT NOT NULL DEFAULT 100,
@@ -33,6 +43,16 @@ final class OfferCompanyService
             'document_letterhead_path'=>'VARCHAR(500) NULL AFTER letterhead_path',
             'document_following_letterhead_path'=>'VARCHAR(500) NULL AFTER document_letterhead_path',
             'document_place'=>'VARCHAR(190) NULL AFTER document_following_letterhead_path',
+            'signature_website_url'=>'VARCHAR(500) NULL AFTER sender_address',
+            'signature_logo_url'=>'VARCHAR(500) NULL AFTER signature_website_url',
+            'signature_address'=>'VARCHAR(500) NULL AFTER signature_logo_url',
+            'signature_extra'=>'TEXT NULL AFTER signature_address',
+            'signature_phone'=>'VARCHAR(100) NULL AFTER signature_extra',
+            'signature_uid'=>'VARCHAR(100) NULL AFTER signature_phone',
+            'signature_company_register'=>'VARCHAR(190) NULL AFTER signature_uid',
+            'signature_court'=>'VARCHAR(190) NULL AFTER signature_company_register',
+            'signature_legal_notes'=>'TEXT NULL AFTER signature_court',
+            'signature_certifications'=>'TEXT NULL AFTER signature_legal_notes',
         ] as $column=>$definition) {
             if (!\db_column_exists('offer_companies', $column)) $pdo->exec('ALTER TABLE offer_companies ADD COLUMN '.$column.' '.$definition);
         }
@@ -192,6 +212,30 @@ final class OfferCompanyService
         if ($default > 0) {
             $pdo->exec('UPDATE offer_companies SET is_default=0');
             $pdo->prepare('UPDATE offer_companies SET is_default=1,is_active=1 WHERE id=:id')->execute([':id'=>$default]);
+        }
+    }
+
+    public static function saveSignatureSettings(PDO $pdo, array $post): void
+    {
+        self::ensureSchema($pdo);
+        $rows = is_array($post['company_signature'] ?? null) ? $post['company_signature'] : [];
+        $stmt = $pdo->prepare('UPDATE offer_companies SET signature_website_url=:website_url,signature_logo_url=:logo_url,signature_address=:address,signature_extra=:extra,signature_phone=:phone,signature_uid=:uid,signature_company_register=:company_register,signature_court=:court,signature_legal_notes=:legal_notes,signature_certifications=:certifications,updated_at=NOW() WHERE id=:id');
+        foreach ($rows as $companyId => $row) {
+            $companyId = (int)$companyId;
+            if ($companyId <= 0 || !is_array($row)) { continue; }
+            $stmt->execute([
+                ':website_url'=>trim((string)($row['website_url'] ?? '')) ?: null,
+                ':logo_url'=>trim((string)($row['logo_url'] ?? '')) ?: null,
+                ':address'=>trim((string)($row['address'] ?? '')) ?: null,
+                ':extra'=>trim((string)($row['extra'] ?? '')) ?: null,
+                ':phone'=>trim((string)($row['phone'] ?? '')) ?: null,
+                ':uid'=>trim((string)($row['uid'] ?? '')) ?: null,
+                ':company_register'=>trim((string)($row['company_register'] ?? '')) ?: null,
+                ':court'=>trim((string)($row['court'] ?? '')) ?: null,
+                ':legal_notes'=>trim((string)($row['legal_notes'] ?? '')) ?: null,
+                ':certifications'=>trim((string)($row['certifications'] ?? '')) ?: null,
+                ':id'=>$companyId,
+            ]);
         }
     }
 

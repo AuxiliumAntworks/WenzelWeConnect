@@ -4,6 +4,7 @@ namespace App\Http\Controller;
 
 use App\Auth\Auth;
 use App\Core\Database;
+use App\Services\OfferCompanyService;
 
 final class CompanyContactSettingsController extends AbstractController
 {
@@ -48,6 +49,7 @@ final class CompanyContactSettingsController extends AbstractController
                     (string)($_POST['pdf_title'] ?? 'Firmenkontaktdaten Wenzel'),
                     (string)($_POST['page_break_mode'] ?? 'none')
                 );
+                OfferCompanyService::saveSignatureSettings($pdo, $_POST);
                 redirect('/admin/settings/company-contact?saved=1');
             }
         
@@ -55,6 +57,7 @@ final class CompanyContactSettingsController extends AbstractController
             $central = $data['central'];
             $branches = $data['branches'];
             $pdfSettings = wenzel_company_contact_pdf_settings();
+            $offerCompanies = OfferCompanyService::all($pdo, false);
             while (count($branches) < 4) {
                 $branches[] = ['name'=>'','street'=>'','zip'=>'','city'=>'','country'=>'','phone'=>'','email'=>''];
             }

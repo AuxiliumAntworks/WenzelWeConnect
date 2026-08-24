@@ -87,7 +87,9 @@ Ein Microsoft-Ausfall darf den einzigen Admin nicht aussperren. Mindestens ein g
 
 ## Mehrfirmenlogik
 
-Anbietende Rechtsträger werden unter „Nummernkreise & Grundwerte“ gepflegt. Jede Firma hat Name, Präfix, Leistungsumfang, Absenderdaten, Sortierung und Briefpapier. Der numerische Angebotszähler ist gemeinsam; nur das Präfix unterscheidet sich.
+Anbietende Rechtsträger werden unter „Nummernkreise & Grundwerte“ angelegt und mit Name, Präfix, Leistungsumfang, Absenderdaten, Sortierung und Briefpapier gepflegt. Die Kontaktdaten der jeweiligen Unternehmen – Website, öffentliche Logo-URL, Firmenanschrift, allgemeine Telefonnummer, UID, Firmenbuchnummer, Firmenbuchgericht, weitere rechtliche Angaben, Zertifizierungen und ein zusätzlicher Signaturtext – werden gesammelt unter `/admin/settings/company-contact/` administriert. Der numerische Angebotszähler ist gemeinsam; nur das Präfix unterscheidet sich.
+
+Bei angebotsbezogenen Mails bestimmt `offers.offer_company_id` die Firmenidentität der Signatur. Name, Website, URL, Logo, Anschrift und Zusatz werden aus dem anbietenden Unternehmen eingesetzt, während Name, Position, persönliche E-Mail und Telefonnummer des Absenders unverändert bleiben. Nicht gepflegte Firmenwerte verwenden die globalen Signaturwerte. Neben `{company}`, `{company.name}`, `{company.website}`, `{company.url}`, `{company.address}`, `{company.logo_url}` und `{company.extra}` stehen `{company.phone}`, `{company.uid}`, `{company.register}`, `{company.court}`, `{company.legal_notes}` und `{company.certifications}` in Angebots-Mailvorlagen zur Verfügung.
 
 Auf der Angebotsübersichtsseite wird das für das Angebot gewählte Unternehmen im Seitenkopf anstelle des allgemeinen Kickers „Admin-Bereich“ angezeigt.
 
@@ -118,3 +120,8 @@ Die Eingabemaske priorisiert die laufende Angebotsarbeit in der Reihenfolge Posi
 - `docs/helpdesk/`: Anwenderhilfe, nicht technisches Betriebshandbuch
 
 Das Newsletter-Modul verwendet die Berechtigung `newsletters.manage`. Die Migration weist sie initial ausschließlich den Rollen `superadmin` und `sysadmin` zu. Danach kann sie unter `/admin/roles` bewusst weiteren Rollen zugewiesen werden.
+Newsletter-Inhalte werden blockbasiert aufgebaut. Textblöcke besitzen einen Rich-Text-Editor; Bilder werden in einer zentralen Newsletter-Bildverwaltung hochgeladen und als wiederverwendbare Bildblöcke eingefügt. Jede Kampagne endet mit einem nicht verschiebbaren, frei editierbaren Signaturbaustein. Als Absender kann der angemeldete Benutzer, ein zentral gepflegter Wenzel-Ansprechpartner oder WeConnect gewählt werden.
+Bei Excel-Empfängerlisten bleibt jede importierte Spalte als Personalisierungsvariable erhalten. Die Felder stehen in sämtlichen Kampagneninhalten sowie in Vorschau, Testmail und dem unveränderlichen Queue-Snapshot zur Verfügung.
+Excel-Listen lassen sich nachträglich umbenennen oder durch eine neue Importdatei ersetzen. Verwendete Listen werden beim Entfernen nur ausgeblendet; ausschließlich unbenutzte Listen werden dauerhaft gelöscht.
+Geplante oder laufende Newsletter-Queues können kontrolliert abgebrochen werden. Offene Zustellungen werden gestoppt, während bereits erfolgte Sendungen und die Versandhistorie erhalten bleiben.
+Nach Abschluss, Fehlschlag oder Abbruch einer Queue wird einmalig eine administrierbare Statusadresse mit der vollständigen Versandstatistik verständigt.
