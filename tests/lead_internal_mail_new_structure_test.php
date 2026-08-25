@@ -6,6 +6,7 @@ $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $controller = (string) file_get_contents($root.'/app/Http/Controller/LeadInternalMailController.php');
 $service = (string) file_get_contents($root.'/app/Services/LeadInternalMailService.php');
 $view = (string) file_get_contents($root.'/app/Views/leads/send-internal.php');
+$detail = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 foreach ([
@@ -36,6 +37,12 @@ foreach (["Auth::requirePermission('offers.mail')", 'csrf_check()', 'wenzel_send
 foreach (['recipient_contact_ids[]', 'senderOptions', 'document_ids[]', 'attach_pdf'] as $needle) {
     if (!str_contains($view, $needle)) {
         fwrite(STDERR, "Missing internal lead mail view element: {$needle}\n");
+        exit(1);
+    }
+}
+foreach (['wc-button wc-button--secondary', '/admin/leads/send-internal?id=', 'Intern senden'] as $needle) {
+    if (!str_contains($detail, $needle)) {
+        fwrite(STDERR, "Missing internal lead mail action-area invariant: {$needle}\n");
         exit(1);
     }
 }

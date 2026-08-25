@@ -16,112 +16,481 @@ final class LeadExternalMailService
     {
         require_login();
         Auth::requirePermission('customers.view');
+        Auth::requirePermission('customers.edit');
         Auth::requirePermission('offers.mail');
+
         $pdo = Database::pdo();
         wenzel_leads_schema_ensure($pdo);
         wenzel_lead_documents_schema_ensure($pdo);
-        $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
-        if ($leadId < 1) {
-            http_response_code(400);
-            exit('Lead-ID fehlt.');
+        wenzel_m365_mail_schema_ensure($pdo);
+
+        $mailLeadId = max(0, (int)($_GET['mail_lead_id'] ?? $_POST['mail_lead_id'] ?? 0));
+        $draft = $mailLeadId > 0 ? wenzel_lead_full($pdo, $mailLeadId) : null;
+        if ($draft && (string)($draft['source'] ?? '') === 'weconnect_mail' && (string)($draft['status_code'] ?? '') === 'completed') {
+            redirect('/admin/leads/show?id='.$mailLeadId);
+        }
+        if ($draft && (string)($draft['source'] ?? '') !== 'weconnect_mail_draft') {
+            throw new RuntimeException('Der ausgewählte Lead ist kein bearbeitbarer Kundenmail-Entwurf.');
         }
 
-        $lead = wenzel_lead_full($pdo, $leadId);
-        $docs = wenzel_lead_documents($pdo, $leadId);
+        $draftMetadata = $this->metadata($draft['metadata_json'] ?? null);
+        $parentLeadId = max(0, (int)($_POST['parent_lead_id'] ?? ($draft['parent_lead_id'] ?? ($_GET['id'] ?? 0))));
+        $parentLead = $parentLeadId > 0 ? wenzel_lead_full($pdo, $parentLeadId) : null;
         $user = Auth::user() ?: [];
-        $recipientDefault = wenzel_valid_email_or_empty((string) ($lead['contact_email'] ?? ''));
-        if ($recipientDefault === '') {
-            $recipientDefault = wenzel_valid_email_or_empty((string) ($lead['customer_email'] ?? ''));
+        $testRecipientEmail = wenzel_valid_email_or_empty((string)($user['email'] ?? ''));
+
+        $selectedCustomerId = max(0, (int)($_POST['customer_id'] ?? ($draft['customer_id'] ?? ($parentLead['customer_id'] ?? 0))));
+        $selectedContactId = max(0, (int)($_POST['customer_contact_id'] ?? ($draft['customer_contact_id'] ?? ($parentLead['customer_contact_id'] ?? 0))));
+        [$selectedCustomerLabel, $selectedContactLabel] = $this->selectionLabels($pdo, $selectedCustomerId, $selectedContactId);
+        $ccDefault = (string)($_POST['cc_email'] ?? ($draftMetadata['cc_email'] ?? ''));
+        $bccDefault = (string)($_POST['bcc_email'] ?? ($draftMetadata['bcc_email'] ?? ''));
+        $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? ($draftMetadata['sender_mailbox_id'] ?? 0)));
+        $senderOptions = wenzel_m365_sender_options($pdo, (int)current_user_id());
+        $senderSelected = wenzel_m365_sender_selection($pdo, (int)current_user_id(), $senderMailboxId, false);
+
+        $subjectDefault = trim((string)($_POST['subject'] ?? ($draft['subject'] ?? '')));
+        if ($subjectDefault === '' && $parentLead) {
+            $subjectTemplate = offer_setting_value('lead_mail_external_subject', 'Nachricht zu {lead.subject}');
+            $subjectDefault = strtr($subjectTemplate, wenzel_lead_mail_template_map($parentLead, $user, ''));
         }
-        wenzel_m365_mail_schema_ensure($pdo);
-        $senderOptions = wenzel_m365_sender_options($pdo, (int) current_user_id());
-        $senderSelected = wenzel_m365_sender_selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
-        $subjectTemplate = offer_setting_value('lead_mail_external_subject', 'Unterlagen zu {lead.subject}');
-        $bodyTemplate = offer_setting_value('lead_mail_external_body', "Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die ausgewählten Unterlagen zu {lead.subject}.");
-        $subjectDefault = strtr($subjectTemplate, wenzel_lead_mail_template_map($lead, $user, ''));
-        $bodyDefault = wenzel_mail_template_textarea_value($bodyTemplate);
+        $bodyDefault = (string)($_POST['body'] ?? ($draft['description'] ?? ''));
+        if ($bodyDefault === '') {
+            $bodyDefault = offer_setting_value('lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.");
+        }
+        $bodyDefault = wenzel_editorjs_to_html_mail($bodyDefault);
+        $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());
+        $draftDocuments = $mailLeadId > 0 ? wenzel_lead_documents($pdo, $mailLeadId) : [];
+        $formError = '';
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $this->send($pdo, $leadId, $lead, $docs, $user);
+            try {
+                $mailAction = (string)($_POST['mail_action'] ?? 'save');
+                if ($mailAction === 'send' && $mailLeadId < 1) {
+                    throw new RuntimeException('Bitte den Mail-Lead zuerst als Entwurf speichern.');
+                }
+                if ($mailAction === 'test' && $mailLeadId < 1) {
+                    throw new RuntimeException('Bitte den Mail-Lead zuerst als Entwurf speichern.');
+                }
+                $mailLeadId = $this->saveDraft($pdo, $mailLeadId, $parentLeadId, $parentLead, $user);
+                $uploadResult = wenzel_lead_store_uploaded_documents($pdo, $mailLeadId, $_FILES['documents'] ?? null, current_user_id());
+
+                if ($mailAction === 'test') {
+                    $this->sendTestMail($pdo, $mailLeadId, $user);
+                    $url = '/admin/leads/send-external?mail_lead_id='.$mailLeadId.'&test_mail_sent=1';
+                    if (!empty($uploadResult['errors'])) {
+                        $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
+                    }
+                    redirect($url);
+                }
+
+                if ($mailAction === 'send') {
+                    $this->sendDraft($pdo, $mailLeadId, $user);
+                    $url = '/admin/leads/show?id='.$mailLeadId.'&customer_mail_sent=1';
+                    if (!empty($uploadResult['errors'])) {
+                        $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
+                    }
+                    redirect($url);
+                }
+
+                $url = '/admin/leads/send-external?mail_lead_id='.$mailLeadId.'&draft_saved=1';
+                if (!empty($uploadResult['errors'])) {
+                    $url .= '&document_error='.urlencode(implode(' | ', $uploadResult['errors']));
+                }
+                redirect($url);
+            } catch (Throwable $exception) {
+                $formError = $exception->getMessage();
+                $draftDocuments = $mailLeadId > 0 ? wenzel_lead_documents($pdo, $mailLeadId) : [];
+            }
         }
 
         require dirname(__DIR__).'/Views/leads/send-external.php';
     }
 
-    private function send(PDO $pdo, int $leadId, array $lead, array $docs, array $user): void
+    private function saveDraft(PDO $pdo, int $mailLeadId, int $parentLeadId, ?array $parentLead, array $user): int
     {
         csrf_check();
-        $to = wenzel_valid_email_or_empty((string) ($_POST['to_email'] ?? ''));
-        $subject = trim((string) ($_POST['subject'] ?? ''));
-        $bodyRaw = (string) ($_POST['body'] ?? '');
-        $bodyPlain = trim(wenzel_editorjs_to_plain_text($bodyRaw));
-        $selectedIds = array_values(array_unique(array_filter(array_map('intval', $_POST['document_ids'] ?? []), static fn(int $id): bool => $id > 0)));
-        $status = 'failed';
-        $error = '';
-        $names = [];
-        $m365Sender = [];
-        $fromEmail = null;
+        $customerId = max(0, (int)($_POST['customer_id'] ?? 0));
+        $contactId = max(0, (int)($_POST['customer_contact_id'] ?? 0));
+        $subject = trim((string)($_POST['subject'] ?? ''));
+        $bodyRaw = trim((string)($_POST['body'] ?? ''));
+        $bodyPlain = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</li>'], "\n", wenzel_editorjs_to_plain_text($bodyRaw))));
+        $cc = $this->recipientList((string)($_POST['cc_email'] ?? ''), 'CC');
+        $bcc = $this->recipientList((string)($_POST['bcc_email'] ?? ''), 'BCC');
+        $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? 0));
 
-        try {
-            if ($to === '') {
-                throw new RuntimeException('Eine gültige externe E-Mail-Adresse fehlt.');
-            }
-            if ($subject === '') {
-                throw new RuntimeException('Betreff fehlt.');
-            }
-            if ($bodyPlain === '') {
-                throw new RuntimeException('Nachrichtentext fehlt.');
-            }
-            if (!$selectedIds) {
-                throw new RuntimeException('Mindestens ein Dokument muss ausgewählt werden.');
-            }
+        if ($customerId < 1) {
+            throw new RuntimeException('Bitte ein Unternehmen auswählen.');
+        }
+        if ($contactId < 1) {
+            throw new RuntimeException('Bitte einen Ansprechpartner mit E-Mail-Adresse auswählen.');
+        }
+        if ($subject === '') {
+            throw new RuntimeException('Betreff fehlt.');
+        }
+        if ($bodyPlain === '') {
+            throw new RuntimeException('Nachrichtentext fehlt.');
+        }
+        $recipient = $this->resolveRecipient($pdo, $customerId, $contactId);
+        $sameCustomerParentId = $parentLeadId > 0 && (int)($parentLead['customer_id'] ?? 0) === $customerId ? $parentLeadId : 0;
+        $metadata = json_encode([
+            'direction' => 'outgoing',
+            'mail_state' => 'draft',
+            'recipient_email' => $recipient['email'],
+            'recipient_contact_id' => $contactId,
+            'cc_email' => $cc,
+            'bcc_email' => $bcc,
+            'sender_mailbox_id' => $senderMailboxId,
+            'parent_lead_id' => $sameCustomerParentId ?: null,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+        $userId = (int)(current_user_id() ?: ($user['id'] ?? 0));
 
-            $selectedMap = array_fill_keys($selectedIds, true);
-            $attachments = [];
-            $storageRoot = realpath(wenzel_lead_storage_root());
-            if ($storageRoot === false) {
-                throw new RuntimeException('Lead-Dokumentenordner ist nicht verfügbar.');
-            }
-            foreach ($docs as $document) {
-                $documentId = (int) ($document['id'] ?? 0);
-                if (!isset($selectedMap[$documentId])) {
-                    continue;
+        if ($mailLeadId > 0) {
+            $statement = $pdo->prepare('UPDATE leads SET customer_id=:customer_id,customer_contact_id=:contact_id,offer_id=:offer_id,responsible_user_id=:responsible_user_id,updated_by=:updated_by,subject=:subject,description=:description,result_text="Mailentwurf – noch nicht versendet.",metadata_json=:metadata_json,parent_lead_id=:parent_lead_id,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
+            $statement->execute([
+                ':customer_id' => $customerId,
+                ':contact_id' => $contactId,
+                ':offer_id' => $sameCustomerParentId > 0 ? ((int)($parentLead['offer_id'] ?? 0) ?: null) : null,
+                ':responsible_user_id' => $userId ?: null,
+                ':updated_by' => $userId ?: null,
+                ':subject' => $subject,
+                ':description' => $bodyRaw,
+                ':metadata_json' => $metadata,
+                ':parent_lead_id' => $sameCustomerParentId ?: null,
+                ':lead_id' => $mailLeadId,
+            ]);
+            if ($statement->rowCount() < 1) {
+                $check = $pdo->prepare('SELECT id FROM leads WHERE id=:id AND source="weconnect_mail_draft" AND status_code="open" LIMIT 1');
+                $check->execute([':id' => $mailLeadId]);
+                if (!$check->fetchColumn()) {
+                    throw new RuntimeException('Der Mail-Lead kann nicht mehr als Entwurf bearbeitet werden.');
                 }
-                unset($selectedMap[$documentId]);
-                $relativePath = ltrim(str_replace('\\', '/', (string) ($document['storage_path'] ?? '')), '/');
-                $file = realpath($storageRoot.'/'.$relativePath);
-                if ($file === false || !str_starts_with($file, $storageRoot.DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
-                    throw new RuntimeException('Dokument „'.(string) ($document['original_name'] ?? $documentId).'“ ist nicht verfügbar.');
-                }
-                $binary = file_get_contents($file);
-                if ($binary === false) {
-                    throw new RuntimeException('Dokument „'.(string) ($document['original_name'] ?? $documentId).'“ konnte nicht gelesen werden.');
-                }
-                $name = (string) ($document['original_name'] ?? 'Dokument');
-                $attachments[] = ['name'=>$name, 'mime'=>(string) ($document['mime_type'] ?? 'application/octet-stream'), 'content'=>$binary];
-                $names[] = $name;
             }
-            if ($selectedMap) {
-                throw new RuntimeException('Mindestens ein ausgewähltes Dokument gehört nicht zu diesem Lead.');
+        } else {
+            $sourceReference = 'weconnect_mail_draft:'.bin2hex(random_bytes(16));
+            $statement = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"mail","open",:subject,"",0,:description,"Mailentwurf – noch nicht versendet.",NULL,NULL,NULL,NULL,"weconnect_mail_draft",:source_reference,:metadata_json,:parent_lead_id,NOW(),NOW())');
+            $statement->execute([
+                ':customer_id' => $customerId,
+                ':contact_id' => $contactId,
+                ':offer_id' => $sameCustomerParentId > 0 ? ((int)($parentLead['offer_id'] ?? 0) ?: null) : null,
+                ':responsible_user_id' => $userId ?: null,
+                ':created_by' => $userId ?: null,
+                ':updated_by' => $userId ?: null,
+                ':subject' => $subject,
+                ':description' => $bodyRaw,
+                ':source_reference' => $sourceReference,
+                ':metadata_json' => $metadata,
+                ':parent_lead_id' => $sameCustomerParentId ?: null,
+            ]);
+            $resolve = $pdo->prepare('SELECT id FROM leads WHERE source="weconnect_mail_draft" AND source_reference=:source_reference LIMIT 1');
+            $resolve->execute([':source_reference' => $sourceReference]);
+            $mailLeadId = (int)($resolve->fetchColumn() ?: 0);
+            if ($mailLeadId < 1) {
+                throw new RuntimeException('Die ID des Mail-Lead-Entwurfs konnte nicht verifiziert werden.');
             }
-
-            $body = wenzel_lead_mail_template_html($bodyRaw, $lead, $user, '');
-            $body = wenzel_mail_apply_global_signature($body, [], $user);
-            $body = wenzel_mail_body_with_eyebrow($body, wenzel_mail_template_eyebrow('lead_mail_external_eyebrow', 'Unterlagen'));
-            [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
-            $bcc = trim((string) offer_setting_value('offer_mail_archive_bcc', ''));
-            if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', $bcc, true, $m365Sender)) {
-                throw new RuntimeException('Mail konnte nicht übergeben werden.');
-            }
-            $status = 'sent';
-            Audit::log('lead.mail.external.sent', current_user_id(), 'lead', (string) $leadId, ['to'=>$to, 'attachments'=>$names, 'from'=>$fromEmail, 'sender_mailbox_id'=>(int) ($m365Sender['id'] ?? 0), 'sender_connection_id'=>(int) ($m365Sender['connection_id'] ?? 0)]);
-            wenzel_lead_notify_responsible($pdo, $leadId, (int) current_user_id(), 'Lead-Dokumente extern gesendet an '.$to.'.');
-        } catch (Throwable $exception) {
-            $error = $exception->getMessage();
         }
 
-        $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,"",:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
-        $statement->execute([':lead_id'=>$leadId, ':sent_by'=>current_user_id() ?: null, ':to_email'=>$to, ':subject'=>$subject, ':body'=>$bodyRaw, ':attachments'=>implode(', ', $names), ':status'=>$status, ':error'=>$error, ':sender_connection_id'=>(int) ($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id'=>(int) ($m365Sender['id'] ?? 0) ?: null, ':from_email'=>$fromEmail]);
-        redirect('/admin/leads/show?id='.$leadId.($status === 'sent' ? '&lead_external_mail_sent=1' : '&lead_external_mail_error='.urlencode($error)));
+        Audit::log('lead.mail.customer.draft_saved', $userId ?: null, 'lead', (string)$mailLeadId, ['customer_id' => $customerId, 'contact_id' => $contactId, 'cc' => $cc, 'bcc' => $bcc, 'parent_lead_id' => $sameCustomerParentId ?: null]);
+        return $mailLeadId;
+    }
+
+    private function sendDraft(PDO $pdo, int $mailLeadId, array $user): void
+    {
+        $draft = wenzel_lead_full($pdo, $mailLeadId);
+        if ((string)($draft['source'] ?? '') !== 'weconnect_mail_draft' || (string)($draft['status_code'] ?? '') !== 'open') {
+            throw new RuntimeException('Dieser Mail-Lead wurde bereits versendet oder ist kein versandbereiter Entwurf.');
+        }
+        $subject = trim((string)($draft['subject'] ?? ''));
+        $bodyRaw = trim((string)($draft['description'] ?? ''));
+        $recipient = $this->resolveRecipient($pdo, (int)$draft['customer_id'], (int)$draft['customer_contact_id']);
+        $metadata = $this->metadata($draft['metadata_json'] ?? null);
+        $cc = $this->recipientList((string)($metadata['cc_email'] ?? ''), 'CC');
+        $manualBcc = $this->recipientList((string)($metadata['bcc_email'] ?? ''), 'BCC');
+        $bcc = wenzel_mail_csv_merge($manualBcc, trim((string)offer_setting_value('offer_mail_archive_bcc', '')));
+        $documents = wenzel_lead_documents($pdo, $mailLeadId);
+        [$attachments, $attachmentNames] = $this->storedAttachments($documents);
+
+        $mailContext = array_merge($draft, [
+            'customer_name' => $recipient['customer_name'],
+            'contact_name' => $recipient['contact_name'],
+            'contact_email' => $recipient['email'],
+        ]);
+        $body = wenzel_lead_mail_template_html($bodyRaw, $mailContext, $user, '');
+        $body = $this->applyPersonalSignature($body, $pdo, (int)current_user_id());
+        $body = wenzel_mail_body_without_eyebrow($body);
+        [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+
+        $claim = $pdo->prepare('UPDATE leads SET status_code="planned",result_text="Versand wird ausgeführt.",updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
+        $claim->execute([':updated_by' => current_user_id() ?: null, ':lead_id' => $mailLeadId]);
+        if ($claim->rowCount() !== 1) {
+            throw new RuntimeException('Der Versand wurde bereits ausgelöst oder der Mail-Lead ist kein offener Entwurf mehr.');
+        }
+
+        try {
+            $sent = wenzel_send_mail_with_attachments($recipient['email'], $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender);
+        } catch (Throwable $exception) {
+            $this->restoreDraftAfterSendFailure($pdo, $mailLeadId, $exception->getMessage());
+            $this->logMail($pdo, $mailLeadId, $recipient['email'], $cc, $manualBcc, $subject, $bodyRaw, $attachmentNames, 'failed', $exception->getMessage(), $fromEmail, $m365Sender);
+            throw new RuntimeException('Mail konnte nicht übergeben werden: '.$exception->getMessage());
+        }
+        if (!$sent) {
+            $error = 'Mail konnte nicht übergeben werden.';
+            $this->restoreDraftAfterSendFailure($pdo, $mailLeadId, $error);
+            $this->logMail($pdo, $mailLeadId, $recipient['email'], $cc, $manualBcc, $subject, $bodyRaw, $attachmentNames, 'failed', $error, $fromEmail, $m365Sender);
+            throw new RuntimeException($error);
+        }
+
+        $metadata['mail_state'] = 'sent';
+        $metadata['sent_at'] = date(DATE_ATOM);
+        $metadata['sender_email'] = $fromEmail;
+        $metadata['sender_mailbox_id'] = (int)($m365Sender['id'] ?? 0);
+        $metadata['sender_connection_id'] = (int)($m365Sender['connection_id'] ?? 0);
+        $complete = $pdo->prepare('UPDATE leads SET status_code="completed",source="weconnect_mail",result_text=:result_text,start_at=NOW(),completed_at=NOW(),metadata_json=:metadata_json,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"');
+        $complete->execute([
+            ':result_text' => 'Über WeConnect an '.$recipient['contact_name'].' <'.$recipient['email'].'> versendet.',
+            ':metadata_json' => json_encode($metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
+            ':updated_by' => current_user_id() ?: null,
+            ':lead_id' => $mailLeadId,
+        ]);
+        if ($complete->rowCount() !== 1) {
+            Audit::log('lead.mail.customer.capture_failed', current_user_id(), 'lead', (string)$mailLeadId, ['message' => 'Mail gesendet, Abschlussstatus konnte nicht gespeichert werden.']);
+            throw new RuntimeException('Die Mail wurde versendet, der Lead konnte jedoch nicht abgeschlossen werden. Bitte nicht erneut senden und die Administration informieren.');
+        }
+        $this->logMail($pdo, $mailLeadId, $recipient['email'], $cc, $manualBcc, $subject, $bodyRaw, $attachmentNames, 'sent', '', $fromEmail, $m365Sender);
+
+        $parentLeadId = (int)($draft['parent_lead_id'] ?? 0);
+        if ($parentLeadId > 0) {
+            try {
+                $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
+                    ':lead_id' => $parentLeadId,
+                    ':user_id' => current_user_id() ?: null,
+                    ':entry_text' => 'Kundenmail über WeConnect gesendet: '.$subject.' · Lead #'.$mailLeadId,
+                ]);
+            } catch (Throwable $exception) {
+                Audit::log('lead.mail.customer.parent_history_failed', current_user_id(), 'lead', (string)$mailLeadId, ['parent_lead_id' => $parentLeadId, 'error' => $exception->getMessage()]);
+            }
+        }
+        Audit::log('lead.mail.customer.sent', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $recipient['email'], 'cc' => $cc, 'bcc' => $manualBcc, 'attachments' => $attachmentNames, 'from' => $fromEmail]);
+    }
+
+    private function sendTestMail(PDO $pdo, int $mailLeadId, array $user): void
+    {
+        $testRecipient = wenzel_valid_email_or_empty((string)($user['email'] ?? ''));
+        if ($testRecipient === '') {
+            throw new RuntimeException('Beim angemeldeten Benutzer ist keine gültige E-Mail-Adresse hinterlegt.');
+        }
+
+        $draft = wenzel_lead_full($pdo, $mailLeadId);
+        if ((string)($draft['source'] ?? '') !== 'weconnect_mail_draft' || (string)($draft['status_code'] ?? '') !== 'open') {
+            throw new RuntimeException('Dieser Mail-Lead ist kein offener, testfähiger Entwurf.');
+        }
+
+        $subject = '[TEST] '.trim((string)($draft['subject'] ?? ''));
+        $bodyRaw = trim((string)($draft['description'] ?? ''));
+        $recipient = $this->resolveRecipient($pdo, (int)$draft['customer_id'], (int)$draft['customer_contact_id']);
+        $metadata = $this->metadata($draft['metadata_json'] ?? null);
+        [$attachments, $attachmentNames] = $this->storedAttachments(wenzel_lead_documents($pdo, $mailLeadId));
+        $mailContext = array_merge($draft, [
+            'customer_name' => $recipient['customer_name'],
+            'contact_name' => $recipient['contact_name'],
+            'contact_email' => $recipient['email'],
+        ]);
+        $body = wenzel_lead_mail_template_html($bodyRaw, $mailContext, $user, '');
+        $body = $this->applyPersonalSignature($body, $pdo, (int)current_user_id());
+        $body = wenzel_mail_body_without_eyebrow($body);
+        [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+
+        try {
+            $sent = wenzel_send_mail_with_attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', '', true, $m365Sender);
+        } catch (Throwable $exception) {
+            $this->logMail($pdo, $mailLeadId, $testRecipient, '', '', $subject, $bodyRaw, $attachmentNames, 'test_failed', $exception->getMessage(), $fromEmail, $m365Sender);
+            Audit::log('lead.mail.customer.test_failed', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'error' => $exception->getMessage()]);
+            throw new RuntimeException('Testmail konnte nicht übergeben werden: '.$exception->getMessage());
+        }
+        if (!$sent) {
+            $error = 'Testmail konnte nicht übergeben werden.';
+            $this->logMail($pdo, $mailLeadId, $testRecipient, '', '', $subject, $bodyRaw, $attachmentNames, 'test_failed', $error, $fromEmail, $m365Sender);
+            Audit::log('lead.mail.customer.test_failed', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'error' => $error]);
+            throw new RuntimeException($error);
+        }
+
+        $this->logMail($pdo, $mailLeadId, $testRecipient, '', '', $subject, $bodyRaw, $attachmentNames, 'test_sent', '', $fromEmail, $m365Sender);
+        Audit::log('lead.mail.customer.test_sent', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'attachments' => $attachmentNames, 'from' => $fromEmail]);
+    }
+
+    private function restoreDraftAfterSendFailure(PDO $pdo, int $mailLeadId, string $error): void
+    {
+        $pdo->prepare('UPDATE leads SET status_code="open",result_text=:result_text,updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="planned"')->execute([
+            ':result_text' => 'Versand fehlgeschlagen: '.$error,
+            ':updated_by' => current_user_id() ?: null,
+            ':lead_id' => $mailLeadId,
+        ]);
+    }
+
+    private function applyPersonalSignature(string $html, PDO $pdo, int $userId): string
+    {
+        if (stripos($html, 'w-user-mail-signature') !== false) {
+            return $html;
+        }
+        $signature = $this->personalSignatureHtml($pdo, $userId);
+        return $signature !== '' ? rtrim($html).$signature : $html;
+    }
+
+    private function personalSignatureHtml(PDO $pdo, int $userId): string
+    {
+        if ($userId < 1) {
+            return '';
+        }
+        wenzel_signature_schema_ensure($pdo);
+        $values = wenzel_signature_effective_values($pdo, $userId);
+        $html = trim((string)wenzel_signature_render_html($values));
+        if ($html === '') {
+            return '';
+        }
+
+        $html = preg_replace_callback('/\b(src|href)=("|\')(.*?)\2/isu', function (array $match): string {
+            $url = trim(html_entity_decode((string)$match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            if (str_starts_with($url, '/')) {
+                $url = $this->absoluteSignatureUrl($url);
+            }
+            return (string)$match[1].'='.$match[2].htmlspecialchars($url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').$match[2];
+        }, $html) ?? $html;
+        $html = preg_replace_callback('/<img\b([^>]*)>/isu', static function (array $match): string {
+            $attributes = (string)$match[1];
+            if (preg_match('/\sstyle=("|\')(.*?)\1/isu', $attributes, $styleMatch) === 1) {
+                $style = rtrim(trim((string)$styleMatch[2]), ';').';margin:0;padding:0;';
+                $attributes = str_replace((string)$styleMatch[0], ' style='.$styleMatch[1].$style.$styleMatch[1], $attributes);
+            } else {
+                $attributes .= ' style="display:block;margin:0;padding:0;border:0"';
+            }
+            return '<img'.$attributes.'>';
+        }, $html) ?? $html;
+
+        return '<div class="w-user-mail-signature" style="'.wenzel_mail_signature_style().'">'.$html.'</div>';
+    }
+
+    private function absoluteSignatureUrl(string $path): string
+    {
+        if (str_starts_with($path, '/admin/asset')) {
+            $query = [];
+            parse_str((string)(parse_url($path, PHP_URL_QUERY) ?? ''), $query);
+            $fallback = trim((string)($query['fallback'] ?? ''));
+            if (str_starts_with($fallback, '/asset/')) {
+                $path = $fallback;
+            } else {
+                $path = (string)($query['key'] ?? '') === 'main_logo_dark' ? '/asset/public-logo-dark' : '/asset/public-logo';
+            }
+        }
+        if (in_array((string)(parse_url($path, PHP_URL_PATH) ?? ''), ['/asset/public-logo', '/asset/public-logo-dark'], true)) {
+            $path = '/assets/branding/wenzel-logo-mail-v2.png';
+        }
+        $baseUrl = rtrim(trim((string)offer_setting_value('app_base_url', 'https://weconnect.wenzel-logistics.com')), '/');
+        if (filter_var($baseUrl, FILTER_VALIDATE_URL) && str_starts_with(strtolower($baseUrl), 'https://')) {
+            return $baseUrl.'/'.ltrim($path, '/');
+        }
+        return wenzel_absolute_admin_url('/'.ltrim($path, '/'));
+    }
+
+    /** @return array{customer_id:int,customer_name:string,contact_id:int,contact_name:string,email:string} */
+    private function resolveRecipient(PDO $pdo, int $customerId, int $contactId): array
+    {
+        $statement = $pdo->prepare('SELECT c.id customer_id,c.name customer_name,cc.id contact_id,cc.title,cc.first_name,cc.last_name,cc.email FROM customers c INNER JOIN customer_contacts cc ON cc.customer_id=c.id WHERE c.id=:customer_id AND cc.id=:contact_id LIMIT 1');
+        $statement->execute([':customer_id' => $customerId, ':contact_id' => $contactId]);
+        $row = $statement->fetch();
+        if (!$row) {
+            throw new RuntimeException('Der Ansprechpartner gehört nicht zum ausgewählten Unternehmen.');
+        }
+        $email = wenzel_valid_email_or_empty((string)($row['email'] ?? ''));
+        if ($email === '') {
+            throw new RuntimeException('Beim ausgewählten Ansprechpartner ist keine gültige E-Mail-Adresse hinterlegt.');
+        }
+        $contactName = trim(implode(' ', array_filter([trim((string)($row['title'] ?? '')), trim((string)($row['first_name'] ?? '')), trim((string)($row['last_name'] ?? ''))], static fn(string $value): bool => $value !== '')));
+        return ['customer_id' => (int)$row['customer_id'], 'customer_name' => (string)$row['customer_name'], 'contact_id' => (int)$row['contact_id'], 'contact_name' => $contactName !== '' ? $contactName : $email, 'email' => $email];
+    }
+
+    private function recipientList(string $value, string $label): string
+    {
+        $normalized = [];
+        foreach (preg_split('/[,;\r\n]+/', $value) ?: [] as $candidate) {
+            $candidate = trim($candidate);
+            if ($candidate === '') {
+                continue;
+            }
+            $email = wenzel_valid_email_or_empty($candidate);
+            if ($email === '') {
+                throw new RuntimeException($label.' enthält eine ungültige E-Mail-Adresse: '.$candidate);
+            }
+            $normalized[strtolower($email)] = $email;
+        }
+        return implode(', ', array_values($normalized));
+    }
+
+    /** @param list<array<string,mixed>> $documents @return array{0:list<array{name:string,mime:string,content:string}>,1:list<string>} */
+    private function storedAttachments(array $documents): array
+    {
+        $root = realpath(wenzel_lead_storage_root());
+        if ($documents && $root === false) {
+            throw new RuntimeException('Lead-Dokumentenordner ist nicht verfügbar.');
+        }
+        $attachments = [];
+        $names = [];
+        foreach ($documents as $document) {
+            $relativePath = ltrim(str_replace('\\', '/', (string)($document['storage_path'] ?? '')), '/');
+            $file = $root !== false ? realpath($root.'/'.$relativePath) : false;
+            if ($root === false || $file === false || !str_starts_with($file, $root.DIRECTORY_SEPARATOR) || !is_file($file) || !is_readable($file)) {
+                throw new RuntimeException('Anhang „'.(string)($document['original_name'] ?? 'Dokument').'“ ist nicht verfügbar.');
+            }
+            $content = file_get_contents($file);
+            if ($content === false) {
+                throw new RuntimeException('Anhang „'.(string)($document['original_name'] ?? 'Dokument').'“ konnte nicht gelesen werden.');
+            }
+            $name = (string)($document['original_name'] ?? 'Dokument');
+            $attachments[] = ['name' => $name, 'mime' => (string)($document['mime_type'] ?? 'application/octet-stream'), 'content' => $content];
+            $names[] = $name;
+        }
+        return [$attachments, $names];
+    }
+
+    private function logMail(PDO $pdo, int $leadId, string $to, string $cc, string $bcc, string $subject, string $bodyRaw, array $names, string $status, string $error, ?string $fromEmail, array $m365Sender): void
+    {
+        try {
+            $hasBcc = db_column_exists('lead_mail_log', 'bcc_email');
+            $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email'.($hasBcc ? ',bcc_email' : '').',subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email'.($hasBcc ? ',:bcc_email' : '').',:subject,:body,:attachments,:status,:error,:sender_connection_id,:sender_mailbox_id,:from_email,NOW())');
+            $params = [':lead_id' => $leadId, ':sent_by' => current_user_id() ?: null, ':to_email' => $to, ':cc_email' => $cc, ':subject' => $subject, ':body' => $bodyRaw, ':attachments' => implode(', ', $names), ':status' => $status, ':error' => $error, ':sender_connection_id' => (int)($m365Sender['connection_id'] ?? 0) ?: null, ':sender_mailbox_id' => (int)($m365Sender['id'] ?? 0) ?: null, ':from_email' => $fromEmail];
+            if ($hasBcc) {
+                $params[':bcc_email'] = $bcc;
+            }
+            $statement->execute($params);
+        } catch (Throwable $exception) {
+            Audit::log('lead.mail.customer.log_failed', current_user_id(), 'lead', (string)$leadId, ['status' => $status, 'error' => $exception->getMessage()]);
+        }
+    }
+
+    /** @return array<string,mixed> */
+    private function metadata(mixed $value): array
+    {
+        $decoded = json_decode((string)$value, true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
+    /** @return array{0:string,1:string} */
+    private function selectionLabels(PDO $pdo, int $customerId, int $contactId): array
+    {
+        $customerLabel = '';
+        $contactLabel = '';
+        if ($customerId > 0) {
+            $statement = $pdo->prepare('SELECT name FROM customers WHERE id=:id LIMIT 1');
+            $statement->execute([':id' => $customerId]);
+            $customerLabel = trim((string)($statement->fetchColumn() ?: ''));
+        }
+        if ($contactId > 0) {
+            $statement = $pdo->prepare('SELECT title,first_name,last_name,email FROM customer_contacts WHERE id=:id AND customer_id=:customer_id LIMIT 1');
+            $statement->execute([':id' => $contactId, ':customer_id' => $customerId]);
+            $row = $statement->fetch();
+            if ($row) {
+                $name = trim(implode(' ', array_filter([(string)($row['title'] ?? ''), (string)($row['first_name'] ?? ''), (string)($row['last_name'] ?? '')], static fn(string $value): bool => trim($value) !== '')));
+                $contactLabel = $name.($name !== '' && !empty($row['email']) ? ' · ' : '').trim((string)($row['email'] ?? ''));
+            }
+        }
+        return [$customerLabel, $contactLabel];
     }
 }

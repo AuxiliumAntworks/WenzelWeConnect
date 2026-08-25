@@ -15,6 +15,16 @@
         syncToastDuration();
     }
 
+    document.querySelectorAll('.wc-color-input').forEach(function (input) {
+        input.addEventListener('input', function () {
+            var valueLabel = input.parentElement && input.parentElement.querySelector('small');
+            if (valueLabel) valueLabel.textContent = input.value.toUpperCase();
+            var cssVariable = input.getAttribute('data-button-css-variable');
+            var preview = input.closest('[data-button-variant-preview]');
+            if (cssVariable && preview) preview.style.setProperty(cssVariable, input.value);
+        });
+    });
+
     function openHashSection() {
         var hash = window.location.hash;
         if (!hash) return;

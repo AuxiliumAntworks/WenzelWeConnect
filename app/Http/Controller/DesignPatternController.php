@@ -35,6 +35,7 @@ final class DesignPatternController extends AbstractController
     {
         $tokens = [
             ['Primärfarbe', 'color_primary', '#82BC21', 'primary'],
+            ['Hauptfunktion hellgrün', 'color_main_action_light', '#EAF6D5', 'main-action'],
             ['Dunkle Fläche', 'color_background_dark', '#111429', 'dark'],
             ['Hintergrund', 'color_background_light', '#F5F5F5', 'background'],
             ['Text', 'color_text', '#000000', 'text'],

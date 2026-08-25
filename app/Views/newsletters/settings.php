@@ -1,5 +1,5 @@
 <?php use App\Admin\Ui; \page_start('Newsletter-Einstellungen', 'Versand, Mailingbreite und Grunddesign festlegen', null, 'Einstellungen · Kommunikation'); ?>
-<link rel="stylesheet" href="/assets/admin/newsletters.css?v=16"><link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
+<link rel="stylesheet" href="/assets/admin/newsletters.css?v=18"><link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
 <form method="post" class="wc-newsletter-settings-form"><?= \csrf_field() ?><section class="wc-section"><div class="wc-section__header"><div><h2 class="wc-section__title">Versandbegrenzung</h2><p class="wc-section__subtitle">Das Stundenlimit gilt global und wird in einem rollierenden 60-Minuten-Fenster berechnet.</p></div></div><div class="wc-section__body"><div class="wc-newsletter-settings-grid">
 <?= Ui::textField('hourly_limit','Maximale E-Mails pro Stunde',(string)$settings['hourly_limit'],['type'=>'number','min'=>1,'max'=>10000,'required'=>true], 'Bereits versendete Newsletter-Mails der letzten 60 Minuten werden abgezogen.') ?>
@@ -9,6 +9,14 @@
 <section class="wc-section"><div class="wc-section__header"><div><h2 class="wc-section__title">Newsletter-Grunddesign</h2><p class="wc-section__subtitle">Header und Footer für klassische und kompakte Newsletter. Der Abmeldelink wird immer zusätzlich ausgegeben.</p></div></div><div class="wc-section__body">
 <div class="wc-newsletter-variables"><strong>Variablen:</strong> <code>{vorname}</code> <code>{nachname}</code> <code>{firma}</code> <code>{email}</code> <code>{jahr}</code> <code>{absender}</code></div>
 <?= Ui::textField('mail_width','Mailingbreite in Pixel',(string)$settings['mail_width'],['type'=>'number','min'=>480,'max'=>800,'step'=>10,'required'=>true], 'Gilt für Newsletter, Info-Mails, Vorlagen, Live-Vorschau und 2-spaltige Bausteine. Empfohlen: 640 px.') ?>
+<?= Ui::textField('column_gap','Spaltenabstand in Pixel',(string)$settings['column_gap'],['type'=>'number','min'=>0,'max'=>60,'step'=>1,'required'=>true], 'Horizontaler Abstand zwischen den Inhalten eines 2-spaltigen Bausteins. Standard: 20 px.') ?>
+<?= Ui::textField('two_column_background_color','Hellgrauer Hintergrund',(string)$settings['two_column_background_color'],['type'=>'color','required'=>true], 'Zentrale Farbe für 2-spaltige Bausteine mit aktivierter Hintergrundoption.') ?>
+<?= Ui::textField('two_column_ratios','Wählbare Spaltenverteilungen',(string)$settings['two_column_ratios'],['maxlength'=>190,'required'=>true], 'Kommagetrennt, zum Beispiel: 30/70, 40/60, 50/50, 60/40, 70/30. Beide Anteile müssen jeweils 100 ergeben.') ?>
+<div class="wc-newsletter-settings-grid">
+<?= Ui::textField('two_column_text_padding_top','Textabstand oben',(string)$settings['two_column_text_padding_top'],['type'=>'number','min'=>0,'max'=>80,'step'=>1,'required'=>true], 'Nur bei aktiviertem Hintergrund, in Pixel.') ?>
+<?= Ui::textField('two_column_text_padding_bottom','Textabstand unten',(string)$settings['two_column_text_padding_bottom'],['type'=>'number','min'=>0,'max'=>80,'step'=>1,'required'=>true], 'Nur bei aktiviertem Hintergrund, in Pixel.') ?>
+<?= Ui::textField('two_column_text_padding_outer','Textabstand außen',(string)$settings['two_column_text_padding_outer'],['type'=>'number','min'=>0,'max'=>80,'step'=>1,'required'=>true], 'Rechts bei rechter Textspalte, links bei linker Textspalte. Die innere Kante bleibt bei 0 px.') ?>
+</div>
 <?= Ui::checkbox('show_logo','Zentrales Logo im Newsletter-Header anzeigen',!empty($settings['show_logo'])) ?>
 <div class="wc-newsletter-settings-grid uk-margin-top"><?= Ui::textField('header_title','Header-Titel',(string)$settings['header_title'],['maxlength'=>190]) ?><div class="wc-field"><label class="wc-field__label" for="newsletterHeaderText">Header-Zusatztext</label><textarea class="wc-textarea" id="newsletterHeaderText" name="header_text" rows="3" maxlength="1000" data-editorjs="off" data-plain-text="1"><?= e((string)$settings['header_text']) ?></textarea></div></div>
 <div class="wc-field uk-margin-top"><label class="wc-field__label" for="newsletterFooterText">Footer-Text</label><textarea class="wc-textarea" id="newsletterFooterText" name="footer_text" rows="4" maxlength="2000" data-editorjs="off" data-plain-text="1"><?= e((string)$settings['footer_text']) ?></textarea><div class="wc-field__help">Der verpflichtende Abmeldelink folgt automatisch unter diesem Text.</div></div>
@@ -28,5 +36,5 @@
 <section class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Queue-Betrieb</h2><p class="wc-card__subtitle">Aktueller Zustand und serverseitige Ausführung</p></div></div><dl class="wc-newsletter-facts"><div><dt>Offen</dt><dd><?= number_format((int)$queue['pending'],0,',','.') ?></dd></div><div><dt>Letzte 60 Minuten</dt><dd><?= (int)$queue['sent_last_hour'] ?> / <?= (int)$queue['hourly_limit'] ?></dd></div><div><dt>Cron-Schlüssel</dt><dd><?= $cronKeyConfigured ? 'Konfiguriert' : 'Nicht konfiguriert' ?></dd></div><div><dt>Empfohlenes Intervall</dt><dd>jede Minute</dd></div></dl>
 <?= Ui::alert('Cron-Route: /cron/newsletters/process. Der System-Cron-Schlüssel wird als Bearer-Token, X-Cron-Key oder Parameter key übergeben.', $cronKeyConfigured ? 'info' : 'warning', 'Automatischer Versand') ?>
 </section>
-<script src="/vendor/jodit/jodit.min.js"></script><script src="/assets/admin/newsletters.js?v=14"></script>
+<script src="/vendor/jodit/jodit.min.js"></script><script src="/assets/admin/newsletters.js?v=18"></script>
 <?php \page_end(); ?>

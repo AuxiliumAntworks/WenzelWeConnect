@@ -7,8 +7,11 @@ $controller = (string) file_get_contents($root.'/app/Http/Controller/LeadExterna
 $service = (string) file_get_contents($root.'/app/Services/LeadExternalMailService.php');
 $view = (string) file_get_contents($root.'/app/Views/leads/send-external.php');
 $detail = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
+$list = (string) file_get_contents($root.'/app/Views/leads/index.php');
+$composeScript = (string) file_get_contents($root.'/public/assets/admin/lead-mail-compose.js');
 $settings = (string) file_get_contents($root.'/app/Http/Controller/MailTemplateSettingsController.php');
 $frontController = (string) file_get_contents($root.'/public/index.php');
+$migration = (string) file_get_contents($root.'/_database/migrations/300_lead_customer_mail_drafts.sql');
 
 foreach ([
     "->get('/admin/leads/send-external', [LeadExternalMailController::class, 'show'], 'offers.mail')" => $routes,
@@ -16,23 +19,61 @@ foreach ([
     'function show(): void' => $controller,
     'function send(): void' => $controller,
     "Auth::requirePermission('offers.mail')" => $service,
+    "Auth::requirePermission('customers.edit')" => $service,
     'csrf_check()' => $service,
     'wenzel_valid_email_or_empty' => $service,
-    'document_ids' => $service,
+    'customer_contact_id' => $service,
     'wenzel_send_mail_with_attachments' => $service,
-    'wenzel_mail_apply_global_signature' => $service,
-    'lead.mail.external.sent' => $service,
+    'wenzel_signature_effective_values' => $service,
+    'wenzel_signature_render_html' => $service,
+    'w-user-mail-signature' => $service,
+    'absoluteSignatureUrl' => $service,
+    'wenzel_mail_body_without_eyebrow' => $service,
+    'lead.mail.customer.sent' => $service,
+    'lead.mail.customer.draft_saved' => $service,
+    'lead.mail.customer.test_sent' => $service,
+    "wenzel_send_mail_with_attachments(\$testRecipient, \$subject, \$body, \$fromEmail, \$fromName, \$reply, \$attachments, '', ''" => $service,
+    "'[TEST] '" => $service,
+    'INSERT INTO leads' => $service,
+    '"mail","open"' => $service,
+    '"weconnect_mail_draft"' => $service,
+    'SET status_code="completed",source="weconnect_mail"' => $service,
+    'parent_lead_id' => $service,
+    'wenzel_lead_store_uploaded_documents' => $service,
     'INSERT INTO lead_mail_log' => $service,
-    'name="to_email"' => $view,
+    "db_column_exists('lead_mail_log', 'bcc_email')" => $service,
+    'enctype="multipart/form-data"' => $view,
+    'name="customer_id"' => $view,
+    'name="customer_contact_id"' => $view,
     'name="body"' => $view,
-    'name="document_ids[]"' => $view,
-    'Extern senden' => $view,
+    'name="cc_email"' => $view,
+    'name="bcc_email"' => $view,
+    'name="documents[]"' => $view,
+    'Signatur' => $view,
+    'Entwurf speichern' => $view,
+    'Mail jetzt senden' => $view,
+    'name="mail_action" value="send"' => $view,
+    'name="mail_action" value="test"' => $view,
+    'Testmail an mich' => $view,
+    'test_mail_sent' => $view,
+    '/vendor/jodit/jodit.min.js' => $view,
     '/admin/leads/send-external?id=' => $detail,
+    '/admin/leads/send-external?mail_lead_id=' => $detail,
+    'Mail an Kunde' => $detail,
+    'Mail-Entwurf öffnen' => $detail,
+    "\$canWriteCustomerMail = \$canSendLeadMail && \\App\\Auth\\Auth::can('customers.edit')" => $detail,
+    "Ui::button('Mail an Kunde', '/admin/leads/send-external'" => $list,
     "\$canSendLeadMail = \\App\\Auth\\Auth::can('offers.mail')" => $detail,
-    'lead_external_mail_sent' => $detail,
+    'customer_mail_sent' => $detail,
+    '/admin/leads/customer-search' => $composeScript,
+    '/admin/leads/contact-search' => $composeScript,
+    'window.Jodit.make' => $composeScript,
     'lead_mail_external_subject' => $settings,
     'lead_mail_external_body' => $settings,
     'lead_mail_external_eyebrow' => $frontController,
+    'function wenzel_lead_content_sanitize_html' => $frontController,
+    "return '<div class=\"w-editor-content\">'.wenzel_lead_content_sanitize_html(\$value).'</div>';" => $frontController,
+    'ADD COLUMN IF NOT EXISTS bcc_email' => $migration,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {
         fwrite(STDERR, "Missing external lead mail invariant: {$needle}\n");
@@ -40,8 +81,18 @@ foreach ([
     }
 }
 
-if (str_contains($view, 'name="attach_pdf"')) {
-    fwrite(STDERR, "External lead mail must only offer stored lead documents.\n");
+if (str_contains($view, 'name="to_email"') || str_contains($view, 'name="document_ids[]"')) {
+    fwrite(STDERR, "Customer mail must derive its recipient from the selected contact and use uploaded attachments.\n");
+    exit(1);
+}
+
+if (str_contains($service, 'TESTMAIL · Kundenmail an')) {
+    fwrite(STDERR, "Test recipient details must not be rendered into the mail body.\n");
+    exit(1);
+}
+
+if (str_contains($service, "wenzel_mail_template_eyebrow('lead_mail_external_eyebrow'")) {
+    fwrite(STDERR, "Customer lead mail must not render the KUNDENMAIL badge.\n");
     exit(1);
 }
 

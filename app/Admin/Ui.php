@@ -56,7 +56,7 @@ final class Ui
         string $icon = '',
         array $attributes = []
     ): string {
-        $allowed = ['primary', 'secondary', 'danger', 'ghost'];
+        $allowed = ['primary', 'main-action', 'secondary', 'danger', 'ghost'];
         if (!in_array($variant, $allowed, true)) {
             $variant = 'secondary';
         }

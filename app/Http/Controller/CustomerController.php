@@ -12,6 +12,7 @@ use App\Services\CustomerActionService;
 use App\Services\CustomerLookupService;
 use App\Services\CustomerLogoService;
 use App\Services\LoadSecuringService;
+use App\Services\UserPreferenceService;
 use DateTimeImmutable;
 use DateTimeZone;
 use PDO;
@@ -105,7 +106,14 @@ final class CustomerController extends AbstractController
         if ($legacyTagId > 0 && !in_array($legacyTagId, $tagIds, true)) { $tagIds[] = $legacyTagId; }
         $customerTagsReady = \db_table_exists($pdo, 'customer_tags') && \db_table_exists($pdo, 'customer_tag_assignments');
         $customerTags = $customerTagsReady ? (new CustomerTagService($pdo))->all() : [];
-        $revenueOnly = trim((string)($_GET['revenue_only'] ?? '1')) !== '0';
+        $revenueOnly = UserPreferenceService::boolean($pdo, (int)(\current_user_id() ?? 0), UserPreferenceService::CUSTOMER_REVENUE_ONLY);
+        if (array_key_exists('revenue_only', $_GET)) {
+            $requestedRevenueOnly = $_GET['revenue_only'];
+            if (is_array($requestedRevenueOnly)) {
+                $requestedRevenueOnly = end($requestedRevenueOnly);
+            }
+            $revenueOnly = trim((string)$requestedRevenueOnly) !== '0';
+        }
         $revenueFilterAvailable = Auth::can('revenue.view') && RevenueService::isReady($pdo);
         $revenueFilterActive = $revenueOnly && $revenueFilterAvailable;
         $customerAlphabet = array_merge(range('A', 'Z'), ['Ä', 'Ö', 'Ü']);

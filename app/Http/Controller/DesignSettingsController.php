@@ -21,12 +21,25 @@ final class DesignSettingsController extends AbstractController
     ];
 
     private const DESIGN_KEYS = [
-        'color_primary', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface',
+        'color_primary', 'color_main_action_light', 'color_background_dark', 'color_background_light', 'color_text', 'color_surface',
+        'button_text_color', 'button_background_color', 'button_border_color', 'button_hover_text_color',
+        'button_hover_background_color', 'button_hover_border_color', 'button_focus_color',
+        'button_primary_text_color', 'button_primary_background_color', 'button_primary_border_color',
+        'button_primary_hover_text_color', 'button_primary_hover_background_color', 'button_primary_hover_border_color',
+        'button_main_action_text_color', 'button_main_action_background_color', 'button_main_action_border_color',
+        'button_main_action_hover_text_color', 'button_main_action_hover_background_color', 'button_main_action_hover_border_color',
+        'button_danger_text_color', 'button_danger_background_color', 'button_danger_border_color',
+        'button_danger_hover_text_color', 'button_danger_hover_background_color', 'button_danger_hover_border_color',
+        'button_ghost_text_color', 'button_ghost_hover_text_color', 'button_ghost_hover_background_color', 'button_ghost_hover_border_color',
         'color_success', 'color_warning', 'color_danger', 'color_info', 'chart_revenue_color', 'chart_margin_color',
         'chart_team_color_1', 'chart_team_color_2', 'chart_team_color_3', 'chart_team_color_4',
         'chart_team_color_5', 'chart_team_color_6', 'chart_team_color_7', 'chart_team_color_8',
         'font_family', 'header_logo_height', 'login_logo_height', 'public_request_logo_height',
-        'public_request_logo_height_mobile', 'main_nav_item_spacing', 'toast_duration_ms', 'admin_brand_title',
+        'public_request_logo_height_mobile', 'main_nav_item_spacing', 'button_height_px', 'button_font_size_px',
+        'button_font_weight', 'button_line_height_percent', 'button_text_transform', 'button_padding_horizontal_px',
+        'button_content_gap_px', 'button_border_width_px', 'button_border_radius_px', 'button_icon_size_px',
+        'button_hover_lift_px', 'button_transition_ms', 'button_focus_width_px', 'button_disabled_opacity_percent',
+        'toast_duration_ms', 'admin_brand_title',
         'admin_brand_subtitle', 'login_brand_subtitle', 'tab_design_style', 'tab_design_alignment',
         'tab_design_size', 'admin_footer_company_name', 'admin_footer_template', 'seo_noindex_nofollow',
     ];
@@ -252,7 +265,19 @@ final class DesignSettingsController extends AbstractController
     private function saveDesignSettings(PDO $pdo): void
     {
         $colorFallbacks = [
-            'color_primary' => '#82BC21', 'color_background_dark' => '#111429',
+            'color_primary' => '#82BC21', 'color_main_action_light' => '#EAF6D5', 'color_background_dark' => '#111429',
+            'button_text_color' => '#111429', 'button_background_color' => '#FFFFFF', 'button_border_color' => '#D0D5DD',
+            'button_hover_text_color' => '#111429', 'button_hover_background_color' => '#F8FAFC',
+            'button_hover_border_color' => '#98A2B3',
+            'button_focus_color' => '#82BC21',
+            'button_primary_text_color' => '#111429', 'button_primary_background_color' => '#82BC21', 'button_primary_border_color' => '#82BC21',
+            'button_primary_hover_text_color' => '#111429', 'button_primary_hover_background_color' => '#78AD1F', 'button_primary_hover_border_color' => '#78AD1F',
+            'button_main_action_text_color' => '#2E7D32', 'button_main_action_background_color' => '#EAF6D5', 'button_main_action_border_color' => '#2E7D32',
+            'button_main_action_hover_text_color' => '#FFFFFF', 'button_main_action_hover_background_color' => '#2E7D32', 'button_main_action_hover_border_color' => '#2E7D32',
+            'button_danger_text_color' => '#FFFFFF', 'button_danger_background_color' => '#B42318', 'button_danger_border_color' => '#B42318',
+            'button_danger_hover_text_color' => '#FFFFFF', 'button_danger_hover_background_color' => '#9E1F15', 'button_danger_hover_border_color' => '#9E1F15',
+            'button_ghost_text_color' => '#111429', 'button_ghost_hover_text_color' => '#111429',
+            'button_ghost_hover_background_color' => '#F8FAFC', 'button_ghost_hover_border_color' => '#D0D5DD',
             'color_background_light' => '#F5F5F5', 'color_text' => '#000000', 'color_surface' => '#FFFFFF',
             'color_success' => '#2E7D32', 'color_warning' => '#9A5B00', 'color_danger' => '#B42318',
             'color_info' => '#175CD3', 'chart_revenue_color' => '#82BC21', 'chart_margin_color' => '#111429',
@@ -281,6 +306,20 @@ final class DesignSettingsController extends AbstractController
                 'public_request_logo_height' => (string)max(48, min(180, (int)$value)),
                 'public_request_logo_height_mobile' => (string)max(36, min(120, (int)$value)),
                 'main_nav_item_spacing' => (string)max(2, min(24, (int)$value)),
+                'button_height_px' => (string)max(36, min(64, (int)$value)),
+                'button_font_size_px' => (string)max(10, min(24, (int)$value)),
+                'button_font_weight' => (string)(max(4, min(9, (int)round(((int)$value) / 100))) * 100),
+                'button_line_height_percent' => (string)max(100, min(180, (int)$value)),
+                'button_text_transform' => in_array($value, ['none', 'uppercase'], true) ? $value : 'none',
+                'button_padding_horizontal_px' => (string)max(4, min(32, (int)$value)),
+                'button_content_gap_px' => (string)max(0, min(20, (int)$value)),
+                'button_border_width_px' => (string)max(0, min(4, (int)$value)),
+                'button_border_radius_px' => (string)max(0, min(32, (int)$value)),
+                'button_icon_size_px' => (string)max(12, min(32, (int)$value)),
+                'button_hover_lift_px' => (string)max(0, min(4, (int)$value)),
+                'button_transition_ms' => (string)max(0, min(1000, (int)$value)),
+                'button_focus_width_px' => (string)max(0, min(8, (int)$value)),
+                'button_disabled_opacity_percent' => (string)max(20, min(100, (int)$value)),
                 'toast_duration_ms' => (string)max(1500, min(30000, (int)$value)),
                 'tab_design_style' => in_array($value, ['modern', 'underline', 'cards'], true) ? $value : 'modern',
                 'tab_design_alignment' => in_array($value, ['left', 'stretch'], true) ? $value : 'left',
@@ -622,8 +661,22 @@ final class DesignSettingsController extends AbstractController
         foreach (self::DESIGN_KEYS as $key) {
             $metadata[$key] = ['text', $key, 'Globale Design-Einstellung'];
         }
-        foreach (['color_primary' => 'Logofarbe / Primärfarbe', 'color_background_dark' => 'Navbar dunkel', 'color_background_light' => 'Hintergrund dezent', 'color_text' => 'Schriftfarbe', 'color_surface' => 'Oberfläche', 'color_success' => 'Erfolg', 'color_warning' => 'Warnung', 'color_danger' => 'Fehler', 'color_info' => 'Information'] as $key => $label) {
+        foreach (['color_primary' => 'Logofarbe / Primärfarbe', 'color_main_action_light' => 'Hauptfunktion hellgrün', 'color_background_dark' => 'Navbar dunkel', 'color_background_light' => 'Hintergrund dezent', 'color_text' => 'Schriftfarbe', 'color_surface' => 'Oberfläche', 'button_text_color' => 'Sekundärbutton: Schriftfarbe', 'button_background_color' => 'Sekundärbutton: Hintergrundfarbe', 'button_border_color' => 'Sekundärbutton: Rahmenfarbe', 'button_hover_text_color' => 'Sekundärbutton: Hover-Schriftfarbe', 'button_hover_background_color' => 'Sekundärbutton: Hover-Hintergrundfarbe', 'button_hover_border_color' => 'Sekundärbutton: Hover-Rahmenfarbe', 'button_focus_color' => 'Buttons: Fokusfarbe', 'color_success' => 'Erfolg / Dunkelgrün', 'color_warning' => 'Warnung', 'color_danger' => 'Fehler', 'color_info' => 'Information'] as $key => $label) {
             $metadata[$key] = ['color', $label, 'Globale Farbe des WeConnect Design-Systems.'];
+        }
+        $variantLabels = [
+            'primary' => 'Primärbutton',
+            'main_action' => 'Hauptfunktion hellgrün',
+            'danger' => 'Gefahr-/Löschen-Button',
+            'ghost' => 'Ghost-Button',
+        ];
+        foreach ($variantLabels as $variant => $variantLabel) {
+            foreach (['text_color' => 'Schriftfarbe', 'background_color' => 'Hintergrundfarbe', 'border_color' => 'Rahmenfarbe', 'hover_text_color' => 'Hover-Schriftfarbe', 'hover_background_color' => 'Hover-Hintergrundfarbe', 'hover_border_color' => 'Hover-Rahmenfarbe'] as $suffix => $propertyLabel) {
+                $key = 'button_'.$variant.'_'.$suffix;
+                if (in_array($key, self::DESIGN_KEYS, true)) {
+                    $metadata[$key] = ['color', $variantLabel.': '.$propertyLabel, 'Variantenspezifische Buttonfarbe im WeConnect Design-System.'];
+                }
+            }
         }
         foreach (['chart_revenue_color' => 'Diagramm: Umsatz', 'chart_margin_color' => 'Diagramm: Deckungsbeitrag'] as $key => $label) {
             $metadata[$key] = ['color', $label, 'Globale Diagrammfarbe.'];
@@ -632,6 +685,20 @@ final class DesignSettingsController extends AbstractController
             $metadata['chart_team_color_'.$index] = ['color', 'Diagramm: Teamfarbe '.$index, 'Farbe der globalen Team-Farbpalette.'];
         }
         $metadata['main_nav_item_spacing'] = ['number', 'Abstand Hauptmenüpunkte', 'Gesamtzwischenraum zwischen Hauptmenüpunkten in Pixel.'];
+        $metadata['button_height_px'] = ['number', 'Globale Buttonhöhe', 'Höhe regulärer Buttons und Icon-Buttons in Pixel.'];
+        $metadata['button_font_size_px'] = ['number', 'Buttons: Schriftgröße', 'Globale Schriftgröße in Pixel.'];
+        $metadata['button_font_weight'] = ['number', 'Buttons: Schriftstärke', 'Globale Schriftstärke von 400 bis 900.'];
+        $metadata['button_line_height_percent'] = ['number', 'Buttons: Zeilenhöhe', 'Globale Zeilenhöhe in Prozent.'];
+        $metadata['button_text_transform'] = ['text', 'Buttons: Groß-/Kleinschreibung', 'Normale Schreibweise oder Großbuchstaben.'];
+        $metadata['button_padding_horizontal_px'] = ['number', 'Buttons: horizontaler Innenabstand', 'Horizontaler Innenabstand in Pixel.'];
+        $metadata['button_content_gap_px'] = ['number', 'Buttons: Icon-Text-Abstand', 'Abstand zwischen Icon und Beschriftung in Pixel.'];
+        $metadata['button_border_width_px'] = ['number', 'Buttons: Rahmenbreite', 'Globale Rahmenbreite in Pixel.'];
+        $metadata['button_border_radius_px'] = ['number', 'Buttons: Rundung', 'Globaler Eckenradius in Pixel.'];
+        $metadata['button_icon_size_px'] = ['number', 'Buttons: Icongröße', 'Globale Icongröße in Pixel.'];
+        $metadata['button_hover_lift_px'] = ['number', 'Buttons: Hover-Anhebung', 'Vertikale Bewegung beim Darüberfahren in Pixel.'];
+        $metadata['button_transition_ms'] = ['number', 'Buttons: Übergangsdauer', 'Dauer visueller Zustandswechsel in Millisekunden.'];
+        $metadata['button_focus_width_px'] = ['number', 'Buttons: Fokusbreite', 'Breite der Tastatur-Fokusmarkierung in Pixel.'];
+        $metadata['button_disabled_opacity_percent'] = ['number', 'Buttons: Deaktiviert-Deckkraft', 'Deckkraft deaktivierter Buttons in Prozent.'];
         $metadata['toast_duration_ms'] = ['number', 'Anzeigedauer Toast-Meldungen', 'Globale Anzeigedauer in Millisekunden.'];
         $metadata['public_request_logo_height'] = ['number', 'Anfrageformular: Logohöhe Desktop', 'Logohöhe in Pixel.'];
         $metadata['public_request_logo_height_mobile'] = ['number', 'Anfrageformular: Logohöhe mobil', 'Mobile Logohöhe in Pixel.'];

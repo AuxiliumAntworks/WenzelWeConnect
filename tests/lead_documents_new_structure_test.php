@@ -6,6 +6,12 @@ $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $controller = (string) file_get_contents($root.'/app/Http/Controller/LeadDocumentController.php');
 $service = (string) file_get_contents($root.'/app/Services/LeadDocumentService.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
+$view = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
+$layout = (string) file_get_contents($root.'/app/Admin/Layout.php');
+$designController = (string) file_get_contents($root.'/app/Http/Controller/DesignSettingsController.php');
+$designView = (string) file_get_contents($root.'/app/Views/settings/design.php');
+$designCss = (string) file_get_contents($root.'/public/assets/design-system/wc-design-system.css');
+$leadDetailCss = (string) file_get_contents($root.'/public/assets/admin/lead-detail-design-system.css');
 
 $expectedRoutes = [
     "->post('/admin/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit')",
@@ -44,6 +50,28 @@ foreach (['document-upload', 'document-download', 'document-delete', 'pdf-with-d
 if (str_contains($legacy, "if(\$path==='/admin/leads/pdf'")) {
     fwrite(STDERR, "Legacy lead PDF action remains.\n");
     exit(1);
+}
+
+foreach ([
+    [$view, 'wc-button wc-button--main-action wc-button--small'],
+    [$layout, "'color_main_action_light' => '#EAF6D5'"],
+    [$layout, '--w-color-main-action-light:'],
+    [$layout, "'button_height_px' => '44'"],
+    [$layout, '--w-button-height:'],
+    [$designController, "'color_main_action_light' => '#EAF6D5'"],
+    [$designController, "'button_height_px'"],
+    [$designView, 'Hauptfunktion hellgrün'],
+    [$designView, 'Höhe und Icon-Button-Breite in px'],
+    [$designCss, '--wc-color-main-action-light:'],
+    [$designCss, '--wc-control-height: var(--w-button-height, 2.75rem)'],
+    [$designCss, '.wc-button--main-action'],
+    [$leadDetailCss, '.w-lead-document-actions .wc-button'],
+    [$leadDetailCss, 'height: var(--wc-control-height)'],
+] as [$source, $needle]) {
+    if (!str_contains($source, $needle)) {
+        fwrite(STDERR, "Missing lead document open-button design invariant: {$needle}\n");
+        exit(1);
+    }
 }
 
 echo "lead_documents_new_structure_test: ok\n";

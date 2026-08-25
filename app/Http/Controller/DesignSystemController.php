@@ -95,6 +95,7 @@ final class DesignSystemController extends AbstractController
     {
         return [
             ['label' => 'Primärfarbe', 'token' => '--wc-color-primary', 'swatch' => 'primary'],
+            ['label' => 'Hauptfunktion hellgrün', 'token' => '--wc-color-main-action-light', 'swatch' => 'main-action'],
             ['label' => 'Dunkle Markenfarbe', 'token' => '--wc-color-dark', 'swatch' => 'dark'],
             ['label' => 'Hintergrund', 'token' => '--wc-color-background', 'swatch' => 'background'],
             ['label' => 'Oberfläche', 'token' => '--wc-color-surface', 'swatch' => 'surface'],

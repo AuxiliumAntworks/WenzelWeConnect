@@ -371,6 +371,37 @@ use App\Admin\Ui;
             </div>
         </section>
 
+        <section class="wc-card wc-catalog-half" id="tag-picker">
+            <div class="wc-card__header"><div><h2 class="wc-card__title">Tag-Auswahl</h2><p class="wc-card__subtitle">Kompakte Mehrfachauswahl mit sichtbaren Tags, ohne das Formular aufzuklappen.</p></div><?= Ui::badge('Global aktiv', 'success', 'check') ?></div>
+            <div class="wc-field">
+                <span class="wc-field__label" id="catalogTagPickerLabel">Tags</span>
+                <details class="wc-tag-picker" data-wc-tag-picker data-max-chips="2">
+                    <summary class="wc-tag-picker__summary" aria-labelledby="catalogTagPickerLabel" aria-describedby="catalogTagPickerHint">
+                        <span class="wc-tag-picker__icon" aria-hidden="true" uk-icon="tag"></span>
+                        <span class="wc-tag-picker__selection" data-wc-tag-picker-selection><span class="wc-tag-chip" style="--wc-tag-color:#82bc21">Bestandskunde</span><span class="wc-tag-chip" style="--wc-tag-color:#175cd3">Export</span></span>
+                        <span class="wc-tag-picker__chevron" aria-hidden="true" uk-icon="chevron-down"></span>
+                    </summary>
+                    <div class="wc-tag-picker__panel">
+                        <div class="wc-tag-picker__panel-header"><span>Tags auswählen</span><button class="wc-tag-picker__clear" type="button" data-wc-tag-picker-clear>Auswahl löschen</button></div>
+                        <div class="wc-tag-picker__options" role="group" aria-labelledby="catalogTagPickerLabel">
+                            <label class="wc-tag-picker__option" data-wc-tag-name="Bestandskunde" data-wc-tag-color="#82bc21"><input class="wc-check__control" data-wc-tag-picker-input type="checkbox" checked><span class="wc-tag-picker__dot" style="--wc-tag-color:#82bc21" aria-hidden="true"></span><span class="wc-tag-picker__option-name">Bestandskunde</span></label>
+                            <label class="wc-tag-picker__option" data-wc-tag-name="Export" data-wc-tag-color="#175cd3"><input class="wc-check__control" data-wc-tag-picker-input type="checkbox" checked><span class="wc-tag-picker__dot" style="--wc-tag-color:#175cd3" aria-hidden="true"></span><span class="wc-tag-picker__option-name">Export</span></label>
+                            <label class="wc-tag-picker__option" data-wc-tag-name="Rahmenvertrag" data-wc-tag-color="#9a5b00"><input class="wc-check__control" data-wc-tag-picker-input type="checkbox"><span class="wc-tag-picker__dot" style="--wc-tag-color:#9a5b00" aria-hidden="true"></span><span class="wc-tag-picker__option-name">Rahmenvertrag</span></label>
+                        </div>
+                        <div class="wc-tag-picker__footer"><span id="catalogTagPickerHint">Ein Treffer muss alle ausgewählten Tags besitzen.</span><strong data-wc-tag-picker-count>2 ausgewählt</strong></div>
+                    </div>
+                </details>
+            </div>
+            <ul class="wc-guideline-list">
+                <li>Für Tags wird global <code>wc-tag-picker</code> verwendet; ein einzelnes Auswahlfeld bleibt ein natives <code>wc-select</code>.</li>
+                <li>Der geschlossene Picker hat dieselbe Höhe, denselben Rahmen, Radius und Fokuszustand wie andere Formularfelder.</li>
+                <li>Höchstens zwei ausgewählte Tags erscheinen als Chips im Feld; weitere werden platzsparend als Anzahl zusammengefasst.</li>
+                <li>Die Liste öffnet als schwebendes Panel und verändert weder Filterzeile noch nachfolgenden Inhalt. Escape und ein Klick außerhalb schließen sie.</li>
+                <li>Farbe unterstützt nur die Wiedererkennung. Tag-Name und Checkbox zeigen Auswahl und Bedeutung immer zusätzlich als Text beziehungsweise Zustand.</li>
+                <li>Die Verknüpfung mehrerer Tags – etwa „alle“ oder „mindestens einer“ – wird im Fuß des Pickers eindeutig erklärt.</li>
+            </ul>
+        </section>
+
         <section class="wc-card wc-catalog-half">
             <div class="wc-card__header"><div><h2 class="wc-card__title">Auswahlkomponenten</h2><p class="wc-card__subtitle">Große Klickflächen und eindeutig erkennbare Zustände.</p></div></div>
             <div class="wc-stack wc-stack--vertical">

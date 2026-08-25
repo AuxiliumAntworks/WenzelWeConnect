@@ -50,7 +50,7 @@ final class MailTemplateSettingsController extends AbstractController
             ['title'=>'Benutzer & Leads','fields'=>[
                 'user_invitation_mail_subject'=>$text('Benutzer-Einladung · Betreff','Ihr Zugang zu Wenzel WeConnect'), 'user_invitation_mail_body'=>$area('Benutzer-Einladung · Nachricht',"Hallo {user.name}\n\nBitte legen Sie Ihr Passwort fest:\n{invite.link}"), 'user_invitation_expires_days'=>$text('Einladungslink gültig (Tage)','3')+['type'=>'number'],
                 'lead_mail_internal_subject'=>$text('Lead intern · Betreff','Lead {lead.subject}'), 'lead_mail_internal_body'=>$area('Lead intern · Nachricht',"Hallo,\n\nbitte den Lead {lead.subject} bearbeiten.\n{lead.url}"),
-                'lead_mail_external_subject'=>$text('Lead extern · Betreff','Unterlagen zu {lead.subject}'), 'lead_mail_external_body'=>$area('Lead extern · Standardtext',"Sehr geehrte Damen und Herren,\n\nanbei erhalten Sie die ausgewählten Unterlagen zu {lead.subject}."),
+                'lead_mail_external_subject'=>$text('Kundenmail aus Lead · Betreff','Nachricht zu {lead.subject}'), 'lead_mail_external_body'=>$area('Kundenmail aus Lead · Standardtext',"Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}."),
                 'lead_responsible_update_subject'=>$text('Lead-Verantwortliche · Betreff','Neuerung bei Lead {lead.subject}'), 'lead_responsible_update_body'=>$area('Lead-Verantwortliche · Nachricht',"Hallo {responsible.name},\n\nÄnderung: {lead.change}\n{lead.url}"),
                 'lead_introduction_subject'=>$text('Vorstellungsmail · Betreff',$intro['subject'] ?? ''), 'lead_introduction_body'=>$area('Vorstellungsmail · Nachricht',$intro['body'] ?? ''),
             ]],

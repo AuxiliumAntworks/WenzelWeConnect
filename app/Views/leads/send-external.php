@@ -1,34 +1,78 @@
 <?php
 declare(strict_types=1);
 
-page_start('Lead extern senden', 'Nachricht und ausgewählte Lead-Dokumente an eine externe E-Mail-Adresse senden.');
+page_start('Kundenmail schreiben', 'Mail-Lead zuerst als Entwurf speichern und anschließend bewusst über WeConnect versenden.');
+$backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/admin/leads';
 ?>
-<form method="post" class="w-form-panel" autocomplete="off">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=16">
+<link rel="stylesheet" href="/vendor/jodit/jodit.min.css">
+<?php if (isset($_GET['draft_saved'])): ?><div class="uk-alert-success" uk-alert><strong>Mail-Lead gespeichert.</strong><br>Der Entwurf wurde noch nicht versendet. Prüfen Sie die Angaben und lösen Sie den Versand mit „Mail jetzt senden“ separat aus.</div><?php endif; ?>
+<?php if (isset($_GET['test_mail_sent'])): ?><div class="uk-alert-success" uk-alert><strong>Testmail gesendet.</strong><br>Die Testmail wurde ausschließlich an <?= e($testRecipientEmail) ?> gesendet. Der Kundenmail-Entwurf bleibt offen und unversendet.</div><?php endif; ?>
+<?php if (!empty($_GET['document_error'])): ?><div class="uk-alert-warning" uk-alert><?= e((string)$_GET['document_error']) ?></div><?php endif; ?>
+<?php if ($formError !== ''): ?><div class="uk-alert-danger" uk-alert><strong>Mail konnte nicht versendet werden.</strong><br><?= e($formError) ?></div><?php endif; ?>
+<form method="post" enctype="multipart/form-data" class="w-form-panel" autocomplete="off" data-lead-mail-compose>
     <?= csrf_field() ?>
-    <input type="hidden" name="lead_id" value="<?= (int) $leadId ?>">
+    <input type="hidden" name="mail_lead_id" value="<?= (int)$mailLeadId ?>">
+    <input type="hidden" name="parent_lead_id" value="<?= (int)$parentLeadId ?>">
     <div class="w-actionbar">
-        <div><h2 class="w-card-title"><?= e((string) $lead['subject']) ?></h2><p class="w-card-subtitle"><?= e((string) $lead['customer_name']) ?></p></div>
-        <div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/show?id=<?= (int) $leadId ?>">Zurück</a><a class="uk-button uk-button-default" href="/admin/settings/mail-templates"><span uk-icon="settings"></span> Standardtext</a></div>
+        <div>
+            <h2 class="w-card-title">Mail an Kunden schreiben</h2>
+            <p class="w-card-subtitle"><?= $mailLeadId > 0 ? 'Gespeicherter Mail-Lead #'.(int)$mailLeadId.' · noch nicht versendet' : 'Unternehmen und Ansprechpartner bestimmen den Empfänger. Zuerst wird ein Mail-Lead-Entwurf angelegt.' ?></p>
+        </div>
+        <div class="w-actions">
+            <a class="wc-button wc-button--ghost" href="<?= e($backUrl) ?>"><span uk-icon="arrow-left"></span> Zurück</a>
+            <a class="wc-button wc-button--secondary" href="/admin/settings/mail-templates"><span uk-icon="settings"></span> Standardtext</a>
+        </div>
     </div>
+
     <div class="uk-grid-small" uk-grid>
+        <div class="uk-width-1-2@m">
+            <label for="leadMailCustomerSearch">Kunde *</label>
+            <div class="w-outlook-live-field">
+                <div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="search"></span><input class="uk-input" type="search" id="leadMailCustomerSearch" value="<?= e($selectedCustomerLabel) ?>" placeholder="Unternehmen suchen …" autocomplete="off" aria-autocomplete="list" aria-controls="leadMailCustomerResults" required></div>
+                <input type="hidden" name="customer_id" id="leadMailCustomerId" value="<?= (int)$selectedCustomerId ?>">
+                <div class="w-lead-live-results" id="leadMailCustomerResults" role="listbox"></div>
+            </div>
+        </div>
+        <div class="uk-width-1-2@m">
+            <label for="leadMailContactSearch">Ansprechpartner mit E-Mail-Adresse *</label>
+            <div class="w-outlook-live-field">
+                <div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="user"></span><input class="uk-input" type="search" id="leadMailContactSearch" value="<?= e($selectedContactLabel) ?>" placeholder="Ansprechpartner suchen …" autocomplete="off" aria-autocomplete="list" aria-controls="leadMailContactResults"<?= $selectedCustomerId < 1 ? ' disabled' : '' ?> required></div>
+                <input type="hidden" name="customer_contact_id" id="leadMailContactId" value="<?= (int)$selectedContactId ?>">
+                <div class="w-lead-live-results" id="leadMailContactResults" role="listbox"></div>
+            </div>
+            <div class="w-small w-muted uk-margin-small-top">Es können nur Ansprechpartner mit gültiger E-Mail-Adresse übernommen werden.</div>
+        </div>
+
         <div class="uk-width-1-1"><?= wenzel_m365_sender_select_html($senderOptions, $senderSelected) ?></div>
-        <div class="uk-width-1-1"><label for="leadExternalTo">E-Mail-Adresse *</label><input class="uk-input" type="email" id="leadExternalTo" name="to_email" value="<?= e($recipientDefault) ?>" required autocomplete="email" placeholder="empfaenger@unternehmen.at"></div>
+        <div class="uk-width-1-2@m"><label for="leadMailCc">CC</label><textarea class="uk-textarea" id="leadMailCc" name="cc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="cc@firma.at; weitere@firma.at"><?= e($ccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Mehrere Adressen mit Komma, Semikolon oder Zeilenumbruch trennen.</div></div>
+        <div class="uk-width-1-2@m"><label for="leadMailBcc">BCC</label><textarea class="uk-textarea" id="leadMailBcc" name="bcc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="bcc@firma.at; weitere@firma.at"><?= e($bccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">BCC bleibt für die übrigen Empfänger unsichtbar. Das zentrale Archiv-BCC wird zusätzlich ergänzt.</div></div>
         <div class="uk-width-1-1"><label for="leadExternalSubject">Betreff *</label><input class="uk-input" id="leadExternalSubject" name="subject" value="<?= e($subjectDefault) ?>" required></div>
-        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody" name="body" rows="10" data-editorjs="on" data-editor-type="mail" required><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Der Standardtext wird unter <a href="/admin/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt. Verfügbare Variablen: <code>{lead.subject}</code> <code>{lead.type}</code> <code>{lead.status}</code> <code>{customer.name}</code> <code>{customer.contact_name}</code> <code>{user.name}</code>.</div></div>
-        <div class="uk-width-1-1">
-            <div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><h3 class="uk-margin-remove">Dokumente auswählen *</h3><?php if ($docs): ?><div><button class="uk-button uk-button-default uk-button-small" type="button" data-doc-select-all>Alle auswählen</button> <button class="uk-button uk-button-default uk-button-small" type="button" data-doc-clear>Auswahl löschen</button></div><?php endif; ?></div>
-            <?php if (!$docs): ?>
-                <div class="uk-alert-warning uk-margin-small-top" uk-alert>Für diesen Lead sind noch keine Dokumente vorhanden.</div>
-            <?php else: ?>
-                <div class="uk-margin-small-top" data-doc-list>
-                    <?php foreach ($docs as $document): ?><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="document_ids[]" value="<?= (int) $document['id'] ?>"> <?= e((string) $document['original_name']) ?> <span class="w-muted">(<?= e(number_format(((int) $document['file_size']) / 1024, 1, ',', '.')) ?> KB)</span></label><?php endforeach; ?>
-                </div>
+        <div class="uk-width-1-1"><label for="leadExternalBody">Nachricht *</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" id="leadExternalBody" name="body" rows="12" data-editorjs="off"><?= e($bodyDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Rich-Text-Editor wie im Newsletterbereich. Der Standardtext wird unter <a href="/admin/settings/mail-templates">Einstellungen → Mailvorlagen → Benutzer & Leads</a> gepflegt.</div></div>
+
+        <div class="uk-width-1-2@m">
+            <label for="leadMailDocuments">Anhänge</label>
+            <input class="uk-input" type="file" id="leadMailDocuments" name="documents[]" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.zip,.doc,.docx,.xls,.xlsx,.eml">
+            <div class="w-small w-muted uk-margin-small-top">Optional, maximal 20 MB je Datei. Die versendeten Anhänge werden beim Mail-Lead gespeichert.</div>
+            <?php if ($draftDocuments): ?><div class="uk-margin-small-top"><strong>Bereits am Entwurf:</strong><ul class="uk-list uk-list-small"><?php foreach ($draftDocuments as $document): ?><li><span uk-icon="attachment"></span> <?= e((string)$document['original_name']) ?></li><?php endforeach; ?></ul></div><?php endif; ?>
+        </div>
+        <div class="uk-width-1-2@m">
+            <label>Signatur</label>
+            <div class="w-soft uk-padding-small"><div class="w-small w-muted uk-margin-small-bottom">Die zentrale Signatur des angemeldeten Benutzers wird automatisch angefügt.</div><div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px"><?= $signaturePreview ?></div></div>
+        </div>
+    </div>
+
+    <div class="uk-margin-top uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px">
+        <span class="w-small w-muted"><span uk-icon="check"></span> Speichern versendet noch keine Nachricht.<?php if ($mailLeadId > 0): ?> Testempfänger: <?= $testRecipientEmail !== '' ? e($testRecipientEmail) : 'keine gültige Benutzer-E-Mail hinterlegt' ?>.<?php endif; ?></span>
+        <div class="wc-actions">
+            <button class="wc-button wc-button--secondary" type="submit" name="mail_action" value="save"><span uk-icon="check"></span> Entwurf speichern</button>
+            <?php if ($mailLeadId > 0): ?>
+                <button class="wc-button wc-button--secondary" type="submit" name="mail_action" value="test"<?= $testRecipientEmail === '' ? ' disabled title="Beim angemeldeten Benutzer fehlt eine gültige E-Mail-Adresse."' : '' ?> onclick="return confirm('Testmail ausschließlich an Ihre Benutzer-E-Mail senden? Der Kundenmail-Entwurf bleibt unversendet.');"><span uk-icon="user"></span> Testmail an mich</button>
+                <button class="wc-button wc-button--primary" type="submit" name="mail_action" value="send" onclick="return confirm('Diese Kundenmail jetzt über WeConnect versenden?');"><span uk-icon="mail"></span> Mail jetzt senden</button>
             <?php endif; ?>
         </div>
     </div>
-    <div class="uk-margin-top"><button class="uk-button w-primary"<?= !$docs ? ' disabled' : '' ?>><span uk-icon="mail"></span> Extern senden</button></div>
 </form>
-<script>
-(function(){var form=document.currentScript.previousElementSibling;if(!form)return;var boxes=function(){return Array.from(form.querySelectorAll('input[name="document_ids[]"]'));};var all=form.querySelector('[data-doc-select-all]'),clear=form.querySelector('[data-doc-clear]');if(all)all.addEventListener('click',function(){boxes().forEach(function(box){box.checked=true;});});if(clear)clear.addEventListener('click',function(){boxes().forEach(function(box){box.checked=false;});});})();
-</script>
+<script src="/vendor/jodit/jodit.min.js"></script>
+<script src="/assets/admin/lead-mail-compose.js?v=2"></script>
 <?php page_end(); ?>

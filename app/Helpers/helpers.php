@@ -5,6 +5,39 @@ function e(?string $value): string
 }
 
 /**
+ * Liefert einen sicheren Tag-Hintergrund mit automatisch kontrastreicher Schrift.
+ * Helle Farben verwenden dunkle Schrift, dunkle Farben weiße Schrift.
+ */
+function wenzel_tag_badge_style(?string $backgroundColor): string
+{
+    $background = strtoupper(trim((string)$backgroundColor));
+    if (preg_match('/^#([0-9A-F])([0-9A-F])([0-9A-F])$/', $background, $matches)) {
+        $background = '#'.$matches[1].$matches[1].$matches[2].$matches[2].$matches[3].$matches[3];
+    }
+    if (!preg_match('/^#[0-9A-F]{6}$/', $background)) {
+        $background = '#667085';
+    }
+
+    $relativeLuminance = static function (string $hex): float {
+        $channels = [];
+        foreach ([1, 3, 5] as $offset) {
+            $channel = hexdec(substr($hex, $offset, 2)) / 255;
+            $channels[] = $channel <= 0.03928 ? $channel / 12.92 : (($channel + 0.055) / 1.055) ** 2.4;
+        }
+        return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+    };
+
+    $backgroundLuminance = $relativeLuminance($background);
+    $dark = '#111429';
+    $darkLuminance = $relativeLuminance($dark);
+    $darkContrast = ($backgroundLuminance + 0.05) / ($darkLuminance + 0.05);
+    $lightContrast = 1.05 / ($backgroundLuminance + 0.05);
+    $text = $darkContrast >= $lightContrast ? $dark : '#FFFFFF';
+
+    return 'background-color:'.$background.';color:'.$text.';border:1px solid rgba(17,20,41,.16)';
+}
+
+/**
  * Formatiert Benutzer für alphabetische Verantwortlichenlisten einheitlich als
  * "Nachname, Vorname". Historische Datensätze ohne getrennte Namensfelder
  * werden best-effort über das letzte Wort des Anzeigenamens einsortiert.

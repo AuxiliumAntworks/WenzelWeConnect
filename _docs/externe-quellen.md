@@ -66,3 +66,9 @@ rg -n "https?://|cdn.jsdelivr|unpkg|fonts.googleapis|fonts.gstatic" app public -
 ```
 
 Treffer sind entweder zu lokalisieren oder in dieser Datei zu begruenden.
+## WeMail
+
+- Geplante Runtime-URL: `https://wemail.wenzel-logistics.com`
+- Technische Anwendung: identisch mit WeConnect; interner Einstieg `/mail`
+- Externe Abhängigkeit: Microsoft Graph für persönliche und freigegebene Postfächer
+- Infrastruktur: zusätzlicher DNS-/TLS-/Webserver-Host auf dasselbe `public/`-Verzeichnis; Root-Weiterleitung auf `/mail`

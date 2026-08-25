@@ -62,7 +62,7 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | `lead_entries` | InnoDB | utf8mb4_unicode_ci | 48 | 0.02 MB | 0.03 MB |  |
 | `lead_entry_comments` | InnoDB | utf8mb4_unicode_ci | 0 | 0.02 MB | 0.05 MB |  |
 | `lead_follow_up_outlook_events` | InnoDB | utf8mb4_unicode_ci | 2 | 0.02 MB | 0.06 MB |  |
-| `lead_mail_log` | InnoDB | utf8mb4_unicode_ci | 19 | 0.05 MB | 0.02 MB |  |
+| `lead_mail_log` | InnoDB | utf8mb4_unicode_ci | 20 | 0.05 MB | 0.02 MB |  |
 | `lead_outlook_inbox` | InnoDB | utf8mb4_unicode_ci | 15 | 0.02 MB | 0.05 MB |  |
 | `lead_statuses` | InnoDB | utf8mb4_unicode_ci | 6 | 0.02 MB | 0.02 MB |  |
 | `lead_types` | InnoDB | utf8mb4_unicode_ci | 6 | 0.02 MB | 0.02 MB |  |
@@ -140,6 +140,7 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | `user_m365_connections` | InnoDB | utf8mb4_unicode_ci | 2 | 0.02 MB | 0.03 MB |  |
 | `user_m365_mailboxes` | InnoDB | utf8mb4_unicode_ci | 4 | 0.03 MB | 0.03 MB |  |
 | `user_m365_mail_preferences` | InnoDB | utf8mb4_unicode_ci | 2 | 0.03 MB | 0.00 MB |  |
+| `user_preferences` | InnoDB | utf8mb4_unicode_ci | 0 | 0.02 MB | 0.02 MB |  |
 | `user_roles` | InnoDB | utf8mb4_unicode_ci | 19 | 0.02 MB | 0.00 MB |  |
 | `user_webauthn_credentials` | InnoDB | utf8mb4_unicode_ci | 0 | 0.02 MB | 0.05 MB |  |
 | `wenzel_contacts` | InnoDB | utf8mb4_unicode_ci | 13 | 0.02 MB | 0.02 MB |  |
@@ -1481,6 +1482,7 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | `sent_by` | `int(10) unsigned` | YES | `NULL` |  |  |  |
 | `to_email` | `text` | NO |  |  |  |  |
 | `cc_email` | `text` | YES | `NULL` |  |  |  |
+| `bcc_email` | `text` | YES | `NULL` |  |  |  |
 | `subject` | `varchar(255)` | NO |  |  |  |  |
 | `body` | `longtext` | YES | `NULL` |  |  |  |
 | `attachment_names` | `longtext` | YES | `NULL` |  |  |  |
@@ -3759,6 +3761,25 @@ Zugangsdaten werden in dieser Dokumentation bewusst nicht ausgegeben.
 | Name | Eindeutig | Typ | Spalten |
 | --- | --- | --- | --- |
 | `PRIMARY` | ja | BTREE | `user_id` |
+
+### `user_preferences`
+
+Erweiterbare persönliche Anzeige- und Filtereinstellungen. Die fachlichen Definitionen, Datentypen, Standardwerte, Beschriftungen und erforderlichen Berechtigungen werden zentral durch `UserPreferenceService` vorgegeben; gespeichert werden nur benutzerbezogene Abweichungen beziehungsweise Entscheidungen.
+
+| Spalte | Typ | Null | Default | Key | Extra | Kommentar |
+| --- | --- | --- | --- | --- | --- | --- |
+| `user_id` | `int(10) unsigned` | NO |  | PRI |  | Benutzerbezug |
+| `preference_key` | `varchar(120)` | NO |  | PRI |  | Stabile technische Kennung |
+| `preference_value` | `text` | YES | `NULL` |  |  | Normalisierter Einstellungswert |
+| `created_at` | `datetime` | NO |  |  |  |  |
+| `updated_at` | `datetime` | NO |  |  |  |  |
+
+**Indexe**
+
+| Name | Eindeutig | Typ | Spalten |
+| --- | --- | --- | --- |
+| `idx_user_preferences_key` | nein | BTREE | `preference_key` |
+| `PRIMARY` | ja | BTREE | `user_id`, `preference_key` |
 
 ### `user_roles`
 

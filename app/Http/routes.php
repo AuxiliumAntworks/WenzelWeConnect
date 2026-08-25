@@ -326,6 +326,8 @@ $router->get('/admin/leads/customer-search', [LeadLookupController::class, 'cust
 $router->get('/admin/leads/contact-search', [LeadLookupController::class, 'contactSearch'], 'customers.view');
 $router->get('/admin/leads/customer-context', [LeadLookupController::class, 'customerContext'], 'customers.view');
 $router->get('/admin/leads/mail-inbox', [LeadMailInboxController::class, 'index'], 'customers.edit');
+$router->get('/mail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
+$router->get('/admin/wemail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
 $router->get('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create'], 'customers.edit');
 $router->post('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create'], 'customers.edit');
 $router->get('/admin/leads/mail-accounts', [LeadMailAccountController::class, 'index'], 'customers.edit');

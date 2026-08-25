@@ -70,7 +70,8 @@ final class NewsletterController extends AbstractController
         catch (Throwable $exception) { $images=[]; $this->setFlash('danger','Die Bildverwaltung ist derzeit nicht verfügbar.'); }
         try { $globalAttachmentImages=$service->globalAttachmentImages(); }
         catch (Throwable $exception) { $globalAttachmentImages=[]; }
-        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$service->settings()['mail_width'],'isNew'=>true,'flash'=>$this->flash()]);
+        $newsletterSettings=$service->settings();
+        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'isNew'=>true,'flash'=>$this->flash()]);
     }
 
     public function attachments(): string
@@ -158,7 +159,8 @@ final class NewsletterController extends AbstractController
         catch (Throwable $exception) { $images=[]; $this->setFlash('danger','Die Bildverwaltung ist derzeit nicht verfügbar.'); }
         try { $globalAttachmentImages=$service->globalAttachmentImages(); }
         catch (Throwable $exception) { $globalAttachmentImages=[]; }
-        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$service->settings()['mail_width'],'flash'=>$this->flash()]);
+        $newsletterSettings=$service->settings();
+        return $this->render('newsletters/template-edit',['template'=>$template,'images'=>$images,'globalAttachmentImages'=>$globalAttachmentImages,'mailWidth'=>(int)$newsletterSettings['mail_width'],'columnGap'=>(int)$newsletterSettings['column_gap'],'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],'flash'=>$this->flash()]);
     }
 
     public function saveCampaignTemplate(): never
@@ -361,6 +363,7 @@ final class NewsletterController extends AbstractController
                 $editorWarnings[]=$exception->getMessage();
             }
         }
+        $newsletterSettings=$service->settings();
         return $this->render('newsletters/campaign-edit', $senderOptions + [
             'campaign'=>$campaign,
             'lists'=>$lists,
@@ -371,7 +374,13 @@ final class NewsletterController extends AbstractController
             'campaignProgress'=>$campaignProgress,
             'campaignTemplates'=>$campaignTemplates,
             'campaignTemplateFilter'=>$campaignTemplateFilter,
-            'mailWidth'=>(int)$service->settings()['mail_width'],
+            'mailWidth'=>(int)$newsletterSettings['mail_width'],
+            'columnGap'=>(int)$newsletterSettings['column_gap'],
+            'twoColumnBackgroundColor'=>(string)$newsletterSettings['two_column_background_color'],
+            'twoColumnRatios'=>(array)$newsletterSettings['two_column_ratio_options'],
+            'twoColumnTextPaddingTop'=>(int)$newsletterSettings['two_column_text_padding_top'],
+            'twoColumnTextPaddingBottom'=>(int)$newsletterSettings['two_column_text_padding_bottom'],
+            'twoColumnTextPaddingOuter'=>(int)$newsletterSettings['two_column_text_padding_outer'],
             'deliveryFeedback'=>$deliveryFeedback,
             'feedbackOptions'=>$service->feedbackOptions(),
             'canCreateCustomer'=>Auth::can('customers.edit'),

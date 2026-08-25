@@ -33,11 +33,23 @@ if (!empty($revenueFilterAvailable)) {
 }
 $tagFilter = '';
 if (!empty($customerTagsReady)) {
-    $tagFilter = '<div><label>Tags</label><details class="uk-card uk-card-default uk-padding-small"><summary style="cursor:pointer"><span uk-icon="tag"></span> '.($tagIds === [] ? 'Alle Tags' : count($tagIds).' ausgewählt').'</summary><div class="uk-margin-small-top" style="max-height:220px;overflow:auto">';
-    foreach ($customerTags as $tag) {
-        $tagFilter .= '<label class="uk-display-block uk-margin-small-bottom"><input class="uk-checkbox customerLiveSearchTag" type="checkbox" name="tag_ids[]" value="'.(int)$tag['id'].'"'.(in_array((int)$tag['id'], $tagIds, true) ? ' checked' : '').'> <span class="uk-label" style="background:'.e((string)$tag['color']).'">'.e((string)$tag['name']).'</span></label>';
+    $selectedCustomerTags = array_values(array_filter($customerTags, static fn(array $tag): bool => in_array((int)$tag['id'], $tagIds, true)));
+    $tagSelection = '<span class="wc-tag-picker__placeholder">Alle Tags</span>';
+    if ($selectedCustomerTags !== []) {
+        $tagSelection = '';
+        foreach (array_slice($selectedCustomerTags, 0, 2) as $tag) {
+            $tagSelection .= '<span class="wc-tag-chip" style="--wc-tag-color:'.e((string)$tag['color']).'">'.e((string)$tag['name']).'</span>';
+        }
+        if (count($selectedCustomerTags) > 2) {
+            $tagSelection .= '<span class="wc-tag-picker__more">+'.(count($selectedCustomerTags) - 2).'</span>';
+        }
     }
-    $tagFilter .= '</div><div class="w-small w-muted">Nur Unternehmen mit allen ausgewählten Tags.</div></details></div>';
+    $selectedTagLabel = count($selectedCustomerTags) === 1 ? '1 ausgewählt' : count($selectedCustomerTags).' ausgewählt';
+    $tagFilter = '<div class="wc-field wc-tag-picker-field"><span class="wc-field__label" id="customerTagFilterLabel">Tags</span><details class="wc-tag-picker" data-wc-tag-picker data-max-chips="2"><summary class="wc-tag-picker__summary" aria-labelledby="customerTagFilterLabel" aria-describedby="customerTagFilterHint"><span class="wc-tag-picker__icon" aria-hidden="true" uk-icon="tag"></span><span class="wc-tag-picker__selection" data-wc-tag-picker-selection>'.$tagSelection.'</span><span class="wc-tag-picker__chevron" aria-hidden="true" uk-icon="chevron-down"></span></summary><div class="wc-tag-picker__panel"><div class="wc-tag-picker__panel-header"><span>Tags auswählen</span><button class="wc-tag-picker__clear" type="button" data-wc-tag-picker-clear'.($selectedCustomerTags === [] ? ' disabled' : '').'>Auswahl löschen</button></div><div class="wc-tag-picker__options" role="group" aria-labelledby="customerTagFilterLabel">';
+    foreach ($customerTags as $tag) {
+        $tagFilter .= '<label class="wc-tag-picker__option" data-wc-tag-name="'.e((string)$tag['name']).'" data-wc-tag-color="'.e((string)$tag['color']).'"><input class="wc-check__control customerLiveSearchTag" data-wc-tag-picker-input type="checkbox" name="tag_ids[]" value="'.(int)$tag['id'].'"'.(in_array((int)$tag['id'], $tagIds, true) ? ' checked' : '').'><span class="wc-tag-picker__dot" style="--wc-tag-color:'.e((string)$tag['color']).'" aria-hidden="true"></span><span class="wc-tag-picker__option-name">'.e((string)$tag['name']).'</span></label>';
+    }
+    $tagFilter .= '</div><div class="wc-tag-picker__footer"><span id="customerTagFilterHint">Nur Unternehmen mit allen ausgewählten Tags.</span><strong data-wc-tag-picker-count>'.$selectedTagLabel.'</strong></div></div></details></div>';
 }
 echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="customerLiveSearchForm"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label>Suche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Nummer, UID, Ort oder Tag" value="'.e($q).'"></div><div><label>Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div>'.$tagFilter.$revenueCheckbox.'<div><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button></div><div><a class="uk-button uk-button-default" href="/admin/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><a class="uk-button w-primary" href="/admin/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
 
@@ -70,7 +82,7 @@ foreach ($customers as $c) {
         [$rowTagId, $rowTagName, $rowTagColor] = array_pad(explode('::', $tagData, 3), 3, '');
         if ($rowTagName === '') { continue; }
         $tagUrl = '/admin/customers?'.http_build_query(['tag_ids'=>[(int)$rowTagId],'revenue_only'=>$revenueOnly ? '1' : '0','sort'=>'name','direction'=>'asc']);
-        $customerTagHtml .= '<a class="uk-label uk-margin-small-right uk-margin-small-top" style="background:'.e($rowTagColor ?: '#667085').'" href="'.e($tagUrl).'" title="Nach diesem Tag filtern">'.e($rowTagName).'</a>';
+        $customerTagHtml .= '<a class="uk-label uk-margin-small-right uk-margin-small-top" style="'.e(wenzel_tag_badge_style($rowTagColor)).'" href="'.e($tagUrl).'" title="Nach diesem Tag filtern">'.e($rowTagName).'</a>';
     }
 
     $revenueCells = '';

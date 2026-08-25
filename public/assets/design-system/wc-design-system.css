@@ -10,6 +10,8 @@
 :root {
   /* Marke – Werte werden über Layout::settings() in --w-* administriert. */
   --wc-color-primary: var(--w-primary, #82bc21);
+  --wc-color-main-action-light: var(--w-color-main-action-light, #eaf6d5);
+  --wc-color-main-action-dark: var(--w-color-success, #2e7d32);
   --wc-color-primary-strong: #5f9208;
   --wc-color-primary-strong: color-mix(in srgb, var(--wc-color-primary) 68%, var(--wc-color-dark, #111429));
   --wc-color-dark: var(--w-dark, #111429);
@@ -30,6 +32,52 @@
   --wc-color-info-surface: #eff6ff;
   --wc-color-neutral: #667085;
   --wc-color-neutral-surface: #f2f4f7;
+
+  /* Buttons – zentral unter Design & PDF administrierbar. */
+  --wc-button-font-size: var(--w-button-font-size, 0.875rem);
+  --wc-button-font-weight: var(--w-button-font-weight, 800);
+  --wc-button-line-height: var(--w-button-line-height, 1.15);
+  --wc-button-text-transform: var(--w-button-text-transform, none);
+  --wc-button-padding-inline: var(--w-button-padding-horizontal, 1rem);
+  --wc-button-content-gap: var(--w-button-content-gap, 0.5rem);
+  --wc-button-border-width: var(--w-button-border-width, 1px);
+  --wc-button-border-radius: var(--w-button-border-radius, 0.75rem);
+  --wc-button-icon-size: var(--w-button-icon-size, 1.125rem);
+  --wc-button-hover-lift: var(--w-button-hover-lift, 1px);
+  --wc-button-transition: var(--w-button-transition, 150ms) ease;
+  --wc-button-focus-width: var(--w-button-focus-width, 3px);
+  --wc-button-disabled-opacity: var(--w-button-disabled-opacity, 0.5);
+  --wc-button-text-color: var(--w-button-text-color, #111429);
+  --wc-button-background-color: var(--w-button-background-color, #ffffff);
+  --wc-button-border-color: var(--w-button-border-color, #d0d5dd);
+  --wc-button-hover-text-color: var(--w-button-hover-text-color, #111429);
+  --wc-button-hover-background-color: var(--w-button-hover-background-color, #f8fafc);
+  --wc-button-hover-border-color: var(--w-button-hover-border-color, #98a2b3);
+  --wc-button-focus-color: var(--w-button-focus-color, #82bc21);
+
+  /* Buttonvarianten – Farben je Variante unter Design & PDF wartbar. */
+  --wc-button-primary-text-color: var(--w-button-primary-text-color, #111429);
+  --wc-button-primary-background-color: var(--w-button-primary-background-color, #82bc21);
+  --wc-button-primary-border-color: var(--w-button-primary-border-color, #82bc21);
+  --wc-button-primary-hover-text-color: var(--w-button-primary-hover-text-color, #111429);
+  --wc-button-primary-hover-background-color: var(--w-button-primary-hover-background-color, #78ad1f);
+  --wc-button-primary-hover-border-color: var(--w-button-primary-hover-border-color, #78ad1f);
+  --wc-button-main-action-text-color: var(--w-button-main-action-text-color, #2e7d32);
+  --wc-button-main-action-background-color: var(--w-button-main-action-background-color, #eaf6d5);
+  --wc-button-main-action-border-color: var(--w-button-main-action-border-color, #2e7d32);
+  --wc-button-main-action-hover-text-color: var(--w-button-main-action-hover-text-color, #ffffff);
+  --wc-button-main-action-hover-background-color: var(--w-button-main-action-hover-background-color, #2e7d32);
+  --wc-button-main-action-hover-border-color: var(--w-button-main-action-hover-border-color, #2e7d32);
+  --wc-button-danger-text-color: var(--w-button-danger-text-color, #ffffff);
+  --wc-button-danger-background-color: var(--w-button-danger-background-color, #b42318);
+  --wc-button-danger-border-color: var(--w-button-danger-border-color, #b42318);
+  --wc-button-danger-hover-text-color: var(--w-button-danger-hover-text-color, #ffffff);
+  --wc-button-danger-hover-background-color: var(--w-button-danger-hover-background-color, #9e1f15);
+  --wc-button-danger-hover-border-color: var(--w-button-danger-hover-border-color, #9e1f15);
+  --wc-button-ghost-text-color: var(--w-button-ghost-text-color, #111429);
+  --wc-button-ghost-hover-text-color: var(--w-button-ghost-hover-text-color, #111429);
+  --wc-button-ghost-hover-background-color: var(--w-button-ghost-hover-background-color, #f8fafc);
+  --wc-button-ghost-hover-border-color: var(--w-button-ghost-hover-border-color, #d0d5dd);
 
   /* Administrierbare Aktionsfarben – globale Ampellogik. */
   --wc-action-positive: var(--w-action-positive, #82bc21);
@@ -87,16 +135,16 @@
   --wc-radius-lg: 1rem;
   --wc-radius-xl: 1.375rem;
   --wc-radius-pill: 999px;
-  --wc-control-height-sm: 2.25rem;
-  --wc-control-height: 2.75rem;
+  --wc-control-height-sm: max(2.25rem, calc(var(--wc-control-height) - 0.5rem));
+  --wc-control-height: var(--w-button-height, 2.75rem);
   --wc-control-height-lg: 3.25rem;
-  --wc-click-target-min: 2.75rem;
+  --wc-click-target-min: var(--wc-control-height);
 
   /* Schatten und Fokus. */
   --wc-shadow-sm: 0 2px 8px rgba(17, 20, 41, 0.06);
   --wc-shadow-md: 0 10px 30px rgba(17, 20, 41, 0.08);
   --wc-shadow-lg: 0 22px 62px rgba(17, 20, 41, 0.14);
-  --wc-focus-ring: 0 0 0 3px rgba(130, 188, 33, 0.30);
+  --wc-focus-ring: 0 0 0 var(--wc-button-focus-width) color-mix(in srgb, var(--wc-button-focus-color) 45%, transparent);
   --wc-transition-fast: 150ms ease;
   --wc-transition-normal: 220ms ease;
 
@@ -140,25 +188,27 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--wc-space-2);
+  gap: var(--wc-button-content-gap);
   min-height: var(--wc-control-height);
-  padding: 0 var(--wc-space-4);
-  border: 1px solid transparent;
-  border-radius: var(--wc-radius-md);
+  padding: 0 var(--wc-button-padding-inline);
+  border: var(--wc-button-border-width) solid var(--wc-button-border-color);
+  border-radius: var(--wc-button-border-radius);
+  background: var(--wc-button-background-color);
+  color: var(--wc-button-text-color);
   font-family: var(--wc-font-family);
-  font-size: var(--wc-font-size-sm);
-  font-weight: var(--wc-font-weight-bold);
-  line-height: 1.15;
-  text-transform: none;
+  font-size: var(--wc-button-font-size);
+  font-weight: var(--wc-button-font-weight);
+  line-height: var(--wc-button-line-height);
+  text-transform: var(--wc-button-text-transform);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--wc-transition-fast), border-color var(--wc-transition-fast), color var(--wc-transition-fast), box-shadow var(--wc-transition-fast), transform var(--wc-transition-fast);
+  transition: background-color var(--wc-button-transition), border-color var(--wc-button-transition), color var(--wc-button-transition), box-shadow var(--wc-button-transition), transform var(--wc-button-transition);
 }
 
 .wc-button:hover,
 .wc-design-system .uk-button:hover {
   text-decoration: none;
-  transform: translateY(-1px);
+  transform: translateY(calc(-1 * var(--wc-button-hover-lift)));
 }
 
 .wc-button:active,
@@ -166,58 +216,86 @@
   transform: translateY(0);
 }
 
+.wc-button:disabled,
+.wc-button[aria-disabled="true"],
+.wc-design-system .uk-button:disabled {
+  opacity: var(--wc-button-disabled-opacity);
+  cursor: not-allowed;
+}
+
 .wc-button--primary,
 .wc-design-system .w-primary,
 .wc-design-system .uk-button-primary {
-  background: var(--wc-color-primary) !important;
-  border-color: var(--wc-color-primary) !important;
-  color: var(--wc-color-dark) !important;
-  box-shadow: 0 8px 20px rgba(130, 188, 33, 0.22);
+  background: var(--wc-button-primary-background-color) !important;
+  border-color: var(--wc-button-primary-border-color) !important;
+  color: var(--wc-button-primary-text-color) !important;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--wc-button-primary-background-color) 24%, transparent);
 }
 
 .wc-button--primary:hover,
 .wc-design-system .w-primary:hover,
 .wc-design-system .uk-button-primary:hover {
-  filter: brightness(0.96);
-  color: var(--wc-color-dark) !important;
+  background: var(--wc-button-primary-hover-background-color) !important;
+  border-color: var(--wc-button-primary-hover-border-color) !important;
+  color: var(--wc-button-primary-hover-text-color) !important;
+}
+
+.wc-button--main-action {
+  background: var(--wc-button-main-action-background-color) !important;
+  border-color: var(--wc-button-main-action-border-color) !important;
+  color: var(--wc-button-main-action-text-color) !important;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--wc-button-main-action-border-color) 22%, transparent);
+}
+
+.wc-button--main-action:hover {
+  background: var(--wc-button-main-action-hover-background-color) !important;
+  border-color: var(--wc-button-main-action-hover-border-color) !important;
+  color: var(--wc-button-main-action-hover-text-color) !important;
 }
 
 .wc-button--secondary,
 .wc-design-system .uk-button-default {
-  background: var(--wc-color-surface) !important;
-  border-color: var(--wc-color-border) !important;
-  color: var(--wc-color-dark) !important;
+  background: var(--wc-button-background-color) !important;
+  border-color: var(--wc-button-border-color) !important;
+  color: var(--wc-button-text-color) !important;
   box-shadow: var(--wc-shadow-sm);
 }
 
 .wc-button--secondary:hover,
 .wc-design-system .uk-button-default:hover {
-  border-color: var(--wc-color-border-strong) !important;
-  background: var(--wc-color-surface-subtle) !important;
+  border-color: var(--wc-button-hover-border-color) !important;
+  background: var(--wc-button-hover-background-color) !important;
+  color: var(--wc-button-hover-text-color) !important;
 }
 
 .wc-button--danger,
 .wc-design-system .w-danger,
 .wc-design-system .uk-button-danger {
-  background: var(--wc-color-danger) !important;
-  border-color: var(--wc-color-danger) !important;
-  color: #ffffff !important;
+  background: var(--wc-button-danger-background-color) !important;
+  border-color: var(--wc-button-danger-border-color) !important;
+  color: var(--wc-button-danger-text-color) !important;
 }
 
 .wc-button--danger:hover,
 .wc-design-system .w-danger:hover,
 .wc-design-system .uk-button-danger:hover {
-  background: color-mix(in srgb, var(--wc-color-danger) 88%, #000000 12%) !important;
-  border-color: color-mix(in srgb, var(--wc-color-danger) 88%, #000000 12%) !important;
-  color: #ffffff !important;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--wc-color-danger) 24%, transparent);
+  background: var(--wc-button-danger-hover-background-color) !important;
+  border-color: var(--wc-button-danger-hover-border-color) !important;
+  color: var(--wc-button-danger-hover-text-color) !important;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--wc-button-danger-hover-background-color) 24%, transparent);
 }
 
 .wc-button--ghost {
   background: transparent;
   border-color: transparent;
-  color: var(--wc-color-dark);
+  color: var(--wc-button-ghost-text-color);
   box-shadow: none;
+}
+
+.wc-button--ghost:hover {
+  background: var(--wc-button-ghost-hover-background-color);
+  border-color: var(--wc-button-ghost-hover-border-color);
+  color: var(--wc-button-ghost-hover-text-color);
 }
 
 .wc-button--icon,
@@ -245,9 +323,9 @@
   display: inline-flex !important;
   align-items: center;
   justify-content: center;
-  width: 1.125rem !important;
-  height: 1.125rem !important;
-  flex: 0 0 1.125rem;
+  width: var(--wc-button-icon-size) !important;
+  height: var(--wc-button-icon-size) !important;
+  flex: 0 0 var(--wc-button-icon-size);
   margin: 0 !important;
   line-height: 0;
   transform: none;
@@ -277,8 +355,8 @@
 .wc-button--small,
 .wc-design-system .uk-button-small {
   min-height: var(--wc-control-height-sm);
-  padding-inline: var(--wc-space-3);
-  font-size: var(--wc-font-size-xs);
+  padding-inline: var(--wc-button-padding-inline);
+  font-size: var(--wc-button-font-size);
 }
 
 /* Icon-Buttons bleiben auch zusammen mit der Small-Variante quadratisch und
@@ -390,6 +468,248 @@
 .wc-field--error :where(.wc-input, .wc-select, .wc-textarea) {
   border-color: var(--wc-color-danger);
   background: var(--wc-color-danger-surface);
+}
+
+/* Tag-Picker: kompakte Mehrfachauswahl mit sichtbaren Auswahl-Chips. */
+.wc-tag-picker-field {
+  min-width: 17rem;
+}
+
+.wc-tag-picker {
+  position: relative;
+  min-width: 0;
+}
+
+.wc-tag-picker__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--wc-space-2);
+  width: 100%;
+  min-height: var(--wc-control-height);
+  box-sizing: border-box;
+  padding: 0 var(--wc-space-3);
+  overflow: hidden;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-md);
+  background: var(--wc-color-surface-subtle);
+  color: var(--wc-color-text);
+  font-size: var(--wc-font-size-sm);
+  font-weight: var(--wc-font-weight-medium);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color var(--wc-transition-fast), background-color var(--wc-transition-fast), box-shadow var(--wc-transition-fast);
+}
+
+.wc-tag-picker__summary::-webkit-details-marker {
+  display: none;
+}
+
+.wc-tag-picker__summary::marker {
+  content: "";
+}
+
+.wc-tag-picker__summary:hover,
+.wc-tag-picker[open] > .wc-tag-picker__summary {
+  border-color: var(--wc-color-primary);
+  background: var(--wc-color-surface);
+}
+
+.wc-tag-picker__icon,
+.wc-tag-picker__chevron {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: var(--wc-color-text-muted);
+}
+
+.wc-tag-picker.has-selection .wc-tag-picker__icon {
+  color: var(--wc-color-primary-strong);
+}
+
+.wc-tag-picker__selection {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  gap: var(--wc-space-1);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.wc-tag-picker__placeholder {
+  overflow: hidden;
+  color: var(--wc-color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 8rem;
+  min-height: 1.55rem;
+  padding: 0 var(--wc-space-2);
+  overflow: hidden;
+  border: 1px solid var(--wc-color-border);
+  border-color: color-mix(in srgb, var(--wc-tag-color, var(--wc-color-neutral)) 44%, var(--wc-color-border));
+  border-radius: var(--wc-radius-pill);
+  background: var(--wc-color-neutral-surface);
+  background: color-mix(in srgb, var(--wc-tag-color, var(--wc-color-neutral)) 16%, var(--wc-color-surface));
+  color: var(--wc-color-dark);
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-semibold);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-tag-picker__more {
+  flex: 0 0 auto;
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-bold);
+}
+
+.wc-tag-picker__chevron {
+  transition: transform var(--wc-transition-fast);
+}
+
+.wc-tag-picker[open] .wc-tag-picker__chevron {
+  transform: rotate(180deg);
+}
+
+.wc-tag-picker__panel {
+  position: absolute;
+  z-index: var(--wc-z-dropdown);
+  top: calc(100% + var(--wc-space-2));
+  left: 0;
+  display: grid;
+  width: max(100%, 20rem);
+  max-width: min(24rem, calc(100vw - 2rem));
+  overflow: hidden;
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-lg);
+  background: var(--wc-color-surface);
+  color: var(--wc-color-text);
+  box-shadow: var(--wc-shadow-lg);
+}
+
+.wc-tag-picker__panel-header,
+.wc-tag-picker__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--wc-space-3);
+  padding: var(--wc-space-3) var(--wc-space-4);
+}
+
+.wc-tag-picker__panel-header {
+  border-bottom: 1px solid var(--wc-color-border);
+  font-size: var(--wc-font-size-sm);
+  font-weight: var(--wc-font-weight-bold);
+}
+
+.wc-tag-picker__clear {
+  padding: var(--wc-space-1);
+  border: 0;
+  background: transparent;
+  color: var(--wc-color-primary-strong);
+  font: inherit;
+  font-size: var(--wc-font-size-xs);
+  font-weight: var(--wc-font-weight-semibold);
+  cursor: pointer;
+}
+
+.wc-tag-picker__clear:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.wc-tag-picker__clear:disabled {
+  color: var(--wc-color-text-subtle);
+  cursor: default;
+}
+
+.wc-tag-picker__options {
+  display: grid;
+  gap: var(--wc-space-1);
+  max-height: 13.75rem;
+  padding: var(--wc-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.wc-design-system .wc-tag-picker__option {
+  display: flex;
+  align-items: center;
+  gap: var(--wc-space-3);
+  min-height: var(--wc-click-target-min);
+  margin: 0;
+  padding: var(--wc-space-2);
+  border-radius: var(--wc-radius-sm);
+  color: var(--wc-color-text);
+  cursor: pointer;
+}
+
+.wc-tag-picker__option:hover,
+.wc-tag-picker__option:has(.wc-check__control:checked) {
+  background: var(--wc-color-neutral-surface);
+}
+
+.wc-tag-picker__dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: 0 0 auto;
+  border: 2px solid var(--wc-color-surface);
+  border-radius: 50%;
+  background: var(--wc-tag-color, var(--wc-color-neutral));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--wc-tag-color, var(--wc-color-neutral)) 55%, var(--wc-color-border));
+}
+
+.wc-tag-picker__option-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--wc-font-size-sm);
+  font-weight: var(--wc-font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-tag-picker__footer {
+  align-items: flex-start;
+  border-top: 1px solid var(--wc-color-border);
+  background: var(--wc-color-surface-muted);
+  color: var(--wc-color-text-muted);
+  font-size: var(--wc-font-size-xs);
+  line-height: var(--wc-line-height-normal);
+}
+
+.wc-tag-picker__footer strong {
+  flex: 0 0 auto;
+  color: var(--wc-color-text);
+  white-space: nowrap;
+}
+
+.w-offers-actionbar .wc-tag-picker__summary {
+  height: 40px;
+  min-height: 40px;
+}
+
+/* Die dunkle Aktionsfläche schneidet Dekoration normalerweise bewusst ab.
+   Bei geöffnetem Tag-Picker muss dessen Dropdown jedoch darüber hinausragen. */
+.wc-design-system .w-actionbar:has(.wc-tag-picker[open]) {
+  z-index: calc(var(--wc-z-dropdown) - 1);
+  overflow: visible;
+}
+
+.wc-design-system .w-actionbar:has(.wc-tag-picker[open])::after {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .wc-tag-picker-field,
+  .wc-tag-picker__panel {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
 }
 
 /* Checkbox, Radio und Schalter. */
@@ -1631,6 +1951,7 @@
 }
 
 .wc-token__swatch--primary { background: var(--wc-color-primary); }
+.wc-token__swatch--main-action { background: var(--wc-color-main-action-light); }
 .wc-token__swatch--dark { background: var(--wc-color-dark); }
 .wc-token__swatch--background { background: var(--wc-color-background); }
 .wc-token__swatch--surface { background: var(--wc-color-surface); }

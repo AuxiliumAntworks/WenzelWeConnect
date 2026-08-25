@@ -49,7 +49,7 @@ foreach ($rows as $periodRow) {
     $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
 }
 ?>
-<link rel="stylesheet" href="/assets/admin/leads.css?v=14">
+<link rel="stylesheet" href="/assets/admin/leads.css?v=15">
 
 <?php if (isset($_GET['deleted'])): ?>
     <?= Ui::alert('Der Lead wurde gelöscht und aus der aktiven Übersicht entfernt.', 'success', 'Lead gelöscht') ?>
@@ -133,6 +133,7 @@ foreach ($rows as $periodRow) {
             : Ui::button('Meine Leads', '/admin/leads?scope=mine', 'secondary', 'user') ?>
         <?= Ui::button('Kalender', '/admin/leads/calendar', 'secondary', 'calendar') ?>
         <?= Ui::button('E-Mail einlesen', '/admin/leads/mail-inbox', 'secondary', 'mail') ?>
+        <?php if (\App\Auth\Auth::can('offers.mail') && \App\Auth\Auth::can('customers.edit')): ?><?= Ui::button('Mail an Kunde', '/admin/leads/send-external', 'main-action', 'mail') ?><?php endif; ?>
         <?= Ui::button('Neuer Lead', '/admin/leads/create?return_to='.$leadListReturnParam, 'primary', 'plus') ?>
     </div>
 </div>
@@ -219,24 +220,28 @@ foreach ($rows as $periodRow) {
                     <td><?= e((string)($row['user_name'] ?: '—')) ?></td>
                     <td><?= Ui::badge(\wenzel_lead_status_label($statusCode), $statusVariant) ?></td>
                     <td>
-                        <div class="wc-actions uk-flex-right">
-                            <?= Ui::button('Details', '/admin/leads/show?id='.(int)$row['id'], 'ghost', 'search', ['class' => 'wc-button--small']) ?>
+                        <div class="w-lead-list-actions">
+                            <div class="w-lead-list-actions__primary">
+                                <?= Ui::button('Details', '/admin/leads/show?id='.(int)$row['id'], 'main-action', 'search', ['class' => 'wc-button--small']) ?>
+                            </div>
                             <?php if (!$showDeleted): ?>
-                                <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
-                                    'class' => 'wc-button--small wc-button--icon',
-                                    'aria-label' => 'Lead bearbeiten',
-                                    'title' => 'Lead bearbeiten',
-                                ]) ?>
-                                <form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
-                                    <?= \csrf_field() ?>
-                                    <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
-                                    <?= Ui::button('', '', 'danger', 'trash', [
-                                        'type' => 'submit',
+                                <div class="w-lead-list-actions__secondary">
+                                    <?= Ui::button('', '/admin/leads/edit?id='.(int)$row['id'].'&return_to='.$leadListReturnParam, 'secondary', 'pencil', [
                                         'class' => 'wc-button--small wc-button--icon',
-                                        'aria-label' => 'Lead löschen',
-                                        'title' => 'Lead löschen',
+                                        'aria-label' => 'Lead bearbeiten',
+                                        'title' => 'Lead bearbeiten',
                                     ]) ?>
-                                </form>
+                                    <form method="post" action="/admin/leads/delete" onsubmit="return confirm('Lead wirklich löschen? Der Lead wird aus aktiven Listen entfernt, bleibt aber protokolliert.');">
+                                        <?= \csrf_field() ?>
+                                        <input type="hidden" name="id" value="<?= (int)$row['id'] ?>">
+                                        <?= Ui::button('', '', 'danger', 'trash', [
+                                            'type' => 'submit',
+                                            'class' => 'wc-button--small wc-button--icon',
+                                            'aria-label' => 'Lead löschen',
+                                            'title' => 'Lead löschen',
+                                        ]) ?>
+                                    </form>
+                                </div>
                             <?php endif; ?>
                         </div>
                     </td>

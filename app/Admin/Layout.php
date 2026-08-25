@@ -71,6 +71,7 @@ final class Layout
 
         $settings = [
             'color_primary' => '#82BC21',
+            'color_main_action_light' => '#EAF6D5',
             'color_background_dark' => '#111429',
             'color_background_light' => '#F5F5F5',
             'color_text' => '#000000',
@@ -81,6 +82,27 @@ final class Layout
             'color_info' => '#175CD3',
             'font_family' => 'Montserrat',
             'main_nav_item_spacing' => '9',
+            'button_height_px' => '44',
+            'button_font_size_px' => '14',
+            'button_font_weight' => '800',
+            'button_line_height_percent' => '115',
+            'button_text_transform' => 'none',
+            'button_padding_horizontal_px' => '16',
+            'button_content_gap_px' => '8',
+            'button_border_width_px' => '1',
+            'button_border_radius_px' => '12',
+            'button_icon_size_px' => '18',
+            'button_hover_lift_px' => '1',
+            'button_transition_ms' => '150',
+            'button_focus_width_px' => '3',
+            'button_disabled_opacity_percent' => '50',
+            'button_text_color' => '#111429',
+            'button_background_color' => '#FFFFFF',
+            'button_border_color' => '#D0D5DD',
+            'button_hover_text_color' => '#111429',
+            'button_hover_background_color' => '#F8FAFC',
+            'button_hover_border_color' => '#98A2B3',
+            'button_focus_color' => '#82BC21',
             'spacing_inline_px' => '8',
             'spacing_field_px' => '12',
             'spacing_block_px' => '16',
@@ -176,6 +198,7 @@ final class Layout
 
         $s = self::settings();
         $primary = e($s['color_primary'] ?? '#82BC21');
+        $mainActionLight = e($s['color_main_action_light'] ?? '#EAF6D5');
         $dark = e($s['color_background_dark'] ?? '#111429');
         $light = e($s['color_background_light'] ?? '#F5F5F5');
         $surface = e($s['color_surface'] ?? '#FFFFFF');
@@ -184,6 +207,41 @@ final class Layout
         $warning = e($s['color_warning'] ?? '#9A5B00');
         $danger = e($s['color_danger'] ?? '#B42318');
         $info = e($s['color_info'] ?? '#175CD3');
+        $buttonTextColor = e($s['button_text_color'] ?? '#111429');
+        $buttonBackgroundColor = e($s['button_background_color'] ?? '#FFFFFF');
+        $buttonBorderColor = e($s['button_border_color'] ?? '#D0D5DD');
+        $buttonHoverTextColor = e($s['button_hover_text_color'] ?? '#111429');
+        $buttonHoverBackgroundColor = e($s['button_hover_background_color'] ?? '#F8FAFC');
+        $buttonHoverBorderColor = e($s['button_hover_border_color'] ?? '#98A2B3');
+        $buttonFocusColor = e($s['button_focus_color'] ?? '#82BC21');
+        $buttonVariantDefinitions = [
+            'button-primary-text-color' => ['button_primary_text_color', '#111429'],
+            'button-primary-background-color' => ['button_primary_background_color', (string)($s['color_primary'] ?? '#82BC21')],
+            'button-primary-border-color' => ['button_primary_border_color', (string)($s['color_primary'] ?? '#82BC21')],
+            'button-primary-hover-text-color' => ['button_primary_hover_text_color', '#111429'],
+            'button-primary-hover-background-color' => ['button_primary_hover_background_color', (string)($s['color_primary'] ?? '#78AD1F')],
+            'button-primary-hover-border-color' => ['button_primary_hover_border_color', (string)($s['color_primary'] ?? '#78AD1F')],
+            'button-main-action-text-color' => ['button_main_action_text_color', (string)($s['color_success'] ?? '#2E7D32')],
+            'button-main-action-background-color' => ['button_main_action_background_color', (string)($s['color_main_action_light'] ?? '#EAF6D5')],
+            'button-main-action-border-color' => ['button_main_action_border_color', (string)($s['color_success'] ?? '#2E7D32')],
+            'button-main-action-hover-text-color' => ['button_main_action_hover_text_color', '#FFFFFF'],
+            'button-main-action-hover-background-color' => ['button_main_action_hover_background_color', (string)($s['color_success'] ?? '#2E7D32')],
+            'button-main-action-hover-border-color' => ['button_main_action_hover_border_color', (string)($s['color_success'] ?? '#2E7D32')],
+            'button-danger-text-color' => ['button_danger_text_color', '#FFFFFF'],
+            'button-danger-background-color' => ['button_danger_background_color', (string)($s['color_danger'] ?? '#B42318')],
+            'button-danger-border-color' => ['button_danger_border_color', (string)($s['color_danger'] ?? '#B42318')],
+            'button-danger-hover-text-color' => ['button_danger_hover_text_color', '#FFFFFF'],
+            'button-danger-hover-background-color' => ['button_danger_hover_background_color', (string)($s['color_danger'] ?? '#9E1F15')],
+            'button-danger-hover-border-color' => ['button_danger_hover_border_color', (string)($s['color_danger'] ?? '#9E1F15')],
+            'button-ghost-text-color' => ['button_ghost_text_color', '#111429'],
+            'button-ghost-hover-text-color' => ['button_ghost_hover_text_color', '#111429'],
+            'button-ghost-hover-background-color' => ['button_ghost_hover_background_color', '#F8FAFC'],
+            'button-ghost-hover-border-color' => ['button_ghost_hover_border_color', '#D0D5DD'],
+        ];
+        $buttonVariantVariables = '';
+        foreach ($buttonVariantDefinitions as $cssName => [$settingKey, $fallback]) {
+            $buttonVariantVariables .= '--w-'.$cssName.':'.e($s[$settingKey] ?? $fallback).';';
+        }
         $font = e($s['font_family'] ?? 'Montserrat');
         $headerLogoHeight = (int)($s['header_logo_height'] ?? 44);
         if ($headerLogoHeight < 10 || $headerLogoHeight > 240) {
@@ -194,6 +252,25 @@ final class Layout
         if ($mainNavItemSpacing < 2 || $mainNavItemSpacing > 24) {
             $mainNavItemSpacing = 9;
         }
+
+        $buttonHeight = (int)($s['button_height_px'] ?? 44);
+        if ($buttonHeight < 36 || $buttonHeight > 64) {
+            $buttonHeight = 44;
+        }
+        $buttonFontSize = max(10, min(24, (int)($s['button_font_size_px'] ?? 14)));
+        $buttonFontWeight = max(400, min(900, (int)($s['button_font_weight'] ?? 800)));
+        $buttonLineHeight = max(100, min(180, (int)($s['button_line_height_percent'] ?? 115)));
+        $buttonTextTransformValue = (string)($s['button_text_transform'] ?? 'none');
+        $buttonTextTransform = in_array($buttonTextTransformValue, ['none', 'uppercase'], true) ? $buttonTextTransformValue : 'none';
+        $buttonPaddingHorizontal = max(4, min(32, (int)($s['button_padding_horizontal_px'] ?? 16)));
+        $buttonContentGap = max(0, min(20, (int)($s['button_content_gap_px'] ?? 8)));
+        $buttonBorderWidth = max(0, min(4, (int)($s['button_border_width_px'] ?? 1)));
+        $buttonBorderRadius = max(0, min(32, (int)($s['button_border_radius_px'] ?? 12)));
+        $buttonIconSize = max(12, min(32, (int)($s['button_icon_size_px'] ?? 18)));
+        $buttonHoverLift = max(0, min(4, (int)($s['button_hover_lift_px'] ?? 1)));
+        $buttonTransition = max(0, min(1000, (int)($s['button_transition_ms'] ?? 150)));
+        $buttonFocusWidth = max(0, min(8, (int)($s['button_focus_width_px'] ?? 3)));
+        $buttonDisabledOpacity = max(20, min(100, (int)($s['button_disabled_opacity_percent'] ?? 50))) / 100;
 
         $toastDuration = (int)($s['toast_duration_ms'] ?? 5000);
         if ($toastDuration < 1500 || $toastDuration > 30000) {
@@ -266,7 +343,31 @@ final class Layout
         echo '<link rel="icon" href="/asset/favicon">';
         echo '<link rel="stylesheet" href="/storage/fonts/montserrat/montserrat-local.css?v=1">';
         echo '<link rel="stylesheet" href="/vendor/uikit/uikit.min.css">';
-        echo '<style>:root{--w-primary:' . $primary . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
+        echo '<style>:root{'
+            . '--w-button-height:' . $buttonHeight . 'px;'
+            . '--w-button-font-size:' . $buttonFontSize . 'px;'
+            . '--w-button-font-weight:' . $buttonFontWeight . ';'
+            . '--w-button-line-height:' . ($buttonLineHeight / 100) . ';'
+            . '--w-button-text-transform:' . $buttonTextTransform . ';'
+            . '--w-button-padding-horizontal:' . $buttonPaddingHorizontal . 'px;'
+            . '--w-button-content-gap:' . $buttonContentGap . 'px;'
+            . '--w-button-border-width:' . $buttonBorderWidth . 'px;'
+            . '--w-button-border-radius:' . $buttonBorderRadius . 'px;'
+            . '--w-button-icon-size:' . $buttonIconSize . 'px;'
+            . '--w-button-hover-lift:' . $buttonHoverLift . 'px;'
+            . '--w-button-transition:' . $buttonTransition . 'ms;'
+            . '--w-button-focus-width:' . $buttonFocusWidth . 'px;'
+            . '--w-button-disabled-opacity:' . $buttonDisabledOpacity . ';'
+            . '--w-button-text-color:' . $buttonTextColor . ';'
+            . '--w-button-background-color:' . $buttonBackgroundColor . ';'
+            . '--w-button-border-color:' . $buttonBorderColor . ';'
+            . '--w-button-hover-text-color:' . $buttonHoverTextColor . ';'
+            . '--w-button-hover-background-color:' . $buttonHoverBackgroundColor . ';'
+            . '--w-button-hover-border-color:' . $buttonHoverBorderColor . ';'
+            . '--w-button-focus-color:' . $buttonFocusColor . ';'
+            . $buttonVariantVariables
+            . '}</style>';
+        echo '<style>:root{--w-primary:' . $primary . ';--w-color-main-action-light:' . $mainActionLight . ';--w-dark:' . $dark . ';--w-light:' . $light . ';--w-surface:' . $surface . ';--w-text:' . $text . ';--w-color-success:' . $success . ';--w-color-warning:' . $warning . ';--w-color-danger:' . $danger . ';--w-color-info:' . $info . ';--w-font:"' . $font . '",Arial,sans-serif;--w-header-logo-height:' . $headerLogoHeight . 'px;--w-login-logo-height:' . $loginLogoHeight . 'px;--w-main-nav-item-spacing:' . $mainNavItemSpacing . 'px;--w-toast-duration:' . $toastDuration . 'ms;--w-gap-inline:' . $spacingInline . 'px;--w-gap-field:' . $spacingField . 'px;--w-gap-block:' . $spacingBlock . 'px;--w-gap-section:' . $spacingSection . 'px;--w-gap-page:' . $spacingPage . 'px;--w-action-positive:' . $actionAccept . ';--w-action-review:' . $actionChange . ';--w-action-negative:' . $actionReject . ';--w-action-on-positive:' . $actionAcceptText . ';--w-action-on-review:' . $actionChangeText . ';--w-action-on-negative:' . $actionRejectText . ';--w-chart-revenue:' . $chartRevenue . ';--w-chart-margin:' . $chartMargin . ';--w-chart-team-1:' . $chartTeamColors[0] . ';--w-chart-team-2:' . $chartTeamColors[1] . ';--w-chart-team-3:' . $chartTeamColors[2] . ';--w-chart-team-4:' . $chartTeamColors[3] . ';--w-chart-team-5:' . $chartTeamColors[4] . ';--w-chart-team-6:' . $chartTeamColors[5] . ';--w-chart-team-7:' . $chartTeamColors[6] . ';--w-chart-team-8:' . $chartTeamColors[7] . ';}</style>';
         echo '<link rel="stylesheet" href="/assets/admin/admin-pro.css?v=' . self::staticAssetVersion('assets/admin/admin-pro.css', '1456') . '">';
         echo '<link rel="stylesheet" href="/assets/admin/helpdesk.css?v=' . self::staticAssetVersion('assets/admin/helpdesk.css', '1') . '">';
         echo '<link rel="stylesheet" href="/assets/design-system/wc-design-system.css?v=' . self::staticAssetVersion('assets/design-system/wc-design-system.css', '1390') . '">';
@@ -285,7 +386,7 @@ final class Layout
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
-        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1266"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
+        echo '<script src="/assets/admin/country-select.js?v=1"></script><script src="/assets/admin/editorjs-init.js?v=1266"></script><script src="/assets/admin/mail-settings.js?v=347"></script><script src="/assets/admin/file-picker.js?v=' . self::staticAssetVersion('assets/admin/file-picker.js', '3') . '"></script><script src="/assets/admin/dropdown.js?v=1"></script><script src="/assets/admin/tag-picker.js?v=' . self::staticAssetVersion('assets/admin/tag-picker.js', '1') . '"></script><script src="/assets/admin/admin-footer-clock.js?v=' . self::staticAssetVersion('assets/admin/admin-footer-clock.js', '1') . '"></script><script src="/assets/admin/improvement-suggestions.js?v=' . self::staticAssetVersion('assets/admin/improvement-suggestions.js', '1') . '"></script><script src="/assets/admin/responsive-admin.js?v=' . self::staticAssetVersion('assets/admin/responsive-admin.js', '356') . '"></script><script src="/assets/admin/row-link.js?v=1"></script>';
         if (self::sysadminDebugModeActive()) {
             echo '<script src="/assets/admin/debug-mode.js?v=' . self::staticAssetVersion('assets/admin/debug-mode.js', '1') . '"></script>';
         }
@@ -307,6 +408,9 @@ final class Layout
         $mainItems = [
             ['/admin', 'Dashboard', 'home'],
         ];
+        if (Auth::can('customers.edit')) {
+            $mainItems[] = ['/mail', 'WeMail', 'mail'];
+        }
         if (Auth::can('revenue.view')) {
             $mainItems[] = ['/admin/revenue', 'Umsätze', 'database'];
         }

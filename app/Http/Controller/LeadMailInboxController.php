@@ -10,8 +10,16 @@ use Throwable;
 
 final class LeadMailInboxController extends AbstractController
 {
+    public function wemail(): string
+    {
+        $_GET['wemail'] = '1';
+        return $this->index();
+    }
+
     public function index(): string
     {
+        $weMailPath = (string)(parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) ?: '');
+        $isWeMail = !empty($_GET['wemail']) || in_array($weMailPath, ['/mail', '/admin/wemail'], true);
         $context = $this->context();
         $pdo = $context['pdo'];
         $currentUserId = $context['user_id'];
@@ -101,6 +109,10 @@ final class LeadMailInboxController extends AbstractController
         $selection['folder_id'] = $folderId;
         $existing = $targetOffer ? [] : $this->existingLeadMap($pdo, $rows, $currentUserId, $mailboxId, $mailbox);
 
+        if ($isWeMail) {
+            return $this->renderWeMailSurface($selection, $folders, $rows, $existing, $connectionId, $mailboxId, $folderId, $folderName, $mailbox, $q, $onlyAttachments, $error);
+        }
+
         ob_start();
         \page_start('E-Mail einlesen', $targetOffer ? 'Kundenmail auswählen und in die Angebotserfassung übernehmen.' : 'Microsoft-Konto, Postfach und Ordner auswählen und eine Nachricht als Lead übernehmen.');
         if (isset($_GET['error'])) {
@@ -145,6 +157,74 @@ final class LeadMailInboxController extends AbstractController
             echo '</div>';
             echo $this->paginationControls($pagination, $hasNextPage);
         }
+        \page_end();
+        return (string)ob_get_clean();
+    }
+
+    private function renderWeMailSurface(array $selection, array $folders, array $rows, array $existing, int $connectionId, int $mailboxId, string $folderId, string $folderName, ?array $mailbox, string $q, bool $onlyAttachments, string $error): string
+    {
+        $selectedMessageId = trim((string)($_GET['message_id'] ?? ''));
+        $selectedMessage = null;
+        foreach ($rows as $row) {
+            if ($selectedMessageId !== '' && (string)($row['id'] ?? '') === $selectedMessageId) {
+                $selectedMessage = $row;
+                break;
+            }
+        }
+        if (!$selectedMessage && $rows) {
+            $selectedMessage = $rows[0];
+            $selectedMessageId = (string)($selectedMessage['id'] ?? '');
+        }
+        $baseQuery = ['connection_id'=>$connectionId ?: null, 'mailbox_id'=>$mailboxId ?: null];
+        $mailboxAddress = trim((string)($mailbox['mailbox_address'] ?? '')) ?: 'Kein Postfach verbunden';
+
+        ob_start();
+        \page_start('WeMail', 'Outlook light für WeConnect.');
+        echo '<link rel="stylesheet" href="/assets/admin/wemail.css?v=1">';
+        echo '<div class="wemail-app" data-wemail-app>';
+        echo '<header class="wemail-topbar"><div class="wemail-topbar__brand"><button class="wemail-icon-button" type="button" data-wemail-folders-toggle aria-controls="wemailFolders" aria-expanded="true" title="Postfach ein-/ausblenden"><span uk-icon="menu"></span></button><div><strong>WeMail</strong><span>Mail und Kundenarbeit verbunden</span></div></div><div class="wemail-topbar__search"><form method="get" action="/mail"><input type="hidden" name="connection_id" value="'.$connectionId.'"><input type="hidden" name="mailbox_id" value="'.$mailboxId.'"><input type="hidden" name="folder_id" value="'.\e($folderId).'"><span uk-icon="search"></span><input type="search" name="q" value="'.\e($q).'" placeholder="E-Mails durchsuchen"><label title="Nur Nachrichten mit Anhang"><input type="checkbox" name="has_attachments" value="1"'.($onlyAttachments ? ' checked' : '').'> <span uk-icon="paperclip"></span></label></form></div><div class="wemail-topbar__actions"><a class="wc-button wc-button--primary" href="/admin/leads/send-external"><span uk-icon="pencil"></span> Neue Mail</a><a class="wc-button wc-button--ghost" href="/admin"><span uk-icon="grid"></span> WeConnect</a></div></header>';
+        echo '<button class="wemail-folder-backdrop" type="button" data-wemail-folders-close aria-label="Postfach schließen" hidden></button>';
+        echo '<div class="wemail-workspace">';
+        echo '<aside class="wemail-folders" id="wemailFolders" data-wemail-folders><div class="wemail-pane-head"><span class="wemail-pane-icon" uk-icon="mail"></span><div><strong>Postfach</strong><span>'.\e($mailboxAddress).'</span></div><button class="wemail-icon-button wemail-folders-close" type="button" data-wemail-folders-close aria-label="Postfach ausblenden"><span uk-icon="chevron-left"></span></button></div>';
+        echo '<nav class="wemail-folder-list" aria-label="Mailordner">';
+        foreach ($folders as $folder) {
+            $fid = (string)($folder['id'] ?? '');
+            if ($fid === '') { continue; }
+            $active = $fid === $folderId;
+            $folderQuery = $baseQuery + ['folder_id'=>$fid];
+            $count = isset($folder['unreadItemCount']) && (int)$folder['unreadItemCount'] > 0 ? '<span>'.(int)$folder['unreadItemCount'].'</span>' : '';
+            echo '<a class="wemail-folder'.($active ? ' is-active' : '').'" href="/mail?'.\e(http_build_query(array_filter($folderQuery, static fn($value): bool => $value !== null && $value !== ''))).'"><span uk-icon="'.($fid === 'inbox' ? 'mail' : 'folder').' "></span><strong>'.\e((string)($folder['displayName'] ?? 'Ordner')).'</strong>'.$count.'</a>';
+        }
+        echo '</nav><div class="wemail-folders__foot"><a href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Postfächer verwalten</a></div></aside>';
+        echo '<section class="wemail-messages" aria-label="Nachrichten"><div class="wemail-pane-head"><div><strong>'.\e($folderName).'</strong><span>'.count($rows).' Nachrichten geladen</span></div><a class="wemail-icon-button" href="/mail?'.\e(http_build_query(array_filter($baseQuery + ['folder_id'=>$folderId], static fn($value): bool => $value !== null && $value !== ''))).'" title="Aktualisieren"><span uk-icon="refresh"></span></a></div>';
+        if ($error !== '') {
+            echo '<div class="wemail-state is-error"><strong>Postfach nicht verfügbar</strong><span>'.\e($error).'</span></div>';
+        } elseif (!$rows) {
+            echo '<div class="wemail-state"><span uk-icon="mail"></span><strong>Keine Nachrichten</strong><span>In diesem Ordner wurden keine passenden E-Mails gefunden.</span></div>';
+        } else {
+            echo '<div class="wemail-message-list">';
+            foreach ($rows as $message) {
+                $messageId = (string)($message['id'] ?? '');
+                $from = \wenzel_graph_mail_address_text(is_array($message['from'] ?? null) ? $message['from'] : null);
+                $dt = \wenzel_graph_mail_date_to_db((string)($message['receivedDateTime'] ?? ''));
+                $query = $baseQuery + ['folder_id'=>$folderId, 'message_id'=>$messageId, 'q'=>$q !== '' ? $q : null, 'has_attachments'=>$onlyAttachments ? 1 : null];
+                echo '<a class="wemail-message'.($messageId === $selectedMessageId ? ' is-active' : '').(!empty($message['isRead']) ? '' : ' is-unread').'" href="/mail?'.\e(http_build_query(array_filter($query, static fn($value): bool => $value !== null && $value !== ''))).'"><div class="wemail-message__line"><strong>'.\e($from !== '' ? $from : 'Unbekannter Absender').'</strong><time>'.\e($dt ? date('d.m. H:i', strtotime($dt)) : '').'</time></div><div class="wemail-message__subject">'.\e((string)($message['subject'] ?? '(ohne Betreff)')).'</div><div class="wemail-message__preview">'.\e((string)($message['bodyPreview'] ?? '')).'</div>'.(!empty($message['hasAttachments']) ? '<span class="wemail-message__attachment" uk-icon="paperclip"></span>' : '').'</a>';
+            }
+            echo '</div>';
+        }
+        echo '</section>';
+        echo '<main class="wemail-reader">';
+        if (!$selectedMessage) {
+            echo '<div class="wemail-state"><span uk-icon="file-text"></span><strong>Nachricht auswählen</strong><span>Wählen Sie links eine E-Mail aus.</span></div>';
+        } else {
+            $from = \wenzel_graph_mail_address_text(is_array($selectedMessage['from'] ?? null) ? $selectedMessage['from'] : null);
+            $dt = \wenzel_graph_mail_date_to_db((string)($selectedMessage['receivedDateTime'] ?? ''));
+            $ref = \wenzel_lead_mail_source_reference((int)(\current_user_id() ?: 0), $selectedMessage, $mailboxId, $mailboxAddress);
+            $leadId = (int)($existing[$ref] ?? 0);
+            echo '<div class="wemail-reader__toolbar"><button class="wc-button wc-button--secondary" type="button" disabled title="Antworten folgt mit der nächsten WeMail-Ausbaustufe"><span uk-icon="reply"></span> Antworten</button><button class="wc-button wc-button--secondary" type="button" disabled title="Weiterleiten folgt mit der nächsten WeMail-Ausbaustufe"><span uk-icon="forward"></span> Weiterleiten</button><span class="wemail-toolbar-spacer"></span>'.($leadId > 0 ? '<a class="wc-button wc-button--main-action" href="/admin/leads/show?id='.$leadId.'"><span uk-icon="check"></span> Lead #'.$leadId.'</a>' : '<a class="wc-button wc-button--main-action" href="/admin/leads/mail-inbox/create?message_id='.\rawurlencode($selectedMessageId).'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.\rawurlencode($folderId).'"><span uk-icon="link"></span> Lead zuordnen</a>').'</div>';
+            echo '<article class="wemail-reader__content"><header><h1>'.\e((string)($selectedMessage['subject'] ?? '(ohne Betreff)')).'</h1><div class="wemail-reader__sender"><span class="wemail-avatar" uk-icon="user"></span><div><strong>'.\e($from !== '' ? $from : 'Unbekannter Absender').'</strong><span>'.\e($dt ? date('d.m.Y H:i', strtotime($dt)) : '').' · an '.\e($mailboxAddress).'</span></div></div></header><div class="wemail-reader__body">'.nl2br(\e((string)($selectedMessage['bodyPreview'] ?? ''))).'</div></article>';
+        }
+        echo '</main></div></div><script src="/assets/admin/wemail.js?v=1"></script>';
         \page_end();
         return (string)ob_get_clean();
     }

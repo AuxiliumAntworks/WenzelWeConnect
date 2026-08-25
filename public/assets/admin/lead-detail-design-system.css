@@ -123,6 +123,11 @@
   gap: var(--wc-space-2);
 }
 
+.w-lead-document-actions .wc-button {
+  height: var(--wc-control-height);
+  min-height: var(--wc-control-height);
+}
+
 .w-lead-entry-actions form,
 .w-lead-document-actions form {
   display: inline-flex;

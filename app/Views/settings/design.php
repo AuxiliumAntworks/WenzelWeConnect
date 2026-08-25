@@ -23,6 +23,61 @@ $chartDefaults = [
     'chart_team_color_4' => '#E7A73D', 'chart_team_color_5' => '#8B5FBF', 'chart_team_color_6' => '#2A9D8F',
     'chart_team_color_7' => '#D96C6C', 'chart_team_color_8' => '#65758B',
 ];
+$buttonVariants = [
+    'primary' => [
+        'label' => 'Primärbutton', 'description' => 'Allgemeine wichtigste Aktion einer Seite.',
+        'fields' => [
+            ['button_primary_text_color', 'Schriftfarbe', '#111429', '--wc-button-primary-text-color'],
+            ['button_primary_background_color', 'Hintergrundfarbe', $designValue('color_primary', '#82BC21'), '--wc-button-primary-background-color'],
+            ['button_primary_border_color', 'Rahmenfarbe', $designValue('color_primary', '#82BC21'), '--wc-button-primary-border-color'],
+            ['button_primary_hover_text_color', 'Hover-Schriftfarbe', '#111429', '--wc-button-primary-hover-text-color'],
+            ['button_primary_hover_background_color', 'Hover-Hintergrundfarbe', $designValue('color_primary', '#78AD1F'), '--wc-button-primary-hover-background-color'],
+            ['button_primary_hover_border_color', 'Hover-Rahmenfarbe', $designValue('color_primary', '#78AD1F'), '--wc-button-primary-hover-border-color'],
+        ],
+    ],
+    'main-action' => [
+        'label' => 'Hauptfunktion hellgrün', 'description' => 'Hervorgehobene fachliche Hauptfunktion innerhalb eines Bereichs.',
+        'fields' => [
+            ['button_main_action_text_color', 'Schriftfarbe', $designValue('color_success', '#2E7D32'), '--wc-button-main-action-text-color'],
+            ['button_main_action_background_color', 'Hintergrundfarbe', $designValue('color_main_action_light', '#EAF6D5'), '--wc-button-main-action-background-color'],
+            ['button_main_action_border_color', 'Rahmenfarbe', $designValue('color_success', '#2E7D32'), '--wc-button-main-action-border-color'],
+            ['button_main_action_hover_text_color', 'Hover-Schriftfarbe', '#FFFFFF', '--wc-button-main-action-hover-text-color'],
+            ['button_main_action_hover_background_color', 'Hover-Hintergrundfarbe', $designValue('color_success', '#2E7D32'), '--wc-button-main-action-hover-background-color'],
+            ['button_main_action_hover_border_color', 'Hover-Rahmenfarbe', $designValue('color_success', '#2E7D32'), '--wc-button-main-action-hover-border-color'],
+        ],
+    ],
+    'secondary' => [
+        'label' => 'Sekundärbutton', 'description' => 'Normale Aktion, Navigation und neutrale Tabellenfunktion.',
+        'fields' => [
+            ['button_text_color', 'Schriftfarbe', '#111429', '--wc-button-text-color'],
+            ['button_background_color', 'Hintergrundfarbe', '#FFFFFF', '--wc-button-background-color'],
+            ['button_border_color', 'Rahmenfarbe', '#D0D5DD', '--wc-button-border-color'],
+            ['button_hover_text_color', 'Hover-Schriftfarbe', '#111429', '--wc-button-hover-text-color'],
+            ['button_hover_background_color', 'Hover-Hintergrundfarbe', '#F8FAFC', '--wc-button-hover-background-color'],
+            ['button_hover_border_color', 'Hover-Rahmenfarbe', '#98A2B3', '--wc-button-hover-border-color'],
+        ],
+    ],
+    'danger' => [
+        'label' => 'Gefahr / Löschen', 'description' => 'Destruktive oder nicht unmittelbar umkehrbare Aktion.',
+        'fields' => [
+            ['button_danger_text_color', 'Schriftfarbe', '#FFFFFF', '--wc-button-danger-text-color'],
+            ['button_danger_background_color', 'Hintergrundfarbe', $designValue('color_danger', '#B42318'), '--wc-button-danger-background-color'],
+            ['button_danger_border_color', 'Rahmenfarbe', $designValue('color_danger', '#B42318'), '--wc-button-danger-border-color'],
+            ['button_danger_hover_text_color', 'Hover-Schriftfarbe', '#FFFFFF', '--wc-button-danger-hover-text-color'],
+            ['button_danger_hover_background_color', 'Hover-Hintergrundfarbe', $designValue('color_danger', '#9E1F15'), '--wc-button-danger-hover-background-color'],
+            ['button_danger_hover_border_color', 'Hover-Rahmenfarbe', $designValue('color_danger', '#9E1F15'), '--wc-button-danger-hover-border-color'],
+        ],
+    ],
+    'ghost' => [
+        'label' => 'Ghost-Button', 'description' => 'Zurückhaltende Aktion ohne normalen Hintergrund oder Rahmen.',
+        'fields' => [
+            ['button_ghost_text_color', 'Schriftfarbe', '#111429', '--wc-button-ghost-text-color'],
+            ['button_ghost_hover_text_color', 'Hover-Schriftfarbe', '#111429', '--wc-button-ghost-hover-text-color'],
+            ['button_ghost_hover_background_color', 'Hover-Hintergrundfarbe', '#F8FAFC', '--wc-button-ghost-hover-background-color'],
+            ['button_ghost_hover_border_color', 'Hover-Rahmenfarbe', '#D0D5DD', '--wc-button-ghost-hover-border-color'],
+        ],
+    ],
+];
 $footerTemplate = $offerValue('pdf_footer_left_template', '{{offer_number}} / {{customer_name}} / {{offer_date}}');
 $footerAccent = $offerValue('pdf_footer_accent_color', '#82BC21');
 $footerFontSize = $offerValue('pdf_font_size_footer', '7.5');
@@ -36,7 +91,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
 
 \page_start('Design & PDF', 'Globale Gestaltung, Markenmedien und PDF-Ausgabe zentral verwalten.');
 ?>
-<link rel="stylesheet" href="/assets/admin/design-settings.css?v=1">
+<link rel="stylesheet" href="/assets/admin/design-settings.css?v=2">
 <link rel="stylesheet" href="/assets/admin/customer-document-design-settings.css?v=1">
 <div class="wc-stack wc-stack--vertical wc-design-settings">
     <?php Ui::alertSaved(); ?>
@@ -78,7 +133,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
             <div class="wc-design-section__body">
                 <h3 class="wc-card__title">Globale Design-Tokens</h3>
                 <div class="wc-design-grid wc-design-grid--colors">
-                    <?php foreach (['color_primary' => ['Logofarbe / Primärfarbe', '#82BC21'], 'color_background_dark' => ['Navbar dunkel', '#111429'], 'color_background_light' => ['Hintergrund dezent', '#F5F5F5'], 'color_text' => ['Schriftfarbe', '#000000'], 'color_surface' => ['Oberfläche', '#FFFFFF'], 'color_success' => ['Erfolg', '#2E7D32'], 'color_warning' => ['Warnung', '#9A5B00'], 'color_danger' => ['Fehler', '#B42318'], 'color_info' => ['Information', '#175CD3']] as $key => [$label, $fallback]): ?>
+                    <?php foreach (['color_primary' => ['Logofarbe / Primärfarbe', '#82BC21'], 'color_main_action_light' => ['Hauptfunktion hellgrün', '#EAF6D5'], 'color_background_dark' => ['Navbar dunkel', '#111429'], 'color_background_light' => ['Hintergrund dezent', '#F5F5F5'], 'color_text' => ['Schriftfarbe', '#000000'], 'color_surface' => ['Oberfläche', '#FFFFFF'], 'color_success' => ['Erfolg / Dunkelgrün', '#2E7D32'], 'color_warning' => ['Warnung', '#9A5B00'], 'color_danger' => ['Fehler', '#B42318'], 'color_info' => ['Information', '#175CD3']] as $key => [$label, $fallback]): ?>
                         <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input wc-color-input" type="color" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>"><small><?= e($designValue($key, $fallback)) ?></small></label>
                     <?php endforeach; ?>
                 </div>
@@ -114,6 +169,49 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                     <?php endforeach; ?>
                     <label class="wc-design-field"><span>Anzeigedauer Toast-Meldungen in Sekunden</span><input class="wc-input" type="number" min="1.5" max="30" step="0.5" name="toast_duration_seconds" value="<?= e(number_format(((int)$designValue('toast_duration_ms', '5000')) / 1000, 1, '.', '')) ?>"><input type="hidden" name="toast_duration_ms" id="toast-duration-ms" value="<?= e($designValue('toast_duration_ms', '5000')) ?>"><small>Empfohlen: 5 Sekunden</small></label>
                     <label class="wc-design-field"><span>Outlook Add-in: Standardschriftgröße in pt</span><input class="wc-input" type="number" min="8" max="16" step="0.5" name="outlook_addin_font_size_pt" value="<?= e($offerValue('outlook_addin_font_size_pt', '11')) ?>"><small>Gilt für Eingaben, Auswahllisten und Schaltflächen im Outlook Add-in. Standard: 11 pt.</small></label>
+                </div>
+
+                <hr>
+                <h3 class="wc-card__title">Buttons</h3>
+                <p class="wc-card__subtitle">Gemeinsame Maße und Typografie gelten für alle Buttons. Farben werden je Variante getrennt gepflegt; Icon-Buttons übernehmen automatisch die Farben ihrer Variante.</p>
+                <div class="wc-button-variant-settings">
+                    <?php foreach ($buttonVariants as $variant => $definition): ?>
+                        <section class="wc-button-variant-settings__card" data-button-variant-preview="<?= e($variant) ?>">
+                            <header class="wc-button-variant-settings__header">
+                                <div><h4><?= e($definition['label']) ?></h4><p><?= e($definition['description']) ?></p></div>
+                                <div class="wc-button-variant-settings__preview">
+                                    <?= Ui::button('Beispiel', '', $variant, 'check') ?>
+                                    <?= Ui::button('', '', $variant, 'pencil', ['aria-label' => $definition['label'].' als Icon-Button', 'title' => $definition['label'].' als Icon-Button']) ?>
+                                </div>
+                            </header>
+                            <div class="wc-design-grid wc-design-grid--colors">
+                                <?php foreach ($definition['fields'] as [$key, $label, $fallback, $cssVariable]): ?>
+                                    <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input wc-color-input" type="color" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>" data-button-css-variable="<?= e($cssVariable) ?>"><small><?= e($designValue($key, $fallback)) ?></small></label>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+                    <?php endforeach; ?>
+                </div>
+                <div class="wc-design-grid wc-design-grid--colors"><label class="wc-design-field"><span>Globale Fokusfarbe</span><input class="wc-input wc-color-input" type="color" name="button_focus_color" value="<?= e($designValue('button_focus_color', '#82BC21')) ?>"><small><?= e($designValue('button_focus_color', '#82BC21')) ?></small></label></div>
+                <div class="wc-design-grid wc-design-grid--three">
+                    <?php foreach ([
+                        ['button_height_px', 'Höhe und Icon-Button-Breite in px', '44', '36', '64', '1'],
+                        ['button_font_size_px', 'Schriftgröße in px', '14', '10', '24', '1'],
+                        ['button_font_weight', 'Schriftstärke', '800', '400', '900', '100'],
+                        ['button_line_height_percent', 'Zeilenhöhe in %', '115', '100', '180', '5'],
+                        ['button_padding_horizontal_px', 'Horizontaler Innenabstand in px', '16', '4', '32', '1'],
+                        ['button_content_gap_px', 'Abstand Icon zu Text in px', '8', '0', '20', '1'],
+                        ['button_border_width_px', 'Rahmenbreite in px', '1', '0', '4', '1'],
+                        ['button_border_radius_px', 'Eckenradius in px', '12', '0', '32', '1'],
+                        ['button_icon_size_px', 'Icongröße in px', '18', '12', '32', '1'],
+                        ['button_hover_lift_px', 'Hover-Anhebung in px', '1', '0', '4', '1'],
+                        ['button_transition_ms', 'Übergangsdauer in ms', '150', '0', '1000', '25'],
+                        ['button_focus_width_px', 'Fokusbreite in px', '3', '0', '8', '1'],
+                        ['button_disabled_opacity_percent', 'Deckkraft deaktiviert in %', '50', '20', '100', '5'],
+                    ] as [$key, $label, $fallback, $min, $max, $step]): ?>
+                        <label class="wc-design-field"><span><?= e($label) ?></span><input class="wc-input" type="number" name="<?= e($key) ?>" value="<?= e($designValue($key, $fallback)) ?>" min="<?= e($min) ?>" max="<?= e($max) ?>" step="<?= e($step) ?>"></label>
+                    <?php endforeach; ?>
+                    <label class="wc-design-field"><span>Groß-/Kleinschreibung</span><?= Ui::dropdown('button_text_transform', ['none' => 'Wie eingegeben', 'uppercase' => 'Großbuchstaben'], $designValue('button_text_transform', 'none'), 'button-text-transform') ?></label>
                 </div>
 
                 <hr>
@@ -405,5 +503,5 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
         <div class="wc-design-settings__footer"><?= Ui::button('Design & PDF speichern', '', 'primary', 'check', ['type' => 'submit']) ?></div>
     </form>
 </div>
-<script src="/assets/admin/design-settings.js?v=3"></script>
+<script src="/assets/admin/design-settings.js?v=4"></script>
 <?php \page_end(); ?>

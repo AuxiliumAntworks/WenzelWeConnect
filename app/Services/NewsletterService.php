@@ -48,10 +48,21 @@ final class NewsletterService
 
     public function settings(): array
     {
+        $twoColumnBackgroundColor=strtoupper((string)\offer_setting_value('newsletter_two_column_background_color','#F2F4F6'));
+        if (!preg_match('/^#[0-9A-F]{6}$/',$twoColumnBackgroundColor)) { $twoColumnBackgroundColor='#F2F4F6'; }
+        $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString((string)\offer_setting_value('newsletter_two_column_ratios','30/70, 40/60, 50/50, 60/40, 70/30'));
+        if ($twoColumnRatioOptions===[]) { $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString('30/70, 40/60, 50/50, 60/40, 70/30'); }
         return [
             'hourly_limit' => max(1, min(10000, (int)\offer_setting_value('newsletter_send_limit_per_hour', '100'))),
             'batch_size' => max(1, min(100, (int)\offer_setting_value('newsletter_send_batch_size', '10'))),
             'mail_width' => max(480, min(800, (int)\offer_setting_value('newsletter_mail_width', '640'))),
+            'column_gap' => max(0, min(60, (int)\offer_setting_value('newsletter_column_gap', '20'))),
+            'two_column_background_color' => $twoColumnBackgroundColor,
+            'two_column_ratios' => implode(', ',array_column($twoColumnRatioOptions,'label')),
+            'two_column_ratio_options' => $twoColumnRatioOptions,
+            'two_column_text_padding_top' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_top','20'))),
+            'two_column_text_padding_bottom' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_bottom','20'))),
+            'two_column_text_padding_outer' => max(0,min(80,(int)\offer_setting_value('newsletter_two_column_text_padding_outer','20'))),
             'status_recipient_email' => $this->normalizeEmail(\offer_setting_value('newsletter_queue_status_recipient_email','weconnect@wenzel-logistics.com')) ?: 'weconnect@wenzel-logistics.com',
             'show_logo' => \offer_setting_value('newsletter_show_logo', '1') === '1',
             'header_title' => \offer_setting_value('newsletter_header_title', 'Wenzel Logistics'),
@@ -69,6 +80,15 @@ final class NewsletterService
         $hourlyLimit = max(1, min(10000, (int)($input['hourly_limit'] ?? 100)));
         $batchSize = max(1, min(100, (int)($input['batch_size'] ?? 10)));
         $mailWidth=max(480,min(800,(int)($input['mail_width'] ?? 640)));
+        $columnGap=max(0,min(60,(int)($input['column_gap'] ?? 20)));
+        $twoColumnBackgroundColor=strtoupper(trim((string)($input['two_column_background_color'] ?? '#F2F4F6')));
+        if (!preg_match('/^#[0-9A-F]{6}$/',$twoColumnBackgroundColor)) { throw new RuntimeException('Bitte eine gültige Hintergrundfarbe für den 2-Spalten-Baustein wählen.'); }
+        $twoColumnRatioOptions=$this->twoColumnRatioOptionsFromString((string)($input['two_column_ratios'] ?? ''));
+        if ($twoColumnRatioOptions===[]) { throw new RuntimeException('Bitte mindestens eine gültige Spaltenverteilung eingeben, zum Beispiel 30/70.'); }
+        $twoColumnRatios=implode(', ',array_column($twoColumnRatioOptions,'label'));
+        $twoColumnTextPaddingTop=max(0,min(80,(int)($input['two_column_text_padding_top'] ?? 20)));
+        $twoColumnTextPaddingBottom=max(0,min(80,(int)($input['two_column_text_padding_bottom'] ?? 20)));
+        $twoColumnTextPaddingOuter=max(0,min(80,(int)($input['two_column_text_padding_outer'] ?? 20)));
         $statusRecipientEmail=$this->normalizeEmail($input['status_recipient_email'] ?? '');
         if ($statusRecipientEmail === '') { throw new RuntimeException('Bitte eine gültige Empfängeradresse für die Newsletter-Statusmail eingeben.'); }
         $showLogo = !empty($input['show_logo']);
@@ -83,6 +103,12 @@ final class NewsletterService
         \wenzel_offer_setting_save('newsletter_send_limit_per_hour', (string)$hourlyLimit, 'number', 'Newsletter-Mails pro Stunde', 'Globales Versandlimit innerhalb eines rollierenden 60-Minuten-Fensters.');
         \wenzel_offer_setting_save('newsletter_send_batch_size', (string)$batchSize, 'number', 'Newsletter-Batchgröße', 'Maximale Anzahl E-Mails pro Queue-Lauf.');
         \wenzel_offer_setting_save('newsletter_mail_width',(string)$mailWidth,'number','Breite der Newsletter-Mail','Maximale Inhaltsbreite von Newsletter und Info-Mail in Pixel.');
+        \wenzel_offer_setting_save('newsletter_column_gap',(string)$columnGap,'number','Spaltenabstand im Newsletter','Horizontaler Abstand zwischen den beiden Inhalten eines 2-Spalten-Bausteins in Pixel.');
+        \wenzel_offer_setting_save('newsletter_two_column_background_color',$twoColumnBackgroundColor,'color','Hintergrundfarbe des 2-Spalten-Bausteins','Wird verwendet, wenn im Baustein „Hellgrauer Hintergrund“ gewählt ist.');
+        \wenzel_offer_setting_save('newsletter_two_column_ratios',$twoColumnRatios,'text','Verteilungen des 2-Spalten-Bausteins','Kommagetrennte Auswahlwerte; beide Anteile müssen zusammen 100 ergeben.');
+        \wenzel_offer_setting_save('newsletter_two_column_text_padding_top',(string)$twoColumnTextPaddingTop,'number','Textabstand oben im 2-Spalten-Baustein','Innenabstand oben bei aktiviertem Hintergrund.');
+        \wenzel_offer_setting_save('newsletter_two_column_text_padding_bottom',(string)$twoColumnTextPaddingBottom,'number','Textabstand unten im 2-Spalten-Baustein','Innenabstand unten bei aktiviertem Hintergrund.');
+        \wenzel_offer_setting_save('newsletter_two_column_text_padding_outer',(string)$twoColumnTextPaddingOuter,'number','Äußerer Textabstand im 2-Spalten-Baustein','Rechts bei rechter Textspalte, links bei linker Textspalte; an der inneren Spaltenkante gilt 0 Pixel.');
         \wenzel_offer_setting_save('newsletter_queue_status_recipient_email',$statusRecipientEmail,'text','Empfänger der Newsletter-Statusmail','Erhält nach Abschluss oder Abbruch einer Newsletter-Queue eine einmalige Zusammenfassung.');
         \wenzel_offer_setting_save('newsletter_show_logo', $showLogo ? '1' : '0', 'bool', 'Logo im Newsletter-Header', 'Zeigt das zentral gepflegte Logo im Newsletter-Header.');
         \wenzel_offer_setting_save('newsletter_header_title', $headerTitle, 'text', 'Newsletter-Header Titel', 'Grundtitel für klassische und kompakte Newsletter.');
@@ -92,7 +118,7 @@ final class NewsletterService
         \wenzel_offer_setting_save('newsletter_info_footer_text', $infoFooterText, 'text', 'Info-Mail Footer', 'Optionaler zentraler Zusatz unterhalb des kampagnenbezogenen Signaturbausteins.');
         \wenzel_offer_setting_save('newsletter_company_presentation_subject',$companyPresentationSubject,'text','Unternehmensvorstellung Betreff','Zentraler Betreff für den Versand einer Unternehmensvorstellung aus einem Lead.');
         \wenzel_offer_setting_save('newsletter_company_presentation_body',$companyPresentationBody,'html','Unternehmensvorstellung Inhalt','Zentraler Rich-Text-Inhalt für den Versand einer Unternehmensvorstellung aus einem Lead.');
-        return ['hourly_limit'=>$hourlyLimit,'batch_size'=>$batchSize,'mail_width'=>$mailWidth,'status_recipient_email'=>$statusRecipientEmail,'show_logo'=>$showLogo];
+        return ['hourly_limit'=>$hourlyLimit,'batch_size'=>$batchSize,'mail_width'=>$mailWidth,'column_gap'=>$columnGap,'two_column_background_color'=>$twoColumnBackgroundColor,'two_column_ratios'=>$twoColumnRatios,'two_column_ratio_options'=>$twoColumnRatioOptions,'two_column_text_padding_top'=>$twoColumnTextPaddingTop,'two_column_text_padding_bottom'=>$twoColumnTextPaddingBottom,'two_column_text_padding_outer'=>$twoColumnTextPaddingOuter,'status_recipient_email'=>$statusRecipientEmail,'show_logo'=>$showLogo];
     }
 
     public function queueOverview(): array
@@ -1436,6 +1462,14 @@ final class NewsletterService
         $senderName = trim((string)($campaign['sender_name'] ?? '')) ?: (string)$identity['name'];
         $variables = $recipient + ['sender_name'=>$senderName,'sender_email'=>$identity['email'],'sender_phone'=>$identity['phone'],'sender_signature'=>$identity['signature'],'sender_signature_html'=>$identity['signature_html'] ?? '','signature_values'=>$identity['signature_values'] ?? []];
         $parts = [];
+        $design = $this->settings();
+        $columnGap=(int)$design['column_gap'];
+        $twoColumnBackgroundColor=(string)$design['two_column_background_color'];
+        $twoColumnTextPaddingTop=(int)$design['two_column_text_padding_top'];
+        $twoColumnTextPaddingBottom=(int)$design['two_column_text_padding_bottom'];
+        $twoColumnTextPaddingOuter=(int)$design['two_column_text_padding_outer'];
+        $leftColumnPadding=intdiv($columnGap,2);
+        $rightColumnPadding=$columnGap-$leftColumnPadding;
         $attachmentLinks=$this->attachmentLinksHtml($campaign);
         $attachmentLinksAdded=false;
         foreach ((array)($campaign['blocks'] ?? json_decode((string)($campaign['content_json'] ?? '[]'), true)) as $block) {
@@ -1458,18 +1492,30 @@ final class NewsletterService
                 }
             } elseif ($type === 'two_column') {
                 $columnHtml=[];
-                foreach (array_slice((array)($block['columns'] ?? []),0,2) as $column) {
+                $useBackground=(string)($block['background'] ?? 'none')==='light_gray';
+                $columnRatio=$this->twoColumnRatioFromKey((string)($block['ratio'] ?? '50_50'));
+                $backgroundAttributes=$useBackground ? ' bgcolor="'.htmlspecialchars($twoColumnBackgroundColor,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'"' : '';
+                foreach (array_slice((array)($block['columns'] ?? []),0,2) as $columnIndex=>$column) {
                     $content='';
+                    $columnText=(string)($column['text'] ?? '');
+                    $decodedColumnText=html_entity_decode(strip_tags(str_ireplace(['<br>','<br/>','<br />'],'',$columnText)),ENT_QUOTES | ENT_HTML5,'UTF-8');
+                    $visibleColumnText=trim(preg_replace('/\x{00A0}/u',' ',$decodedColumnText) ?? '');
                     $image=$this->findImage((int)($column['image_id'] ?? 0));
                     if ($image) {
                         $source=htmlspecialchars((string)$image['url'],ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
                         $alt=htmlspecialchars($this->replaceVariables((string)($column['alt'] ?? $image['alt_text'] ?? ''),$variables),ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8');
-                        $content.='<img src="'.$source.'" alt="'.$alt.'" width="'.(int)$image['width_px'].'" style="display:block;width:100%;max-width:100%;height:auto;margin:0 0 12px;border:0">';
+                        $content.='<img src="'.$source.'" alt="'.$alt.'" width="'.(int)$image['width_px'].'" style="display:block;width:100%;max-width:100%;height:auto;margin:0;border:0">';
                     }
-                    $content.='<div style="line-height:1.6;color:#252a35">'.$this->renderRichText((string)($column['text'] ?? ''),$variables).'</div>';
+                    if ($visibleColumnText !== '') {
+                        $textPadding=$useBackground
+                            ? ($columnIndex===0 ? $twoColumnTextPaddingTop.'px 0 '.$twoColumnTextPaddingBottom.'px '.$twoColumnTextPaddingOuter.'px' : $twoColumnTextPaddingTop.'px '.$twoColumnTextPaddingOuter.'px '.$twoColumnTextPaddingBottom.'px 0')
+                            : '20px';
+                        $renderedColumnText=$this->removeRichTextOuterParagraphMargins($this->renderRichText($columnText,$variables));
+                        $content.='<div style="padding:'.$textPadding.';line-height:1.6;color:#252a35">'.$renderedColumnText.'</div>';
+                    }
                     $columnHtml[]=$content;
                 }
-                if (count($columnHtml)===2) { $parts[]='<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;margin:0 0 20px"><tr><td class="wc-newsletter-column" width="50%" valign="top" style="width:50%;padding:0 10px 0 0">'.$columnHtml[0].'</td><td class="wc-newsletter-column" width="50%" valign="top" style="width:50%;padding:0 0 0 10px">'.$columnHtml[1].'</td></tr></table>'; }
+                if (count($columnHtml)===2) { $parts[]='<table role="presentation" width="100%" cellspacing="0" cellpadding="0"'.($useBackground ? ' bgcolor="'.htmlspecialchars($twoColumnBackgroundColor,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'"' : '').' style="width:100%;margin:0 0 8px'.($useBackground ? ';background:'.htmlspecialchars($twoColumnBackgroundColor,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : '').'"><tr><td class="wc-newsletter-column" width="'.$columnRatio[0].'%" valign="top"'.$backgroundAttributes.' style="width:'.$columnRatio[0].'%;padding:0 '.$rightColumnPadding.'px 0 0'.($useBackground ? ';background:'.htmlspecialchars($twoColumnBackgroundColor,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : '').'">'.$columnHtml[0].'</td><td class="wc-newsletter-column" width="'.$columnRatio[1].'%" valign="top"'.$backgroundAttributes.' style="width:'.$columnRatio[1].'%;padding:0 0 0 '.$leftColumnPadding.'px'.($useBackground ? ';background:'.htmlspecialchars($twoColumnBackgroundColor,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8') : '').'">'.$columnHtml[1].'</td></tr></table>'; }
             } elseif ($type === 'divider') { $parts[] = '<hr style="border:0;border-top:1px solid #d9dde3;margin:24px 0">'; }
             elseif ($type === 'signature') {
                 if ($attachmentLinks !== '' && !$attachmentLinksAdded) { $parts[]=$attachmentLinks; $attachmentLinksAdded=true; }
@@ -1479,7 +1525,6 @@ final class NewsletterService
         }
         if ($attachmentLinks !== '' && !$attachmentLinksAdded) { $parts[]=$attachmentLinks; }
         $designStyle = (string)($campaign['design_style'] ?? 'newsletter_classic');
-        $design = $this->settings();
         $mailWidth=(int)$design['mail_width'];
         $unsubscribeUrl = '#';
         if ($designStyle !== 'info_mail' && preg_match('/^[a-f0-9]{64}$/', (string)($recipient['unsubscribe_token'] ?? ''))) { $unsubscribeUrl = \wenzel_absolute_admin_url('/newsletter/unsubscribe?token='.rawurlencode((string)$recipient['unsubscribe_token']).'&campaign='.(int)($campaign['id'] ?? 0)); }
@@ -1487,7 +1532,7 @@ final class NewsletterService
         if ($designStyle === 'info_mail') {
             $infoHeader = $this->designText((string)$design['info_header_text'], $variables, '0 0 20px');
             $infoFooter = $this->designText((string)$design['info_footer_text'], $variables, '28px 0 0');
-            return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div style="width:100%;max-width:'.$mailWidth.'px;padding:8px 0">'.$infoHeader.implode('', $parts).$infoFooter.'</div></body></html>';
+            return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div style="width:100%;max-width:'.$mailWidth.'px;padding:8px 0">'.$infoHeader.implode('', $parts).$infoFooter.'</div></body></html>';
         }
         $logo = !empty($design['show_logo']) ? '<img src="'.htmlspecialchars(\wenzel_absolute_admin_url('/asset/public-logo-dark'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="" style="display:block;max-width:180px;max-height:52px;margin:0 0 16px">' : '';
         $headerTitle = htmlspecialchars($this->replaceVariables((string)$design['header_title'], $variables), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -1496,7 +1541,7 @@ final class NewsletterService
         $footerText = $this->designText((string)$design['footer_text'], $variables, '0 0 12px');
         $outerBackground = $designStyle === 'newsletter_compact' ? '#ffffff' : '#f5f5f5';
         $innerPadding = $designStyle === 'newsletter_compact' ? '20px' : '32px';
-        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 16px!important}}</style></head><body style="margin:0;background:'.$outerBackground.';font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" style="max-width:'.$mailWidth.'px;width:100%;background:#fff;border-radius:8px"><tr><td style="padding:'.$innerPadding.'">'.$header.implode('', $parts).'<div style="margin:32px 0 0;padding-top:16px;border-top:1px solid #d9dde3;font-size:12px;color:#697080">'.$footerText.'<div>Sie möchten diese Informationen nicht mehr erhalten? <a href="'.htmlspecialchars($unsubscribeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">Newsletter abbestellen</a>.</div></div></td></tr></table></td></tr></table></body></html>';
+        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:'.$outerBackground.';font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" style="max-width:'.$mailWidth.'px;width:100%;background:#fff;border-radius:8px"><tr><td style="padding:'.$innerPadding.'">'.$header.implode('', $parts).'<div style="margin:32px 0 0;padding-top:16px;border-top:1px solid #d9dde3;font-size:12px;color:#697080">'.$footerText.'<div>Sie möchten diese Informationen nicht mehr erhalten? <a href="'.htmlspecialchars($unsubscribeUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'">Newsletter abbestellen</a>.</div></div></td></tr></table></td></tr></table></body></html>';
     }
 
     public function unsubscribe(string $token, ?int $campaignId = null): bool
@@ -2142,7 +2187,9 @@ final class NewsletterService
                     $columns[]=['text'=>$columnText,'image_id'=>$columnImageId,'alt'=>mb_substr(trim((string)($column['alt'] ?? $columnImage['alt_text'] ?? '')),0,255)];
                 }
                 if (count($columns)!==2) { throw new RuntimeException('Der 2-Spalten-Baustein benötigt genau zwei Bereiche.'); }
-                $blocks[]=['type'=>'two_column','columns'=>$columns];
+                $ratioParts=$this->twoColumnRatioFromKey((string)($block['ratio'] ?? '50_50'));
+                $ratio=$ratioParts[0].'_'.$ratioParts[1];
+                $blocks[]=['type'=>'two_column','background'=>(string)($block['background'] ?? 'none')==='light_gray' ? 'light_gray' : 'none','ratio'=>$ratio,'columns'=>$columns];
                 continue;
             }
             $text = in_array($type,['text','signature'],true)
@@ -2166,13 +2213,55 @@ final class NewsletterService
         return $blocks;
     }
 
+    private function twoColumnRatioOptionsFromString(string $value): array
+    {
+        $options=[];
+        foreach (array_slice(preg_split('/[,;\r\n]+/',$value) ?: [],0,10) as $entry) {
+            if (preg_match('~^\s*(\d{1,2})\s*[/_:-]\s*(\d{1,2})\s*$~',(string)$entry,$match)!==1) { continue; }
+            $left=(int)$match[1]; $right=(int)$match[2];
+            if ($left<10 || $right<10 || $left+$right!==100) { continue; }
+            $key=$left.'_'.$right;
+            $options[$key]=['key'=>$key,'label'=>$left.' / '.$right,'left'=>$left,'right'=>$right];
+        }
+        return array_values($options);
+    }
+
+    private function twoColumnRatioFromKey(string $key): array
+    {
+        if (preg_match('/^(\d{1,2})_(\d{1,2})$/',$key,$match)===1) {
+            $left=(int)$match[1]; $right=(int)$match[2];
+            if ($left>=10 && $right>=10 && $left+$right===100) { return [$left,$right]; }
+        }
+        return [50,50];
+    }
+
+    private function removeRichTextOuterParagraphMargins(string $html): string
+    {
+        if (preg_match_all('/<p\b([^>]*)>/iu',$html,$matches,PREG_OFFSET_CAPTURE)===0) { return $html; }
+        $paragraphs=$matches[0];
+        $firstIndex=0; $lastIndex=count($paragraphs)-1;
+        $indexes=$firstIndex===$lastIndex ? [$firstIndex] : [$lastIndex,$firstIndex];
+        foreach ($indexes as $index) {
+            $tag=(string)$paragraphs[$index][0];
+            $declaration=$index===$firstIndex ? 'margin-top:0' : 'margin-bottom:0';
+            if ($firstIndex===$lastIndex) { $declaration='margin-top:0;margin-bottom:0'; }
+            if (preg_match('/\sstyle="([^"]*)"/iu',$tag,$styleMatch)===1) {
+                $style=rtrim(trim((string)$styleMatch[1]),';').';'.$declaration;
+                $replacement=preg_replace('/\sstyle="[^"]*"/iu',' style="'.$style.'"',$tag,1) ?? $tag;
+            } else {
+                $replacement=substr($tag,0,-1).' style="'.$declaration.'">';
+            }
+            $html=substr_replace($html,$replacement,(int)$paragraphs[$index][1],strlen($tag));
+        }
+        return $html;
+    }
+
     private function sanitizeRichText(string $html): string
     {
         if ($html === '') { return ''; }
         if (!str_contains($html,'<')) { return htmlspecialchars($html,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8'); }
         $html = strip_tags($html,'<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote><a><h3><h4>');
         $html = preg_replace('/\s+on[a-z]+\s*=\s*(".*?"|\'.*?\'|[^\s>]+)/isu','',$html) ?? $html;
-        $html = preg_replace('/\s+(style|class|id|src|data-[a-z0-9_-]+)\s*=\s*(".*?"|\'.*?\'|[^\s>]+)/isu','',$html) ?? $html;
         $html = preg_replace_callback('/<a\b([^>]*)>/isu',function(array $match): string {
             $href = '';
             if (preg_match('/href\s*=\s*(["\'])(.*?)\1/isu',(string)$match[1],$hrefMatch) === 1) {
@@ -2181,7 +2270,16 @@ final class NewsletterService
             }
             return $href === '' ? '<a>' : '<a href="'.htmlspecialchars($href,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'" target="_blank" rel="noopener noreferrer">';
         },$html) ?? $html;
-        $html = preg_replace('/<(p|br|strong|b|em|i|u|s|ul|ol|li|blockquote|h3|h4)\b[^>]*>/isu','<$1>',$html) ?? $html;
+        $html = preg_replace_callback('/<(p|br|strong|b|em|i|u|s|ul|ol|li|blockquote|h3|h4)\b([^>]*)>/isu',static function(array $match): string {
+            $tag=strtolower((string)$match[1]);
+            $alignment='';
+            if (in_array($tag,['p','ul','ol','li','blockquote','h3','h4'],true)
+                && preg_match('/style\s*=\s*(["\'])(.*?)\1/isu',(string)$match[2],$styleMatch)===1
+                && preg_match('/(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/iu',(string)$styleMatch[2],$alignmentMatch)===1) {
+                $alignment=strtolower((string)$alignmentMatch[1]);
+            }
+            return '<'.$tag.($alignment !== '' ? ' style="text-align:'.$alignment.'"' : '').'>';
+        },$html) ?? $html;
         return trim($html);
     }
 

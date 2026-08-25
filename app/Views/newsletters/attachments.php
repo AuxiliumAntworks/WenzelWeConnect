@@ -1,5 +1,5 @@
 <?php use App\Admin\Ui; \page_start('Globale Anhänge', 'Dokumente einmal speichern und in mehreren Kampagnen verwenden', null, 'Newsletter'); ?>
-<link rel="stylesheet" href="/assets/admin/newsletters.css?v=16">
+<link rel="stylesheet" href="/assets/admin/newsletters.css?v=18">
 <?php if (!empty($flash)): ?><?= Ui::alert((string)$flash['message'], $flash['type'] === 'danger' ? 'danger' : 'success') ?><?php endif; ?>
 <div class="wc-actions wc-newsletter-page-actions"><?= Ui::button('Zur Newsletter-Übersicht','/admin/newsletters','ghost','arrow-left') ?><?= Ui::button('Kategorien verwalten','/admin/settings/newsletters#attachment-categories','secondary','settings') ?></div>
 

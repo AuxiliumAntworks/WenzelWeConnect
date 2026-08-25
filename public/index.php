@@ -29,6 +29,7 @@ use App\Services\EuropeanHolidayService;
 use App\Services\TrustedNetworkService;
 use App\Services\BrowserTestAccessService;
 use App\Services\MssqlAddressJobService;
+use App\Services\UserPreferenceService;
 use App\Support\CountryNormalizer;
 use App\Http\Router;
 use App\Views\ViewRenderer;
@@ -1196,6 +1197,10 @@ function wenzel_mail_body_with_eyebrow(string $body, string $eyebrow): string {
     return '<!--wenzel-mail-eyebrow:'.base64_encode($eyebrow).'-->'.$body;
 }
 
+function wenzel_mail_body_without_eyebrow(string $body): string {
+    return '<!--wenzel-mail-eyebrow:'.base64_encode('__WENZEL_NO_BADGE__').'-->'.$body;
+}
+
 function wenzel_mail_extract_eyebrow(string &$body): string {
     $eyebrow = '';
     $body = (string)preg_replace_callback('/<!--wenzel-mail-eyebrow:([A-Za-z0-9+\/=]+)-->/u', static function (array $m) use (&$eyebrow): string {
@@ -1220,7 +1225,7 @@ function wenzel_mail_template_eyebrow_settings(): array {
         'offer_mail_internal_eyebrow' => ['label'=>'Badge Intern senden', 'default'=>'Interne Prüfung'],
         'offer_sales_sent_notice_eyebrow' => ['label'=>'Badge Außendienst nach Versand', 'default'=>'Angebot versendet'],
         'lead_mail_internal_eyebrow' => ['label'=>'Badge Lead intern senden', 'default'=>'Lead'],
-        'lead_mail_external_eyebrow' => ['label'=>'Badge Lead extern senden', 'default'=>'Unterlagen'],
+        'lead_mail_external_eyebrow' => ['label'=>'Badge Kundenmail aus Lead', 'default'=>'Kundenmail'],
         'lead_responsible_update_eyebrow' => ['label'=>'Badge Lead-Neuerung', 'default'=>'Lead Update'],
         'lead_introduction_eyebrow' => ['label'=>'Badge Vorstellung Kundenkontakt', 'default'=>'Vorstellung'],
         'spot_price_request_mail_eyebrow' => ['label'=>'Badge Tagespreis-Preisanfrage', 'default'=>'Preisanfrage'],
@@ -1238,12 +1243,15 @@ function wenzel_system_mail_template_html(string $subject, string $bodyHtml, str
     $primary = wenzel_system_mail_template_primary();
     $logoUrl = wenzel_system_mail_template_logo_url();
     $logoHeight = max(28, min(140, (int)offer_setting_value('system_mail_template_logo_height', offer_setting_value('public_request_customer_mail_logo_height', '64'))));
-    $eyebrow = trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect'));
-    $footer = trim((string)offer_setting_value('system_mail_template_footer', 'Diese Nachricht wurde automatisch über Wenzel WeConnect versendet.'));
+    $hideEyebrow = trim($eyebrowOverride) === '__WENZEL_NO_BADGE__';
+    $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect')));
+    $footer = trim((string)offer_setting_value('system_mail_template_footer', 'wenzel-logistics.com'));
     $logoHtml = $logoUrl !== ''
         ? '<img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
         : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
-    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;">'.$logoHtml.'</td></tr><tr><td style="padding:26px 28px 24px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 16px;color:#111429;">'.e($subject).'</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$bodyHtml.'</div></td></tr>'.($footer !== '' ? '<tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">'.wenzel_editorjs_to_html_mail($footer).'</td></tr>' : '').'</table></td></tr></table></div>';
+    $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div>' : '';
+    $subjectMarginTop = $eyebrow !== '' ? '18px' : '0';
+    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;">'.$logoHtml.'</td></tr><tr><td style="padding:26px 28px 24px;">'.$eyebrowHtml.'<h1 style="font-size:24px;line-height:1.25;margin:'.$subjectMarginTop.' 0 16px;color:#111429;">'.e($subject).'</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$bodyHtml.'</div></td></tr>'.($footer !== '' ? '<tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">'.wenzel_editorjs_to_html_mail($footer).'</td></tr>' : '').'</table></td></tr></table></div>';
 }
 
 function wenzel_prepare_system_mail_body(string $subject, string $body, bool $html): array {
@@ -10711,7 +10719,38 @@ function wenzel_lead_content_html(?string $value): string {
         return $html !== '' ? $html : '<span class="w-muted">—</span>';
     }
 
+    if ($value !== strip_tags($value)) {
+        return '<div class="w-editor-content">'.wenzel_lead_content_sanitize_html($value).'</div>';
+    }
+
     return nl2br(e($value));
+}
+
+function wenzel_lead_content_sanitize_html(string $html): string {
+    $html = preg_replace('~<(script|style|iframe|object|embed|form)\b[^>]*>.*?</\1\s*>~isu', '', $html) ?? $html;
+    $html = strip_tags($html, '<p><br><strong><b><em><i><u><s><ul><ol><li><blockquote><a><h1><h2><h3><h4><h5><h6><table><thead><tbody><tr><th><td><hr>');
+    $html = preg_replace_callback('/<([a-z][a-z0-9]*)\b([^>]*)>/isu', static function (array $match): string {
+        $tag = strtolower((string)$match[1]);
+        if ($tag === 'a') {
+            $href = '';
+            if (preg_match('/\bhref\s*=\s*("|\')(.*?)\1/isu', (string)$match[2], $hrefMatch) === 1) {
+                $candidate = trim(html_entity_decode((string)$hrefMatch[2], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+                $scheme = strtolower((string)(parse_url($candidate, PHP_URL_SCHEME) ?? ''));
+                if (in_array($scheme, ['http', 'https', 'mailto', 'tel'], true)) {
+                    $href = $candidate;
+                }
+            }
+            return $href !== '' ? '<a href="'.htmlspecialchars($href, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" target="_blank" rel="noopener noreferrer">' : '<a>';
+        }
+        $alignment = '';
+        if (in_array($tag, ['p', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'th', 'td'], true)
+            && preg_match('/\bstyle\s*=\s*("|\')(.*?)\1/isu', (string)$match[2], $styleMatch) === 1
+            && preg_match('/(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\s*(?:;|$)/iu', (string)$styleMatch[2], $alignmentMatch) === 1) {
+            $alignment = strtolower((string)$alignmentMatch[1]);
+        }
+        return '<'.$tag.($alignment !== '' ? ' style="text-align:'.$alignment.'"' : '').'>';
+    }, $html) ?? $html;
+    return trim($html);
 }
 
 function wenzel_lead_content_text(?string $value): string {
@@ -41241,6 +41280,36 @@ if ($path === '/admin/profile') {
     wenzel_user_mail_schema_ensure(Database::pdo());
     $pdo = Database::pdo();
     $uid = (int)(current_user_id() ?? 0);
+    $userPreferenceDefinitions = array_filter(
+        UserPreferenceService::definitions(),
+        static fn(array $definition): bool => empty($definition['permission']) || Auth::can((string)$definition['permission'])
+    );
+    $userPreferenceError = '';
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && (string)($_POST['action'] ?? '') === 'save_user_preferences') {
+        try {
+            $preferenceInput = is_array($_POST['preferences'] ?? null) ? $_POST['preferences'] : [];
+            $beforePreferences = UserPreferenceService::storedValues($pdo, $uid);
+            $savedPreferences = UserPreferenceService::saveDefined($pdo, $uid, $preferenceInput, array_keys($userPreferenceDefinitions));
+            if (array_key_exists(UserPreferenceService::CUSTOMER_REVENUE_ONLY, $savedPreferences)) {
+                if (!isset($_SESSION['admin_filter_memory']) || !is_array($_SESSION['admin_filter_memory'])) { $_SESSION['admin_filter_memory'] = []; }
+                $customerFilterMemory = &$_SESSION['admin_filter_memory']['/admin/customers'];
+                if (!is_array($customerFilterMemory)) { $customerFilterMemory = ['query' => [], 'saved_at' => time()]; }
+                if (!is_array($customerFilterMemory['query'] ?? null)) { $customerFilterMemory['query'] = []; }
+                $customerFilterMemory['query']['revenue_only'] = $savedPreferences[UserPreferenceService::CUSTOMER_REVENUE_ONLY] ? '1' : '0';
+                $customerFilterMemory['saved_at'] = time();
+                unset($customerFilterMemory);
+            }
+            Audit::log('user.preferences.updated', $uid, 'user', (string)$uid, [
+                'before' => array_intersect_key($beforePreferences, $userPreferenceDefinitions),
+                'after' => $savedPreferences,
+            ]);
+            redirect('/admin/profile?preferences_saved=1#user-preferences');
+        } catch (Throwable $e) {
+            error_log('User preferences save failed: '.$e->getMessage());
+            $userPreferenceError = 'Die persönlichen Einstellungen konnten nicht gespeichert werden. Bitte prüfen, ob die aktuelle Datenbankmigration ausgeführt wurde.';
+        }
+    }
+    $userPreferenceValues = UserPreferenceService::storedValues($pdo, $uid);
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
     $hasContactLink = db_column_exists('users', 'wenzel_contact_id') && db_table_exists($pdo, 'wenzel_contacts');
     $select = 'SELECT u.*';
@@ -41292,6 +41361,26 @@ if ($path === '/admin/profile') {
     echo '<tr><th>Angelegt</th><td>'.e((string)($profile['created_at'] ?? '—')).'</td></tr>';
     echo '<tr><th>Zuletzt geändert</th><td>'.e((string)($profile['updated_at'] ?? '—')).'</td></tr>';
     echo '</tbody></table></div></div>';
+
+    echo '<div class="uk-width-1-1" id="user-preferences"><form method="post" class="wc-card">'.csrf_field().'<input type="hidden" name="action" value="save_user_preferences">';
+    echo '<div class="wc-card__header"><div><h2 class="wc-card__title">Persönliche Einstellungen</h2><p class="wc-card__subtitle">Legt fest, wie WeConnect für diesen Benutzer startet. Weitere persönliche Anzeige- und Filtereinstellungen werden hier ergänzt.</p></div><div class="wc-actions">'.Ui::button('Einstellungen speichern', '', 'primary', 'check', ['type' => 'submit']).'</div></div>';
+    if (isset($_GET['preferences_saved'])) { echo '<div class="wc-alert wc-alert--success"><strong>Gespeichert.</strong> Die persönlichen Einstellungen werden ab dem nächsten Aufruf des jeweiligen Bereichs verwendet.</div>'; }
+    if ($userPreferenceError !== '') { echo '<div class="wc-alert wc-alert--danger"><strong>Speichern fehlgeschlagen.</strong> '.e($userPreferenceError).'</div>'; }
+    if ($userPreferenceDefinitions === []) {
+        echo '<div class="wc-empty">Für die vorhandenen Berechtigungen stehen derzeit keine persönlichen Einstellungen zur Verfügung.</div>';
+    } else {
+        $preferenceGroups = [];
+        foreach ($userPreferenceDefinitions as $preferenceKey => $definition) { $preferenceGroups[(string)$definition['group']][$preferenceKey] = $definition; }
+        foreach ($preferenceGroups as $groupLabel => $groupDefinitions) {
+            echo '<section class="wc-section"><header class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="settings"></span><div class="wc-section__heading"><h3 class="wc-section__title">'.e($groupLabel).'</h3></div></header><div class="wc-section__body"><div class="wc-stack wc-stack--vertical">';
+            foreach ($groupDefinitions as $preferenceKey => $definition) {
+                $checked = UserPreferenceService::booleanValue($userPreferenceValues, (string)$preferenceKey);
+                echo Ui::checkbox('preferences['.(string)$definition['input_name'].']', (string)$definition['label'], $checked, '1', (string)$definition['description']);
+            }
+            echo '</div></div></section>';
+        }
+    }
+    echo '</form></div>';
 
     echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card">';
     echo '<h2 class="uk-margin-remove">Verknüpfter Ansprechpartner</h2><div class="w-small w-muted uk-margin-small-bottom">Basis für Verantwortlichkeiten, Signatur und spätere Workflows.</div>';
