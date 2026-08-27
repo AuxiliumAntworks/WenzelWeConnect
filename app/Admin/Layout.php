@@ -92,6 +92,12 @@ final class Layout
             'button_border_width_px' => '1',
             'button_border_radius_px' => '12',
             'button_icon_size_px' => '18',
+            'button_shadow_x_px' => '0',
+            'button_shadow_y_px' => '4',
+            'button_shadow_blur_px' => '12',
+            'button_shadow_spread_px' => '0',
+            'button_shadow_color' => '#111429',
+            'button_shadow_opacity_percent' => '12',
             'button_hover_lift_px' => '1',
             'button_transition_ms' => '150',
             'button_focus_width_px' => '3',
@@ -267,6 +273,12 @@ final class Layout
         $buttonBorderWidth = max(0, min(4, (int)($s['button_border_width_px'] ?? 1)));
         $buttonBorderRadius = max(0, min(32, (int)($s['button_border_radius_px'] ?? 12)));
         $buttonIconSize = max(12, min(32, (int)($s['button_icon_size_px'] ?? 18)));
+        $buttonShadowX = max(-32, min(32, (int)($s['button_shadow_x_px'] ?? 0)));
+        $buttonShadowY = max(-32, min(32, (int)($s['button_shadow_y_px'] ?? 4)));
+        $buttonShadowBlur = max(0, min(64, (int)($s['button_shadow_blur_px'] ?? 12)));
+        $buttonShadowSpread = max(-16, min(32, (int)($s['button_shadow_spread_px'] ?? 0)));
+        $buttonShadowColor = e($s['button_shadow_color'] ?? '#111429');
+        $buttonShadowOpacity = max(0, min(100, (int)($s['button_shadow_opacity_percent'] ?? 12)));
         $buttonHoverLift = max(0, min(4, (int)($s['button_hover_lift_px'] ?? 1)));
         $buttonTransition = max(0, min(1000, (int)($s['button_transition_ms'] ?? 150)));
         $buttonFocusWidth = max(0, min(8, (int)($s['button_focus_width_px'] ?? 3)));
@@ -354,6 +366,12 @@ final class Layout
             . '--w-button-border-width:' . $buttonBorderWidth . 'px;'
             . '--w-button-border-radius:' . $buttonBorderRadius . 'px;'
             . '--w-button-icon-size:' . $buttonIconSize . 'px;'
+            . '--w-button-shadow-x:' . $buttonShadowX . 'px;'
+            . '--w-button-shadow-y:' . $buttonShadowY . 'px;'
+            . '--w-button-shadow-blur:' . $buttonShadowBlur . 'px;'
+            . '--w-button-shadow-spread:' . $buttonShadowSpread . 'px;'
+            . '--w-button-shadow-color:' . $buttonShadowColor . ';'
+            . '--w-button-shadow-opacity:' . $buttonShadowOpacity . '%;'
             . '--w-button-hover-lift:' . $buttonHoverLift . 'px;'
             . '--w-button-transition:' . $buttonTransition . 'ms;'
             . '--w-button-focus-width:' . $buttonFocusWidth . 'px;'
@@ -383,6 +401,7 @@ final class Layout
     public static function htmlEnd(): void
     {
         echo '<button class="wc-back-to-top" type="button" data-wc-back-to-top aria-label="Zum Seitenanfang" title="Zum Seitenanfang" aria-hidden="true" tabindex="-1"><span aria-hidden="true" uk-icon="icon: chevron-up; ratio: 1.15"></span></button>';
+        echo '<script>(function(){var path=window.location.pathname||"";var isWeMail=path==="/mail"||path==="/admin/wemail";if(isWeMail){window.name="wenzel-wemail";}else if(window.name!=="wenzel-wemail"){window.name="wenzel-weconnect";}})();</script>';
         echo '<script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script>';
         echo '<script src="/assets/admin/global-toast.js?v=1351"></script><script src="/assets/admin/filter-memory.js?v=1375"></script>';
         echo '<script src="/vendor/editorjs/editorjs.umd.js?v=1"></script><script src="/vendor/editorjs/header.umd.js?v=1"></script><script src="/vendor/editorjs/list.umd.js?v=1"></script>';
@@ -651,7 +670,8 @@ final class Layout
         echo '<div class="uk-navbar-right"><ul class="uk-navbar-nav">';
 
         foreach ($mainItems as [$href, $label, $icon]) {
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+            $newWindow = $href === '/mail' ? ' target="wenzel-wemail"' : '';
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span class="w-nav-icon" uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
         }
 
         echo '<li' . ($customerActive ? ' class="uk-active"' : '') . '>';
@@ -755,7 +775,8 @@ final class Layout
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
         foreach ($mainItems as [$href, $label, $icon]) {
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+            $newWindow = $href === '/mail' ? ' target="wenzel-wemail"' : '';
+            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"'.$newWindow.'><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
         }
         echo '<li class="uk-nav-header">Kunden</li>';
         foreach ($customerItems as [$href, $label, $icon]) {

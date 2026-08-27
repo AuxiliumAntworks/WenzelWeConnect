@@ -75,6 +75,14 @@ final class NewsletterService
         ];
     }
 
+    public static function infoMailFrameHtml(string $contentHtml, string $preview = '', ?int $mailWidth = null): string
+    {
+        $mailWidth ??= (int)\offer_setting_value('newsletter_mail_width', '640');
+        $mailWidth = max(480, min(800, $mailWidth));
+
+        return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;background:#fff"><tr><td align="center" style="padding:28px 12px"><table role="presentation" width="'.$mailWidth.'" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:'.$mailWidth.'px;background:#fff"><tr><td style="padding:8px 0;font-family:Arial,sans-serif;font-size:16px;line-height:1.65;color:#252a35;text-align:left">'.$contentHtml.'</td></tr></table></td></tr></table></body></html>';
+    }
+
     public function saveSettings(array $input): array
     {
         $hourlyLimit = max(1, min(10000, (int)($input['hourly_limit'] ?? 100)));
@@ -1165,7 +1173,7 @@ final class NewsletterService
     {
         $campaign = $this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
         if ((string)$campaign['status'] !== 'cancelled') { throw new RuntimeException('Nur eine abgebrochene Kampagne kann als neuer Entwurf weiterbearbeitet werden.'); }
-        if ((int)($campaign['system_lead_id'] ?? 0)>0) { throw new RuntimeException('Für eine weitere Unternehmensvorstellung muss ein neuer Lead angelegt werden. Die abgebrochene Kampagne bleibt beim bisherigen Lead dokumentiert.'); }
+        if ((int)($campaign['system_lead_id'] ?? 0)>0) { return $this->reopenCancelledSystemCampaign($campaign,$userId); }
         $systemLinkColumns=$this->systemRecipientLinkSchemaReady() ? ',system_customer_id,system_customer_contact_id,system_lead_id' : '';
         $copyRecipientColumns=$this->campaignCopyRecipientSchemaReady() ? ',cc_recipients,bcc_recipients' : '';
         $this->pdo->beginTransaction();
@@ -1191,6 +1199,35 @@ final class NewsletterService
             throw $exception;
         }
         return $this->findCampaign($draftId) ?? throw new RuntimeException('Der neue Kampagnenentwurf wurde nicht gefunden.');
+    }
+
+    private function reopenCancelledSystemCampaign(array $campaign, int $userId): array
+    {
+        $id=(int)($campaign['id'] ?? 0);
+        if ($id<1) { throw new RuntimeException('Die Kampagne wurde nicht gefunden.'); }
+        $this->pdo->beginTransaction();
+        try {
+            $lock=$this->pdo->prepare('SELECT status FROM newsletter_campaigns WHERE id=:id FOR UPDATE');
+            $lock->execute([':id'=>$id]);
+            if ((string)($lock->fetchColumn() ?: '')!=='cancelled') { throw new RuntimeException('Die Kampagne ist nicht mehr abgebrochen.'); }
+            $feedbackSql=$this->campaignFeedbackSchemaReady() ? ' OR feedback_status IS NOT NULL OR TRIM(COALESCE(feedback_note,""))<>""' : '';
+            $history=$this->pdo->prepare('SELECT COUNT(*) total,SUM(status IN ("sent","failed") OR attempt_count>0'.$feedbackSql.') protected FROM newsletter_deliveries WHERE campaign_id=:id');
+            $history->execute([':id'=>$id]);
+            $historyRow=(array)($history->fetch() ?: []);
+            if ((int)($historyRow['protected'] ?? 0)>0) { throw new RuntimeException('Diese Kampagne besitzt bereits Versandversuche oder Rückmeldungen und kann deshalb nicht auf Entwurf zurückgestellt werden.'); }
+            $this->pdo->prepare('DELETE FROM newsletter_deliveries WHERE campaign_id=:id')->execute([':id'=>$id]);
+            $notificationReset=$this->completionNotificationSchemaReady() ? ',completion_notification_claimed_at=NULL,completion_notified_at=NULL,completion_notification_error=NULL' : '';
+            $reset=$this->pdo->prepare('UPDATE newsletter_campaigns SET status="draft",recipient_count=0,sent_count=0,failed_count=0,sender_snapshot_json=NULL,queued_at=NULL,scheduled_at=NULL,sent_at=NULL,cancelled_at=NULL,cancelled_by=NULL'.$notificationReset.',updated_by=:user,updated_at=NOW() WHERE id=:id AND status="cancelled"');
+            $reset->execute([':user'=>$userId ?: null,':id'=>$id]);
+            if ($reset->rowCount()!==1) { throw new RuntimeException('Die Kampagne konnte nicht auf Entwurf zurückgestellt werden.'); }
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
+            throw $exception;
+        }
+        $draft=$this->findCampaign($id) ?? throw new RuntimeException('Der wiederhergestellte Kampagnenentwurf wurde nicht gefunden.');
+        $draft['_reopened_cancelled_campaign']=true;
+        return $draft;
     }
 
     public function testCampaign(int $id, string $email): void
@@ -1427,7 +1464,7 @@ final class NewsletterService
             $settings=$this->settings();
             $recipient=(string)$settings['status_recipient_email'];
             [$fromEmail,$fromName,$replyTo]=\wenzel_mail_sender_context([]);
-            $campaignUrl=\wenzel_absolute_admin_url('/admin/newsletters/campaigns/edit?id='.$id);
+            $campaignUrl=$this->absoluteMailUrl('/admin/newsletters/campaigns/edit?id='.$id);
             $subject='Newsletter-Queue '.$statusLabel.': '.trim((string)$campaign['title']);
             $rows=[
                 'Status'=>$statusLabel,'Kampagne'=>(string)$campaign['title'],'Betreff'=>(string)$campaign['subject'],
@@ -1527,14 +1564,14 @@ final class NewsletterService
         $designStyle = (string)($campaign['design_style'] ?? 'newsletter_classic');
         $mailWidth=(int)$design['mail_width'];
         $unsubscribeUrl = '#';
-        if ($designStyle !== 'info_mail' && preg_match('/^[a-f0-9]{64}$/', (string)($recipient['unsubscribe_token'] ?? ''))) { $unsubscribeUrl = \wenzel_absolute_admin_url('/newsletter/unsubscribe?token='.rawurlencode((string)$recipient['unsubscribe_token']).'&campaign='.(int)($campaign['id'] ?? 0)); }
+        if ($designStyle !== 'info_mail' && preg_match('/^[a-f0-9]{64}$/', (string)($recipient['unsubscribe_token'] ?? ''))) { $unsubscribeUrl = $this->absoluteMailUrl('/newsletter/unsubscribe?token='.rawurlencode((string)$recipient['unsubscribe_token']).'&campaign='.(int)($campaign['id'] ?? 0)); }
         $preview = $this->replaceVariables(trim((string)($campaign['preview_text'] ?? '')),$variables);
         if ($designStyle === 'info_mail') {
             $infoHeader = $this->designText((string)$design['info_header_text'], $variables, '0 0 20px');
             $infoFooter = $this->designText((string)$design['info_footer_text'], $variables, '28px 0 0');
-            return '<!doctype html><html><head><meta name="viewport" content="width=device-width"><style>@media(max-width:600px){.wc-newsletter-column{display:block!important;width:100%!important;padding:0 0 8px!important}.wc-newsletter-column:last-child{padding-bottom:0!important}}</style></head><body style="margin:0;background:#fff;font-family:Arial,sans-serif"><div style="display:none;max-height:0;overflow:hidden">'.htmlspecialchars($preview, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'</div><div style="width:100%;max-width:'.$mailWidth.'px;padding:8px 0">'.$infoHeader.implode('', $parts).$infoFooter.'</div></body></html>';
+            return self::infoMailFrameHtml($infoHeader.implode('', $parts).$infoFooter, $preview, $mailWidth);
         }
-        $logo = !empty($design['show_logo']) ? '<img src="'.htmlspecialchars(\wenzel_absolute_admin_url('/asset/public-logo-dark'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="" style="display:block;max-width:180px;max-height:52px;margin:0 0 16px">' : '';
+        $logo = !empty($design['show_logo']) ? '<img src="'.htmlspecialchars($this->absoluteMailUrl('/asset/public-logo-dark'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="" style="display:block;max-width:180px;max-height:52px;margin:0 0 16px">' : '';
         $headerTitle = htmlspecialchars($this->replaceVariables((string)$design['header_title'], $variables), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $headerText = $this->designText((string)$design['header_text'], $variables, '8px 0 0');
         $header = '<div style="margin:0 0 28px">'.$logo.($headerTitle !== '' ? '<div style="font-size:20px;font-weight:700;color:#111429">'.$headerTitle.'</div>' : '').$headerText.'</div>';
@@ -2014,8 +2051,8 @@ final class NewsletterService
             $path='/assets/branding/wenzel-logo-mail-v2.png';
         }
         $baseUrl=rtrim(trim((string)\offer_setting_value('app_base_url','https://weconnect.wenzel-logistics.com')),'/');
-        if (filter_var($baseUrl,FILTER_VALIDATE_URL) && str_starts_with(strtolower($baseUrl),'https://')) { return $baseUrl.'/'.ltrim($path,'/'); }
-        return \wenzel_absolute_admin_url('/'.ltrim($path,'/'));
+        if (!filter_var($baseUrl,FILTER_VALIDATE_URL) || !str_starts_with(strtolower($baseUrl),'https://')) { $baseUrl='https://weconnect.wenzel-logistics.com'; }
+        return $baseUrl.'/'.ltrim($path,'/');
     }
 
     private function normalizeUploads(array $files): array
@@ -2077,7 +2114,7 @@ final class NewsletterService
 
     private function attachmentUrl(string $token): string
     {
-        return \wenzel_absolute_admin_url('/newsletter/attachment?token='.rawurlencode($token));
+        return $this->absoluteMailUrl('/newsletter/attachment?token='.rawurlencode($token));
     }
 
     private function attachmentLinkSchemaReady(): bool
@@ -2156,7 +2193,7 @@ final class NewsletterService
 
     private function imageUrl(string $token): string
     {
-        return \wenzel_absolute_admin_url('/newsletter/image?token='.rawurlencode($token));
+        return $this->absoluteMailUrl('/newsletter/image?token='.rawurlencode($token));
     }
 
     private function imageAbsolutePath(string $relative): string

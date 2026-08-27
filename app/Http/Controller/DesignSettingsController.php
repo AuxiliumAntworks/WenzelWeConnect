@@ -38,7 +38,9 @@ final class DesignSettingsController extends AbstractController
         'public_request_logo_height_mobile', 'main_nav_item_spacing', 'button_height_px', 'button_font_size_px',
         'button_font_weight', 'button_line_height_percent', 'button_text_transform', 'button_padding_horizontal_px',
         'button_content_gap_px', 'button_border_width_px', 'button_border_radius_px', 'button_icon_size_px',
-        'button_hover_lift_px', 'button_transition_ms', 'button_focus_width_px', 'button_disabled_opacity_percent',
+        'button_shadow_x_px', 'button_shadow_y_px', 'button_shadow_blur_px', 'button_shadow_spread_px',
+        'button_shadow_color', 'button_shadow_opacity_percent', 'button_hover_lift_px', 'button_transition_ms',
+        'button_focus_width_px', 'button_disabled_opacity_percent',
         'toast_duration_ms', 'admin_brand_title',
         'admin_brand_subtitle', 'login_brand_subtitle', 'tab_design_style', 'tab_design_alignment',
         'tab_design_size', 'admin_footer_company_name', 'admin_footer_template', 'seo_noindex_nofollow',
@@ -270,6 +272,7 @@ final class DesignSettingsController extends AbstractController
             'button_hover_text_color' => '#111429', 'button_hover_background_color' => '#F8FAFC',
             'button_hover_border_color' => '#98A2B3',
             'button_focus_color' => '#82BC21',
+            'button_shadow_color' => '#111429',
             'button_primary_text_color' => '#111429', 'button_primary_background_color' => '#82BC21', 'button_primary_border_color' => '#82BC21',
             'button_primary_hover_text_color' => '#111429', 'button_primary_hover_background_color' => '#78AD1F', 'button_primary_hover_border_color' => '#78AD1F',
             'button_main_action_text_color' => '#2E7D32', 'button_main_action_background_color' => '#EAF6D5', 'button_main_action_border_color' => '#2E7D32',
@@ -316,6 +319,11 @@ final class DesignSettingsController extends AbstractController
                 'button_border_width_px' => (string)max(0, min(4, (int)$value)),
                 'button_border_radius_px' => (string)max(0, min(32, (int)$value)),
                 'button_icon_size_px' => (string)max(12, min(32, (int)$value)),
+                'button_shadow_x_px' => (string)max(-32, min(32, (int)$value)),
+                'button_shadow_y_px' => (string)max(-32, min(32, (int)$value)),
+                'button_shadow_blur_px' => (string)max(0, min(64, (int)$value)),
+                'button_shadow_spread_px' => (string)max(-16, min(32, (int)$value)),
+                'button_shadow_opacity_percent' => (string)max(0, min(100, (int)$value)),
                 'button_hover_lift_px' => (string)max(0, min(4, (int)$value)),
                 'button_transition_ms' => (string)max(0, min(1000, (int)$value)),
                 'button_focus_width_px' => (string)max(0, min(8, (int)$value)),
@@ -695,6 +703,12 @@ final class DesignSettingsController extends AbstractController
         $metadata['button_border_width_px'] = ['number', 'Buttons: Rahmenbreite', 'Globale Rahmenbreite in Pixel.'];
         $metadata['button_border_radius_px'] = ['number', 'Buttons: Rundung', 'Globaler Eckenradius in Pixel.'];
         $metadata['button_icon_size_px'] = ['number', 'Buttons: Icongröße', 'Globale Icongröße in Pixel.'];
+        $metadata['button_shadow_x_px'] = ['number', 'Buttons: Schatten horizontal', 'Horizontaler Schattenversatz in Pixel.'];
+        $metadata['button_shadow_y_px'] = ['number', 'Buttons: Schatten vertikal', 'Vertikaler Schattenversatz in Pixel.'];
+        $metadata['button_shadow_blur_px'] = ['number', 'Buttons: Schattenweichzeichnung', 'Weichzeichnungsradius des Schattens in Pixel.'];
+        $metadata['button_shadow_spread_px'] = ['number', 'Buttons: Schattenausbreitung', 'Ausbreitung des Schattens in Pixel.'];
+        $metadata['button_shadow_color'] = ['color', 'Buttons: Schattenfarbe', 'Globale Schattenfarbe für reguläre und Icon-Buttons.'];
+        $metadata['button_shadow_opacity_percent'] = ['number', 'Buttons: Schattendeckkraft', 'Deckkraft des Schattens in Prozent; 0 deaktiviert ihn.'];
         $metadata['button_hover_lift_px'] = ['number', 'Buttons: Hover-Anhebung', 'Vertikale Bewegung beim Darüberfahren in Pixel.'];
         $metadata['button_transition_ms'] = ['number', 'Buttons: Übergangsdauer', 'Dauer visueller Zustandswechsel in Millisekunden.'];
         $metadata['button_focus_width_px'] = ['number', 'Buttons: Fokusbreite', 'Breite der Tastatur-Fokusmarkierung in Pixel.'];

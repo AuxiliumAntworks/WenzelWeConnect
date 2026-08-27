@@ -1,0 +1,14 @@
+.wc-offer-analysis__bar-row {
+    grid-template-columns: minmax(80px, 120px) minmax(100px, 1fr) minmax(92px, auto);
+}
+
+.wc-offer-analysis__bar-row strong {
+    text-align: right;
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .wc-offer-analysis__bar-row {
+        grid-template-columns: 90px minmax(70px, 1fr) minmax(82px, auto);
+    }
+}

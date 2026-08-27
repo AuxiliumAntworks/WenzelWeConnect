@@ -30,6 +30,10 @@ $assert(str_contains($service, "'street_addition'=>trim((string)(\$_POST['street
 $assert(str_contains($view, "'name_addition'=>'Ergänzender Firmenname'"), 'Feld für ergänzenden Firmennamen fehlt.');
 $assert(str_contains($view, "'street_addition'=>'Straße 2. Zeile'"), 'Feld für die zweite Straßenzeile fehlt.');
 $assert(strpos($view, "'legal_name'=>'Rechtlicher Name'") < strpos($view, "'name_addition'=>'Ergänzender Firmenname'"), 'Rechtlicher Name muss vor dem ergänzenden Firmennamen stehen.');
+$assert(str_contains($view, "(string)\$fieldGroup['key'] === 'master' && !\$id"), 'UID-Prüfung wird bei der Neuanlage nicht im ersten Stammdatenbereich ausgegeben.');
+$assert(str_contains($view, 'id="customerUidNumber" name="uid_number"'), 'UID-Eingabe fehlt im Kundenformular.');
+$assert(str_contains($view, 'placeholder="z. B. ATU12345678" autofocus'), 'UID-Eingabe erhält bei der Neuanlage nicht den Startfokus.');
+$assert(str_contains($view, "if (\$id) { echo '<div class=\"uk-width-1-2@m\"><label>UID-Nummer</label>"), 'UID-Prüfung fehlt beim Bearbeiten im Registerbereich.');
 $assert(!str_contains($legacy, 'function wenzel_customer_form_page'), 'Legacy-Kundenformularfunktion ist noch vorhanden.');
 $assert(!str_contains($legacy, "if (\$path === '/admin/customers/create' || \$path === '/admin/customers/edit')"), 'Legacy-Kundenformularroute ist noch vorhanden.');
 

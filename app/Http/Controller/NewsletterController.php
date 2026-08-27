@@ -527,8 +527,11 @@ final class NewsletterController extends AbstractController
         $id=(int)($_POST['id'] ?? 0);
         try {
             $draft=$this->service()->duplicateCancelledCampaign($id,$this->userId());
-            Audit::log('newsletter.campaign_duplicated',$this->userId(),'newsletter_campaign',(string)$draft['id'],['source_campaign_id'=>$id]);
-            $this->setFlash('success','Die abgebrochene Kampagne wurde als neuer, bearbeitbarer Entwurf übernommen. Die Versandhistorie bleibt unverändert erhalten.');
+            $reopened=!empty($draft['_reopened_cancelled_campaign']);
+            Audit::log($reopened ? 'newsletter.campaign_reopened_as_draft' : 'newsletter.campaign_duplicated',$this->userId(),'newsletter_campaign',(string)$draft['id'],['source_campaign_id'=>$id]);
+            $this->setFlash('success',$reopened
+                ? 'Die abgebrochene Lead-Kampagne wurde wieder auf Entwurf gestellt und kann bearbeitet werden.'
+                : 'Die abgebrochene Kampagne wurde als neuer, bearbeitbarer Entwurf übernommen. Die Versandhistorie bleibt unverändert erhalten.');
             $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);

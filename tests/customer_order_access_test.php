@@ -21,6 +21,12 @@ $assert(str_contains($formService, "wenzel_customer_request_access_get(\$pdo, \$
 foreach (['Bestellformular','Bestellcode generieren','name="pickup_address_id"','name="delivery_address_id"','name="access_type" value="order"'] as $needle) {
     $assert(str_contains($view, $needle), 'Bestellzugang-Einstellung fehlt: '.$needle);
 }
+$assert(str_contains($view, 'data-customer-edit-section="access"') && str_contains($view, 'Anfrage- &amp; Bestellzugang'), 'Eigener Bearbeitungsbereich für Anfrage- und Bestellzugang fehlt.');
+$assert(str_contains($view, 'w-customer-edit-section w-customer-edit-access-section'), 'Zugangsbereich verwendet nicht dieselbe Bereichsdarstellung wie die Stammdaten.');
+$assert(str_contains($view, 'w-customer-edit-summary') && str_contains($view, 'w-customer-edit-section-body'), 'Aufklappbare Bereichsstruktur des Zugangs fehlt.');
+$assert(strpos($view, 'data-customer-edit-section="access"') > strpos($view, 'w-customer-edit-layout-js-v1454'), 'Zugangsformulare dürfen nicht in das Kundendatenformular verschachtelt werden.');
+$assert(str_contains($view, "isset(\$_GET['access_generated'])") && str_contains($view, "isset(\$_GET['access_saved'])"), 'Zugangsbereich wird nach einer Zugangsaktion nicht automatisch geöffnet.');
+$assert(!str_contains($view, 'data-customer-edit-tabs'), 'Die fälschliche Reiterstruktur darf nicht mehr vorhanden sein.');
 foreach (['validatedRequestAccessAddressId','pickup_address_id=:pickup_address_id','delivery_address_id=:delivery_address_id'] as $needle) {
     $assert(str_contains($service, $needle), 'Adressvorauswahl wird nicht sicher gespeichert: '.$needle);
 }

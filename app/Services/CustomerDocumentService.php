@@ -521,6 +521,57 @@ final class CustomerDocumentService
         return $id;
     }
 
+    public static function storeExternalBytes(PDO $pdo, int $customerId, string $originalName, string $declaredMime, string $binary, ?int $userId): int
+    {
+        self::requireReady($pdo);
+        self::customer($pdo, $customerId);
+        $size = strlen($binary);
+        if ($size < 1 || $size > 25 * 1024 * 1024) {
+            throw new RuntimeException('Maximal 25 MB je Dokument erlaubt.');
+        }
+        $original = basename(str_replace(["\r", "\n", '\\'], '_', trim($originalName))) ?: 'mail_anhang';
+        $extension = strtolower(pathinfo($original, PATHINFO_EXTENSION));
+        $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($binary) ?: 'application/octet-stream';
+        $allowed = [
+            'application/pdf','image/jpeg','image/png','image/webp','text/plain','text/csv','application/zip',
+            'application/msword','application/vnd.ms-excel','application/vnd.ms-outlook',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ];
+        $isEml = $extension === 'eml' && in_array($detectedMime, ['message/rfc822','text/plain','application/octet-stream'], true);
+        if (!in_array($detectedMime, $allowed, true) && !$isEml) {
+            throw new RuntimeException('Dateityp '.$detectedMime.' ist nicht erlaubt.');
+        }
+        $mime = $isEml ? 'message/rfc822' : ($detectedMime !== 'application/octet-stream' ? $detectedMime : (trim($declaredMime) ?: $detectedMime));
+        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', $original) ?: 'mail_anhang';
+        $dir = self::storageRoot().'/'.$customerId;
+        if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
+            throw new RuntimeException('Kundenordner konnte nicht angelegt werden.');
+        }
+        $stored = bin2hex(random_bytes(18)).'_'.substr($safe, -120);
+        $full = $dir.'/'.$stored;
+        if (file_put_contents($full, $binary, LOCK_EX) === false) {
+            throw new RuntimeException('Mailanhang konnte nicht gespeichert werden.');
+        }
+        try {
+            $creationToken = bin2hex(random_bytes(32));
+            $stmt = $pdo->prepare('INSERT INTO customer_documents
+                (customer_id,customer_contact_id,offer_id,document_type,title,original_name,stored_name,mime_type,file_size,storage_path,status,public_token,created_by,updated_by,created_at,updated_at)
+                VALUES (:customer_id,NULL,NULL,"upload",:title,:original_name,:stored_name,:mime_type,:file_size,:storage_path,"draft",:public_token,:created_by,:updated_by,NOW(),NOW())');
+            $stmt->execute([
+                ':customer_id'=>$customerId, ':title'=>$original, ':original_name'=>$original, ':stored_name'=>$stored,
+                ':mime_type'=>$mime, ':file_size'=>$size, ':storage_path'=>$customerId.'/'.$stored, ':public_token'=>$creationToken,
+                ':created_by'=>$userId ?: null, ':updated_by'=>$userId ?: null,
+            ]);
+            $id = self::documentIdByToken($pdo, $creationToken);
+            self::event($pdo, $id, 'uploaded_from_wemail', $userId, '', '', ['filename'=>$original]);
+            return $id;
+        } catch (Throwable $exception) {
+            @unlink($full);
+            throw $exception;
+        }
+    }
+
     public static function approvalRows(PDO $pdo, int $documentId): array
     {
         $stmt = $pdo->prepare('SELECT a.*,u.name approver_name,u.email approver_email

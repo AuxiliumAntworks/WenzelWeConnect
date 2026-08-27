@@ -192,7 +192,7 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         </section>
                     <?php endforeach; ?>
                 </div>
-                <div class="wc-design-grid wc-design-grid--colors"><label class="wc-design-field"><span>Globale Fokusfarbe</span><input class="wc-input wc-color-input" type="color" name="button_focus_color" value="<?= e($designValue('button_focus_color', '#82BC21')) ?>"><small><?= e($designValue('button_focus_color', '#82BC21')) ?></small></label></div>
+                <div class="wc-design-grid wc-design-grid--colors"><label class="wc-design-field"><span>Globale Fokusfarbe</span><input class="wc-input wc-color-input" type="color" name="button_focus_color" value="<?= e($designValue('button_focus_color', '#82BC21')) ?>"><small><?= e($designValue('button_focus_color', '#82BC21')) ?></small></label><label class="wc-design-field"><span>Schattenfarbe</span><input class="wc-input wc-color-input" type="color" name="button_shadow_color" value="<?= e($designValue('button_shadow_color', '#111429')) ?>"><small><?= e($designValue('button_shadow_color', '#111429')) ?></small></label></div>
                 <div class="wc-design-grid wc-design-grid--three">
                     <?php foreach ([
                         ['button_height_px', 'Höhe und Icon-Button-Breite in px', '44', '36', '64', '1'],
@@ -204,6 +204,11 @@ $customerDocumentFirstTopFallback = (string)max(112.0, (float)str_replace(',', '
                         ['button_border_width_px', 'Rahmenbreite in px', '1', '0', '4', '1'],
                         ['button_border_radius_px', 'Eckenradius in px', '12', '0', '32', '1'],
                         ['button_icon_size_px', 'Icongröße in px', '18', '12', '32', '1'],
+                        ['button_shadow_x_px', 'Schatten horizontal in px', '0', '-32', '32', '1'],
+                        ['button_shadow_y_px', 'Schatten vertikal in px', '4', '-32', '32', '1'],
+                        ['button_shadow_blur_px', 'Schatten-Weichzeichnung in px', '12', '0', '64', '1'],
+                        ['button_shadow_spread_px', 'Schatten-Ausbreitung in px', '0', '-16', '32', '1'],
+                        ['button_shadow_opacity_percent', 'Schatten-Deckkraft in %', '12', '0', '100', '1'],
                         ['button_hover_lift_px', 'Hover-Anhebung in px', '1', '0', '4', '1'],
                         ['button_transition_ms', 'Übergangsdauer in ms', '150', '0', '1000', '25'],
                         ['button_focus_width_px', 'Fokusbreite in px', '3', '0', '8', '1'],

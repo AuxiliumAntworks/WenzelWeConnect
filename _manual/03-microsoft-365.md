@@ -1,5 +1,11 @@
 # Microsoft 365 / Office 365
 
+## Inline-Bilder in ausgehenden Mails
+
+Direkt in den Nachrichtentext eingefügte PNG-, JPEG-, GIF- und WebP-Bilder werden nicht als Data-URL an Microsoft Graph übergeben. WeConnect extrahiert sie vor dem Versand, ersetzt die HTML-Quelle durch eine eindeutige `cid:`-Referenz und überträgt jedes Bild als `fileAttachment` mit `isInline=true` und passender `contentId`. Es gelten 3 MB je Bild, maximal zehn Inline-Bilder und 15 MB Gesamtgröße. Bei ungültigen oder zu großen Bilddaten wird der Versand mit einer verständlichen Fehlermeldung abgebrochen.
+
+Öffentliche Newsletter-Bilder und Download-Links müssen auch im Cron-/CLI-Versand über die externe HTTPS-Adresse erreichbar sein. Der Newsletter-Service verwendet dafür `app_base_url`; ist dort keine gültige HTTPS-Adresse hinterlegt, greift der feste WeConnect-Fallback. `localhost` oder der interne Cron-Host dürfen niemals in einem an Empfänger versendeten HTML-Inhalt stehen.
+
 ## Überblick: drei getrennte Integrationen
 
 „Office 365“ ist nicht eine einzige Verbindung. WeConnect verwendet drei getrennte technische Pfade:
@@ -48,7 +54,7 @@ Jeder Benutzer verbindet sein eigenes Microsoft-Konto. WeConnect verwaltet die K
 Das Standardprofil enthält derzeit:
 
 ```text
-openid profile email offline_access User.Read Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite
+openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Calendars.ReadWrite MailboxSettings.ReadWrite
 ```
 
 Der UI-Hinweis nennt teilweise eine reduzierte Kalenderliste; maßgeblich ist der tatsächlich in `wenzel_lead_m365_scope_standard()` erzeugte Scope. Änderungen an Scopes müssen in Entra, Anwendung und diesem Handbuch gemeinsam nachvollzogen werden.
@@ -64,10 +70,16 @@ https://<weconnect-domain>/webhooks/microsoft/lead-calendar
 Unter `Leads → Microsoft-Mailkonten` kann ein Benutzer mehrere Konten verbinden. Das Profil für ein zusätzliches persönliches Mailkonto fordert gezielt:
 
 ```text
-openid profile email offline_access User.Read Mail.Read Mail.Send
+openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send
 ```
 
 Mailkonto, lesbares Postfach, Ordner und Versandabsender sind getrennte Auswahlen. Ein Konto kann lesen, senden oder beides, abhängig von den tatsächlich gewährten Scopes.
+
+`Mail.ReadWrite` wird für die WeMail-Aktionen „Verschieben in Ordner“ und „Löschen“ benötigt. Bestehende Verbindungen, deren Token nur `Mail.Read` enthält, müssen unter `Leads → Microsoft-Mailkonten` neu autorisiert werden. Das Lesen und die Anhangzuordnung bleiben davon unabhängig nutzbar.
+
+Die rekursiv geladene WeMail-Ordnerstruktur wird je Postfach 90 Sekunden in der angemeldeten PHP-Session zwischengespeichert. Der Aktualisieren-Button übergibt einmalig `refresh=1` und umgeht den Cache; nach dem automatischen Anlegen von `» ERLEDIGT` wird der betreffende Postfachcache sofort verworfen. Bei Fehleranalysen zu neu angelegten oder umbenannten Outlook-Ordnern deshalb zuerst „Aktualisieren“ auslösen, bevor Token oder Exchange-Rechte geprüft werden.
+
+„Antworten“, „Allen antworten“ und „Weiterleiten“ erzeugen über Microsoft Graph zunächst einen nativen Outlook-Entwurf, aktualisieren darin Empfänger, Betreff, HTML-Inhalt, persönliche Signatur und optionale neue Dateianhänge und senden den Entwurf erst nach der ausdrücklichen Bestätigung. Dafür sind `Mail.ReadWrite` und `Mail.Send` erforderlich. Neue Anhänge werden über den einfachen Graph-Dateianhang-Endpunkt übertragen und sind deshalb auf zehn Dateien mit jeweils maximal 3 MB begrenzt; beim nativen Weiterleitungsentwurf bleiben vorhandene Originalanhänge erhalten. Scheitert die Vorbereitung vor dem Versand, entfernt WeMail den angelegten Entwurf wieder. Bei einem unklaren Fehler nach ausgelöstem `/send` bleibt der Entwurf zur manuellen Kontrolle in Outlook bestehen, damit keine unbeabsichtigte Doppelzustellung ausgelöst wird.
 
 ### Shared Mailboxes
 
@@ -76,7 +88,7 @@ Microsoft Graph liefert keine vollständige Liste aller delegierten Postfächer.
 Nur die ausdrückliche Freigabe der Shared-Mailbox-Funktionen fordert zusätzlich:
 
 ```text
-Mail.Read.Shared Mail.Send.Shared
+Mail.Read.Shared Mail.ReadWrite.Shared Mail.Send.Shared
 ```
 
 Zusätzlich zu Graph-Consent benötigt das verbundene Benutzerkonto in Exchange Online:
@@ -85,6 +97,10 @@ Zusätzlich zu Graph-Consent benötigt das verbundene Benutzerkonto in Exchange 
 - `Send As` oder `Send on behalf` für Versand
 
 WeConnect prüft Lesezugriff beim Einrichten. Die Sendeberechtigung wird letztlich von Exchange beim echten Versand bestätigt. Änderungen in Exchange können Replikationszeit benötigen. Shared Mailbox und persönliches Konto müssen zum ausgewählten Tenant passen.
+
+Für Verschieben und Löschen in einer Shared Mailbox sind zusätzlich `Mail.ReadWrite.Shared` und weiterhin das Exchange-Recht `Full Access` erforderlich. Nach einer Scope-Erweiterung muss das verbundene Konto erneut zustimmen.
+
+Für Antworten und Weiterleiten aus einer Shared Mailbox werden zusätzlich `Mail.ReadWrite.Shared`, `Mail.Send.Shared`, `Full Access` sowie `Send As` oder `Send on behalf` benötigt.
 
 ### Kontakt-/Adressbuch-Synchronisierung
 

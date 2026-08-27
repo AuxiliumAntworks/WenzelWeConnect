@@ -81,6 +81,7 @@ $router->get('/admin/settings/customer-tags', [CustomerTagController::class, 'in
 $router->post('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->get('/admin/customers', [CustomerController::class, 'index'], 'customers.view');
 $router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');
+$router->get('/admin/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics');
 $router->get('/admin/customers/create', [CustomerController::class, 'create'], 'customers.edit');
 $router->post('/admin/customers/create', [CustomerController::class, 'create'], 'customers.edit');
 $router->get('/admin/customers/edit', [CustomerController::class, 'edit'], 'customers.edit');
@@ -327,6 +328,16 @@ $router->get('/admin/leads/contact-search', [LeadLookupController::class, 'conta
 $router->get('/admin/leads/customer-context', [LeadLookupController::class, 'customerContext'], 'customers.view');
 $router->get('/admin/leads/mail-inbox', [LeadMailInboxController::class, 'index'], 'customers.edit');
 $router->get('/mail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
+$router->get('/mail/attachment', [LeadMailInboxController::class, 'attachment'], 'customers.edit');
+$router->get('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit');
+$router->post('/mail/compose', [LeadMailInboxController::class, 'compose'], 'customers.edit');
+$router->post('/mail/folders/ensure-done', [LeadMailInboxController::class, 'ensureDoneFolder'], 'customers.edit');
+$router->post('/mail/move', [LeadMailInboxController::class, 'move'], 'customers.edit');
+$router->post('/mail/delete', [LeadMailInboxController::class, 'delete'], 'customers.edit');
+$router->get('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
+$router->post('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
+$router->get('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
+$router->post('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->get('/admin/wemail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');
 $router->get('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create'], 'customers.edit');
 $router->post('/admin/leads/mail-inbox/create', [LeadMailInboxController::class, 'create'], 'customers.edit');

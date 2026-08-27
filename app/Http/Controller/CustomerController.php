@@ -11,6 +11,7 @@ use App\Services\CustomerTagService;
 use App\Services\CustomerActionService;
 use App\Services\CustomerLookupService;
 use App\Services\CustomerLogoService;
+use App\Services\CustomerOfferAnalysisService;
 use App\Services\LoadSecuringService;
 use App\Services\UserPreferenceService;
 use DateTimeImmutable;
@@ -25,6 +26,15 @@ final class CustomerController extends AbstractController
         Auth::requirePermission('customers.view');
 
         return (new CustomerShowService())->handle();
+    }
+
+    public function offerAnalysis(): string
+    {
+        \require_login();
+        Auth::requirePermission('customers.view');
+        Auth::requirePermission('offers.analytics');
+
+        return (new CustomerOfferAnalysisService())->handle();
     }
 
     public function edit(): string

@@ -43,6 +43,7 @@
   --wc-button-border-width: var(--w-button-border-width, 1px);
   --wc-button-border-radius: var(--w-button-border-radius, 0.75rem);
   --wc-button-icon-size: var(--w-button-icon-size, 1.125rem);
+  --wc-button-shadow: var(--w-button-shadow-x, 0) var(--w-button-shadow-y, 4px) var(--w-button-shadow-blur, 12px) var(--w-button-shadow-spread, 0) color-mix(in srgb, var(--w-button-shadow-color, #111429) var(--w-button-shadow-opacity, 12%), transparent);
   --wc-button-hover-lift: var(--w-button-hover-lift, 1px);
   --wc-button-transition: var(--w-button-transition, 150ms) ease;
   --wc-button-focus-width: var(--w-button-focus-width, 3px);
@@ -202,6 +203,7 @@
   text-transform: var(--wc-button-text-transform);
   text-decoration: none;
   cursor: pointer;
+  box-shadow: var(--wc-button-shadow);
   transition: background-color var(--wc-button-transition), border-color var(--wc-button-transition), color var(--wc-button-transition), box-shadow var(--wc-button-transition), transform var(--wc-button-transition);
 }
 
@@ -229,7 +231,7 @@
   background: var(--wc-button-primary-background-color) !important;
   border-color: var(--wc-button-primary-border-color) !important;
   color: var(--wc-button-primary-text-color) !important;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--wc-button-primary-background-color) 24%, transparent);
+  box-shadow: var(--wc-button-shadow);
 }
 
 .wc-button--primary:hover,
@@ -244,7 +246,7 @@
   background: var(--wc-button-main-action-background-color) !important;
   border-color: var(--wc-button-main-action-border-color) !important;
   color: var(--wc-button-main-action-text-color) !important;
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--wc-button-main-action-border-color) 22%, transparent);
+  box-shadow: var(--wc-button-shadow);
 }
 
 .wc-button--main-action:hover {
@@ -258,7 +260,7 @@
   background: var(--wc-button-background-color) !important;
   border-color: var(--wc-button-border-color) !important;
   color: var(--wc-button-text-color) !important;
-  box-shadow: var(--wc-shadow-sm);
+  box-shadow: var(--wc-button-shadow);
 }
 
 .wc-button--secondary:hover,
@@ -282,14 +284,14 @@
   background: var(--wc-button-danger-hover-background-color) !important;
   border-color: var(--wc-button-danger-hover-border-color) !important;
   color: var(--wc-button-danger-hover-text-color) !important;
-  box-shadow: 0 8px 18px color-mix(in srgb, var(--wc-button-danger-hover-background-color) 24%, transparent);
+  box-shadow: var(--wc-button-shadow);
 }
 
 .wc-button--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--wc-button-ghost-text-color);
-  box-shadow: none;
+  box-shadow: var(--wc-button-shadow);
 }
 
 .wc-button--ghost:hover {
@@ -644,8 +646,12 @@
   margin: 0;
   padding: var(--wc-space-2);
   border-radius: var(--wc-radius-sm);
-  color: var(--wc-color-text);
+  color: var(--wc-color-text) !important;
   cursor: pointer;
+}
+
+.wc-design-system .w-actionbar .wc-tag-picker-field > .wc-field__label {
+  color: #fff !important;
 }
 
 .wc-tag-picker__option:hover,

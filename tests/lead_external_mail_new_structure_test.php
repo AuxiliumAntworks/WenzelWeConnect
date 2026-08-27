@@ -11,6 +11,7 @@ $list = (string) file_get_contents($root.'/app/Views/leads/index.php');
 $composeScript = (string) file_get_contents($root.'/public/assets/admin/lead-mail-compose.js');
 $settings = (string) file_get_contents($root.'/app/Http/Controller/MailTemplateSettingsController.php');
 $frontController = (string) file_get_contents($root.'/public/index.php');
+$newsletterService = (string) file_get_contents($root.'/app/Services/NewsletterService.php');
 $migration = (string) file_get_contents($root.'/_database/migrations/300_lead_customer_mail_drafts.sql');
 
 foreach ([
@@ -29,6 +30,11 @@ foreach ([
     'w-user-mail-signature' => $service,
     'absoluteSignatureUrl' => $service,
     'wenzel_mail_body_without_eyebrow' => $service,
+    'wenzel_lead_mail_content_html' => $service,
+    'NewsletterService::infoMailFrameHtml' => $service,
+    'public static function infoMailFrameHtml' => $newsletterService,
+    '<!doctype html><html>' => $newsletterService,
+    'font-size:16px;line-height:1.65;color:#252a35;text-align:left' => $newsletterService,
     'lead.mail.customer.sent' => $service,
     'lead.mail.customer.draft_saved' => $service,
     'lead.mail.customer.test_sent' => $service,
@@ -73,6 +79,7 @@ foreach ([
     'lead_mail_external_eyebrow' => $frontController,
     'function wenzel_lead_content_sanitize_html' => $frontController,
     "return '<div class=\"w-editor-content\">'.wenzel_lead_content_sanitize_html(\$value).'</div>';" => $frontController,
+    'function wenzel_lead_mail_content_html' => $frontController,
     'ADD COLUMN IF NOT EXISTS bcc_email' => $migration,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {

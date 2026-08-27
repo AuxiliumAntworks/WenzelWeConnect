@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-page_start($id?'Kunde bearbeiten':'Kunde anlegen', $id?'Basiseinstellungen des Unternehmens inklusive Anfragezugang verwalten.':'Unternehmen mit den erforderlichen Basisdaten anlegen.');
+page_start($id?'Kunde bearbeiten':'Kunde anlegen', $id?'Kundendaten sowie Anfrage- und Bestellzugang in übersichtlichen Bereichen verwalten.':'Unternehmen mit den erforderlichen Basisdaten anlegen.');
 if (!empty($_SESSION['customer_duplicate_uid']) && is_array($_SESSION['customer_duplicate_uid'])) {
     $duplicateUidInfo = $_SESSION['customer_duplicate_uid'];
     unset($_SESSION['customer_duplicate_uid']);
@@ -22,6 +22,9 @@ $fieldGroups = [
 ];
 foreach ($fieldGroups as $fieldGroup) {
     echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="'.e((string)$fieldGroup['key']).'" data-section-title="'.e((string)$fieldGroup['title']).'" data-section-description="'.e((string)$fieldGroup['description']).'" data-section-icon="'.e((string)$fieldGroup['icon']).'"><h3 class="w-section-title">'.e((string)$fieldGroup['title']).'</h3><div class="w-small w-muted">'.e((string)$fieldGroup['description']).'</div></div>';
+    if ((string)$fieldGroup['key'] === 'master' && !$id) {
+        echo '<div class="uk-width-1-1"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678" autofocus><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div><div id="customerVatCheckResult" class="w-small w-muted uk-margin-small-top">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
+    }
     foreach ($fieldGroup['fields'] as $name=>$label) {
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
         echo '<div class="uk-width-1-2@m"><label>'.e($label).'</label>';
@@ -49,12 +52,13 @@ foreach ($fieldGroups as $fieldGroup) {
 $companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
 $zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
 $zvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
-echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="register" data-section-title="Register & Identifikation" data-section-description="UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen." data-section-icon="search"><h3 class="w-section-title">Register & Identifikation</h3><div class="w-small w-muted">UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen.</div></div>';
+$registerDescription = $id ? 'UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen.' : 'Firmenbuch und Vereinsregister zentral prüfen und pflegen.';
+echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="register" data-section-title="Register & Identifikation" data-section-description="'.e($registerDescription).'" data-section-icon="search"><h3 class="w-section-title">Register & Identifikation</h3><div class="w-small w-muted">'.e($registerDescription).'</div></div>';
 echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
-echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div></div>';
+if ($id) { echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div></div>'; }
 echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>ZVR-Zahl / Vereinsregisternummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" name="zvr_number" value="'.e($zvrNumber).'" placeholder="z. B. 123456789"><button class="uk-button uk-button-default" type="button" id="customerZvrSearchBtn" data-zvr-url="'.e($zvrSearchUrl).'"><span uk-icon="search"></span> Verein suchen</button></div><div class="w-small w-muted uk-margin-small-top">Für Vereine verpflichtend. Der Button kopiert Name und Ort als Suchtext und öffnet die offizielle ZVR-Abfrage.</div></div>';
-echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
+if ($id) { echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>'; }
 echo '</div></div>';
 $industryOptions = wenzel_customer_industry_options();
 $selectedIndustry = trim((string)($customer['industry'] ?? ''));
@@ -380,7 +384,7 @@ if ($loadSecuringImages) {
 }
 echo '</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="status" data-section-title="Status & Notizen" data-section-description="Kundenstatus sowie interne und aus CAS übernommene Hinweise." data-section-icon="comment"><h3 class="w-section-title">Status & Notizen</h3><div class="w-small w-muted">Kundenstatus sowie interne und aus CAS übernommene Hinweise.</div></div>';
-echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div><div class="w-customer-edit-footer"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Änderungen speichern</button></div></form>';
+echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div></form>';
 echo <<<'HTML'
 <style id="w-customer-edit-layout-v1454">
 .w-customer-edit-form{display:grid;gap:16px}
@@ -405,7 +409,7 @@ echo <<<'HTML'
 .w-customer-edit-section-body{padding:4px 20px 22px;border-top:1px solid var(--w-border,#e7e9ee)}
 .w-customer-edit-section-body>div{margin-top:18px}
 .w-customer-edit-section-body label{font-weight:750}
-.w-customer-edit-footer{display:flex;justify-content:flex-end;gap:10px;padding:16px 18px;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:16px;box-shadow:var(--w-shadow-soft)}
+.w-customer-edit-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding:16px 18px;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:16px;box-shadow:var(--w-shadow-soft)}
 .w-customer-edit-section-marker{padding:16px;background:#fff;border:1px solid var(--w-border,#e7e9ee);border-radius:14px;margin-bottom:12px}
 @media(max-width:760px){
   .w-customer-edit-toolbar{align-items:flex-start;flex-direction:column;padding:16px}
@@ -479,8 +483,10 @@ Array.prototype.forEach.call(form.querySelectorAll("details[data-customer-edit-s
 </script>
 HTML;
 
-// v1343: Anfragezugang gehört zu den Basiseinstellungen des Unternehmens und nicht in die Registerleiste der Kundenakte.
+// Anfrage- und Bestellzugang bilden einen eigenen Bearbeitungsbereich wie die Stammdatenbereiche.
 if ($id > 0) {
+    $accessSectionOpen = isset($_GET['access_generated']) || isset($_GET['access_saved']) || isset($_GET['access_error']);
+    echo '<details id="customer-edit-access" class="w-customer-edit-section w-customer-edit-access-section" data-customer-edit-section="access"'.($accessSectionOpen ? ' open' : '').'><summary class="w-customer-edit-summary"><span class="w-customer-edit-summary-icon" uk-icon="unlock"></span><span class="w-customer-edit-summary-copy"><strong>Anfrage- &amp; Bestellzugang</strong><span>Öffentliche Anfrage- und Bestellformulare mit eigenen Zugangscodes verwalten.</span></span><span class="w-customer-edit-field-count">2 Zugänge</span><span class="w-customer-edit-chevron" uk-icon="chevron-down"></span></summary><div class="w-customer-edit-section-body">';
     $requestAccessCode = trim((string)($customerRequestAccess['code'] ?? ''));
     $requestAccessUrl = $requestAccessCode !== '' ? wenzel_customer_request_access_public_url($requestAccessCode) : '';
     $requestAccessExpiryDate = !empty($customerRequestAccess['expires_at']) ? date('Y-m-d', strtotime((string)$customerRequestAccess['expires_at'])) : '';
@@ -559,5 +565,27 @@ if ($id > 0) {
     }
     echo '</section>';
     echo '<script>(function(){document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-copy-target]");if(!btn)return;var input=document.getElementById(btn.getAttribute("data-copy-target"));if(!input)return;var text=input.value||"";if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text);}else{input.focus();input.select();document.execCommand("copy");}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"In Zwischenablage kopiert.",status:"success",timeout:1800});}});})();</script>';
+    echo '</div></details>';
+    echo <<<'HTML'
+<style id="w-customer-edit-access-section-v1">
+.w-customer-edit-access-section{margin-top:16px}
+.w-customer-edit-access-section>.w-customer-edit-section-body{display:block;padding-top:4px}
+.w-customer-edit-access-section #customer-request-access{margin-top:14px!important}
+</style>
+<script id="w-customer-edit-access-section-js-v1">
+(function(){
+  function revealHashTarget(){
+    var hash=decodeURIComponent(String(window.location.hash||"").replace(/^#/,""));
+    if(!hash){return;}
+    var target=document.getElementById(hash);
+    var details=target&&(target.matches("details[data-customer-edit-section]")?target:target.closest("details[data-customer-edit-section]"));
+    if(details){details.open=true;}
+  }
+  revealHashTarget();
+  window.addEventListener("hashchange",revealHashTarget);
+})();
+</script>
+HTML;
 }
+echo '<div class="w-customer-edit-footer"><a class="uk-button uk-button-default" href="'.($id?'/admin/customers/show?id='.$id:'/admin/customers').'">Abbrechen</a><button class="uk-button w-primary" type="submit" form="customerEditForm"><span uk-icon="check"></span> Änderungen speichern</button></div>';
 page_end();

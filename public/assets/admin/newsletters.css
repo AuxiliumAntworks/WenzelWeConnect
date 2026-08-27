@@ -12,6 +12,22 @@
   margin-bottom: var(--wc-gap-page);
 }
 
+.wc-newsletter-queue .wc-focus-surface__main {
+  width: 100%;
+}
+
+.wc-newsletter-campaign-actions {
+  display: grid;
+  justify-items: end;
+  gap: var(--wc-space-2);
+}
+
+.wc-newsletter-campaign-actions__status {
+  display: grid;
+  justify-items: end;
+  gap: var(--wc-space-1);
+}
+
 .wc-newsletter-source-choices,
 .wc-newsletter-design-choices,
 .wc-newsletter-filter-grid,

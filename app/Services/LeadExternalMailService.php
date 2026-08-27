@@ -214,9 +214,7 @@ final class LeadExternalMailService
             'contact_name' => $recipient['contact_name'],
             'contact_email' => $recipient['email'],
         ]);
-        $body = wenzel_lead_mail_template_html($bodyRaw, $mailContext, $user, '');
-        $body = $this->applyPersonalSignature($body, $pdo, (int)current_user_id());
-        $body = wenzel_mail_body_without_eyebrow($body);
+        $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
         [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
 
         $claim = $pdo->prepare('UPDATE leads SET status_code="planned",result_text="Versand wird ausgeführt.",updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
@@ -294,9 +292,7 @@ final class LeadExternalMailService
             'contact_name' => $recipient['contact_name'],
             'contact_email' => $recipient['email'],
         ]);
-        $body = wenzel_lead_mail_template_html($bodyRaw, $mailContext, $user, '');
-        $body = $this->applyPersonalSignature($body, $pdo, (int)current_user_id());
-        $body = wenzel_mail_body_without_eyebrow($body);
+        $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
         [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
 
         try {
@@ -335,7 +331,16 @@ final class LeadExternalMailService
         return $signature !== '' ? rtrim($html).$signature : $html;
     }
 
-    private function personalSignatureHtml(PDO $pdo, int $userId): string
+    private function infoMailBody(string $bodyRaw, array $mailContext, array $user, PDO $pdo, int $userId): string
+    {
+        $content = wenzel_lead_mail_content_html($bodyRaw, $mailContext, $user, '');
+        $content = $this->applyPersonalSignature($content, $pdo, $userId);
+        $content = wenzel_mail_body_without_eyebrow($content);
+
+        return NewsletterService::infoMailFrameHtml($content);
+    }
+
+    public function personalSignatureHtml(PDO $pdo, int $userId): string
     {
         if ($userId < 1) {
             return '';

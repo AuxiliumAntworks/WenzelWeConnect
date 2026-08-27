@@ -2150,15 +2150,50 @@ function wenzel_lead_pdf_with_documents_binary(\PDO $pdo, int $leadId): array
     }
 }
 
+function wenzel_mail_extract_inline_data_images(string $html): array
+{
+    if ($html === '' || stripos($html, 'data:image/') === false) { return [$html, []]; }
+    $inline = [];
+    $totalBytes = 0;
+    $result = preg_replace_callback('~(<img\b[^>]*?\bsrc\s*=\s*["\'])data:image/(png|jpe?g|gif|webp);base64,([^"\']+)(["\'])~iu', static function (array $match) use (&$inline, &$totalBytes): string {
+        $encoded = preg_replace('/\s+/', '', html_entity_decode((string)$match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '';
+        $binary = base64_decode($encoded, true);
+        if ($binary === false || $binary === '') { throw new RuntimeException('Ein Bild im Mailinhalt enthält ungültige Bilddaten.'); }
+        $bytes = strlen($binary);
+        if ($bytes > 3 * 1024 * 1024) { throw new RuntimeException('Bilder im Mailinhalt dürfen jeweils maximal 3 MB groß sein.'); }
+        $hash = hash('sha256', $binary);
+        $mimePart = strtolower((string)$match[2]);
+        $mime = in_array($mimePart, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/'.$mimePart;
+        $extension = $mime === 'image/jpeg' ? 'jpg' : $mimePart;
+        if (!isset($inline[$hash])) {
+            if (count($inline) >= 10 || $totalBytes + $bytes > 15 * 1024 * 1024) { throw new RuntimeException('Die Bilder im Mailinhalt überschreiten die zulässige Gesamtgröße.'); }
+            $totalBytes += $bytes;
+            $contentId = 'wemail-inline-'.substr($hash, 0, 24).'@wenzel-logistics.com';
+            $inline[$hash] = ['name'=>'Inline-Bild-'.(count($inline) + 1).'.'.$extension, 'mime'=>$mime, 'content'=>$binary, 'inline'=>true, 'content_id'=>$contentId];
+        }
+        return (string)$match[1].'cid:'.$inline[$hash]['content_id'].(string)$match[4];
+    }, $html);
+    return [$result ?? $html, array_values($inline)];
+}
+
 function wenzel_mail_build_multi_mime(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $includeHeaders=true,bool $html=true): array
 {
     $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
     $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
-    $boundary='=_wenzel_multi_'.bin2hex(random_bytes(12)); $headers=['MIME-Version: 1.0','From: '.mb_encode_mimeheader($fromName?:$fromEmail,'UTF-8').' <'.$fromEmail.'>','To: '.$to];
+    $boundary='=_wenzel_multi_'.bin2hex(random_bytes(12)); $relatedBoundary='=_wenzel_related_'.bin2hex(random_bytes(12)); $headers=['MIME-Version: 1.0','From: '.mb_encode_mimeheader($fromName?:$fromEmail,'UTF-8').' <'.$fromEmail.'>','To: '.$to];
     if($replyTo!=='')$headers[]='Reply-To: '.$replyTo;if($cc!=='')$headers[]='Cc: '.$cc;if($bcc!==''&&$includeHeaders)$headers[]='Bcc: '.$bcc;$headers[]='Subject: '.mb_encode_mimeheader($subject,'UTF-8');$headers[]='Date: '.date('r');$headers[]='Content-Type: multipart/mixed; boundary="'.$boundary.'"';
     $message=implode("\r\n",array_values(array_filter($headers,static fn($h)=>$includeHeaders||!str_starts_with($h,'Bcc: '))))."\r\n\r\n";
-    $message.='--'.$boundary."\r\nContent-Type: ".($html?'text/html':'text/plain')."; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
-    foreach($attachments as $a){$name=str_replace(['"',"\r","\n"],'_',basename((string)$a['name']));$mime=(string)($a['mime']?:'application/octet-stream');$message.='--'.$boundary."\r\nContent-Type: ".$mime.'; name="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"".$name."\"\r\n\r\n".chunk_split(base64_encode((string)$a['content']))."\r\n";}
+    $inlineAttachments=array_values(array_filter($attachments,static fn($a): bool=>!empty($a['inline'])&&!empty($a['content_id'])));
+    $fileAttachments=array_values(array_filter($attachments,static fn($a): bool=>empty($a['inline'])||empty($a['content_id'])));
+    if($inlineAttachments){
+        $message.='--'.$boundary."\r\nContent-Type: multipart/related; boundary=\"".$relatedBoundary."\"\r\n\r\n";
+        $message.='--'.$relatedBoundary."\r\nContent-Type: ".($html?'text/html':'text/plain')."; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
+        foreach($inlineAttachments as $a){$name=str_replace(['"',"\r","\n"],'_',basename((string)$a['name']));$mime=(string)($a['mime']?:'application/octet-stream');$cid=str_replace(['<','>',"\r","\n"],'',(string)$a['content_id']);$message.='--'.$relatedBoundary."\r\nContent-Type: ".$mime.'; name="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <".$cid.">\r\nContent-Disposition: inline; filename=\"".$name."\"\r\n\r\n".chunk_split(base64_encode((string)$a['content']))."\r\n";}
+        $message.='--'.$relatedBoundary."--\r\n";
+    }else{
+        $message.='--'.$boundary."\r\nContent-Type: ".($html?'text/html':'text/plain')."; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
+    }
+    foreach($fileAttachments as $a){$name=str_replace(['"',"\r","\n"],'_',basename((string)$a['name']));$mime=(string)($a['mime']?:'application/octet-stream');$message.='--'.$boundary."\r\nContent-Type: ".$mime.'; name="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"".$name."\"\r\n\r\n".chunk_split(base64_encode((string)$a['content']))."\r\n";}
     $message.='--'.$boundary."--\r\n";return[$headers,$message];
 }
 
@@ -2167,10 +2202,11 @@ function wenzel_send_mail_with_attachments(string $to,string $subject,string $bo
     $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
     $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
     [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
+    if ($html) { [$body, $inlineAttachments] = wenzel_mail_extract_inline_data_images($body); $attachments = array_merge($attachments, $inlineAttachments); }
     $transport=offer_setting_value('offer_mail_transport','php_mail');
     if($m365Sender!==null||$transport==='microsoft_graph_system'||$transport==='microsoft_graph_delegated'){
         $message=['subject'=>$subject,'body'=>['contentType'=>$html?'HTML':'Text','content'=>$body],'toRecipients'=>wenzel_graph_recipients($to),'ccRecipients'=>wenzel_graph_recipients($cc),'bccRecipients'=>wenzel_graph_recipients($bcc),'attachments'=>[]];
-        foreach($attachments as $a){$message['attachments'][]=['@odata.type'=>'#microsoft.graph.fileAttachment','name'=>(string)$a['name'],'contentType'=>(string)($a['mime']?:'application/octet-stream'),'contentBytes'=>base64_encode((string)$a['content'])];}
+        foreach($attachments as $a){$graphAttachment=['@odata.type'=>'#microsoft.graph.fileAttachment','name'=>(string)$a['name'],'contentType'=>(string)($a['mime']?:'application/octet-stream'),'contentBytes'=>base64_encode((string)$a['content'])];if(!empty($a['inline'])&&!empty($a['content_id'])){$graphAttachment['isInline']=true;$graphAttachment['contentId']=(string)$a['content_id'];}$message['attachments'][]=$graphAttachment;}
         wenzel_graph_apply_sender($message, $fromEmail, $fromName, $replyTo);
         if($m365Sender!==null)return wenzel_m365_graph_send_message($message,$m365Sender);
         wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/sendMail',wenzel_m365_access_token(),['message'=>$message,'saveToSentItems'=>true]);return true;
@@ -11113,16 +11149,15 @@ function wenzel_lead_m365_redirect_uri(): string {
     return rtrim($base,'/').'/admin/leads/microsoft/callback';
 }
 function wenzel_lead_m365_scope_standard(): string {
-    // Bewährte Standard-Verbindung aus dem Bestand: keine neuen Berechtigungen.
-    return 'openid profile email offline_access User.Read Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite';
+    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Calendars.ReadWrite MailboxSettings.ReadWrite';
 }
 function wenzel_lead_m365_scope_personal_mail(): string {
     // Nur für bewusst verbundene zusätzliche persönliche Mailkonten.
-    return 'openid profile email offline_access User.Read Mail.Read Mail.Send';
+    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send';
 }
 function wenzel_lead_m365_scope_shared_mail(): string {
     // Nur bei ausdrücklicher Aktivierung von Shared-Mailbox-Funktionen.
-    return 'openid profile email offline_access User.Read Mail.Read Mail.Send Mail.Read.Shared Mail.Send.Shared';
+    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send Mail.Read.Shared Mail.ReadWrite.Shared Mail.Send.Shared';
 }
 function wenzel_lead_m365_scope_for_mode(string $mode): string {
     return match($mode) {
@@ -11163,9 +11198,9 @@ function wenzel_m365_reconnect_profile(PDO $pdo,int $userId,int $connectionId): 
             if(!empty($mailbox['can_send']))$needsPersonalSend=true;
         }
     }
-    if($needsPersonalRead||$needsSharedRead)$scopes[]='Mail.Read';
+    if($needsPersonalRead||$needsSharedRead)$scopes[]='Mail.Read Mail.ReadWrite';
     if($needsPersonalSend||$needsSharedSend)$scopes[]='Mail.Send';
-    if($needsSharedRead)$scopes[]='Mail.Read.Shared';
+    if($needsSharedRead)$scopes[]='Mail.Read.Shared Mail.ReadWrite.Shared';
     if($needsSharedSend)$scopes[]='Mail.Send.Shared';
     return [
         'connection'=>$connection,
@@ -11653,7 +11688,22 @@ function wenzel_m365_mail_folder_children(string $base,string $access,string $pa
     }
     return $out;
 }
-function wenzel_m365_mail_folders(PDO $pdo,int $userId,array $mailbox): array {
+function wenzel_m365_mail_folders_cache_key(array $mailbox): int {
+    return (int)($mailbox['id']??0);
+}
+function wenzel_m365_mail_folders_invalidate_cache(int $mailboxId): void {
+    if($mailboxId>0 && isset($_SESSION['wemail_folder_cache'][$mailboxId]))unset($_SESSION['wemail_folder_cache'][$mailboxId]);
+}
+function wenzel_m365_mail_folders(PDO $pdo,int $userId,array $mailbox,bool $forceRefresh=false): array {
+    $cacheKey=wenzel_m365_mail_folders_cache_key($mailbox);
+    $cacheTtl=90;
+    if(!$forceRefresh && $cacheKey>0 && isset($_SESSION['wemail_folder_cache'][$cacheKey])){
+        $cached=$_SESSION['wemail_folder_cache'][$cacheKey];
+        if(is_array($cached) && isset($cached['data']) && is_array($cached['data']) && (time()-(int)($cached['ts']??0))<$cacheTtl){
+            return $cached['data'];
+        }
+        unset($_SESSION['wemail_folder_cache'][$cacheKey]);
+    }
     $access=wenzel_m365_mail_access_token($pdo,$userId,(int)$mailbox['connection_id']);
     $base=wenzel_m365_mailbox_graph_base($mailbox);$folders=[];$inboxGraphId='';
     $seen=[];
@@ -11667,6 +11717,7 @@ function wenzel_m365_mail_folders(PDO $pdo,int $userId,array $mailbox): array {
         $folders[]=['id'=>$id,'displayName'=>$name,'totalItemCount'=>(int)($folder['totalItemCount']??0),'unreadItemCount'=>(int)($folder['unreadItemCount']??0)];
         if((int)($folder['childFolderCount']??0)>0)$folders=array_merge($folders,wenzel_m365_mail_folder_children($base,$access,$id,$name,$seen));
     }
+    if($cacheKey>0)$_SESSION['wemail_folder_cache'][$cacheKey]=['ts'=>time(),'data'=>$folders];
     return $folders;
 }
 function wenzel_m365_mail_message_url(array $mailbox,string $messageId,string $suffix=''): string {
@@ -21072,10 +21123,13 @@ function wenzel_lead_mail_template_map(array $lead, array $user, string $comment
     ];
 }
 
-function wenzel_lead_mail_template_html(string $template, array $lead, array $user, string $comment = ''): string {
+function wenzel_lead_mail_content_html(string $template, array $lead, array $user, string $comment = ''): string {
     $template = strtr($template, wenzel_lead_mail_template_map($lead, $user, $comment));
-    $body = wenzel_editorjs_to_html_mail($template);
-    return '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
+    return wenzel_editorjs_to_html_mail($template);
+}
+
+function wenzel_lead_mail_template_html(string $template, array $lead, array $user, string $comment = ''): string {
+    return '<div style="'.wenzel_mail_base_style().'">'.wenzel_lead_mail_content_html($template, $lead, $user, $comment).'</div>';
 }
 
 function wenzel_spot_price_request_mail_template_map(array $request, array $payload, array $user): array {
@@ -22296,7 +22350,10 @@ function wenzel_graph_request(string $method, string $url, string $accessToken, 
     if (strpos($url, '/events') !== false || strpos($url, '/calendar') !== false || strpos($url, '/calendars') !== false) {
         $headers[] = 'Prefer: outlook.timezone="'.wenzel_lead_graph_timezone_name().'"';
     }
-    $ch = curl_init($url);
+    static $ch = null;
+    if ($ch === null) { $ch = curl_init(); } else { curl_reset($ch); }
+    if ($ch === false) { $ch = null; throw new RuntimeException('Microsoft Graph konnte keine HTTP-Verbindung initialisieren.'); }
+    curl_setopt($ch, CURLOPT_URL, $url);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => strtoupper($method), CURLOPT_CONNECTTIMEOUT => min(8,$timeout), CURLOPT_TIMEOUT => $timeout]);
     if ($payload !== null) {
         $headers[] = 'Content-Type: application/json';
@@ -22315,6 +22372,63 @@ function wenzel_graph_request(string $method, string $url, string $accessToken, 
     if (trim((string)$body) === '') { return []; }
     $json = json_decode((string)$body, true);
     return is_array($json) ? $json : [];
+}
+
+function wenzel_graph_request_multi_get(array $urls, string $accessToken): array {
+    if (!$urls) { return []; }
+    if (!function_exists('curl_multi_init')) {
+        $out = [];
+        foreach ($urls as $key => $url) {
+            try { $out[$key] = ['ok'=>true, 'data'=>wenzel_graph_request('GET', $url, $accessToken)]; }
+            catch (Throwable $e) { $out[$key] = ['ok'=>false, 'error'=>$e->getMessage()]; }
+        }
+        return $out;
+    }
+    $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
+    $mh = curl_multi_init();
+    if ($mh === false) {
+        $out = [];
+        foreach ($urls as $key => $url) {
+            try { $out[$key] = ['ok'=>true, 'data'=>wenzel_graph_request('GET', $url, $accessToken)]; }
+            catch (Throwable $e) { $out[$key] = ['ok'=>false, 'error'=>$e->getMessage()]; }
+        }
+        return $out;
+    }
+    $handles = [];
+    foreach ($urls as $key => $url) {
+        $ch = curl_init($url);
+        if ($ch === false) { $handles[$key] = null; continue; }
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPGET => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => $headers]);
+        curl_multi_add_handle($mh, $ch);
+        $handles[$key] = $ch;
+    }
+    $running = null;
+    do {
+        $status = curl_multi_exec($mh, $running);
+        if ($running) {
+            $selected = curl_multi_select($mh, 1.0);
+            if ($selected === -1) { usleep(1000); }
+        }
+    } while ($running > 0 && $status === CURLM_OK);
+    $out = [];
+    foreach ($handles as $key => $ch) {
+        if ($ch === null) { $out[$key] = ['ok'=>false, 'error'=>'Microsoft Graph konnte keine parallele HTTP-Verbindung initialisieren.']; continue; }
+        $body = curl_multi_getcontent($ch);
+        $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_multi_remove_handle($mh, $ch);
+        if ($body === false || $body === null) { $out[$key] = ['ok'=>false, 'error'=>'Graph-HTTP-Fehler: '.$error]; continue; }
+        if ($httpStatus < 200 || $httpStatus >= 300) {
+            $json = json_decode((string)$body, true);
+            $msg = is_array($json) ? (string)($json['error']['message'] ?? $json['error_description'] ?? $body) : (string)$body;
+            $out[$key] = ['ok'=>false, 'error'=>'Microsoft Graph Fehler: '.$msg];
+            continue;
+        }
+        $json = trim((string)$body) === '' ? [] : json_decode((string)$body, true);
+        $out[$key] = ['ok'=>true, 'data'=>is_array($json) ? $json : []];
+    }
+    curl_multi_close($mh);
+    return $out;
 }
 
 function wenzel_graph_request_raw(string $url, string $accessToken, string $accept='application/octet-stream'): string {
