@@ -56,6 +56,8 @@ Der Umsatz-Cron läuft alle 15 Minuten. Importprofile und Zuordnungen werden im 
 
 Shipping.net-OrgUnits werden vor Shipments verarbeitet. Automatische Firmenanlage setzt gültige fachliche Bedingungen voraus; VIES-Ausfälle führen zu Bericht/Fehlerablage statt ungeprüfter Anlage.
 
+Angenommene Angebote können auf ihrer Detailseite mit der externen Shipping.net-Auftragsnummer ergänzt werden. Die Angabe liegt in `offers.shippingnet_order_number`, ist unabhängig von der inhaltlichen Angebotssperre pflegbar und erfordert `offers.edit`. Der zugeordnete Disponent wird aus der bestehenden Rollen-Zuordnung `offer_contact_assignments` angezeigt. Migration `303_offer_shippingnet_order_number.sql` ergänzt das Datenfeld samt Suchindex.
+
 ## BMD-/Adressimport
 
 Der BMD-Import verwendet standardmäßig `import/import_adressen` beziehungsweise bestehende kompatible Pfade. Der PHP-/CLI-Benutzer benötigt Lese-, Schreib- und Verschieberechte. Status und Datenqualität sind im Systembereich sichtbar. Der Cron läuft alle fünf Minuten und verarbeitet nur anstehende Arbeit.

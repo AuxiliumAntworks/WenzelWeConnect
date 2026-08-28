@@ -17198,7 +17198,7 @@ function offer_wenzel_contact_by_role(?int $offerId, string $role): ?array {
 }
 
 function offer_wenzel_contact_assignment_by_role(?int $offerId, string $role): ?array {
-    if (!$offerId || $offerId <= 0 || !in_array($role, ['processor','sales','contact','signature'], true)) {
+    if (!$offerId || $offerId <= 0 || !in_array($role, ['processor','sales','dispatcher','contact','signature'], true)) {
         return null;
     }
     try {

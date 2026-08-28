@@ -398,6 +398,7 @@ $router->get('/admin/offers/customer-search', [OfferController::class, 'customer
 $router->get('/admin/offers/contact-search', [OfferController::class, 'contactSearch'], 'offers.edit');
 $router->get('/admin/offers/address-search', [OfferController::class, 'addressSearch'], 'offers.edit');
 $router->post('/admin/offers/status-update', [OfferController::class, 'statusUpdate'], 'offers.edit');
+$router->post('/admin/offers/operational-data', [OfferController::class, 'operationalDataUpdate'], 'offers.edit');
 $router->post('/admin/offers/approval/request', [OfferController::class, 'approvalRequest'], 'offers.edit');
 $router->post('/admin/offers/approval/approve', [OfferController::class, 'approvalApprove'], 'offers.edit');
 $router->post('/admin/offers/approval/reject', [OfferController::class, 'approvalReject'], 'offers.edit');

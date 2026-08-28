@@ -1562,6 +1562,9 @@ details.w-form-panel[open] > summary:after{content:"schließen";}
 .w-offer-contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
 .w-offer-info-card{min-height:132px;overflow:hidden;}
 .w-offer-info-card .w-card-title{font-size:20px;line-height:1.2;margin-top:4px;word-break:break-word;}
+.w-offer-operational-form{display:flex;align-items:center;gap:8px;}
+.w-offer-operational-form .uk-input{min-width:0;flex:1;}
+.w-offer-operational-form .uk-button{flex:0 0 auto;}
 .w-validation-compact{padding:16px 18px!important;}
 .w-validation-compact .w-card-title{font-size:22px;}
 .w-validation-compact .w-card-subtitle{margin-top:3px;margin-bottom:0;}
@@ -1574,6 +1577,7 @@ details.w-form-panel[open] > summary:after{content:"schließen";}
 .w-validation-compact .w-validation-issue .uk-label{font-size:10px;padding:2px 6px;}
 @media(max-width:960px){
     .w-offer-contact-grid{grid-template-columns:1fr;}
+    .w-offer-operational-form{align-items:stretch;flex-direction:column;}
     .w-offer-action-head{display:block;}
     .w-offer-status-strip{justify-content:flex-start;margin-top:12px;}
     .w-offer-status-pill{min-width:calc(50% - 4px);}

@@ -280,13 +280,30 @@ final class LeadMailInboxController extends AbstractController
         if (!$mailbox || $messageId === '') {
             $this->redirect('/mail?mail_error='.\rawurlencode('Keine Nachricht ausgewählt.'));
         }
+        $writeAccess = $this->mailWriteAccess($context['selection'], $mailbox);
+        if (!$writeAccess['allowed']) {
+            $this->redirect($this->mailReturnUrl($context, [
+                'message_id'=>$messageId,
+                'mail_error'=>'Zum Löschen benötigt dieses Postfach einmalig den WeMail-Schreibzugriff.',
+                'mail_write_permission'=>1,
+            ]));
+        }
         try {
             $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
             \wenzel_graph_request('DELETE', \wenzel_m365_mail_message_url($mailbox, $messageId), $access);
             Audit::log('wemail.message.deleted', (int)$context['user_id'], 'mail', $messageId, ['mailbox_id'=>(int)$context['selection']['mailbox_id']]);
             $this->redirect($this->mailReturnUrl($context, ['mail_notice'=>'Nachricht gelöscht.']));
         } catch (Throwable $exception) {
-            $this->redirect($this->mailReturnUrl($context, ['mail_error'=>'Nachricht konnte nicht gelöscht werden: '.$exception->getMessage()]));
+            if ($this->isGraphAccessDenied($exception)) {
+                $this->redirect($this->mailReturnUrl($context, [
+                    'message_id'=>$messageId,
+                    'mail_error'=>(string)($mailbox['mailbox_type'] ?? 'personal') === 'shared'
+                        ? 'Microsoft verweigert das Löschen in dieser Shared Mailbox. Bitte Schreibzugriff erneut freigeben und in Exchange „Full Access“ für das Postfach prüfen.'
+                        : 'Microsoft verweigert den Schreibzugriff. Bitte die Verbindung einmalig mit WeMail-Schreibzugriff erneuern.',
+                    'mail_write_permission'=>1,
+                ]));
+            }
+            $this->redirect($this->mailReturnUrl($context, ['message_id'=>$messageId, 'mail_error'=>'Nachricht konnte nicht gelöscht werden: '.$exception->getMessage()]));
         }
     }
 
@@ -643,10 +660,27 @@ final class LeadMailInboxController extends AbstractController
         ob_start();
         \page_start('WeMail', 'Outlook light für WeConnect.');
         echo '<link rel="stylesheet" href="/assets/admin/wemail.css?v=1">';
-        echo '<link rel="stylesheet" href="/assets/admin/wemail-resizable.css?v=18">';
+        echo '<link rel="stylesheet" href="/assets/admin/wemail-resizable.css?v=19">';
         echo '<div class="wemail-app" data-wemail-app>';
         if (!empty($_GET['mail_notice'])) { echo '<div class="wemail-flash is-success">'.\e((string)$_GET['mail_notice']).'</div>'; }
-        if (!empty($_GET['mail_error'])) { echo '<div class="wemail-flash is-error">'.\e((string)$_GET['mail_error']).'</div>'; }
+        if (!empty($_GET['mail_error'])) {
+            $permissionAction = '';
+            if (!empty($_GET['mail_write_permission'])) {
+                $writeAccess = $this->mailWriteAccess($selection, $mailbox);
+                $returnUrl = '/mail?'.http_build_query(array_filter([
+                    'connection_id'=>$connectionId ?: null,
+                    'mailbox_id'=>$mailboxId ?: null,
+                    'folder_id'=>$folderId !== '' ? $folderId : null,
+                    'message_id'=>$selectedMessageId !== '' ? $selectedMessageId : null,
+                    'q'=>$q !== '' ? $q : null,
+                    'has_attachments'=>$onlyAttachments ? 1 : null,
+                ], static fn($value): bool => $value !== null && $value !== ''));
+                $reconnectUrl = '/admin/leads/microsoft/connect?mode=renew&connection_id='.(int)$writeAccess['connection_id'].'&return='.\rawurlencode($returnUrl);
+                if ((string)$writeAccess['email'] !== '') { $reconnectUrl .= '&login_hint='.\rawurlencode((string)$writeAccess['email']); }
+                $permissionAction = '<a class="wc-button wc-button--secondary wc-button--small wemail-flash__action" href="'.\e($reconnectUrl).'"><span uk-icon="lock"></span> WeMail-Schreibzugriff freigeben</a>';
+            }
+            echo '<div class="wemail-flash is-error"><span>'.\e((string)$_GET['mail_error']).'</span>'.$permissionAction.'</div>';
+        }
         echo '<header class="wemail-topbar"><div class="wemail-topbar__brand"><button class="wemail-icon-button" type="button" data-wemail-folders-toggle aria-controls="wemailFolders" aria-expanded="true" title="Postfach ein-/ausblenden"><span uk-icon="menu"></span></button><div><strong>WeMail</strong><span>Mail und Kundenarbeit verbunden</span></div></div><div class="wemail-topbar__search"><form method="get" action="/mail"><input type="hidden" name="connection_id" value="'.$connectionId.'"><input type="hidden" name="mailbox_id" value="'.$mailboxId.'"><input type="hidden" name="folder_id" value="'.\e($folderId).'"><span uk-icon="search"></span><input type="search" name="q" value="'.\e($q).'" placeholder="E-Mails durchsuchen"><label title="Nur Nachrichten mit Anhang"><input type="checkbox" name="has_attachments" value="1"'.($onlyAttachments ? ' checked' : '').'></label></form></div><div class="wemail-topbar__actions"><a class="wc-button wc-button--primary" href="/admin/leads/send-external"><span uk-icon="pencil"></span> Neue Mail</a><a class="wc-button wc-button--ghost" href="/admin" target="wenzel-weconnect"><span uk-icon="grid"></span> WeConnect</a></div></header>';
         echo '<button class="wemail-folder-backdrop" type="button" data-wemail-folders-close aria-label="Postfach schließen" hidden></button>';
         echo '<div class="wemail-workspace">';
@@ -1336,5 +1370,33 @@ final class LeadMailInboxController extends AbstractController
         $folderId = trim((string)($_GET['folder_id'] ?? $_POST['folder_id'] ?? ''));
         $selection = \wenzel_m365_mail_selection($pdo, $currentUserId, $connectionId, $mailboxId, $folderId);
         return ['pdo' => $pdo, 'user_id' => $currentUserId, 'selection' => $selection];
+    }
+
+    private function mailWriteAccess(array $selection, ?array $mailbox): array
+    {
+        $connectionId = (int)($selection['connection_id'] ?? 0);
+        $connection = null;
+        foreach ((array)($selection['connections'] ?? []) as $candidate) {
+            if ((int)($candidate['id'] ?? 0) === $connectionId) { $connection = $candidate; break; }
+        }
+        $shared = (string)($mailbox['mailbox_type'] ?? 'personal') === 'shared';
+        $requiredScope = $shared ? 'Mail.ReadWrite.Shared' : 'Mail.ReadWrite';
+        $scopes = (string)($connection['granted_scopes'] ?? '');
+
+        return [
+            'allowed'=>$connection !== null && \wenzel_m365_scope_has($scopes, $requiredScope),
+            'connection_id'=>$connectionId,
+            'email'=>trim((string)($connection['microsoft_email'] ?? '')),
+            'required_scope'=>$requiredScope,
+        ];
+    }
+
+    private function isGraphAccessDenied(Throwable $exception): bool
+    {
+        $message = strtolower($exception->getMessage());
+        return $exception->getCode() === 403
+            || str_contains($message, 'access is denied')
+            || str_contains($message, 'erroraccessdenied')
+            || str_contains($message, 'authorization_requestdenied');
     }
 }

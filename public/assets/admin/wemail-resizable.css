@@ -24,6 +24,14 @@
     color: #8f251c;
 }
 
+.wemail-flash__action {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    margin-top: 9px;
+    text-decoration: none !important;
+}
+
 .wemail-topbar__actions .wc-button--ghost {
     border-color: rgba(255, 255, 255, 0.46) !important;
     background: rgba(255, 255, 255, 0.08) !important;

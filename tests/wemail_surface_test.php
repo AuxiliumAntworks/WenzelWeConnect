@@ -4,6 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/LeadMailInboxController.php');
+$oauthService = (string)file_get_contents($root.'/app/Services/LeadMicrosoftOAuthService.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $css = (string)file_get_contents($root.'/public/assets/admin/wemail.css');
 $resizableCss = (string)file_get_contents($root.'/public/assets/admin/wemail-resizable.css');
@@ -43,7 +44,14 @@ foreach ([
     'data-ensure-url="/mail/folders/ensure-done"' => $controller,
     '/assets/admin/wemail.js?v=9' => $controller,
     'sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"' => $controller,
-    '/assets/admin/wemail-resizable.css?v=18' => $controller,
+    '/assets/admin/wemail-resizable.css?v=19' => $controller,
+    'function mailWriteAccess' => $controller,
+    'function isGraphAccessDenied' => $controller,
+    'mail_write_permission' => $controller,
+    'WeMail-Schreibzugriff freigeben' => $controller,
+    "'Mail.ReadWrite.Shared' : 'Mail.ReadWrite'" => $controller,
+    "\$return!=='/mail'&&!str_starts_with(\$return,'/mail?')" => $oauthService,
+    "\$forceConsent?'consent':'select_account'" => $oauthService,
     'class="wemail-pane-icon"><span uk-icon="mail"' => $controller,
     'function senderAvatarContext' => $controller,
     "'class'=>'is-contact'" => $controller,
@@ -149,6 +157,7 @@ foreach ([
     'background: #ffffff' => $resizableCss,
     'border-color: #9fca55' => $resizableCss,
     '.wemail-message-load-more .wc-button' => $resizableCss,
+    '.wemail-flash__action' => $resizableCss,
     'height: 100%' => $resizableCss,
     'max-width: none' => $resizableCss,
     'overflow: hidden' => $resizableCss,

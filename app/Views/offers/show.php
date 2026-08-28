@@ -8,6 +8,8 @@ use App\Admin\Layout;
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
     if (isset($_GET['status_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Angebotsstatus konnte nicht geändert werden.</div>'; }
+    if (isset($_GET['operational_saved'])) { echo '<div class="uk-alert-success" uk-alert>Die operativen Auftragsdaten wurden gespeichert.</div>'; }
+    if (isset($_GET['operational_error'])) { echo '<div class="uk-alert-danger" uk-alert>Die operativen Auftragsdaten konnten nicht gespeichert werden. Bitte Datenbankstand und Eingabe prüfen.</div>'; }
     if (isset($_GET['approval_approved'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde freigegeben.</div>'; }
     if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-success" uk-alert>Änderungen wurden angefordert.</div>'; }
     if (isset($_GET['approval_notice_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die Freigabe wurde gespeichert, die Benachrichtigung konnte jedoch nicht versendet werden.</div>'; }
@@ -426,6 +428,13 @@ use App\Admin\Layout;
 
     $processorContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'processor');
     $salesContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'sales');
+    $dispatcherContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'dispatcher');
+    if (!$dispatcherContact) {
+        $spotDispatcherRecipients = wenzel_offer_spot_dispatcher_recipients($pdo, (int)$o['id']);
+        if (!empty($spotDispatcherRecipients[0]) && is_array($spotDispatcherRecipients[0])) {
+            $dispatcherContact = $spotDispatcherRecipients[0] + ['role_title'=>'Disposition', 'assignment_show_on_pdf'=>1];
+        }
+    }
     $customerCardName = $customerContactName !== '' ? $customerContactName : 'Nicht ausgewählt';
     $customerCardRole = trim((string)(($o['contact_position'] ?? '') ?: ($o['contact_department'] ?? '')));
     $customerCardPhone = trim((string)(($o['contact_mobile'] ?? '') ?: ($o['contact_phone'] ?? '')));
@@ -500,6 +509,15 @@ use App\Admin\Layout;
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Ansprechpartner des Kunden</div>'.$offerCustomerContactsHtml.'</div>';
     echo wenzel_offer_contact_card_html('Innendienst', $processorContact, (int)$o['id']);
     echo wenzel_offer_contact_card_html('Außendienst', $salesContact, (int)$o['id']);
+    echo wenzel_offer_contact_card_html('Disponent', $dispatcherContact, (int)$o['id']);
+    $shippingnetOrderNumber = trim((string)($o['shippingnet_order_number'] ?? ''));
+    echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data"><div class="w-kpi-label">Auftragsabwicklung</div><div class="w-card-title">Externe Auftragsnummer</div><div class="w-small w-muted">Shipping.net</div>';
+    if (Auth::can('offers.edit')) {
+        echo '<form class="w-offer-operational-form uk-margin-small-top" method="post" action="/admin/offers/operational-data">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><label class="uk-hidden" for="shippingnetOrderNumber">Externe Auftragsnummer (Shipping.net)</label><input class="uk-input" id="shippingnetOrderNumber" name="shippingnet_order_number" maxlength="100" value="'.e($shippingnetOrderNumber).'" placeholder="Shipping.net-Auftragsnummer"><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span><span>Speichern</span></button></form>';
+    } else {
+        echo '<div class="w-card-title uk-margin-small-top">'.e($shippingnetOrderNumber !== '' ? $shippingnetOrderNumber : '—').'</div>';
+    }
+    echo '</div>';
     echo '</div>';
 
     // Kommentare und Notizen werden bei Bedarf im rechten Offcanvas geöffnet.

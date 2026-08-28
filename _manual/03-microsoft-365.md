@@ -75,7 +75,7 @@ openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send
 
 Mailkonto, lesbares Postfach, Ordner und Versandabsender sind getrennte Auswahlen. Ein Konto kann lesen, senden oder beides, abhängig von den tatsächlich gewährten Scopes.
 
-`Mail.ReadWrite` wird für die WeMail-Aktionen „Verschieben in Ordner“ und „Löschen“ benötigt. Bestehende Verbindungen, deren Token nur `Mail.Read` enthält, müssen unter `Leads → Microsoft-Mailkonten` neu autorisiert werden. Das Lesen und die Anhangzuordnung bleiben davon unabhängig nutzbar.
+`Mail.ReadWrite` wird für die WeMail-Aktionen „Verschieben in Ordner“ und „Löschen“ benötigt; bei Shared Mailboxes gilt entsprechend `Mail.ReadWrite.Shared` und zusätzlich Exchange „Full Access“. Bestehende Verbindungen, deren Token nur `Mail.Read` enthält, müssen einmalig neu autorisiert werden. WeMail erkennt den fehlenden Schreibumfang vor dem Löschen und bietet direkt in der Fehlermeldung „WeMail-Schreibzugriff freigeben“ an. Die Microsoft-Anmeldung fordert den erweiterten Consent ausdrücklich an und führt anschließend zur zuvor geöffneten Nachricht zurück. Das Lesen und die Anhangzuordnung bleiben davon unabhängig nutzbar.
 
 Die rekursiv geladene WeMail-Ordnerstruktur wird je Postfach 90 Sekunden in der angemeldeten PHP-Session zwischengespeichert. Der Aktualisieren-Button übergibt einmalig `refresh=1` und umgeht den Cache; nach dem automatischen Anlegen von `» ERLEDIGT` wird der betreffende Postfachcache sofort verworfen. Bei Fehleranalysen zu neu angelegten oder umbenannten Outlook-Ordnern deshalb zuerst „Aktualisieren“ auslösen, bevor Token oder Exchange-Rechte geprüft werden.
 

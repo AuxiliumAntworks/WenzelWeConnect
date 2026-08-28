@@ -21,6 +21,7 @@ use App\Services\OfferLookupService;
 use App\Services\OfferLifecycleActionService;
 use App\Services\LoadSecuringService;
 use App\Services\OfferMailPageService;
+use App\Services\OfferOperationalDataService;
 use App\Services\OfferPdfService;
 use App\Services\OfferPriceRequestService;
 use App\Services\OfferPublicPortalService;
@@ -229,6 +230,26 @@ final class OfferController extends AbstractController
     public function contactSearch(): void { (new OfferLookupService())->contacts(); }
     public function addressSearch(): void { (new OfferLookupService())->addresses(); }
     public function statusUpdate(): void { (new OfferLifecycleActionService())->updateStatus(); }
+    public function operationalDataUpdate(): void
+    {
+        \require_login();
+        Auth::requirePermission('offers.edit');
+        \require_offers_ready();
+        \csrf_check();
+        $offerId = (int)($_POST['offer_id'] ?? 0);
+        try {
+            $change = (new OfferOperationalDataService())->updateShippingnetOrderNumber(
+                Database::pdo(),
+                $offerId,
+                (string)($_POST['shippingnet_order_number'] ?? '')
+            );
+            Audit::change('offer', (string)$offerId, $change['before'], $change['after'], \current_user_id(), 'offer.operational_data.updated', ['table_name'=>'offers', 'record_id'=>$offerId]);
+            \redirect('/admin/offers/show?id='.$offerId.'&operational_saved=1#offer-operational-data');
+        } catch (Throwable $e) {
+            Audit::log('offer.operational_data.update_failed', \current_user_id(), 'offer', (string)$offerId, ['message'=>$e->getMessage()]);
+            \redirect('/admin/offers/show?id='.$offerId.'&operational_error=1#offer-operational-data');
+        }
+    }
     public function approvalRequest(): void { $this->handleApprovalAction('request'); }
     public function approvalApprove(): void { $this->handleApprovalAction('approve'); }
     public function approvalReject(): void { $this->handleApprovalAction('reject'); }

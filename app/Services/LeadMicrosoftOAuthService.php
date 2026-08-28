@@ -14,8 +14,8 @@ final class LeadMicrosoftOAuthService
     {
     require_login();$mode=(string)($_GET['mode']??'calendar');if($mode==='mail')$mode='personal_mail';if(!in_array($mode,['calendar','profile','contacts','personal_mail','shared_mail','renew'],true))$mode='calendar';
     $clientId=wenzel_lead_m365_client_id();if($clientId==='')redirect(($mode==='profile'?'/admin/profile?m365_error=':'/admin/system/oauth-login?calendar_error=').urlencode('Microsoft Client ID fehlt.'));
-    $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/admin/profile?m365_connected=1':($isMailMode?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/admin/'))$return='/admin/leads/mail-accounts';
-    $requestedScope=wenzel_lead_m365_scope_for_mode($mode);$renewConnectionId=0;$renewExpectedMicrosoftId='';$renewExpectedEmail='';$renewSyncCalendar=false;
+    $isMailMode=in_array($mode,['personal_mail','shared_mail','renew'],true);$defaultReturn=$mode==='profile'?'/admin/profile?m365_connected=1':($isMailMode?'/admin/leads/mail-accounts?connected=1':'/admin/system/oauth-login?calendar_connected=1');$return=(string)($_GET['return']??$defaultReturn);if(!str_starts_with($return,'/admin/')&&$return!=='/mail'&&!str_starts_with($return,'/mail?'))$return='/admin/leads/mail-accounts';
+    $requestedScope=wenzel_lead_m365_scope_for_mode($mode);$renewConnectionId=0;$renewExpectedMicrosoftId='';$renewExpectedEmail='';$renewSyncCalendar=false;$forceConsent=false;
     if($mode==='contacts'){
         $pdo=Database::pdo();$connection=wenzel_m365_profile_connection($pdo,(int)current_user_id(),(int)($_GET['connection_id']??0));
         if($connection){
@@ -25,10 +25,10 @@ final class LeadMicrosoftOAuthService
         }
     }
     if($mode==='renew'){
-        $pdo=Database::pdo();$renewConnectionId=(int)($_GET['connection_id']??0);$profile=wenzel_m365_reconnect_profile($pdo,(int)current_user_id(),$renewConnectionId);$requestedScope=(string)$profile['scope'];$renewSyncCalendar=!empty($profile['sync_calendar']);$renewExpectedMicrosoftId=(string)($profile['connection']['microsoft_user_id']??'');$renewExpectedEmail=mb_strtolower(trim((string)($profile['connection']['microsoft_email']??'')),'UTF-8');
+        $pdo=Database::pdo();$renewConnectionId=(int)($_GET['connection_id']??0);$profile=wenzel_m365_reconnect_profile($pdo,(int)current_user_id(),$renewConnectionId);$requestedScope=(string)$profile['scope'];$renewSyncCalendar=!empty($profile['sync_calendar']);$renewExpectedMicrosoftId=(string)($profile['connection']['microsoft_user_id']??'');$renewExpectedEmail=mb_strtolower(trim((string)($profile['connection']['microsoft_email']??'')),'UTF-8');$grantedScopes=(string)($profile['connection']['granted_scopes']??'');$forceConsent=!wenzel_m365_scope_has($grantedScopes,'Mail.ReadWrite')||(!empty($profile['uses_shared'])&&!wenzel_m365_scope_has($grantedScopes,'Mail.ReadWrite.Shared'));
     }
     $state=bin2hex(random_bytes(24));$_SESSION['lead_m365_oauth']=['state'=>$state,'mode'=>$mode,'return'=>$return,'scope'=>$requestedScope,'connection_id'=>$renewConnectionId,'expected_microsoft_user_id'=>$renewExpectedMicrosoftId,'expected_email'=>$renewExpectedEmail,'sync_calendar'=>$renewSyncCalendar];$_SESSION['lead_m365_state']=$state;
-    $params=['client_id'=>$clientId,'response_type'=>'code','redirect_uri'=>wenzel_lead_m365_redirect_uri(),'response_mode'=>'query','scope'=>$requestedScope,'state'=>$state,'prompt'=>'select_account'];
+    $params=['client_id'=>$clientId,'response_type'=>'code','redirect_uri'=>wenzel_lead_m365_redirect_uri(),'response_mode'=>'query','scope'=>$requestedScope,'state'=>$state,'prompt'=>$forceConsent?'consent':'select_account'];
     $loginHint=trim((string)($_GET['login_hint']??''));if(filter_var($loginHint,FILTER_VALIDATE_EMAIL))$params['login_hint']=$loginHint;
     redirect('https://login.microsoftonline.com/'.wenzel_lead_m365_tenant().'/oauth2/v2.0/authorize?'.http_build_query($params));
     }
