@@ -15,7 +15,7 @@ final class TenderController extends AbstractController
         [$pdo] = $this->adminContext();
         if (isset($_GET['send_reminders'])) {
             Auth::requirePermission('tenders.edit');
-            $result = \wenzel_tender_send_due_reminders($pdo);
+            $result = \App\Services\TenderReminderService::sendDueReminders($pdo);
             $this->redirect('/admin/tenders?reminders_sent='.(int)$result['sent'].'&reminders_failed='.(int)$result['failed']);
         }
 
@@ -51,7 +51,7 @@ final class TenderController extends AbstractController
             $params[':q_customer'] = $searchTerm;
             $params[':q_number'] = $searchTerm;
         }
-        if ($status !== '' && isset(\wenzel_tender_statuses(false)[$status])) {
+        if ($status !== '' && isset(\App\Services\TenderCatalogService::statuses(false)[$status])) {
             $where[] = 't.status_code=:status';
             $params[':status'] = $status;
         }
@@ -59,15 +59,22 @@ final class TenderController extends AbstractController
             $where[] = 't.customer_id=:customer_id';
             $params[':customer_id'] = $customerId;
         }
-        $sql = 'SELECT t.*, c.name AS customer_name, pc.name AS processor_name,
+        $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
+        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM tenders t JOIN customers c ON c.id=t.customer_id'.$whereSql);
+        $countStmt->execute($params);
+        $total = (int)($countStmt->fetchColumn() ?: 0);
+        $pagination = \wenzel_admin_pagination_state($total, 25);
+        $sql = 'SELECT t.*, c.name AS customer_name, u.name AS owner_name, pc.name AS processor_name, sc.name AS sales_name,
                     (SELECT COUNT(DISTINCT CASE WHEN d.document_group="request" THEN CONCAT("request|",LOWER(TRIM(d.original_name)),"|",d.size_bytes,"|",COALESCE(d.created_at,"")) ELSE CONCAT("document|",d.id) END) FROM tender_documents d WHERE d.tender_id=t.id) AS doc_count,
                     (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id) AS request_count,
                     (SELECT COUNT(*) FROM tender_price_requests r WHERE r.tender_id=t.id AND r.status_code NOT IN ("accepted","declined","done","not_usable")) AS open_request_count
                 FROM tenders t
                 JOIN customers c ON c.id=t.customer_id
-                LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id'
-                .($where ? ' WHERE '.implode(' AND ', $where) : '')
-                .' ORDER BY '.$orderBy.' LIMIT 200';
+                LEFT JOIN users u ON u.id=t.owner_user_id
+                LEFT JOIN wenzel_contacts pc ON pc.id=t.processor_contact_id
+                LEFT JOIN wenzel_contacts sc ON sc.id=t.sales_contact_id'
+                .$whereSql
+                .' ORDER BY '.$orderBy.' LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset'];
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
 
@@ -78,8 +85,10 @@ final class TenderController extends AbstractController
             'customerId' => $customerId,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
-            'statuses' => \wenzel_tender_statuses(false),
+            'statuses' => \App\Services\TenderCatalogService::statuses(false),
             'isSuperadmin' => \current_user_is_superadmin(),
+            'total' => $total,
+            'pagination' => $pagination,
         ]);
     }
 
@@ -87,7 +96,7 @@ final class TenderController extends AbstractController
     {
         [$pdo] = $this->adminContext();
         try {
-            \wenzel_tender_render_detail($pdo, (int)($_GET['id'] ?? 0));
+            \App\Views\TenderRenderer::renderDetail($pdo, (int)($_GET['id'] ?? 0));
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-SHOW', $e);
             \page_start('Ausschreibung Fehler', 'Die Ausschreibung konnte nicht geladen werden.');
@@ -100,19 +109,19 @@ final class TenderController extends AbstractController
     public function create(): void
     {
         [$pdo, $uid] = $this->adminContext(true);
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
-            $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \wenzel_tender_statuses(false);
+            $contactId = \App\Services\TenderRepository::customerContactForPost($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
+            $statusOptions = \App\Services\TenderCatalogService::statuses(false);
             $status = trim((string)($_POST['status_code'] ?? ''));
             if (!isset($statusOptions[$status])) {
                 $status = isset($statusOptions['draft']) ? 'draft' : (string)(array_key_first($statusOptions) ?? '');
             }
             $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
             $portalPassword=(string)($_POST['portal_password'] ?? '');
-            $portalPasswordEncrypted=$portalPassword!=='' ? \wenzel_tender_portal_password_encrypt($portalPassword) : null;
+            $portalPasswordEncrypted=$portalPassword!=='' ? \App\Services\TenderCredentialService::portalPasswordEncrypt($portalPassword) : null;
             $stmt = $pdo->prepare('INSERT INTO tenders (customer_id,customer_contact_id,title,tender_link,portal_username,portal_password_encrypted,price_request_mail_text,status_code,priority_code,submission_deadline,reminder_days_before,owner_user_id,processor_contact_id,sales_contact_id,description,created_by,updated_by,created_at,updated_at) VALUES (:customer,:contact,:title,:link,:portal_username,:portal_password,:price_request_mail_text,:status,:priority,:deadline,:reminder,:owner,:processor,:sales,:description,:created_by,:updated_by,NOW(),NOW())');
             $stmt->execute([
                 ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
@@ -124,7 +133,7 @@ final class TenderController extends AbstractController
                 ':description'=>trim((string)($_POST['description'] ?? '')), ':created_by'=>$uid, ':updated_by'=>$uid,
             ]);
             $id = (int)$pdo->lastInsertIdForTable('tenders');
-            \wenzel_tender_activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
+            \App\Services\TenderRepository::activity($pdo, $id, 'tender.created', 'Ausschreibung angelegt');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
         $tender = [];
@@ -142,21 +151,21 @@ final class TenderController extends AbstractController
             }
         }
         \page_start('Ausschreibung anlegen', 'Neuen Tender-Prozess mit Kunde, Frist und Zuständigkeit starten.');
-        \wenzel_tender_render_form($pdo, $tender);
+        \App\Views\TenderRenderer::renderForm($pdo, $tender);
         \page_end();
     }
 
     public function edit(): void
     {
         [$pdo, $uid] = $this->adminContext(true);
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
-        $tender = \wenzel_tender_full($pdo, $id);
+        $tender = \App\Services\TenderRepository::full($pdo, $id);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $customerId = (int)($_POST['customer_id'] ?? 0);
-            $contactId = \wenzel_tender_customer_contact_for_post($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
-            $statusOptions = \wenzel_tender_statuses(false);
+            $contactId = \App\Services\TenderRepository::customerContactForPost($pdo, $customerId, (int)($_POST['customer_contact_id'] ?? 0));
+            $statusOptions = \App\Services\TenderCatalogService::statuses(false);
             $currentStatus = trim((string)($tender['status_code'] ?? ''));
             $status = trim((string)($_POST['status_code'] ?? ''));
             if (!isset($statusOptions[$status]) && $status !== $currentStatus) {
@@ -165,7 +174,7 @@ final class TenderController extends AbstractController
             $deadline = trim((string)($_POST['submission_deadline'] ?? ''));
             $portalPasswordEncrypted=(string)($tender['portal_password_encrypted'] ?? '');
             if(!empty($_POST['clear_portal_password'])){ $portalPasswordEncrypted=''; }
-            elseif((string)($_POST['portal_password'] ?? '')!==''){ $portalPasswordEncrypted=\wenzel_tender_portal_password_encrypt((string)$_POST['portal_password']); }
+            elseif((string)($_POST['portal_password'] ?? '')!==''){ $portalPasswordEncrypted=\App\Services\TenderCredentialService::portalPasswordEncrypt((string)$_POST['portal_password']); }
             $stmt = $pdo->prepare('UPDATE tenders SET customer_id=:customer,customer_contact_id=:contact,title=:title,tender_link=:link,portal_username=:portal_username,portal_password_encrypted=:portal_password,price_request_mail_text=:price_request_mail_text,status_code=:status,priority_code=:priority,submission_deadline=:deadline,reminder_days_before=:reminder,owner_user_id=:owner,processor_contact_id=:processor,sales_contact_id=:sales,description=:description,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
             $stmt->execute([
                 ':customer'=>$customerId, ':contact'=>$contactId, ':title'=>trim((string)($_POST['title'] ?? '')), ':link'=>trim((string)($_POST['tender_link'] ?? '')),
@@ -176,11 +185,11 @@ final class TenderController extends AbstractController
                 ':owner'=>(int)($tender['owner_user_id'] ?? 0) ?: $uid, ':processor'=>(int)($_POST['processor_contact_id'] ?? 0) ?: null,
                 ':sales'=>(int)($_POST['sales_contact_id'] ?? 0) ?: null, ':description'=>trim((string)($_POST['description'] ?? '')), ':updated_by'=>$uid, ':id'=>$id,
             ]);
-            \wenzel_tender_activity($pdo, $id, 'tender.updated', 'Ausschreibung aktualisiert');
+            \App\Services\TenderRepository::activity($pdo, $id, 'tender.updated', 'Ausschreibung aktualisiert');
             $this->redirect('/admin/tenders/show?id='.$id.'&saved=1');
         }
         \page_start('Ausschreibung bearbeiten', (string)$tender['title']);
-        \wenzel_tender_render_form($pdo, $tender);
+        \App\Views\TenderRenderer::renderForm($pdo, $tender);
         \page_end();
     }
 
@@ -188,13 +197,13 @@ final class TenderController extends AbstractController
     {
         [$pdo, $uid] = $this->adminContext();
         Auth::requirePermission('tenders.credentials.reveal');
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         \csrf_check();
         $id=(int)($_POST['id'] ?? 0);
         $stmt=$pdo->prepare('SELECT portal_password_encrypted FROM tenders WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$id]);
         $encrypted=(string)($stmt->fetchColumn() ?: '');
-        $password=$encrypted!=='' ? \wenzel_tender_portal_password_decrypt($encrypted) : '';
+        $password=$encrypted!=='' ? \App\Services\TenderCredentialService::portalPasswordDecrypt($encrypted) : '';
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store, no-cache, must-revalidate, private');
         header('Pragma: no-cache');
@@ -223,7 +232,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
         try {
-            \wenzel_tender_delete($pdo, $id);
+            \App\Services\TenderRepository::delete($pdo, $id);
             $this->redirect('/admin/tenders?deleted=1&deleted_id='.$id);
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-DELETE', $e);
@@ -236,7 +245,7 @@ final class TenderController extends AbstractController
     public function approval(): void
     {
         [$pdo] = $this->adminContext();
-        \wenzel_tender_render_approval_form($pdo, (int)($_GET['id'] ?? 0));
+        \App\Views\TenderRenderer::renderApprovalForm($pdo, (int)($_GET['id'] ?? 0));
     }
 
     public function sendApproval(): never
@@ -244,7 +253,7 @@ final class TenderController extends AbstractController
         [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
-        $result = \wenzel_tender_send_for_approval($pdo, $id, (array)($_POST['approval_recipients'] ?? []));
+        $result = \App\Services\TenderMailService::sendForApproval($pdo, $id, (array)($_POST['approval_recipients'] ?? []));
         $this->redirect((int)($result['sent'] ?? 0) === 1 ? '/admin/tenders/show?id='.$id.'&approval_sent=1' : '/admin/tenders/approval?id='.$id.'&approval_failed=1');
     }
 
@@ -252,20 +261,20 @@ final class TenderController extends AbstractController
     {
         [$pdo] = $this->adminContext();
         $id = (int)($_GET['id'] ?? 0);
-        $tender = \wenzel_tender_full($pdo, $id);
-        $documents = \wenzel_tender_final_documents($pdo, $id);
-        $defaults = \wenzel_tender_final_documents_mail_defaults();
-        $expiresAt = \wenzel_tender_final_document_link_expires_at();
-        $downloadPageLink = \wenzel_tender_public_final_documents_page_link($id, $expiresAt);
+        $tender = \App\Services\TenderRepository::full($pdo, $id);
+        $documents = \App\Services\TenderDocumentService::finalDocuments($pdo, $id);
+        $defaults = \App\Services\TenderMailService::finalDocumentsMailDefaults();
+        $expiresAt = \App\Services\TenderMailService::finalDocumentLinkExpiresAt();
+        $downloadPageLink = \App\Services\TenderPublicService::publicFinalDocumentsPageLink($id, $expiresAt);
         $user = Auth::user() ?: [];
 
         return $this->render('tenders/final-documents-mail', [
             'tender'=>$tender,
             'documents'=>$documents,
-            'customerRecipients'=>\wenzel_tender_customer_mail_recipients($pdo, $tender),
-            'internalRecipients'=>\wenzel_tender_final_documents_internal_recipients($pdo, $tender),
-            'subjectDefault'=>\wenzel_tender_final_documents_template_text(\offer_setting_value('tender_final_documents_mail_subject', $defaults['subject']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
-            'bodyDefault'=>\wenzel_tender_final_documents_template_text(\offer_setting_value('tender_final_documents_mail_body', $defaults['body']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'customerRecipients'=>\App\Services\TenderMailService::customerMailRecipients($pdo, $tender),
+            'internalRecipients'=>\App\Services\TenderMailService::finalDocumentsInternalRecipients($pdo, $tender),
+            'subjectDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\offer_setting_value('tender_final_documents_mail_subject', $defaults['subject']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
+            'bodyDefault'=>\App\Services\TenderMailService::finalDocumentsTemplateText(\offer_setting_value('tender_final_documents_mail_body', $defaults['body']), $tender, $user, $downloadPageLink, $expiresAt, $documents),
             'expiresAt'=>$expiresAt,
         ]);
     }
@@ -278,7 +287,7 @@ final class TenderController extends AbstractController
         if (empty($_POST['mail_form'])) {
             $this->redirect('/admin/tenders/final-documents-mail?id='.$id);
         }
-        $result = \wenzel_tender_send_final_documents_to_customer(
+        $result = \App\Services\TenderMailService::sendFinalDocumentsToCustomer(
             $pdo,
             $id,
             (array)($_POST['customer_recipients'] ?? []),
@@ -299,10 +308,10 @@ final class TenderController extends AbstractController
         [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $id);
-        $documents = \wenzel_tender_final_documents($pdo, $id);
+        \App\Services\TenderRepository::full($pdo, $id);
+        $documents = \App\Services\TenderDocumentService::finalDocuments($pdo, $id);
         $pdo->prepare('UPDATE tenders SET status_code="submitted", updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>\current_user_id() ?: null, ':id'=>$id]);
-        \wenzel_tender_activity($pdo, $id, 'tender.final_documents_portal_uploaded', 'Ergebnisdokumente im Kundenportal hochgeladen', ['documents'=>count($documents), 'document_ids'=>array_map(static fn($doc)=>(int)$doc['id'], $documents), 'uploaded_at'=>date('c')]);
+        \App\Services\TenderRepository::activity($pdo, $id, 'tender.final_documents_portal_uploaded', 'Ergebnisdokumente im Kundenportal hochgeladen', ['documents'=>count($documents), 'document_ids'=>array_map(static fn($doc)=>(int)$doc['id'], $documents), 'uploaded_at'=>date('c')]);
         $this->redirect('/admin/tenders/show?id='.$id.'&portal_upload_documented=1&documents='.count($documents).'#tender-documents');
     }
 
@@ -311,15 +320,15 @@ final class TenderController extends AbstractController
         [$pdo] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $id);
-        $result = \wenzel_tender_store_documents($pdo, $id, (string)($_POST['document_group'] ?? 'original'), $_FILES['tender_files'] ?? null, trim((string)($_POST['note'] ?? '')));
+        \App\Services\TenderRepository::full($pdo, $id);
+        $result = \App\Services\TenderDocumentService::storeDocuments($pdo, $id, (string)($_POST['document_group'] ?? 'original'), $_FILES['tender_files'] ?? null, trim((string)($_POST['note'] ?? '')));
         $this->redirect('/admin/tenders/show?id='.$id.'&documents_uploaded='.(int)$result['count'].'#tender-documents');
     }
 
     public function noteEdit(): void
     {
         [$pdo] = $this->adminContext(true);
-        \wenzel_tender_render_note_edit($pdo, (int)($_GET['id'] ?? 0));
+        \App\Views\TenderRenderer::renderNoteEdit($pdo, (int)($_GET['id'] ?? 0));
     }
 
     public function noteCreate(): never
@@ -327,9 +336,9 @@ final class TenderController extends AbstractController
         [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
         $status = (string)($_POST['status_code'] ?? 'note');
-        if (!isset(\wenzel_tender_note_statuses()[$status])) { $status = 'note'; }
+        if (!isset(\App\Services\TenderNoteService::noteStatuses()[$status])) { $status = 'note'; }
         $documentId = (int)($_POST['document_id'] ?? 0);
         if ($documentId > 0) {
             $document = $pdo->prepare('SELECT id FROM tender_documents WHERE id=:id AND tender_id=:tender_id LIMIT 1');
@@ -344,8 +353,8 @@ final class TenderController extends AbstractController
             $imageStmt->execute([$tenderId, $uid, ...$requestedImageIds]);
             $imageIds = array_map('intval', $imageStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
         }
-        $bodyHtml = \wenzel_tender_note_sanitize_html((string)($_POST['body_html'] ?? ''), $imageIds);
-        if (!\wenzel_tender_note_has_content($bodyHtml)) {
+        $bodyHtml = \App\Services\TenderNoteService::noteSanitizeHtml((string)($_POST['body_html'] ?? ''), $imageIds);
+        if (!\App\Services\TenderNoteService::noteHasContent($bodyHtml)) {
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.').'&tab=notes#tender-notes');
         }
         $pdo->beginTransaction();
@@ -365,7 +374,7 @@ final class TenderController extends AbstractController
                 $linkImages = $pdo->prepare('UPDATE tender_note_images SET note_id=? WHERE tender_id=? AND uploaded_by=? AND note_id IS NULL AND id IN ('.$placeholders.')');
                 $linkImages->execute([$noteId, $tenderId, $uid, ...$imageIds]);
             }
-            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_created', 'Notiz hinzugefügt', [
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.note_created', 'Notiz hinzugefügt', [
                 'note_id'=>$noteId,
                 'status_code'=>$status,
                 'document_id'=>$documentId ?: null,
@@ -385,7 +394,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $noteId = (int)($_POST['note_id'] ?? 0);
         $tenderId = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
 
         $noteStmt = $pdo->prepare('SELECT id,tender_id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
         $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
@@ -394,7 +403,7 @@ final class TenderController extends AbstractController
         }
 
         $status = (string)($_POST['status_code'] ?? 'note');
-        if (!isset(\wenzel_tender_note_statuses()[$status])) { $status = 'note'; }
+        if (!isset(\App\Services\TenderNoteService::noteStatuses()[$status])) { $status = 'note'; }
         $documentId = (int)($_POST['document_id'] ?? 0);
         if ($documentId > 0) {
             $document = $pdo->prepare('SELECT id FROM tender_documents WHERE id=:id AND tender_id=:tender_id LIMIT 1');
@@ -417,8 +426,8 @@ final class TenderController extends AbstractController
         }
         $newIds = array_map(static fn(array $row): int=>(int)$row['id'], $newRows);
         $allowedIds = array_values(array_unique([...$existingIds, ...$newIds]));
-        $bodyHtml = \wenzel_tender_note_sanitize_html((string)($_POST['body_html'] ?? ''), $allowedIds);
-        if (!\wenzel_tender_note_has_content($bodyHtml)) {
+        $bodyHtml = \App\Services\TenderNoteService::noteSanitizeHtml((string)($_POST['body_html'] ?? ''), $allowedIds);
+        if (!\App\Services\TenderNoteService::noteHasContent($bodyHtml)) {
             $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode('Bitte einen Notiztext oder ein Bild einfügen.'));
         }
 
@@ -455,7 +464,7 @@ final class TenderController extends AbstractController
                 $delete = $pdo->prepare('DELETE FROM tender_note_images WHERE tender_id=? AND id IN ('.$placeholders.')');
                 $delete->execute([$tenderId, ...$deleteIds]);
             }
-            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_updated', 'Notiz bearbeitet', [
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.note_updated', 'Notiz bearbeitet', [
                 'note_id'=>$noteId,
                 'status_code'=>$status,
                 'document_id'=>$documentId ?: null,
@@ -467,7 +476,7 @@ final class TenderController extends AbstractController
             $this->redirect('/admin/tenders/note-edit?id='.$noteId.'&error='.rawurlencode($e->getMessage()));
         }
 
-        $root = realpath(\wenzel_tender_storage_root());
+        $root = realpath(\App\Services\TenderDocumentService::storageRoot());
         foreach ($pathsToDelete as $relativePath) {
             $path = $root ? realpath($root.'/'.ltrim($relativePath, '/')) : false;
             if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
@@ -481,7 +490,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $noteId = (int)($_POST['note_id'] ?? 0);
         $tenderId = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
 
         $noteStmt = $pdo->prepare('SELECT id FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
         $noteStmt->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
@@ -500,7 +509,7 @@ final class TenderController extends AbstractController
             $delete = $pdo->prepare('DELETE FROM tender_notes WHERE id=:id AND tender_id=:tender_id LIMIT 1');
             $delete->execute([':id'=>$noteId, ':tender_id'=>$tenderId]);
             if ($delete->rowCount() < 1) { throw new \RuntimeException('Die Notiz konnte nicht gelöscht werden.'); }
-            \wenzel_tender_activity($pdo, $tenderId, 'tender.note_deleted', 'Notiz gelöscht', [
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.note_deleted', 'Notiz gelöscht', [
                 'note_id'=>$noteId,
                 'deleted_images'=>count($imageRows),
             ]);
@@ -510,7 +519,7 @@ final class TenderController extends AbstractController
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&note_error='.rawurlencode($e->getMessage()).'&tab=notes#tender-notes');
         }
 
-        $root = realpath(\wenzel_tender_storage_root());
+        $root = realpath(\App\Services\TenderDocumentService::storageRoot());
         foreach ($imageRows as $imageRow) {
             $path = $root ? realpath($root.'/'.ltrim((string)($imageRow['storage_path'] ?? ''), '/')) : false;
             if ($root && $path && str_starts_with($path, $root.DIRECTORY_SEPARATOR) && is_file($path)) { @unlink($path); }
@@ -523,7 +532,7 @@ final class TenderController extends AbstractController
         [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
         $storedFile = '';
         $imageId = 0;
         try {
@@ -537,7 +546,7 @@ final class TenderController extends AbstractController
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: '';
             $extensions = ['image/jpeg'=>'jpg', 'image/png'=>'png', 'image/webp'=>'webp'];
             if (!isset($extensions[$mime])) { throw new \RuntimeException('Erlaubt sind JPG, PNG und WEBP.'); }
-            $dir = \wenzel_tender_storage_root().'/'.$tenderId.'/note-images';
+            $dir = \App\Services\TenderDocumentService::storageRoot().'/'.$tenderId.'/note-images';
             if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
                 throw new \RuntimeException('Der Bildordner konnte nicht angelegt werden.');
             }
@@ -577,7 +586,7 @@ final class TenderController extends AbstractController
         $stmt = $pdo->prepare('SELECT * FROM tender_note_images WHERE id=:id LIMIT 1');
         $stmt->execute([':id'=>$imageId]);
         $image = $stmt->fetch();
-        $root = realpath(\wenzel_tender_storage_root());
+        $root = realpath(\App\Services\TenderDocumentService::storageRoot());
         $path = $root ? realpath($root.'/'.ltrim((string)($image['storage_path'] ?? ''), '/')) : false;
         if (!$image || !$root || !$path || !str_starts_with($path, $root.DIRECTORY_SEPARATOR) || !is_file($path)) {
             http_response_code(404);
@@ -600,7 +609,7 @@ final class TenderController extends AbstractController
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
         $documentId = (int)($_POST['document_id'] ?? 0);
-        $document = \wenzel_tender_document_full($pdo, $documentId, $tenderId);
+        $document = \App\Services\TenderDocumentService::documentFull($pdo, $documentId, $tenderId);
         $documentsToDelete = [$document];
         if ((string)($document['document_group'] ?? '') === 'request') {
             $duplicates = $pdo->prepare('SELECT * FROM tender_documents WHERE tender_id=:tender_id AND document_group="request" AND original_name=:name AND size_bytes=:size AND created_at <=> :created_at ORDER BY id ASC');
@@ -610,7 +619,7 @@ final class TenderController extends AbstractController
         $documentIds = array_values(array_unique(array_map(static fn(array $row)=>(int)$row['id'], $documentsToDelete)));
         $sourceAttachmentIds = array_values(array_unique(array_filter(array_map(static fn(array $row)=>(int)($row['source_message_attachment_id'] ?? 0), $documentsToDelete))));
         $documentIdList = implode(',', $documentIds);
-        $filesToDelete = array_values(array_unique(array_map(static fn(array $row)=>\wenzel_tender_storage_root().'/'.ltrim((string)($row['storage_path'] ?? ''), '/'), $documentsToDelete)));
+        $filesToDelete = array_values(array_unique(array_map(static fn(array $row)=>\App\Services\TenderDocumentService::storageRoot().'/'.ltrim((string)($row['storage_path'] ?? ''), '/'), $documentsToDelete)));
         $pdo->beginTransaction();
         try {
             $attachmentWhere='tender_document_id IN ('.$documentIdList.')';
@@ -619,7 +628,7 @@ final class TenderController extends AbstractController
             $pdo->exec('DELETE FROM tender_price_request_documents WHERE document_id IN ('.$documentIdList.')');
             $delete=$pdo->prepare('DELETE FROM tender_documents WHERE tender_id=:tender_id AND id IN ('.$documentIdList.')');
             $delete->execute([':tender_id'=>$tenderId]);
-            \wenzel_tender_activity($pdo,$tenderId,'tender.document_deleted','Dokument gelöscht: '.(string)$document['original_name'],['document_id'=>$documentId,'deleted_document_ids'=>$documentIds,'duplicates_removed'=>max(0,count($documentIds)-1),'document_group'=>(string)$document['document_group']]);
+            \App\Services\TenderRepository::activity($pdo,$tenderId,'tender.document_deleted','Dokument gelöscht: '.(string)$document['original_name'],['document_id'=>$documentId,'deleted_document_ids'=>$documentIds,'duplicates_removed'=>max(0,count($documentIds)-1),'document_group'=>(string)$document['document_group']]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -634,7 +643,7 @@ final class TenderController extends AbstractController
         [$pdo, $uid] = $this->adminContext(true);
         \csrf_check();
         $id = (int)($_POST['tender_id'] ?? 0);
-        \wenzel_tender_full($pdo, $id);
+        \App\Services\TenderRepository::full($pdo, $id);
         $selectedContactIds=array_values(array_unique(array_filter(array_map('intval',(array)($_POST['assigned_contact_ids'] ?? [])),static fn($contactId)=>$contactId>0)));
         $selectedInfoContactIds=array_values(array_unique(array_filter(array_map('intval',(array)($_POST['info_contact_ids'] ?? [])),static fn($contactId)=>$contactId>0)));
         $requestContacts=[];
@@ -666,10 +675,10 @@ final class TenderController extends AbstractController
                 $requestId=(int)$requestLookup->fetchColumn();
                 if($requestId<1){ throw new \RuntimeException('Eine neu angelegte Preisanfrage konnte nicht wieder geladen werden.'); }
                 $requestIds[]=$requestId; if($firstRequestId<1)$firstRequestId=$requestId;
-                $docs=\wenzel_tender_attach_request_documents($pdo,$id,$requestId,(array)($_POST['document_ids'] ?? []),false);
-                \wenzel_tender_activity($pdo,$id,'price_request.created','Preisanfrage für '.(string)$contact['name'].' erstellt',['request_id'=>$requestId,'contact_id'=>(int)$contact['id'],'selected_documents'=>$docs['selected'],'valid_documents'=>$docs['valid'],'attached_documents'=>$docs['attached']]);
+                $docs=\App\Services\TenderDocumentService::attachRequestDocuments($pdo,$id,$requestId,(array)($_POST['document_ids'] ?? []),false);
+                \App\Services\TenderRepository::activity($pdo,$id,'price_request.created','Preisanfrage für '.(string)$contact['name'].' erstellt',['request_id'=>$requestId,'contact_id'=>(int)$contact['id'],'selected_documents'=>$docs['selected'],'valid_documents'=>$docs['valid'],'attached_documents'=>$docs['attached']]);
             }
-            \wenzel_tender_activity($pdo,$id,'price_request.batch_created',count($requestIds).' Preisanfrage(n) gleichzeitig erstellt',['request_ids'=>$requestIds,'request_contact_ids'=>$requestContactIds,'info_contact_ids'=>$infoContactIds]);
+            \App\Services\TenderRepository::activity($pdo,$id,'price_request.batch_created',count($requestIds).' Preisanfrage(n) gleichzeitig erstellt',['request_ids'=>$requestIds,'request_contact_ids'=>$requestContactIds,'info_contact_ids'=>$infoContactIds]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -677,10 +686,10 @@ final class TenderController extends AbstractController
         }
         $mailSent=0; $mailFailed=0; $mailErrors=[];
         foreach($requestIds as $requestId){
-            $mailResult=\wenzel_tender_send_price_request_mail($pdo,$requestId,false);
+            $mailResult=\App\Services\TenderMailService::sendPriceRequestMail($pdo,$requestId,false);
             if(!empty($mailResult['ok']))$mailSent++;else{$mailFailed++;$error=trim((string)($mailResult['error'] ?? ''));if($error!=='')$mailErrors[]=$error;}
         }
-        $infoResult=\wenzel_tender_send_price_request_info_mails($pdo,$id,$firstRequestId,$infoContactIds);
+        $infoResult=\App\Services\TenderMailService::sendPriceRequestInfoMails($pdo,$id,$firstRequestId,$infoContactIds);
         if(trim((string)$infoResult['error'])!=='')$mailErrors[]=(string)$infoResult['error'];
         $mailError=implode(' | ',array_values(array_unique($mailErrors)));
         $this->redirect('/admin/tenders/show?id='.$id.'&request_sent=1&request_count='.count($requestIds).'&mail_sent='.$mailSent.'&mail_failed='.$mailFailed.'&info_sent='.(int)$infoResult['sent'].'&info_failed='.(int)$infoResult['failed'].'&docs_shared='.(int)$docs['valid'].($mailError!==''?'&mail_error='.rawurlencode(mb_substr($mailError,0,500)):'').'&tab=chats#request-'.$firstRequestId);
@@ -693,9 +702,9 @@ final class TenderController extends AbstractController
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
         if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
 
-        $mailResult = \wenzel_tender_send_price_request_mail($pdo, $requestId, false);
+        $mailResult = \App\Services\TenderMailService::sendPriceRequestMail($pdo, $requestId, false);
         $mailSent = !empty($mailResult['ok']) ? 1 : 0;
         $mailError = trim((string)($mailResult['error'] ?? ''));
         $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_resent=1&mail_sent='.$mailSent.($mailError !== '' ? '&mail_error='.rawurlencode(mb_substr($mailError, 0, 500)) : '').'&tab=chats#request-'.$requestId);
@@ -718,7 +727,7 @@ final class TenderController extends AbstractController
         $request = $stmt->fetch() ?: [];
         $tenderId = (int)($request['tender_id'] ?? 0);
         if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
 
         $attachmentStmt = $pdo->prepare('SELECT storage_path,tender_document_id FROM tender_price_request_message_attachments WHERE request_id=:request_id');
         $attachmentStmt->execute([':request_id'=>$requestId]);
@@ -746,14 +755,14 @@ final class TenderController extends AbstractController
             $delete = $pdo->prepare('DELETE FROM tender_price_requests WHERE id=:request_id AND tender_id=:tender_id LIMIT 1');
             $delete->execute([':request_id'=>$requestId, ':tender_id'=>$tenderId]);
             if ($delete->rowCount() < 1) { throw new \RuntimeException('Preisanfrage konnte nicht gelöscht werden.'); }
-            \wenzel_tender_activity($pdo, $tenderId, 'price_request.deleted', 'Preisanfrage gelöscht', ['request_id'=>$requestId]);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.deleted', 'Preisanfrage gelöscht', ['request_id'=>$requestId]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             throw $e;
         }
 
-        $root = \wenzel_tender_message_attachment_storage_root();
+        $root = \App\Services\TenderDocumentService::messageAttachmentStorageRoot();
         $rootReal = realpath($root) ?: $root;
         foreach ($attachmentPaths as $relativePath) {
             $full = realpath($root.'/'.ltrim($relativePath, '/'));
@@ -761,7 +770,7 @@ final class TenderController extends AbstractController
         }
         $requestDirectory = $root.'/'.$tenderId.'/'.$requestId;
         if (is_dir($requestDirectory)) { @rmdir($requestDirectory); }
-        $documentRoot = \wenzel_tender_storage_root();
+        $documentRoot = \App\Services\TenderDocumentService::storageRoot();
         $documentRootReal = realpath($documentRoot) ?: $documentRoot;
         foreach ($tenderDocumentPaths as $relativePath) {
             $full = realpath($documentRoot.'/'.ltrim($relativePath, '/'));
@@ -780,11 +789,11 @@ final class TenderController extends AbstractController
         $requestId = (int)($_POST['request_id'] ?? 0);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
         if ($tenderId < 1) { $this->redirect('/admin/tenders'); }
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
         $status = (string)($_POST['status_code'] ?? 'open');
-        if (!isset(\wenzel_tender_request_statuses()[$status])) { $status = 'open'; }
+        if (!isset(\App\Services\TenderCatalogService::requestStatuses()[$status])) { $status = 'open'; }
         $type = (string)($_POST['request_type'] ?? 'price_request');
-        if (!isset(\wenzel_tender_request_types()[$type])) { $type = 'price_request'; }
+        if (!isset(\App\Services\TenderCatalogService::requestTypes()[$type])) { $type = 'price_request'; }
         $due = trim((string)($_POST['internal_due_at'] ?? ''));
         $dueAt = $this->requiredLocalDateTime($due);
         if ($dueAt === null) {
@@ -794,8 +803,8 @@ final class TenderController extends AbstractController
         try {
             $stmt = $pdo->prepare('UPDATE tender_price_requests SET request_type=:type, reference_text="", assigned_contact_id=:contact, status_code=:status, internal_due_at=:due, description=:description, updated_at=NOW() WHERE id=:id AND tender_id=:tid');
             $stmt->execute([':type'=>$type, ':contact'=>(int)($_POST['assigned_contact_id'] ?? 0) ?: null, ':status'=>$status, ':due'=>$dueAt, ':description'=>trim((string)($_POST['description'] ?? '')), ':id'=>$requestId, ':tid'=>$tenderId]);
-            $docs = \wenzel_tender_attach_request_documents($pdo, $tenderId, $requestId, (array)($_POST['document_ids'] ?? []), true);
-            \wenzel_tender_activity($pdo, $tenderId, 'price_request.updated', 'Preisanfrage aktualisiert', ['request_id'=>$requestId, 'documents'=>$docs]);
+            $docs = \App\Services\TenderDocumentService::attachRequestDocuments($pdo, $tenderId, $requestId, (array)($_POST['document_ids'] ?? []), true);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.updated', 'Preisanfrage aktualisiert', ['request_id'=>$requestId, 'documents'=>$docs]);
             $pdo->commit();
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -804,7 +813,7 @@ final class TenderController extends AbstractController
         $mailSent = 0;
         $mailError = '';
         if (!empty($_POST['notify_contact'])) {
-            $mailResult = \wenzel_tender_send_price_request_mail($pdo, $requestId, true);
+            $mailResult = \App\Services\TenderMailService::sendPriceRequestMail($pdo, $requestId, true);
             $mailSent = !empty($mailResult['ok']) ? 1 : 0;
             $mailError = trim((string)($mailResult['error'] ?? ''));
         }
@@ -819,8 +828,8 @@ final class TenderController extends AbstractController
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
         $result = ['valid'=>0, 'ids'=>[]];
         if ($tenderId > 0) {
-            $result = \wenzel_tender_attach_request_documents($pdo, $tenderId, $requestId, (array)($_POST['document_ids'] ?? []), true);
-            \wenzel_tender_activity($pdo, $tenderId, 'price_request.documents_updated', 'Dokumentfreigabe aktualisiert: '.$result['valid'].' Dokument(e)', ['request_id'=>$requestId, 'document_ids'=>$result['ids']]);
+            $result = \App\Services\TenderDocumentService::attachRequestDocuments($pdo, $tenderId, $requestId, (array)($_POST['document_ids'] ?? []), true);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.documents_updated', 'Dokumentfreigabe aktualisiert: '.$result['valid'].' Dokument(e)', ['request_id'=>$requestId, 'document_ids'=>$result['ids']]);
         }
         $this->redirect('/admin/tenders/show?id='.$tenderId.'&request_docs_updated=1&docs_shared='.(int)$result['valid'].'&tab=chats#request-'.$requestId);
     }
@@ -831,15 +840,15 @@ final class TenderController extends AbstractController
         \csrf_check();
         $requestId = (int)($_POST['request_id'] ?? 0);
         $text = trim((string)($_POST['message_text'] ?? ''));
-        $hasFiles = \wenzel_tender_file_upload_has_files($_FILES['message_files'] ?? null);
+        $hasFiles = \App\Services\TenderDocumentService::fileUploadHasFiles($_FILES['message_files'] ?? null);
         $tenderId = $this->tenderIdForRequest($pdo, $requestId);
         if ($tenderId > 0 && ($text !== '' || $hasFiles)) {
             $user = Auth::user() ?: [];
             $stmt = $pdo->prepare('INSERT INTO tender_price_request_messages (request_id,sender_user_id,sender_name,sender_email,message_text,is_result,created_at) VALUES (:rid,:uid,:name,:email,:text,0,NOW())');
             $stmt->execute([':rid'=>$requestId, ':uid'=>$uid, ':name'=>(string)($user['name'] ?? $user['username'] ?? 'User'), ':email'=>(string)($user['email'] ?? ''), ':text'=>$text !== '' ? $text : 'Dokument(e) hochgeladen.']);
             $messageId = (int)$pdo->lastInsertIdForTable('tender_price_request_messages');
-            $upload = \wenzel_tender_store_message_attachments($pdo, $tenderId, $requestId, $messageId, $_FILES['message_files'] ?? null);
-            \wenzel_tender_activity($pdo, $tenderId, 'price_request.message', 'Nachricht zur Preisanfrage gespeichert', ['request_id'=>$requestId, 'message_id'=>$messageId, 'attachments'=>(int)$upload['count']]);
+            $upload = \App\Services\TenderDocumentService::storeMessageAttachments($pdo, $tenderId, $requestId, $messageId, $_FILES['message_files'] ?? null);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.message', 'Nachricht zur Preisanfrage gespeichert', ['request_id'=>$requestId, 'message_id'=>$messageId, 'attachments'=>(int)$upload['count']]);
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&message_saved=1&attachments='.(int)$upload['count'].'&tab=chats#request-'.$requestId);
         }
         $this->redirect('/admin/tenders/show?id='.$tenderId.'&message_empty=1&tab=chats#request-'.$requestId);
@@ -855,8 +864,8 @@ final class TenderController extends AbstractController
         if ($tenderId > 0 && $messageId > 0) {
             $pdo->prepare('UPDATE tender_price_request_messages SET is_result=CASE WHEN id=:mid THEN 1 ELSE 0 END WHERE request_id=:rid')->execute([':mid'=>$messageId, ':rid'=>$requestId]);
             $pdo->prepare('UPDATE tender_price_requests SET status_code="accepted",accepted_message_id=:mid,accepted_by=:uid,accepted_at=NOW(),updated_at=NOW() WHERE id=:rid')->execute([':mid'=>$messageId, ':uid'=>$uid, ':rid'=>$requestId]);
-            \wenzel_tender_activity($pdo, $tenderId, 'price_request.result_accepted', 'Antwort als Ergebnis markiert', ['request_id'=>$requestId, 'message_id'=>$messageId]);
-            \wenzel_tender_send_result_mail($pdo, $requestId, $messageId);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'price_request.result_accepted', 'Antwort als Ergebnis markiert', ['request_id'=>$requestId, 'message_id'=>$messageId]);
+            \App\Services\TenderMailService::sendResultMail($pdo, $requestId, $messageId);
         }
         $this->redirect('/admin/tenders/show?id='.$tenderId.'&result_marked=1&tab=chats#request-'.$requestId);
     }
@@ -868,26 +877,26 @@ final class TenderController extends AbstractController
             \csrf_check();
             $tenderId = (int)($_POST['tender_id'] ?? 0);
             $reminderId = (int)($_POST['reminder_id'] ?? 0);
-            \wenzel_tender_full($pdo, $tenderId);
+            \App\Services\TenderRepository::full($pdo, $tenderId);
             $kind = (string)($_POST['reminder_kind'] ?? 'deadline_before');
-            if (!isset(\wenzel_tender_general_reminder_kinds()[$kind])) { $kind = 'deadline_before'; }
+            if (!isset(\App\Services\TenderReminderService::generalReminderKinds()[$kind])) { $kind = 'deadline_before'; }
             $unit = (string)($_POST['offset_unit'] ?? 'days');
-            if (!isset(\wenzel_tender_general_reminder_units()[$unit])) { $unit = 'days'; }
+            if (!isset(\App\Services\TenderReminderService::generalReminderUnits()[$unit])) { $unit = 'days'; }
             $recipient = (string)($_POST['recipient_mode'] ?? 'processor');
             if ($recipient === 'owner') { $recipient = 'processor'; }
-            if (!isset(\wenzel_tender_general_reminder_recipients()[$recipient])) { $recipient = 'processor'; }
+            if (!isset(\App\Services\TenderReminderService::generalReminderRecipients()[$recipient])) { $recipient = 'processor'; }
             $status = in_array((string)($_POST['status_code'] ?? 'active'), ['active', 'inactive'], true) ? (string)$_POST['status_code'] : 'active';
             $offset = max(0, min(365, (int)($_POST['offset_value'] ?? 0)));
-            $title = trim((string)($_POST['title'] ?? '')) ?: \wenzel_tender_general_reminder_kind_label($kind);
+            $title = trim((string)($_POST['title'] ?? '')) ?: \App\Services\TenderReminderService::generalReminderKindLabel($kind);
             if ($reminderId > 0) {
                 $stmt = $pdo->prepare('UPDATE tender_general_reminders SET reminder_kind=:kind,title=:title,offset_value=:offset,offset_unit=:unit,recipient_mode=:recipient,status_code=:status,updated_by=:uid,updated_at=NOW() WHERE id=:id AND tender_id=:tid');
                 $stmt->execute([':kind'=>$kind, ':title'=>$title, ':offset'=>$offset, ':unit'=>$unit, ':recipient'=>$recipient, ':status'=>$status, ':uid'=>$uid, ':id'=>$reminderId, ':tid'=>$tenderId]);
-                \wenzel_tender_activity($pdo, $tenderId, 'tender.reminder.updated', 'Allgemeiner Reminder aktualisiert', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
+                \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.reminder.updated', 'Allgemeiner Reminder aktualisiert', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
             } else {
                 $stmt = $pdo->prepare('INSERT INTO tender_general_reminders (tender_id,reminder_kind,title,offset_value,offset_unit,recipient_mode,status_code,created_by,updated_by,created_at,updated_at) VALUES (:tid,:kind,:title,:offset,:unit,:recipient,:status,:created_by,:updated_by,NOW(),NOW())');
                 $stmt->execute([':tid'=>$tenderId, ':kind'=>$kind, ':title'=>$title, ':offset'=>$offset, ':unit'=>$unit, ':recipient'=>$recipient, ':status'=>$status, ':created_by'=>$uid, ':updated_by'=>$uid]);
                 $reminderId = (int)$pdo->lastInsertIdForTable('tender_general_reminders');
-                \wenzel_tender_activity($pdo, $tenderId, 'tender.reminder.created', 'Allgemeiner Reminder angelegt', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
+                \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.reminder.created', 'Allgemeiner Reminder angelegt', ['reminder_id'=>$reminderId, 'kind'=>$kind, 'offset'=>$offset, 'unit'=>$unit]);
             }
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_saved=1#tender-general-reminders');
         } catch (Throwable $e) {
@@ -905,10 +914,10 @@ final class TenderController extends AbstractController
         \csrf_check();
         $tenderId = (int)($_POST['tender_id'] ?? 0);
         $reminderId = (int)($_POST['reminder_id'] ?? 0);
-        \wenzel_tender_full($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
         if ($reminderId > 0) {
             $pdo->prepare('DELETE FROM tender_general_reminders WHERE id=:id AND tender_id=:tid')->execute([':id'=>$reminderId, ':tid'=>$tenderId]);
-            \wenzel_tender_activity($pdo, $tenderId, 'tender.reminder.deleted', 'Allgemeiner Reminder gelöscht', ['reminder_id'=>$reminderId]);
+            \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.reminder.deleted', 'Allgemeiner Reminder gelöscht', ['reminder_id'=>$reminderId]);
         }
         $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_deleted=1#tender-general-reminders');
     }
@@ -916,8 +925,8 @@ final class TenderController extends AbstractController
     public function documentDownload(): void
     {
         [$pdo] = $this->adminContext();
-        $document = \wenzel_tender_document_full($pdo, (int)($_GET['document_id'] ?? 0), (int)($_GET['tender_id'] ?? 0));
-        $this->streamTenderFile($document, \wenzel_tender_storage_root());
+        $document = \App\Services\TenderDocumentService::documentFull($pdo, (int)($_GET['document_id'] ?? 0), (int)($_GET['tender_id'] ?? 0));
+        $this->streamTenderFile($document, \App\Services\TenderDocumentService::storageRoot());
     }
 
     public function documentGroupDownload(): void
@@ -927,8 +936,8 @@ final class TenderController extends AbstractController
         $group = trim((string)($_GET['group'] ?? 'request'));
         $groupLabels = ['original'=>'Originaldokumente', 'request'=>'Preisanfrage-Dokumente', 'final'=>'Ergebnisdokumente'];
         if (!isset($groupLabels[$group])) { http_response_code(404); exit('Dokumentenbereich nicht gefunden.'); }
-        \wenzel_tender_full($pdo, $tenderId);
-        \wenzel_tender_sync_response_documents($pdo, $tenderId);
+        \App\Services\TenderRepository::full($pdo, $tenderId);
+        \App\Services\TenderDocumentService::syncResponseDocuments($pdo, $tenderId);
         $stmt = $pdo->prepare('SELECT * FROM tender_documents WHERE tender_id=:tender_id AND document_group=:document_group ORDER BY created_at ASC,id ASC');
         $stmt->execute([':tender_id'=>$tenderId, ':document_group'=>$group]);
         $documents = $stmt->fetchAll() ?: [];
@@ -950,7 +959,7 @@ final class TenderController extends AbstractController
                 if (isset($seenDocuments[$documentKey])) { continue; }
                 $seenDocuments[$documentKey] = true;
             }
-            $full = \wenzel_tender_storage_root().'/'.ltrim((string)($document['storage_path'] ?? ''), '/');
+            $full = \App\Services\TenderDocumentService::storageRoot().'/'.ltrim((string)($document['storage_path'] ?? ''), '/');
             if (!is_file($full)) { continue; }
             $name = trim((string)($document['original_name'] ?? '')) ?: 'Dokument-'.(int)$document['id'];
             $name = str_replace(['/', '\\'], '-', basename($name));
@@ -986,31 +995,31 @@ final class TenderController extends AbstractController
         $stmt->execute([':id'=>(int)($_GET['attachment_id'] ?? 0)]);
         $attachment = $stmt->fetch();
         if (!$attachment) { http_response_code(404); exit('Anhang nicht gefunden.'); }
-        \wenzel_tender_full($pdo, (int)$attachment['tender_id']);
-        \wenzel_tender_message_attachment_download($pdo, $attachment);
+        \App\Services\TenderRepository::full($pdo, (int)$attachment['tender_id']);
+        \App\Services\TenderDocumentService::messageAttachmentDownload($pdo, $attachment);
     }
 
     public function publicRequest(): void
     {
-        \wenzel_tender_render_public_request(Database::pdo(), trim((string)($_GET['token'] ?? '')));
+        \App\Views\TenderRenderer::renderPublicRequest(Database::pdo(), trim((string)($_GET['token'] ?? '')));
     }
 
     public function publicRequestDocument(): void
     {
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         $stmt = $pdo->prepare('SELECT d.* FROM tender_documents d JOIN tender_price_request_documents rd ON rd.document_id=d.id JOIN tender_price_requests r ON r.id=rd.request_id WHERE r.access_token=:token AND d.id=:doc LIMIT 1');
         $stmt->execute([':token'=>trim((string)($_GET['token'] ?? '')), ':doc'=>(int)($_GET['document_id'] ?? 0)]);
         $document = $stmt->fetch();
         if (!$document) { http_response_code(404); exit('Dokument nicht gefunden.'); }
-        $this->streamTenderFile($document, \wenzel_tender_storage_root());
+        $this->streamTenderFile($document, \App\Services\TenderDocumentService::storageRoot());
     }
 
     public function publicInfoDocument(): void
     {
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
-        \wenzel_tender_public_info_document_download(
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
+        \App\Services\TenderPublicService::publicInfoDocumentDownload(
             $pdo,
             (int)($_GET['request_id'] ?? 0),
             (int)($_GET['contact_id'] ?? 0),
@@ -1023,32 +1032,32 @@ final class TenderController extends AbstractController
     public function publicRequestAttachment(): void
     {
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         $stmt = $pdo->prepare('SELECT a.* FROM tender_price_request_message_attachments a JOIN tender_price_requests r ON r.id=a.request_id WHERE r.access_token=:token AND a.id=:id LIMIT 1');
         $stmt->execute([':token'=>trim((string)($_GET['token'] ?? '')), ':id'=>(int)($_GET['attachment_id'] ?? 0)]);
         $attachment = $stmt->fetch();
         if (!$attachment) { http_response_code(404); exit('Anhang nicht gefunden.'); }
-        \wenzel_tender_message_attachment_download($pdo, $attachment);
+        \App\Services\TenderDocumentService::messageAttachmentDownload($pdo, $attachment);
     }
 
     public function publicFinalDocuments(): void
     {
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
-        \wenzel_tender_render_public_final_documents($pdo, (int)($_GET['tender_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
+        \App\Views\TenderRenderer::renderPublicFinalDocuments($pdo, (int)($_GET['tender_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
     }
 
     public function publicFinalDocument(): void
     {
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
-        \wenzel_tender_public_final_document_download($pdo, (int)($_GET['document_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
+        \App\Services\TenderPublicService::publicFinalDocumentDownload($pdo, (int)($_GET['document_id'] ?? 0), (int)($_GET['expires'] ?? 0), trim((string)($_GET['token'] ?? '')));
     }
 
     public function remindersCron(): string
     {
         header('Content-Type: application/json; charset=utf-8');
-        return (string)json_encode(\wenzel_tender_send_due_reminders(Database::pdo()), JSON_UNESCAPED_UNICODE);
+        return (string)json_encode(\App\Services\TenderReminderService::sendDueReminders(Database::pdo()), JSON_UNESCAPED_UNICODE);
     }
 
     public function statusSettings(): string
@@ -1059,7 +1068,7 @@ final class TenderController extends AbstractController
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { Auth::requirePermission('tenders.edit'); }
         \require_offers_ready();
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             $codes = (array)($_POST['code'] ?? []);
@@ -1071,8 +1080,8 @@ final class TenderController extends AbstractController
             $stmt = $pdo->prepare('INSERT INTO tender_statuses (code,name,sort_order,is_final,is_active,created_at,updated_at) VALUES (:code,:name,:sort_order,:is_final,:is_active,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name), sort_order=VALUES(sort_order), is_final=VALUES(is_final), is_active=VALUES(is_active), updated_at=NOW()');
             for ($i = 0; $i < $max; $i++) {
                 $name = trim((string)($names[$i] ?? ''));
-                $code = \wenzel_tender_status_key((string)($codes[$i] ?? ''));
-                if ($code === '' && $name !== '') { $code = \wenzel_tender_status_key($name); }
+                $code = \App\Services\TenderCatalogService::statusKey((string)($codes[$i] ?? ''));
+                if ($code === '' && $name !== '') { $code = \App\Services\TenderCatalogService::statusKey($name); }
                 if ($code === '' || $name === '') { continue; }
                 $stmt->execute([':code'=>$code, ':name'=>$name, ':sort_order'=>max(0, (int)($sorts[$i] ?? (($i + 1) * 10))), ':is_final'=>isset($final[$i]) ? 1 : 0, ':is_active'=>isset($active[$i]) ? 1 : 0]);
             }
@@ -1081,7 +1090,7 @@ final class TenderController extends AbstractController
         }
         return $this->render('settings/tender-statuses', [
             'rows'=>$pdo->query('SELECT * FROM tender_statuses ORDER BY sort_order,name')->fetchAll() ?: [],
-            'protectedCodes'=>array_keys(\wenzel_tender_status_defaults()),
+            'protectedCodes'=>array_keys(\App\Services\TenderCatalogService::statusDefaults()),
         ]);
     }
 
@@ -1092,7 +1101,7 @@ final class TenderController extends AbstractController
         Auth::requirePermission('tenders.view');
         if ($write) { Auth::requirePermission('tenders.edit'); }
         $pdo = Database::pdo();
-        \wenzel_tender_schema_ensure($pdo);
+        \App\Services\TenderSchemaService::schemaEnsure($pdo);
         return [$pdo, (int)(\current_user_id() ?: 0)];
     }
 

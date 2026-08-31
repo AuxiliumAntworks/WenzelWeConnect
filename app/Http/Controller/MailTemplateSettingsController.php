@@ -37,7 +37,7 @@ final class MailTemplateSettingsController extends AbstractController
 
     private function fields(): array
     {
-        $intro=\wenzel_customer_contact_intro_defaults(); $tender=\wenzel_tender_final_documents_mail_defaults();
+        $intro=\wenzel_customer_contact_intro_defaults(); $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
         $text=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'text'];
         $area=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'textarea'];
         return [

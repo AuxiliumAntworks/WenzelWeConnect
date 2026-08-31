@@ -470,7 +470,7 @@ final class Layout
         ];
         $leadItems = array_merge(...array_values($leadSections));
 
-        $tenderStatuses = function_exists('wenzel_tender_statuses') ? \wenzel_tender_statuses(false) : [];
+        $tenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];
         $tenderItems = [
             ['/admin/tenders', 'Alle Ausschreibungen', 'file-text'],
             ['/admin/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],

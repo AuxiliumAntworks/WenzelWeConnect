@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 37646,
+    'public/index.php' => 35330,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -100,6 +100,33 @@ if (str_contains($routes, '/admin/system/address0-import-test')) {
 }
 if (str_contains($frontController, 'function wenzel_public_request_')) {
     $fail('Public-Request-Funktionen dürfen nicht in public/index.php zurückkehren.');
+}
+if (str_contains($frontController, 'function wenzel_tender_')) {
+    $fail('Tender-Funktionen dürfen nicht in public/index.php zurückkehren.');
+}
+foreach ([
+    'app/Http/Controller/TenderController.php',
+    'app/Services/TenderSchemaService.php',
+    'app/Services/TenderCredentialService.php',
+    'app/Services/TenderDocumentService.php',
+    'app/Services/TenderCatalogService.php',
+    'app/Services/TenderReminderService.php',
+    'app/Services/TenderNoteService.php',
+    'app/Services/TenderRepository.php',
+    'app/Services/TenderMailService.php',
+    'app/Services/TenderPublicService.php',
+    'app/Views/TenderRenderer.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Tender-Baustein fehlt: '.$relative); }
+}
+$tenderController = (string)file_get_contents($root.'/app/Http/Controller/TenderController.php');
+if (preg_match('/\\\\wenzel_tender_[a-z0-9_]+\s*\(/i', $tenderController)) {
+    $fail('TenderController greift wieder auf globale Tender-Funktionen zu.');
+}
+$tenderDocuments = (string)file_get_contents($root.'/app/Services/TenderDocumentService.php');
+if (!str_contains($tenderDocuments, "dirname(__DIR__, 2) . '/storage/tender_documents'")
+    || !str_contains($tenderDocuments, "dirname(__DIR__, 2) . '/storage/tender_message_attachments'")) {
+    $fail('Tender-Dokumente müssen weiterhin in den zentralen storage-Verzeichnissen liegen.');
 }
 $publicController = (string)file_get_contents($root.'/app/Http/Controller/PublicRequestController.php');
 $publicService = (string)file_get_contents($root.'/app/Services/PublicRequestService.php');

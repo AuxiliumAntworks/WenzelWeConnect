@@ -32,6 +32,8 @@ Die öffentliche Anfrage unter `/anfrage` und `/request` ist als erster vollstä
 
 Die frühere Testroute `/admin/system/address0-import-test` war dauerhaft deaktiviert und beantwortete jeden Aufruf unmittelbar mit HTTP 404. Route, Controller-Methode und der dahinter unerreichbare Übergangs-Handler wurden deshalb vollständig entfernt. Der produktive BMD-UID-Import und seine Cronroute sind davon nicht betroffen.
 
+Der Ausschreibungsbereich ist vollständig aus dem Frontcontroller herausgelöst. `TenderController` bleibt der deklarativ registrierte HTTP-Einstieg; Schema, Zugangsdaten, Dokumente, Status- und Auswahlwerte, Reminder, Notizen, Datenzugriff, Mailversand und öffentliche Links liegen in getrennten `Tender*`-Services beziehungsweise im `TenderRepository`. Die bisher im Frontcontroller erzeugten Ausschreibungsansichten bündelt `app/Views/TenderRenderer.php`. Globale `wenzel_tender_*`-Funktionen sind nicht mehr vorhanden. Die Ausschreibungsübersicht zeigt pro Vorgang Frist und Dringlichkeit, Status, Preisabfragen, Dokumentanzahl sowie Inhaber, Innen- und Außendienst als kompakte Initialen mit Namen im Tooltip; lange Bestände werden zentral paginiert. Die öffentlichen Ausschreibungslinks, Adminrouten und der Reminder-Cron behalten ihre bisherigen Pfade und Zugriffsregeln.
+
 ```text
 Browser / öffentlicher Link / Microsoft Webhook
                     |

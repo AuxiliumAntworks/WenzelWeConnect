@@ -3,8 +3,11 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$legacy = (string)file_get_contents($root.'/public/index.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/TenderController.php');
+$schema = (string)file_get_contents($root.'/app/Services/TenderSchemaService.php');
+$noteService = (string)file_get_contents($root.'/app/Services/TenderNoteService.php');
+$renderer = (string)file_get_contents($root.'/app/Views/TenderRenderer.php');
+$module = $schema.$noteService.$renderer;
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/259_tender_notes.sql');
 $css = (string)file_get_contents($root.'/public/assets/admin/tender-notes.css');
@@ -37,7 +40,7 @@ foreach ([
     'public function noteDelete(): never',
     'public function noteImageUpload(): never',
     'public function noteImage(): never',
-    'wenzel_tender_note_sanitize_html',
+    'TenderNoteService::noteSanitizeHtml',
     'tender_documents WHERE id=:id AND tender_id=:tender_id',
     'image/jpeg',
     'image/png',
@@ -49,7 +52,7 @@ foreach ([
 }
 
 foreach ([
-    'function wenzel_tender_note_statuses()',
+    'public static function noteStatuses()',
     "'open'=>['Offen','warning']",
     "'progress'=>['In Bearbeitung','info']",
     "'done'=>['Erledigt','success']",
@@ -57,13 +60,13 @@ foreach ([
     'ORDER BY n.created_at DESC,n.id DESC',
     'Zeitstempel',
     'data-tender-note-image-id',
-    'wenzel_tender_render_note_edit',
+    'public static function renderNoteEdit',
     'Notiz bearbeiten',
     'data-tender-note-compose-link',
     'Notiz und eingebettete Screenshots endgültig löschen?',
     'document_id',
 ] as $needle) {
-    if (!str_contains($legacy, $needle)) { $fail('tender note UI requirement missing: '.$needle); }
+    if (!str_contains($module, $needle)) { $fail('tender note module requirement missing: '.$needle); }
 }
 
 foreach (['w-tender-note-layout', 'w-tender-note__meta', 'w-tender-note__document', 'w-tender-note-editor-card', 'w-tender-note-compose-meta'] as $needle) {

@@ -4,7 +4,8 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $legacy = file_get_contents($root.'/public/index.php');
 $offerFormData = file_get_contents($root.'/app/Services/OfferFormDataService.php');
-if ($legacy === false || $offerFormData === false) {
+$tenderRenderer = file_get_contents($root.'/app/Views/TenderRenderer.php');
+if ($legacy === false || $offerFormData === false || $tenderRenderer === false) {
     throw new RuntimeException('Quelldateien für die Ansprechpartner-Vorbelegung fehlen.');
 }
 
@@ -18,9 +19,9 @@ foreach (['function wenzel_current_user_processor_contact_id', 'function wenzel_
         throw new RuntimeException('Rollengetreue Kontaktauflösung fehlt: '.$needle);
     }
 }
-$tenderFormStart = strpos($legacy, 'function wenzel_tender_render_form(');
-$tenderFormEnd = $tenderFormStart === false ? false : strpos($legacy, "\nfunction ", $tenderFormStart + 1);
-$tenderForm = $tenderFormStart === false ? '' : substr($legacy, $tenderFormStart, $tenderFormEnd === false ? null : $tenderFormEnd - $tenderFormStart);
+$tenderFormStart = strpos($tenderRenderer, 'public static function renderForm(');
+$tenderFormEnd = $tenderFormStart === false ? false : strpos($tenderRenderer, "\n    public static function ", $tenderFormStart + 1);
+$tenderForm = $tenderFormStart === false ? '' : substr($tenderRenderer, $tenderFormStart, $tenderFormEnd === false ? null : $tenderFormEnd - $tenderFormStart);
 foreach (['wenzel_current_user_processor_contact_id', 'wenzel_current_user_sales_contact_id', "(int)(\$tender['id'] ?? 0) <= 0"] as $needle) {
     if (!str_contains($tenderForm, $needle)) {
         throw new RuntimeException('Ausschreibungs-Vorbelegung ist unvollständig: '.$needle);

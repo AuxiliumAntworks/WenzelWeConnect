@@ -2,7 +2,10 @@
 declare(strict_types=1);
 
 $controller=(string)file_get_contents(__DIR__.'/../app/Http/Controller/TenderController.php');
-$public=(string)file_get_contents(__DIR__.'/../public/index.php');
+$schema=(string)file_get_contents(__DIR__.'/../app/Services/TenderSchemaService.php');
+$catalog=(string)file_get_contents(__DIR__.'/../app/Services/TenderCatalogService.php');
+$renderer=(string)file_get_contents(__DIR__.'/../app/Views/TenderRenderer.php');
+$module=$schema.$catalog.$renderer;
 $layout=(string)file_get_contents(__DIR__.'/../app/Admin/Layout.php');
 $settingsController=(string)file_get_contents(__DIR__.'/../app/Http/Controller/OfferSettingsController.php');
 
@@ -10,23 +13,23 @@ foreach([
     'INSERT IGNORE INTO tender_statuses',
     "if (!isset(\$configured[\$code]))",
     "\$rows[] = ['code'=>\$code,'name'=>\$status['name']",
-    'function wenzel_tender_form_status_context',
-    '$active = wenzel_tender_statuses();',
-    '$options = wenzel_tender_statuses(false);',
+    'public static function formStatusContext',
+    '$active = \App\Services\TenderCatalogService::statuses();',
+    '$options = \App\Services\TenderCatalogService::statuses(false);',
     "isset(\$options['draft']) ? 'draft' :",
     "\$options[\$code] = \$label.' (inaktiv)'",
-    "wenzel_tender_options_html(\$statusContext['options'],\$statusContext['selected'])",
+    "\\App\\Views\\TenderRenderer::optionsHtml(\$statusContext['options'],\$statusContext['selected'])",
     'Enthält alle Werte der Statusliste; deaktivierte Stati sind gekennzeichnet.',
 ] as $needle){
-    if(!str_contains($public,$needle)){
+    if(!str_contains($module,$needle)){
         throw new RuntimeException('Statusauswahl im Ausschreibungsformular ist nicht konsistent: '.$needle);
     }
 }
 
 foreach([
-    '$statusOptions = \\wenzel_tender_statuses(false);',
-    "isset(\\wenzel_tender_statuses(false)[\$status])",
-    "'statuses' => \\wenzel_tender_statuses(false)",
+    '$statusOptions = \\App\\Services\\TenderCatalogService::statuses(false);',
+    'isset(\\App\\Services\\TenderCatalogService::statuses(false)[$status])',
+    "'statuses' => \\App\\Services\\TenderCatalogService::statuses(false)",
     'if (!isset($statusOptions[$status]))',
     'if (!isset($statusOptions[$status]) && $status !== $currentStatus)',
     "':status'=>\$status",

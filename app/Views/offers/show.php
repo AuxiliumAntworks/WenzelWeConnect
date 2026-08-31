@@ -2,6 +2,7 @@
 
 use App\Auth\Auth;
 use App\Admin\Layout;
+use App\Views\OfferContactCardRenderer;
 
     $offerCompanyHeaderName = trim((string)($o['offer_company_name'] ?? '')) ?: 'Unternehmen nicht zugeordnet';
     Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCompanyHeaderName); alert_saved();
@@ -511,7 +512,7 @@ use App\Admin\Layout;
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Ansprechpartner des Kunden</div>'.$offerCustomerContactsHtml.'</div>';
     echo wenzel_offer_contact_card_html('Innendienst', $processorContact, (int)$o['id']);
     echo wenzel_offer_contact_card_html('Außendienst', $salesContact, (int)$o['id']);
-    echo wenzel_offer_contacts_card_html('Disponenten', $dispatcherContacts, (int)$o['id']);
+    echo OfferContactCardRenderer::multiple('Disponenten', $dispatcherContacts, (int)$o['id']);
     $shippingnetOrderNumber = trim((string)($o['shippingnet_order_number'] ?? ''));
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data"><div class="w-kpi-label">Auftragsabwicklung</div><div class="w-card-title">Externe Auftragsnummer</div><div class="w-small w-muted">Shipping.net</div>';
     if (Auth::can('offers.edit')) {

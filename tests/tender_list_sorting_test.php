@@ -10,7 +10,8 @@ foreach([
     "'created_asc' => 't.created_at ASC,t.id ASC'",
     "'deadline_asc' =>",
     "'customer_asc' =>",
-    ".' ORDER BY '.\$orderBy.' LIMIT 200'",
+    "wenzel_admin_pagination_state(\$total, 25)",
+    ".' ORDER BY '.\$orderBy.' LIMIT '.(int)\$pagination['per_page'].' OFFSET '.(int)\$pagination['offset']",
     "'sortOptions' => \$sortOptions",
     't.title LIKE :q_title',
     'c.name LIKE :q_customer',
@@ -18,6 +19,9 @@ foreach([
     "\$params[':q_title'] = \$searchTerm",
     "\$params[':q_customer'] = \$searchTerm",
     "\$params[':q_number'] = \$searchTerm",
+    "u.name AS owner_name",
+    "pc.name AS processor_name",
+    "sc.name AS sales_name",
 ] as $needle){
     if(!str_contains($controller,$needle)){
         throw new RuntimeException('Sortierung der Ausschreibungsliste unvollständig: '.$needle);
@@ -32,7 +36,13 @@ foreach([
     'name="sort"',
     'Erstellt',
     "date('d.m.Y', strtotime((string)\$row['created_at']))",
-    'colspan="9"',
+    'w-tender-list-item__title',
+    'wenzel_admin_pagination_controls($pagination)',
+    'Frist, Bearbeitungsstand und Zuständigkeit auf einen Blick',
+    'w-tender-list-item__people',
+    '>Inhaber<',
+    '>ID<',
+    '>AD<',
 ] as $needle){
     if(!str_contains($view,$needle)){
         throw new RuntimeException('Sortieroberfläche der Ausschreibungsliste unvollständig: '.$needle);
