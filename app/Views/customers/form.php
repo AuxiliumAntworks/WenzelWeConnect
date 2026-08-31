@@ -42,7 +42,7 @@ foreach ($fieldGroups as $fieldGroup) {
     }
     if ((string)$fieldGroup['key'] === 'address') {
         echo '<div class="uk-width-1-2@m"><label for="customerMainAddressDefaultDeliveryEquipment">Ausstattung Lieferung – Voreinstellung</label><select class="uk-select" id="customerMainAddressDefaultDeliveryEquipment" name="default_delivery_equipment">';
-        foreach ([''=>'Keine Voreinstellung'] + wenzel_public_request_equipment_options() as $equipmentCode=>$equipmentLabel) {
+        foreach ([''=>'Keine Voreinstellung'] + \App\Services\PublicRequestFormatter::equipmentOptions() as $equipmentCode=>$equipmentLabel) {
             echo '<option value="'.e((string)$equipmentCode).'"'.selected((string)($customer['default_delivery_equipment'] ?? ''),(string)$equipmentCode).'>'.e((string)$equipmentLabel).'</option>';
         }
         echo '</select><div class="w-small w-muted uk-margin-small-top">Voreinstellung für Lieferungen an die Hauptadresse.</div></div>';
@@ -521,7 +521,7 @@ if ($id > 0) {
             echo '<option value="'.$addressId.'"'.selected($selectedAddressId,$addressId).'>'.e(trim($label,' ·')).'</option>';
         }
     };
-    $orderServiceOptions = wenzel_public_request_service_options();
+    $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
     $orderPackageOptions = offer_loading_unit_labels();
     $orderAllowedServiceTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
     $orderAllowedPackageTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);

@@ -111,7 +111,7 @@ final class CustomerFormService
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
             'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
             'default_sales_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
-            'default_delivery_equipment'=>wenzel_public_request_equipment_normalize((string)($_POST['default_delivery_equipment'] ?? '')),
+            'default_delivery_equipment'=>\App\Services\PublicRequestFormatter::equipmentNormalize((string)($_POST['default_delivery_equipment'] ?? '')),
             'default_loading_time_from'=>$loadingScheduleFirst['from'] ?: null,
             'default_loading_time_to'=>$loadingScheduleFirst['to'] ?: null,
             'default_loading_schedule_json'=>$loadingScheduleJson,

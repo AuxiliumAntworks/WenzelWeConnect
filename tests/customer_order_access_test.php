@@ -2,7 +2,11 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
-$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestRepository.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestValidationService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 $service = (string)file_get_contents(__DIR__.'/../app/Services/CustomerActionService.php');
 $formService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerFormService.php');
 $view = (string)file_get_contents(__DIR__.'/../app/Views/customers/form.php');
@@ -42,8 +46,8 @@ $assert(str_contains($public, "if(\$isOrderAccess && \$deliveryDateMode === 'spe
 $assert(str_contains($public, "Liefertermin: Regellaufzeit"), 'Regellaufzeit wird nicht in die Bestellzusammenfassung übernommen.');
 $assert(!str_contains($public, 'Lieferdetails unvollständig.'), 'Lieferdetails dürfen nicht als interne Voreinstellung verlangt werden.');
 $assert(str_contains($public, 'Ausstattung:'), 'Adressbezogene Ausstattung wird in der Bestellvorlage nicht angezeigt.');
-$assert(str_contains($public, "'pickup_equipment'=>wenzel_public_request_equipment_normalize((string)(\$orderPickupAddress['default_delivery_equipment'] ?? ''))"), 'Ausstattung der Absenderadresse wird nicht übernommen.');
-$assert(str_contains($public, "'delivery_equipment'=>wenzel_public_request_equipment_normalize((string)(\$orderDeliveryAddress['default_delivery_equipment'] ?? ''))"), 'Ausstattung der Empfängeradresse wird nicht übernommen.');
+$assert(str_contains($public, "'pickup_equipment'=>\\App\\Services\\PublicRequestFormatter::equipmentNormalize((string)(\$orderPickupAddress['default_delivery_equipment'] ?? ''))"), 'Ausstattung der Absenderadresse wird nicht übernommen.');
+$assert(str_contains($public, "'delivery_equipment'=>\\App\\Services\\PublicRequestFormatter::equipmentNormalize((string)(\$orderDeliveryAddress['default_delivery_equipment'] ?? ''))"), 'Ausstattung der Empfängeradresse wird nicht übernommen.');
 $assert(str_contains($public, '.w-order-access-card{width:100%;max-width:1160px'), 'Die Breite des Bestellformulars ist nicht eindeutig auf das Anfrage-Layout abgestimmt.');
 $assert(str_contains($public, 'class="wc-switch__control" type="checkbox" name="dangerous_goods"'), 'Gefahrgut verwendet in der Bestellvorlage nicht den definierten Schalter.');
 $assert(str_contains($public, 'class="w-order-confirmation-note" role="note"'), 'Der Dispositionshinweis ist nicht als eigenes Hinweisfeld positioniert.');
@@ -54,9 +58,9 @@ $assert(!str_contains($public, '$quarterHourOptions'), 'Die Zeitangabe darf kein
 foreach (['id="orderPickupFrom" type="time" name="pickup_time_from"','id="orderPickupTo" type="time" name="pickup_time_to"','id="orderDeliveryFrom" type="time" name="delivery_time_from"','id="orderDeliveryTo" type="time" name="delivery_time_to"'] as $needle) {
     $assert(str_contains($public, $needle), 'Verpflichtendes normales Zeitfeld fehlt: '.$needle);
 }
-$assert(str_contains($public, "return wenzel_public_request_quarter_time_normalize((string)\$value) ?: '00:00';"), 'Fehlende Zeitdefinition wird nicht mit 00:00 vorbelegt.');
+$assert(str_contains($public, "return \\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)\$value) ?: '00:00';"), 'Fehlende Zeitdefinition wird nicht mit 00:00 vorbelegt.');
 $assert(!str_contains($public, 'muss in 15-Minuten-Schritten angegeben werden.'), 'Die serverseitige Prüfung auf 15-Minuten-Sprünge darf nicht aktiv sein.');
-$assert(str_contains($public, "if (\$v(\$prefix.'_time_'.\$timePart)==='')"), 'Die Zeitangabe muss weiterhin verpflichtend sein.');
+$assert(str_contains($public, "if (\$value(\$prefix.'_time_'.\$part)==='')"), 'Die Zeitangabe muss weiterhin verpflichtend sein.');
 $assert(!str_contains($public, "\$quarterTimeControlHtml('pickup_time_from','orderPickupFrom'"), 'Die Bestellvorlage verwendet noch das benutzerdefinierte Abholzeitfeld.');
 $assert(!str_contains($public, "\$quarterTimeControlHtml('delivery_time_from','orderDeliveryFrom'"), 'Die Bestellvorlage verwendet noch das benutzerdefinierte Lieferzeitfeld.');
 $assert(str_contains($public, 'wenzel.publicOrderTemplate.step:'), 'Der aktuelle Schritt der Bestellvorlage wird bei einem Reload nicht gespeichert.');

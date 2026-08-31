@@ -2,7 +2,9 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
-$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 $service = (string)file_get_contents(__DIR__.'/../app/Services/CustomerAddressEditService.php');
 $view = (string)file_get_contents(__DIR__.'/../app/Views/customer-addresses/edit.php');
 $customerService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerFormService.php');
@@ -21,27 +23,27 @@ if (!str_contains($migration, 'ALTER TABLE customers')) {
     throw new RuntimeException('Die Hauptadresse benötigt ebenfalls eine Standard-Lieferausstattung.');
 }
 foreach ([
-    "':default_delivery_equipment' => wenzel_public_request_equipment_normalize",
+    "':default_delivery_equipment' => \\App\\Services\\PublicRequestFormatter::equipmentNormalize",
     'default_delivery_equipment=:default_delivery_equipment',
     'is_default,default_delivery_equipment,default_loading_time_from,default_loading_time_to,default_loading_schedule_json,note',
 ] as $needle) {
     if (!str_contains($service, $needle)) { throw new RuntimeException('Speicherung der Standard-Lieferausstattung fehlt: '.$needle); }
 }
-foreach (['Ausstattung Lieferung – Voreinstellung','name="default_delivery_equipment"','wenzel_public_request_equipment_options()'] as $needle) {
+foreach (['Ausstattung Lieferung – Voreinstellung','name="default_delivery_equipment"','PublicRequestFormatter::equipmentOptions()'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('Kundenformular für die Standard-Lieferausstattung fehlt: '.$needle); }
 }
 foreach ([
     "isset(\$columns['default_delivery_equipment']) ? 'default_delivery_equipment'",
     'c.default_delivery_equipment',
-    "wenzel_public_request_equipment_normalize((string)(\$customer['default_delivery_equipment'] ?? ''))",
-    "[''=>'Keine Angabe'] + wenzel_public_request_equipment_options()",
-    "wenzel_public_request_equipment_normalize((string)(\$addressRow['default_delivery_equipment'] ?? ''))",
+    "PublicRequestFormatter::equipmentNormalize((string)(\$customer['default_delivery_equipment'] ?? ''))",
+    "[''=>'Keine Angabe'] + \\App\\Services\\PublicRequestFormatter::equipmentOptions()",
+    "PublicRequestFormatter::equipmentNormalize((string)(\$addressRow['default_delivery_equipment'] ?? ''))",
     "setNamedField('delivery_equipment',selectedAddress.dataset.equipment||'')",
 ] as $needle) {
     if (!str_contains($public, $needle)) { throw new RuntimeException('Übernahme der Standard-Lieferausstattung fehlt: '.$needle); }
 }
 foreach ([
-    [$customerService, "'default_delivery_equipment'=>wenzel_public_request_equipment_normalize"],
+    [$customerService, "'default_delivery_equipment'=>\\App\\Services\\PublicRequestFormatter::equipmentNormalize"],
     [$customerView, 'Voreinstellung für Lieferungen an die Hauptadresse.'],
 ] as [$customerSource,$needle]) {
     if (!str_contains($customerSource, $needle)) {

@@ -76,7 +76,7 @@ final class CustomerActionService
 
     $result = customer_vat_registry_check($pdo, $uid, $country);
     if (!empty($result['address'])) {
-        $result['parsed_address'] = wenzel_public_request_parse_vies_address((string)$result['address'], (string)($result['country_code'] ?? $country));
+        $result['parsed_address'] = \App\Services\PublicRequestFormatter::parseViesAddress((string)$result['address'], (string)($result['country_code'] ?? $country));
     }
     $comparison = customer_vat_compare_customer_with_vies($customerForVatCompare, $result);
     $result['comparison'] = $comparison;
@@ -140,7 +140,7 @@ final class CustomerActionService
         $accessType=(string)($_POST['access_type'] ?? 'request') === 'order' ? 'order' : 'request';
         $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
         $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
-        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],wenzel_public_request_service_options()) : null;
+        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],\App\Services\PublicRequestFormatter::serviceOptions()) : null;
         $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()) : null;
         if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
         $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);
@@ -168,7 +168,7 @@ final class CustomerActionService
         if($expires!==''){ $ts=strtotime($expires); $expires=$ts?date('Y-m-d 23:59:59',$ts):null; } else { $expires=null; }
         $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
         $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
-        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],wenzel_public_request_service_options()) : null;
+        $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],\App\Services\PublicRequestFormatter::serviceOptions()) : null;
         $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()) : null;
         if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
         $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);

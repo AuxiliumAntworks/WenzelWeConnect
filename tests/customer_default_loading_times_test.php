@@ -2,7 +2,9 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
-$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 $addressService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerAddressEditService.php');
 $customerService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerFormService.php');
 $addressView = (string)file_get_contents(__DIR__.'/../app/Views/customer-addresses/edit.php');
@@ -29,12 +31,12 @@ foreach ([$addressView,$customerView] as $view) {
 foreach (['data-loading-from','data-loading-to',"setNamedField('pickup_time_from',selectedAddress.dataset.loadingFrom", "setNamedField('delivery_time_to',selectedAddress.dataset.loadingTo"] as $needle) {
     $assert(str_contains($public, $needle), 'Übernahme der adressbezogenen Ladezeit fehlt: '.$needle);
 }
-$assert(str_contains($public, "'pickup_time_from'=>wenzel_public_request_quarter_time_normalize((string)(\$orderPickupAddress['default_loading_time_from']"), 'Bestellvorlage übernimmt Ladezeit von der Absenderadresse nicht.');
-$assert(str_contains($public, "'delivery_time_to'=>wenzel_public_request_quarter_time_normalize((string)(\$orderDeliveryAddress['default_loading_time_to']"), 'Bestellvorlage übernimmt Ladezeit bis der Empfängeradresse nicht.');
-$assert(substr_count($public, "'pickup_time_from'=>wenzel_public_request_quarter_time_normalize((string)(\$orderPickupAddress['default_loading_time_from']") >= 2, 'Ladezeit der Absenderadresse fehlt in der initialen Vorbelegung.');
-$assert(substr_count($public, "'pickup_time_to'=>wenzel_public_request_quarter_time_normalize((string)(\$orderPickupAddress['default_loading_time_to']") >= 2, 'Ladezeit bis der Absenderadresse fehlt in der initialen Vorbelegung.');
-$assert(substr_count($public, "'delivery_time_from'=>wenzel_public_request_quarter_time_normalize((string)(\$orderDeliveryAddress['default_loading_time_from']") >= 2, 'Ladezeit der Empfängeradresse fehlt in der initialen Vorbelegung.');
-$assert(substr_count($public, "'delivery_time_to'=>wenzel_public_request_quarter_time_normalize((string)(\$orderDeliveryAddress['default_loading_time_to']") >= 2, 'Ladezeit bis der Empfängeradresse fehlt in der initialen Vorbelegung.');
+$assert(str_contains($public, "'pickup_time_from'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderPickupAddress['default_loading_time_from']"), 'Bestellvorlage übernimmt Ladezeit von der Absenderadresse nicht.');
+$assert(str_contains($public, "'delivery_time_to'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderDeliveryAddress['default_loading_time_to']"), 'Bestellvorlage übernimmt Ladezeit bis der Empfängeradresse nicht.');
+$assert(substr_count($public, "'pickup_time_from'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderPickupAddress['default_loading_time_from']") >= 2, 'Ladezeit der Absenderadresse fehlt in der initialen Vorbelegung.');
+$assert(substr_count($public, "'pickup_time_to'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderPickupAddress['default_loading_time_to']") >= 2, 'Ladezeit bis der Absenderadresse fehlt in der initialen Vorbelegung.');
+$assert(substr_count($public, "'delivery_time_from'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderDeliveryAddress['default_loading_time_from']") >= 2, 'Ladezeit der Empfängeradresse fehlt in der initialen Vorbelegung.');
+$assert(substr_count($public, "'delivery_time_to'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderDeliveryAddress['default_loading_time_to']") >= 2, 'Ladezeit bis der Empfängeradresse fehlt in der initialen Vorbelegung.');
 $assert(str_contains($quarterTimeScript, "valueInput.addEventListener('quarter-time:set'"), 'Sichtbares Zeitfeld wird nach Adressübernahme nicht aktualisiert.');
 $assert(substr_count($scheduleMigration, 'default_loading_schedule_json JSON NULL') === 2, 'JSON-Schema für Wochenzeitfenster fehlt.');
 $assert(str_contains($public, 'function wenzel_loading_schedule_normalize'), 'Normalisierung der Wochenzeitfenster fehlt.');

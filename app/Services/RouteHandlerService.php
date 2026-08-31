@@ -12,7 +12,6 @@ final class RouteHandlerService
 {
     private const HANDLERS = [
         'improvement-suggestion-create', 'improvement-suggestion-screenshot',
-        'public-request-uid-check', 'public-request',
         'microsoft-login-start', 'microsoft-login-callback', 'two-factor-redirect', 'logout',
         'debug-mode', 'build-check', 'impersonate', 'impersonate-stop',
         'monthly-vat-report', 'login-invite', 'device-pairing', 'profile-microsoft-photo', 'profile',

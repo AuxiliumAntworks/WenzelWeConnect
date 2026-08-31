@@ -2,7 +2,9 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
-$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestValidationService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 
 foreach ([
     "SELECT code,name,length_cm,width_cm FROM freight_pallet_types WHERE is_active=1",

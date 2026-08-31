@@ -1226,7 +1226,7 @@ final class CustomerDocumentService
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Eine gültige Empfängeradresse ist erforderlich.');
         }
-        [$fromEmail, $fromName, $replyTo] = wenzel_public_request_mail_sender_context();
+        [$fromEmail, $fromName, $replyTo] = \App\Services\PublicRequestMailService::senderContext();
         $body = '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429">'
             .'<p>'.nl2br(e($message)).'</p><p><a href="'.e(self::publicUrl($document)).'" style="display:inline-block;padding:10px 16px;background:#82bc21;color:#111429;text-decoration:none;font-weight:700;border-radius:6px">Dokument öffnen</a></p>'
             .'<p style="color:#667085;font-size:12px">'.e((string)$document['document_number']).'</p></div>';

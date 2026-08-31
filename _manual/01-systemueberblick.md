@@ -26,6 +26,10 @@ Die Anwendung ist kein Framework-Projekt. Der zentrale HTTP-Einstieg ist `public
 
 Der Monolith ist für neue Entwicklung geschlossen. Neue Funktionen, Erweiterungen und fachliche Fehlerbehebungen dürfen weder `public/index.php` noch die Übergangs-Handler unter `app/Services/RouteHandlers/` um Fachlogik vergrößern. Bestehende Übergangslogik ist bei einer Weiterentwicklung zuerst in einen benannten Controller, Service und gegebenenfalls eine View auszulagern. Neue Routen werden ausschließlich in `app/Http/routes.php` mit expliziter Berechtigung angelegt. Ausnahmen gelten nur für fachlich neutrale Bootstrap-, Security-Header- oder Router-Initialisierung und müssen im Änderungsprotokoll begründet werden.
 
+Diese Grenze wird durch `tests/monolith_growth_guard_test.php` technisch abgesichert. Der Test verhindert neue Übergangs-Handler, ein erneutes Anwachsen der bestehenden Monolithdateien und fachliche Top-Level-Routen im Frontcontroller. Entfernen oder Verkleinern bestehender Altlogik bleibt ausdrücklich möglich.
+
+Die öffentliche Anfrage unter `/anfrage` und `/request` ist als erster vollständiger vertikaler Ausschnitt aus der Übergangsstruktur herausgelöst. `PublicRequestController` koordiniert Formular und UID-Prüfung; benannte Services übernehmen Ablauf, Validierung, VAT-Prüfung, Mail und Formatierung; `PublicRequestRepository` kapselt Schema, Speicherung und Lead-Transaktion; `app/Views/public-request.php` enthält die Darstellung. Die früheren Route-Handler und alle globalen `wenzel_public_request_*`-Funktionen im Frontcontroller sind entfernt.
+
 ```text
 Browser / öffentlicher Link / Microsoft Webhook
                     |

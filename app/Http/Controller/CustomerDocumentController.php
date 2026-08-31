@@ -621,7 +621,7 @@ final class CustomerDocumentController extends AbstractController
         $placeholders = implode(',', array_fill(0, count($userIds), '?'));
         $stmt = $pdo->prepare('SELECT id,name,email FROM users WHERE id IN ('.$placeholders.') AND status="active"');
         $stmt->execute($userIds);
-        [$fromEmail, $fromName, $replyTo] = wenzel_public_request_mail_sender_context();
+        [$fromEmail, $fromName, $replyTo] = \App\Services\PublicRequestMailService::senderContext();
         $adminUrl = CustomerDocumentService::systemUrl('/admin/documents/show?id='.(int)$document['id']);
         $approvalDetailsHtml = '';
         if ($includeApprovalDetails) {

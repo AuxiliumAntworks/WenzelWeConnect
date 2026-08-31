@@ -498,51 +498,6 @@ function wenzel_lead_entry_result_label(?string $code): string
 }
 
 
-function wenzel_public_request_schema_ensure(PDO $pdo): void
-{
-    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_requests (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, token VARCHAR(80) NOT NULL UNIQUE, lead_id BIGINT UNSIGNED NULL, request_kind VARCHAR(20) NOT NULL DEFAULT 'request', company_name VARCHAR(255) NOT NULL, contact_name VARCHAR(255) NOT NULL, email VARCHAR(255) NOT NULL, phone VARCHAR(120) NOT NULL, street VARCHAR(255) NULL, zip VARCHAR(30) NULL, city VARCHAR(120) NULL, country_code VARCHAR(5) NULL, uid_number VARCHAR(60) NULL, service_type VARCHAR(80) NOT NULL, pickup_company VARCHAR(255) NULL, pickup_street VARCHAR(255) NULL, pickup_zip VARCHAR(30) NOT NULL, pickup_city VARCHAR(120) NOT NULL, pickup_country VARCHAR(5) NOT NULL, pickup_equipment VARCHAR(80) NULL, pickup_date DATE NULL, pickup_time_window VARCHAR(120) NULL, delivery_customer_type VARCHAR(20) NOT NULL DEFAULT 'company', delivery_company VARCHAR(255) NULL, delivery_phone VARCHAR(120) NULL, delivery_aviso_requested TINYINT(1) NOT NULL DEFAULT 0, delivery_aviso_type VARCHAR(20) NOT NULL DEFAULT 'none', delivery_street VARCHAR(255) NULL, delivery_zip VARCHAR(30) NOT NULL, delivery_city VARCHAR(120) NOT NULL, delivery_country VARCHAR(5) NOT NULL, delivery_equipment VARCHAR(80) NULL, delivery_date_mode VARCHAR(20) NOT NULL DEFAULT 'specific', delivery_date DATE NULL, delivery_time_window VARCHAR(120) NULL, package_count INT UNSIGNED NOT NULL DEFAULT 1, package_type VARCHAR(80) NOT NULL, weight_kg DECIMAL(12,2) NOT NULL DEFAULT 0, stackable VARCHAR(20) NOT NULL DEFAULT 'unknown', dangerous_goods TINYINT(1) NOT NULL DEFAULT 0, length_cm DECIMAL(12,2) NULL, width_cm DECIMAL(12,2) NULL, height_cm DECIMAL(12,2) NULL, loading_meter DECIMAL(12,3) NULL, volume_m3 DECIMAL(12,3) NULL, goods_value DECIMAL(12,2) NULL, goods_description TEXT NULL, frequency VARCHAR(80) NULL, target_price VARCHAR(120) NULL, current_forwarder VARCHAR(255) NULL, notes LONGTEXT NULL, privacy_accepted TINYINT(1) NOT NULL DEFAULT 0, phone_contact_requested TINYINT(1) NOT NULL DEFAULT 0, remote_ip VARCHAR(64) NULL, user_agent VARCHAR(255) NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX idx_public_lead_requests_lead (lead_id), INDEX idx_public_lead_requests_kind_created (request_kind, created_at), INDEX idx_public_lead_requests_created (created_at), INDEX idx_public_lead_requests_email (email)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $pdo->exec("CREATE TABLE IF NOT EXISTS public_lead_request_files (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, request_id BIGINT UNSIGNED NOT NULL, lead_id BIGINT UNSIGNED NULL, original_name VARCHAR(255) NOT NULL, stored_name VARCHAR(255) NOT NULL, mime_type VARCHAR(150) NOT NULL, file_size BIGINT UNSIGNED NOT NULL DEFAULT 0, storage_path VARCHAR(500) NOT NULL, created_at DATETIME NOT NULL, INDEX idx_public_lead_request_files_request (request_id, created_at, id), INDEX idx_public_lead_request_files_lead (lead_id), CONSTRAINT fk_public_request_files_request FOREIGN KEY (request_id) REFERENCES public_lead_requests(id) ON DELETE CASCADE) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $cols = db_table_columns($pdo, 'public_lead_requests', true);
-    $adds = [
-        'customer_id' => 'INT UNSIGNED NULL',
-        'customer_contact_id' => 'INT UNSIGNED NULL',
-        'request_kind' => "VARCHAR(20) NOT NULL DEFAULT 'request'",
-        'pickup_equipment' => 'VARCHAR(80) NULL',
-        'delivery_customer_type' => "VARCHAR(20) NOT NULL DEFAULT 'company'",
-        'delivery_phone' => 'VARCHAR(120) NULL',
-        'delivery_aviso_requested' => 'TINYINT(1) NOT NULL DEFAULT 0',
-        'delivery_aviso_type' => "VARCHAR(20) NOT NULL DEFAULT 'none'",
-        'delivery_equipment' => 'VARCHAR(80) NULL',
-        'delivery_date_mode' => "VARCHAR(20) NOT NULL DEFAULT 'specific'",
-        'volume_m3' => 'DECIMAL(12,3) NULL',
-        'goods_value' => 'DECIMAL(12,2) NULL',
-        'target_price' => 'VARCHAR(120) NULL',
-        'phone_contact_requested' => 'TINYINT(1) NOT NULL DEFAULT 0',
-    ];
-    foreach ($adds as $col => $def) {
-        if (!isset($cols[$col])) {
-            try { $pdo->exec('ALTER TABLE public_lead_requests ADD COLUMN '.$col.' '.$def); }
-            catch (Throwable $e) { error_log('public request add column '.$col.' failed: '.$e->getMessage()); }
-        }
-    }
-    db_table_columns($pdo, 'public_lead_requests', true);
-}
-function wenzel_public_request_storage_root(): string { $root=dirname(__DIR__).'/storage/public_requests'; if(!is_dir($root)){@mkdir($root,0775,true);} return $root; }
-function wenzel_public_request_service_options(): array { return ['general_cargo'=>'Stückgut / Palettenversand','ftl_ltl'=>'Teil- & Komplettladung','warehouse'=>'Lagerlogistik','sea'=>'Seefracht','rail_intermodal'=>'Schiene / Intermodal','other'=>'Sonstiges']; }
-function wenzel_public_request_service_label(string $code): string { return wenzel_public_request_service_options()[$code] ?? $code; }
-function wenzel_public_request_package_label(string $code): string {
-    $legacy = ['euro_pallet'=>'Europalette 120 × 80 cm','one_way_pallet'=>'Einwegpalette','half_pallet'=>'Eurohalbpalette 80 × 60 cm','box_pallet'=>'Gitterbox','carton'=>'Karton / Paket','custom'=>'Sondermaß'];
-    if (isset($legacy[$code])) { return $legacy[$code]; }
-    try { return offer_loading_unit_labels()[$code] ?? $code; } catch (Throwable) { return $code; }
-}
-function wenzel_public_request_equipment_options(): array { return ['ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges']; }
-function wenzel_public_request_equipment_normalize(string $code): string { $code=trim($code); return isset(wenzel_public_request_equipment_options()[$code]) ? $code : ''; }
-function wenzel_public_request_equipment_label(string $code): string { return $code==='' ? '' : (wenzel_public_request_equipment_options()[$code] ?? $code); }
-function wenzel_public_request_quarter_time_normalize(string $time): string {
-    $time=trim($time);
-    if (!preg_match('/^((?:[01]\\d|2[0-3])):(00|15|30|45)(?::00)?$/', $time, $match)) { return ''; }
-    return $match[1].':'.$match[2];
-}
 function wenzel_loading_schedule_days(): array {
     return ['mon'=>'Montag','tue'=>'Dienstag','wed'=>'Mittwoch','thu'=>'Donnerstag','fri'=>'Freitag'];
 }
@@ -557,16 +512,16 @@ function wenzel_loading_schedule_normalize(mixed $value, string $legacyFrom = ''
         $windows=[];
         foreach (array_slice(is_array($value[$day] ?? null) ? $value[$day] : [], 0, 8) as $window) {
             if (!is_array($window)) { continue; }
-            $from=wenzel_public_request_quarter_time_normalize((string)($window['from'] ?? ''));
-            $to=wenzel_public_request_quarter_time_normalize((string)($window['to'] ?? ''));
+            $from=\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($window['from'] ?? ''));
+            $to=\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($window['to'] ?? ''));
             if ($from === '' || $to === '' || $from >= $to) { continue; }
             $windows[$from.'-'.$to]=['from'=>$from,'to'=>$to];
         }
         if ($windows) { ksort($windows); $normalized[$day]=array_values($windows); }
     }
     if (!$normalized) {
-        $from=wenzel_public_request_quarter_time_normalize($legacyFrom);
-        $to=wenzel_public_request_quarter_time_normalize($legacyTo);
+        $from=\App\Services\PublicRequestFormatter::quarterTimeNormalize($legacyFrom);
+        $to=\App\Services\PublicRequestFormatter::quarterTimeNormalize($legacyTo);
         if ($from !== '' && $to !== '' && $from < $to) {
             foreach (wenzel_loading_schedule_days() as $day=>$label) { $normalized[$day]=[['from'=>$from,'to'=>$to]]; }
         }
@@ -613,11 +568,6 @@ function wenzel_loading_schedule_editor_html(?string $json, string $legacyFrom =
     <script>(function(){document.querySelectorAll('[data-loading-schedule-editor]:not([data-loading-ready])').forEach(function(editor){editor.dataset.loadingReady='1';function validateRow(row){var inputs=row.querySelectorAll('input[type=time]'),from=inputs[0],to=inputs[1],message='';if((from.value&&!to.value)||(!from.value&&to.value)){message='Bitte Beginn und Ende des Zeitfensters vollständig angeben.';}else if(from.value&&to.value&&from.value>=to.value){message='Das Ende muss nach dem Beginn des Zeitfensters liegen.';}from.setCustomValidity(message);to.setCustomValidity(message);return !message;}editor.addEventListener('input',function(event){var row=event.target.closest('.w-loading-schedule-window');if(row){validateRow(row);}});var form=editor.closest('form');if(form){form.addEventListener('submit',function(){editor.querySelectorAll('.w-loading-schedule-window').forEach(validateRow);});}editor.addEventListener('click',function(event){var add=event.target.closest('[data-loading-add]');if(add){var day=add.closest('[data-loading-day]'),list=day.querySelector('[data-loading-windows]');if(list.querySelectorAll('.w-loading-schedule-window').length>=8){return;}var row=list.querySelector('.w-loading-schedule-window').cloneNode(true);row.querySelectorAll('input').forEach(function(input){input.value='';input.setCustomValidity('');});list.appendChild(row);if(window.UIkit&&UIkit.update){UIkit.update(row);}return;}var remove=event.target.closest('[data-loading-remove]');if(remove){var list=remove.closest('[data-loading-windows]'),rows=list.querySelectorAll('.w-loading-schedule-window');if(rows.length===1){rows[0].querySelectorAll('input').forEach(function(input){input.value='';input.setCustomValidity('');});}else{remove.closest('.w-loading-schedule-window').remove();}}});});})();</script>
     <?php return (string)ob_get_clean();
 }
-function wenzel_public_request_frequency_label(string $code): string { return [''=>'','once'=>'Einmalige Anfrage','daily'=>'Täglich','weekly'=>'Wöchentlich','monthly'=>'Monatlich','irregular'=>'Unregelmäßig','open'=>'Noch offen'][$code] ?? $code; }
-function wenzel_public_request_kind_label(string $code): string { return ['request'=>'Anfrage','order'=>'Bestellung'][$code] ?? 'Anfrage'; }
-function wenzel_public_request_delivery_date_mode_label(string $mode): string { return $mode === 'regular' ? 'Regellaufzeit' : 'Spezielles Lieferdatum'; }
-function wenzel_public_request_customer_type_label(string $code): string { return ['company'=>'Firmenkunde','private'=>'Privatkunde'][$code] ?? 'Firmenkunde'; }
-
 function wenzel_vies_display_normalize_address(string $value): string
 {
     $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -733,27 +683,6 @@ function wenzel_vies_request_date_display(string $value): string
     return $normalized;
 }
 
-function wenzel_public_request_parse_vies_address(string $address, string $countryCode = ''): array {
-    $address = wenzel_vies_display_normalize_address($address);
-    $lines = array_values(array_filter(array_map('trim', preg_split('/\R+/', trim($address)) ?: []), static fn($v) => $v !== ''));
-    $street = '';
-    $zip = '';
-    $city = '';
-    foreach (array_reverse($lines) as $line) {
-        if (preg_match('/\b(\d{4,6})\b\s*(.*)$/u', $line, $m)) {
-            $zip = trim($m[1]);
-            $city = trim($m[2]);
-            break;
-        }
-    }
-    $streetParts = [];
-    foreach ($lines as $line) {
-        if ($zip !== '' && preg_match('/\b'.preg_quote($zip, '/').'\b/u', $line)) { continue; }
-        $streetParts[] = $line;
-    }
-    $street = trim(implode(', ', $streetParts));
-    return ['street'=>$street, 'zip'=>$zip, 'city'=>$city, 'country_code'=>strtoupper(substr($countryCode, 0, 2))];
-}
 /** v1342: Unternehmensbezogener Zugangscode für das öffentliche Anfrageformular. */
 function wenzel_customer_request_access_schema_ensure(PDO $pdo): void
 {
@@ -1027,9 +956,9 @@ function wenzel_customer_request_access_addresses(PDO $pdo, array $customer): ar
         'city'=>(string)($customer['city'] ?? ''),
         'country_code'=>(string)($customer['country_code'] ?? 'AT'),
         'is_default'=>1,
-        'default_delivery_equipment'=>wenzel_public_request_equipment_normalize((string)($customer['default_delivery_equipment'] ?? '')),
-        'default_loading_time_from'=>wenzel_public_request_quarter_time_normalize((string)($customer['default_loading_time_from'] ?? '')),
-        'default_loading_time_to'=>wenzel_public_request_quarter_time_normalize((string)($customer['default_loading_time_to'] ?? '')),
+        'default_delivery_equipment'=>\App\Services\PublicRequestFormatter::equipmentNormalize((string)($customer['default_delivery_equipment'] ?? '')),
+        'default_loading_time_from'=>\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($customer['default_loading_time_from'] ?? '')),
+        'default_loading_time_to'=>\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($customer['default_loading_time_to'] ?? '')),
         'default_loading_schedule_json'=>(string)($customer['default_loading_schedule_json'] ?? ''),
     ]];
     if (!db_table_exists($pdo, 'customer_addresses')) { return $addresses; }
@@ -1086,43 +1015,10 @@ function wenzel_customer_request_access_public_url(string $code): string
     return $base.'/anfrage?code='.rawurlencode(wenzel_customer_request_access_display($code));
 }
 
-function wenzel_public_request_default_user_id(PDO $pdo): int { $configured=(int)offer_setting_value('public_request_default_user_id','0'); if($configured>0){return $configured;} try{$st=$pdo->query("SELECT id FROM users WHERE COALESCE(status,'active')='active' ORDER BY id ASC LIMIT 1"); return (int)($st?($st->fetchColumn()?:0):0);}catch(Throwable){return 0;} }
-function wenzel_public_request_inbox_customer_id(PDO $pdo): int { $cols=db_table_columns($pdo,'customers'); if(isset($cols['main_customer_number'])){try{$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){}} try{$st=$pdo->prepare('SELECT id FROM customers WHERE name=:n LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;}catch(Throwable){} $data=[];foreach(['name'=>'Öffentliche Anfragen','legal_name'=>'Öffentliche Anfragen','main_customer_number'=>'PUBLIC-REQ','status'=>'active','country_code'=>'AT','internal_note'=>'Sammelkunde für externe Anfrageformulare. Nicht als echter Kundenstamm verwenden.'] as $k=>$v){if(isset($cols[$k]))$data[$k]=$v;} if(isset($cols['created_at']))$data['created_at']=date('Y-m-d H:i:s'); if(isset($cols['updated_at']))$data['updated_at']=date('Y-m-d H:i:s'); if(!isset($data['name']))throw new RuntimeException('Kundentabelle nicht bereit.'); $fields=array_keys($data); $sql='INSERT INTO customers (`'.implode('`,`',$fields).'`) VALUES (:'.implode(',:',$fields).')'; $params=[]; foreach($data as $k=>$v){$params[':'.$k]=$v;} $pdo->prepare($sql)->execute($params); if(isset($cols['main_customer_number'])){$st=$pdo->prepare('SELECT id FROM customers WHERE main_customer_number=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'PUBLIC-REQ']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id;} $st=$pdo->prepare('SELECT id FROM customers WHERE name=:n ORDER BY id DESC LIMIT 1');$st->execute([':n'=>'Öffentliche Anfragen']);$id=(int)($st->fetchColumn()?:0);if($id>0)return $id; throw new RuntimeException('Sammelkunde für öffentliche Anfragen konnte nicht ermittelt werden.'); }
-function wenzel_public_request_datetime_lines(mixed $date, mixed $window): string { $lines=[];$date=trim((string)$date);$window=trim((string)$window);if($date!=='')$lines[]=$date;if($window!==''){foreach(preg_split('/\s*·\s*|\R/u',$window) ?: [] as $part){$part=trim((string)$part);if($part!=='')$lines[]=$part;}} return implode("\n",$lines); }
-function wenzel_public_request_aviso_label(array $r): string { $type=PublicRequestTransitTimeService::normalizeAvisoType((string)($r['delivery_aviso_type'] ?? ''), !empty($r['delivery_aviso_requested'])); return PublicRequestTransitTimeService::avisoLabel($type); }
-function wenzel_public_request_summary(array $r): string { $lines=[];$yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'];$fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
-$requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));$lines[]='Externe '.$requestKind.' über öffentliches Formular';$lines[]='';$lines[]='Kontakt';$lines[]='Firma: '.(string)($r['company_name']??'');$lines[]='Ansprechpartner: '.(string)($r['contact_name']??'');$lines[]='E-Mail: '.(string)($r['email']??'');$lines[]='Telefon: '.(string)($r['phone']??'');if(!empty($r['uid_number']))$lines[]='UID: '.(string)$r['uid_number'];$lines[]='';$lines[]='Art: '.$requestKind;$lines[]='Leistung: '.wenzel_public_request_service_label((string)($r['service_type']??''));$lines[]='';
-$lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.wenzel_public_request_equipment_label((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin:'."\n".wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??'');
-$lines[]='Lieferung: '.trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').', '.(string)($r['delivery_country']??'')); $lines[]='Empfängerart: '.wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')); if(!empty($r['delivery_company']))$lines[]='Lieferfirma: '.(string)$r['delivery_company']; if(!empty($r['delivery_phone']))$lines[]='Telefon Empfänger: '.(string)$r['delivery_phone']; $lines[]='Aviso: '.wenzel_public_request_aviso_label($r); if(!empty($r['delivery_street']))$lines[]='Lieferstraße: '.(string)$r['delivery_street']; if(!empty($r['delivery_equipment']))$lines[]='Lieferequipment: '.wenzel_public_request_equipment_label((string)$r['delivery_equipment']); if(($r['delivery_date_mode']??'specific')==='regular'){$lines[]='Liefertermin: Regellaufzeit'.(!empty($r['delivery_time_window'])?"\n".(string)$r['delivery_time_window']:'');}elseif(!empty($r['delivery_date'])||!empty($r['delivery_time_window'])){$lines[]='Liefertermin:'."\n".wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'');}
-$lines[]='';$lines[]='Sendung: '.(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')).', '.$fmt($r['weight_kg']??0).' kg';$lines[]='Stapelbar: '.($yn[(string)($r['stackable']??'unknown')]??'Unbekannt');$lines[]='Gefahrgut: '.(!empty($r['dangerous_goods'])?'Ja':'Nein');$dims=[];foreach(['length_cm'=>'Länge','width_cm'=>'Breite','height_cm'=>'Höhe'] as $k=>$label){if(($r[$k]??null)!==null&&$r[$k]!=='')$dims[]=$label.' '.$fmt($r[$k]).' cm';}if($dims)$lines[]='Maße: '.implode(' · ',$dims);if(($r['loading_meter']??null)!==null&&$r['loading_meter']!=='')$lines[]='Lademeter: '.$fmt($r['loading_meter'],3);if(($r['volume_m3']??null)!==null&&$r['volume_m3']!=='')$lines[]='Volumen: '.$fmt($r['volume_m3'],3).' m³';if(($r['goods_value']??null)!==null&&$r['goods_value']!=='')$lines[]='Warenwert: '.$fmt($r['goods_value']).' EUR';if(!empty($r['goods_description']))$lines[]='Ware: '.(string)$r['goods_description'];$lines[]='';if(!empty($r['frequency']))$lines[]='Regelmäßigkeit: '.wenzel_public_request_frequency_label((string)$r['frequency']);if(!empty($r['target_price']))$lines[]='Zielpreis/Budget: '.(string)$r['target_price'];if(!empty($r['current_forwarder']))$lines[]='Aktueller Dienstleister: '.(string)$r['current_forwarder'];if(!empty($r['notes']))$lines[]='Bemerkung: '.(string)$r['notes'];return implode("\n",array_values(array_filter($lines,static fn($line)=>$line!==null))); }
-function wenzel_public_request_files_store(PDO $pdo,int $requestId,int $leadId,?array $files): array { if(!$files||empty($files['name']))return []; $names=is_array($files['name'])?$files['name']:[$files['name']];$tmp=is_array($files['tmp_name'])?$files['tmp_name']:[$files['tmp_name']];$errs=is_array($files['error'])?$files['error']:[$files['error']];$sizes=is_array($files['size'])?$files['size']:[$files['size']];$types=is_array($files['type'])?$files['type']:[$files['type']];$allowed=['pdf','xls','xlsx','csv','jpg','jpeg','png'];$root=wenzel_public_request_storage_root().'/'.$requestId;if(!is_dir($root))@mkdir($root,0775,true);$stored=[];foreach($names as $i=>$name){if(($errs[$i]??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK)continue;$original=basename((string)$name);$ext=strtolower(pathinfo($original,PATHINFO_EXTENSION));if(!in_array($ext,$allowed,true))continue;$size=(int)($sizes[$i]??0);if($size<=0||$size>12*1024*1024)continue;$storedName=date('YmdHis').'_'.bin2hex(random_bytes(5)).'.'.$ext;$target=$root.'/'.$storedName;if(!@move_uploaded_file((string)$tmp[$i],$target))continue;$rel=$requestId.'/'.$storedName;$mime=(string)($types[$i]??'application/octet-stream');$pdo->prepare('INSERT INTO public_lead_request_files (request_id,lead_id,original_name,stored_name,mime_type,file_size,storage_path,created_at) VALUES (:request_id,:lead_id,:original_name,:stored_name,:mime_type,:file_size,:storage_path,NOW())')->execute([':request_id'=>$requestId,':lead_id'=>$leadId,':original_name'=>$original,':stored_name'=>$storedName,':mime_type'=>$mime,':file_size'=>$size,':storage_path'=>$rel]);$stored[]=$original;} return $stored; }
-function wenzel_public_request_detail(PDO $pdo,int $leadId): ?array { try{ if(!db_table_exists($pdo,'public_lead_requests'))return null; $st=$pdo->prepare('SELECT * FROM public_lead_requests WHERE lead_id=:lead_id ORDER BY id DESC LIMIT 1');$st->execute([':lead_id'=>$leadId]);$r=$st->fetch(); return $r?:null;}catch(Throwable){return null;} }
-function wenzel_public_request_detail_html(PDO $pdo,int $leadId): string { $r=wenzel_public_request_detail($pdo,$leadId); if(!$r)return ''; $yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt']; $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
-    $block=function(string $title,array $rows): string { $out='<div class="uk-width-1-2@m"><h4>'.e($title).'</h4><dl class="uk-description-list">'; foreach($rows as $k=>$v){$out.='<dt>'.e($k).'</dt><dd>'.($v!==''&&$v!==null?nl2br(e((string)$v)):'—').'</dd>'; } return $out.'</dl></div>'; };
-    $pickup=trim((string)($r['pickup_street']??'').' · '.(string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').' · '.(string)($r['pickup_country']??''),' ·');
-    $delivery=trim((string)($r['delivery_street']??'').' · '.(string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??'').' · '.(string)($r['delivery_country']??''),' ·');
-    $dimensions=implode(' · ',array_filter([($r['length_cm']??'')!==''?'L '.$fmt($r['length_cm']).' cm':'',($r['width_cm']??'')!==''?'B '.$fmt($r['width_cm']).' cm':'',($r['height_cm']??'')!==''?'H '.$fmt($r['height_cm']).' cm':'']));
-    $requestKind=wenzel_public_request_kind_label((string)($r['request_kind']??'request'));
-    $html='<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="w-actionbar uk-margin-remove"><div><h3 class="uk-margin-remove">Formular-Daten</h3><div class="w-small w-muted">Extern eingegangene Kundendaten. Noch keine geprüften Kundenstammdaten.</div></div><span class="uk-label w-badge-inactive">Öffentliche '.e($requestKind).'</span></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
-    $html.=$block('Kontakt',['Art'=>$requestKind,'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'','UID'=>$r['uid_number']??'']);
-    $html.=$block('Route',['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Abholung'=>$pickup,'Abholfirma'=>$r['pickup_company']??'','Abholequipment'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??'')),'Abholtermin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Lieferung'=>$delivery,'Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Lieferfirma'=>$r['delivery_company']??'','Telefon Empfänger'=>$r['delivery_phone']??'','Aviso'=>wenzel_public_request_aviso_label($r),'Lieferequipment'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??'')),'Liefertermin'=>(($r['delivery_date_mode']??'specific')==='regular' ? 'Regellaufzeit'.(!empty($r['delivery_time_window'])?"\n".(string)$r['delivery_time_window']:'') : wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??''))]);
-    $html.=$block('Sendung',['Lademittel'=>(int)($r['package_count']??1).' × '.wenzel_public_request_package_label((string)($r['package_type']??'')),'Gewicht kg'=>$fmt($r['weight_kg']??0),'Stapelbar'=>$yn[(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>$dimensions,'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen m³'=>$fmt($r['volume_m3']??'',3),'Warenwert EUR'=>$fmt($r['goods_value']??''),'Ware'=>$r['goods_description']??'']);
-    $html.=$block('Zusatzinfos',['Frequenz'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis/Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']);
-    return $html.'</div></div>'; }
-
-function wenzel_public_request_customer_mail_logo_url(): string {
-    $configured = trim((string)offer_setting_value('public_request_customer_mail_logo_url', ''));
-    if ($configured !== '') { return $configured; }
-    $signatureLogo = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
-    if ($signatureLogo !== '') { return $signatureLogo; }
-    $base = rtrim((string)offer_setting_value('app_base_url', 'https://weconnect.wenzel-logistics.com'), '/');
-    return $base.'/asset/portal-logo';
-}
-
 function wenzel_system_mail_template_logo_url(): string {
     $configured = trim((string)offer_setting_value('system_mail_template_logo_url', ''));
     if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
-    return wenzel_public_request_customer_mail_logo_url();
+    return \App\Services\PublicRequestMailService::customerLogoUrl();
 }
 
 function wenzel_system_mail_template_primary(): string {
@@ -1223,110 +1119,6 @@ function wenzel_prepare_system_mail_body(string $subject, string $body, bool $ht
     }
     $bodyHtml = $html || $body !== strip_tags($body) ? $body : wenzel_system_mail_plain_to_html($body);
     return [wenzel_system_mail_template_html($subject, $bodyHtml, $eyebrow), true];
-}
-
-function wenzel_public_request_customer_mail_summary_html(array $r): string {
-    $fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
-    $row=static function(string $label, mixed $value): string {
-        $value = trim((string)$value);
-        if ($value === '') { return ''; }
-        return '<tr><th style="width:38%;padding:8px 10px;text-align:left;color:#657084;font-size:12px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e5e9ef;">'.e($label).'</th><td style="padding:8px 10px;color:#111429;font-weight:600;border-bottom:1px solid #e5e9ef;">'.nl2br(e($value)).'</td></tr>';
-    };
-    $box=static function(string $title, array $rows) use ($row): string {
-        $body='';
-        foreach($rows as $label=>$value){ $body.=$row((string)$label,$value); }
-        if($body===''){ return ''; }
-        return '<tr><td style="padding:8px 0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border:1px solid #dfe5ec;border-radius:12px;border-collapse:separate;overflow:hidden;background:#ffffff;"><tr><td colspan="2" style="padding:11px 12px;background:#f7f9fb;color:#111429;font-weight:800;border-bottom:1px solid #dfe5ec;">'.e($title).'</td></tr>'.$body.'</table></td></tr>';
-    };
-    $pickupAddress=trim((string)($r['pickup_street']??'')."\n".trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??''))."\n".(string)($r['pickup_country']??''));
-    $deliveryAddress=trim((string)($r['delivery_street']??'')."\n".trim((string)($r['delivery_zip']??'').' '.(string)($r['delivery_city']??''))."\n".(string)($r['delivery_country']??''));
-    $dimensions=[]; foreach(['length_cm'=>'L','width_cm'=>'B','height_cm'=>'H'] as $k=>$label){ if(($r[$k]??'')!=='')$dimensions[]=$label.' '.$fmt($r[$k]).' cm'; }
-    $boxes=[
-        $box('Kontakt', ['Art'=>wenzel_public_request_kind_label((string)($r['request_kind']??'request')),'Firma'=>$r['company_name']??'','Ansprechpartner'=>$r['contact_name']??'','E-Mail'=>$r['email']??'','Telefon'=>$r['phone']??'']),
-        $box('Absender', ['Leistung'=>wenzel_public_request_service_label((string)($r['service_type']??'')),'Firma / Standort'=>$r['pickup_company']??'','Adresse'=>$pickupAddress,'Termin'=>wenzel_public_request_datetime_lines($r['pickup_date']??'', $r['pickup_time_window']??''),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['pickup_equipment']??''))]),
-        $box('Empfänger', ['Empfängerart'=>wenzel_public_request_customer_type_label((string)($r['delivery_customer_type']??'company')),'Firma / Standort'=>$r['delivery_company']??'','Telefon'=>$r['delivery_phone']??'','Aviso'=>wenzel_public_request_aviso_label($r),'Adresse'=>$deliveryAddress,'Termin'=>(($r['delivery_date_mode']??'specific')==='regular' ? 'Regellaufzeit'.(!empty($r['delivery_time_window'])?"\n".(string)$r['delivery_time_window']:'') : wenzel_public_request_datetime_lines($r['delivery_date']??'', $r['delivery_time_window']??'')),'Ausstattung'=>wenzel_public_request_equipment_label((string)($r['delivery_equipment']??''))]),
-        $box('Sendung', ['Lademittel'=>trim((string)($r['package_count']??'').' '.wenzel_public_request_package_label((string)($r['package_type']??''))),'Gewicht'=>$fmt($r['weight_kg']??'').' kg','Stapelbar'=>['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'][(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>implode(' · ',$dimensions),'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen'=>($r['volume_m3']??'')!==''?$fmt($r['volume_m3'],3).' m³':'','Warenwert'=>($r['goods_value']??'')!==''?$fmt($r['goods_value']).' EUR':'','Ware'=>$r['goods_description']??'']),
-        $box('Zusatzinfos', ['Regelmäßigkeit'=>wenzel_public_request_frequency_label((string)($r['frequency']??'')),'Zielpreis / Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']),
-    ];
-    $html='<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">';
-    foreach($boxes as $boxHtml){ $html.=$boxHtml; }
-    return $html.'</table>';
-}
-
-function wenzel_public_request_customer_mail_html(array $data, string $token): string {
-    $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21'));
-    if (!preg_match('/^#[0-9a-fA-F]{6}$/', $primary)) { $primary = '#82BC21'; }
-    $logoUrl = wenzel_public_request_customer_mail_logo_url();
-    $logoHeight = max(28, min(140, (int)offer_setting_value('public_request_customer_mail_logo_height', '64')));
-    $eyebrow = strtr(trim((string)offer_setting_value('public_request_customer_mail_eyebrow', 'Referenz {request.token}')), ['{request.token}'=>$token, '{request.kind}'=>wenzel_public_request_kind_label((string)($data['request_kind']??'request'))]);
-    $bodyTemplate = trim((string)offer_setting_value('public_request_customer_body', 'Sehr geehrte Damen und Herren,<br><br>vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.<br><br>Ihre übermittelten Angaben finden Sie unten zusammengefasst.'));
-    $map=['{request.token}'=>$token,'{request.kind}'=>wenzel_public_request_kind_label((string)($data['request_kind']??'request')),'{lead.url}'=>'','{lead.admin_url}'=>'','{customer.name}'=>(string)($data['company_name']??''),'{customer.contact_name}'=>(string)($data['contact_name']??''),'{customer.email}'=>(string)($data['email']??''),'{customer.phone}'=>(string)($data['phone']??''),'{request.service}'=>wenzel_public_request_service_label((string)($data['service_type']??''))];
-    $body = wenzel_editorjs_to_html_mail(strtr($bodyTemplate, $map));
-    $summary = wenzel_public_request_customer_mail_summary_html($data);
-    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;"><img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;"></td></tr><tr><td style="padding:26px 28px 8px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 12px;color:#111429;">Ihre '.e(wenzel_public_request_kind_label((string)($data['request_kind']??'request'))).' wurde übermittelt</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$body.'</div></td></tr><tr><td style="padding:10px 28px 24px;">'.$summary.'</td></tr><tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">Bei Rückfragen nennen Sie bitte die Referenz <strong>'.e($token).'</strong>.</td></tr></table></td></tr></table></div>';
-}
-
-function wenzel_public_request_internal_mail_html(array $data, string $token, string $leadUrl): string {
-    $requestKind = wenzel_public_request_kind_label((string)($data['request_kind']??'request'));
-    $summary = wenzel_public_request_customer_mail_summary_html($data);
-    $eyebrow = strtr(trim((string)offer_setting_value('public_request_internal_mail_eyebrow', '{request.token}')), ['{request.token}'=>$token, '{request.kind}'=>$requestKind]);
-    return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($eyebrow).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="'.wenzel_mail_base_style('1.6').';margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
-}
-
-function wenzel_public_request_mail_sender_context(): array {
-    $fromEmail = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
-    $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
-    $replyTo = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_reply_to_email', ''));
-    if ($replyTo === '') { $replyTo = $fromEmail; }
-    $transport = trim((string)offer_setting_value('offer_mail_transport', 'php_mail'));
-    if (in_array($transport, ['microsoft_graph_system', 'microsoft_graph_delegated'], true)) {
-        // Systemmails müssen vom tatsächlich verbundenen Graph-Postfach kommen.
-        // Ein abweichender frei konfigurierter From-Header führt bei Microsoft zu
-        // SendAsDenied und ließ bisher beide Formularmails unbemerkt ausfallen.
-        $connectedEmail = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_m365_connected_email', ''));
-        if ($connectedEmail === '') {
-            throw new RuntimeException('Microsoft Graph ist für Systemmails nicht vollständig verbunden.');
-        }
-        $fromEmail = $connectedEmail;
-    }
-    if ($fromEmail === '') { throw new RuntimeException('Technische Absenderadresse für Formularmails fehlt.'); }
-    return [$fromEmail, $fromName, $replyTo];
-}
-
-function wenzel_public_request_send_notification_mail(PDO $pdo, int $leadId, string $kind, string $to, string $subject, string $body, string $bcc = '', string $replyToOverride = ''): bool {
-    $status = 'failed';
-    $error = '';
-    $fromEmail = '';
-    try {
-        [$fromEmail, $fromName, $replyTo] = wenzel_public_request_mail_sender_context();
-        $replyToOverride = wenzel_valid_email_or_empty($replyToOverride);
-        if ($replyToOverride !== '') { $replyTo = $replyToOverride; }
-        if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', $bcc, true)) {
-            throw new RuntimeException('Mailtransport hat die Nachricht nicht übernommen.');
-        }
-        $status = 'sent';
-    } catch (Throwable $exception) {
-        $error = $exception->getMessage();
-        error_log('public request '.$kind.' mail failed for lead '.$leadId.': '.$error);
-    }
-    try {
-        if ($leadId > 0 && db_table_exists($pdo, 'lead_mail_log')) {
-            $statement = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,sender_connection_id,sender_mailbox_id,from_email,created_at) VALUES (:lead_id,NULL,:to_email,"",:subject,:body,:attachments,:status,:error,NULL,NULL,:from_email,NOW())');
-            $statement->execute([
-                ':lead_id'=>$leadId,
-                ':to_email'=>$to,
-                ':subject'=>$subject,
-                ':body'=>$body,
-                ':attachments'=>'public_request_'.$kind,
-                ':status'=>$status,
-                ':error'=>$error,
-                ':from_email'=>$fromEmail,
-            ]);
-        }
-    } catch (Throwable $logException) {
-        error_log('public request '.$kind.' mail log failed for lead '.$leadId.': '.$logException->getMessage());
-    }
-    return $status === 'sent';
 }
 
 function wenzel_lead_documents_schema_ensure(\PDO $pdo): void

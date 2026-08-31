@@ -40,7 +40,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 ], static fn($value): bool => $value !== '')));
 ?>
 <?php if ((string)($lead['source'] ?? '') === 'public_request'): ?>
-    <?= wenzel_public_request_detail_html($pdo, (int)$leadId) ?>
+    <?= \App\Services\PublicRequestDetailRenderer::render($pdo, (int)$leadId) ?>
 <?php endif; ?>
 
 <div class="w-lead-card w-lead-master-card" id="lead-master-card"

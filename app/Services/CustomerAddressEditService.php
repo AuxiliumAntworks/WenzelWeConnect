@@ -62,7 +62,7 @@ final class CustomerAddressEditService
                 ':country_code' => strtoupper(substr(trim((string)($_POST['country_code'] ?? 'AT')), 0, 2)),
                 ':region_id' => wenzel_region_valid_id($pdo, (int)($_POST['region_id'] ?? 0), (string)($_POST['country_code'] ?? 'AT')),
                 ':is_default' => isset($_POST['is_default']) ? 1 : 0,
-                ':default_delivery_equipment' => wenzel_public_request_equipment_normalize((string)($_POST['default_delivery_equipment'] ?? '')),
+                ':default_delivery_equipment' => \App\Services\PublicRequestFormatter::equipmentNormalize((string)($_POST['default_delivery_equipment'] ?? '')),
                 ':default_loading_time_from' => $loadingScheduleFirst['from'] ?: null,
                 ':default_loading_time_to' => $loadingScheduleFirst['to'] ?: null,
                 ':default_loading_schedule_json' => $loadingScheduleJson,

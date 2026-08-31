@@ -69,6 +69,7 @@ Schnelle Grundprüfungen:
 ```bash
 composer check
 php -l public/index.php
+php tests/monolith_growth_guard_test.php
 php tests/system_compatibility_check_test.php
 php tests/migration_runner_test.php
 php tests/customer_document_tool_test.php

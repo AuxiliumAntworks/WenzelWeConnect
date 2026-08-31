@@ -24,7 +24,7 @@ foreach (['label'=>'Bezeichnung','name'=>'Name/Firma','street'=>'Straße','zip'=
 echo wenzel_region_select_script();
 echo '<div class="uk-width-1-1"><hr><h3 class="w-section-title">Ladungssicherung</h3><div class="w-small w-muted uk-margin-small-bottom">Voreinstellungen für Lieferungen an genau diese Adresse.</div></div>';
 echo '<div class="uk-width-1-2@m"><label for="customerAddressDefaultDeliveryEquipment">Ausstattung Lieferung – Voreinstellung</label><select class="uk-select" id="customerAddressDefaultDeliveryEquipment" name="default_delivery_equipment">';
-foreach ([''=>'Keine Voreinstellung'] + wenzel_public_request_equipment_options() as $equipmentCode=>$equipmentLabel) {
+foreach ([''=>'Keine Voreinstellung'] + \App\Services\PublicRequestFormatter::equipmentOptions() as $equipmentCode=>$equipmentLabel) {
     echo '<option value="'.e((string)$equipmentCode).'"'.selected((string)($addressData['default_delivery_equipment'] ?? ''),(string)$equipmentCode).'>'.e((string)$equipmentLabel).'</option>';
 }
 echo '</select><div class="w-small w-muted uk-margin-small-top">Wird beim Übernehmen dieser Adresse im Anfrageformular als „Ausstattung Lieferung“ eingesetzt.</div></div>';

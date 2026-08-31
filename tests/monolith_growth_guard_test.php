@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+$limits = [
+    'public/index.php' => 37646,
+    'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
+    'app/Services/RouteHandlers/address0-import-test.php' => 882,
+    'app/Services/RouteHandlers/build-check.php' => 105,
+    'app/Services/RouteHandlers/customer-data-compare.php' => 121,
+    'app/Services/RouteHandlers/debug-mode.php' => 37,
+    'app/Services/RouteHandlers/device-pairing.php' => 135,
+    'app/Services/RouteHandlers/help-article.php' => 47,
+    'app/Services/RouteHandlers/help-asset.php' => 52,
+    'app/Services/RouteHandlers/help-context.php' => 46,
+    'app/Services/RouteHandlers/help.php' => 50,
+    'app/Services/RouteHandlers/impersonate-stop.php' => 36,
+    'app/Services/RouteHandlers/impersonate.php' => 67,
+    'app/Services/RouteHandlers/improvement-suggestion-create.php' => 230,
+    'app/Services/RouteHandlers/improvement-suggestion-screenshot.php' => 46,
+    'app/Services/RouteHandlers/login-invite.php' => 81,
+    'app/Services/RouteHandlers/logout.php' => 23,
+    'app/Services/RouteHandlers/microsoft-login-callback.php' => 49,
+    'app/Services/RouteHandlers/microsoft-login-start.php' => 39,
+    'app/Services/RouteHandlers/monthly-vat-report.php' => 110,
+    'app/Services/RouteHandlers/mssql-contacts-queue-worker.php' => 42,
+    'app/Services/RouteHandlers/profile-microsoft-photo.php' => 27,
+    'app/Services/RouteHandlers/profile.php' => 179,
+    'app/Services/RouteHandlers/roles-edit.php' => 61,
+    'app/Services/RouteHandlers/two-factor-redirect.php' => 25,
+    'app/Services/RouteHandlers/users-edit.php' => 646,
+    'app/Services/RouteHandlers/users-invite.php' => 52,
+    'app/Services/RouteHandlers/users-reassign-records.php' => 134,
+];
+
+$fail = static function (string $message): never {
+    fwrite(STDERR, $message."\n");
+    exit(1);
+};
+
+foreach ($limits as $relative => $maximumLines) {
+    $file = $root.'/'.$relative;
+    if (!is_file($file)) { continue; } // Entfernen und Verkleinern ist ausdrücklich erlaubt.
+    $lines = count(file($file, FILE_IGNORE_NEW_LINES));
+    if ($lines > $maximumLines) {
+        $fail($relative.' ist von '.$maximumLines.' auf '.$lines.' Zeilen gewachsen. Monolith-Erweiterungen sind untersagt.');
+    }
+}
+
+$handlerDirectory = $root.'/app/Services/RouteHandlers';
+$knownHandlers = array_keys(array_filter($limits, static fn(int $limit, string $path): bool => str_starts_with($path, 'app/Services/RouteHandlers/'), ARRAY_FILTER_USE_BOTH));
+$actualHandlers = [];
+foreach (glob($handlerDirectory.'/*.php') ?: [] as $file) {
+    $actualHandlers[] = 'app/Services/RouteHandlers/'.basename($file);
+}
+$unknownHandlers = array_values(array_diff($actualHandlers, $knownHandlers));
+if ($unknownHandlers) {
+    $fail('Neue Übergangs-Handler sind untersagt: '.implode(', ', $unknownHandlers));
+}
+
+$frontController = (string)file_get_contents($root.'/public/index.php');
+$tokens = token_get_all($frontController);
+$braceDepth = 0;
+foreach ($tokens as $index => $token) {
+    if ($token === '{') { $braceDepth++; continue; }
+    if ($token === '}') { $braceDepth--; continue; }
+    if (!is_array($token) || $token[0] !== T_IF || $braceDepth !== 0) { continue; }
+
+    $condition = '';
+    for ($cursor = $index + 1, $count = count($tokens); $cursor < $count; $cursor++) {
+        $part = $tokens[$cursor];
+        $condition .= is_array($part) ? $part[1] : $part;
+        if ($part === '{' || $part === ';') { break; }
+    }
+    if (preg_match('/\$path\b.*[\'\"]\/(?:admin|anfrage|request|cron|asset|newsletter|tender)\b/s', $condition)) {
+        $fail('public/index.php enthält wieder einen fachlichen Top-Level-Route-Block.');
+    }
+}
+
+foreach ([
+    'app/Http/Controller/PublicRequestController.php',
+    'app/Services/PublicRequestService.php',
+    'app/Services/PublicRequestRepository.php',
+    'app/Services/PublicRequestValidationService.php',
+    'app/Services/PublicRequestVatService.php',
+    'app/Services/PublicRequestMailService.php',
+    'app/Views/public-request.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Public-Request-Baustein fehlt: '.$relative); }
+}
+foreach (['public-request.php', 'public-request-uid-check.php'] as $legacyHandler) {
+    if (is_file($handlerDirectory.'/'.$legacyHandler)) { $fail('Entfernter Public-Request-Übergangs-Handler wurde wieder angelegt: '.$legacyHandler); }
+}
+if (str_contains($frontController, 'function wenzel_public_request_')) {
+    $fail('Public-Request-Funktionen dürfen nicht in public/index.php zurückkehren.');
+}
+$publicController = (string)file_get_contents($root.'/app/Http/Controller/PublicRequestController.php');
+$publicService = (string)file_get_contents($root.'/app/Services/PublicRequestService.php');
+$publicRepository = (string)file_get_contents($root.'/app/Services/PublicRequestRepository.php');
+$routeHandlerService = (string)file_get_contents($root.'/app/Services/RouteHandlerService.php');
+if (str_contains($publicController, 'RouteHandlerService') || str_contains($routeHandlerService, "'public-request")) {
+    $fail('Public Request darf nicht mehr über den Übergangs-RouteHandler laufen.');
+}
+if (!str_contains($publicService, 'PublicRequestRepository::create(')
+    || !str_contains($publicRepository, 'public static function create(')
+    || str_contains($publicService, 'INSERT INTO public_lead_requests')) {
+    $fail('Public-Request-Speicherung muss vollständig im Repository gekapselt bleiben.');
+}
+if (!str_contains($publicRepository, "dirname(__DIR__, 2).'/storage/public_requests'")) {
+    $fail('Public-Request-Uploads müssen weiterhin im zentralen storage-Verzeichnis liegen.');
+}
+
+echo "monolith growth guard test passed\n";
