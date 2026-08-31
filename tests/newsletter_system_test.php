@@ -122,6 +122,7 @@ foreach ([
     "'/admin/newsletters/campaigns/cancel'" => $routes,
     "'/admin/newsletters/campaigns/delete'" => $routes,
     "'/admin/newsletters/campaigns/duplicate-cancelled'" => $routes,
+    "'/admin/newsletters/campaigns/resend-system-contact'" => $routes,
     "'/admin/newsletters/campaigns/progress'" => $routes,
     "'/admin/newsletters/campaigns/feedback'" => $routes,
     "'/admin/newsletters/campaigns/feedback/customer'" => $routes,
@@ -163,10 +164,12 @@ foreach ([
     'assertListManagementSchema' => $service,
     'cancelCampaignQueue' => $service,
     'duplicateCancelledCampaign' => $service,
+    'duplicateCampaignForAnotherSystemContact' => $service,
     'reopenCancelledSystemCampaign' => $service,
     "status=\"draft\",recipient_count=0,sent_count=0,failed_count=0" => $service,
     "DELETE FROM newsletter_deliveries WHERE campaign_id=:id" => $service,
     'newsletter.campaign_reopened_as_draft' => $controller,
+    'newsletter.campaign_duplicated_for_system_contact' => $controller,
     'notifyCampaignCompletion' => $service,
     'processCompletionNotifications' => $service,
     'completionNotificationSchemaReady' => $service,
@@ -317,7 +320,8 @@ foreach ([
     '{absender_email}' => $editor,
     'name="recipient_mode"' => $editor,
     'value="system"' => $editor,
-    'systemRecipientModeAvailable' => $editor,
+    'systemRecipientLocked' => $editor,
+    'data-system-contact-search' => $editor,
     'Systemempfänger' => $editor,
     'name="system_customer_id"' => $editor,
     'name="system_customer_contact_id"' => $editor,
@@ -342,6 +346,7 @@ foreach ([
     'action="/admin/newsletters/campaigns/delete"' => $editor,
     'Als Entwurf weiterbearbeiten' => $editor,
     'Auf Entwurf zurückstellen' => $editor,
+    'Erneut senden an anderen System-Kontakt' => $editor,
     "wenzel_page_header_aside_html" => $editor,
     'wc-page-header__back' => $editor,
     'wc-focus-surface__title' => $editor,
@@ -441,6 +446,13 @@ $storedSnapshotBranch=strpos($saveCampaignSection,"\$existing && (string)(\$exis
 $liveContactLookup=strpos($saveCampaignSection,'$this->customerContactPreset($systemContactId)');
 if ($storedSnapshotBranch===false || $liveContactLookup===false || $storedSnapshotBranch>$liveContactLookup) {
     throw new RuntimeException('Bestehende Systemkampagnen verwenden nicht vorrangig ihren gespeicherten Empfänger-Snapshot.');
+}
+
+$resendStart=strpos($service,'public function duplicateCampaignForAnotherSystemContact');
+$resendEnd=$resendStart===false ? false : strpos($service,'private function reopenCancelledSystemCampaign',$resendStart);
+$resendSection=$resendStart===false ? '' : substr($service,$resendStart,$resendEnd===false ? null : $resendEnd-$resendStart);
+foreach (['recipient_mode="system"','status IN ("sent","failed","cancelled")','NULL,"system",design_style,NULL,NULL,NULL,NULL','newsletter_campaign_attachments','newsletter_campaign_global_attachments'] as $needle) {
+    if (!str_contains($resendSection,$needle)) { throw new RuntimeException('Neuer Systemkontakt-Entwurf ist nicht sicher oder vollständig: '.$needle); }
 }
 
 $queueStart=strpos($service,'public function queueCampaign');

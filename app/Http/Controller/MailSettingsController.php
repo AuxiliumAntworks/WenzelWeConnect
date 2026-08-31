@@ -10,6 +10,12 @@ use Throwable;
 
 final class MailSettingsController extends AbstractController
 {
+    public function runSalesReminders(): never
+    {
+        $result=\wenzel_process_due_offer_reminders(50);
+        $this->redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
+    }
+
     public function oauthStart(): never
     {
         $this->requireOAuthAdministration();

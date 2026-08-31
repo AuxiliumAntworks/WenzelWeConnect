@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Database;
+
+final class SystemCronService
+{
+    public function revenueImport(): array
+    {
+        return ['ok'=>true,'build'=>$this->buildId(),'results'=>RevenueService::scanAndImport(Database::pdo(),0)];
+    }
+
+    public function monthlyVatCheck(): array
+    {
+        $pdo=Database::pdo();
+        $batchLimit=max(1,min(20,(int)\offer_setting_value('monthly_vat_check_cron_batch_limit','2')));
+        $start=$this->cronMinute((string)\offer_setting_value('monthly_vat_check_cron_window_start','00:00'),0);
+        $end=$this->cronMinute((string)\offer_setting_value('monthly_vat_check_cron_window_end','05:00'),300);
+        $now=((int)date('G'))*60+(int)date('i');
+        $inside=$start===$end || ($start<$end ? ($now>=$start && $now<$end) : ($now>=$start || $now<$end));
+        $window=['window_start'=>$this->formatMinute($start),'window_end'=>$this->formatMinute($end)];
+        if (!$inside) {
+            $response=['ok'=>true,'skipped'=>true,'reason'=>'outside_window','message'=>'UID-/VAT-Cron ist nur im Nachtfenster aktiv.']+$window+['server_time'=>date('H:i'),'build'=>$this->buildId()];
+            \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'skipped']);
+            return $response;
+        }
+        $background=MonthlyVatCheckService::processRunningRuns($pdo,1,1,45,0,$batchLimit);
+        if (!empty($background['runs_processed']) || !empty($background['has_running'])) {
+            $response=['build'=>$this->buildId(),'message'=>'Laufende UID-/VAT-Prüfung wurde im Hintergrund fortgesetzt.']+$background;
+            \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
+            return $response;
+        }
+        $response=['build'=>$this->buildId()]+MonthlyVatCheckService::run($pdo,'cron',0,false);
+        \wenzel_cron_status_record('monthly_vat_check',$response+['status'=>'ok','skipped'=>false]+$window);
+        return $response;
+    }
+
+    public function mssqlAddressJobs(): array
+    {
+        return MssqlAddressJobService::processNext(Database::pdo(),5);
+    }
+
+    public function address0BmdImport(): array
+    {
+        $response=['build'=>$this->buildId()]+Address0ImportAnalysisService::processRunningBmdUidImportRuns(Database::pdo(),3,500,45,0);
+        \wenzel_cron_status_record('address0_bmd_import',$response+['status'=>'ok']);
+        return $response;
+    }
+
+    public function contactDataCompletion(): array
+    {
+        $result=ContactDataCompletionService::run(Database::pdo(),'cron',0,false);
+        \wenzel_cron_status_record('contact_data_completion',['status'=>'ok']+$result);
+        return ['build'=>$this->buildId()]+$result;
+    }
+
+    public function salesReminders(): array
+    {
+        $result=\wenzel_process_due_offer_reminders(50);
+        \wenzel_cron_status_record('sales_reminders',['status'=>'ok']+$result);
+        return ['ok'=>true,'source'=>'cron','path'=>'/cron/sales-reminders']+$result;
+    }
+
+    private function cronMinute(string $value,int $default): int
+    {
+        if (!preg_match('/^(\d{1,2}):(\d{2})$/',trim($value),$matches)) { return $default; }
+        return max(0,min(23,(int)$matches[1]))*60+max(0,min(59,(int)$matches[2]));
+    }
+
+    private function formatMinute(int $minute): string
+    {
+        return sprintf('%02d:%02d',intdiv($minute,60),$minute%60);
+    }
+
+    private function buildId(): ?string
+    {
+        return defined('WENZEL_BUILD_ID') ? (string)WENZEL_BUILD_ID : null;
+    }
+}

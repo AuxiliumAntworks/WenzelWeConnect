@@ -9,6 +9,7 @@ $view = (string)file_get_contents($root.'/app/Views/system/cron-jobs.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $leadService = (string)file_get_contents($root.'/app/Services/LeadCalendarIntegrationService.php');
 $contactController = (string)file_get_contents($root.'/app/Http/Controller/CustomerContactController.php');
+$cronController = (string)file_get_contents($root.'/app/Http/Controller/SystemCronController.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/258_system_cron_key.sql');
 
 foreach ([
@@ -45,14 +46,11 @@ foreach ([
     '/cron/contact-data-completion',
     '/cron/sales-reminders',
 ] as $cronPath) {
-    $position = strpos($frontController, "if (\$path === '{$cronPath}')");
-    if ($position === false) {
-        throw new RuntimeException('Cron-Endpunkt fehlt: '.$cronPath);
-    }
-    $section = substr($frontController, $position, 1400);
-    if (!str_contains($section, 'wenzel_system_cron_key()') || !str_contains($section, 'wenzel_cron_provided_key()')) {
+    if (!str_contains($routes,"'{$cronPath}'")) { throw new RuntimeException('Deklarativer Cron-Endpunkt fehlt: '.$cronPath); }
+    if (!str_contains($cronController,'wenzel_system_cron_key()') || !str_contains($cronController,'wenzel_cron_provided_key()')) {
         throw new RuntimeException('Cron-Endpunkt verwendet nicht den Systemschlüssel: '.$cronPath);
     }
+    if (str_contains($frontController,"if (\$path === '{$cronPath}')")) { throw new RuntimeException('Cron-Endpunkt liegt noch im Frontcontroller: '.$cronPath); }
 }
 
 foreach (glob($root.'/public/cron/*/index.php') ?: [] as $wrapperFile) {

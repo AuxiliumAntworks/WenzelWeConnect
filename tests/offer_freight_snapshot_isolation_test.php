@@ -27,7 +27,7 @@ foreach(['freight_tariff_price_rows','freight_tariff_zones',"\$line['customer_ma
     if(!str_contains($labelReader,$required)){throw new RuntimeException('system matrix label reader incomplete: '.$required);}
 }
 $renderStart=strpos($source,'function offer_pdf_freight_html');
-$renderEnd=strpos($source,'function offer_pdf_matrix_html',$renderStart);
+$renderEnd=strpos($source,'function render_offer_pdf_mpdf',$renderStart);
 $renderBlock=substr($source,$renderStart,$renderEnd-$renderStart);
 if(!str_contains($renderBlock,'wenzel_freight_pdf_apply_system_matrix_labels')){
     throw new RuntimeException('freight PDF must apply current system zone and row labels before rendering');

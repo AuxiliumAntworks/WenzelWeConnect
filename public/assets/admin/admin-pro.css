@@ -4536,6 +4536,7 @@ tbody tr.w-row-link-enabled label{cursor:auto}
 .w-contact-status.is-active{background:#eef5e6;color:#31570f}
 .w-contact-status.is-inactive{background:#f3f4f6;color:#6b7280}
 .w-contact-status.is-archived{background:#fff4e5;color:#9a5b00}
+.wc-customer-contact-overview-row.is-inactive>td{background:var(--wc-color-neutral-surface,#f2f4f7)}
 .w-contact-channels{display:grid;gap:5px;min-width:0}
 .w-contact-channel{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:7px;font-size:12px;line-height:1.35;min-width:0}
 .w-contact-channel a,.w-contact-channel span:last-child{color:#111429;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4602,6 +4603,14 @@ tbody tr.w-row-link-enabled label{cursor:auto}
 .wc-owner-avatar{display:inline-flex;align-items:center;justify-content:center;width:2.25rem;height:2.25rem;border-radius:12px;background:linear-gradient(145deg,#111429,#343951);color:#fff;font-size:.72rem;font-weight:800;letter-spacing:.045em;box-shadow:0 5px 14px rgba(17,20,41,.18);cursor:help;transition:transform .16s ease,box-shadow .16s ease}
 .wc-owner-avatar:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(17,20,41,.24)}
 .wc-owner-avatar--empty{background:#eef0f4;color:#7b8290;box-shadow:none}
+.wc-offer-role-avatars{display:inline-flex;align-items:center;justify-content:center;min-width:2.25rem}
+.wc-offer-role-avatars .wc-owner-avatar+.wc-owner-avatar{margin-left:-.45rem}
+.wc-owner-avatar--sales{background:linear-gradient(145deg,#326815,#82bc21)}
+.wc-owner-avatar--dispatcher{background:linear-gradient(145deg,#a74f00,#e78a13)}
+.w-offer-list-actions{display:flex!important;flex-direction:column;align-items:flex-end;gap:5px}
+.w-offer-list-actions__row{display:flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
+.w-offer-list-actions__row form{margin:0}
+.w-offer-number-nowrap{white-space:nowrap}
 .wc-offer-owner-chip{gap:.55rem;padding:.35rem .65rem .35rem .4rem!important}
 .wc-offer-owner-chip .wc-owner-avatar{width:1.85rem;height:1.85rem;border-radius:10px;font-size:.62rem;box-shadow:none;cursor:inherit}
 .wc-offer-owner-chip>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.08}

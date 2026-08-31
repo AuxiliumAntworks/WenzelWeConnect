@@ -17,12 +17,7 @@ if (!is_string($source)) {
 
 // Bewusste Login-only-Ausnahmen. Jede Ausnahme braucht eine konkrete fachliche
 // Begründung; neue Einträge werden im Security-Review einzeln geprüft.
-$loginOnlyExceptions = [
-    '/admin/improvement-suggestions/create' => 'Jeder eingeloggte Benutzer darf eigenes Feedback einreichen; Datensatz wird dem aktuellen Benutzer zugeordnet.',
-    '/admin/system/impersonate/stop' => 'Notausstieg aus einer laufenden Impersonation muss für das übernommene Konto erreichbar bleiben.',
-    '/admin/profile/microsoft-photo' => 'Liefert nur das Profilbild der eigenen, benutzergebundenen Microsoft-Verbindung.',
-    '/admin/profile' => 'Persönliche Profilseite; alle Schreib- und Lesezugriffe sind an current_user_id() gebunden.',
-];
+$loginOnlyExceptions = [];
 
 $blockAt = static function (string $code, int $openBrace): string {
     $depth = 0;

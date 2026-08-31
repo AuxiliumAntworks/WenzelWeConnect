@@ -45,6 +45,16 @@
     if(!twoColumnRatios.length)twoColumnRatios=[{key:'30_70',label:'30 / 70',left:30,right:70},{key:'40_60',label:'40 / 60',left:40,right:60},{key:'50_50',label:'50 / 50',left:50,right:50},{key:'60_40',label:'60 / 40',left:60,right:40},{key:'70_30',label:'70 / 30',left:70,right:30}];
     if (!list || !content || !frame) return;
 
+    var systemPanel=form.querySelector('[data-system-recipient-panel]');
+    var systemSearch=systemPanel&&systemPanel.querySelector('[data-system-contact-search]');
+    var systemResults=systemPanel&&systemPanel.querySelector('[data-system-contact-results]');
+    var systemSummary=systemPanel&&systemPanel.querySelector('[data-system-recipient-summary]');
+    var systemCustomerId=form.querySelector('[name="system_customer_id"]');
+    var systemContactId=form.querySelector('[name="system_customer_contact_id"]');
+    var systemLeadId=form.querySelector('[name="system_lead_id"]');
+    var systemContext=form.querySelector('[data-direct-recipient-context]');
+    var systemSearchTimer=null;
+
     function resizePreviewFrame() {
       window.requestAnimationFrame(function () {
         var body = frame.contentDocument && frame.contentDocument.body;
@@ -137,6 +147,56 @@
       if(senderPanel){senderPanel.hidden=senderMode!=='contact';var senderSelect=senderPanel.querySelector('select');if(senderSelect){senderSelect.disabled=senderMode!=='contact'||!editable;senderSelect.required=senderMode==='contact'&&editable;}}
       updatePersonalizationFields();
     }
+
+    function systemResultState(message) {
+      if (!systemResults) return;
+      systemResults.innerHTML='<div class="w-live-result-empty">'+esc(message)+'</div>';
+      systemResults.classList.add('is-open');
+    }
+
+    function selectSystemRecipient(item) {
+      if (!item || !item.id) return;
+      systemResultState('Systemkontakt wird geprüft …');
+      fetch('/admin/newsletters/system-recipient-preset?contact_id='+encodeURIComponent(String(item.id)),{credentials:'same-origin',headers:{Accept:'application/json'}})
+        .then(function(response){return response.json().then(function(data){if(!response.ok||!data.ok)throw new Error(data.error||'Systemkontakt konnte nicht geladen werden.');return data;});})
+        .then(function(data){
+          if(systemCustomerId)systemCustomerId.value=String(data.customer_id||0);
+          if(systemContactId)systemContactId.value=String(data.contact_id||0);
+          if(systemLeadId)systemLeadId.value='0';
+          var direct=systemPanel&&systemPanel.querySelector('[name="direct_recipients"]');
+          if(direct)direct.value=String(data.recipient_line||'');
+          if(systemContext)systemContext.value=JSON.stringify([data.recipient_context||{}]);
+          if(systemSearch)systemSearch.value=String(item.name||item.email||'');
+          if(systemSummary){
+            systemSummary.hidden=false;
+            var name=systemSummary.querySelector('[data-system-recipient-name]'),email=systemSummary.querySelector('[data-system-recipient-email]'),company=systemSummary.querySelector('[data-system-recipient-company]');
+            if(name)name.textContent=String(item.name||item.email||'Systemkontakt');
+            if(email)email.textContent=String(item.email||data.recipient_context.email||'');
+            if(company){company.textContent=String(item.customer_name||data.recipient_context.company_name||'');company.hidden=!company.textContent;}
+          }
+          if(systemResults){systemResults.innerHTML='';systemResults.classList.remove('is-open');}
+          updatePersonalizationFields();renderPreview();
+        })
+        .catch(function(error){systemResultState(error&&error.message?error.message:'Systemkontakt konnte nicht geladen werden.');});
+    }
+
+    function searchSystemRecipients() {
+      if (!systemSearch || !systemResults) return;
+      var query=systemSearch.value.trim();
+      if(query.length<2){systemResultState('Mindestens zwei Zeichen eingeben.');return;}
+      systemResultState('Systemkontakte werden gesucht …');
+      fetch('/admin/leads/contact-search?q='+encodeURIComponent(query),{credentials:'same-origin',headers:{Accept:'application/json'}})
+        .then(function(response){return response.json();})
+        .then(function(data){
+          var items=(data&&Array.isArray(data.items)?data.items:[]).filter(function(item){return item&&item.id&&item.email;});
+          systemResults.innerHTML='';systemResults.classList.add('is-open');
+          if(!items.length){systemResultState('Kein Systemkontakt mit gültiger E-Mail-Adresse gefunden.');return;}
+          items.forEach(function(item){var button=document.createElement('button');button.type='button';button.className='w-lead-live-result';button.innerHTML='<strong>'+esc(item.name||item.email)+'</strong><br><span class="w-small w-muted">'+esc([item.customer_name,item.email].filter(Boolean).join(' · '))+'</span>';button.addEventListener('click',function(){selectSystemRecipient(item);});systemResults.appendChild(button);});
+        })
+        .catch(function(){systemResultState('Systemkontaktsuche derzeit nicht verfügbar.');});
+    }
+
+    if(systemSearch){systemSearch.addEventListener('input',function(){clearTimeout(systemSearchTimer);systemSearchTimer=setTimeout(searchSystemRecipients,220);});systemSearch.addEventListener('focus',function(){if(systemSearch.value.trim().length>=2)searchSystemRecipients();});}
 
     function blockTemplate(type) {
       var article = document.createElement('article');
@@ -304,7 +364,13 @@
       if (event.target.matches('[name="list_id"]')) updatePersonalizationFields();
       if (event.target.matches('[data-block-type],[data-two-column-background],[data-two-column-ratio],[name="design_style"],[name="sender_mode"],[name="sender_contact_id"]')) renderPreview();
     });
-    form.addEventListener('submit', function () { content.value = JSON.stringify(blocks()); });
+    form.addEventListener('submit', function (event) {
+      content.value = JSON.stringify(blocks());
+      if(selectedValue('recipient_mode','list')==='system' && !(Number(systemContactId&&systemContactId.value||0)>0) && !(Number(systemLeadId&&systemLeadId.value||0)>0) && !directRecipientSample().email){
+        event.preventDefault();
+        if(systemSearch){systemSearch.setCustomValidity('Bitte einen Systemkontakt auswählen.');systemSearch.reportValidity();systemSearch.setCustomValidity('');systemSearch.focus();}
+      }
+    });
     var initialBlocks=[];var initialSource=document.querySelector('[data-newsletter-initial-blocks]');try{initialBlocks=JSON.parse(initialSource?initialSource.textContent||'[]':'[]');}catch(ignore){initialBlocks=[];}
     list.querySelectorAll('[data-newsletter-block]').forEach(function(block,index){
       var initial=initialBlocks[index]||{},typeControl=block.querySelector('[data-block-type]');

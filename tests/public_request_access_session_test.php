@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
 
 foreach ([
     'function wenzel_customer_request_access_session_store',

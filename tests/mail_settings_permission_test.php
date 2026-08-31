@@ -15,20 +15,6 @@ $fail = static function (string $message): never {
     exit(1);
 };
 
-$routes = [
-    '/admin/settings/mail/run-sales-reminders',
-];
-foreach ($routes as $route) {
-    $start = strpos($source, "if (\$path === '".$route."')");
-    if ($start === false) { $fail('mail route missing: '.$route); }
-    $block = substr($source, $start, 700);
-    $login = strpos($block, 'require_login();');
-    $permission = strpos($block, "Auth::requirePermission('settings.mail');");
-    if ($login === false || $permission === false || $login > $permission) {
-        $fail('settings.mail guard missing or misplaced: '.$route);
-    }
-}
-
 if (!str_contains($controllerSource, 'require_login();') || !str_contains($controllerSource, "Auth::requirePermission('settings.mail');")) {
     $fail('settings.mail guard missing from mail settings controller');
 }
@@ -41,9 +27,11 @@ if ($routeSource === false
     || !str_contains($routeSource, "post('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail')")
     || !str_contains($routeSource, "get('/admin/settings/mail/oauth/start', [MailSettingsController::class, 'oauthStart'], 'settings.mail')")
     || !str_contains($routeSource, "get('/admin/settings/mail/oauth/callback', [MailSettingsController::class, 'oauthCallback'], 'settings.mail')")
-    || !str_contains($routeSource, "get('/admin/settings/mail/oauth/disconnect', [MailSettingsController::class, 'oauthDisconnect'], 'settings.mail')")) {
+    || !str_contains($routeSource, "get('/admin/settings/mail/oauth/disconnect', [MailSettingsController::class, 'oauthDisconnect'], 'settings.mail')")
+    || !str_contains($routeSource, "get('/admin/settings/mail/run-sales-reminders', [MailSettingsController::class, 'runSalesReminders'], ['settings.mail','offers.mail'])")) {
     $fail('declarative mail settings routes missing settings.mail guard');
 }
+if(str_contains($source,"if (\$path === '/admin/settings/mail/run-sales-reminders')")){$fail('Reminder-Route liegt noch im Frontcontroller.');}
 
 foreach (['oauthStart', 'oauthCallback', 'oauthDisconnect'] as $method) {
     if (!str_contains($controllerSource, 'public function '.$method.'(): never')) {

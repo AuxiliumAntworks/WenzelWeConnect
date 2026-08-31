@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
 
 foreach ([
     "\$select('frequency','Regelmäßigkeit'",

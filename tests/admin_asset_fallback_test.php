@@ -22,10 +22,10 @@ foreach ($cases as $input => $expected) {
     }
 }
 
-$source = file_get_contents(dirname(__DIR__).'/public/index.php');
+$source = file_get_contents(dirname(__DIR__).'/app/Services/BrandAssetService.php');
 if ($source === false
     || !str_contains($source, 'LocalRedirectPath::allowlisted(')
-    || substr_count($source, 'redirect($fallbackPath);') !== 2) {
+    || !str_contains($source, 'redirect($fallback);')) {
     fwrite(STDERR, "admin asset redirects must use the allowlisted fallback path\n");
     exit(1);
 }

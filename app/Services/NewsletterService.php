@@ -967,13 +967,16 @@ final class NewsletterService
             $recipientContextJson='';
             if ($recipientMode==='system') {
                 if (!$systemLinkSchema) { throw new RuntimeException('Systemempfänger sind noch nicht vollständig installiert. Bitte Migration 291 ausführen.'); }
-                if ($existing && (string)($existing['recipient_mode'] ?? '')==='system') {
-                    $directRecipients=$this->storedSystemRecipients($existing);
-                    if ($directRecipients===[]) { throw new RuntimeException('Der gespeicherte Systemempfänger dieser Kampagne ist unvollständig. Bitte die Kampagne aus dem zugehörigen Lead neu anlegen.'); }
+                $storedSystemRecipients=$existing && (string)($existing['recipient_mode'] ?? '')==='system'
+                    ? $this->storedSystemRecipients($existing)
+                    : [];
+                if ($existing && (string)($existing['recipient_mode'] ?? '')==='system' && $storedSystemRecipients!==[]) {
+                    $directRecipients=$storedSystemRecipients;
                     $systemCustomerId=max(0,(int)($existing['system_customer_id'] ?? 0));
                     $systemContactId=max(0,(int)($existing['system_customer_contact_id'] ?? 0));
                     $systemLeadId=max(0,(int)($existing['system_lead_id'] ?? 0));
                 } else {
+                    if ($existing && (string)($existing['recipient_mode'] ?? '')==='system' && $systemContactId<1 && $systemLeadId<1) { throw new RuntimeException('Der gespeicherte Systemempfänger dieser Kampagne ist unvollständig. Bitte einen System-Kontakt auswählen.'); }
                     $systemPreset=$systemContactId>0 ? $this->customerContactPreset($systemContactId) : $this->leadContactPreset($systemLeadId);
                     $systemContact=(array)$systemPreset['contact'];
                     if ($systemCustomerId<1 || (int)($systemContact['customer_id'] ?? 0)!==$systemCustomerId) { throw new RuntimeException('Der verknüpfte Systemempfänger gehört nicht zum angegebenen Unternehmen.'); }
@@ -1189,6 +1192,38 @@ final class NewsletterService
                 $attachments = $this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
             }
             $attachments->execute([':draft_id'=>$draftId,':created_by'=>$userId ?: null,':source_id'=>$id]);
+            if ($this->globalAttachmentSchemaReady()) {
+                $globalAttachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_global_attachments (campaign_id,attachment_id,created_by,created_at) SELECT :draft_id,attachment_id,:created_by,NOW() FROM newsletter_campaign_global_attachments WHERE campaign_id=:source_id');
+                $globalAttachments->execute([':draft_id'=>$draftId,':created_by'=>$userId?:null,':source_id'=>$id]);
+            }
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            if ($this->pdo->inTransaction()) { $this->pdo->rollBack(); }
+            throw $exception;
+        }
+        return $this->findCampaign($draftId) ?? throw new RuntimeException('Der neue Kampagnenentwurf wurde nicht gefunden.');
+    }
+
+    public function duplicateCampaignForAnotherSystemContact(int $id, int $userId): array
+    {
+        $campaign=$this->findCampaign($id) ?? throw new RuntimeException('Die Kampagne wurde nicht gefunden.');
+        if ((string)($campaign['recipient_mode'] ?? '')!=='system') { throw new RuntimeException('Nur eine Kampagne mit Empfängerquelle „System“ kann an einen anderen System-Kontakt erneut versendet werden.'); }
+        if (!in_array((string)($campaign['status'] ?? ''),['sent','failed','cancelled'],true)) { throw new RuntimeException('Die Kampagne kann erst nach Abschluss oder Abbruch des bisherigen Versands erneut versendet werden.'); }
+        if (!$this->systemRecipientLinkSchemaReady()) { throw new RuntimeException('Systemempfänger sind noch nicht vollständig installiert. Bitte Migration 291 ausführen.'); }
+        $copyRecipientColumns=$this->campaignCopyRecipientSchemaReady() ? ',cc_recipients,bcc_recipients' : '';
+        $this->pdo->beginTransaction();
+        try {
+            $insert=$this->pdo->prepare('INSERT INTO newsletter_campaigns (title,subject,preview_text,list_id,recipient_mode,design_style,direct_recipients_json,system_customer_id,system_customer_contact_id,system_lead_id,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,status,created_by,updated_by,created_at,updated_at) SELECT CONCAT(LEFT(title,165)," – Erneuter Versand"),subject,preview_text,NULL,"system",design_style,NULL,NULL,NULL,NULL,content_json,sender_name,reply_to'.$copyRecipientColumns.',sender_mode,sender_user_id,sender_contact_id,"draft",:created_by,:updated_by,NOW(),NOW() FROM newsletter_campaigns WHERE id=:id AND recipient_mode="system" AND status IN ("sent","failed","cancelled")');
+            $insert->execute([':created_by'=>$userId?:null,':updated_by'=>$userId?:null,':id'=>$id]);
+            if ($insert->rowCount()!==1) { throw new RuntimeException('Der neue Kampagnenentwurf konnte nicht erstellt werden.'); }
+            $draftId=$this->insertIdForTable('newsletter_campaigns');
+            if ($this->attachmentLinkSchemaReady()) {
+                $this->pdo->prepare('UPDATE newsletter_campaigns target JOIN newsletter_campaigns source ON source.id=:source_id SET target.attachments_as_links=source.attachments_as_links WHERE target.id=:draft_id')->execute([':source_id'=>$id,':draft_id'=>$draftId]);
+                $attachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,public_token,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,SHA2(CONCAT(UUID(),":",id,":",RAND()),256),mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            } else {
+                $attachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_attachments (campaign_id,original_name,storage_path,mime_type,size_bytes,created_by,created_at) SELECT :draft_id,original_name,storage_path,mime_type,size_bytes,:created_by,NOW() FROM newsletter_campaign_attachments WHERE campaign_id=:source_id');
+            }
+            $attachments->execute([':draft_id'=>$draftId,':created_by'=>$userId?:null,':source_id'=>$id]);
             if ($this->globalAttachmentSchemaReady()) {
                 $globalAttachments=$this->pdo->prepare('INSERT INTO newsletter_campaign_global_attachments (campaign_id,attachment_id,created_by,created_at) SELECT :draft_id,attachment_id,:created_by,NOW() FROM newsletter_campaign_global_attachments WHERE campaign_id=:source_id');
                 $globalAttachments->execute([':draft_id'=>$draftId,':created_by'=>$userId?:null,':source_id'=>$id]);

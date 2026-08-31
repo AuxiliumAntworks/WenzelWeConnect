@@ -8,7 +8,7 @@ if (!is_string($view)) {
 if (str_contains($view, '<th>Anbietende Firma</th>')) {
     throw new RuntimeException('offer company column is redundant because its prefix is part of the offer number');
 }
-if (!str_contains($view, '<th>Angebot</th><th>Inhaber</th>') || !str_contains($view, 'colspan="7"')) {
+if (!str_contains($view, '<th>Angebot</th><th>Inhaber</th>') || !str_contains($view, 'colspan="9"')) {
     throw new RuntimeException('offer index table structure was not adjusted after removing the company column');
 }
 if (!str_contains($view, "name=\"offer_company_id\"")) {

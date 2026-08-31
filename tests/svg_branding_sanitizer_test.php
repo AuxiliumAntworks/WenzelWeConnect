@@ -35,8 +35,8 @@ $sources = (string)file_get_contents(dirname(__DIR__).'/public/index.php')
 foreach (['main_logo', 'site_favicon', 'login_background_image', 'pdf_destination_pickup_icon_file', 'pdf_destination_delivery_icon_file'] as $uploadKey) {
     if (!str_contains($sources, $uploadKey)) { $fail('branding upload is not covered: '.$uploadKey); }
 }
-if (substr_count($sources, 'SvgSanitizer::sanitizeFile') < 2) {
-    $fail('controller and legacy upload paths must use the central SVG sanitizer');
+if (substr_count($sources, 'SvgSanitizer::sanitizeFile') < 1) {
+    $fail('design controller must use the central SVG sanitizer');
 }
 
 try {

@@ -6,6 +6,7 @@ $routes = file_get_contents($root . '/app/Http/routes.php');
 $controller = file_get_contents($root . '/app/Http/Controller/CustomerController.php');
 $service = file_get_contents($root . '/app/Services/CustomerShowService.php');
 $view = file_get_contents($root . '/app/Views/customers/show.php');
+$adminCss = file_get_contents($root . '/public/assets/admin/admin-pro.css');
 $legacy = file_get_contents($root . '/public/index.php');
 
 $assert = static function (bool $condition, string $message): void {
@@ -31,6 +32,10 @@ $assert(str_contains($view, '/admin/documents/edit?customer_id='), 'Neues Anschr
 $assert(str_contains($view, "Ui::filePicker('documents[]'"), 'Drag-and-drop-Mehrfachupload fehlt im Dokumente-Tab.');
 $assert(str_contains($view, 'name="return_to_customer"'), 'Dokumentupload kehrt nicht in die Kundenakte zurück.');
 $assert(str_contains($view, 'use App\\Auth\\Auth;'), 'Auth-Import der Kundendetail-View fehlt.');
+$assert(str_contains($view, "\$contactStatus === 'inactive'"), 'Inaktive Ansprechpartner werden in der Kundenakte nicht erkannt.');
+$assert(str_contains($view, "' is-inactive'"), 'Inaktiven Ansprechpartnern fehlt die Statusklasse.');
+$assert(str_contains($view, '>Inaktiv</span>'), 'Die sichtbare Inaktiv-Kennzeichnung fehlt.');
+$assert(str_contains($adminCss, '.wc-customer-contact-overview-row.is-inactive>td{background:var(--wc-color-neutral-surface,#f2f4f7)}'), 'Der hellgraue Hintergrund fuer inaktive Ansprechpartner fehlt.');
 $assert(!str_contains($legacy, 'function wenzel_customer_show_page'), 'Legacy-Kundendetailfunktion ist noch vorhanden.');
 $assert(!str_contains($legacy, "if (\$path === '/admin/customers/show')"), 'Legacy-Kundendetailroute ist noch vorhanden.');
 

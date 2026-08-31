@@ -3,6 +3,15 @@
 use App\Http\Controller\StructureCheckController;
 use App\Http\Controller\BackupReportController;
 use App\Http\Controller\BackupSettingsController;
+use App\Http\Controller\BrandAssetController;
+use App\Http\Controller\AuthenticationController;
+use App\Http\Controller\DataMaintenanceController;
+use App\Http\Controller\HelpController;
+use App\Http\Controller\ImprovementSuggestionController;
+use App\Http\Controller\PublicRequestController;
+use App\Http\Controller\PublicAssetController;
+use App\Http\Controller\SystemRuntimeController;
+use App\Http\Controller\UserAdministrationController;
 use App\Http\Controller\CustomerController;
 use App\Http\Controller\CustomerReconciliationController;
 use App\Http\Controller\CustomerTagController;
@@ -45,13 +54,94 @@ use App\Http\Controller\ReferenceDataToolsController;
 use App\Http\Controller\RevenueController;
 use App\Http\Controller\SignatureSettingsController;
 use App\Http\Controller\SystemAdministrationController;
+use App\Http\Controller\SystemCronController;
 use App\Http\Controller\TenderController;
 use App\Http\Controller\UserSignatureController;
 use App\Http\Router;
 
 $router = new Router();
 
+$router->get('/robots.txt', [PublicAssetController::class, 'robots'], Router::PUBLIC);
+$router->get('/storage/fonts/*', [PublicAssetController::class, 'font'], Router::PUBLIC);
+
+$router->get('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
+$router->post('/anfrage', [PublicRequestController::class, 'form'], Router::PUBLIC);
+$router->get('/request', [PublicRequestController::class, 'form'], Router::PUBLIC);
+$router->post('/request', [PublicRequestController::class, 'form'], Router::PUBLIC);
+$router->post('/anfrage/uid-check', [PublicRequestController::class, 'uidCheck'], Router::PUBLIC);
+$router->post('/request/uid-check', [PublicRequestController::class, 'uidCheck'], Router::PUBLIC);
+
+$router->post('/admin/improvement-suggestions/create', [ImprovementSuggestionController::class, 'create'], Router::LOGIN);
+$router->get('/admin/settings/improvement-suggestions/screenshot', [ImprovementSuggestionController::class, 'screenshot'], Router::LOGIN);
+
+$router->get('/admin/login/microsoft/start', [AuthenticationController::class, 'microsoftStart'], Router::PUBLIC);
+$router->get('/admin/login/microsoft/callback', [AuthenticationController::class, 'microsoftCallback'], Router::PUBLIC);
+$router->get('/admin/2fa', [AuthenticationController::class, 'twoFactor'], Router::PUBLIC);
+$router->get('/admin/logout', [AuthenticationController::class, 'logout'], Router::LOGIN);
+$router->get('/admin/login/invite', [AuthenticationController::class, 'inviteLogin'], Router::PUBLIC);
+$router->post('/admin/login/invite', [AuthenticationController::class, 'inviteLogin'], Router::PUBLIC);
+$router->get('/admin/device-pairing', [AuthenticationController::class, 'devicePairing'], Router::PUBLIC);
+$router->post('/admin/device-pairing', [AuthenticationController::class, 'devicePairing'], Router::PUBLIC);
+
+$router->post('/admin/system/debug-mode', [SystemRuntimeController::class, 'debugMode'], Router::LOGIN);
+$router->get('/admin/system/build-check', [SystemRuntimeController::class, 'buildCheck'], Router::LOGIN);
+$router->post('/admin/system/build-check', [SystemRuntimeController::class, 'buildCheck'], Router::LOGIN);
+$router->get('/admin/system/impersonate', [SystemRuntimeController::class, 'impersonate'], Router::SUPERADMIN);
+$router->post('/admin/system/impersonate', [SystemRuntimeController::class, 'impersonate'], Router::SUPERADMIN);
+$router->get('/admin/system/impersonate/stop', [SystemRuntimeController::class, 'stopImpersonation'], Router::LOGIN);
+
+$router->get('/admin/profile/microsoft-photo', [UserAdministrationController::class, 'microsoftPhoto'], Router::LOGIN);
+$router->get('/admin/profile', [UserAdministrationController::class, 'profile'], Router::LOGIN);
+$router->post('/admin/profile', [UserAdministrationController::class, 'profile'], Router::LOGIN);
+$router->get('/admin/users/invite', [UserAdministrationController::class, 'invite'], 'users.manage');
+$router->post('/admin/users/invite', [UserAdministrationController::class, 'invite'], 'users.manage');
+$router->get('/admin/users/reassign-records', [UserAdministrationController::class, 'reassignRecords'], 'users.manage');
+$router->post('/admin/users/reassign-records', [UserAdministrationController::class, 'reassignRecords'], 'users.manage');
+$router->get('/admin/users/edit', [UserAdministrationController::class, 'edit'], 'users.manage');
+$router->post('/admin/users/edit', [UserAdministrationController::class, 'edit'], 'users.manage');
+$router->get('/admin/roles/edit', [UserAdministrationController::class, 'editRole'], 'users.manage');
+$router->post('/admin/roles/edit', [UserAdministrationController::class, 'editRole'], 'users.manage');
+
+$router->get('/admin/help/context', [HelpController::class, 'context'], Router::LOGIN);
+$router->get('/admin/help/asset', [HelpController::class, 'asset'], Router::LOGIN);
+$router->get('/admin/help/article', [HelpController::class, 'article'], Router::LOGIN);
+$router->get('/admin/help', [HelpController::class, 'index'], Router::LOGIN);
+
+$router->get('/admin/settings/monthly-vat-check/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
+$router->get('/admin/vat-checks/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
+$router->post('/admin/system/address0-bmd-import-process', [DataMaintenanceController::class, 'address0BmdImport'], Router::SUPERADMIN);
+$router->get('/admin/system/address0-import-test', [DataMaintenanceController::class, 'address0ImportTest'], Router::SUPERADMIN);
+$router->post('/admin/system/address0-import-test', [DataMaintenanceController::class, 'address0ImportTest'], Router::SUPERADMIN);
+$router->get('/admin/tools/customer-data-compare', [DataMaintenanceController::class, 'customerDataCompare'], Router::SUPERADMIN);
+$router->post('/admin/system/mssql-contacts/queue-worker', [DataMaintenanceController::class, 'mssqlQueueWorker'], 'settings.view');
+
 $router->get('/cron/backup-report', [BackupReportController::class, 'send'], Router::PUBLIC);
+$router->get('/asset/login-logo', [BrandAssetController::class, 'loginLogo'], Router::PUBLIC);
+$router->get('/asset/public-logo', [BrandAssetController::class, 'publicLogo'], Router::PUBLIC);
+$router->get('/asset/public-logo-dark', [BrandAssetController::class, 'publicLogoDark'], Router::PUBLIC);
+$router->get('/asset/portal-logo', [BrandAssetController::class, 'portalLogo'], Router::PUBLIC);
+$router->get('/asset/favicon', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
+$router->get('/favicon.ico', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
+$router->get('/asset/login-background', [BrandAssetController::class, 'loginBackground'], Router::PUBLIC);
+$router->get('/admin/asset', [BrandAssetController::class, 'adminAsset'], Router::LOGIN);
+$router->get('/cron/revenue-import', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
+$router->get('/cron/revenue-import/index.php', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
+$router->get('/public/cron/revenue-import/index.php', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
+$router->get('/cron/monthly-vat-check', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
+$router->get('/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
+$router->get('/public/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
+$router->get('/cron/mssql-address-jobs', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
+$router->get('/cron/mssql-address-jobs/index.php', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
+$router->get('/public/cron/mssql-address-jobs/index.php', [SystemCronController::class, 'mssqlAddressJobs'], Router::PUBLIC);
+$router->get('/cron/address0-bmd-import', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
+$router->get('/cron/address0-bmd-import/index.php', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
+$router->get('/public/cron/address0-bmd-import/index.php', [SystemCronController::class, 'address0BmdImport'], Router::PUBLIC);
+$router->get('/cron/contact-data-completion', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
+$router->get('/cron/contact-data-completion/index.php', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
+$router->get('/public/cron/contact-data-completion/index.php', [SystemCronController::class, 'contactDataCompletion'], Router::PUBLIC);
+$router->get('/cron/sales-reminders', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
+$router->get('/cron/sales-reminders/index.php', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
+$router->get('/public/cron/sales-reminders/index.php', [SystemCronController::class, 'salesReminders'], Router::PUBLIC);
 $router->get('/cron/newsletters/process', [NewsletterController::class, 'cron'], Router::PUBLIC);
 $router->get('/newsletter/unsubscribe', [NewsletterController::class, 'unsubscribe'], Router::PUBLIC);
 $router->get('/newsletter/image', [NewsletterController::class, 'image'], Router::PUBLIC);
@@ -105,6 +195,8 @@ $router->post('/admin/customer-contact/address-book-sync', [CustomerContactContr
 $router->post('/admin/customer-contacts/address-book-sync-all', [CustomerContactController::class, 'syncAllAddressBook'], 'customers.view');
 $router->post('/admin/customer-contacts/address-book-process-queue', [CustomerContactController::class, 'processAddressBookQueue'], 'customers.view');
 $router->get('/cron/customer-contact-address-book-sync', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);
+$router->get('/cron/customer-contact-address-book-sync/index.php', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);
+$router->get('/public/cron/customer-contact-address-book-sync/index.php', [CustomerContactController::class, 'addressBookQueueCron'], Router::PUBLIC);
 $router->get('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.view');
 $router->post('/admin/customer-contact/introduction', [CustomerContactController::class, 'introduction'], 'customers.edit');
 $router->get('/admin/customer-addresses', [CustomerAddressController::class, 'index'], 'customers.view');
@@ -133,6 +225,7 @@ $router->post('/admin/newsletters/lists/edit', [NewsletterController::class, 'ed
 $router->post('/admin/newsletters/lists/delete', [NewsletterController::class, 'deleteList'], 'newsletters.manage');
 $router->get('/admin/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/edit', [NewsletterController::class, 'editCampaign'], 'newsletters.manage');
+$router->get('/admin/newsletters/system-recipient-preset', [NewsletterController::class, 'systemRecipientPreset'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/apply-template', [NewsletterController::class, 'applyCampaignTemplate'], 'newsletters.manage');
 $router->post('/admin/newsletters/company-presentation/customer', [NewsletterController::class, 'prepareCustomerPresentation'], 'newsletters.manage');
 $router->get('/admin/newsletters/campaigns/preview', [NewsletterController::class, 'previewCampaign'], 'newsletters.manage');
@@ -142,6 +235,7 @@ $router->post('/admin/newsletters/campaigns/feedback/customer', [NewsletterContr
 $router->post('/admin/newsletters/campaigns/test', [NewsletterController::class, 'testCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/delete', [NewsletterController::class, 'deleteCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/duplicate-cancelled', [NewsletterController::class, 'duplicateCancelledCampaign'], 'newsletters.manage');
+$router->post('/admin/newsletters/campaigns/resend-system-contact', [NewsletterController::class, 'resendCampaignToSystemContact'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/queue', [NewsletterController::class, 'queueCampaign'], 'newsletters.manage');
 $router->post('/admin/newsletters/campaigns/cancel', [NewsletterController::class, 'cancelCampaignQueue'], 'newsletters.manage');
 $router->post('/admin/newsletters/process', [NewsletterController::class, 'processQueue'], 'newsletters.manage');
@@ -239,6 +333,7 @@ $router->get('/admin/settings/signatures', [SignatureSettingsController::class, 
 $router->post('/admin/settings/signatures', [SignatureSettingsController::class, 'index'], 'settings.signatures');
 $router->get('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
 $router->post('/admin/settings/mail', [MailSettingsController::class, 'index'], 'settings.mail');
+$router->get('/admin/settings/mail/run-sales-reminders', [MailSettingsController::class, 'runSalesReminders'], ['settings.mail','offers.mail']);
 $router->get('/admin/settings/mail/oauth/start', [MailSettingsController::class, 'oauthStart'], 'settings.mail');
 $router->get('/admin/settings/mail/oauth/callback', [MailSettingsController::class, 'oauthCallback'], 'settings.mail');
 $router->get('/admin/settings/mail/oauth/disconnect', [MailSettingsController::class, 'oauthDisconnect'], 'settings.mail');
@@ -255,6 +350,7 @@ $router->get('/admin/system/test-500', [SystemAdministrationController::class, '
 $router->post('/admin/system/test-500', [SystemAdministrationController::class, 'test500'], 'system.view');
 $router->get('/admin/settings/address-data-quality', [SystemAdministrationController::class, 'addressDataQuality'], Router::SUPERADMIN);
 $router->get('/admin/settings/monthly-vat-check', [SystemAdministrationController::class, 'monthlyVatCheck'], Router::SUPERADMIN);
+$router->get('/admin/dashboard/monthly-vat-progress', [SystemCronController::class, 'monthlyVatProgress'], Router::SUPERADMIN);
 $router->post('/admin/settings/monthly-vat-check', [SystemAdministrationController::class, 'monthlyVatCheck'], Router::SUPERADMIN);
 $router->get('/admin/vat-checks', [SystemAdministrationController::class, 'vatChecks'], Router::SUPERADMIN);
 $router->get('/admin/system/mssql-contacts', [SystemAdministrationController::class, 'mssqlContacts'], 'settings.view');
@@ -357,6 +453,8 @@ $router->post('/admin/leads/recreate-outlook', [LeadCalendarActionController::cl
 $router->get('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC);
 $router->post('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC);
 $router->get('/cron/lead-calendar-sync', [LeadCalendarIntegrationController::class, 'cron'], Router::PUBLIC);
+$router->get('/cron/lead-calendar-sync/index.php', [LeadCalendarIntegrationController::class, 'cron'], Router::PUBLIC);
+$router->get('/public/cron/lead-calendar-sync/index.php', [LeadCalendarIntegrationController::class, 'cron'], Router::PUBLIC);
 $router->post('/admin/leads/document-upload', [LeadDocumentController::class, 'upload'], 'customers.edit');
 $router->get('/admin/leads/document-download', [LeadDocumentController::class, 'download'], 'customers.view');
 $router->post('/admin/leads/document-delete', [LeadDocumentController::class, 'delete'], 'customers.edit');

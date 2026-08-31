@@ -34,7 +34,16 @@ $ownerInitials = static function (string $name): string {
     $last = count($parts) > 1 ? mb_substr($parts[count($parts) - 1], 0, 1, 'UTF-8') : '';
     return mb_strtoupper($first.$last, 'UTF-8');
 };
-echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Inhaber</th><th>Kunde</th><th>Projekt</th><th>Angebotsdatum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
+$roleAvatars = static function (array $names, string $roleClass) use ($ownerInitials): string {
+    $names = array_values(array_unique(array_filter(array_map(static fn(mixed $name): string => trim((string)$name), $names))));
+    if (!$names) { return '<span class="wc-owner-avatar wc-owner-avatar--empty" title="Nicht zugeordnet">—</span>'; }
+    $html = '<span class="wc-offer-role-avatars" aria-label="'.e(implode(', ', $names)).'">';
+    foreach ($names as $name) {
+        $html .= '<span class="wc-owner-avatar '.e($roleClass).'" title="'.e($name).'" uk-tooltip="title: '.e($name).'; pos: top">'.e($ownerInitials($name)).'</span>';
+    }
+    return $html.'</span>';
+};
+echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>Angebot</th><th>Inhaber</th><th title="Außendienst">AD</th><th title="Disponent">D</th><th>Kunde</th><th>Projekt</th><th>Datum<br><span class="w-small w-muted">Gültig bis</span></th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
 foreach ($offers as $offer) {
     $rowSearch = trim(implode(' ', array_filter([(string)($offer['offer_number'] ?? ''), (string)($offer['main_customer_number'] ?? ''), (string)($offer['customer_name'] ?? ''), (string)($offer['title'] ?? ''), (string)($offer['project_name'] ?? ''), (string)($offer['offer_date'] ?? ''), (string)($offer['valid_until'] ?? ''), (string)($offer['status'] ?? ''), (string)($statusOptions[(string)($offer['status'] ?? '')] ?? '')])));
     $approvalBadge = $approvalAction = '';
@@ -43,18 +52,22 @@ foreach ($offers as $offer) {
         $approvalBadge = '<div class="uk-margin-small-top"><span class="uk-label '.e((string)$meta['class']).'">Freigabe: '.e((string)$meta['label']).'</span></div>';
         $approvalAction = '<a class="uk-button uk-button-primary uk-button-small" href="/admin/offers/approval?id='.(int)$offer['id'].'"><span uk-icon="check"></span> Freigabe</a>';
     }
-    $version = max(1, (int)($offer['version_number'] ?? 1));
-    $rootId = (int)($offer['version_root_id'] ?? 0);
-    $versionMeta = $version > 1 ? '<div class="w-small"><span class="uk-label w-badge-active">Version '.$version.'</span>'.($rootId > 0 ? ' <a class="w-muted" href="/admin/offers/show?id='.$rootId.'">Basisangebot</a>' : '').'</div>' : (($rootId === (int)$offer['id'] && $rootId > 0) ? '<div class="w-small"><span class="uk-label">Version 1</span></div>' : '');
     $offerDate = !empty($offer['offer_date']) ? date('d.m.Y', strtotime((string)$offer['offer_date'])) : '—';
     $validUntil = !empty($offer['valid_until']) ? date('d.m.Y', strtotime((string)$offer['valid_until'])) : '—';
     $rowClass = match (wenzel_offer_status_key((string)($offer['status'] ?? ''))) { 'accepted' => ' w-offer-list-row--accepted', 'rejected' => ' w-offer-list-row--rejected', default => '' };
     $ownerName = trim((string)($offer['owner_name'] ?? ''));
     $ownerLabel = $ownerName !== '' ? $ownerName : 'Datensatzinhaber nicht hinterlegt';
     $ownerAvatar = '<span class="wc-owner-avatar'.($ownerName === '' ? ' wc-owner-avatar--empty' : '').'" title="'.e($ownerLabel).'" uk-tooltip="title: '.e($ownerLabel).'; pos: top">'.e($ownerInitials($ownerName)).'</span>';
-    echo '<tr id="offer-'.(int)$offer['id'].'" class="js-offer-row'.$rowClass.'" data-search="'.e(mb_strtolower($rowSearch.' '.$ownerName.' '.(string)($offer['offer_company_name']??''))).'"><td><strong>'.e($offer['offer_number']).'</strong>'.$versionMeta.'<div class="w-small w-muted">'.e($offer['main_customer_number'] ?: '—').'</div></td><td class="wc-owner-cell">'.$ownerAvatar.'</td><td>'.wenzel_truncated_tooltip_html((string)($offer['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($offer['title'] ?? '')).'</div></td><td>'.e($offer['project_name'] ?: '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($validUntil).'</div></td><td>'.offer_status_label($offer['status']).$approvalBadge.'</td><td><div class="w-table-actions">'.$approvalAction.'<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offer['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offer['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offer['id'].'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a><form method="post" action="/admin/offers/hide" class="uk-display-inline" onsubmit="return confirm(&quot;Angebot in den Papierkorb verschieben? Es wird nur ausgeblendet und kann wiederhergestellt werden.&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offer['id'].'"><button class="uk-button uk-button-default uk-button-small w-icon-button" type="submit" title="In Papierkorb verschieben" aria-label="In Papierkorb verschieben"><span uk-icon="trash"></span></button></form></div></td></tr>';
+    $salesNames = (array)($offer['sales_contact_names'] ?? []);
+    $dispatcherNames = (array)($offer['dispatcher_contact_names'] ?? []);
+    $roleSearch = implode(' ', array_merge($salesNames, $dispatcherNames));
+    $detailsAction = '<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offer['id'].'">Details</a>';
+    $pdfAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offer['id'].'" target="_blank" rel="noopener" title="PDF öffnen" aria-label="PDF öffnen"><span uk-icon="file-pdf"></span></a>';
+    $editAction = '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/edit?id='.(int)$offer['id'].'&return_to='.$returnParam.'" title="Angebot bearbeiten" aria-label="Angebot bearbeiten"><span uk-icon="pencil"></span></a>';
+    $actions = '<div class="w-table-actions w-offer-list-actions"><div class="w-offer-list-actions__row w-offer-list-actions__row--primary">'.$approvalAction.$detailsAction.'</div><div class="w-offer-list-actions__row w-offer-list-actions__row--icons">'.$pdfAction.$editAction.'</div></div>';
+    echo '<tr id="offer-'.(int)$offer['id'].'" class="js-offer-row'.$rowClass.'" data-search="'.e(mb_strtolower($rowSearch.' '.$ownerName.' '.$roleSearch.' '.(string)($offer['offer_company_name']??''))).'"><td><strong class="w-offer-number-nowrap">'.e($offer['offer_number']).'</strong><div class="w-small w-muted">'.e($offer['main_customer_number'] ?: '—').'</div></td><td class="wc-owner-cell">'.$ownerAvatar.'</td><td class="wc-owner-cell">'.$roleAvatars($salesNames, 'wc-owner-avatar--sales').'</td><td class="wc-owner-cell">'.$roleAvatars($dispatcherNames, 'wc-owner-avatar--dispatcher').'</td><td>'.wenzel_truncated_tooltip_html((string)($offer['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($offer['title'] ?? '')).'</div></td><td>'.e($offer['project_name'] ?: '—').'</td><td>'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($validUntil).'</div></td><td>'.offer_status_label($offer['status']).$approvalBadge.'</td><td>'.$actions.'</td></tr>';
 }
-if (!$offers) { echo '<tr><td colspan="7"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>'; }
+if (!$offers) { echo '<tr><td colspan="9"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>'; }
 echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
 echo wenzel_admin_server_live_search_script('offersLiveSearch');
 \page_end();

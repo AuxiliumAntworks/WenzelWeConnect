@@ -44,7 +44,7 @@ try {
     // Erwartet: GCM-Authentifizierung schlägt fehl.
 }
 
-$userSource = file_get_contents(dirname(__DIR__).'/public/index.php');
+$userSource = file_get_contents(dirname(__DIR__).'/app/Services/RouteHandlers/users-edit.php');
 $loginSource = file_get_contents(dirname(__DIR__).'/public/admin/2fa/index.php');
 $seedSource = file_get_contents(dirname(__DIR__).'/_database/seeds/002_create_admin_example.php');
 if (!is_string($userSource) || !str_contains($userSource, "Totp::encryptSecret((string)\$totpSetup['secret'])")) {

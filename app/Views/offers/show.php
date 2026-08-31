@@ -428,11 +428,13 @@ use App\Admin\Layout;
 
     $processorContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'processor');
     $salesContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'sales');
-    $dispatcherContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'dispatcher');
-    if (!$dispatcherContact) {
+    $dispatcherContacts = offer_wenzel_contact_assignments_by_role((int)$o['id'], 'dispatcher');
+    if (!$dispatcherContacts) {
         $spotDispatcherRecipients = wenzel_offer_spot_dispatcher_recipients($pdo, (int)$o['id']);
-        if (!empty($spotDispatcherRecipients[0]) && is_array($spotDispatcherRecipients[0])) {
-            $dispatcherContact = $spotDispatcherRecipients[0] + ['role_title'=>'Disposition', 'assignment_show_on_pdf'=>1];
+        foreach ($spotDispatcherRecipients as $spotDispatcherRecipient) {
+            if (is_array($spotDispatcherRecipient)) {
+                $dispatcherContacts[] = $spotDispatcherRecipient + ['role_title'=>'Disposition', 'assignment_show_on_pdf'=>1];
+            }
         }
     }
     $customerCardName = $customerContactName !== '' ? $customerContactName : 'Nicht ausgewählt';
@@ -509,7 +511,7 @@ use App\Admin\Layout;
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">Ansprechpartner des Kunden</div>'.$offerCustomerContactsHtml.'</div>';
     echo wenzel_offer_contact_card_html('Innendienst', $processorContact, (int)$o['id']);
     echo wenzel_offer_contact_card_html('Außendienst', $salesContact, (int)$o['id']);
-    echo wenzel_offer_contact_card_html('Disponent', $dispatcherContact, (int)$o['id']);
+    echo wenzel_offer_contacts_card_html('Disponenten', $dispatcherContacts, (int)$o['id']);
     $shippingnetOrderNumber = trim((string)($o['shippingnet_order_number'] ?? ''));
     echo '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card" id="offer-operational-data"><div class="w-kpi-label">Auftragsabwicklung</div><div class="w-card-title">Externe Auftragsnummer</div><div class="w-small w-muted">Shipping.net</div>';
     if (Auth::can('offers.edit')) {

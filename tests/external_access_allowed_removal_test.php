@@ -10,6 +10,7 @@ function assertTrue(bool $condition, string $message): void
 }
 
 $userManagement = (string)file_get_contents(__DIR__ . '/../public/index.php');
+$userManagement .= (string)file_get_contents(__DIR__ . '/../app/Services/RouteHandlers/users-edit.php');
 $coreSchema = (string)file_get_contents(__DIR__ . '/../_database/migrations/001_core.sql');
 $removalMigration = (string)file_get_contents(__DIR__ . '/../_database/migrations/233_remove_external_access_allowed.sql');
 

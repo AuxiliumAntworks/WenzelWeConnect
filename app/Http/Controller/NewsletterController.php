@@ -384,6 +384,7 @@ final class NewsletterController extends AbstractController
             'deliveryFeedback'=>$deliveryFeedback,
             'feedbackOptions'=>$service->feedbackOptions(),
             'canCreateCustomer'=>Auth::can('customers.edit'),
+            'canSelectSystemRecipient'=>Auth::can('customers.view'),
             'editorWarning'=>$editorWarnings ? implode(' ',array_unique($editorWarnings)) : '',
             'campaignPreset'=>$campaignPreset,
             'preset'=>(string)($_GET['preset'] ?? ''),
@@ -406,6 +407,33 @@ final class NewsletterController extends AbstractController
             $this->setFlash('danger',$exception->getMessage());
         }
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$campaignId);
+    }
+
+    public function systemRecipientPreset(): never
+    {
+        $this->authorize();
+        Auth::requirePermission('customers.view');
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        try {
+            $contactId=max(0,(int)($_GET['contact_id'] ?? 0));
+            if ($contactId < 1) { throw new RuntimeException('Bitte einen Systemkontakt auswählen.'); }
+            $preset=$this->service()->customerContactPreset($contactId);
+            $contact=(array)$preset['contact'];
+            $contactStatus=mb_strtolower(trim((string)($contact['status'] ?? '')), 'UTF-8');
+            if ($contactStatus !== '' && $contactStatus !== 'active') { throw new RuntimeException('Der gewählte Systemkontakt ist nicht aktiv.'); }
+            echo json_encode([
+                'ok'=>true,
+                'customer_id'=>(int)($contact['customer_id'] ?? 0),
+                'contact_id'=>$contactId,
+                'recipient_line'=>(string)$preset['recipient_line'],
+                'recipient_context'=>(array)$preset['recipient_context'],
+            ],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $exception) {
+            http_response_code(422);
+            echo json_encode(['ok'=>false,'error'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        }
+        exit;
     }
 
     public function prepareCustomerPresentation(): never
@@ -532,6 +560,20 @@ final class NewsletterController extends AbstractController
             $this->setFlash('success',$reopened
                 ? 'Die abgebrochene Lead-Kampagne wurde wieder auf Entwurf gestellt und kann bearbeitet werden.'
                 : 'Die abgebrochene Kampagne wurde als neuer, bearbeitbarer Entwurf übernommen. Die Versandhistorie bleibt unverändert erhalten.');
+            $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
+        } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
+        $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);
+    }
+
+    public function resendCampaignToSystemContact(): never
+    {
+        $this->authorize(); \verify_csrf();
+        $id=max(0,(int)($_POST['id'] ?? 0));
+        try {
+            if (!Auth::can('customers.view')) { throw new RuntimeException('Für die Auswahl eines System-Kontakts fehlt die Berechtigung „Kunden anzeigen“.'); }
+            $draft=$this->service()->duplicateCampaignForAnotherSystemContact($id,$this->userId());
+            Audit::log('newsletter.campaign_duplicated_for_system_contact',$this->userId(),'newsletter_campaign',(string)$draft['id'],['source_campaign_id'=>$id]);
+            $this->setFlash('success','Ein neuer Kampagnenentwurf wurde erstellt. Bitte jetzt den anderen System-Kontakt auswählen, den Entwurf speichern und den Versand erneut einplanen.');
             $this->redirect('/admin/newsletters/campaigns/edit?id='.(int)$draft['id']);
         } catch (Throwable $exception) { $this->setFlash('danger',$exception->getMessage()); }
         $this->redirect('/admin/newsletters/campaigns/edit?id='.$id);

@@ -8,7 +8,7 @@ use App\Services\UserPreferenceService;
 
 $root = dirname(__DIR__);
 $migration = (string)file_get_contents($root.'/_database/migrations/299_user_preferences.sql');
-$profile = (string)file_get_contents($root.'/public/index.php');
+$profile = (string)file_get_contents($root.'/app/Services/RouteHandlers/profile.php');
 $customerController = (string)file_get_contents($root.'/app/Http/Controller/CustomerController.php');
 $manual = (string)file_get_contents($root.'/_manual/01-systemueberblick.md');
 

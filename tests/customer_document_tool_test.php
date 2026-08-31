@@ -366,6 +366,8 @@ foreach ([
     'Alle ausgewählten Personen müssen freigeben (X von X)',
     'Dokument freigeben',
     'An Ansprechpartner senden',
+    'Dokument senden',
+    'release_and_send',
     'Intern senden',
     'PDF öffnen',
     'PDF herunterladen',

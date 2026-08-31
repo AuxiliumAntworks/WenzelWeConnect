@@ -20,7 +20,11 @@ Wichtige Fachbereiche:
 
 ## Technische Architektur
 
-Die Anwendung ist kein Framework-Projekt. Der zentrale HTTP-Einstieg ist `public/index.php`. Moderne Bereiche werden über `app/Http/routes.php`, Controller, Services und Views verarbeitet; historischer Code liegt weiterhin im großen Frontcontroller. Neue Funktionen sollen bevorzugt in `app/` entstehen.
+Die Anwendung ist kein Framework-Projekt. Der zentrale HTTP-Einstieg ist `public/index.php`, enthält aber keine fachlichen Route-Blöcke mehr. Alle HTTP-Pfade und Zugriffsregeln werden in `app/Http/routes.php` deklariert und anschließend über Controller und Services verarbeitet. Historische fachliche Hilfsfunktionen liegen teilweise weiterhin im Frontcontroller; neue Logik gehört nach `app/`.
+
+### Verbindliche Entwicklungsgrenze
+
+Der Monolith ist für neue Entwicklung geschlossen. Neue Funktionen, Erweiterungen und fachliche Fehlerbehebungen dürfen weder `public/index.php` noch die Übergangs-Handler unter `app/Services/RouteHandlers/` um Fachlogik vergrößern. Bestehende Übergangslogik ist bei einer Weiterentwicklung zuerst in einen benannten Controller, Service und gegebenenfalls eine View auszulagern. Neue Routen werden ausschließlich in `app/Http/routes.php` mit expliziter Berechtigung angelegt. Ausnahmen gelten nur für fachlich neutrale Bootstrap-, Security-Header- oder Router-Initialisierung und müssen im Änderungsprotokoll begründet werden.
 
 ```text
 Browser / öffentlicher Link / Microsoft Webhook
@@ -42,6 +46,7 @@ Relevante Verzeichnisse:
 | `app/Http/routes.php` | moderne Routendefinitionen und Berechtigungen |
 | `app/Http/Controller/` | Controller |
 | `app/Services/` | Fach- und Integrationslogik |
+| `app/Services/RouteHandlers/` | verlustfrei aus dem früheren Frontcontroller übernommene, route-spezifische Service-Handler; schrittweise weiter fachlich aufteilbar |
 | `app/Views/` | Admin-Views |
 | `app/Auth/`, `app/Core/` | Anmeldung, Rechte, Datenbank, Umgebung, Security Header |
 | `_database/migrations/` | unveränderliche, nummerierte SQL-Migrationen |
@@ -70,6 +75,10 @@ Besonders betriebsrelevante Tabellenfamilien:
 - `user_m365_connections`, `user_m365_mailboxes`, `user_m365_mail_preferences`
 
 Die Datei `_docs/datenbankstruktur.md` ist ein historischer Snapshot und kann hinter dem aktuellen Migrationsstand liegen. Für den Iststand gelten `schema_migrations`, die SQL-Dateien und eine Live-Schemaprüfung.
+
+Der Router unterstützt neben exakten Pfaden eine kontrollierte Suffix-Wildcard (`/*`). Sie wird derzeit ausschließlich für `/storage/fonts/*` verwendet. Öffentlich erreichbare Adminpfade sind auf die ausdrücklich deklarierten Login-, Einladungs-, TOTP- und Geräte-Pairing-Abläufe begrenzt. Kompatibilitätspfade der physischen Cronwrapper sind ebenfalls direkt in `app/Http/routes.php` registriert.
+
+Lead-Verantwortliche erhalten bei einer Zuweisung oder Änderung eine interne Benachrichtigungsmail. Editor.js-Mailvorlagen werden dafür strukturell dekodiert, mit den Lead-, Kunden- und Benutzerwerten befüllt und erst danach wieder als HTML gerendert. Dadurch bleiben auch Kundenbezeichnungen mit Anführungszeichen, Absätze, Systemlink und Grußformel gültig; im Mailprotokoll wird der lesbare Text statt des Vorlagen-JSON gespeichert.
 
 ## Rollen und Zugang
 
@@ -108,11 +117,17 @@ Unter **Meine Benutzerdaten → Persönliche Einstellungen** pflegt jeder Benutz
 
 In der Kundenbearbeitung bilden Anfrage- und Bestellzugang einen eigenen aufklappbaren Bereich auf derselben Ebene und in derselben Darstellung wie „Stammdaten & Nummern“. Der Bereich **Anfrage- & Bestellzugang** bündelt Zugriffscode, Link, Laufzeit, Aktivstatus, Nutzung und die zusätzlichen Vorgaben der Bestellvorlage. Speichern oder erneutes Generieren eines Codes öffnet diesen Bereich automatisch; die Zugangsaktionen bleiben technisch vom allgemeinen Kundendatenformular getrennt.
 
+Im Tab **Ansprechpartner** der Kundenakte bleiben inaktive Kontakte sichtbar, werden jedoch entsprechend der Design-Richtlinie mit einem hellgrauen neutralen Zeilenhintergrund und dem Status „Inaktiv“ gekennzeichnet. Archivierte Kontakte bleiben aus dieser Übersicht ausgeblendet.
+
 Eine Intermodal-Firma akzeptiert nur Intermodal-Leistungsbausteine. Andere Firmen dürfen keine Intermodal-Leistungen enthalten. Die Firma Wenzel ist als „Alle außer Intermodal“ zu konfigurieren; damit sind insbesondere Stückgut, LTL, FTL und Tagespreise zulässig. Die Prüfung erkennt Intermodal ausschließlich an den technischen Baustein- und Strukturkennungen, nicht an den allgemeinen Datenfeldern eines Bausteins. Systembriefe speichern ebenfalls das Absendeunternehmen und verwenden dessen Briefpapier, Absender und Ort. Bestehende Briefe werden bei der Migration bevorzugt über ein verknüpftes Angebot zugeordnet.
 
 ## Ansprechpartner in Angeboten
 
-Innendienst, Außendienst und Disponent werden in den Grunddaten des Angebots zugeordnet. Die Bereichsleitung wird aus der bestehenden Verantwortungsmatrix des Disponenten abgeleitet. Der Ansprechpartner-Baustein enthält keine Personenauswahl mehr, sondern nur die rollenweise Steuerung der PDF-Ausgabe.
+Innendienst, Außendienst und Disponenten werden in den Grunddaten des Angebots zugeordnet. Einem Angebot können mehrere Disponenten gleichzeitig zugewiesen werden. Alle Zuordnungen erscheinen in der Angebotsdetailseite und Angebotsübersicht, werden bei der Annahmebenachrichtigung berücksichtigt und bestimmen gemeinsam die automatisch abgeleiteten Bereichsleitungen sowie Auftragsmail-Adressen. Der Ansprechpartner-Baustein enthält keine Personenauswahl mehr, sondern nur die rollenweise Steuerung der PDF-Ausgabe.
+
+Bei neuen Angeboten und Ausschreibungen wird der mit dem angemeldeten Benutzer verknüpfte Wenzel-Kontakt rollenabhängig vorbelegt: Benutzer der Rolle **Innendienst** im Feld Innendienst, Benutzer der Rolle **Außendienst** im Feld Außendienst. Die Verknüpfung erfolgt primär über `users.wenzel_contact_id`, ersatzweise über eine übereinstimmende E-Mail-Adresse; der Kontakt muss für die jeweilige Ansprechpartnerrolle aktiv sein. Die Automatik greift nicht beim Bearbeiten bestehender Vorgänge und überschreibt keine gespeicherte Auswahl.
+
+Die Angebotsübersicht stellt Außendienst in der Spalte **AD** und Disponent in **D** als kompakte Kurzzeichen mit vollständigem Namen im Tooltip dar. Mehrere Zuordnungen bleiben sichtbar; bei Tagespreisangeboten wird ohne allgemeine Disponenten-Zuordnung der angebotsweit gespeicherte verantwortliche Tagespreis-Disponent verwendet. Die Namen sind Teil der Listen-Livesuche. Die Zeilenaktionen sind zweistufig aufgebaut: Details und gegebenenfalls Freigabe oben, PDF und Bearbeiten darunter. Eine Lösch- beziehungsweise Papierkorbaktion wird in der Liste nicht angeboten.
 
 Die Variable `{wenzel_signatur_aussendienst}` verwendet den gewählten Außendienst. Ist keiner zugeordnet, wird die Innendienst-Signatur verwendet; fehlt auch der Innendienst, greift dessen bestehender Verfasser-Fallback.
 
@@ -123,6 +138,10 @@ Migration `275_offer_contacts_in_base_data_and_department_order_mail.sql` ergän
 ## Bausteinbearbeitung im Angebot
 
 Die Eingabemaske priorisiert die laufende Angebotsarbeit in der Reihenfolge Position im Angebot, Einleittext, bausteinbezogene Detailinformationen und Ausleittext. Die Seitenumbruchsteuerung steht direkt neben der Angebotsstruktur. Kontextangaben zum Baustein stehen platzsparend am Informationssymbol. Mustertexte und Textvariablen sowie selten benötigte Einstellungen für Titel und PDF-Textausrichtung sind standardmäßig zugeklappt. Der Bearbeitungsstatus steht direkt in der Speicherleiste; der frühere Prüfhinweis wird in der Maske nicht mehr angeboten.
+
+Intern freigegebene Kundendokumente bieten auf ihrer Detailseite die direkte Aktion **Dokument senden**. Dabei wird der sichere externe Dokumentlink aktiviert und anschließend mit frei kontrollierbarem Empfänger, Betreff und Nachricht versendet. Bereits extern freigegebene Dokumente können über dieselbe Funktion erneut gesendet werden; Freigabe und Versand werden getrennt im Dokumentverlauf und Auditprotokoll festgehalten.
+
+Im Baustein **Frachtkosten Tagespreis** können Stückgut-/LTL- und FTL-Relationen neben dem Entfernen auch vollständig dupliziert werden. Die Kopie übernimmt Absender, Empfänger, Positionen, Mengen, Preise, Gewichte, Optionen und Beschreibungen, wird direkt unter der Ausgangsrelation eingefügt und als eigenständige Relation neu nummeriert.
 
 ## Weitere Dokumentation im Repository
 
@@ -136,6 +155,8 @@ Die Eingabemaske priorisiert die laufende Angebotsarbeit in der Reihenfolge Posi
 
 Das Newsletter-Modul verwendet die Berechtigung `newsletters.manage`. Die Migration weist sie initial ausschließlich den Rollen `superadmin` und `sysadmin` zu. Danach kann sie unter `/admin/roles` bewusst weiteren Rollen zugewiesen werden.
 Newsletter-Inhalte werden blockbasiert aufgebaut. Textblöcke besitzen einen Rich-Text-Editor; Bilder werden in einer zentralen Newsletter-Bildverwaltung hochgeladen und als wiederverwendbare Bildblöcke eingefügt. Jede Kampagne endet mit einem nicht verschiebbaren, frei editierbaren Signaturbaustein. Als Absender kann der angemeldete Benutzer, ein zentral gepflegter Wenzel-Ansprechpartner oder WeConnect gewählt werden.
+
+Abgeschlossene, fehlgeschlagene oder abgebrochene Kampagnen mit Empfängerquelle **System** können über **Erneut senden an anderen System-Kontakt** als neuer Entwurf übernommen werden. Inhalt, Absenderkonfiguration, CC/BCC sowie kampagneneigene und globale Anhänge werden kopiert; die bisherige Systemempfänger- und Lead-Verknüpfung wird bewusst nicht übernommen. Vor dem erneuten Versand muss ein anderer System-Kontakt ausgewählt, der Entwurf gespeichert und neu eingeplant werden. Die ursprüngliche Kampagne und ihre Versandhistorie bleiben unverändert.
 Bei Excel-Empfängerlisten bleibt jede importierte Spalte als Personalisierungsvariable erhalten. Die Felder stehen in sämtlichen Kampagneninhalten sowie in Vorschau, Testmail und dem unveränderlichen Queue-Snapshot zur Verfügung.
 Excel-Listen lassen sich nachträglich umbenennen oder durch eine neue Importdatei ersetzen. Verwendete Listen werden beim Entfernen nur ausgeblendet; ausschließlich unbenutzte Listen werden dauerhaft gelöscht.
 Geplante oder laufende Newsletter-Queues können kontrolliert abgebrochen werden. Offene Zustellungen werden gestoppt, während bereits erfolgte Sendungen und die Versandhistorie erhalten bleiben.

@@ -18,6 +18,7 @@ use App\Services\OfferCompanyService;
 use App\Services\OfferFormValidationException;
 use App\Services\OfferMailPrefillService;
 use App\Services\OfferLookupService;
+use App\Services\OfferListContactService;
 use App\Services\OfferLifecycleActionService;
 use App\Services\LoadSecuringService;
 use App\Services\OfferMailPageService;
@@ -948,6 +949,7 @@ final class OfferController extends AbstractController
         $ownerJoin = \db_column_exists('offers', 'created_by') ? ' LEFT JOIN users owner ON owner.id=o.created_by' : '';
         $stmt = $pdo->prepare('SELECT o.*,c.name customer_name,c.main_customer_number,oc.name offer_company_name,oc.number_prefix offer_company_prefix'.$ownerSelect.' FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id'.$ownerJoin.$whereSql.' ORDER BY o.created_at DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
         $stmt->execute($params);
+        $offers = (new OfferListContactService())->enrich($pdo, $stmt->fetchAll() ?: []);
 
         $title = 'Angebote';
         $subtitle = 'Vorbereitung für Angebots- und Kalkulationsprozesse mit Kundenverknüpfung, Status und Angebotsnummern.';
@@ -963,7 +965,7 @@ final class OfferController extends AbstractController
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,
-            'offerListScope'=>$offerListScope, 'offers'=>$stmt->fetchAll() ?: [], 'total'=>$total,
+            'offerListScope'=>$offerListScope, 'offers'=>$offers, 'total'=>$total,
             'pagination'=>$pagination, 'title'=>$title, 'subtitle'=>$subtitle,
         ]);
     }

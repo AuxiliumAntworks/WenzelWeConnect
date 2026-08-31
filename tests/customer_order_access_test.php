@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/RouteHandlers/public-request.php');
 $service = (string)file_get_contents(__DIR__.'/../app/Services/CustomerActionService.php');
 $formService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerFormService.php');
 $view = (string)file_get_contents(__DIR__.'/../app/Views/customers/form.php');

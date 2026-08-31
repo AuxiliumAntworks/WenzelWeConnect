@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $source = (string) file_get_contents(dirname(__DIR__).'/public/index.php');
+$source .= (string)file_get_contents(dirname(__DIR__).'/app/Services/RouteHandlers/public-request.php');
 $senderStart = strpos($source, 'function wenzel_public_request_mail_sender_context');
 $senderEnd = strpos($source, 'function wenzel_public_request_send_notification_mail', is_int($senderStart) ? $senderStart : 0);
 $sendStart = $senderEnd;

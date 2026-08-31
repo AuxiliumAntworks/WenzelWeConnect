@@ -34,6 +34,13 @@ $reflection = new ReflectionClass($router);
 $routesProperty = $reflection->getProperty('routes');
 $routes = $routesProperty->getValue($router);
 $count = 0;
+$publicAdminRoutes = [
+    '/admin/login/microsoft/start',
+    '/admin/login/microsoft/callback',
+    '/admin/login/invite',
+    '/admin/2fa',
+    '/admin/device-pairing',
+];
 foreach ($routes as $method => $methodRoutes) {
     foreach ($methodRoutes as $path => $definition) {
         $count++;
@@ -42,7 +49,9 @@ foreach ($routes as $method => $methodRoutes) {
             $fail($method.' '.$path.' has no access declaration');
         }
         $requirements = is_array($access) ? $access : [$access];
-        if (str_starts_with($path, '/admin/') && in_array(Router::PUBLIC, $requirements, true)) {
+        if (str_starts_with($path, '/admin/')
+            && in_array(Router::PUBLIC, $requirements, true)
+            && !in_array($path, $publicAdminRoutes, true)) {
             $fail($method.' '.$path.' must not be declared public');
         }
     }

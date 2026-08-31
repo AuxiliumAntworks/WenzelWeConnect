@@ -42,8 +42,27 @@ final class Router
         $path = $this->normalizePath($path);
         $route = $this->routes[$method][$path] ?? null;
 
+        if ($route === null) {
+            foreach ($this->routes[$method] ?? [] as $registeredPath => $candidate) {
+                if (str_ends_with($registeredPath, '/*')
+                    && str_starts_with($path, substr($registeredPath, 0, -1))) {
+                    $route = $candidate;
+                    break;
+                }
+            }
+        }
+
         if ($route === null && $method === 'HEAD') {
             $route = $this->routes['GET'][$path] ?? null;
+            if ($route === null) {
+                foreach ($this->routes['GET'] ?? [] as $registeredPath => $candidate) {
+                    if (str_ends_with($registeredPath, '/*')
+                        && str_starts_with($path, substr($registeredPath, 0, -1))) {
+                        $route = $candidate;
+                        break;
+                    }
+                }
+            }
         }
 
         if ($route === null) {

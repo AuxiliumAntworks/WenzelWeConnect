@@ -535,6 +535,20 @@ final class CustomerDocumentController extends AbstractController
                 $token = trim((string)$document['public_token']) ?: bin2hex(random_bytes(32));
                 $pdo->prepare('UPDATE customer_documents SET status="released",public_token=:token,public_enabled=1,released_at=NOW(),released_by=:uid,updated_at=NOW() WHERE id=:id')->execute([':token'=>$token,':uid'=>$uid,':id'=>$id]);
                 CustomerDocumentService::event($pdo, $id, 'released', $uid);
+            } elseif ($action === 'release_and_send') {
+                if ((string)$document['status'] !== 'approved') { throw new RuntimeException('Das Dokument muss zuvor intern freigegeben werden.'); }
+                $token = trim((string)$document['public_token']) ?: bin2hex(random_bytes(32));
+                $pdo->prepare('UPDATE customer_documents SET status="released",public_token=:token,public_enabled=1,released_at=NOW(),released_by=:uid,updated_at=NOW() WHERE id=:id')->execute([':token'=>$token,':uid'=>$uid,':id'=>$id]);
+                CustomerDocumentService::event($pdo, $id, 'released', $uid, '', '', ['source'=>'document_send']);
+                $document['status'] = 'released';
+                $document['public_token'] = $token;
+                $document['public_enabled'] = 1;
+                $to = trim((string)($_POST['recipient_email'] ?? $document['contact_email'] ?? ''));
+                try {
+                    CustomerDocumentService::sendLinkMail($pdo, $document, $to, (string)($_POST['mail_subject'] ?? $document['subject']), (string)($_POST['mail_message'] ?? 'Ihr Dokument steht zum sicheren Abruf bereit.'), false);
+                } catch (Throwable $sendError) {
+                    throw new RuntimeException('Das Dokument wurde extern freigegeben, konnte aber nicht gesendet werden: '.$sendError->getMessage(), 0, $sendError);
+                }
             } elseif ($action === 'revoke') {
                 $pdo->prepare('UPDATE customer_documents SET status="revoked",public_enabled=0,updated_at=NOW() WHERE id=:id')->execute([':id'=>$id]);
                 CustomerDocumentService::event($pdo, $id, 'revoked', $uid);

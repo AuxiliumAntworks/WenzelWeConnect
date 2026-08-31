@@ -34,9 +34,7 @@ if (!($twoFactorCheck < $twoFactorRedirect && $twoFactorRedirect < $deviceCheck 
     $fail('M365 login must enforce TOTP before device checks and session grant');
 }
 
-$callbackStart = strpos($source, "if (\$path === '/admin/login/microsoft/callback')");
-$callbackEnd = strpos($source, "if (\$path === '/admin/2fa')", $callbackStart ?: 0);
-$callback = ($callbackStart === false || $callbackEnd === false) ? '' : substr($source, $callbackStart, $callbackEnd - $callbackStart);
+$callback = (string)file_get_contents(dirname(__DIR__).'/app/Services/RouteHandlers/microsoft-login-callback.php');
 if (!str_contains($callback, 'wenzel_auth_m365_complete_login($user, $email, $me)')) {
     $fail('M365 callback does not use the protected completion function');
 }
