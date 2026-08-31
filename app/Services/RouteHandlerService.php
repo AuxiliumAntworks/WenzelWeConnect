@@ -17,7 +17,7 @@ final class RouteHandlerService
         'monthly-vat-report', 'login-invite', 'device-pairing', 'profile-microsoft-photo', 'profile',
         'users-invite', 'users-reassign-records', 'users-edit', 'roles-edit',
         'help-context', 'help-asset', 'help-article', 'help',
-        'address0-bmd-import-process', 'address0-import-test', 'customer-data-compare',
+        'address0-bmd-import-process', 'customer-data-compare',
         'mssql-contacts-queue-worker',
     ];
 

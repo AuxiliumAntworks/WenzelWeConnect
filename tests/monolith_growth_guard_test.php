@@ -6,7 +6,6 @@ $root = dirname(__DIR__);
 $limits = [
     'public/index.php' => 37646,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
-    'app/Services/RouteHandlers/address0-import-test.php' => 882,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
     'app/Services/RouteHandlers/debug-mode.php' => 37,
@@ -91,6 +90,13 @@ foreach ([
 }
 foreach (['public-request.php', 'public-request-uid-check.php'] as $legacyHandler) {
     if (is_file($handlerDirectory.'/'.$legacyHandler)) { $fail('Entfernter Public-Request-Übergangs-Handler wurde wieder angelegt: '.$legacyHandler); }
+}
+if (is_file($handlerDirectory.'/address0-import-test.php')) {
+    $fail('Der deaktivierte Address0-Testhandler darf nicht wieder angelegt werden.');
+}
+$routes = (string)file_get_contents($root.'/app/Http/routes.php');
+if (str_contains($routes, '/admin/system/address0-import-test')) {
+    $fail('Die dauerhaft deaktivierte Address0-Testroute darf nicht wieder registriert werden.');
 }
 if (str_contains($frontController, 'function wenzel_public_request_')) {
     $fail('Public-Request-Funktionen dürfen nicht in public/index.php zurückkehren.');

@@ -30,6 +30,8 @@ Diese Grenze wird durch `tests/monolith_growth_guard_test.php` technisch abgesic
 
 Die öffentliche Anfrage unter `/anfrage` und `/request` ist als erster vollständiger vertikaler Ausschnitt aus der Übergangsstruktur herausgelöst. `PublicRequestController` koordiniert Formular und UID-Prüfung; benannte Services übernehmen Ablauf, Validierung, VAT-Prüfung, Mail und Formatierung; `PublicRequestRepository` kapselt Schema, Speicherung und Lead-Transaktion; `app/Views/public-request.php` enthält die Darstellung. Die früheren Route-Handler und alle globalen `wenzel_public_request_*`-Funktionen im Frontcontroller sind entfernt.
 
+Die frühere Testroute `/admin/system/address0-import-test` war dauerhaft deaktiviert und beantwortete jeden Aufruf unmittelbar mit HTTP 404. Route, Controller-Methode und der dahinter unerreichbare Übergangs-Handler wurden deshalb vollständig entfernt. Der produktive BMD-UID-Import und seine Cronroute sind davon nicht betroffen.
+
 ```text
 Browser / öffentlicher Link / Microsoft Webhook
                     |

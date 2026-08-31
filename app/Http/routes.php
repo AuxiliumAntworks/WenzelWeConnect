@@ -110,8 +110,6 @@ $router->get('/admin/help', [HelpController::class, 'index'], Router::LOGIN);
 $router->get('/admin/settings/monthly-vat-check/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
 $router->get('/admin/vat-checks/report', [DataMaintenanceController::class, 'monthlyVatReport'], Router::SUPERADMIN);
 $router->post('/admin/system/address0-bmd-import-process', [DataMaintenanceController::class, 'address0BmdImport'], Router::SUPERADMIN);
-$router->get('/admin/system/address0-import-test', [DataMaintenanceController::class, 'address0ImportTest'], Router::SUPERADMIN);
-$router->post('/admin/system/address0-import-test', [DataMaintenanceController::class, 'address0ImportTest'], Router::SUPERADMIN);
 $router->get('/admin/tools/customer-data-compare', [DataMaintenanceController::class, 'customerDataCompare'], Router::SUPERADMIN);
 $router->post('/admin/system/mssql-contacts/queue-worker', [DataMaintenanceController::class, 'mssqlQueueWorker'], 'settings.view');
 
