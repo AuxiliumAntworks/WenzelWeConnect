@@ -2,6 +2,7 @@
 
 ## 01.09.2026
 
+- Die kundenspezifische Frachtmatrix eines Angebotsbausteins kann nun direkt über **Matrix löschen** entfernt werden. Nach einer ausdrücklichen Sicherheitsabfrage werden Angebotszeilen, Snapshot-Zeilen und -Zellen, Preisänderungsprotokolle sowie die Matrix-Grunddaten dieses Bausteins gemeinsam in einer Transaktion gelöscht. Die zentrale Tarifmatrix, ihre Zonen und Preiszeilen bleiben unverändert und können anschließend erneut übernommen werden.
 - Frachtmatrizen und Zonenmodelle vollständig aus dem Frontcontroller herausgelöst: 57 globale Matrix-, Import-, Zonenmodell-, Katalog- und XLSX-Funktionen sowie der fachliche Bereitschafts-Handler wurden in `FreightMatrixParser`, `ZoneModelService`, `FreightMatrixCatalogService`, `FreightMatrixExportService` und eine eigene Bereitschafts-View überführt. `FreightMatrixImportService`, `OfferFreightSaveService`, Controller und Angebotsviews verwenden die Klassen direkt. Matrixauswahl, Importvorschau und Fehleranzeige liegen nicht mehr als HTML im Controller, sondern in getrennten Views. `public/index.php` sank von 30.132 auf 28.837 Zeilen; die Monolith-Schranke sichert die neue Obergrenze und verhindert die Rückkehr der entfernten globalen Funktionen.
 
 ## 31.08.2026

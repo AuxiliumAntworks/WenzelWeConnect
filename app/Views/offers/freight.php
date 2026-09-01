@@ -1,8 +1,8 @@
 <?php declare(strict_types=1);
     page_start('Frachtkosten erfassen', 'Angebot '.$offer['offer_number'].' · '.($offer['customer_name'] ?? '')); alert_saved();
     if (isset($_GET['matrix_saved'])) { echo '<div class="uk-alert-success" uk-alert>Kostenmatrix wurde gespeichert.</div>'; }
-    if (isset($_GET['deleted'])) {
-        echo '<div class="uk-alert-success" uk-alert>Alle Frachtkosten-Einträge dieses Bausteins wurden gelöscht.</div>';
+    if (isset($_GET['matrix_deleted']) || isset($_GET['deleted'])) {
+        echo '<div class="uk-alert-success" uk-alert>Die kundenspezifische Matrix dieses Bausteins wurde gelöscht. Die zentrale Tarifmatrix bleibt erhalten.</div>';
     }
     if (isset($_GET['matrix_row_deleted'])) {
         echo '<div class="uk-alert-success" uk-alert>Die Matrixzeile wurde aus diesem Angebot gelöscht.</div>';
@@ -254,7 +254,7 @@
 
     if ($lines && $zones && $customerRows) {
         echo '<section id="customer-matrix" class="uk-card uk-card-default w-card w-table-card uk-margin-bottom">';
-        echo '<div class="uk-card-body"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">2 · Werte bearbeiten</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Gewicht, Lademittel, Matrixdaten und Preise gelten für dieses Angebot und können hier angepasst werden.</p></div><div class="w-actions"><button class="uk-button uk-button-default" name="matrix_submit_action" value="sort_offer_matrix_rows_by_label" form="customerMatrixForm" formnovalidate><span uk-icon="list"></span> Nach Bezeichnung sortieren</button><button class="uk-button uk-button-default" name="matrix_submit_action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" name="matrix_submit_action" value="save_offer_matrix_and_close" form="customerMatrixForm"><span uk-icon="check"></span> Speichern &amp; Schließen</button></div></div></div>';
+        echo '<div class="uk-card-body"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">2 · Werte bearbeiten</div><h3 class="w-section-title uk-margin-remove">Kundenspezifische Matrix bearbeiten</h3><p class="w-card-subtitle uk-margin-small-top">Gewicht, Lademittel, Matrixdaten und Preise gelten für dieses Angebot und können hier angepasst werden.</p></div><div class="w-actions"><button class="uk-button uk-button-default" name="matrix_submit_action" value="sort_offer_matrix_rows_by_label" form="customerMatrixForm" formnovalidate><span uk-icon="list"></span> Nach Bezeichnung sortieren</button><button class="uk-button uk-button-default" name="matrix_submit_action" value="save_offer_matrix" form="customerMatrixForm"><span uk-icon="check"></span> Speichern</button><button class="uk-button w-primary" name="matrix_submit_action" value="save_offer_matrix_and_close" form="customerMatrixForm"><span uk-icon="check"></span> Speichern &amp; Schließen</button><button class="uk-button uk-button-danger" name="matrix_submit_action" value="delete_offer_matrix" form="customerMatrixForm" formnovalidate onclick="return confirm(&quot;Kundenspezifische Matrix dieses Angebotsbausteins vollständig löschen? Die zentrale Tarifmatrix bleibt erhalten.&quot;);"><span uk-icon="trash"></span> Matrix löschen</button></div></div></div>';
         $basisCountry = (string)($selectedSet['country_code'] ?? 'AT');
         $basisZoneModelId = (int)($selectedSet['zone_model_id'] ?? 0);
         $basisZoneModelName = '';

@@ -13,7 +13,7 @@ final class OfferFreightSaveService
     {
             $action = (string)($_POST['action'] ?? 'save_line');
             $matrixSubmitAction = (string)($_POST['matrix_submit_action'] ?? '');
-            if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_close', 'sort_offer_matrix_rows_by_label'], true)) {
+            if (in_array($matrixSubmitAction, ['save_offer_matrix', 'save_offer_matrix_and_close', 'sort_offer_matrix_rows_by_label', 'delete_offer_matrix'], true)) {
                 $action = $matrixSubmitAction;
             }
             if (isset($_POST['move_row_up'])) { $action = 'move_offer_matrix_row'; $_POST['price_row_id'] = $_POST['move_row_up']; $_POST['direction'] = 'up'; }
@@ -70,34 +70,9 @@ final class OfferFreightSaveService
                 redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
             }
     
-            if ($action === 'delete_all_lines') {
-                if ($blockInstanceId > 0) {
-                    $stmt = $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id');
-                    $stmt->execute([':offer_id'=>$offerId, ':block_instance_id'=>$blockInstanceId]);
-                    foreach ([
-                        'freight_tariff_set_id',
-                        'tariff_set_id',
-                        'freight_matrix_id',
-                        'matrix_id',
-                        'freight_matrix_basis_name',
-                        'freight_matrix_basis_zone_model_id',
-                        'freight_matrix_basis_zone_model_name',
-                    ] as $freightClearKey) {
-                        wenzel_offer_block_data_set($pdo, $blockInstanceId, $freightClearKey, '');
-                    }
-                } else {
-                    $stmt = $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND block_instance_id IS NULL');
-                    $stmt->execute([':offer_id'=>$offerId]);
-                }
-                try {
-                    $matrixDelete = $blockInstanceId > 0
-                        ? $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id=:block_instance_id')
-                        : $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND block_instance_id IS NULL');
-                    $matrixParams = [':offer_id'=>$offerId];
-                    if ($blockInstanceId > 0) { $matrixParams[':block_instance_id']=$blockInstanceId; }
-                    $matrixDelete->execute($matrixParams);
-                } catch (Throwable) {}
-                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&deleted=1');
+            if (in_array($action, ['delete_offer_matrix', 'delete_all_lines'], true)) {
+                $this->deleteOfferMatrix($pdo, $offerId, $blockInstanceId);
+                redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&matrix_deleted=1#customer-matrix');
             }
     
             if ($action === 'import_offer_excel_matrix') {
@@ -847,6 +822,69 @@ final class OfferFreightSaveService
             }
             if ($blockInstanceId > 0 && $tariffSetId) { wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_tariff_set_id', (int)$tariffSetId); }
             redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&saved=1');
+    }
+
+    private function deleteOfferMatrix(PDO $pdo, int $offerId, int $blockInstanceId): void
+    {
+        $blockCondition = $blockInstanceId > 0
+            ? 'block_instance_id=:block_instance_id'
+            : 'block_instance_id IS NULL';
+        $params = [':offer_id' => $offerId];
+        if ($blockInstanceId > 0) { $params[':block_instance_id'] = $blockInstanceId; }
+
+        $pdo->beginTransaction();
+        try {
+            if (db_table_exists($pdo, 'offer_freight_matrices')) {
+                $matrixStmt = $pdo->prepare('SELECT id FROM offer_freight_matrices WHERE offer_id=:offer_id AND '.$blockCondition.' FOR UPDATE');
+                $matrixStmt->execute($params);
+                $matrixIds = array_map('intval', array_column($matrixStmt->fetchAll(), 'id'));
+                foreach ($matrixIds as $matrixId) {
+                    if (db_table_exists($pdo, 'offer_freight_matrix_cells')) {
+                        $pdo->prepare('DELETE FROM offer_freight_matrix_cells WHERE offer_matrix_id=:matrix_id')->execute([':matrix_id' => $matrixId]);
+                    }
+                    if (db_table_exists($pdo, 'offer_freight_matrix_rows')) {
+                        $pdo->prepare('DELETE FROM offer_freight_matrix_rows WHERE offer_matrix_id=:matrix_id')->execute([':matrix_id' => $matrixId]);
+                    }
+                }
+                $pdo->prepare('DELETE FROM offer_freight_matrices WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
+            }
+
+            if (db_table_exists($pdo, 'offer_freight_price_adjustments')) {
+                $pdo->prepare('DELETE FROM offer_freight_price_adjustments WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
+            }
+            $pdo->prepare('DELETE FROM offer_freight_tariff_lines WHERE offer_id=:offer_id AND '.$blockCondition)->execute($params);
+
+            if ($blockInstanceId > 0) {
+                foreach ([
+                    'freight_tariff_set_id',
+                    'tariff_set_id',
+                    'freight_matrix_id',
+                    'matrix_id',
+                    'freight_matrix_basis_name',
+                    'freight_matrix_basis_country_code',
+                    'freight_matrix_basis_zone_model_id',
+                    'freight_matrix_basis_zone_model_name',
+                    'freight_matrix_basis_pallet_type_code',
+                    'freight_matrix_basis_pallet_type_name',
+                    'freight_matrix_basis_pallet_length_cm',
+                    'freight_matrix_basis_pallet_width_cm',
+                    'freight_matrix_basis_pallet_height_cm',
+                    'freight_matrix_basis_stackable',
+                    'freight_matrix_basis_weight_from',
+                    'freight_matrix_basis_weight_to',
+                    'freight_matrix_basis_country_scope',
+                    'freight_matrix_basis_description',
+                    'freight_matrix_basis_valid_from',
+                    'freight_matrix_basis_valid_to',
+                ] as $freightClearKey) {
+                    wenzel_offer_block_data_set($pdo, $blockInstanceId, $freightClearKey, '');
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            throw $e;
+        }
     }
 
     private function persistOfferMatrixBasis(PDO $pdo, int $offerId, int $blockInstanceId): void
