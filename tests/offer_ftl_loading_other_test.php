@@ -3,10 +3,13 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $source = (string)file_get_contents($root.'/public/index.php');
+$spotService = (string)file_get_contents($root.'/app/Services/SpotPriceRequestService.php');
+$spotRenderer = (string)file_get_contents($root.'/app/Services/SpotPriceRequestRenderer.php');
+$module = $source.$spotService.$spotRenderer;
 $view = (string)file_get_contents($root.'/app/Views/offers/block-edit.php');
 
 $start = strpos($source, 'function wenzel_ftl_loading_type_normalize');
-$end = strpos($source, 'function wenzel_spot_request_ftl_relations_from_post', is_int($start) ? $start : 0);
+$end = strpos($source, 'function offer_freight_spot_empty_row', is_int($start) ? $start : 0);
 if ($start === false || $end === false) {
     throw new RuntimeException('FTL loading type helpers could not be located');
 }
@@ -30,7 +33,7 @@ foreach ([
     "'loading_type_other' =>",
     "wenzel_ftl_loading_type_label((string)(\$row['loading_type'] ?? 'define'), (string)(\$row['loading_type_other'] ?? ''))",
 ] as $required) {
-    if (!str_contains($source, $required)) {
+    if (!str_contains($module, $required)) {
         throw new RuntimeException('FTL custom loading support missing in public flow: '.$required);
     }
 }

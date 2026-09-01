@@ -19,7 +19,7 @@ if(!str_contains($controller,"b.structure_area_key")||!str_contains($controller,
 if(!str_contains($controller,'offer_sort_block_templates($blocks)')){
     throw new RuntimeException('block template page does not apply canonical ordering');
 }
-foreach(['function offer_block_template_structure_rules()','FROM offer_structure_rules ORDER BY sort_order,id','function offer_block_template_structure_order_map(?array $rules = null)','$children[$parent][] = $area','foreach (($children[$area] ?? []) as $childArea)','offer_structure_area($a)','$orderMap[$areaA]'] as $needle){
+foreach(['function offer_block_template_structure_rules()','FROM offer_structure_rules ORDER BY sort_order,id','function offer_block_template_structure_order_map(?array $rules = null)','$children[$parent][] = $area','foreach (($children[$area] ?? []) as $childArea)','OfferStructureService::area($a)','$orderMap[$areaA]'] as $needle){
     if(!str_contains($legacy,$needle)){throw new RuntimeException('canonical template comparator incomplete: '.$needle);}
 }
 if(!str_contains($legacy,'$structureRulesByArea[$area]')||!str_contains($legacy,"\$areaRule['parent_key']")){

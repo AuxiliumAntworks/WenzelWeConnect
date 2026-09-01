@@ -28,19 +28,19 @@ final class OfferBlockActionService
             $stmt->execute([':id'=>$blockId, ':group_code'=>$groupCode]);
             $block=$stmt->fetch();
         } else {
-            $block=offer_validation_default_block_for_group($pdo, $offerId, $groupCode);
+            $block=\App\Services\OfferValidationService::defaultBlockForGroup($pdo, $offerId, $groupCode);
             if ($block) {
                 $stmt=$pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id AND is_active=1');
                 $stmt->execute([':id'=>(int)$block['id']]);
                 $block=$stmt->fetch();
             }
         }
-        if (!$block) { redirect(offer_validation_return_url($offerId, 'validation_missing_group=1')); }
+        if (!$block) { redirect(\App\Services\OfferValidationService::returnUrl($offerId, 'validation_missing_group=1')); }
     
         if (empty($block['is_repeatable'])) {
             $exists=$pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND is_enabled=1');
             $exists->execute([':offer_id'=>$offerId, ':code'=>(string)$block['code']]);
-            if ((int)$exists->fetchColumn() > 0) { redirect(offer_validation_return_url($offerId, 'saved=1')); }
+            if ((int)$exists->fetchColumn() > 0) { redirect(\App\Services\OfferValidationService::returnUrl($offerId, 'saved=1')); }
         }
         $maxStmt=$pdo->prepare('SELECT COALESCE(MAX(sort_order),0)+10 FROM offer_block_instances WHERE offer_id=:id');
         $maxStmt->execute([':id'=>$offerId]);
@@ -49,9 +49,9 @@ final class OfferBlockActionService
         $pageHint = isset($config['page']) ? 'Seite '.$config['page'] : (isset($config['page_from']) ? 'ab Seite '.$config['page_from'] : null);
         insert_offer_block_instance_safe($block, $offerId, $sort, $pageHint);
         if ((string)($block['code'] ?? '') === 'wenzel.contact_group') { ensure_contact_group_child_blocks_for_offer($offerId); }
-        offer_structure_apply_auto($pdo, $offerId);
+        \App\Services\OfferStructureService::applyAuto($pdo, $offerId);
         Audit::log('offer.validation.block_group_loaded', current_user_id(), 'offer', (string)$offerId, ['group_code'=>$groupCode,'block'=>(string)$block['code']]);
-        redirect(offer_validation_return_url($offerId, 'saved=1'));
+        redirect(\App\Services\OfferValidationService::returnUrl($offerId, 'saved=1'));
     }
 
     public function loadBlock(): void
@@ -93,7 +93,7 @@ final class OfferBlockActionService
     
         insert_offer_block_instance_safe($block, $offerId, $sort, $pageHint);
         if ((string)($block['code'] ?? '') === 'wenzel.contact_group') { ensure_contact_group_child_blocks_for_offer($offerId); }
-        offer_structure_apply_auto($pdo, $offerId);
+        \App\Services\OfferStructureService::applyAuto($pdo, $offerId);
         Audit::log('offer.block.loaded', current_user_id(), 'offer', (string)$offerId, ['block'=>$block['code']]);
         redirect('/admin/offers/show?id='.$offerId.'&saved=1');
     }
@@ -152,7 +152,7 @@ final class OfferBlockActionService
                 } catch (Throwable $e) { error_log('contact child remove marker failed: '.$e->getMessage()); }
             }
     
-            offer_structure_apply_auto($pdo, $offerId, false);
+            \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false);
             Audit::log('offer.block.removed', current_user_id(), 'offer', (string)$offerId, ['instance_id'=>$id, 'block_code'=>(string)($removedBlock['block_code'] ?? '')]);
         }
         redirect('/admin/offers/show?id='.$offerId.'&saved=1');
@@ -199,7 +199,7 @@ final class OfferBlockActionService
     {
         require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? $_GET['offer_id'] ?? 0);
-        if ($offerId) { offer_structure_apply_auto($pdo, $offerId, false); }
+        if ($offerId) { \App\Services\OfferStructureService::applyAuto($pdo, $offerId, false); }
         redirect('/admin/offers/show?id='.$offerId.'&saved=1');
     }
 
@@ -211,7 +211,7 @@ final class OfferBlockActionService
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
         if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/admin/offers/show?id='.$offerId); }
         if (wenzel_offer_block_edit_locked($pdo, $offerId)) { wenzel_offer_block_lock_page($offerId); }
-        $moved = offer_structure_move_block($pdo, $offerId, $blockId, $direction);
+        $moved = \App\Services\OfferStructureService::moveBlock($pdo, $offerId, $blockId, $direction);
         Audit::log('offer.block.moved', current_user_id(), 'offer', (string)$offerId, ['block_id'=>$blockId,'direction'=>$direction,'moved'=>$moved]);
         redirect('/admin/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
     }
@@ -304,7 +304,7 @@ final class OfferBlockActionService
         if (function_exists('offer_contact_group_apply_template_child_selection')) {
             offer_contact_group_apply_template_child_selection($pdo, $offerId, $blocks);
         }
-        offer_structure_apply_auto($pdo, $offerId);
+        \App\Services\OfferStructureService::applyAuto($pdo, $offerId);
         $processorInitialized = $isInitialOfferSetup
             && $dailyPriceSelected
             && wenzel_offer_initialize_daily_price_processor($pdo, $offerId);

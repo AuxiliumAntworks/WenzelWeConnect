@@ -174,7 +174,7 @@ final class OfferSettingsController extends AbstractController
     {
         require_offers_ready();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$defaults=offer_validation_base_rule_defaults();$action=trim((string)($_POST['action'] ?? 'save'));$save=[];
+            csrf_check();$defaults=\App\Services\OfferValidationService::baseRuleDefaults();$action=trim((string)($_POST['action'] ?? 'save'));$save=[];
             foreach($defaults as $key=>$rule){
                 if($action==='reset_defaults'){$save[$key]=['active'=>(int)$rule['active'],'level'=>(string)$rule['level']];continue;}
                 $level=strtolower(trim((string)($_POST['level'][$key] ?? $rule['level'])));if(!in_array($level,['red','yellow'],true)){$level=(string)$rule['level'];}
@@ -184,7 +184,7 @@ final class OfferSettingsController extends AbstractController
             Audit::log('settings.offer_validation.updated',current_user_id(),'settings','offer_validation',['action'=>$action,'rules'=>$save]);
             redirect('/admin/settings/offer-validation?saved=1');
         }
-        $grouped=[];foreach(offer_validation_base_rules() as $key=>$rule){$grouped[(string)($rule['group'] ?? 'Sonstige')][$key]=$rule;}
+        $grouped=[];foreach(\App\Services\OfferValidationService::baseRules() as $key=>$rule){$grouped[(string)($rule['group'] ?? 'Sonstige')][$key]=$rule;}
         echo $this->render('settings/offer-validation',['groupedRules'=>$grouped]);
     }
 
@@ -308,19 +308,19 @@ final class OfferSettingsController extends AbstractController
 
     public function offerStructure(): void
     {
-        require_offers_ready();$pdo=Database::pdo();offer_structure_rules_schema_ensure($pdo);
+        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();
-            if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=offer_structure_rule_move($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/admin/settings/offer-structure?saved=1');}
-            if(($_POST['action']??'')==='reset_defaults'){offer_structure_rules_reset_defaults($pdo);Audit::log('settings.offer_structure.reset_defaults',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');}
+            if(isset($_POST['move_rule'])){[$id,$direction]=array_pad(explode(':',(string)$_POST['move_rule'],2),2,'');$moved=\App\Services\OfferStructureService::ruleMove($pdo,(int)$id,strtolower(trim($direction)));Audit::log('settings.offer_structure.moved',current_user_id(),'settings','offer_structure',['id'=>(int)$id,'move'=>$direction,'moved'=>$moved]);redirect('/admin/settings/offer-structure?saved=1');}
+            if(($_POST['action']??'')==='reset_defaults'){\App\Services\OfferStructureService::rulesResetDefaults($pdo);Audit::log('settings.offer_structure.reset_defaults',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');}
             $ids=(array)($_POST['rule_id']??[]);$labels=(array)($_POST['label']??[]);$parents=(array)($_POST['parent_key']??[]);$orders=(array)($_POST['sort_order']??[]);$numbering=(array)($_POST['numbering_enabled']??[]);$super=(array)($_POST['is_superblock']??[]);$active=(array)($_POST['is_active']??[]);
             $update=$pdo->prepare('UPDATE offer_structure_rules SET label=:label,parent_key=:parent,sort_order=:sort,numbering_enabled=:numbering,is_superblock=:super,is_active=:active,updated_at=NOW() WHERE id=:id');
             foreach($ids as $index=>$rawId){$id=(int)$rawId;if($id<=0)continue;$label=trim((string)($labels[$index]??''));$parent=trim((string)($parents[$index]??''));$update->execute([':label'=>$label?:'Bereich '.$id,':parent'=>$parent?:null,':sort'=>(int)($orders[$index]??100),':numbering'=>isset($numbering[$index])?1:0,':super'=>isset($super[$index])?1:0,':active'=>isset($active[$index])?1:0,':id'=>$id]);}
             if(trim((string)($_POST['new_area_key']??''))!==''){$key=trim((string)preg_replace('/[^a-z0-9_]/','_',strtolower(trim((string)$_POST['new_area_key']))),'_');if($key!==''){$label=trim((string)($_POST['new_label']??$key));$parent=trim((string)($_POST['new_parent_key']??''));$pdo->prepare('INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at) VALUES (:key,:label,:parent,:sort,1,0,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),parent_key=VALUES(parent_key),sort_order=VALUES(sort_order),updated_at=NOW()')->execute([':key'=>$key,':label'=>$label?:$key,':parent'=>$parent?:null,':sort'=>(int)($_POST['new_sort_order']??100)]);}}
-            offer_structure_rules_normalize_hierarchy($pdo);
-            offer_structure_rules(true);Audit::log('settings.offer_structure.updated',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');
+            \App\Services\OfferStructureService::rulesNormalizeHierarchy($pdo);
+            \App\Services\OfferStructureService::rules(true);Audit::log('settings.offer_structure.updated',current_user_id(),'settings','offer_structure',[]);redirect('/admin/settings/offer-structure?saved=1');
         }
-        offer_structure_rules_normalize_hierarchy($pdo);
+        \App\Services\OfferStructureService::rulesNormalizeHierarchy($pdo);
         $rules=$pdo->query('SELECT * FROM offer_structure_rules ORDER BY sort_order,id')->fetchAll()?:[];$parents=array_values(array_filter($rules,static fn(array $rule): bool=>(int)($rule['is_superblock']??0)===1));
         echo $this->render('settings/offer-structure',['rules'=>$rules,'parentOptions'=>$parents]);
     }
@@ -705,8 +705,8 @@ final class OfferSettingsController extends AbstractController
         \require_offers_ready();
         \require_offer_blocks_ready();
         $pdo = Database::pdo();
-        \offer_block_structure_mapping_schema_ensure($pdo);
-        \offer_structure_rules_schema_ensure($pdo);
+        \App\Services\OfferStructureService::mappingSchemaEnsure($pdo);
+        \App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         \offer_intermodal_schema_ensure($pdo);
 
         if (!\db_column_exists('offer_blocks', 'default_data_json')) {

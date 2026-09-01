@@ -260,7 +260,7 @@
             offer_freight_spot_normalize_rows($blockData['spot_rows'] ?? [])
         );
         $loadingUnits = offer_loading_unit_labels();
-        $spotDispatcherUsers = wenzel_spot_dispatcher_users($pdo);
+        $spotDispatcherUsers = \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
         $selectedSpotDispatcherUserId = (int)($blockData['spot_dispatcher_user_id'] ?? 0);
         if ($selectedSpotDispatcherUserId <= 0) {
             $selectedSpotDispatcherUserId = wenzel_offer_spot_dispatcher_user_id($pdo, (int)$offerId);
@@ -328,11 +328,11 @@
         echo '<style>#spotLtlRelations .js-ltl-position input[name*="[height_cm]"],#spotLtlRelations .js-ltl-position input[name*="[weight_kg]"]{min-width:135px}</style>';
         foreach ($ltlGroups as $ri => $group) {
             echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card" data-rel-index="'.(int)$ri.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">Stückgut / LTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$ri + 1).'</h4></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ltl-relation"><span uk-icon="copy"></span> Relation duplizieren</button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ltl-relation">× Relation entfernen</button></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
-            $groupSpotType = wenzel_spot_request_type_normalize((string)($group['spot_type'] ?? 'ltl'));
+            $groupSpotType = \App\Services\SpotPriceRequestService::typeNormalize((string)($group['spot_type'] ?? 'ltl'));
             if ($groupSpotType === 'ftl') { $groupSpotType = 'ltl'; }
             echo '<div class="uk-width-1-5@m"><label>Art</label><select class="uk-select" name="spot_ltl_relations['.(int)$ri.'][spot_type]"><option value="ltl"'.selected($groupSpotType, 'ltl').'>LTL</option><option value="piecegut"'.selected($groupSpotType, 'piecegut').'>Stückgut</option></select></div>';
-            echo wenzel_spot_stops_editor_html('spot_ltl_relations['.(int)$ri.']', 'sender', wenzel_spot_relation_stops($group, 'sender', true), true);
-            echo wenzel_spot_stops_editor_html('spot_ltl_relations['.(int)$ri.']', 'recipient', wenzel_spot_relation_stops($group, 'recipient', true), true);
+            echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ltl_relations['.(int)$ri.']', 'sender', \App\Services\SpotPriceRequestService::relationStops($group, 'sender', true), true);
+            echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ltl_relations['.(int)$ri.']', 'recipient', \App\Services\SpotPriceRequestService::relationStops($group, 'recipient', true), true);
             echo '<div class="uk-width-1-1"><div class="uk-grid-small uk-child-width-auto uk-flex-middle" uk-grid>';
             foreach ([['adr','ADR'],['b2c','B2C'],['aviso','Aviso'],['tail_lift','Ladebordwand'],['pallet_exchange','Palettentausch']] as $flag) { $checked = offer_freight_spot_bool($group[$flag[0]] ?? '0') ? ' checked' : ''; echo '<label><input class="uk-checkbox" type="checkbox" name="spot_ltl_relations['.(int)$ri.']['.$flag[0].']" value="1"'.$checked.'> '.e($flag[1]).'</label>'; }
             $relationPriceMode = in_array((string)($group['price_mode'] ?? 'positions'), ['positions','total'], true) ? (string)$group['price_mode'] : 'positions';
@@ -350,8 +350,8 @@
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card w-spot-transport-card"><div class="w-actionbar uk-margin-remove"><div><div class="w-small w-muted">Tagespreis · Transportart</div><h3 class="w-section-title uk-margin-remove">FTL</h3><p class="w-card-subtitle uk-margin-small-top">Relationen mit mehreren Absendern, Empfängern sowie Trailer- und Beladungsdaten erfassen.</p></div><button type="button" class="uk-button uk-button-default" id="addSpotFtlRelation"><span uk-icon="plus"></span> Relation hinzufügen</button></div><input type="hidden" name="spot_ftl_relations_marker" value="1"><div id="spotFtlRelations" class="uk-margin-small-top"><div class="w-empty js-spot-ftl-empty"'.($ftlRows ? ' style="display:none"' : '').'>Noch keine FTL-Relation vorhanden. Über „Relation hinzufügen“ wird die erste Relation angelegt.</div>';
         foreach ($ftlRows as $fi => $row) {
             echo '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card" data-rel-index="'.(int)$fi.'"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL</div><h4 class="uk-margin-remove js-spot-relation-title">Relation '.((int)$fi + 1).'</h4></div><div class="w-actions"><button type="button" class="uk-button uk-button-default uk-button-small js-duplicate-ftl-relation"><span uk-icon="copy"></span> Relation duplizieren</button><button type="button" class="uk-button uk-button-default uk-button-small js-remove-ftl-relation">× Relation entfernen</button></div></div><div class="uk-grid-small uk-margin-small-top" uk-grid>';
-            echo wenzel_spot_stops_editor_html('spot_ftl_relations['.(int)$fi.']', 'sender', wenzel_spot_relation_stops($row, 'sender', true), true);
-            echo wenzel_spot_stops_editor_html('spot_ftl_relations['.(int)$fi.']', 'recipient', wenzel_spot_relation_stops($row, 'recipient', true), true);
+            echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.(int)$fi.']', 'sender', \App\Services\SpotPriceRequestService::relationStops($row, 'sender', true), true);
+            echo \App\Services\SpotPriceRequestRenderer::stopsEditorHtml('spot_ftl_relations['.(int)$fi.']', 'recipient', \App\Services\SpotPriceRequestService::relationStops($row, 'recipient', true), true);
             $ftlLoadingType = wenzel_ftl_loading_type_normalize((string)($row['loading_type'] ?? 'side'));
             echo '<div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][quantity]" value="'.e((string)($row['quantity'] ?? '1')).'"></div><div class="uk-width-1-3@m"><label>Trailer</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][trailer]" value="'.e((string)($row['loading_unit_label'] ?? 'Standard-Planentrailer')).'"></div><div class="uk-width-1-4@m"><label>Beladung</label><select class="uk-select js-ftl-loading-type" name="spot_ftl_relations['.(int)$fi.'][loading_type]"><option value="define"'.selected($ftlLoadingType, 'define').'>Bitte definieren</option><option value="side"'.selected($ftlLoadingType, 'side').'>seitliche Beladung</option><option value="rear"'.selected($ftlLoadingType, 'rear').'>Heckbeladung</option><option value="side_rear"'.selected($ftlLoadingType, 'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($ftlLoadingType, 'crane').'>Kranbeladung</option><option value="other"'.selected($ftlLoadingType, 'other').'>Sonstiges</option></select></div><div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-unit-price" name="spot_ftl_relations['.(int)$fi.'][price]" value="'.e((string)($row['price'] ?? '')).'" placeholder="0,00"></div><div class="uk-width-1-1 js-ftl-loading-other"'.($ftlLoadingType === 'other' ? '' : ' hidden').'><label>Beladung – Beschreibung</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][loading_type_other]" value="'.e((string)($row['loading_type_other'] ?? '')).'" placeholder="Beladungsart beschreiben"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="spot_ftl_relations['.(int)$fi.'][description]" value="'.e((string)($row['description'] ?? '')).'"></div>';
             echo '<div class="uk-width-1-1"><div class="uk-grid-small uk-child-width-auto uk-flex-middle" uk-grid>'; foreach ([['adr','ADR'],['b2c','B2C'],['aviso','Aviso'],['pallet_exchange','Lademitteltausch']] as $flag) { $checked = offer_freight_spot_bool($row[$flag[0]] ?? '0') ? ' checked' : ''; echo '<label><input class="uk-checkbox" type="checkbox" name="spot_ftl_relations['.(int)$fi.']['.$flag[0].']" value="1"'.$checked.'> '.e($flag[1]).'</label>'; } echo '</div></div>';
@@ -656,8 +656,8 @@ HTML;
             foreach ($eligibleStmt->fetchAll() as $candidate) {
                 $candidateId = (int)($candidate['id'] ?? 0);
                 if ($candidateId <= 0) { continue; }
-                $candidateArea = offer_structure_area($candidate);
-                $candidateParentArea = offer_structure_parent_area_for_child($candidateArea);
+                $candidateArea = \App\Services\OfferStructureService::area($candidate);
+                $candidateParentArea = \App\Services\OfferStructureService::parentAreaForChild($candidateArea);
                 if ($candidateParentArea === 'logistics_container') {
                     $eligibleLogisticsBlocks[] = $candidate;
                 }

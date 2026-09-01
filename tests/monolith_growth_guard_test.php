@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 35330,
+    'public/index.php' => 30132,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -103,6 +103,31 @@ if (str_contains($frontController, 'function wenzel_public_request_')) {
 }
 if (str_contains($frontController, 'function wenzel_tender_')) {
     $fail('Tender-Funktionen dürfen nicht in public/index.php zurückkehren.');
+}
+if (str_contains($frontController, 'function wenzel_spot_')) {
+    $fail('Tagespreis-/Spot-Preisanfragefunktionen dürfen nicht in public/index.php zurückkehren.');
+}
+foreach (['function offer_structure_', 'function offer_validation_', 'function offer_checklist', 'function offer_block_structure_mapping_schema_ensure', 'function wenzel_admin_dashboard_dispatch'] as $removedFunction) {
+    if (str_contains($frontController, $removedFunction)) {
+        $fail('Ausgelagerte Angebotsstruktur-, Prüfungs- oder Dashboard-Altlogik darf nicht in public/index.php zurückkehren: '.$removedFunction);
+    }
+}
+foreach (['app/Services/OfferStructureService.php', 'app/Services/OfferValidationService.php'] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Angebotsstruktur-Baustein fehlt: '.$relative); }
+}
+foreach ([
+    'app/Services/OfferPriceRequestService.php',
+    'app/Services/SpotPriceRequestService.php',
+    'app/Services/SpotPriceRequestRenderer.php',
+    'app/Services/SpotPriceRequestSchemaService.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Tagespreis-/Spot-Baustein fehlt: '.$relative); }
+}
+$spotCallers = (string)file_get_contents($root.'/app/Http/Controller/OfferController.php')
+    .(string)file_get_contents($root.'/app/Services/OfferPriceRequestService.php')
+    .(string)file_get_contents($root.'/app/Services/OfferValidationService.php');
+if (preg_match('/\\\\?wenzel_spot_[a-z0-9_]+\s*\(/i', $spotCallers)) {
+    $fail('Tagespreis-/Spot-Aufrufer greifen wieder auf globale Spot-Funktionen zu.');
 }
 foreach ([
     'app/Http/Controller/TenderController.php',

@@ -3093,8 +3093,8 @@ function wenzel_offer_is_offer_terms_block(array $block): bool {
     if (wenzel_offer_is_payment_terms_block($block)) { return false; }
     $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
     if ($code === 'terms.conditions') { return true; }
-    if (function_exists('offer_validation_is_daily_terms_block') && offer_validation_is_daily_terms_block($block)) { return true; }
-    if (function_exists('offer_structure_area') && offer_structure_area($block) === 'terms') { return true; }
+    if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return true; }
+    if (\App\Services\OfferStructureService::area($block) === 'terms') { return true; }
     $name = mb_strtolower(trim((string)(($block['library_name'] ?? $block['name'] ?? '').' '.($block['title'] ?? ''))), 'UTF-8');
     return (str_contains($name, 'offert') || str_contains($name, 'übernahmebeding') || str_contains($name, 'uebernahmebeding'))
         && str_contains($name, 'beding');
@@ -4130,12 +4130,12 @@ function wenzel_offer_block_is_primary_daily_price(array $block): bool {
 function wenzel_offer_block_counts_against_pure_daily_price(array $block): bool {
     if (wenzel_offer_block_is_primary_daily_price($block)) { return false; }
     if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return false; }
-    if (function_exists('offer_validation_is_daily_terms_block') && offer_validation_is_daily_terms_block($block)) { return false; }
+    if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return false; }
     if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return false; }
     $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
     $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
     $kind = function_exists('offer_block_editor_kind') ? offer_block_editor_kind($block) : strtolower(trim((string)($block['editor'] ?? '')));
-    $area = function_exists('offer_structure_area') ? offer_structure_area($block) : '';
+    $area = \App\Services\OfferStructureService::area($block);
     $name = strtolower(trim((string)($block['library_name'] ?? $block['title'] ?? $block['name'] ?? '')));
     $blob = $code.' '.$group.' '.$kind.' '.$area.' '.$name;
     if (preg_match('/(?:contact|ansprechpartner|auftrag|company|firma|cover|deckblatt|intro|einleitung|terms|beding|signature|signatur|customer|kunde|container|gruppe|group|placeholder|platzhalter)/u', $blob)) { return false; }
@@ -5255,7 +5255,6 @@ function offer_block_renumber_preserving_main(array $blocks): array {
 }
 
 
-
 function offer_block_derive_fachtyp(string $groupCode, string $editorKind = '', string $blockCode = ''): string {
     $group = strtolower(trim($groupCode));
     $editor = strtolower(trim($editorKind));
@@ -5528,9 +5527,7 @@ function offer_sort_block_instances(array $blocks): array {
 function offer_block_template_structure_rules(): array {
     try {
         $pdo = Database::pdo();
-        if (function_exists('offer_structure_rules_schema_ensure')) {
-            offer_structure_rules_schema_ensure($pdo);
-        }
+        \App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
         if (db_table_exists($pdo, 'offer_structure_rules')) {
             $stmt = $pdo->query('SELECT area_key,label,COALESCE(parent_key,"") AS parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules ORDER BY sort_order,id');
             $rules = $stmt ? ($stmt->fetchAll() ?: []) : [];
@@ -5539,7 +5536,7 @@ function offer_block_template_structure_rules(): array {
     } catch (Throwable $e) {
         error_log('Offer block template structure rules failed: '.$e->getMessage());
     }
-    return function_exists('offer_structure_rules') ? array_values(offer_structure_rules()) : [];
+    return array_values(\App\Services\OfferStructureService::rules());
 }
 
 function offer_block_template_structure_order_map(?array $rules = null): array {
@@ -5573,8 +5570,8 @@ function offer_block_template_compare(array $a, array $b, ?array $orderMap = nul
     // Exakt dieselbe Haupt-/Unterbereichsreihenfolge wie in
     // /admin/settings/offer-structure verwenden.
     $orderMap ??= offer_block_template_structure_order_map();
-    $areaA = function_exists('offer_structure_area') ? offer_structure_area($a) : 'general';
-    $areaB = function_exists('offer_structure_area') ? offer_structure_area($b) : 'general';
+    $areaA = \App\Services\OfferStructureService::area($a);
+    $areaB = \App\Services\OfferStructureService::area($b);
     $rankA = (int)($orderMap[$areaA] ?? 999999);
     $rankB = (int)($orderMap[$areaB] ?? 999999);
     if ($rankA !== $rankB) { return $rankA <=> $rankB; }
@@ -5603,7 +5600,7 @@ function offer_block_template_number_map(array $blocks): array {
     foreach (offer_sort_block_templates($blocks) as $block) {
         $id = (int)($block['id'] ?? 0);
         if ($id <= 0) { continue; }
-        $area = function_exists('offer_structure_area') ? offer_structure_area($block) : 'general';
+        $area = \App\Services\OfferStructureService::area($block);
         if ($area === 'front') {
             $map[$id] = ['number'=>'—', 'is_child'=>false, 'parent_label'=>''];
             continue;
@@ -6373,7 +6370,6 @@ function serve_login_logo_cropped_svg(string $file): void {
 }
 
 
-
 function wenzel_auth_m365_redirect_uri(): string {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -6533,7 +6529,6 @@ function wenzel_after_login_redirect_path(string $default = '/admin'): string {
     }
     return $default;
 }
-
 
 
 function wenzel_ensure_dashboard_cache_table(PDO $pdo): void {
@@ -6983,339 +6978,6 @@ function wenzel_render_exchange_rate_tools(array $rateData, bool $canRefresh = f
     $json = json_encode($rates, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     echo '<script>(function(){const rates='.$json.';const amount=document.getElementById("wCurrencyAmount"),from=document.getElementById("wCurrencyFrom"),to=document.getElementById("wCurrencyTo"),result=document.getElementById("wCurrencyResult");function update(){const value=parseFloat(amount.value||"0"),fromRate=parseFloat(rates[from.value]||"0"),toRate=parseFloat(rates[to.value]||"0");if(!Number.isFinite(value)||fromRate<=0||toRate<=0){result.textContent="—";return;}const converted=(value/fromRate)*toRate;result.textContent=new Intl.NumberFormat("de-AT",{minimumFractionDigits:2,maximumFractionDigits:4}).format(converted)+" "+to.value;}[amount,from,to].forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",update);});update();})();</script>';
 }
-
-
-function wenzel_admin_dashboard_dispatch(): void {
-    require_login();
-    $pdo = Database::pdo();
-    $currentUserId = (int)(current_user_id() ?? 0);
-
-    if ($currentUserId > 0 && Auth::can('customers.edit')) {
-        $mailStatus = wenzel_m365_mail_status($pdo, $currentUserId, true);
-        if (empty($mailStatus['ok'])) {
-            redirect('/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required')));
-        }
-    }
-
-    $stats = [
-        'my_offers' => 0,
-        'my_customers' => 0,
-        'open_offers' => 0,
-        'sent_offers' => 0,
-        'accepted_offers' => 0,
-        'my_gross_total' => 0.0,
-    ];
-    $myOffers = [];
-    $myCustomers = [];
-    $statusCounts = [];
-
-    $offersReady = db_table_exists($pdo, 'offers') && db_table_exists($pdo, 'customers');
-    if ($offersReady) {
-        $currentDashboardUser = Auth::user() ?: [];
-        $offerScope = dashboard_offer_scope($pdo, $currentDashboardUser, 'o');
-        $offerUserWhere = $offerScope['where'];
-        $offerUserParams = $offerScope['params'];
-        $myOfferFilter = '(' . implode(' OR ', $offerUserWhere) . ')';
-
-        try {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE ' . $myOfferFilter);
-            $stmt->execute($offerUserParams);
-            $stats['my_offers'] = (int)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE ' . $myOfferFilter . " AND o.status IN ('draft','calculation','review','approval_pending')");
-            $stmt->execute($offerUserParams);
-            $stats['open_offers'] = (int)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE ' . $myOfferFilter . " AND o.status = 'sent'");
-            $stmt->execute($offerUserParams);
-            $stats['sent_offers'] = (int)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT COUNT(*) FROM offers o WHERE ' . $myOfferFilter . " AND o.status = 'accepted'");
-            $stmt->execute($offerUserParams);
-            $stats['accepted_offers'] = (int)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT COALESCE(SUM(o.gross_total),0) FROM offers o WHERE ' . $myOfferFilter);
-            $stmt->execute($offerUserParams);
-            $stats['my_gross_total'] = (float)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT o.status, COUNT(*) AS cnt FROM offers o WHERE ' . $myOfferFilter . ' GROUP BY o.status ORDER BY cnt DESC');
-            $stmt->execute($offerUserParams);
-            foreach ($stmt->fetchAll() as $row) { $statusCounts[(string)$row['status']] = (int)$row['cnt']; }
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, c.city AS customer_city FROM offers o JOIN customers c ON c.id=o.customer_id WHERE ' . $myOfferFilter . ' ORDER BY COALESCE(o.updated_at, o.created_at) DESC LIMIT 10');
-            $stmt->execute($offerUserParams);
-            $myOffers = $stmt->fetchAll();
-        } catch (Throwable) {}
-
-        $customerWhere = [];
-        $customerParams = $offerUserParams;
-        if ($offerScope['mode'] !== 'contact') {
-            if (db_has_column($pdo, 'customers', 'responsible_user_id')) { $customerWhere[] = 'c.responsible_user_id = :dash_customer_responsible_uid'; $customerParams[':dash_customer_responsible_uid'] = (int)($currentDashboardUser['id'] ?? current_user_id() ?? 0); }
-            if (db_has_column($pdo, 'customers', 'created_by')) { $customerWhere[] = 'c.created_by = :dash_customer_created_uid'; $customerParams[':dash_customer_created_uid'] = (int)($currentDashboardUser['id'] ?? current_user_id() ?? 0); }
-        }
-        if ($offerUserWhere) { $customerWhere[] = 'EXISTS (SELECT 1 FROM offers o2 WHERE o2.customer_id = c.id AND ' . str_replace('o.', 'o2.', $myOfferFilter) . ')'; }
-        if (!$customerWhere) { $customerWhere[] = '1=0'; }
-        $myCustomerFilter = '(' . implode(' OR ', $customerWhere) . ')';
-
-        try {
-            $stmt = $pdo->prepare('SELECT COUNT(DISTINCT c.id) FROM customers c WHERE ' . $myCustomerFilter);
-            $stmt->execute($customerParams);
-            $stats['my_customers'] = (int)$stmt->fetchColumn();
-        } catch (Throwable) {}
-
-        try {
-            $stmt = $pdo->prepare('SELECT c.id, c.name, c.main_customer_number, c.city, c.email, c.phone, c.status, COUNT(DISTINCT o.id) AS offer_count, MAX(o.updated_at) AS last_offer_at FROM customers c LEFT JOIN offers o ON o.customer_id=c.id WHERE ' . $myCustomerFilter . ' GROUP BY c.id ORDER BY COALESCE(MAX(o.updated_at), c.updated_at, c.created_at) DESC LIMIT 10');
-            $stmt->execute($customerParams);
-            $myCustomers = $stmt->fetchAll();
-        } catch (Throwable) {}
-    }
-
-    $user = Auth::user();
-    $userName = trim((string)($user['name'] ?? $user['username'] ?? ''));
-    $scopeLabel = isset($offerScope) ? (string)($offerScope['label'] ?? 'Benutzerbezug') : 'Benutzerbezug';
-    $dashboardTitle = 'Dashboard' . ($userName !== '' ? ' ' . $userName : '');
-    $isSuperadminDashboard = current_user_is_superadmin();
-    $isSysadminDashboard = current_user_is_sysadmin();
-    $dataDashboard = $isSuperadminDashboard
-        ? SuperadminDataDashboard::snapshot($pdo, isset($_GET['data_refresh']))
-        : null;
-    $fuelPriceData = wenzel_dashboard_fuel_prices($pdo, isset($_GET['fuel_refresh']) && $isSuperadminDashboard);
-    $usdEurRateData = wenzel_dashboard_usd_eur_rate($pdo, isset($_GET['fx_refresh']) && $isSuperadminDashboard);
-    $dashboardVatRuns = [];
-    $dashboardBmdRuns = [];
-    $dashboardVatStatusMessage = '';
-    $dashboardBmdStatusMessage = '';
-    $dashboardVatRunCount = null;
-    $dashboardBmdRunCount = null;
-    $dashboardVatCronWindowStart = trim((string)offer_setting_value('monthly_vat_check_cron_window_start', '00:00')) ?: '00:00';
-    $dashboardVatCronWindowEnd = trim((string)offer_setting_value('monthly_vat_check_cron_window_end', '05:00')) ?: '05:00';
-    $dashboardCronStatuses = [
-        'monthly_vat_check' => wenzel_cron_status_read('monthly_vat_check'),
-        'address0_bmd_import' => wenzel_cron_status_read('address0_bmd_import'),
-    ];
-    $showDashboardAddressDataQuality = false;
-    try {
-        if (db_table_exists($pdo, 'monthly_vat_check_runs')) {
-            $dashboardVatRunCount = (int)$pdo->query('SELECT COUNT(*) FROM monthly_vat_check_runs')->fetchColumn();
-        }
-    } catch (Throwable) {}
-    try {
-        if (db_table_exists($pdo, 'address0_bmd_uid_import_runs')) {
-            $dashboardBmdRunCount = (int)$pdo->query('SELECT COUNT(*) FROM address0_bmd_uid_import_runs')->fetchColumn();
-        }
-    } catch (Throwable) {}
-    try {
-        if (class_exists(MonthlyVatCheckService::class) && MonthlyVatCheckService::isReady($pdo)) {
-            $dashboardVatRuns = MonthlyVatCheckService::runs($pdo, 3);
-        } else {
-            $missingVatTables = [];
-            foreach (['monthly_vat_check_runs','monthly_vat_check_rows','customers'] as $requiredVatTable) {
-                if (!db_table_exists($pdo, $requiredVatTable)) { $missingVatTables[] = $requiredVatTable; }
-            }
-            $dashboardVatStatusMessage = $missingVatTables
-                ? 'UID-/VAT-Prüfung ist noch nicht bereit. Fehlende Tabelle(n): '.implode(', ', $missingVatTables).'. Bitte Migration 173_monthly_vat_check_reports.sql ausführen.'
-                : 'UID-/VAT-Prüfung ist noch nicht bereit. Serviceklasse geladen: '.(class_exists(MonthlyVatCheckService::class) ? 'ja' : 'nein').'.';
-        }
-    } catch (Throwable $e) {
-        $dashboardVatStatusMessage = 'UID-/VAT-Prüfung konnte nicht gelesen werden: '.$e->getMessage();
-    }
-    try {
-        if (class_exists(Address0ImportAnalysisService::class)) {
-            $dashboardBmdRuns = Address0ImportAnalysisService::latestBmdUidImportRuns($pdo, 3);
-        } else {
-            $dashboardBmdStatusMessage = 'BMD-Importservice ist nicht geladen.';
-        }
-    } catch (Throwable $e) {
-        $dashboardBmdStatusMessage = 'BMD-Import konnte nicht gelesen werden: '.$e->getMessage();
-    }
-    page_start($dashboardTitle, 'Persönliche Übersicht: Angebote werden nach Funktion gefiltert: ' . $scopeLabel . '.');
-    echo '<!-- WENZEL_DASHBOARD_ROUTE_ACTIVE:v1443_status_probe build='.(defined('WENZEL_BUILD_ID') ? e(WENZEL_BUILD_ID) : 'none').' path='.e($path).' superadmin='.(current_user_is_superadmin() ? '1' : '0').' -->';
-    wenzel_dashboard_greeting_render($pdo, $user ?: []);
-    echo '<!-- WENZEL_DASHBOARD_AFTER_GREETING:v1443_status_probe superadmin='.($isSuperadminDashboard ? '1' : '0').' vat_runs='.count($dashboardVatRuns).' bmd_runs='.count($dashboardBmdRuns).' -->';
-    if ($showDashboardAddressDataQuality && $isSysadminDashboard) {
-        $latestVatRun = $dashboardVatRuns[0] ?? [];
-        $latestBmdRun = $dashboardBmdRuns[0] ?? [];
-        $vatRunSummary = $latestVatRun
-            ? ((string)($latestVatRun['run_month'] ?? 'UID-Prüfung').' · '.(string)($latestVatRun['status'] ?? '').' · '.(int)($latestVatRun['checked_customers'] ?? 0).' / '.(int)($latestVatRun['total_customers'] ?? 0))
-            : 'kein letzter Lauf geladen';
-        $bmdRunSummary = $latestBmdRun
-            ? (basename((string)($latestBmdRun['source_file'] ?? 'BMD-Import')).' · '.(string)($latestBmdRun['status'] ?? '').' · '.(int)($latestBmdRun['processed_candidates'] ?? 0).' / '.(int)($latestBmdRun['total_candidates'] ?? 0))
-            : 'kein letzter Lauf geladen';
-        $vatDbCountLabel = $dashboardVatRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$dashboardVatRunCount.' Lauf/Läufe in DB');
-        $bmdDbCountLabel = $dashboardBmdRunCount === null ? 'Tabelle/Count nicht verfügbar' : ((int)$dashboardBmdRunCount.' Lauf/Läufe in DB');
-        echo '<div id="dashboard-cron-status-top" class="uk-alert-primary w-dashboard-cron-panel" uk-alert>';
-        echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><strong>UID-/BMD-Hintergrundstatus</strong><span class="w-small">UID-Fenster: '.e($dashboardVatCronWindowStart).' bis '.e($dashboardVatCronWindowEnd).' Uhr</span></div>';
-        echo '<div class="w-small"><strong>UID-Cron:</strong> '.e(wenzel_cron_status_line($dashboardCronStatuses['monthly_vat_check'] ?? [])).'</div>';
-        echo '<div class="w-small"><strong>UID-Prüfung:</strong> '.e($vatDbCountLabel).' · '.e($vatRunSummary).($dashboardVatStatusMessage !== '' ? ' · '.e($dashboardVatStatusMessage) : '').'</div>';
-        echo '<div class="w-small"><strong>BMD-Cron:</strong> '.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div>';
-        echo '<div class="w-small"><strong>BMD-Import:</strong> '.e($bmdDbCountLabel).' · '.e($bmdRunSummary).($dashboardBmdStatusMessage !== '' ? ' · '.e($dashboardBmdStatusMessage) : '').'</div>';
-        echo '<div class="uk-margin-small-top uk-flex uk-flex-wrap" style="gap:6px">';
-        echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/cron-jobs"><span uk-icon="clock"></span> Cronjobs verwalten</a>';
-        echo '<a class="uk-button uk-button-default uk-button-small" href="/admin/system/build-check"><span uk-icon="search"></span> Build prüfen</a>';
-        echo '</div>';
-        echo '</div>';
-    }
-    if (isset($offerScope) && ($offerScope['mode'] ?? '') !== 'contact') {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Dashboard-Fallback:</strong> Kein aktiver Ansprechpartner mit Funktion verknüpft. Angezeigt werden Angebote, die vom angemeldeten Benutzer angelegt wurden.</div>';
-    }
-
-    if (!$offersReady) {
-        echo '<div class="uk-alert-warning" uk-alert><strong>Angebotsmodul noch nicht vollständig aktiv.</strong><br>Die Tabellen <code>offers</code> und <code>customers</code> werden benötigt, damit das persönliche Dashboard Daten anzeigen kann.</div>';
-    }
-
-    echo '<div class="uk-grid-small uk-child-width-1-5@l uk-child-width-1-2@s w-dashboard-kpi-grid" uk-grid>';
-    $kpis = [
-        ['Meine<br>Angebote', $stats['my_offers'], '/admin/offers?scope=mine', 'file-text', 'Nach meiner Funktion oder von mir angelegte Angebote'],
-        ['Offene<br>Angebote', $stats['open_offers'], '/admin/offers?status=draft', 'clock', 'Entwurf, Kalkulation oder Prüfung'],
-        ['Gesendete<br>Angebote', $stats['sent_offers'], '/admin/offers?status=sent', 'mail', 'Aktuell versendete Angebote'],
-        ['Angenommene<br>Angebote', $stats['accepted_offers'], '/admin/offers?status=accepted', 'check', 'Erfolgreich angenommene Angebote'],
-        ['Meine<br>Kunden', $stats['my_customers'], '/admin/customers', 'users', 'Kunden mit Angeboten aus meinem Funktionsbereich'],
-    ];
-    foreach ($kpis as $kpi) {
-        echo '<div><a class="uk-card uk-card-default uk-card-body uk-display-block w-card w-kpi" style="text-decoration:none" href="'.e($kpi[2]).'"><div class="uk-flex uk-flex-between uk-flex-middle"><div><div class="w-kpi-label">'.$kpi[0].'</div><div class="w-kpi-value">'.(int)$kpi[1].'</div></div><span uk-icon="icon:'.e($kpi[3]).'; ratio:1.35" class="w-muted"></span></div><div class="w-small w-muted uk-margin-small-top">'.e($kpi[4]).'</div></a></div>';
-    }
-    echo '</div>';
-    wenzel_dashboard_european_holidays_render($pdo);
-
-    if ($showDashboardAddressDataQuality) {
-        $fmtDash = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
-        $statusClass = static function (string $status): string {
-            return match ($status) {
-                'running' => 'uk-label-warning',
-                'completed', 'completed_with_warnings' => 'w-badge-active',
-                'completed_with_errors', 'failed' => 'uk-label-danger',
-                default => 'w-badge-inactive',
-            };
-        };
-        $bmdStatusLabel = static function (string $status): string {
-            return match ($status) {
-                'running' => 'läuft',
-                'completed' => 'abgeschlossen',
-                'completed_with_errors' => 'abgeschlossen mit Fehlern',
-                'failed' => 'fehlgeschlagen',
-                default => $status !== '' ? $status : 'unbekannt',
-            };
-        };
-        $hasRunningDashboardVatJob = false;
-        echo '<!-- WENZEL_DASHBOARD_IMPORT_UID_STATUS:v1 -->';
-        echo '<div id="dashboard-import-uid-status" class="uk-grid-medium uk-child-width-1-2@l w-dashboard-job-grid" uk-grid>';
-        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">UID-Prüfung</h2><div class="w-muted">Letzte Prüfläufe und Fortschritt</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/monthly-vat-check">Öffnen</a></div>';
-        echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-        echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($dashboardCronStatuses['monthly_vat_check'] ?? [])).'</div></div>';
-        if ($dashboardVatRuns) {
-            echo '<div class="w-dashboard-list">';
-            foreach ($dashboardVatRuns as $run) {
-                $status = (string)($run['status'] ?? '');
-                $hasRunningDashboardVatJob = $hasRunningDashboardVatJob || $status === 'running';
-                $total = max(0, (int)($run['total_customers'] ?? 0));
-                $checked = max(0, (int)($run['checked_customers'] ?? 0));
-                if ($total > 0) { $checked = min($checked, $total); }
-                $percent = $total > 0 ? min(100, (int)floor(($checked / $total) * 100)) : 100;
-                $isRetryPhase = $status === 'running' && $total > 0 && $checked >= $total;
-                $actionUrl = $status === 'running' ? '/admin/settings/monthly-vat-check?run='.(int)$run['id'] : '/admin/vat-checks/report?id='.(int)$run['id'];
-                $actionLabel = $status === 'running' ? 'Status' : 'Bericht';
-                echo '<div class="w-dashboard-list-item" data-vat-run-id="'.(int)$run['id'].'"><div class="w-dashboard-list-main"><strong data-vat-run-month>'.e((string)($run['run_month'] ?? 'UID-/VAT-Prüfung')).'</strong><div class="w-small w-muted" data-vat-progress-text>'.$fmtDash($checked).' / '.$fmtDash($total).' Unternehmen geprüft</div><progress class="uk-progress uk-margin-small-top" data-vat-progress-bar value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted" data-vat-counts>Gültig '.$fmtDash($run['valid_count'] ?? 0).' · Ungültig '.$fmtDash($run['invalid_count'] ?? 0).' · Register-Fehler '.$fmtDash($run['unavailable_count'] ?? 0).'</div><div class="w-small w-muted" data-vat-running-hint'.($isRetryPhase ? '' : ' hidden').'>Register-/Technikfälle werden vom Cron automatisch nachgeprüft.</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'" data-vat-status>'.e(MonthlyVatCheckService::statusLabel($status)).'</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" data-vat-action href="'.e($actionUrl).'">'.e($actionLabel).'</a></div></div>';
-            }
-            echo '</div>';
-        } elseif ($dashboardVatStatusMessage !== '') {
-            echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($dashboardVatStatusMessage).'</div>';
-        } else {
-            echo '<div class="w-empty">Noch keine UID-/VAT-Prüfung vorhanden.</div>';
-        }
-        echo '</div></div>';
-        echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">BMD-Import</h2><div class="w-muted">BMD-Adressen mit UID</div></div><span class="uk-label w-badge-disabled">deaktiviert</span></div>';
-        echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-        echo '<div class="uk-card-body uk-padding-small"><div class="w-small w-muted">'.e(wenzel_cron_status_line($dashboardCronStatuses['address0_bmd_import'] ?? [])).'</div></div>';
-        if ($dashboardBmdRuns) {
-            echo '<div class="w-dashboard-list">';
-            foreach ($dashboardBmdRuns as $run) {
-                $status = (string)($run['status'] ?? '');
-                $total = max(0, (int)($run['total_candidates'] ?? 0));
-                $processed = max(0, (int)($run['processed_candidates'] ?? 0));
-                $percent = $total > 0 ? min(100, (int)floor(($processed / $total) * 100)) : 100;
-                $fileName = basename((string)($run['source_file'] ?? 'BMD-Liste'));
-                echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($fileName).'</strong><div class="w-small w-muted">'.$fmtDash($processed).' / '.$fmtDash($total).' UID-Adressen verarbeitet</div><progress class="uk-progress uk-margin-small-top" value="'.(int)$percent.'" max="100"></progress><div class="w-small w-muted">Angelegt '.$fmtDash($run['created_count'] ?? 0).' · Übersprungen '.$fmtDash($run['skipped_count'] ?? 0).' · Fehler '.$fmtDash($run['error_count'] ?? 0).'</div></div><div class="w-dashboard-list-status"><span class="uk-label '.e($statusClass($status)).'">'.e($bmdStatusLabel($status)).'</span></div></div>';
-            }
-            echo '</div>';
-        } elseif ($dashboardBmdStatusMessage !== '') {
-            echo '<div class="uk-alert-warning uk-margin-remove" uk-alert>'.e($dashboardBmdStatusMessage).'</div>';
-        } else {
-            echo '<div class="w-empty">Noch kein BMD-Importlauf vorhanden.</div>';
-        }
-        echo '</div></div>';
-        echo '</div>';
-        if ($hasRunningDashboardVatJob) {
-            echo '<script>(function(){var root=document.getElementById("dashboard-import-uid-status");if(!root)return;var rows=Array.prototype.slice.call(root.querySelectorAll("[data-vat-run-id]"));if(!rows.length)return;var ids=rows.map(function(row){return row.getAttribute("data-vat-run-id");}).filter(Boolean);var byId={};rows.forEach(function(row){byId[row.getAttribute("data-vat-run-id")]=row;});var formatter=new Intl.NumberFormat("de-AT",{maximumFractionDigits:0});var timer=null;var failures=0;function n(value){return formatter.format(Number(value||0));}function setText(row,selector,value){var el=row.querySelector(selector);if(el)el.textContent=value;}function updateRun(run){if(!run||!run.run_id)return;var row=byId[String(run.run_id)];if(!row)return;setText(row,"[data-vat-progress-text]",n(run.checked)+" / "+n(run.total)+" Unternehmen geprüft");var bar=row.querySelector("[data-vat-progress-bar]");if(bar)bar.value=Number(run.percent||0);setText(row,"[data-vat-counts]","Gültig "+n(run.valid)+" · Ungültig "+n(run.invalid)+" · Register-Fehler "+n(run.unavailable));var status=row.querySelector("[data-vat-status]");if(status){status.textContent=run.status_label||run.status||"";status.className="uk-label "+(run.status_class||"w-badge-inactive");}var action=row.querySelector("[data-vat-action]");if(action){if(run.action_url)action.href=run.action_url;if(run.action_label)action.textContent=run.action_label;}var hint=row.querySelector("[data-vat-running-hint]");if(hint){var retry=String(run.status||"")==="running"&&Number(run.total||0)>0&&Number(run.checked||0)>=Number(run.total||0);hint.hidden=!retry;}}function schedule(delay){if(timer)window.clearTimeout(timer);timer=window.setTimeout(tick,delay);}async function tick(){try{var response=await fetch("/admin/dashboard/monthly-vat-progress?ids="+encodeURIComponent(ids.join(",")),{headers:{"Accept":"application/json"},credentials:"same-origin",cache:"no-store"});var data=await response.json();if(!response.ok||!data.ok)throw new Error(data.message||"UID-Status konnte nicht geladen werden.");failures=0;var hasRunning=false;(data.runs||[]).forEach(function(run){updateRun(run);if(String(run.status||"")==="running")hasRunning=true;});if(hasRunning)schedule(5000);}catch(e){failures++;if(failures<5)schedule(8000);}}schedule(5000);})();</script>';
-        }
-    }
-
-    if ($isSuperadminDashboard && is_array($dataDashboard)) {
-        SuperadminDataDashboard::render($dataDashboard, '/admin?data_refresh=1#datendashboard');
-    }
-
-    echo '<section class="w-dashboard-section w-dashboard-lists-section">';
-    echo '<div class="uk-grid-medium uk-child-width-1-2@l w-dashboard-lists" uk-grid>';
-
-    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">Meine letzten Angebote</h2><div class="w-muted">Nach letzter Änderung sortiert · Funktion oder Anlage</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/offers?scope=mine">Meine Angebote</a></div>';
-    echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-    if ($myOffers) {
-        echo '<div class="w-dashboard-list">';
-        foreach ($myOffers as $o) {
-            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($o['offer_number']).'</strong><div class="w-small w-muted">'.e($o['title'] ?: ($o['project_name'] ?? '')).'</div><div class="w-small w-muted">'.e($o['customer_name']).' · '.e($o['main_customer_number'] ?: ($o['customer_city'] ?? '')).'</div></div><div class="w-dashboard-list-status">'.offer_status_label((string)$o['status']).'</div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$o['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/edit?id='.(int)$o['id'].'"><span uk-icon="pencil"></span></a></div></div>';
-        }
-        echo '</div>';
-    } else { echo '<div class="w-empty">Noch keine eigenen Angebote gefunden.</div>'; }
-    echo '</div></div>';
-
-    echo '<div><div class="w-section-head"><div><h2 class="uk-margin-remove">Meine Kunden</h2><div class="w-muted">Verantwortung, Anlage oder Angebotsbezug</div></div><a class="uk-button uk-button-default uk-button-small" href="/admin/customers">Alle Kunden</a></div>';
-    echo '<div class="uk-card uk-card-default w-card w-dashboard-list-card">';
-    if ($myCustomers) {
-        echo '<div class="w-dashboard-list">';
-        foreach ($myCustomers as $c) {
-            $contact = trim((string)($c['email'] ?? '')) !== '' ? (string)$c['email'] : (trim((string)($c['phone'] ?? '')) !== '' ? (string)$c['phone'] : '—');
-            echo '<div class="w-dashboard-list-item"><div class="w-dashboard-list-main"><strong>'.e($c['name']).'</strong><div class="w-small w-muted">'.e(($c['main_customer_number'] ?? '') . (($c['city'] ?? '') !== '' ? ' · '.$c['city'] : '')).'</div><div class="w-small w-muted">'.e($contact).'</div></div><div class="w-dashboard-list-status"><span class="uk-label w-badge-inactive">'.(int)($c['offer_count'] ?? 0).' Angebote</span></div><div class="w-dashboard-list-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/show?id='.(int)$c['id'].'">Details</a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/create?customer_id='.(int)$c['id'].'"><span uk-icon="plus"></span> Angebot</a></div></div>';
-        }
-        echo '</div>';
-    } else { echo '<div class="w-empty">Noch keine eigenen Kunden gefunden.</div>'; }
-    echo '</div></div>';
-
-    echo '</div></section>';
-
-    echo '<section class="w-dashboard-section w-dashboard-quick-section">';
-    echo '<div class="uk-grid-medium uk-child-width-1-2@m uk-child-width-1-4@xl w-dashboard-quick-grid" uk-grid>';
-    $cards = [
-        ['Neues Angebot', 'Direkt ein neues Angebot für einen Kunden anlegen.', '/admin/offers/create', 'plus-circle'],
-        ['Kundenverwaltung', 'Kunden suchen, Ansprechpartner prüfen oder neuen Kunden anlegen.', '/admin/customers', 'database'],
-        ['Bausteine laden', 'Standardisierte Text- und Kalkulationsbausteine verwalten.', '/admin/settings/blocks', 'list'],
-        ['Anfrageformular', 'Öffentliches Transportanfrage-Formular öffnen und Link prüfen.', '/anfrage', 'file-edit'],
-    ];
-    foreach ($cards as $c) {
-        echo '<div><a class="uk-card uk-card-default uk-card-body uk-display-block w-card w-dashboard-card" href="'.e($c[2]).'"><div class="uk-flex uk-flex-middle uk-margin-small-bottom"><span uk-icon="icon:'.e($c[3]).'; ratio:1.2" class="uk-margin-small-right"></span><h3 class="uk-margin-remove">'.e($c[0]).'</h3></div><p class="w-muted">'.e($c[1]).'</p><span class="uk-button uk-button-text">Öffnen</span></a></div>';
-    }
-    echo '</div></section>';
-
-    wenzel_render_dashboard_fuel_price_table($fuelPriceData ?? ['rows'=>[]], current_user_is_superadmin());
-
-    echo '<div class="uk-margin-large-top w-dashboard-fx-section">';
-    wenzel_render_dashboard_usd_eur_card($usdEurRateData ?? ['rate'=>null], current_user_is_superadmin());
-    echo '</div>';
-
-    page_end(); exit;
-}
-
-
 
 
 function customer_vat_normalize(string $uid, string $fallbackCountry = ''): array {
@@ -7845,7 +7507,6 @@ function customer_vies_check(string $uid, string $fallbackCountry = ''): array {
 }
 
 
-
 function customer_vat_compare_normalize(string $value): string {
     $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $value = mb_strtoupper(trim($value), 'UTF-8');
@@ -8308,8 +7969,6 @@ function customer_vies_json_response(array $payload): void {
 }
 
 
-
-
 /**
  * v586: Lead-Inhalte können historisch als Editor.js-JSON oder als Klartext
  * gespeichert sein. Für Detailansicht und Formular beide Formate sauber
@@ -8422,7 +8081,6 @@ function wenzel_lead_content_text(?string $value): string {
 
     return trim(implode("\n", $lines));
 }
-
 
 
 // LEAD-005 / LEAD-006: benutzerspezifische Microsoft-365-Kalenderverbindung
@@ -10456,21 +10114,7 @@ function wenzel_route_distance_customer_section(PDO $pdo, int $customerId): void
 }
 
 
-
 /** Rendert die Kundendetailseite für den zentralen Router und den Legacy-Fallback. */
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 function offers_tables_ready(): bool {
@@ -12738,7 +12382,6 @@ function offer_wenzel_signature(?int $offerId = null): string {
 }
 
 
-
 function offer_wenzel_contact_for_signature_variable(?int $offerId, string $role): ?array {
     if (!in_array($role, ['processor', 'sales'], true)) {
         return null;
@@ -12923,7 +12566,6 @@ function offer_pdf_normalize_pagebreak_html(string $html): string {
     $html = preg_replace('/(?:\s*'.preg_quote(trim($pageBreak), '/').'\s*){2,}/iu', $pageBreak, $html) ?? $html;
     return $html;
 }
-
 
 
 function offer_pdf_wrap_html_block(string $innerHtml, string $className, string $style = ''): string {
@@ -14391,7 +14033,6 @@ function offer_pdf_has_any_freight_candidate(array $rows, array $blocks): bool {
     return count(array_filter($blocks, static fn($block) => offer_is_freight_matrix_block($block))) === 1
         && !empty($rows['freight']);
 }
-
 
 
 function wenzel_matrix_row_sort_token(array $row): array {
@@ -15918,7 +15559,6 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
 }
 
 
-
 function wenzel_price_parse(string $raw): ?float {
     $raw = trim($raw);
     if ($raw === '') { return null; }
@@ -16418,48 +16058,6 @@ function wenzel_lead_mail_template_html(string $template, array $lead, array $us
     return '<div style="'.wenzel_mail_base_style().'">'.wenzel_lead_mail_content_html($template, $lead, $user, $comment).'</div>';
 }
 
-function wenzel_spot_price_request_mail_template_map(array $request, array $payload, array $user): array {
-    $requestId = (int)($request['id'] ?? 0);
-    $url = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.$requestId);
-    $rejectUrl = wenzel_absolute_admin_url('/admin/offers/price-requests/reject?id='.$requestId);
-    $typeLabel = wenzel_spot_request_type_label((string)($request['request_type'] ?? ($payload['type'] ?? 'ltl')));
-    $routeLabel = wenzel_spot_request_route_label($payload);
-    $customerLabel = trim((string)($request['customer_name'] ?? '')) !== '' ? (string)$request['customer_name'] : 'ohne Kunde';
-    $offerLabel = trim((string)($request['offer_number'] ?? '')) !== '' ? trim((string)$request['offer_number'].' '.(string)($request['offer_title'] ?? '')) : 'noch nicht zugeordnet';
-    $summary = trim(implode("\n", array_filter([
-        'Kunde: '.$customerLabel,
-        'Angebot: '.$offerLabel,
-        'Art: '.$typeLabel,
-        $routeLabel !== '' ? 'Relation: '.$routeLabel : '',
-        wenzel_spot_price_request_date_label($payload) !== '' ? 'Ladedatum: '.wenzel_spot_price_request_date_label($payload) : '',
-    ], static fn($v) => trim((string)$v) !== '')));
-    $userName = (string)($user['name'] ?? $user['username'] ?? '');
-    $userEmail = (string)($user['email'] ?? '');
-    return [
-        '{price_request.id}' => (string)$requestId,
-        '{price_request.number}' => '#'.$requestId,
-        '{price_request.title}' => (string)($request['title'] ?? ''),
-        '{price_request.type}' => $typeLabel,
-        '{price_request.status}' => wenzel_spot_request_status_label((string)($request['status_code'] ?? 'submitted')),
-        '{price_request.route}' => $routeLabel,
-        '{price_request.summary}' => $summary,
-        '{price_request.url}' => $url,
-        '{price_request.reject_url}' => $rejectUrl,
-        '{customer.name}' => $customerLabel,
-        '{offer.number}' => (string)($request['offer_number'] ?? ''),
-        '{offer.title}' => (string)($request['offer_title'] ?? ''),
-        '{offer.label}' => $offerLabel,
-        '{created_by.name}' => (string)($request['created_by_name'] ?? ''),
-        '{user.name}' => $userName,
-        '{user.email}' => $userEmail,
-    ];
-}
-
-function wenzel_spot_price_request_mail_template_html(string $template, array $request, array $payload, array $user): string {
-    $template = wenzel_editorjs_apply_template_map($template, wenzel_spot_price_request_mail_template_map($request, $payload, $user));
-    $body = wenzel_editorjs_to_html_mail($template);
-    return '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
-}
 
 function wenzel_customer_contact_display_name(array $contact): string {
     $name = trim((string)(($contact['title'] ?? '') !== '' ? (string)$contact['title'].' ' : '') . (string)($contact['first_name'] ?? '') . ' ' . (string)($contact['last_name'] ?? ''));
@@ -17944,10 +17542,6 @@ function wenzel_send_mail_text(string $to, string $subject, string $body, string
 }
 
 
-
-
-
-
 function wenzel_absolute_admin_url(string $path): string {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
     $scheme = $https ? 'https' : 'http';
@@ -19319,7 +18913,6 @@ function wenzel_mail_transport_label(string $transport): string {
 }
 
 
-
 function wenzel_pdf_stream_clean(string $binary, string $filename, bool $inline = true): void {
     // Keine PHP-Warnings/HTML-Ausgaben vor dem PDF erlauben.
     while (ob_get_level() > 0) {
@@ -19339,14 +18932,6 @@ function wenzel_pdf_stream_clean(string $binary, string $filename, bool $inline 
     echo $binary;
     exit;
 }
-
-
-
-
-
-
-
-
 
 
 function wenzel_offer_current_user_approval_contact_ids(PDO $pdo, array $user): array {
@@ -19393,13 +18978,10 @@ function wenzel_offer_contact_labels(PDO $pdo, array $ids): array {
 }
 
 
-
-
 /**
  * v1428: Serverseitige Livesuche für die Angebotsanlage.
  * Die Endpunkte liefern bewusst nur kleine, strukturierte Ergebnismengen.
  */
-
 
 
 /**
@@ -19955,7 +19537,6 @@ function wenzel_handle_sent_edit_unlock_param(PDO $pdo, int $offerId): void {
 }
 
 
-
 function wenzel_offer_block_edit_locked(PDO $pdo, int $offerId): bool {
     if ($offerId <= 0) { return false; }
     try {
@@ -20139,7 +19720,6 @@ function db_column_exists(string $table, string $column): bool {
         return false;
     }
 }
-
 
 
 function offer_is_fuel_surcharge_block(array $block): bool {
@@ -20459,8 +20039,8 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null, array 
     // Ansprechpartner ausgeben; allgemeine Kontakte bleiben sichtbar.
     if ($offerId !== null && $offerId > 0 && empty($rows[0]['assignment_role'])) {
         $allRowsBeforeProfileFilter = $rows;
-        $profiles = offer_structure_profiles_for_offer($pdo, (int)$offerId);
-        $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => offer_structure_contact_matches_profiles($row, $profiles)));
+        $profiles = \App\Services\OfferStructureService::profilesForOffer($pdo, (int)$offerId);
+        $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => \App\Services\OfferStructureService::contactMatchesProfiles($row, $profiles)));
         // v1160: Der PDF-Kontaktbaustein darf nicht komplett verschwinden, wenn die
         // Profilzuordnung eines Altangebots oder eines neuen Fracht-/Logistikprofils
         // noch nicht sauber auf Ansprechpartner gemappt ist. In diesem Fall werden die
@@ -20549,7 +20129,6 @@ function offer_contact_persons_placeholder_pdf_html(?int $offerId = null, array 
     $html .= '</div>';
     return $html;
 }
-
 
 
 function wenzel_booking_contacts_data(): array {
@@ -20827,8 +20406,8 @@ function wenzel_booking_contacts_pdf_html(?int $offerId = null, array $blockData
     if (!$offerSpecificRows && $rows && $offerId !== null && $offerId > 0) {
         $allRowsBeforeProfileFilter = $rows;
         try {
-            $profiles = offer_structure_profiles_for_offer(Database::pdo(), (int)$offerId);
-            $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => offer_structure_contact_matches_profiles($row, $profiles)));
+            $profiles = \App\Services\OfferStructureService::profilesForOffer(Database::pdo(), (int)$offerId);
+            $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => \App\Services\OfferStructureService::contactMatchesProfiles($row, $profiles)));
             // v1160: Auftragskontakt im PDF nicht komplett ausblenden, wenn ein
             // Angebotsprofil noch nicht auf die gepflegten Buchungskontakte passt.
             // Dann lieber die aktiven Buchungskontakte ausgeben als einen fehlenden
@@ -21921,7 +21500,6 @@ function offer_warehouse_pdf_html(array $data): string {
     $html .= '</tbody></table></div>';
     return $html;
 }
-
 
 
 function offer_intermodal_direction_options(): array {
@@ -24327,7 +23905,7 @@ function offer_logistics_parent_for_child(array $blocks, int $childId): ?array {
         }
         break;
     }
-    foreach (offer_structure_units($blocks) as $unit) {
+    foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
         $parent = (array)($unit['parent'] ?? []);
         if (!offer_is_logistics_group_block($parent)) { continue; }
         foreach ((array)($unit['children'] ?? []) as $child) {
@@ -25573,176 +25151,6 @@ function offer_block_additional_info_plain(array $data): string {
 }
 
 
-
-function wenzel_spot_price_request_sql_name(string $name): string {
-    return '`' . str_replace('`', '``', $name) . '`';
-}
-
-function wenzel_spot_price_request_column_info(PDO $pdo, string $table, string $column): array {
-    try {
-        $safeTable = str_replace('`', '``', $table);
-        $stmt = $pdo->query('SHOW COLUMNS FROM `'.$safeTable.'` LIKE '.$pdo->quote($column));
-        $row = $stmt ? $stmt->fetch(PDO::FETCH_ASSOC) : false;
-        return is_array($row) ? $row : [];
-    } catch (Throwable) { return []; }
-}
-
-function wenzel_spot_price_request_column_is_auto_increment(PDO $pdo, string $table, string $column = 'id'): bool {
-    $info = wenzel_spot_price_request_column_info($pdo, $table, $column);
-    return stripos((string)($info['Extra'] ?? ''), 'auto_increment') !== false;
-}
-
-function wenzel_spot_price_request_add_column(PDO $pdo, string $table, string $column, string $definition): void {
-    if (db_column_exists($table, $column)) { return; }
-    try {
-        $pdo->exec('ALTER TABLE '.wenzel_spot_price_request_sql_name($table).' ADD COLUMN '.wenzel_spot_price_request_sql_name($column).' '.$definition);
-    } catch (Throwable $e) {
-        error_log('spot price request add column failed '.$table.'.'.$column.': '.$e->getMessage());
-    }
-}
-
-function wenzel_spot_price_request_primary_key_columns(PDO $pdo, string $table): array {
-    try {
-        $safeTable = str_replace('`', '``', $table);
-        $rows = $pdo->query('SHOW KEYS FROM `'.$safeTable.'` WHERE Key_name = "PRIMARY"')->fetchAll(PDO::FETCH_ASSOC) ?: [];
-        $cols = [];
-        foreach ($rows as $row) { if (!empty($row['Column_name'])) { $cols[] = (string)$row['Column_name']; } }
-        return $cols;
-    } catch (Throwable) { return []; }
-}
-
-function wenzel_spot_price_request_ensure_id_column(PDO $pdo, string $table): void {
-    if (!db_column_exists($table, 'id')) {
-        try { $pdo->exec('ALTER TABLE '.wenzel_spot_price_request_sql_name($table).' ADD COLUMN id INT UNSIGNED NOT NULL FIRST'); } catch (Throwable $e) { error_log('spot id add failed '.$table.': '.$e->getMessage()); }
-    }
-    $pkCols = wenzel_spot_price_request_primary_key_columns($pdo, $table);
-    if (!$pkCols) {
-        try { $pdo->exec('ALTER TABLE '.wenzel_spot_price_request_sql_name($table).' ADD PRIMARY KEY (id)'); } catch (Throwable $e) { error_log('spot primary key add failed '.$table.': '.$e->getMessage()); }
-    }
-    try { $pdo->exec('ALTER TABLE '.wenzel_spot_price_request_sql_name($table).' MODIFY id INT UNSIGNED NOT NULL AUTO_INCREMENT'); } catch (Throwable $e) { error_log('spot id auto_increment repair skipped '.$table.': '.$e->getMessage()); }
-}
-
-function wenzel_spot_price_request_schema_ensure(PDO $pdo): void {
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS spot_price_requests (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            offer_id INT UNSIGNED NULL,
-            block_instance_id INT UNSIGNED NULL,
-            customer_id INT UNSIGNED NULL,
-            customer_contact_id INT UNSIGNED NULL,
-            request_type VARCHAR(20) NOT NULL DEFAULT 'ltl',
-            status_code VARCHAR(40) NOT NULL DEFAULT 'submitted',
-            source_code VARCHAR(30) NOT NULL DEFAULT 'quick',
-            title VARCHAR(255) NOT NULL DEFAULT '',
-            data_json LONGTEXT NULL,
-            dispatcher_note TEXT NULL,
-            dispatcher_price VARCHAR(120) NULL,
-            locked_by INT UNSIGNED NULL,
-            locked_at DATETIME NULL,
-            created_by INT UNSIGNED NULL,
-            updated_by INT UNSIGNED NULL,
-            responded_by INT UNSIGNED NULL,
-            responded_at DATETIME NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            updated_at DATETIME NULL,
-            INDEX idx_spot_price_offer (offer_id),
-            INDEX idx_spot_price_block (block_instance_id),
-            INDEX idx_spot_price_customer (customer_id),
-            INDEX idx_spot_price_status (status_code),
-            INDEX idx_spot_price_lock (locked_by, locked_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        $pdo->exec("CREATE TABLE IF NOT EXISTS spot_price_request_dispatchers (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            request_id INT UNSIGNED NOT NULL,
-            user_id INT UNSIGNED NOT NULL,
-            mail_status VARCHAR(30) NOT NULL DEFAULT 'pending',
-            mail_error TEXT NULL,
-            sent_at DATETIME NULL,
-            response_status VARCHAR(30) NOT NULL DEFAULT 'pending',
-            response_price VARCHAR(120) NULL,
-            response_note TEXT NULL,
-            response_data_json LONGTEXT NULL,
-            responded_at DATETIME NULL,
-            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            UNIQUE KEY uq_spot_request_dispatcher (request_id, user_id),
-            INDEX idx_spot_dispatcher_user (user_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-
-        wenzel_spot_price_request_ensure_id_column($pdo, 'spot_price_requests');
-        wenzel_spot_price_request_ensure_id_column($pdo, 'spot_price_request_dispatchers');
-
-        $requestCols = [
-            'offer_id' => 'INT UNSIGNED NULL',
-            'block_instance_id' => 'INT UNSIGNED NULL',
-            'customer_id' => 'INT UNSIGNED NULL',
-            'customer_contact_id' => 'INT UNSIGNED NULL',
-            'request_type' => "VARCHAR(20) NOT NULL DEFAULT 'ltl'",
-            'status_code' => "VARCHAR(40) NOT NULL DEFAULT 'submitted'",
-            'source_code' => "VARCHAR(30) NOT NULL DEFAULT 'quick'",
-            'title' => "VARCHAR(255) NOT NULL DEFAULT ''",
-            'data_json' => 'LONGTEXT NULL',
-            'dispatcher_note' => 'TEXT NULL',
-            'dispatcher_price' => 'VARCHAR(120) NULL',
-            'locked_by' => 'INT UNSIGNED NULL',
-            'locked_at' => 'DATETIME NULL',
-            'created_by' => 'INT UNSIGNED NULL',
-            'updated_by' => 'INT UNSIGNED NULL',
-            'responded_by' => 'INT UNSIGNED NULL',
-            'responded_at' => 'DATETIME NULL',
-            'created_at' => 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
-            'updated_at' => 'DATETIME NULL',
-        ];
-        foreach ($requestCols as $col => $def) { wenzel_spot_price_request_add_column($pdo, 'spot_price_requests', $col, $def); }
-
-        $dispatcherCols = [
-            'request_id' => 'INT UNSIGNED NOT NULL DEFAULT 0',
-            'user_id' => 'INT UNSIGNED NOT NULL DEFAULT 0',
-            'mail_status' => "VARCHAR(30) NOT NULL DEFAULT 'pending'",
-            'mail_error' => 'TEXT NULL',
-            'sent_at' => 'DATETIME NULL',
-            'response_status' => "VARCHAR(30) NOT NULL DEFAULT 'pending'",
-            'response_price' => 'VARCHAR(120) NULL',
-            'response_note' => 'TEXT NULL',
-            'response_data_json' => 'LONGTEXT NULL',
-            'responded_at' => 'DATETIME NULL',
-            'created_at' => 'DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
-        ];
-        foreach ($dispatcherCols as $col => $def) { wenzel_spot_price_request_add_column($pdo, 'spot_price_request_dispatchers', $col, $def); }
-
-        try { $pdo->exec("ALTER TABLE spot_price_requests MODIFY offer_id INT UNSIGNED NULL"); } catch (Throwable) {}
-        try { $pdo->exec("ALTER TABLE spot_price_requests MODIFY block_instance_id INT UNSIGNED NULL"); } catch (Throwable) {}
-        try { $pdo->exec("ALTER TABLE spot_price_requests MODIFY customer_id INT UNSIGNED NULL"); } catch (Throwable) {}
-        try { $pdo->exec("ALTER TABLE spot_price_requests MODIFY customer_contact_id INT UNSIGNED NULL"); } catch (Throwable) {}
-        foreach ([
-            'idx_spot_price_customer' => 'ALTER TABLE spot_price_requests ADD INDEX idx_spot_price_customer (customer_id)',
-            'idx_spot_price_status' => 'ALTER TABLE spot_price_requests ADD INDEX idx_spot_price_status (status_code)',
-            'idx_spot_price_lock' => 'ALTER TABLE spot_price_requests ADD INDEX idx_spot_price_lock (locked_by, locked_at)',
-            'idx_spot_dispatcher_user' => 'ALTER TABLE spot_price_request_dispatchers ADD INDEX idx_spot_dispatcher_user (user_id)',
-            'uq_spot_request_dispatcher' => 'ALTER TABLE spot_price_request_dispatchers ADD UNIQUE KEY uq_spot_request_dispatcher (request_id, user_id)',
-        ] as $idx => $sql) { try { $pdo->exec($sql); } catch (Throwable) {} }
-        wenzel_spot_price_request_role_ensure($pdo);
-    } catch (Throwable $e) {
-        error_log('spot price request schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_spot_price_request_role_ensure(PDO $pdo): void {
-    try {
-        if (!db_table_exists($pdo, 'roles')) { return; }
-        $stmt = $pdo->prepare('SELECT id FROM roles WHERE code=:code OR name=:name LIMIT 1');
-        $stmt->execute([':code'=>'dispatcher', ':name'=>'Disponent']);
-        if (!$stmt->fetchColumn()) {
-            $hasSystem = db_column_exists('roles', 'is_system');
-            if ($hasSystem) {
-                $ins = $pdo->prepare('INSERT INTO roles (name, code, description, is_system, created_at, updated_at) VALUES (:name,:code,:description,1,NOW(),NOW())');
-            } else {
-                $ins = $pdo->prepare('INSERT INTO roles (name, code, description, created_at, updated_at) VALUES (:name,:code,:description,NOW(),NOW())');
-            }
-            $ins->execute([':name'=>'Disponent', ':code'=>'dispatcher', ':description'=>'Disposition: Bearbeitung von Tagespreis-Preisanfragen aus Angeboten.']);
-        }
-    } catch (Throwable $e) { error_log('dispatcher role ensure failed: '.$e->getMessage()); }
-}
-
 function wenzel_current_user_has_role(string $codeOrName): bool {
     $uid = (int)(current_user_id() ?: 0);
     if ($uid <= 0) { return false; }
@@ -25755,34 +25163,6 @@ function wenzel_current_user_has_role(string $codeOrName): bool {
     } catch (Throwable) { return false; }
 }
 
-function wenzel_spot_dispatcher_users(PDO $pdo): array {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    try {
-        if (!db_table_exists($pdo, 'roles') || !db_table_exists($pdo, 'user_roles')) { return []; }
-        $sql = 'SELECT DISTINCT u.id, u.name, u.email, u.status
-                FROM users u
-                JOIN user_roles ur ON ur.user_id=u.id
-                JOIN roles r ON r.id=ur.role_id
-                WHERE (LOWER(r.code) IN ("dispatcher","disponent") OR LOWER(r.name) IN ("disponent","disposition"))
-                  AND COALESCE(u.status,"active") IN ("active","invited")
-                ORDER BY u.name, u.email';
-        return $pdo->query($sql)->fetchAll() ?: [];
-    } catch (Throwable $e) { error_log('dispatcher users load failed: '.$e->getMessage()); return []; }
-}
-
-function wenzel_spot_filter_dispatcher_user_ids(PDO $pdo, array $userIds): array {
-    $allowed = [];
-    foreach (wenzel_spot_dispatcher_users($pdo) as $user) {
-        $id = (int)($user['id'] ?? 0);
-        if ($id > 0) { $allowed[$id] = true; }
-    }
-    $out = [];
-    foreach ($userIds as $id) {
-        $id = (int)$id;
-        if ($id > 0 && isset($allowed[$id])) { $out[$id] = $id; }
-    }
-    return array_values($out);
-}
 
 function wenzel_offer_spot_dispatcher_schema_ensure(PDO $pdo): void {
     static $done = false;
@@ -25824,16 +25204,7 @@ function wenzel_offer_spot_dispatcher_save(PDO $pdo, int $offerId, int $dispatch
 }
 
 /** Der Bearbeiter der Preisantwort ist führend; ältere Anfragen fallen auf ihre Disponentenliste zurück. */
-function wenzel_spot_price_request_responsible_dispatcher_user_id(array $request): int {
-    $assigned = [];
-    foreach ((array)($request['dispatchers'] ?? []) as $dispatcher) {
-        $userId = (int)($dispatcher['user_id'] ?? 0);
-        if ($userId > 0) { $assigned[$userId] = true; }
-    }
-    $respondedBy = (int)($request['responded_by'] ?? 0);
-    if ($respondedBy > 0 && (isset($assigned[$respondedBy]) || !$assigned)) { return $respondedBy; }
-    return $assigned ? (int)array_key_first($assigned) : max(0, $respondedBy);
-}
+
 
 function wenzel_offer_spot_dispatcher_recipients(PDO $pdo, int $offerId): array {
     if ($offerId <= 0) { return []; }
@@ -25886,409 +25257,9 @@ function wenzel_offer_spot_dispatcher_recipients(PDO $pdo, int $offerId): array 
     }
 }
 
-function wenzel_spot_request_statuses(): array {
-    return ['submitted'=>'Neu', 'in_progress'=>'In Bearbeitung', 'answered'=>'Beantwortet', 'rejected'=>'Abgelehnt', 'cancelled'=>'Storniert'];
-}
-function wenzel_spot_request_status_label(string $status): string { $m=wenzel_spot_request_statuses(); return $m[$status] ?? ucfirst(str_replace('_',' ', $status)); }
-function wenzel_spot_request_type_normalize(string $type): string {
-    $type = strtolower(trim($type));
-    if (in_array($type, ['ltl','ftl','piecegut'], true)) { return $type; }
-    if (in_array($type, ['stueckgut','stückgut','sg'], true)) { return 'piecegut'; }
-    return 'ltl';
-}
-function wenzel_spot_request_type_label(string $type): string {
-    return match (wenzel_spot_request_type_normalize($type)) {
-        'ftl' => 'FTL',
-        'piecegut' => 'Stückgut',
-        default => 'LTL',
-    };
-}
-function wenzel_spot_request_type_options_html(string $selected = 'ltl'): string {
-    $selected = wenzel_spot_request_type_normalize($selected);
-    $options = ['ltl'=>'LTL', 'piecegut'=>'Stückgut', 'ftl'=>'FTL'];
-    $html = '';
-    foreach ($options as $value => $label) {
-        $html .= '<option value="'.e($value).'"'.selected($selected, $value).'>'.e($label).'</option>';
-    }
-    return $html;
-}
+
 function wenzel_yes_no_label(mixed $value): string { return ((string)$value === '1' || $value === 1 || $value === true || (string)$value === 'yes') ? 'Ja' : 'Nein'; }
 
-function wenzel_spot_request_country_tokens(mixed $value): array {
-    if (is_array($value)) { $raw = implode(',', array_map('strval', $value)); }
-    else { $raw = (string)$value; }
-    $raw = str_replace(["\r", "\n", ';', '|', '/'], ',', $raw);
-    $parts = preg_split('/,+/', $raw) ?: [];
-    $out = [];
-    foreach ($parts as $part) {
-        $part = trim((string)$part);
-        if ($part === '') { continue; }
-        $key = strtoupper($part);
-        if (strlen($key) === 2) { $part = $key; }
-        $out[$key] = $part;
-    }
-    return array_values($out);
-}
-
-function wenzel_spot_request_country_input_value(array $payload, string $side): string {
-    $multiKey = $side === 'recipient' ? 'recipient_countries' : 'sender_countries';
-    $singleKey = $side === 'recipient' ? 'recipient_country' : 'sender_country';
-    $tokens = wenzel_spot_request_country_tokens($payload[$multiKey] ?? ($payload[$singleKey] ?? ''));
-    return implode(', ', $tokens);
-}
-
-function wenzel_spot_request_country_label(array $payload, string $side): string {
-    $multiKey = $side === 'recipient' ? 'recipient_countries' : 'sender_countries';
-    $singleKey = $side === 'recipient' ? 'recipient_country' : 'sender_country';
-    $tokens = wenzel_spot_request_country_tokens($payload[$multiKey] ?? ($payload[$singleKey] ?? ''));
-    $labels = [];
-    foreach ($tokens as $token) {
-        $token = trim((string)$token);
-        if ($token === '') { continue; }
-        $labels[] = strlen($token) === 2 ? country_name_for_code($token) : $token;
-    }
-    return implode(', ', array_values(array_unique($labels)));
-}
-
-function wenzel_spot_request_country_code_list(array $payload, string $side): string {
-    $multiKey = $side === 'recipient' ? 'recipient_countries' : 'sender_countries';
-    $singleKey = $side === 'recipient' ? 'recipient_country' : 'sender_country';
-    $tokens = wenzel_spot_request_country_tokens($payload[$multiKey] ?? ($payload[$singleKey] ?? ''));
-    return implode(', ', $tokens);
-}
-
-
-function wenzel_spot_request_first_country_code(mixed $value, string $fallback = 'AT'): string {
-    $tokens = wenzel_spot_request_country_tokens($value);
-    $code = strtoupper(trim((string)($tokens[0] ?? '')));
-    if ($code === '') { $code = strtoupper(trim($fallback)); }
-    return $code !== '' ? $code : 'AT';
-}
-
-function wenzel_spot_request_country_select_html(string $name, mixed $value = 'AT', string $attrs = ''): string {
-    $selected = wenzel_spot_request_first_country_code($value, 'AT');
-    return country_select_html($name, $selected, false, false, '', $attrs);
-}
-
-function wenzel_spot_request_route_label(array $payload): string {
-    $relations = (array)($payload['relations'] ?? []);
-    if ($relations) {
-        $labels = [];
-        foreach ($relations as $rel) {
-            if (!is_array($rel)) { continue; }
-            $label = wenzel_spot_request_relation_route_label($rel);
-            if ($label !== '') { $labels[] = $label; }
-        }
-        $labels = array_values(array_unique($labels));
-        if (!$labels) { return ''; }
-        if (count($labels) === 1) { return $labels[0]; }
-        return $labels[0] . ' +' . (count($labels) - 1) . ' weitere';
-    }
-    $senderCountry = wenzel_spot_request_country_label($payload, 'sender');
-    $recipientCountry = wenzel_spot_request_country_label($payload, 'recipient');
-    $senderZip = trim((string)($payload['sender_zip'] ?? ''));
-    $recipientZip = trim((string)($payload['recipient_zip'] ?? ''));
-    $left = trim(($senderCountry !== '' ? $senderCountry . ' ' : '') . $senderZip);
-    $right = trim(($recipientCountry !== '' ? $recipientCountry . ' ' : '') . $recipientZip);
-    if ($left === '' && $right === '') { return ''; }
-    return ($left !== '' ? $left : '—') . ' → ' . ($right !== '' ? $right : '—');
-}
-
-function wenzel_spot_request_loading_unit_select_html(string $name, string $selected = '', string $attrs = ''): string {
-    $labels = offer_loading_unit_labels();
-    $html = '<select class="uk-select" name="'.e($name).'"'.($attrs !== '' ? ' '.$attrs : '').'><option value="">Lademittel wählen</option>';
-    foreach ($labels as $code => $label) {
-        $html .= '<option value="'.e((string)$code).'"'.selected((string)$selected, (string)$code).'>'.e((string)$label).'</option>';
-    }
-    $html .= '</select>';
-    return $html;
-}
-
-function wenzel_spot_request_ltl_positions_from_relation(array $relation): array {
-    $positionsRaw = (array)($relation['positions'] ?? []);
-    $labels = offer_loading_unit_labels();
-    $positions = [];
-    foreach ($positionsRaw as $pos) {
-        if (!is_array($pos)) { continue; }
-        $qty = trim((string)($pos['quantity'] ?? ''));
-        $code = trim((string)($pos['loading_unit_code'] ?? ''));
-        $dim = trim((string)($pos['dimensions'] ?? ''));
-        $height = trim((string)($pos['height_cm'] ?? ''));
-        $weight = trim((string)($pos['weight_kg'] ?? ''));
-        $price = trim((string)($pos['price'] ?? ''));
-        if ($qty === '' && $code === '' && $dim === '' && $height === '' && $weight === '' && $price === '') { continue; }
-        $positions[] = [
-            'quantity' => $qty !== '' ? $qty : '1',
-            'loading_unit_code' => $code,
-            'loading_unit_label' => (string)($labels[$code] ?? $code),
-            'dimensions' => $dim,
-            'height_cm' => $height,
-            'weight_kg' => $weight,
-            'price' => $price,
-        ];
-    }
-    return $positions;
-}
-
-
-function wenzel_spot_stop_normalize(array $stop, string $defaultCountry = 'AT'): array {
-    $country = strtoupper(trim((string)($stop['country'] ?? $stop['country_code'] ?? $stop['land'] ?? $defaultCountry)));
-    $zip = trim((string)($stop['zip'] ?? $stop['postal_code'] ?? $stop['plz'] ?? ''));
-    $city = trim((string)($stop['city'] ?? $stop['ort'] ?? ''));
-    $street = trim((string)($stop['street'] ?? $stop['strasse'] ?? $stop['straße'] ?? ''));
-    $name = trim((string)($stop['name'] ?? $stop['label'] ?? $stop['company'] ?? $stop['bezeichnung'] ?? ''));
-    return [
-        'name' => $name,
-        'street' => $street,
-        'country' => $country !== '' ? $country : $defaultCountry,
-        'zip' => $zip,
-        'city' => $city,
-    ];
-}
-
-function wenzel_spot_stop_has_data(array $stop): bool {
-    foreach (['name','street','zip','city'] as $key) {
-        if (trim((string)($stop[$key] ?? '')) !== '') { return true; }
-    }
-    return strtoupper(trim((string)($stop['country'] ?? 'AT'))) !== 'AT';
-}
-
-function wenzel_spot_country_value_present(mixed $value): bool {
-    if (is_array($value)) {
-        foreach ($value as $entry) {
-            if (wenzel_spot_country_value_present($entry)) { return true; }
-        }
-        return false;
-    }
-    return trim((string)$value) !== '';
-}
-
-function wenzel_spot_relation_stops(array $relation, string $side, bool $forForm = false): array {
-    $side = $side === 'recipient' ? 'recipient' : 'sender';
-    $raw = $relation[$side.'_stops'] ?? [];
-    $stops = [];
-    if (is_array($raw)) {
-        foreach ($raw as $stop) {
-            if (!is_array($stop)) { continue; }
-            $normalized = wenzel_spot_stop_normalize($stop);
-            if ($forForm || wenzel_spot_stop_has_data($normalized) || wenzel_spot_country_value_present($stop['country'] ?? $stop['country_code'] ?? $stop['land'] ?? '')) { $stops[] = $normalized; }
-        }
-    }
-    if (!$stops) {
-        $countryValuePresent = wenzel_spot_country_value_present($relation[$side.'_country'] ?? '') || wenzel_spot_country_value_present($relation[$side.'_countries'] ?? []);
-        $countryRaw = $relation[$side.'_country'] ?? (($relation[$side.'_countries'][0] ?? null) ?: 'AT');
-        if (is_array($countryRaw)) { $countryRaw = $countryRaw[0] ?? 'AT'; }
-        $legacy = wenzel_spot_stop_normalize([
-            'country' => $countryRaw,
-            'zip' => $relation[$side.'_zip'] ?? '',
-            'city' => $relation[$side.'_city'] ?? '',
-            'street' => $relation[$side.'_street'] ?? '',
-            'name' => $relation[$side.'_name'] ?? '',
-        ]);
-        if ($forForm || wenzel_spot_stop_has_data($legacy) || $countryValuePresent) { $stops[] = $legacy; }
-    }
-    if ($forForm && !$stops) { $stops[] = wenzel_spot_stop_normalize([]); }
-    return array_values($stops);
-}
-
-function wenzel_spot_relation_first_stop(array $stops): array {
-    return isset($stops[0]) && is_array($stops[0]) ? wenzel_spot_stop_normalize($stops[0]) : wenzel_spot_stop_normalize([]);
-}
-
-function wenzel_spot_stop_label(array $stop): string {
-    $stop = wenzel_spot_stop_normalize($stop);
-    $parts = [];
-    if ($stop['name'] !== '') { $parts[] = $stop['name']; }
-    if ($stop['street'] !== '') { $parts[] = $stop['street']; }
-    $place = trim(country_name_for_code($stop['country']).' '.$stop['zip'].' '.$stop['city']);
-    if ($place !== '') { $parts[] = $place; }
-    return implode(', ', array_values(array_filter($parts, static fn($v) => trim((string)$v) !== '')));
-}
-
-function wenzel_spot_stops_compact_label(array $stops): string {
-    $labels = [];
-    foreach ($stops as $stop) {
-        if (!is_array($stop)) { continue; }
-        $label = wenzel_spot_stop_label($stop);
-        if ($label !== '') { $labels[] = $label; }
-    }
-    if (!$labels) { return ''; }
-    if (count($labels) === 1) { return $labels[0]; }
-    return $labels[0].' +'.(count($labels)-1);
-}
-
-function wenzel_spot_stops_full_label(array $stops, string $separator = "\n"): string {
-    $labels = [];
-    foreach ($stops as $stop) {
-        if (!is_array($stop)) { continue; }
-        $label = wenzel_spot_stop_label($stop);
-        if ($label !== '') { $labels[] = (count($stops) > 1 ? (count($labels)+1).'. ' : '').$label; }
-    }
-    return implode($separator, $labels);
-}
-
-function wenzel_spot_stop_row_html(string $base, string $side, string $index, array $stop = [], bool $compactOptions = false): string {
-    $stop = wenzel_spot_stop_normalize($stop);
-    $name = $base.'['.$side.'_stops]['.$index.']';
-    return '<div class="js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small" style="border-radius:12px">'
-        .'<div class="uk-grid-small uk-flex-bottom" uk-grid>'
-        .'<div class="uk-width-1-4@m"><label>Bezeichnung / Firma</label><input class="uk-input" name="'.e($name).'[name]" value="'.e($stop['name']).'" placeholder="optional"></div>'
-        .'<div class="uk-width-1-4@m"><label>Straße</label><input class="uk-input" name="'.e($name).'[street]" value="'.e($stop['street']).'" placeholder="optional"></div>'
-        .'<div class="uk-width-1-6@m"><label>Land</label>'.($compactOptions
-            ? '<select class="uk-select js-country-select js-spot-lazy-options" data-country-select="1" data-spot-options="country" data-selected="'.e((string)$stop['country']).'" name="'.e($name).'[country]"><option value="'.e((string)$stop['country']).'" selected>'.e(country_name_for_code((string)$stop['country'])).'</option></select>'
-            : wenzel_spot_request_country_select_html($name.'[country]', $stop['country']))
-        .'</div>'
-        .'<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="'.e($name).'[zip]" value="'.e($stop['zip']).'" placeholder="PLZ"></div>'
-        .'<div class="uk-width-expand@m"><label>Ort</label><input class="uk-input" name="'.e($name).'[city]" value="'.e($stop['city']).'" placeholder="Ort"></div>'
-        .'<div class="uk-width-auto@m"><button type="button" class="uk-button uk-button-default js-spot-stop-remove" title="Adresse entfernen" aria-label="Adresse entfernen">×</button></div>'
-        .'</div></div>';
-}
-
-function wenzel_spot_customer_master_addresses(PDO $pdo, int $customerId): array {
-    if ($customerId <= 0) { return []; }
-    $items = wenzel_route_distance_address_search($pdo, '', $customerId, 60);
-    $addresses = [];
-    foreach ($items as $item) {
-        if (!is_array($item)) { continue; }
-        $street = trim((string)($item['street'] ?? ''));
-        $zip = trim((string)($item['zip'] ?? ''));
-        $city = trim((string)($item['city'] ?? ''));
-        if ($street.$zip.$city === '') { continue; }
-        $addresses[] = [
-            'name' => trim((string)($item['company'] ?? $item['customer_name'] ?? '')),
-            'street' => $street,
-            'country' => strtoupper(trim((string)($item['country_code'] ?? 'AT'))) ?: 'AT',
-            'zip' => $zip,
-            'city' => $city,
-            'label' => trim((string)($item['display'] ?? $item['address_label'] ?? 'Kundenstammdaten')),
-            'subline' => trim((string)($item['subline'] ?? '')),
-            'type_label' => trim((string)($item['type_label'] ?? '')),
-            'address_quality_status' => trim((string)($item['address_quality_status'] ?? '')),
-            'address_quality_warning' => trim((string)($item['address_quality_warning'] ?? '')),
-        ];
-    }
-    return $addresses;
-}
-
-function wenzel_spot_stops_editor_html(string $base, string $side, array $stops, bool $compactOptions = false): string {
-    $side = $side === 'recipient' ? 'recipient' : 'sender';
-    if (!$stops) { $stops = [wenzel_spot_stop_normalize([])]; }
-    $title = $side === 'sender' ? 'Absender / Abholstellen' : 'Empfänger / Zustellstellen';
-    $button = $side === 'sender' ? 'Absender hinzufügen' : 'Empfänger hinzufügen';
-    $loadLabel = $side === 'sender' ? 'Absender auswählen' : 'Empfänger auswählen';
-    $html = '<div class="uk-width-1-1"><div class="uk-card uk-card-muted uk-card-body uk-padding-small w-spot-stop-editor" data-stop-side="'.e($side).'">'
-        .'<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:8px"><div><strong>'.e($title).'</strong><div class="w-small w-muted">Mehrere Adressen innerhalb derselben Relation möglich.</div></div>'
-        .'<div class="uk-flex uk-flex-wrap" style="gap:6px"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-load-customer-address" data-stop-side="'.e($side).'" title="Hauptadresse, Niederlassung oder Projektadresse aus Kundenstammdaten auswählen"><span uk-icon="database"></span> '.e($loadLabel).'</button><button type="button" class="uk-button uk-button-default uk-button-small js-spot-stop-add"><span uk-icon="plus"></span> '.e($button).'</button></div></div>'
-        .'<div class="js-spot-stops uk-margin-small-top" style="display:grid;gap:8px">';
-    foreach ($stops as $i => $stop) { $html .= wenzel_spot_stop_row_html($base, $side, (string)$i, is_array($stop)?$stop:[], $compactOptions); }
-    $html .= '</div><template class="js-spot-stop-template">'.wenzel_spot_stop_row_html($base, $side, '__STOP_INDEX__', [], $compactOptions).'</template></div></div>';
-    return $html;
-}
-
-function wenzel_spot_request_ltl_relations_from_post(): array {
-    $raw = (array)($_POST['spot_request_ltl_relations'] ?? []);
-    if (!$raw && isset($_POST['spot_request_ltl_relations_marker'])) { return []; }
-    $relations = [];
-    foreach ($raw as $rel) {
-        if (!is_array($rel)) { continue; }
-        $positions = wenzel_spot_request_ltl_positions_from_relation($rel);
-        $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-        $firstSender = wenzel_spot_relation_first_stop($senderStops);
-        $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
-        $hasRoute = $senderStops || $recipientStops;
-        if (!$hasRoute && !$positions && empty($rel['adr']) && empty($rel['b2c']) && empty($rel['aviso']) && empty($rel['tail_lift'])) { continue; }
-        $relations[] = [
-            'sender_stops' => $senderStops,
-            'recipient_stops' => $recipientStops,
-            'sender_countries' => array_values(array_unique(array_column($senderStops, 'country'))),
-            'sender_country' => $firstSender['country'],
-            'sender_zip' => $firstSender['zip'],
-            'sender_city' => $firstSender['city'],
-            'sender_street' => $firstSender['street'],
-            'sender_name' => $firstSender['name'],
-            'recipient_countries' => array_values(array_unique(array_column($recipientStops, 'country'))),
-            'recipient_country' => $firstRecipient['country'],
-            'recipient_zip' => $firstRecipient['zip'],
-            'recipient_city' => $firstRecipient['city'],
-            'recipient_street' => $firstRecipient['street'],
-            'recipient_name' => $firstRecipient['name'],
-            'positions' => $positions,
-            'adr' => !empty($rel['adr']) ? '1' : '0',
-            'b2c' => !empty($rel['b2c']) ? '1' : '0',
-            'aviso' => !empty($rel['aviso']) ? '1' : '0',
-            'tail_lift' => !empty($rel['tail_lift']) ? '1' : '0',
-        ];
-    }
-    if ($relations) { return $relations; }
-
-    // Fallback für ältere Paketstände und bestehende Browser-Forms.
-    $positions = wenzel_spot_request_ltl_positions_from_legacy_post();
-    $senderCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ltl_sender_countries'] ?? ($_POST['spot_request_ltl_sender_country'] ?? 'AT'));
-    $recipientCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ltl_recipient_countries'] ?? ($_POST['spot_request_ltl_recipient_country'] ?? 'AT'));
-    $senderStops = [wenzel_spot_stop_normalize(['country'=>$senderCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ltl_sender_zip'] ?? ''])];
-    $recipientStops = [wenzel_spot_stop_normalize(['country'=>$recipientCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ltl_recipient_zip'] ?? ''])];
-    return [[
-        'sender_stops' => $senderStops,
-        'recipient_stops' => $recipientStops,
-        'sender_countries' => $senderCountries,
-        'sender_country' => $senderStops[0]['country'],
-        'sender_zip' => $senderStops[0]['zip'],
-        'recipient_countries' => $recipientCountries,
-        'recipient_country' => $recipientStops[0]['country'],
-        'recipient_zip' => $recipientStops[0]['zip'],
-        'positions' => $positions,
-        'adr' => !empty($_POST['spot_request_ltl_adr']) ? '1' : '0',
-        'b2c' => !empty($_POST['spot_request_ltl_b2c']) ? '1' : '0',
-        'aviso' => !empty($_POST['spot_request_ltl_aviso']) ? '1' : '0',
-        'tail_lift' => !empty($_POST['spot_request_ltl_tail_lift']) ? '1' : '0',
-    ]];
-}
-
-function wenzel_spot_request_ltl_positions_from_legacy_post(): array {
-    $quantities = (array)($_POST['spot_request_ltl_quantity'] ?? []);
-    $codes = (array)($_POST['spot_request_ltl_loading_unit_code'] ?? []);
-    $dimensions = (array)($_POST['spot_request_ltl_dimensions'] ?? []);
-    $heights = (array)($_POST['spot_request_ltl_height_cm'] ?? []);
-    $weights = (array)($_POST['spot_request_ltl_weight_kg'] ?? []);
-    $labels = offer_loading_unit_labels();
-    $max = max(count($quantities), count($codes), count($dimensions), count($heights), count($weights));
-    $positions = [];
-    for ($i = 0; $i < $max; $i++) {
-        $qty = trim((string)($quantities[$i] ?? ''));
-        $code = trim((string)($codes[$i] ?? ''));
-        $dim = trim((string)($dimensions[$i] ?? ''));
-        $height = trim((string)($heights[$i] ?? ''));
-        $weight = trim((string)($weights[$i] ?? ''));
-        if ($qty === '' && $code === '' && $dim === '' && $height === '' && $weight === '') { continue; }
-        $positions[] = [
-            'quantity' => $qty !== '' ? $qty : '1',
-            'loading_unit_code' => $code,
-            'loading_unit_label' => (string)($labels[$code] ?? $code),
-            'dimensions' => $dim,
-            'height_cm' => $height,
-            'weight_kg' => $weight,
-            'price' => '',
-        ];
-    }
-    if ($positions) { return $positions; }
-    $legacyUnit = trim((string)($_POST['spot_request_ltl_loading_unit'] ?? ''));
-    $legacyDim = trim((string)($_POST['spot_request_ltl_dimensions'] ?? ''));
-    $legacyWeight = trim((string)($_POST['spot_request_ltl_weight_kg'] ?? ''));
-    $legacyHeight = trim((string)($_POST['spot_request_ltl_height_cm'] ?? ''));
-    if ($legacyUnit !== '' || $legacyDim !== '' || $legacyWeight !== '' || $legacyHeight !== '') {
-        return [[
-            'quantity' => '1',
-            'loading_unit_code' => '',
-            'loading_unit_label' => $legacyUnit,
-            'dimensions' => $legacyDim,
-            'height_cm' => $legacyHeight,
-            'weight_kg' => $legacyWeight,
-            'price' => '',
-        ]];
-    }
-    return [];
-}
 
 function wenzel_ftl_loading_type_normalize(?string $value, string $default = 'side'): string {
     $normalized = strtolower(trim((string)$value));
@@ -26314,1810 +25285,6 @@ function wenzel_ftl_loading_type_label(?string $value, ?string $otherDescription
     };
 }
 
-function wenzel_spot_request_ftl_relations_from_post(): array {
-    $raw = (array)($_POST['spot_request_ftl_relations'] ?? []);
-    if (!$raw && isset($_POST['spot_request_ftl_relations_marker'])) { return []; }
-    $relations = [];
-    foreach ($raw as $rel) {
-        if (!is_array($rel)) { continue; }
-        $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-        $firstSender = wenzel_spot_relation_first_stop($senderStops);
-        $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
-        $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
-        $loadingType = wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side'));
-        $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
-        $relations[] = [
-            'sender_stops' => $senderStops,
-            'recipient_stops' => $recipientStops,
-            'sender_countries' => array_values(array_unique(array_column($senderStops, 'country'))),
-            'sender_country' => $firstSender['country'],
-            'sender_zip' => $firstSender['zip'],
-            'sender_city' => $firstSender['city'],
-            'sender_street' => $firstSender['street'],
-            'sender_name' => $firstSender['name'],
-            'recipient_countries' => array_values(array_unique(array_column($recipientStops, 'country'))),
-            'recipient_country' => $firstRecipient['country'],
-            'recipient_zip' => $firstRecipient['zip'],
-            'recipient_city' => $firstRecipient['city'],
-            'recipient_street' => $firstRecipient['street'],
-            'recipient_name' => $firstRecipient['name'],
-            'trailer' => $trailer,
-            'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
-            'loading_type' => $loadingType,
-            'loading_type_other' => $loadingType === 'other' ? $loadingTypeOther : '',
-            'price' => trim((string)($rel['price'] ?? '')),
-            'description' => trim((string)($rel['description'] ?? '')),
-            'adr' => !empty($rel['adr']) ? '1' : '0',
-            'b2c' => !empty($rel['b2c']) ? '1' : '0',
-            'aviso' => !empty($rel['aviso']) ? '1' : '0',
-            'pallet_exchange' => !empty($rel['pallet_exchange']) ? '1' : '0',
-        ];
-    }
-    if ($relations) { return $relations; }
-
-    $senderCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ftl_sender_countries'] ?? ($_POST['spot_request_ftl_sender_country'] ?? 'AT'));
-    $recipientCountries = wenzel_spot_request_country_tokens($_POST['spot_request_ftl_recipient_countries'] ?? ($_POST['spot_request_ftl_recipient_country'] ?? 'AT'));
-    $loadingType = wenzel_ftl_loading_type_normalize((string)($_POST['spot_request_ftl_loading_type'] ?? 'side'));
-    $loadingTypeOther = trim((string)($_POST['spot_request_ftl_loading_type_other'] ?? ''));
-    $senderStops = [wenzel_spot_stop_normalize(['country'=>$senderCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_sender_zip'] ?? ''])];
-    $recipientStops = [wenzel_spot_stop_normalize(['country'=>$recipientCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_recipient_zip'] ?? ''])];
-    return [[
-        'sender_stops' => $senderStops,
-        'recipient_stops' => $recipientStops,
-        'sender_countries' => $senderCountries,
-        'sender_country' => $senderStops[0]['country'],
-        'sender_zip' => $senderStops[0]['zip'],
-        'recipient_countries' => $recipientCountries,
-        'recipient_country' => $recipientStops[0]['country'],
-        'recipient_zip' => $recipientStops[0]['zip'],
-        'trailer' => trim((string)($_POST['spot_request_ftl_trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
-        'quantity' => trim((string)($_POST['spot_request_ftl_quantity'] ?? '')) ?: '1',
-        'loading_type' => $loadingType,
-        'loading_type_other' => $loadingType === 'other' ? $loadingTypeOther : '',
-        'price' => trim((string)($_POST['spot_request_ftl_price'] ?? '')),
-        'adr' => !empty($_POST['spot_request_ftl_adr']) ? '1' : '0',
-        'b2c' => !empty($_POST['spot_request_ftl_b2c']) ? '1' : '0',
-        'aviso' => !empty($_POST['spot_request_ftl_aviso']) ? '1' : '0',
-        'pallet_exchange' => !empty($_POST['spot_request_ftl_pallet_exchange']) ? '1' : '0',
-    ]];
-}
-
-function wenzel_spot_request_relation_route_label(array $relation): string {
-    $senderStops = wenzel_spot_relation_stops($relation, 'sender');
-    $recipientStops = wenzel_spot_relation_stops($relation, 'recipient');
-    $left = wenzel_spot_stops_compact_label($senderStops);
-    $right = wenzel_spot_stops_compact_label($recipientStops);
-    if ($left === '' && $right === '') { return ''; }
-    return ($left !== '' ? $left : '—').' → '.($right !== '' ? $right : '—');
-}
-
-function wenzel_spot_request_ltl_position_row_html(string $relationIndex, string $positionIndex, array $pos = [], bool $includePrice = true): string {
-    $nameBase = 'spot_request_ltl_relations['.$relationIndex.'][positions]['.$positionIndex.']';
-    $priceCell = $includePrice ? '<td><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($nameBase).'[price]" value="'.e((string)($pos['price'] ?? '')).'" placeholder="z. B. 85,00 EUR je Lademittel"></td>' : '';
-    return '<tr class="js-spot-ltl-position"><td><input class="uk-input uk-text-right" name="'.e($nameBase).'[quantity]" value="'.e((string)($pos['quantity'] ?? '1')).'"></td><td>'.wenzel_spot_request_loading_unit_select_html($nameBase.'[loading_unit_code]', (string)($pos['loading_unit_code'] ?? '')).'</td><td><input class="uk-input" name="'.e($nameBase).'[dimensions]" value="'.e((string)($pos['dimensions'] ?? '')).'" placeholder="L × B"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[height_cm]" value="'.e((string)($pos['height_cm'] ?? '')).'"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[weight_kg]" value="'.e((string)($pos['weight_kg'] ?? '')).'"></td>'.$priceCell.'<td class="uk-text-right"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-position">×</button></td></tr>';
-}
-
-function wenzel_spot_request_ltl_relation_html(string $relationIndex, array $relation = [], bool $includePrice = true): string {
-    $positions = (array)($relation['positions'] ?? []);
-    if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
-    $base = 'spot_request_ltl_relations['.$relationIndex.']';
-    $senderStops = wenzel_spot_relation_stops($relation, 'sender', true);
-    $recipientStops = wenzel_spot_relation_stops($relation, 'recipient', true);
-    $priceHeader = $includePrice ? '<th style="width:160px">Positionspreis</th>' : '';
-    $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ltl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">LTL-/Stückgut-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-relation">×</button></div>';
-    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
-        .wenzel_spot_stops_editor_html($base, 'sender', $senderStops)
-        .wenzel_spot_stops_editor_html($base, 'recipient', $recipientStops)
-        .'</div>';
-    $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[tail_lift]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[tail_lift]" value="1"'.(!empty($relation['tail_lift']) && (string)$relation['tail_lift']==='1'?' checked':'').'> Ladebordwand</label></div>';
-    $html .= '<div class="w-spot-position-box uk-margin-small-top"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><strong>Positionen / Lademittel</strong><div class="w-small w-muted">Mehrere Lademittelpositionen innerhalb dieser Relation möglich.</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-position"><span uk-icon="plus"></span> Position hinzufügen</button></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:90px">Anzahl</th><th style="min-width:240px">Lademittel</th><th style="min-width:170px">Abmessungen</th><th style="width:130px">Höhe cm</th><th style="width:140px">Gewicht kg</th>'.$priceHeader.'<th style="width:52px"></th></tr></thead><tbody class="js-spot-ltl-positions">';
-    foreach ($positions as $i => $pos) { $html .= wenzel_spot_request_ltl_position_row_html($relationIndex, (string)$i, is_array($pos)?$pos:[], $includePrice); }
-    $html .= '</tbody></table></div></div>';
-    $html .= '<template class="js-spot-ltl-position-template">'.wenzel_spot_request_ltl_position_row_html($relationIndex, '__POS_INDEX__', [], $includePrice).'</template>';
-    return $html.'</div>';
-}
-
-function wenzel_spot_request_ltl_positions_html(array $relations = [], bool $includePrice = true): string {
-    if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]]]; }
-    $hint = $includePrice
-        ? 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Preise werden als Einzelpreis je Position erfasst und mit der Anzahl zum Gesamtpreis gerechnet.'
-        : 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Die Anfrage enthält ausschließlich Transportdaten.';
-    $html = '<div class="uk-width-1-1 js-spot-request-ltl"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">LTL-/Stückgut-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-relation"><span uk-icon="plus"></span> LTL-/Stückgut-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ltl_relations_marker" value="1"><div class="js-spot-ltl-relations">';
-    foreach ($relations as $i => $relation) { $html .= wenzel_spot_request_ltl_relation_html((string)$i, is_array($relation)?$relation:[], $includePrice); }
-    $html .= '</div><template class="js-spot-ltl-relation-template">'.wenzel_spot_request_ltl_relation_html('__LTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1']]], $includePrice).'</template>';
-    return $html.'</div></div>';
-}
-
-function wenzel_spot_request_ftl_relation_html(string $relationIndex, array $relation = [], bool $includePrice = true): string {
-    $loading = wenzel_ftl_loading_type_normalize((string)($relation['loading_type'] ?? 'side'));
-    $loadingOther = trim((string)($relation['loading_type_other'] ?? ''));
-    $base = 'spot_request_ftl_relations['.$relationIndex.']';
-    $senderStops = wenzel_spot_relation_stops($relation, 'sender', true);
-    $recipientStops = wenzel_spot_relation_stops($relation, 'recipient', true);
-    $fieldWidth = $includePrice ? 'uk-width-1-4@m' : 'uk-width-1-3@m';
-    $priceField = $includePrice ? '<div class="uk-width-1-4@m"><label>Positionspreis</label><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($base).'[price]" value="'.e((string)($relation['price'] ?? '')).'" placeholder="z. B. 850,00 EUR"></div>' : '';
-    $html = '<div class="uk-card uk-card-default uk-card-body uk-margin-small-top js-spot-ftl-relation w-spot-relation-card"><div class="w-spot-relation-head"><div><div class="w-small w-muted">FTL-Relation</div><h5 class="uk-margin-remove">Relation</h5></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-remove-relation">×</button></div>';
-    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid>'
-        .wenzel_spot_stops_editor_html($base, 'sender', $senderStops)
-        .wenzel_spot_stops_editor_html($base, 'recipient', $recipientStops)
-        .'</div>';
-    $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select js-ftl-loading-type" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>nicht definiert</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option><option value="other"'.selected($loading,'other').'>Sonstiges</option></select></div>'.$priceField.'<div class="uk-width-1-1 js-ftl-loading-other"'.($loading === 'other' ? '' : ' hidden').'><label>Beladung – Beschreibung</label><input class="uk-input" name="'.e($base).'[loading_type_other]" value="'.e($loadingOther).'" placeholder="Beladungsart beschreiben"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
-    $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[pallet_exchange]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[pallet_exchange]" value="1"'.(!empty($relation['pallet_exchange']) && (string)$relation['pallet_exchange']==='1'?' checked':'').'> Lademitteltausch</label></div>';
-    return $html.'</div>';
-}
-
-function wenzel_spot_request_ftl_form_html(array $relations = [], bool $includePrice = true): string {
-    if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side']]; }
-    $hint = $includePrice
-        ? 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Anzahl, Trailerdaten und Positionspreis. Der Gesamtpreis ergibt sich aus Anzahl mal Positionspreis.'
-        : 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger und Trailerdaten. Die Anfrage enthält ausschließlich Transportdaten.';
-    $html = '<div class="uk-width-1-1 js-spot-request-ftl" style="display:none"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">FTL-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-add-relation"><span uk-icon="plus"></span> FTL-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ftl_relations_marker" value="1"><div class="js-spot-ftl-relations">';
-    foreach ($relations as $i => $relation) { $html .= wenzel_spot_request_ftl_relation_html((string)$i, is_array($relation)?$relation:[], $includePrice); }
-    $html .= '</div><template class="js-spot-ftl-relation-template">'.wenzel_spot_request_ftl_relation_html('__FTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side'], $includePrice).'</template>';
-    return $html.'</div></div>';
-}
-
-function wenzel_spot_request_form_script(string $selectId): string {
-    $safeSelectId = e($selectId);
-    return <<<HTML
-<script>(function(){
-  const sel=document.getElementById("{$safeSelectId}");
-  const ltl=[...document.querySelectorAll(".js-spot-request-ltl")];
-  const ftl=[...document.querySelectorAll(".js-spot-request-ftl")];
-  function syncType(){const isFtl=sel&&sel.value==="ftl"; ltl.forEach(el=>el.style.display=isFtl?"none":""); ftl.forEach(el=>el.style.display=isFtl?"":"none"); updateCalculatedPrice();}
-  function syncFtlLoadingOther(scope){
-    (scope||document).querySelectorAll(".js-spot-ftl-relation").forEach(function(rel){
-      const select=rel.querySelector(".js-ftl-loading-type"), field=rel.querySelector(".js-ftl-loading-other");
-      if(field)field.hidden=!(select&&select.value==="other");
-    });
-  }
-  function parseMoney(raw){
-    let value=String(raw||"").trim();
-    if(!/\d/.test(value))return null;
-    value=value.replace(/[^0-9,.-]/g,"");
-    if(!/\d/.test(value))return null;
-    const comma=value.lastIndexOf(","), dot=value.lastIndexOf(".");
-    if(comma>-1&&dot>-1){ if(comma>dot){value=value.replace(/\./g,"").replace(",",".");} else {value=value.replace(/,/g,"");} }
-    else if(comma>-1){value=value.replace(/\./g,"").replace(",",".");}
-    else if((value.match(/\./g)||[]).length>1){const last=value.lastIndexOf("."); value=value.slice(0,last).replace(/\./g,"")+value.slice(last);}
-    const n=Number(value); return Number.isFinite(n)?n:null;
-  }
-  function formatMoney(n){return n.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})+" EUR";}
-  function activePriceInputs(){
-    const isFtl=sel&&sel.value==="ftl"; const root=isFtl?".js-spot-request-ftl":".js-spot-request-ltl";
-    return [...document.querySelectorAll(root+" .js-spot-position-price")].filter(function(el){return !el.disabled;});
-  }
-  function quantityForPriceInput(el){
-    const row=el.closest(".js-spot-ltl-position")||el.closest(".js-spot-ftl-relation");
-    if(!row)return 1;
-    const q=row.querySelector('input[name*="[quantity]"]');
-    const n=parseMoney(q&&q.value?q.value:"1");
-    return n&&n>0?n:1;
-  }
-  function updateCalculatedPrice(){
-    const outputs=[...document.querySelectorAll(".js-spot-calculated-price")]; if(!outputs.length)return;
-    let sum=0, filled=0, invalid=0;
-    activePriceInputs().forEach(function(el){const raw=String(el.value||"").trim(); if(raw==="")return; filled++; const n=parseMoney(raw); if(n===null){invalid++; return;} sum+=n*quantityForPriceInput(el);});
-    let text="Noch keine Positionspreise erfasst";
-    if(filled>0&&invalid===0){text=formatMoney(sum);}
-    else if(filled>0&&invalid>0){text=filled+" Positionspreise erfasst";}
-    outputs.forEach(function(el){ if("value" in el){el.value=text;} else {el.textContent=text;} });
-  }
-  function renumberStops(rel){
-    if(!rel)return;
-    rel.querySelectorAll(".w-spot-stop-editor").forEach(function(editor){
-      const side=editor.dataset.stopSide==="recipient"?"recipient":"sender";
-      editor.querySelectorAll(".js-spot-stop").forEach(function(row,idx){
-        row.querySelectorAll("input,select,textarea").forEach(function(el){
-          if(el.name){el.name=el.name.replace(new RegExp("\\["+side+"_stops\\]\\[[^\\]]+\\]"),"["+side+"_stops]["+idx+"]");}
-        });
-      });
-      const tpl=editor.querySelector(".js-spot-stop-template");
-      if(tpl){tpl.innerHTML=tpl.innerHTML.replace(new RegExp("\\["+side+"_stops\\]\\[[^\\]]+\\]","g"),"["+side+"_stops][__STOP_INDEX__]");}
-    });
-  }
-  function renumberPositions(rel){
-    if(!rel)return;
-    rel.querySelectorAll(".js-spot-ltl-position").forEach(function(row,idx){
-      row.querySelectorAll("input,select,textarea").forEach(function(el){
-        if(el.name){el.name=el.name.replace(/\[positions\]\[[^\]]+\]/,"[positions]["+idx+"]");}
-      });
-    });
-    const tpl=rel.querySelector(".js-spot-ltl-position-template");
-    if(tpl){tpl.innerHTML=tpl.innerHTML.replace(/\[positions\]\[[^\]]+\]/g,"[positions][__POS_INDEX__]");}
-  }
-  function renumberLtl(){
-    document.querySelectorAll(".js-spot-ltl-relations .js-spot-ltl-relation").forEach(function(rel,idx){
-      rel.querySelectorAll("input,select,textarea").forEach(function(el){
-        if(el.name){el.name=el.name.replace(/spot_request_ltl_relations\[[^\]]+\]/,"spot_request_ltl_relations["+idx+"]");}
-      });
-      const tpl=rel.querySelector(".js-spot-ltl-position-template");
-      if(tpl){tpl.innerHTML=tpl.innerHTML.replace(/spot_request_ltl_relations\[[^\]]+\]/g,"spot_request_ltl_relations["+idx+"]");}
-      rel.querySelectorAll(".js-spot-stop-template").forEach(function(stopTpl){stopTpl.innerHTML=stopTpl.innerHTML.replace(/spot_request_ltl_relations\[[^\]]+\]/g,"spot_request_ltl_relations["+idx+"]");});
-      renumberPositions(rel);
-      renumberStops(rel);
-    });
-  }
-  function renumberFtl(){
-    document.querySelectorAll(".js-spot-ftl-relations .js-spot-ftl-relation").forEach(function(rel,idx){
-      rel.querySelectorAll("input,select,textarea").forEach(function(el){
-        if(el.name){el.name=el.name.replace(/spot_request_ftl_relations\[[^\]]+\]/,"spot_request_ftl_relations["+idx+"]");}
-      });
-      rel.querySelectorAll(".js-spot-stop-template").forEach(function(tpl){tpl.innerHTML=tpl.innerHTML.replace(/spot_request_ftl_relations\[[^\]]+\]/g,"spot_request_ftl_relations["+idx+"]");});
-      renumberStops(rel);
-    });
-  }
-  function clearLtlPosition(row){
-    row.querySelectorAll("input").forEach(function(i){ if(i.name.indexOf("quantity")!==-1){i.value="1";} else {i.value="";} });
-    row.querySelectorAll("select").forEach(function(s){s.value=""; s.dispatchEvent(new Event("change",{bubbles:true}));});
-  }
-  function notifySpot(message,status){
-    if(window.UIkit&&window.UIkit.notification){window.UIkit.notification({message:message,status:status||"primary",pos:"top-right"});}
-    else { window.alert(message); }
-  }
-  function selectedCustomerId(){
-    const sel=document.getElementById("spotQuickCustomer");
-    if(sel&&sel.value)return sel.value;
-    const offerCustomer=document.getElementById("spotOfferCustomerId");
-    return offerCustomer&&offerCustomer.value?offerCustomer.value:"";
-  }
-  function closeAddressMenus(){
-    document.querySelectorAll(".js-spot-address-choice-menu").forEach(function(el){el.remove();});
-  }
-  function setField(row,key,value){
-    const el=row&&row.querySelector('[name$="['+key+']"]');
-    if(!el)return;
-    if(el.tagName==="SELECT"&&value&&![...el.options].some(function(o){return o.value===value;})){
-      const opt=document.createElement("option"); opt.value=value; opt.textContent=value; el.appendChild(opt);
-    }
-    el.value=value||"";
-    el.dispatchEvent(new Event("change",{bubbles:true}));
-  }
-  function fillStopFromAddress(editor,address){
-    const body=editor&&editor.querySelector(".js-spot-stops");
-    let row=body&&body.querySelector(".js-spot-stop");
-    const tpl=editor&&editor.querySelector(".js-spot-stop-template");
-    if(!row&&body&&tpl){
-      body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,"0"));
-      row=body.querySelector(".js-spot-stop");
-    }
-    if(!row)return false;
-    setField(row,"name",address.name||"");
-    setField(row,"street",address.street||"");
-    setField(row,"country",address.country||"AT");
-    setField(row,"zip",address.zip||"");
-    setField(row,"city",address.city||"");
-    renumberStops(editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation"));
-    return true;
-  }
-  function addressTitle(address){
-    return [address.label||"Kundenadresse", address.type_label||""].filter(Boolean).join(" · ");
-  }
-  function addressSubline(address){
-    return address.subline||[address.street||"",[(address.country||""),(address.zip||""),(address.city||"")].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  }
-  function showAddressChoices(btn,editor,addresses){
-    closeAddressMenus();
-    const menu=document.createElement("div");
-    menu.className="js-spot-address-choice-menu";
-    menu.style.cssText="position:absolute;z-index:80;min-width:320px;max-width:min(460px,calc(100vw - 32px));background:#fff;border:1px solid #dfe5ed;border-radius:10px;box-shadow:0 18px 42px rgba(17,20,41,.16);padding:6px;";
-    const rect=btn.getBoundingClientRect();
-    menu.style.left=Math.max(12,Math.min(rect.left,window.innerWidth-480))+"px";
-    menu.style.top=(rect.bottom+window.scrollY+6)+"px";
-    addresses.forEach(function(address){
-      const choice=document.createElement("button");
-      choice.type="button";
-      choice.className="uk-button uk-button-text";
-      choice.style.cssText="display:block;width:100%;text-align:left;padding:9px 10px;border-radius:8px;color:#111429;text-transform:none;line-height:1.3;";
-      const strong=document.createElement("strong");
-      strong.style.display="block";
-      strong.textContent=addressTitle(address);
-      const small=document.createElement("span");
-      small.style.cssText="display:block;color:#667085;font-size:.82rem;margin-top:2px;";
-      small.textContent=addressSubline(address);
-      choice.appendChild(strong);
-      choice.appendChild(small);
-      if(address.address_quality_warning){
-        const warn=document.createElement("span");
-        warn.style.cssText="display:block;color:#9a5a00;font-size:.82rem;font-weight:800;margin-top:3px;";
-        warn.textContent=address.address_quality_warning;
-        choice.appendChild(warn);
-      }
-      choice.addEventListener("click",function(){
-        if(address.address_quality_warning){notifySpot(address.address_quality_warning,"warning");}
-        if(fillStopFromAddress(editor,address)){notifySpot("Adresse aus Kundenstammdaten geladen.","success");}
-        closeAddressMenus();
-      });
-      menu.appendChild(choice);
-    });
-    document.body.appendChild(menu);
-  }
-  function loadCustomerAddress(btn){
-    const cid=selectedCustomerId();
-    if(!cid){notifySpot("Bitte zuerst einen Kunden auswählen.","warning");return;}
-    const editor=btn.closest(".w-spot-stop-editor");
-    const old=btn.innerHTML;
-    btn.disabled=true; btn.innerHTML='<span uk-spinner="ratio: .6"></span> Laden';
-    fetch("/admin/offers/price-requests/customer-master-address?"+new URLSearchParams({customer_id:cid}),{credentials:"same-origin",headers:{Accept:"application/json"}})
-      .then(function(r){return r.json().catch(function(){return {ok:false,message:"Antwort konnte nicht gelesen werden."};});})
-      .then(function(data){
-        if(!data.ok){throw new Error(data.message||"Kundenadresse konnte nicht geladen werden.");}
-        const addresses=Array.isArray(data.addresses)?data.addresses:[data.address].filter(Boolean);
-        if(addresses.length>1){showAddressChoices(btn,editor,addresses);}
-        else if(fillStopFromAddress(editor,addresses[0]||{})){notifySpot("Adresse aus Kundenstammdaten geladen.","success");}
-      })
-      .catch(function(err){notifySpot(err.message||"Kundenadresse konnte nicht geladen werden.","danger");})
-      .finally(function(){btn.disabled=false; btn.innerHTML=old;});
-  }
-  if(sel){sel.addEventListener("change",syncType); syncType();}
-  document.addEventListener("input",function(ev){
-    if(ev.target&&ev.target.classList&&ev.target.classList.contains("js-spot-position-price")){updateCalculatedPrice(); return;}
-    if(ev.target&&ev.target.name&&ev.target.name.indexOf("[quantity]")!==-1){updateCalculatedPrice();}
-  });
-  document.addEventListener("change",function(ev){
-    if(ev.target&&ev.target.classList&&ev.target.classList.contains("js-ftl-loading-type")){syncFtlLoadingOther(ev.target.closest(".js-spot-ftl-relation"));}
-  });
-  document.addEventListener("click",function(ev){
-    if(!ev.target.closest(".js-spot-address-choice-menu")&&!ev.target.closest(".js-spot-load-customer-address")){closeAddressMenus();}
-    const loadCustomer=ev.target.closest(".js-spot-load-customer-address");
-    if(loadCustomer){loadCustomerAddress(loadCustomer); return;}
-    const addStop=ev.target.closest(".js-spot-stop-add");
-    if(addStop){
-      const editor=addStop.closest(".w-spot-stop-editor"); const body=editor&&editor.querySelector(".js-spot-stops"); const tpl=editor&&editor.querySelector(".js-spot-stop-template");
-      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__STOP_INDEX__/g,String(body.querySelectorAll(".js-spot-stop").length))); const rel=editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation"); renumberStops(rel); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
-      return;
-    }
-    const removeStop=ev.target.closest(".js-spot-stop-remove");
-    if(removeStop){
-      const editor=removeStop.closest(".w-spot-stop-editor"); const body=editor&&editor.querySelector(".js-spot-stops"); const row=removeStop.closest(".js-spot-stop"); const rows=body?[...body.querySelectorAll(".js-spot-stop")]:[];
-      if(rows.length>1&&row){row.remove();}else if(row){row.querySelectorAll("input").forEach(i=>i.value=""); row.querySelectorAll("select").forEach(s=>s.value="AT");}
-      renumberStops(editor&&editor.closest(".js-spot-ltl-relation,.js-spot-ftl-relation")); return;
-    }
-    const addRel=ev.target.closest(".js-spot-ltl-add-relation");
-    if(addRel){
-      const root=addRel.closest(".js-spot-request-ltl"); const body=root&&root.querySelector(".js-spot-ltl-relations"); const tpl=root&&root.querySelector(".js-spot-ltl-relation-template");
-      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__LTL_INDEX__/g,String(body.querySelectorAll(".js-spot-ltl-relation").length)).replace(/__POS_INDEX__/g,"0")); renumberLtl(); updateCalculatedPrice(); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
-      return;
-    }
-    const remRel=ev.target.closest(".js-spot-ltl-remove-relation");
-    if(remRel){const rel=remRel.closest(".js-spot-ltl-relation"); if(rel){rel.remove(); renumberLtl(); updateCalculatedPrice();} return;}
-    const add=ev.target.closest(".js-spot-ltl-add-position");
-    if(add){
-      const rel=add.closest(".js-spot-ltl-relation"); const body=rel&&rel.querySelector(".js-spot-ltl-positions"); const tpl=rel&&rel.querySelector(".js-spot-ltl-position-template");
-      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__POS_INDEX__/g,String(body.querySelectorAll(".js-spot-ltl-position").length))); renumberPositions(rel); updateCalculatedPrice(); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
-      return;
-    }
-    const rem=ev.target.closest(".js-spot-ltl-remove-position");
-    if(rem){
-      const rel=rem.closest(".js-spot-ltl-relation"); const body=rem.closest(".js-spot-ltl-positions"); const rows=body?[...body.querySelectorAll(".js-spot-ltl-position")]:[]; const row=rem.closest(".js-spot-ltl-position");
-      if(rows.length>1&&row){row.remove(); renumberPositions(rel);} else if(row){clearLtlPosition(row);} updateCalculatedPrice(); return;
-    }
-    const addFtl=ev.target.closest(".js-spot-ftl-add-relation");
-    if(addFtl){
-      const root=addFtl.closest(".js-spot-request-ftl"); const body=root&&root.querySelector(".js-spot-ftl-relations"); const tpl=root&&root.querySelector(".js-spot-ftl-relation-template");
-      if(body&&tpl){body.insertAdjacentHTML("beforeend",tpl.innerHTML.replace(/__FTL_INDEX__/g,String(body.querySelectorAll(".js-spot-ftl-relation").length))); renumberFtl(); syncFtlLoadingOther(body); updateCalculatedPrice(); if(window.UIkit&&window.UIkit.update){window.UIkit.update(body);}}
-      return;
-    }
-    const remFtl=ev.target.closest(".js-spot-ftl-remove-relation");
-    if(remFtl){const rel=remFtl.closest(".js-spot-ftl-relation"); if(rel){rel.remove(); renumberFtl(); updateCalculatedPrice();} return;}
-    setTimeout(updateCalculatedPrice,0);
-  });
-  syncFtlLoadingOther(document);
-  updateCalculatedPrice();
-})();</script>
-HTML;
-}
-
-function wenzel_spot_price_request_payload_from_post(array $dataJson): array {
-    $type = strtolower(trim((string)($_POST['spot_request_type'] ?? ($dataJson['spot_request_type'] ?? 'ltl'))));
-    $type = wenzel_spot_request_type_normalize($type);
-    $payload = [
-        'type' => $type,
-        'loading_date_from' => trim((string)($_POST['spot_request_loading_date_from'] ?? '')),
-        'loading_date_to' => trim((string)($_POST['spot_request_loading_date_to'] ?? '')),
-        'transit_time' => trim((string)($_POST['spot_request_transit_time'] ?? '')),
-        'note' => trim((string)($_POST['spot_request_note'] ?? '')),
-        // Bereits versandte Anforderungen bleiben als Snapshot erhalten, auch wenn
-        // Stammdaten oder die Transportpositionen später bearbeitet werden.
-        'load_securing' => is_array($dataJson['load_securing'] ?? null) ? $dataJson['load_securing'] : [],
-    ];
-    if ($type === 'ftl') {
-        $relations = wenzel_spot_request_ftl_relations_from_post();
-        $first = $relations[0] ?? [];
-        $payload += [
-            'relations' => $relations,
-            'sender_stops' => (array)($first['sender_stops'] ?? []),
-            'recipient_stops' => (array)($first['recipient_stops'] ?? []),
-            'sender_countries' => (array)($first['sender_countries'] ?? []),
-            'sender_country' => (string)($first['sender_country'] ?? ''),
-            'sender_zip' => (string)($first['sender_zip'] ?? ''),
-            'recipient_countries' => (array)($first['recipient_countries'] ?? []),
-            'recipient_country' => (string)($first['recipient_country'] ?? ''),
-            'recipient_zip' => (string)($first['recipient_zip'] ?? ''),
-            'trailer' => trim((string)($first['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
-            'loading_type' => trim((string)($first['loading_type'] ?? 'side')) ?: 'side',
-            'loading_type_other' => trim((string)($first['loading_type_other'] ?? '')),
-            'adr' => (string)($first['adr'] ?? '0'),
-            'b2c' => (string)($first['b2c'] ?? '0'),
-            'aviso' => (string)($first['aviso'] ?? '0'),
-            'pallet_exchange' => (string)($first['pallet_exchange'] ?? '0'),
-        ];
-    } else {
-        $relations = wenzel_spot_request_ltl_relations_from_post();
-        $first = $relations[0] ?? [];
-        $positions = (array)($first['positions'] ?? []);
-        $firstPosition = $positions[0] ?? [];
-        $payload += [
-            'relations' => $relations,
-            'sender_stops' => (array)($first['sender_stops'] ?? []),
-            'recipient_stops' => (array)($first['recipient_stops'] ?? []),
-            'sender_countries' => (array)($first['sender_countries'] ?? []),
-            'sender_country' => (string)($first['sender_country'] ?? ''),
-            'sender_zip' => (string)($first['sender_zip'] ?? ''),
-            'recipient_countries' => (array)($first['recipient_countries'] ?? []),
-            'recipient_country' => (string)($first['recipient_country'] ?? ''),
-            'recipient_zip' => (string)($first['recipient_zip'] ?? ''),
-            'positions' => $positions,
-            // Legacy-Felder für bestehende Anzeigen/Übernahmen und einfache Auswertungen.
-            'loading_unit' => trim((string)($firstPosition['loading_unit_label'] ?? '')),
-            'loading_unit_code' => trim((string)($firstPosition['loading_unit_code'] ?? '')),
-            'dimensions' => trim((string)($firstPosition['dimensions'] ?? '')),
-            'height_cm' => trim((string)($firstPosition['height_cm'] ?? '')),
-            'weight_kg' => trim((string)($firstPosition['weight_kg'] ?? '')),
-            'adr' => (string)($first['adr'] ?? '0'),
-            'b2c' => (string)($first['b2c'] ?? '0'),
-            'aviso' => (string)($first['aviso'] ?? '0'),
-            'tail_lift' => (string)($first['tail_lift'] ?? '0'),
-        ];
-    }
-    return $payload;
-}
-
-function wenzel_spot_price_request_summary_html(array $payload): string {
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $relations = (array)($payload['relations'] ?? []);
-    if (!$relations) {
-        if ($type === 'ftl') {
-            $relations = [[
-                'sender_stops' => (array)($payload['sender_stops'] ?? []),
-                'recipient_stops' => (array)($payload['recipient_stops'] ?? []),
-                'sender_countries' => (array)($payload['sender_countries'] ?? []),
-                'sender_country' => (string)($payload['sender_country'] ?? ''),
-                'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-                'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-                'recipient_country' => (string)($payload['recipient_country'] ?? ''),
-                'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-                'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
-                'loading_type' => (string)($payload['loading_type'] ?? 'side'),
-                'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
-                'adr' => (string)($payload['adr'] ?? '0'),
-                'b2c' => (string)($payload['b2c'] ?? '0'),
-                'aviso' => (string)($payload['aviso'] ?? '0'),
-                'pallet_exchange' => (string)($payload['pallet_exchange'] ?? '0'),
-            ]];
-        } else {
-            $positions = (array)($payload['positions'] ?? []);
-            if (!$positions && (trim((string)($payload['loading_unit'] ?? '')) !== '' || trim((string)($payload['weight_kg'] ?? '')) !== '')) {
-                $positions = [[
-                    'quantity' => '1',
-                    'loading_unit_label' => (string)($payload['loading_unit'] ?? ''),
-                    'loading_unit_code' => (string)($payload['loading_unit_code'] ?? ''),
-                    'dimensions' => (string)($payload['dimensions'] ?? ''),
-                    'height_cm' => (string)($payload['height_cm'] ?? ''),
-                    'weight_kg' => (string)($payload['weight_kg'] ?? ''),
-                ]];
-            }
-            $relations = [[
-                'sender_stops' => (array)($payload['sender_stops'] ?? []),
-                'recipient_stops' => (array)($payload['recipient_stops'] ?? []),
-                'sender_countries' => (array)($payload['sender_countries'] ?? []),
-                'sender_country' => (string)($payload['sender_country'] ?? ''),
-                'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-                'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-                'recipient_country' => (string)($payload['recipient_country'] ?? ''),
-                'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-                'positions' => $positions,
-                'adr' => (string)($payload['adr'] ?? '0'),
-                'b2c' => (string)($payload['b2c'] ?? '0'),
-                'aviso' => (string)($payload['aviso'] ?? '0'),
-                'tail_lift' => (string)($payload['tail_lift'] ?? '0'),
-            ]];
-        }
-    }
-    $from = trim((string)($payload['loading_date_from'] ?? ''));
-    $to = trim((string)($payload['loading_date_to'] ?? ''));
-    $date = $from !== '' ? date('d.m.Y', strtotime($from)) : '';
-    if ($to !== '' && $to !== $from) { $date .= ($date!==''?' bis ':'').date('d.m.Y', strtotime($to)); }
-    $rows = [
-        'Art' => wenzel_spot_request_type_label($type),
-        'Relationen / Bereiche' => (string)count($relations),
-        'Route' => wenzel_spot_request_route_label($payload),
-        'Ladedatum' => $date,
-        'Laufzeit' => (string)($payload['transit_time'] ?? ''),
-    ];
-    if (trim((string)($payload['note'] ?? '')) !== '') { $rows['Notiz'] = (string)$payload['note']; }
-    $html = '<table class="uk-table uk-table-small uk-table-divider w-spot-request-summary"><tbody>';
-    foreach ($rows as $k=>$v) { $html .= '<tr><th style="width:190px">'.e((string)$k).'</th><td>'.($v!==''?nl2br(e((string)$v)):'—').'</td></tr>'; }
-    $html .= '<tr><th>'.($type === 'ftl' ? 'FTL-Relationen' : wenzel_spot_request_type_label($type).'-Relationen').'</th><td><div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead>';
-    if ($type === 'ftl') {
-        $html .= '<tr><th>Route</th><th>Trailer</th><th>Beladung</th><th>Positionspreis</th><th>Optionen</th></tr></thead><tbody>';
-        foreach ($relations as $rel) {
-            if (!is_array($rel)) { continue; }
-            $opts = [];
-            foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
-            $relPrice = trim((string)($rel['price'] ?? ''));
-            $html .= '<tr><td>'.e(wenzel_spot_request_relation_route_label($rel)).'</td><td>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</td><td>'.e($loadingType).'</td><td>'.($relPrice !== '' ? e($relPrice) : '—').'</td><td>'.($opts ? e(implode(', ', $opts)) : '—').'</td></tr>';
-        }
-    } else {
-        $html .= '<tr><th>Route</th><th>Optionen</th><th>Positionen</th></tr></thead><tbody>';
-        foreach ($relations as $rel) {
-            if (!is_array($rel)) { continue; }
-            $opts = [];
-            foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-            $positions = (array)($rel['positions'] ?? []);
-            $posHtml = '—';
-            if ($positions) {
-                $posHtml = '<table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Abmessungen</th><th>Höhe</th><th>Gewicht</th><th>Positionspreis</th></tr></thead><tbody>';
-                foreach ($positions as $pos) {
-                    if (!is_array($pos)) { continue; }
-                    $height = trim((string)($pos['height_cm'] ?? ''));
-                    $weight = trim((string)($pos['weight_kg'] ?? ''));
-                    $posPrice = trim((string)($pos['price'] ?? ''));
-                    $posHtml .= '<tr><td>'.e((string)($pos['quantity'] ?? '1')).'</td><td>'.e((string)($pos['loading_unit_label'] ?? $pos['loading_unit_code'] ?? '')).'</td><td>'.e((string)($pos['dimensions'] ?? '')).'</td><td>'.($height !== '' ? e($height).' cm' : '—').'</td><td>'.($weight !== '' ? e($weight).' kg' : '—').'</td><td>'.($posPrice !== '' ? e($posPrice) : '—').'</td></tr>';
-                }
-                $posHtml .= '</tbody></table>';
-            }
-            $html .= '<tr><td>'.e(wenzel_spot_request_relation_route_label($rel)).'</td><td>'.($opts ? e(implode(', ', $opts)) : '—').'</td><td>'.$posHtml.'</td></tr>';
-        }
-    }
-    $html .= '</tbody></table></div></td></tr>';
-    $loadSecuringHtml = \App\Services\LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []));
-    if ($loadSecuringHtml !== '') {
-        $html .= '<tr><th>Ladungssicherung</th><td>'.$loadSecuringHtml.'</td></tr>';
-    }
-    return $html.'</tbody></table>';
-}
-
-
-function wenzel_spot_price_request_email_button(string $href, string $label, string $bg, string $color = '#111429', string $border = ''): string {
-    $borderCss = $border !== '' ? 'border:1px solid '.$border.';' : 'border:1px solid '.$bg.';';
-    return '<a href="'.e($href).'" style="display:inline-block;margin:0 8px 8px 0;background:'.e($bg).';color:'.e($color).';text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px;'.$borderCss.'">'.e($label).'</a>';
-}
-
-function wenzel_spot_price_request_email_summary_html(array $payload): string {
-    $type = wenzel_spot_request_type_normalize((string)($payload['type'] ?? 'ltl'));
-    $relations = wenzel_spot_price_request_form_relations($payload, $type === 'ftl' ? 'ftl' : $type);
-    $from = trim((string)($payload['loading_date_from'] ?? ''));
-    $to = trim((string)($payload['loading_date_to'] ?? ''));
-    $date = $from !== '' ? date('d.m.Y', strtotime($from)) : '';
-    if ($to !== '' && $to !== $from) { $date .= ($date !== '' ? ' bis ' : '').date('d.m.Y', strtotime($to)); }
-    $facts = [
-        'Art' => wenzel_spot_request_type_label($type),
-        'Route' => wenzel_spot_request_route_label($payload),
-        'Ladedatum' => $date !== '' ? $date : '—',
-        'Regellaufzeit' => trim((string)($payload['transit_time'] ?? '')) !== '' ? trim((string)$payload['transit_time']) : '—',
-        'Umfang' => count($relations).' Relation'.(count($relations) === 1 ? '' : 'en'),
-    ];
-    $html = '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:16px 0 10px">';
-    foreach ($facts as $label => $value) {
-        $html .= '<tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">'.e($label).'</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;color:#111429;font-size:14px;font-weight:700">'.nl2br(e((string)$value)).'</td></tr>';
-    }
-    $html .= '</table>';
-    $html .= '<div style="margin-top:14px;border:1px solid #e4e8ef;border-radius:14px;overflow:hidden">';
-    $html .= '<div style="background:#111429;color:#fff;padding:10px 13px;font-weight:800">Transportdaten</div>';
-    if (!$relations) {
-        $html .= '<div style="padding:12px 13px;color:#667085">Keine Relation erfasst.</div>';
-    } else {
-        foreach ($relations as $idx => $rel) {
-            if (!is_array($rel)) { continue; }
-            $route = wenzel_spot_request_relation_route_label($rel);
-            $html .= '<div style="padding:12px 13px;border-top:1px solid #edf0f4">';
-            $html .= '<div style="font-weight:800;color:#111429;margin-bottom:6px">'.e(($idx+1).'. '.$route).'</div>';
-            $senderFull = wenzel_spot_stops_full_label(wenzel_spot_relation_stops($rel, 'sender'));
-            $recipientFull = wenzel_spot_stops_full_label(wenzel_spot_relation_stops($rel, 'recipient'));
-            if ($senderFull !== '' || $recipientFull !== '') {
-                $html .= '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;margin:5px 0 9px;font-size:12px;background:#f7f9fb"><tr>';
-                $html .= '<td style="width:50%;vertical-align:top;padding:7px 8px;border-right:1px solid #e4e8ef"><span style="color:#667085;font-weight:700">Absender / Abholstellen</span><br>'.($senderFull !== '' ? nl2br(e($senderFull)) : '—').'</td>';
-                $html .= '<td style="width:50%;vertical-align:top;padding:7px 8px"><span style="color:#667085;font-weight:700">Empfänger / Zustellstellen</span><br>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</td></tr></table>';
-            }
-            if ($type === 'ftl') {
-                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
-                $opts = [];
-                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-                $html .= '<div style="color:#344054;font-size:14px">Trailer: <strong>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</strong> · Beladung: <strong>'.e($loadingType).'</strong>'.($opts ? ' · Optionen: <strong>'.e(implode(', ', $opts)).'</strong>' : '').'</div>';
-            } else {
-                $opts = [];
-                foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-                if ($opts) { $html .= '<div style="color:#344054;font-size:14px;margin-bottom:8px">Optionen: <strong>'.e(implode(', ', $opts)).'</strong></div>'; }
-                $positions = (array)($rel['positions'] ?? []);
-                if ($positions) {
-                    $html .= '<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th align="left" style="padding:7px;border-bottom:1px solid #e4e8ef;color:#667085">Anzahl</th><th align="left" style="padding:7px;border-bottom:1px solid #e4e8ef;color:#667085">Lademittel</th><th align="left" style="padding:7px;border-bottom:1px solid #e4e8ef;color:#667085">Gewicht / Höhe</th><th align="left" style="padding:7px;border-bottom:1px solid #e4e8ef;color:#667085">Beschreibung</th></tr></thead><tbody>';
-                    foreach ($positions as $pos) {
-                        if (!is_array($pos)) { continue; }
-                        $unit = trim((string)($pos['loading_unit_label'] ?? $pos['loading_unit_code'] ?? ''));
-                        $dim = trim((string)($pos['dimensions'] ?? ''));
-                        $height = trim((string)($pos['height_cm'] ?? ''));
-                        $weight = trim((string)($pos['weight_kg'] ?? ''));
-                        $desc = trim((string)($pos['description'] ?? ''));
-                        $meta = [];
-                        if ($weight !== '') { $meta[] = $weight.' kg'; }
-                        if ($height !== '') { $meta[] = 'Höhe '.$height.' cm'; }
-                        $html .= '<tr><td style="padding:7px;border-bottom:1px solid #f0f2f5">'.e((string)($pos['quantity'] ?? '1')).'</td><td style="padding:7px;border-bottom:1px solid #f0f2f5"><strong>'.e($unit !== '' ? $unit : '—').'</strong>'.($dim !== '' ? '<br><span style="color:#667085">'.e($dim).'</span>' : '').'</td><td style="padding:7px;border-bottom:1px solid #f0f2f5">'.e($meta ? implode(' · ', $meta) : '—').'</td><td style="padding:7px;border-bottom:1px solid #f0f2f5">'.e($desc !== '' ? $desc : '—').'</td></tr>';
-                    }
-                    $html .= '</tbody></table>';
-                }
-            }
-            $html .= '</div>';
-        }
-    }
-    $html .= '</div>';
-    $note = trim((string)($payload['note'] ?? ''));
-    if ($note !== '') {
-        $html .= '<div style="margin-top:14px;padding:12px 13px;background:#fff8e6;border:1px solid #f2dfaa;border-radius:12px;color:#4d3b00"><strong>Zusätzliche Information</strong><br>'.nl2br(e($note)).'</div>';
-    }
-    $html .= \App\Services\LoadSecuringService::snapshotHtml((array)($payload['load_securing'] ?? []), true);
-    return $html;
-}
-
-function wenzel_spot_price_request_notify_creator_status(PDO $pdo, int $requestId, string $oldStatus, string $newStatus, string $trigger = ''): void {
-    $oldStatus = trim($oldStatus) !== '' ? trim($oldStatus) : 'submitted';
-    $newStatus = trim($newStatus) !== '' ? trim($newStatus) : 'submitted';
-    if ($oldStatus === $newStatus) { return; }
-    $r = wenzel_spot_price_request_full($pdo, $requestId);
-    if (!$r) { return; }
-    $st = $pdo->prepare('SELECT u.name, u.email FROM users u JOIN spot_price_requests spr ON spr.created_by=u.id WHERE spr.id=:id LIMIT 1');
-    $st->execute([':id'=>$requestId]);
-    $creator = $st->fetch() ?: [];
-    $to = trim((string)($creator['email'] ?? ''));
-    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { return; }
-    [$fromEmail,$fromName,$replyTo] = wenzel_mail_sender_context(Auth::user() ?: []);
-    $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
-    $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
-    $customer = trim((string)($r['customer_name'] ?? '')) !== '' ? (string)$r['customer_name'] : 'ohne Kunde';
-    $subject = 'Statusänderung Tagespreis-Preisanfrage #'.$requestId.': '.wenzel_spot_request_status_label($newStatus);
-    $actor = trim((string)((Auth::user()['name'] ?? '') ?: 'System'));
-    $link = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.(int)$requestId);
-    $price = wenzel_spot_price_request_price_summary($r);
-    $note = trim((string)($r['dispatcher_note'] ?? ''));
-    $body = '<div style="'.wenzel_mail_base_style('1.55').';max-width:760px"><div style="background:#111429;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0"><div style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d0;font-weight:800">Tagespreis-Preisanfrage</div><h2 style="margin:6px 0 0;font-size:22px;line-height:1.25;color:#fff">Status geändert: '.e(wenzel_spot_request_status_label($newStatus)).'</h2></div><div style="border:1px solid #e4e8ef;border-top:0;border-radius:0 0 16px 16px;padding:18px 20px;background:#fff"><p style="margin-top:0">Die Preisanfrage <strong>#'.(int)$requestId.'</strong> wurde von <strong>'.e($actor).'</strong> geändert.</p><table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:separate;border-spacing:0 8px;margin:12px 0"><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status vorher</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e(wenzel_spot_request_status_label($oldStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Status neu</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:800">'.e(wenzel_spot_request_status_label($newStatus)).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Kunde</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($customer).'</td></tr><tr><td style="width:150px;padding:9px 11px;background:#f5f7f9;border-radius:8px 0 0 8px;color:#667085;font-size:13px;font-weight:700">Preisantwort</td><td style="padding:9px 11px;background:#f5f7f9;border-radius:0 8px 8px 0;font-weight:700">'.e($price !== '' ? $price : 'offen').'</td></tr></table>'.($note !== '' ? '<div style="margin:12px 0;padding:12px 13px;background:#f5f7f9;border-radius:12px"><strong>Hinweis / Antwort</strong><br>'.nl2br(e($note)).'</div>' : '').'<p style="margin-bottom:0"><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:800;padding:12px 16px;border-radius:10px">Preisanfrage öffnen</a></p></div></div>';
-    try {
-        wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true);
-    } catch (Throwable $e) {
-        error_log('Spot price request creator status mail failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_spot_price_request_set_status(PDO $pdo, int $requestId, string $newStatus, string $note = '', bool $markResponded = false): void {
-    $r = wenzel_spot_price_request_full($pdo, $requestId);
-    if (!$r) { throw new RuntimeException('Preisanfrage nicht gefunden.'); }
-    if (!isset(wenzel_spot_request_statuses()[$newStatus])) { throw new RuntimeException('Ungültiger Status.'); }
-    $oldStatus = (string)($r['status_code'] ?? 'submitted');
-    $uid = (int)(current_user_id() ?: 0);
-    $extra = '';
-    $params = [':status'=>$newStatus, ':uid'=>$uid, ':id'=>$requestId];
-    if ($note !== '') { $extra .= ', dispatcher_note=:note'; $params[':note'] = $note; }
-    if ($markResponded || in_array($newStatus, ['answered','rejected','cancelled'], true)) { $extra .= ', responded_by=:uid2, responded_at=NOW()'; $params[':uid2'] = $uid; }
-    $pdo->prepare('UPDATE spot_price_requests SET status_code=:status, updated_by=:uid, updated_at=NOW()'.$extra.' WHERE id=:id')->execute($params);
-    wenzel_spot_price_request_notify_creator_status($pdo, $requestId, $oldStatus, $newStatus, 'status_update');
-}
-
-function wenzel_spot_price_request_response_statuses(): array {
-    return ['pending'=>'Offen', 'answered'=>'Preis abgegeben', 'rejected'=>'Abgelehnt'];
-}
-
-function wenzel_spot_price_request_response_status_label(string $status): string {
-    $statuses = wenzel_spot_price_request_response_statuses();
-    return $statuses[$status] ?? $statuses['pending'];
-}
-
-function wenzel_spot_price_request_response_counts(array $request): array {
-    $counts = ['total'=>0, 'pending'=>0, 'answered'=>0, 'rejected'=>0];
-    foreach ((array)($request['dispatchers'] ?? []) as $d) {
-        $counts['total']++;
-        $status = (string)($d['response_status'] ?? 'pending');
-        if (!isset($counts[$status])) { $status = 'pending'; }
-        $counts[$status]++;
-    }
-    return $counts;
-}
-
-function wenzel_spot_price_request_sync_response_status(PDO $pdo, int $requestId): void {
-    $r = wenzel_spot_price_request_full($pdo, $requestId);
-    if (!$r) { return; }
-    $oldStatus = (string)($r['status_code'] ?? 'submitted');
-    $counts = wenzel_spot_price_request_response_counts($r);
-    $newStatus = 'submitted';
-    if ($counts['answered'] > 0) { $newStatus = 'answered'; }
-    elseif ($counts['total'] > 0 && $counts['rejected'] === $counts['total']) { $newStatus = 'rejected'; }
-    elseif (($counts['answered'] + $counts['rejected']) > 0) { $newStatus = 'in_progress'; }
-    $uid = (int)(current_user_id() ?: 0);
-    $pdo->prepare('UPDATE spot_price_requests SET status_code=:status, updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':status'=>$newStatus, ':uid'=>$uid, ':id'=>$requestId]);
-    wenzel_spot_price_request_notify_creator_status($pdo, $requestId, $oldStatus, $newStatus, 'dispatcher_response');
-}
-
-function wenzel_spot_price_request_save_dispatcher_response(PDO $pdo, int $requestId, int $userId, string $status, string $price, string $note, array $payload = []): void {
-    if ($requestId <= 0 || $userId <= 0) { throw new RuntimeException('Antwort konnte keinem User zugeordnet werden.'); }
-    $statuses = wenzel_spot_price_request_response_statuses();
-    if (!isset($statuses[$status])) { $status = 'pending'; }
-    if ($status === 'pending' && ($price !== '' || $note !== '')) { $status = 'answered'; }
-    $json = $payload ? json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) : null;
-    $responded = ($status !== 'pending' || $price !== '' || $note !== '');
-    wenzel_spot_price_request_insert_dispatcher($pdo, $requestId, $userId);
-    $pdo->prepare('UPDATE spot_price_request_dispatchers SET response_status=:status, response_price=:price, response_note=:note, response_data_json=:json, responded_at='.($responded ? 'NOW()' : 'NULL').' WHERE request_id=:rid AND user_id=:uid')
-        ->execute([':status'=>$status, ':price'=>$price, ':note'=>$note, ':json'=>$json, ':rid'=>$requestId, ':uid'=>$userId]);
-    try { Audit::log('spot.price_request.dispatcher_response', $userId, 'spot_price_request', (string)$requestId, ['status'=>$status, 'price'=>$price]); } catch (Throwable) {}
-    wenzel_spot_price_request_sync_response_status($pdo, $requestId);
-}
-
-function wenzel_spot_price_request_payload_price_values(array $payload): array {
-    $prices = [];
-    $topPayloadPrice = trim((string)($payload['price'] ?? ''));
-    if ($topPayloadPrice !== '') { $prices[$topPayloadPrice] = $topPayloadPrice; }
-    $relations = (array)($payload['relations'] ?? []);
-    foreach ($relations as $rel) {
-        if (!is_array($rel)) { continue; }
-        $relPrice = trim((string)($rel['price'] ?? ''));
-        if ($relPrice !== '') { $prices[$relPrice] = $relPrice; }
-        foreach ((array)($rel['positions'] ?? []) as $pos) {
-            if (!is_array($pos)) { continue; }
-            $posPrice = trim((string)($pos['price'] ?? ''));
-            if ($posPrice !== '') { $prices[$posPrice] = $posPrice; }
-        }
-    }
-    return array_values($prices);
-}
-
-function wenzel_spot_price_request_payload_price_items(array $payload): array {
-    $items = [];
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $relations = (array)($payload['relations'] ?? []);
-    if (!$relations) {
-        if ($type === 'ftl') {
-            $relations = [[
-                'price' => (string)($payload['price'] ?? ''),
-                'quantity' => trim((string)($payload['quantity'] ?? '')) ?: '1',
-            ]];
-        } else {
-            $positions = (array)($payload['positions'] ?? []);
-            if (!$positions && trim((string)($payload['price'] ?? '')) !== '') {
-                $positions = [['price' => (string)$payload['price'], 'quantity' => (string)($payload['quantity'] ?? '1')]];
-            }
-            $relations = [['positions' => $positions, 'price' => (string)($payload['price'] ?? '')]];
-        }
-    }
-    foreach ($relations as $relIndex => $rel) {
-        if (!is_array($rel)) { continue; }
-        if ($type === 'ftl') {
-            $price = trim((string)($rel['price'] ?? ''));
-            $quantity = trim((string)($rel['quantity'] ?? '1'));
-            if ($price !== '') { $items[] = ['label' => 'FTL-Relation '.((int)$relIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
-            continue;
-        }
-        $positions = (array)($rel['positions'] ?? []);
-        if (!$positions && trim((string)($rel['price'] ?? '')) !== '') {
-            $positions = [['price' => (string)$rel['price'], 'quantity' => (string)($rel['quantity'] ?? '1')]];
-        }
-        foreach ($positions as $posIndex => $pos) {
-            if (!is_array($pos)) { continue; }
-            $price = trim((string)($pos['price'] ?? ''));
-            $quantity = trim((string)($pos['quantity'] ?? '1'));
-            if ($price !== '') { $items[] = ['label' => wenzel_spot_request_type_label($type).'-Position '.((int)$relIndex + 1).'.'.((int)$posIndex + 1), 'price' => $price, 'quantity' => $quantity !== '' ? $quantity : '1']; }
-        }
-    }
-    return $items;
-}
-function wenzel_spot_price_request_expected_price_count(array $payload): int {
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $relations = (array)($payload['relations'] ?? []);
-    if (!$relations) {
-        if ($type === 'ftl') { return 1; }
-        $positions = (array)($payload['positions'] ?? []);
-        return max(1, count(array_filter($positions, static fn($p) => is_array($p))));
-    }
-    $count = 0;
-    foreach ($relations as $rel) {
-        if (!is_array($rel)) { continue; }
-        if ($type === 'ftl') { $count++; continue; }
-        $positions = (array)($rel['positions'] ?? []);
-        $posCount = count(array_filter($positions, static fn($p) => is_array($p)));
-        $count += max(1, $posCount);
-    }
-    return max(1, $count);
-}
-
-function wenzel_spot_price_request_payload_prices_complete(array $payload): bool {
-    $items = wenzel_spot_price_request_payload_price_items($payload);
-    return count($items) >= wenzel_spot_price_request_expected_price_count($payload);
-}
-
-
-function wenzel_spot_price_request_parse_money_amount(string $raw): ?float {
-    $value = trim($raw);
-    if ($value === '' || !preg_match('/\d/u', $value)) { return null; }
-    $value = preg_replace('/[^0-9,\.\-]/u', '', $value) ?? '';
-    if ($value === '' || !preg_match('/\d/u', $value)) { return null; }
-    $commaPos = strrpos($value, ',');
-    $dotPos = strrpos($value, '.');
-    if ($commaPos !== false && $dotPos !== false) {
-        if ($commaPos > $dotPos) {
-            $value = str_replace('.', '', $value);
-            $value = str_replace(',', '.', $value);
-        } else {
-            $value = str_replace(',', '', $value);
-        }
-    } elseif ($commaPos !== false) {
-        $value = str_replace('.', '', $value);
-        $value = str_replace(',', '.', $value);
-    } elseif (substr_count($value, '.') > 1) {
-        $last = strrpos($value, '.');
-        $value = str_replace('.', '', substr($value, 0, $last)) . substr($value, $last);
-    }
-    return is_numeric($value) ? (float)$value : null;
-}
-
-function wenzel_spot_price_request_price_currency(string $raw): string {
-    $upper = strtoupper($raw);
-    if (str_contains($upper, 'USD') || str_contains($upper, '$')) { return 'USD'; }
-    if (str_contains($upper, 'CHF')) { return 'CHF'; }
-    return 'EUR';
-}
-
-function wenzel_spot_price_request_calculated_price_summary(array $payload): string {
-    $items = wenzel_spot_price_request_payload_price_items($payload);
-    $expected = wenzel_spot_price_request_expected_price_count($payload);
-    if (!$items) { return ''; }
-    if (count($items) < $expected) { return count($items).' von '.$expected.' Positionspreisen erfasst'; }
-    $sum = 0.0;
-    $currency = null;
-    foreach ($items as $item) {
-        $raw = (string)($item['price'] ?? '');
-        $amount = wenzel_spot_price_request_parse_money_amount($raw);
-        $itemCurrency = wenzel_spot_price_request_price_currency($raw);
-        if ($amount === null) { return count($items) === 1 ? $raw : count($items).' Positionspreise erfasst'; }
-        if ($currency === null) { $currency = $itemCurrency; }
-        elseif ($currency !== $itemCurrency) { return count($items).' Positionspreise erfasst'; }
-        $quantity = wenzel_spot_price_request_parse_money_amount((string)($item['quantity'] ?? '1'));
-        if ($quantity === null || $quantity <= 0) { $quantity = 1.0; }
-        $sum += $amount * $quantity;
-    }
-    return number_format($sum, 2, ',', '.') . ' ' . ($currency ?: 'EUR');
-}
-
-function wenzel_spot_price_request_price_summary(array $request): string {
-    $payload = $request['payload'] ?? json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $calculated = wenzel_spot_price_request_calculated_price_summary($payload);
-    if ($calculated !== '') { return $calculated; }
-    // Legacy-Fallback: ältere Datensätze können noch einen manuellen Gesamtpreis enthalten.
-    return trim((string)($request['dispatcher_price'] ?? ''));
-}
-
-function wenzel_spot_price_request_date_label(array $payload): string {
-    $from = trim((string)($payload['loading_date_from'] ?? ''));
-    $to = trim((string)($payload['loading_date_to'] ?? ''));
-    $parts = [];
-    if ($from !== '') { $ts = strtotime($from); $parts[] = $ts ? date('d.m.Y', $ts) : $from; }
-    if ($to !== '' && $to !== $from) { $ts = strtotime($to); $parts[] = $ts ? date('d.m.Y', $ts) : $to; }
-    return implode(' bis ', $parts);
-}
-
-function wenzel_spot_price_request_counts(array $payload): array {
-    $type = wenzel_spot_request_type_normalize((string)($payload['type'] ?? 'ltl'));
-    $relations = wenzel_spot_price_request_form_relations($payload, $type);
-    $relationCount = count($relations);
-    if ($type === 'ftl') { return ['relations'=>$relationCount, 'positions'=>$relationCount]; }
-    $positions = 0;
-    foreach ($relations as $rel) {
-        if (!is_array($rel)) { continue; }
-        $pos = (array)($rel['positions'] ?? []);
-        $positions += max(1, count(array_filter($pos, static fn($p) => is_array($p))));
-    }
-    return ['relations'=>$relationCount, 'positions'=>max(1, $positions)];
-}
-
-function wenzel_spot_price_request_option_labels(array $relation, string $type): array {
-    $map = $type === 'ftl'
-        ? ['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch']
-        : ['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','tail_lift'=>'Ladebordwand'];
-    $labels = [];
-    foreach ($map as $key => $label) {
-        if (wenzel_yes_no_label($relation[$key] ?? '0') === 'Ja') { $labels[] = $label; }
-    }
-    return $labels;
-}
-
-function wenzel_spot_price_request_detail_meta_html(array $request): string {
-    $payload = is_array($request['payload'] ?? null) ? $request['payload'] : [];
-    $counts = wenzel_spot_price_request_counts($payload);
-    $dateLabel = wenzel_spot_price_request_date_label($payload);
-    $createdAt = trim((string)($request['created_at'] ?? ''));
-    $updatedAt = trim((string)($request['updated_at'] ?? ''));
-    $items = [
-        ['Ladedatum', $dateLabel !== '' ? $dateLabel : '—'],
-        ['Laufzeit', trim((string)($payload['transit_time'] ?? '')) !== '' ? (string)$payload['transit_time'] : '—'],
-        ['Umfang', (int)$counts['relations'].' Relation'.((int)$counts['relations'] === 1 ? '' : 'en').' · '.(int)$counts['positions'].' Position'.((int)$counts['positions'] === 1 ? '' : 'en')],
-        ['Aktualisiert', $updatedAt !== '' ? date('d.m.Y H:i', strtotime($updatedAt)) : ($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—')],
-    ];
-    $html = '<div class="w-pr-detail-meta">';
-    foreach ($items as [$label, $value]) {
-        $html .= '<div><span>'.e($label).'</span><strong>'.e((string)$value).'</strong></div>';
-    }
-    return $html.'</div>';
-}
-
-function wenzel_spot_price_request_detail_transport_html(array $payload): string {
-    $type = wenzel_spot_request_type_normalize((string)($payload['type'] ?? 'ltl'));
-    $relations = wenzel_spot_price_request_form_relations($payload, $type);
-    $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Transportdaten</h3><p>'.($type === 'ftl' ? 'FTL-Relationen mit Anzahl, Trailerdaten und Einzelpreis.' : wenzel_spot_request_type_label($type).'-Relationen mit Positionen, Anzahl und Einzelpreis je Position.').'</p></div><span class="w-pr-type-badge">'.e(wenzel_spot_request_type_label($type)).'</span></div><div class="w-pr-relation-list">';
-    foreach ($relations as $relIndex => $rel) {
-        if (!is_array($rel)) { continue; }
-        $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-        $firstSender = wenzel_spot_relation_first_stop($senderStops);
-        $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
-        $route = wenzel_spot_request_relation_route_label($rel);
-        $options = wenzel_spot_price_request_option_labels($rel, $type);
-        $html .= '<section class="w-pr-relation"><header><div><span>Relation '.((int)$relIndex + 1).'</span><strong>'.e($route !== '' ? $route : 'Relation nicht angegeben').'</strong></div>';
-        $html .= '<div class="w-pr-option-list">';
-        if ($options) { foreach ($options as $option) { $html .= '<em>'.e($option).'</em>'; } }
-        else { $html .= '<em class="is-muted">keine Optionen</em>'; }
-        $html .= '</div></header>';
-        $senderFull = wenzel_spot_stops_full_label($senderStops);
-        $recipientFull = wenzel_spot_stops_full_label($recipientStops);
-        if ($senderFull !== '' || $recipientFull !== '') {
-            $html .= '<div class="w-pr-facts"><div><span>Absender / Abholstellen</span><strong>'.($senderFull !== '' ? nl2br(e($senderFull)) : '—').'</strong></div><div><span>Empfänger / Zustellstellen</span><strong>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</strong></div></div>';
-        }
-        if ($type === 'ftl') {
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
-            $price = trim((string)($rel['price'] ?? ''));
-            $html .= '<div class="w-pr-facts"><div><span>Trailer</span><strong>'.e(trim((string)($rel['trailer'] ?? '')) !== '' ? (string)$rel['trailer'] : 'Standard-Planentrailer').'</strong></div><div><span>Beladung</span><strong>'.e($loadingType).'</strong></div><div><span>Positionspreis</span><strong>'.e($price !== '' ? $price : 'offen').'</strong></div></div>';
-        } else {
-            $positions = (array)($rel['positions'] ?? []);
-            if (!$positions) { $positions = [['quantity'=>'1','loading_unit_label'=>'LTL/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
-            $html .= '<div class="uk-overflow-auto"><table class="uk-table uk-table-small uk-table-middle w-pr-position-table"><thead><tr><th>Anzahl</th><th>Lademittel</th><th>Höhe</th><th>Gewicht</th><th class="uk-text-right">Positionspreis</th></tr></thead><tbody>';
-            foreach ($positions as $pos) {
-                if (!is_array($pos)) { continue; }
-                $unit = trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: 'LTL/Stückgut / Colli');
-                $dim = trim((string)($pos['dimensions'] ?? ''));
-                $height = trim((string)($pos['height_cm'] ?? ''));
-                $weight = trim((string)($pos['weight_kg'] ?? ''));
-                $price = trim((string)($pos['price'] ?? ''));
-                $html .= '<tr><td>'.e(trim((string)($pos['quantity'] ?? '1')) ?: '1').'</td><td><strong>'.e($unit).'</strong>'.($dim !== '' ? '<small>'.e($dim).'</small>' : '').'</td><td>'.($height !== '' ? e($height).' cm' : '—').'</td><td>'.($weight !== '' ? e($weight).' kg' : '—').'</td><td class="uk-text-right"><strong>'.e($price !== '' ? $price : 'offen').'</strong></td></tr>';
-            }
-            $html .= '</tbody></table></div>';
-        }
-        $html .= '</section>';
-    }
-    $note = trim((string)($payload['note'] ?? ''));
-    if ($note !== '') { $html .= '<div class="w-pr-note"><span>Zusatzinformation für die Disposition</span><p>'.nl2br(e($note)).'</p></div>'; }
-    return $html.'</div></div>';
-}
-
-function wenzel_spot_price_request_dispatchers_panel_html(array $request): string {
-    $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Antworten</h3><p>Empfängerstatus: offen, Preis abgegeben oder abgelehnt.</p></div></div><div class="w-pr-dispatcher-list">';
-    $dispatchers = (array)($request['dispatchers'] ?? []);
-    if (!$dispatchers) { $html .= '<div class="w-pr-empty">Keine Empfänger zugeordnet.</div>'; }
-    foreach ($dispatchers as $d) {
-        $mailStatus = (string)($d['mail_status'] ?? '');
-        $responseStatus = (string)($d['response_status'] ?? 'pending');
-        $price = trim((string)($d['response_price'] ?? ''));
-        $note = trim((string)($d['response_note'] ?? ''));
-        $respondedAt = trim((string)($d['responded_at'] ?? ''));
-        $meta = [];
-        if ($price !== '') { $meta[] = 'Preis: '.$price; }
-        if ($respondedAt !== '') { $meta[] = 'am '.date('d.m.Y H:i', strtotime($respondedAt)); }
-        if (!$meta && $mailStatus !== '') { $meta[] = 'Mail: '.$mailStatus; }
-        $html .= '<div class="w-pr-dispatcher"><div><strong>'.e((string)($d['name'] ?? '—')).'</strong><span>'.e((string)($d['email'] ?? '')).'</span>'.($meta ? '<span>'.e(implode(' · ', $meta)).'</span>' : '').($note !== '' ? '<span>'.e($note).'</span>' : '').'</div><em class="'.($responseStatus === 'answered' ? 'is-sent' : ($responseStatus === 'rejected' ? 'is-error' : '')).'">'.e(wenzel_spot_price_request_response_status_label($responseStatus)).'</em></div>';
-    }
-    return $html.'</div></div>';
-}
-
-function wenzel_spot_price_request_response_panel_html(array $request, bool $lockedByOther = false): string {
-    $id = (int)($request['id'] ?? 0);
-    $uid = (int)(current_user_id() ?: 0);
-    $own = [];
-    foreach ((array)($request['dispatchers'] ?? []) as $d) {
-        if ((int)($d['user_id'] ?? 0) === $uid) { $own = $d; break; }
-    }
-    $price = trim((string)($own['response_price'] ?? ''));
-    $payload = is_array($request['payload'] ?? null) ? $request['payload'] : [];
-    $expected = wenzel_spot_price_request_expected_price_count($payload);
-    $filled = count(wenzel_spot_price_request_payload_price_items($payload));
-    $completion = $filled.' von '.$expected.' Positionspreisen in der Anfrage hinterlegt';
-    $status = (string)($own['response_status'] ?? 'pending');
-    if (!isset(wenzel_spot_price_request_response_statuses()[$status])) { $status = 'pending'; }
-    $html = '<div class="w-pr-panel"><div class="w-pr-panel-head"><div><h3>Meine Antwort</h3><p>Jeder Empfänger gibt seine eigene Preisantwort ab oder lehnt ab.</p></div></div>';
-    $html .= '<div class="w-pr-price-readout"><span>Meine Preisantwort</span><strong>'.e($price !== '' ? $price : 'offen').'</strong><small>'.e($completion).'</small></div>';
-    $html .= '<form method="post" action="/admin/offers/price-requests/respond" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><div class="uk-grid-small" uk-grid><div class="uk-width-1-1"><label>Status</label><select class="uk-select" name="response_status">';
-    foreach (wenzel_spot_price_request_response_statuses() as $k => $l) { $html .= '<option value="'.e($k).'"'.selected($status, $k).'>'.e($l).'</option>'; }
-    $html .= '</select></div><div class="uk-width-1-1"><label>Preisantwort</label><input class="uk-input uk-text-right" name="response_price" value="'.e($price).'" placeholder="z. B. 850,00 EUR"></div><div class="uk-width-1-1"><label>Antwort / Notiz</label><textarea class="uk-textarea" data-editorjs="off" rows="5" name="response_note">'.e((string)($own['response_note'] ?? '')).'</textarea></div><div class="uk-width-1-1 uk-text-right"><button class="uk-button w-primary"><span uk-icon="check"></span> Meine Antwort speichern</button></div></div></form>';
-    return $html.'</div>';
-}
-
-function wenzel_spot_price_request_has_price(array $request): bool {
-    $payload = $request['payload'] ?? json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    if (wenzel_spot_price_request_payload_price_items($payload)) {
-        return wenzel_spot_price_request_payload_prices_complete($payload);
-    }
-    return trim((string)($request['dispatcher_price'] ?? '')) !== '';
-}
-
-function wenzel_spot_price_request_title_from_payload(array $payload): string {
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $type = wenzel_spot_request_type_normalize($type);
-    $route = wenzel_spot_request_route_label($payload);
-    $titleParts = [wenzel_spot_request_type_label($type).' Tagespreis'];
-    if (trim(str_replace('→','',$route)) !== '') { $titleParts[] = $route; }
-    if ($type === 'ftl' && trim(str_replace('→','',$route)) === '') { $titleParts[] = (string)($payload['trailer'] ?? 'Standard-Planentrailer'); }
-    $title = trim(implode(' · ', array_filter($titleParts, static fn($v) => trim((string)$v) !== '')));
-    return $title !== '' ? $title : 'Tagespreis-Preisanfrage';
-}
-
-function wenzel_spot_price_request_form_relations(array $payload, string $type): array {
-    $type = wenzel_spot_request_type_normalize($type);
-    $relations = (array)($payload['relations'] ?? []);
-    if ($relations) { return array_values(array_filter($relations, static fn($r) => is_array($r))); }
-    if ($type === 'ftl') {
-        return [[
-            'sender_countries' => (array)($payload['sender_countries'] ?? []),
-            'sender_country' => (string)($payload['sender_country'] ?? 'AT'),
-            'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-            'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-            'recipient_country' => (string)($payload['recipient_country'] ?? 'AT'),
-            'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-            'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
-            'loading_type' => (string)($payload['loading_type'] ?? 'side'),
-            'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
-            'price' => (string)($payload['price'] ?? ''),
-            'adr' => (string)($payload['adr'] ?? '0'),
-            'b2c' => (string)($payload['b2c'] ?? '0'),
-            'aviso' => (string)($payload['aviso'] ?? '0'),
-            'pallet_exchange' => (string)($payload['pallet_exchange'] ?? '0'),
-        ]];
-    }
-    $positions = (array)($payload['positions'] ?? []);
-    if (!$positions && (trim((string)($payload['loading_unit'] ?? '')) !== '' || trim((string)($payload['loading_unit_code'] ?? '')) !== '' || trim((string)($payload['weight_kg'] ?? '')) !== '' || trim((string)($payload['height_cm'] ?? '')) !== '' || trim((string)($payload['dimensions'] ?? '')) !== '')) {
-        $positions = [[
-            'quantity' => '1',
-            'loading_unit_label' => (string)($payload['loading_unit'] ?? ''),
-            'loading_unit_code' => (string)($payload['loading_unit_code'] ?? ''),
-            'dimensions' => (string)($payload['dimensions'] ?? ''),
-            'height_cm' => (string)($payload['height_cm'] ?? ''),
-            'weight_kg' => (string)($payload['weight_kg'] ?? ''),
-            'price' => (string)($payload['price'] ?? ''),
-        ]];
-    }
-    return [[
-        'sender_countries' => (array)($payload['sender_countries'] ?? []),
-        'sender_country' => (string)($payload['sender_country'] ?? 'AT'),
-        'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-        'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-        'recipient_country' => (string)($payload['recipient_country'] ?? 'AT'),
-        'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-        'positions' => $positions,
-        'adr' => (string)($payload['adr'] ?? '0'),
-        'b2c' => (string)($payload['b2c'] ?? '0'),
-        'aviso' => (string)($payload['aviso'] ?? '0'),
-        'tail_lift' => (string)($payload['tail_lift'] ?? '0'),
-    ]];
-}
-
-function wenzel_spot_price_request_update(PDO $pdo, int $requestId, array $payload, array $dispatcherUserIds, ?int $customerId = null, ?int $customerContactId = null): void {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    if ($requestId <= 0) { throw new RuntimeException('Preisanfrage fehlt.'); }
-    $dispatcherUserIds = wenzel_spot_filter_dispatcher_user_ids($pdo, $dispatcherUserIds);
-    if (!$dispatcherUserIds) { throw new RuntimeException('Bitte mindestens einen User mit der Rolle Disponent auswählen.'); }
-    $customerId = $customerId !== null && $customerId > 0 ? $customerId : null;
-    $customerContactId = $customerContactId !== null && $customerContactId > 0 ? $customerContactId : null;
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $type = wenzel_spot_request_type_normalize($type);
-    $title = wenzel_spot_price_request_title_from_payload($payload);
-    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    if ($json === false) { throw new RuntimeException('Preisanfrage konnte nicht serialisiert werden.'); }
-    $uid = (int)(current_user_id() ?: 0);
-    $pdo->beginTransaction();
-    try {
-        $upd = $pdo->prepare('UPDATE spot_price_requests SET customer_id=:customer_id, customer_contact_id=:customer_contact_id, request_type=:type, title=:title, data_json=:data_json, updated_by=:uid, updated_at=NOW() WHERE id=:id');
-        $upd->execute([':customer_id'=>$customerId, ':customer_contact_id'=>$customerContactId, ':type'=>$type, ':title'=>$title, ':data_json'=>$json, ':uid'=>$uid, ':id'=>$requestId]);
-        $existingStmt = $pdo->prepare('SELECT user_id FROM spot_price_request_dispatchers WHERE request_id=:id');
-        $existingStmt->execute([':id'=>$requestId]);
-        $existing = [];
-        foreach ($existingStmt->fetchAll() ?: [] as $row) { $existing[(int)$row['user_id']] = true; }
-        $selected = [];
-        foreach ($dispatcherUserIds as $dispatcherUserId) { $selected[(int)$dispatcherUserId] = true; }
-        $del = $pdo->prepare('DELETE FROM spot_price_request_dispatchers WHERE request_id=:rid AND user_id=:uid');
-        foreach (array_keys($existing) as $existingUserId) {
-            if (!isset($selected[$existingUserId])) { $del->execute([':rid'=>$requestId, ':uid'=>$existingUserId]); }
-        }
-        foreach (array_keys($selected) as $selectedUserId) { wenzel_spot_price_request_insert_dispatcher($pdo, $requestId, (int)$selectedUserId); }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-    try { Audit::log('spot.price_request.updated', $uid, 'spot_price_request', (string)$requestId, ['customer_id'=>$customerId,'contact_id'=>$customerContactId,'type'=>$type,'dispatchers'=>array_keys($selected)]); } catch (Throwable) {}
-}
-
-function wenzel_spot_price_request_lock_state(PDO $pdo, array $request): array {
-    $uid = (int)(current_user_id() ?: 0);
-    $lockedBy = (int)($request['locked_by'] ?? 0);
-    $lockedAt = (string)($request['locked_at'] ?? '');
-    $lockExpired = true;
-    if ($lockedBy > 0 && $lockedAt !== '') { $lockExpired = (strtotime($lockedAt) < time() - 1800); }
-    return ['uid'=>$uid, 'locked_by'=>$lockedBy, 'locked_at'=>$lockedAt, 'expired'=>$lockExpired, 'locked_by_other'=>($lockedBy > 0 && $lockedBy !== $uid && !$lockExpired)];
-}
-
-function wenzel_spot_price_request_acquire_lock(PDO $pdo, int $requestId, array $request): array {
-    $state = wenzel_spot_price_request_lock_state($pdo, $request);
-    if ($state['uid'] > 0 && !$state['locked_by_other']) {
-        $pdo->prepare('UPDATE spot_price_requests SET locked_by=:uid, locked_at=NOW(), status_code=IF(status_code="submitted","in_progress",status_code), updated_at=NOW(), updated_by=:uid2 WHERE id=:id')->execute([':uid'=>$state['uid'], ':uid2'=>$state['uid'], ':id'=>$requestId]);
-        return wenzel_spot_price_request_full($pdo, $requestId);
-    }
-    return $request;
-}
-
-function wenzel_spot_price_request_release_lock(PDO $pdo, int $requestId, array $request): bool {
-    $uid = (int)(current_user_id() ?: 0);
-    if ($uid <= 0 || (int)($request['locked_by'] ?? 0) !== $uid) { return false; }
-    $pdo->prepare('UPDATE spot_price_requests SET locked_by=NULL, locked_at=NULL, updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>$uid, ':id'=>$requestId]);
-    try { Audit::log('spot.price_request.unlocked', $uid, 'spot_price_request', (string)$requestId, []); } catch (Throwable) {}
-    return true;
-}
-
-function wenzel_spot_price_request_resolve_insert_id(PDO $pdo, string $title, string $json, ?int $offerId, ?int $blockInstanceId, ?int $customerId, ?int $customerContactId): int {
-    $requestId = 0;
-    try { $requestId = (int)$pdo->lastInsertId(); } catch (Throwable) { $requestId = 0; }
-    if ($requestId <= 0) {
-        try { $requestId = (int)$pdo->query('SELECT LAST_INSERT_ID()')->fetchColumn(); } catch (Throwable) { $requestId = 0; }
-    }
-    if ($requestId > 0) {
-        try {
-            $chk = $pdo->prepare('SELECT id FROM spot_price_requests WHERE id=:id LIMIT 1');
-            $chk->execute([':id'=>$requestId]);
-            if ((int)$chk->fetchColumn() === $requestId) { return $requestId; }
-        } catch (Throwable) {}
-    }
-
-    // Fallback für Server/Connectoren, bei denen PDO::lastInsertId() nicht zuverlässig ist.
-    // Die Kombination aus Titel, JSON, Ersteller und kurzer Zeitspanne identifiziert den
-    // gerade erzeugten Datensatz ausreichend robust für den direkten Redirect.
-    try {
-        $uid = (int)(current_user_id() ?: 0);
-        $sql = 'SELECT id FROM spot_price_requests
-                WHERE title=:title
-                  AND data_json=:data_json
-                  AND COALESCE(offer_id,0)=:offer_id
-                  AND COALESCE(block_instance_id,0)=:block_id
-                  AND COALESCE(customer_id,0)=:customer_id
-                  AND COALESCE(customer_contact_id,0)=:contact_id
-                  AND COALESCE(created_by,0)=:uid
-                  AND created_at >= DATE_SUB(NOW(), INTERVAL 2 MINUTE)
-                ORDER BY id DESC LIMIT 1';
-        $st = $pdo->prepare($sql);
-        $st->execute([
-            ':title'=>$title,
-            ':data_json'=>$json,
-            ':offer_id'=>(int)($offerId ?: 0),
-            ':block_id'=>(int)($blockInstanceId ?: 0),
-            ':customer_id'=>(int)($customerId ?: 0),
-            ':contact_id'=>(int)($customerContactId ?: 0),
-            ':uid'=>$uid,
-        ]);
-        $requestId = (int)$st->fetchColumn();
-    } catch (Throwable) { $requestId = 0; }
-    return $requestId;
-}
-
-function wenzel_spot_price_request_next_manual_id(PDO $pdo, string $table): int {
-    try {
-        $safeTable = str_replace('`', '``', $table);
-        return max(1, (int)$pdo->query('SELECT COALESCE(MAX(id),0)+1 FROM `'.$safeTable.'`')->fetchColumn());
-    } catch (Throwable) { return 1; }
-}
-
-function wenzel_spot_price_request_insert_dispatcher(PDO $pdo, int $requestId, int $dispatcherUserId): void {
-    if ($requestId <= 0 || $dispatcherUserId <= 0) { return; }
-    try {
-        $chk = $pdo->prepare('SELECT id FROM spot_price_request_dispatchers WHERE request_id=:rid AND user_id=:uid LIMIT 1');
-        $chk->execute([':rid'=>$requestId, ':uid'=>$dispatcherUserId]);
-        if ((int)$chk->fetchColumn() > 0) { return; }
-    } catch (Throwable) {}
-
-    $params = [':rid'=>$requestId, ':uid'=>$dispatcherUserId];
-    if (wenzel_spot_price_request_column_is_auto_increment($pdo, 'spot_price_request_dispatchers')) {
-        try {
-            $pdo->prepare('INSERT IGNORE INTO spot_price_request_dispatchers (request_id,user_id,created_at) VALUES (:rid,:uid,NOW())')->execute($params);
-            return;
-        } catch (Throwable $e) {
-            error_log('spot dispatcher insert auto failed: '.$e->getMessage());
-        }
-    }
-
-    // Fallback für Alt-Tabellen ohne AUTO_INCREMENT auf id.
-    for ($i = 0; $i < 3; $i++) {
-        $manualId = wenzel_spot_price_request_next_manual_id($pdo, 'spot_price_request_dispatchers') + $i;
-        try {
-            $pdo->prepare('INSERT IGNORE INTO spot_price_request_dispatchers (id,request_id,user_id,created_at) VALUES (:id,:rid,:uid,NOW())')->execute([':id'=>$manualId, ':rid'=>$requestId, ':uid'=>$dispatcherUserId]);
-            return;
-        } catch (Throwable $e) {
-            error_log('spot dispatcher insert manual failed: '.$e->getMessage());
-        }
-    }
-}
-
-function wenzel_spot_price_request_delete(PDO $pdo, int $requestId): bool {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    if ($requestId <= 0) { return false; }
-    $r = wenzel_spot_price_request_full($pdo, $requestId);
-    if (!$r) { return false; }
-    $uid = (int)(current_user_id() ?: 0);
-    $pdo->beginTransaction();
-    try {
-        $pdo->prepare('DELETE FROM spot_price_request_dispatchers WHERE request_id=:id')->execute([':id'=>$requestId]);
-        $del = $pdo->prepare('DELETE FROM spot_price_requests WHERE id=:id LIMIT 1');
-        $del->execute([':id'=>$requestId]);
-        $deleted = (int)$del->rowCount() > 0;
-        $pdo->commit();
-        if ($deleted) {
-            try { Audit::log('spot.price_request.deleted', $uid, 'spot_price_request', (string)$requestId, ['title'=>(string)($r['title'] ?? ''), 'customer_id'=>(int)($r['customer_id'] ?? 0), 'offer_id'=>(int)($r['offer_id'] ?? 0)]); } catch (Throwable) {}
-        }
-        return $deleted;
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
-
-function wenzel_spot_price_request_create(PDO $pdo, ?int $offerId, ?int $blockInstanceId, array $payload, array $dispatcherUserIds, ?int $customerId = null, ?int $customerContactId = null, string $sourceCode = 'quick'): int {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    $offerId = $offerId !== null && $offerId > 0 ? $offerId : null;
-    $blockInstanceId = $blockInstanceId !== null && $blockInstanceId > 0 ? $blockInstanceId : null;
-    $customerId = $customerId !== null && $customerId > 0 ? $customerId : null;
-    $customerContactId = $customerContactId !== null && $customerContactId > 0 ? $customerContactId : null;
-    if ($offerId !== null && $customerId === null) {
-        try {
-            $st = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
-            $st->execute([':id'=>$offerId]);
-            $cid = (int)$st->fetchColumn();
-            if ($cid > 0) { $customerId = $cid; }
-        } catch (Throwable) {}
-    }
-    if ($customerId !== null && (!is_array($payload['load_securing'] ?? null) || !$payload['load_securing'])) {
-        try {
-            $payload['load_securing'] = \App\Services\LoadSecuringService::snapshot($pdo, $customerId, $offerId);
-        } catch (Throwable $e) {
-            error_log('Load securing snapshot for price request failed: '.$e->getMessage());
-        }
-    }
-    $dispatcherUserIds = wenzel_spot_filter_dispatcher_user_ids($pdo, $dispatcherUserIds);
-    if (!$dispatcherUserIds) { throw new RuntimeException('Bitte mindestens einen User mit der Rolle Disponent auswählen.'); }
-    $type = strtolower((string)($payload['type'] ?? 'ltl'));
-    $type = wenzel_spot_request_type_normalize($type);
-    $route = wenzel_spot_request_route_label($payload);
-    $titleParts = [wenzel_spot_request_type_label($type).' Tagespreis'];
-    if (trim(str_replace('→','',$route)) !== '') { $titleParts[] = $route; }
-    if ($type === 'ftl' && trim(str_replace('→','',$route)) === '') { $titleParts[] = (string)($payload['trailer'] ?? 'Standard-Planentrailer'); }
-    $title = trim(implode(' · ', array_filter($titleParts)));
-    if ($title === '') { $title = 'Tagespreis-Preisanfrage'; }
-    $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    if ($json === false) { throw new RuntimeException('Preisanfrage konnte nicht serialisiert werden.'); }
-
-    $uid = (int)(current_user_id() ?: 0);
-    $requestId = 0;
-    $pdo->beginTransaction();
-    try {
-        $insertParams = [':offer_id'=>$offerId, ':block_id'=>$blockInstanceId, ':customer_id'=>$customerId, ':customer_contact_id'=>$customerContactId, ':type'=>$type, ':source_code'=>$sourceCode ?: 'quick', ':title'=>$title, ':data_json'=>$json, ':created_by'=>$uid, ':updated_by'=>$uid];
-        if (wenzel_spot_price_request_column_is_auto_increment($pdo, 'spot_price_requests')) {
-            try {
-                $ins = $pdo->prepare('INSERT INTO spot_price_requests (offer_id,block_instance_id,customer_id,customer_contact_id,request_type,status_code,source_code,title,data_json,created_by,updated_by,created_at,updated_at) VALUES (:offer_id,:block_id,:customer_id,:customer_contact_id,:type,"submitted",:source_code,:title,:data_json,:created_by,:updated_by,NOW(),NOW())');
-                $ins->execute($insertParams);
-                $requestId = wenzel_spot_price_request_resolve_insert_id($pdo, $title, $json, $offerId, $blockInstanceId, $customerId, $customerContactId);
-            } catch (Throwable $e) {
-                error_log('spot price request auto insert failed, retry manual id: '.$e->getMessage());
-                $requestId = 0;
-            }
-        }
-        if ($requestId <= 0) {
-            $requestId = wenzel_spot_price_request_next_manual_id($pdo, 'spot_price_requests');
-            $manualParams = $insertParams + [':id'=>$requestId];
-            $ins = $pdo->prepare('INSERT INTO spot_price_requests (id,offer_id,block_instance_id,customer_id,customer_contact_id,request_type,status_code,source_code,title,data_json,created_by,updated_by,created_at,updated_at) VALUES (:id,:offer_id,:block_id,:customer_id,:customer_contact_id,:type,"submitted",:source_code,:title,:data_json,:created_by,:updated_by,NOW(),NOW())');
-            $ins->execute($manualParams);
-        }
-        if ($requestId <= 0) {
-            throw new RuntimeException('Preisanfrage wurde gespeichert, die neue Datensatz-ID konnte aber nicht ermittelt werden. Bitte die Tabellenstruktur spot_price_requests prüfen.');
-        }
-        if (wenzel_spot_price_request_payload_prices_complete($payload)) {
-            $pdo->prepare('UPDATE spot_price_requests SET status_code="answered", responded_by=:uid, responded_at=NOW(), updated_by=:uid2, updated_at=NOW() WHERE id=:id')->execute([':uid'=>$uid, ':uid2'=>$uid, ':id'=>$requestId]);
-        }
-        foreach ($dispatcherUserIds as $dispatcherUid) { wenzel_spot_price_request_insert_dispatcher($pdo, $requestId, (int)$dispatcherUid); }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-
-    try {
-        wenzel_spot_price_request_send_mail($pdo, $requestId);
-    } catch (Throwable $e) {
-        error_log('spot price request mail send/status update failed after create #'.$requestId.': '.$e->getMessage());
-    }
-    try { Audit::log('spot.price_request.created', $uid, 'spot_price_request', (string)$requestId, ['offer_id'=>$offerId,'block_instance_id'=>$blockInstanceId,'customer_id'=>$customerId,'type'=>$type,'source'=>$sourceCode,'dispatchers'=>$dispatcherUserIds]); } catch (Throwable) {}
-    return $requestId;
-}
-
-function wenzel_spot_price_request_send_mail(PDO $pdo, int $requestId): void {
-    $st = $pdo->prepare('SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name, u.name AS created_by_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id LEFT JOIN users u ON u.id=spr.created_by WHERE spr.id=:id LIMIT 1');
-    $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r){return;}
-    $payload = json_decode((string)($r['data_json'] ?? ''), true); if(!is_array($payload)){$payload=[];}
-    $dst = $pdo->prepare('SELECT d.*, u.name, u.email FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id=:id ORDER BY u.name');
-    $dst->execute([':id'=>$requestId]); $dispatchers=$dst->fetchAll() ?: [];
-    [$fromEmail,$fromName,$replyTo] = wenzel_mail_sender_context(Auth::user() ?: []);
-    $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
-    $defaultSubject = 'Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}';
-    $defaultBody = "Hallo,\n\nbitte prüfen Sie die folgende Tagespreis-Preisanfrage und speichern Sie Ihre eigene Preisantwort oder Ablehnung direkt im System.\n\n{price_request.summary}\n\nPreisantwort abgeben:\n{price_request.url}\n\nAblehnen:\n{price_request.reject_url}\n\nAndere Empfänger können unabhängig davon ebenfalls antworten oder ablehnen.\n\nFreundliche Grüße\n{user.name}";
-    $subjectTemplate = offer_setting_value('spot_price_request_mail_subject', $defaultSubject);
-    $bodyTemplate = offer_setting_value('spot_price_request_mail_body', $defaultBody);
-    $subject = trim(strtr(wenzel_editorjs_to_plain_text($subjectTemplate), wenzel_spot_price_request_mail_template_map($r, $payload, Auth::user() ?: [])));
-    if ($subject === '') { $subject = trim(strtr($defaultSubject, wenzel_spot_price_request_mail_template_map($r, $payload, Auth::user() ?: []))); }
-    $body = wenzel_mail_body_with_eyebrow(wenzel_spot_price_request_mail_template_html($bodyTemplate, $r, $payload, Auth::user() ?: []), wenzel_mail_template_eyebrow('spot_price_request_mail_eyebrow'));
-    $upd = $pdo->prepare('UPDATE spot_price_request_dispatchers SET mail_status=:status, mail_error=:error, sent_at=IF(:status_for_sent="sent",NOW(),sent_at) WHERE id=:id');
-    foreach($dispatchers as $d){
-        $to=trim((string)($d['email'] ?? '')); $status='failed'; $error='';
-        try {
-            if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Keine gültige E-Mail-Adresse beim Disponenten.'); }
-            if (!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$replyTo,'',$bcc,true)) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
-            $status='sent';
-        } catch (Throwable $e) { $error=$e->getMessage(); error_log('Spot price request mail failed: '.$error); }
-        try {
-            $upd->execute([':status'=>$status, ':status_for_sent'=>$status, ':error'=>$error, ':id'=>(int)$d['id']]);
-        } catch (Throwable $e) {
-            error_log('Spot price request mail-status update failed: '.$e->getMessage());
-        }
-    }
-}
-
-function wenzel_spot_price_request_full(PDO $pdo, int $requestId): array {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    $st=$pdo->prepare('SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name, cb.title AS block_title, u.name AS created_by_name, lu.name AS locked_by_name, ru.name AS responded_by_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id LEFT JOIN offer_block_instances cb ON cb.id=spr.block_instance_id LEFT JOIN users u ON u.id=spr.created_by LEFT JOIN users lu ON lu.id=spr.locked_by LEFT JOIN users ru ON ru.id=spr.responded_by WHERE spr.id=:id LIMIT 1');
-    $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r){return [];}
-    $r['payload'] = json_decode((string)($r['data_json'] ?? ''), true); if(!is_array($r['payload'])){$r['payload']=[];}
-    $dst=$pdo->prepare('SELECT d.*, u.name, u.email FROM spot_price_request_dispatchers d JOIN users u ON u.id=d.user_id WHERE d.request_id=:id ORDER BY u.name');
-    $dst->execute([':id'=>$requestId]); $r['dispatchers']=$dst->fetchAll() ?: [];
-    return $r;
-}
-
-function wenzel_spot_price_request_to_spot_rows(array $request): array {
-    $payload = $request['payload'] ?? json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $type = strtolower((string)($payload['type'] ?? $request['request_type'] ?? 'ltl'));
-    // Leistungszeitraum und Laufzeit werden im SPOT-Baustein als Kopfdaten gedruckt,
-    // nicht als wiederholter Positionshinweis.
-    $dateParts = [];
-    $requestNote = trim((string)($payload['note'] ?? ''));
-    $dispatcherNote = trim((string)($request['dispatcher_note'] ?? ''));
-    $hasPayloadPrices = (bool)wenzel_spot_price_request_payload_price_items($payload);
-    $price = '';
-    if (!$hasPayloadPrices) {
-        $price = trim((string)($request['dispatcher_price'] ?? ''));
-        if ($price === '') { $price = trim((string)($payload['price'] ?? '')); }
-    }
-    $rows = [];
-    $relations = (array)($payload['relations'] ?? []);
-    if (!$relations) {
-        if ($type === 'ftl') {
-            $relations = [[
-                'sender_countries' => (array)($payload['sender_countries'] ?? []),
-                'sender_country' => (string)($payload['sender_country'] ?? ''),
-                'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-                'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-                'recipient_country' => (string)($payload['recipient_country'] ?? ''),
-                'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-                'trailer' => (string)($payload['trailer'] ?? 'Standard-Planentrailer'),
-                'loading_type' => (string)($payload['loading_type'] ?? 'side'),
-                'loading_type_other' => (string)($payload['loading_type_other'] ?? ''),
-                'adr' => (string)($payload['adr'] ?? '0'),
-                'b2c' => (string)($payload['b2c'] ?? '0'),
-                'aviso' => (string)($payload['aviso'] ?? '0'),
-                'pallet_exchange' => (string)($payload['pallet_exchange'] ?? '0'),
-            ]];
-        } else {
-            $positions = (array)($payload['positions'] ?? []);
-            if (!$positions) {
-                $positions = [[
-                    'quantity' => '1',
-                    'loading_unit_code' => (string)($payload['loading_unit_code'] ?? ''),
-                    'loading_unit_label' => (string)($payload['loading_unit'] ?? 'LTL/Stückgut / Colli'),
-                    'dimensions' => (string)($payload['dimensions'] ?? ''),
-                    'height_cm' => (string)($payload['height_cm'] ?? ''),
-                    'weight_kg' => (string)($payload['weight_kg'] ?? ''),
-                ]];
-            }
-            $relations = [[
-                'sender_countries' => (array)($payload['sender_countries'] ?? []),
-                'sender_country' => (string)($payload['sender_country'] ?? ''),
-                'sender_zip' => (string)($payload['sender_zip'] ?? ''),
-                'recipient_countries' => (array)($payload['recipient_countries'] ?? []),
-                'recipient_country' => (string)($payload['recipient_country'] ?? ''),
-                'recipient_zip' => (string)($payload['recipient_zip'] ?? ''),
-                'positions' => $positions,
-                'adr' => (string)($payload['adr'] ?? '0'),
-                'b2c' => (string)($payload['b2c'] ?? '0'),
-                'aviso' => (string)($payload['aviso'] ?? '0'),
-                'tail_lift' => (string)($payload['tail_lift'] ?? '0'),
-            ]];
-        }
-    }
-    foreach ($relations as $relIndex => $rel) {
-        if (!is_array($rel)) { continue; }
-        $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-        $firstSender = wenzel_spot_relation_first_stop($senderStops);
-        $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
-        $route = wenzel_spot_request_relation_route_label($rel);
-        $relForOptions = $rel;
-        $relForOptions['spot_type'] = $type;
-        $flags = offer_freight_spot_relation_option_lines($relForOptions);
-        // v1294: Der Angebot-/PDF-Baustein kennt Relation und Tagespreis-Art bereits über strukturierte Felder.
-        // Diese Werte werden deshalb nicht zusätzlich in die Positionsbeschreibung geschrieben.
-        // Der Kommentar der Disposition ist eine interne Arbeitsnotiz und darf nicht im Kunden-PDF erscheinen.
-        $baseDesc = [];
-        if ($dateParts) { $baseDesc[] = implode(' · ', $dateParts); }
-        // Optionsangaben nicht in die Beschreibung schreiben: ADR/B2C/Aviso/Ladebordwand
-        // werden im PDF aus den strukturierten Feldern genau einmal erzeugt.
-        if ($requestNote !== '') { $baseDesc[] = 'Info: '.$requestNote; }
-        if ($type === 'ftl') {
-            $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
-            $desc = $baseDesc;
-            $desc[] = 'Beladung: '.$loadingType;
-            $rowPrice = trim((string)($rel['price'] ?? ''));
-            if ($rowPrice === '') { $rowPrice = $price; }
-            $rows[] = [
-                'spot_type' => 'ftl',
-                'relation_uid' => 'ftl-'.(string)$relIndex,
-                'sender_stops' => $senderStops,
-                'recipient_stops' => $recipientStops,
-                'sender_country' => $firstSender['country'],
-                'sender_zip' => $firstSender['zip'],
-                'recipient_country' => $firstRecipient['country'],
-                'recipient_zip' => $firstRecipient['zip'],
-                'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
-                'loading_unit_code' => '',
-                'loading_unit_label' => trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
-                'loading_type' => wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side')),
-                'loading_type_other' => trim((string)($rel['loading_type_other'] ?? '')),
-                'dimensions' => '',
-                'weight_kg' => '',
-                'pallet_height_cm' => '',
-                'description' => implode("\n", array_filter($desc)),
-                'price' => $rowPrice,
-                'adr' => offer_freight_spot_bool($rel['adr'] ?? '0') ? '1' : '0',
-                'b2c' => offer_freight_spot_bool($rel['b2c'] ?? '0') ? '1' : '0',
-                'aviso' => offer_freight_spot_bool($rel['aviso'] ?? '0') ? '1' : '0',
-                'tail_lift' => '0',
-                'pallet_exchange' => offer_freight_spot_bool($rel['pallet_exchange'] ?? '0') ? '1' : '0',
-            ];
-            continue;
-        }
-        $positions = (array)($rel['positions'] ?? []);
-        if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','loading_unit_label'=>'LTL/Stückgut / Colli','dimensions'=>'','height_cm'=>'','weight_kg'=>'']]; }
-        foreach ($positions as $pos) {
-            if (!is_array($pos)) { continue; }
-            $desc = $baseDesc;
-            $rowPrice = trim((string)($pos['price'] ?? ''));
-            if ($rowPrice === '') { $rowPrice = trim((string)($rel['price'] ?? '')); }
-            if ($rowPrice === '') { $rowPrice = $price; }
-            $rows[] = [
-                'spot_type' => $type === 'piecegut' ? 'piecegut' : 'ltl',
-                'relation_uid' => ($type === 'piecegut' ? 'piecegut-' : 'ltl-').(string)$relIndex,
-                'sender_stops' => $senderStops,
-                'recipient_stops' => $recipientStops,
-                'sender_country' => $firstSender['country'],
-                'sender_zip' => $firstSender['zip'],
-                'recipient_country' => $firstRecipient['country'],
-                'recipient_zip' => $firstRecipient['zip'],
-                'quantity' => trim((string)($pos['quantity'] ?? '1')) ?: '1',
-                'loading_unit_code' => trim((string)($pos['loading_unit_code'] ?? '')),
-                'loading_unit_label' => trim((string)($pos['loading_unit_label'] ?? '')) ?: (trim((string)($pos['loading_unit_code'] ?? '')) ?: ($type === 'piecegut' ? 'Stückgut / Colli' : 'LTL / Colli')),
-                'dimensions' => trim((string)($pos['dimensions'] ?? '')),
-                'weight_kg' => trim((string)($pos['weight_kg'] ?? '')),
-                'pallet_height_cm' => trim((string)($pos['height_cm'] ?? '')),
-                'description' => implode("\n", array_filter($desc)),
-                'price' => $rowPrice,
-                'adr' => offer_freight_spot_bool($rel['adr'] ?? '0') ? '1' : '0',
-                'b2c' => offer_freight_spot_bool($rel['b2c'] ?? '0') ? '1' : '0',
-                'aviso' => offer_freight_spot_bool($rel['aviso'] ?? '0') ? '1' : '0',
-                'tail_lift' => offer_freight_spot_bool($rel['tail_lift'] ?? '0') ? '1' : '0',
-                'pallet_exchange' => '0',
-            ];
-        }
-    }
-    return $rows ?: [offer_freight_spot_empty_row()];
-}
-
-function wenzel_spot_price_request_to_spot_row(array $request): array {
-    $rows = wenzel_spot_price_request_to_spot_rows($request);
-    return $rows[0] ?? offer_freight_spot_empty_row();
-}
-
-function wenzel_spot_price_request_takeover_rows(array $request): array {
-    $payload = $request['payload'] ?? json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $hasIndividualPrices = (bool)wenzel_spot_price_request_payload_price_items($payload);
-    $rows = wenzel_spot_price_request_to_spot_rows($request);
-    if (!$rows) { return []; }
-
-    // v1293: "Werte übernehmen" bedeutet Transport-/Positionswerte übernehmen.
-    // Fehlende Preise blockieren die Übernahme nicht mehr; sie bleiben im Angebot leer und können dort geprüft/ergänzt werden.
-    // Legacy-Schutz bleibt aber wichtig: ein alter Gesamtpreis darf bei mehreren Zeilen nicht auf jede Position verteilt werden.
-    $dispatcherPrice = trim((string)($request['dispatcher_price'] ?? ''));
-    if (!$hasIndividualPrices && $dispatcherPrice !== '' && count($rows) > 1) {
-        foreach ($rows as &$legacyRow) {
-            if (is_array($legacyRow)) { $legacyRow['price'] = ''; }
-        }
-        unset($legacyRow);
-    }
-
-    $out = [];
-    foreach ($rows as $row) {
-        if (!is_array($row)) { continue; }
-        $row = offer_freight_spot_normalize_rows([$row])[0] ?? [];
-        if (!$row) { continue; }
-        $meaningful = trim(implode('', [
-            wenzel_spot_stops_compact_label((array)($row['sender_stops'] ?? [])),
-            wenzel_spot_stops_compact_label((array)($row['recipient_stops'] ?? [])),
-            (string)($row['sender_zip'] ?? ''),
-            (string)($row['recipient_zip'] ?? ''),
-            (string)($row['loading_unit_code'] ?? ''),
-            (string)($row['loading_unit_label'] ?? ''),
-            (string)($row['weight_kg'] ?? ''),
-            (string)($row['pallet_height_cm'] ?? ''),
-            (string)($row['description'] ?? ''),
-            (string)($row['price'] ?? ''),
-        ])) !== '';
-        if ($meaningful) { $out[] = $row; }
-    }
-    return $out;
-}
-
-function wenzel_spot_price_request_takeover_ready(array $request): bool {
-    return count(wenzel_spot_price_request_takeover_rows($request)) > 0;
-}
-
-function wenzel_spot_price_request_apply_to_block(PDO $pdo, int $offerId, int $blockInstanceId, int $requestId, array $post = []): array {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    if ($offerId <= 0 || $blockInstanceId <= 0) { return ['ok'=>false, 'error'=>'invalid_target']; }
-    if ($requestId <= 0) { return ['ok'=>false, 'error'=>'no_selection']; }
-    $r = wenzel_spot_price_request_full($pdo, $requestId);
-    if (!$r) { return ['ok'=>false, 'error'=>'missing']; }
-    if (!wenzel_spot_price_request_takeover_ready($r)) { return ['ok'=>false, 'error'=>'not_ready']; }
-    $dispatcherUserId = wenzel_spot_price_request_responsible_dispatcher_user_id($r);
-
-    $bst = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
-    $bst->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
-    $raw = $bst->fetchColumn();
-    if ($raw === false) { return ['ok'=>false, 'error'=>'block_missing']; }
-
-    $data = json_decode((string)$raw, true);
-    if (!is_array($data)) { $data = []; }
-
-    $hasPostedSpotRows = isset($post['spot_quantity'])
-        || isset($post['spot_ltl_relations_marker'])
-        || isset($post['spot_ftl_relations_marker'])
-        || isset($post['spot_ltl_relations'])
-        || isset($post['spot_ftl_relations'])
-        || isset($post['spot_other_rows']);
-
-    if ($hasPostedSpotRows) {
-        $oldPost = $_POST;
-        $_POST = $post;
-        try {
-            // Wenn aus der Bearbeitungsseite heraus übernommen wird, dürfen noch nicht gespeicherte Direktwerte
-            // nicht verloren gehen. Deshalb werden die aktuellen Formularwerte zuerst in den Baustein-Payload übernommen.
-            $data['spot_rows'] = offer_freight_spot_rows_from_post();
-        } finally {
-            $_POST = $oldPost;
-        }
-    }
-    if (array_key_exists('spot_service_date_from', $post)) { $data['spot_service_date_from'] = trim((string)$post['spot_service_date_from']); }
-    if (array_key_exists('spot_service_date_to', $post)) { $data['spot_service_date_to'] = trim((string)$post['spot_service_date_to']); }
-    if (array_key_exists('spot_service_description', $post)) { $data['spot_service_description'] = trim((string)$post['spot_service_description']); }
-
-    $rows = offer_freight_spot_filter_business_rows(offer_freight_spot_normalize_rows($data['spot_rows'] ?? []));
-    $takeoverRows = wenzel_spot_price_request_takeover_rows($r);
-    if (!$takeoverRows) { return ['ok'=>false, 'error'=>'not_ready']; }
-    foreach ($takeoverRows as $spotRow) { $rows[] = $spotRow; }
-
-    $data['editor'] = 'freight_spot';
-    $data['spot_rows'] = $rows;
-    $data['spot_dispatcher_user_id'] = $dispatcherUserId;
-    $data['spot_dispatcher_source'] = $dispatcherUserId > 0 ? 'price_request' : '';
-    $data['spot_price_request_id'] = $requestId;
-    if (empty($data['spot_service_date_from']) && !empty($r['payload']['loading_date_from'])) { $data['spot_service_date_from'] = (string)$r['payload']['loading_date_from']; }
-    if (empty($data['spot_service_date_to']) && !empty($r['payload']['loading_date_to'])) { $data['spot_service_date_to'] = (string)$r['payload']['loading_date_to']; }
-    if (empty($data['spot_transit_time']) && !empty($r['payload']['transit_time'])) { $data['spot_transit_time'] = (string)$r['payload']['transit_time']; }
-    if (empty($data['spot_service_description'])) { $data['spot_service_description'] = 'Übernommen aus Tagespreis-Preisanfrage #'.$requestId; }
-
-    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-    $set = 'data_json=:json, updated_at=NOW()';
-    $params = [':json'=>$json, ':id'=>$blockInstanceId, ':offer_id'=>$offerId];
-    if (array_key_exists('content', $post)) { $set = 'content=:content, '.$set; $params[':content'] = trim((string)$post['content']); }
-    $pdo->prepare('UPDATE offer_block_instances SET '.$set.' WHERE id=:id AND offer_id=:offer_id')->execute($params);
-    wenzel_offer_spot_dispatcher_save($pdo, $offerId, $dispatcherUserId);
-
-    try {
-        $pdo->prepare('UPDATE spot_price_requests SET offer_id=COALESCE(offer_id,:offer_id), block_instance_id=COALESCE(block_instance_id,:block_id), status_code=IF(status_code="answered","answered",status_code), updated_by=:uid, updated_at=NOW() WHERE id=:id')
-            ->execute([':offer_id'=>$offerId, ':block_id'=>$blockInstanceId, ':uid'=>current_user_id(), ':id'=>$requestId]);
-    } catch (Throwable $e) { error_log('spot request block link update failed: '.$e->getMessage()); }
-    try { Audit::log('spot.price_request.applied_to_block', current_user_id(), 'offer', (string)$offerId, ['request_id'=>$requestId,'block_instance_id'=>$blockInstanceId]); } catch (Throwable) {}
-    return ['ok'=>true, 'error'=>'', 'rows'=>count($takeoverRows)];
-}
-
-function wenzel_spot_price_request_apply_redirect_url(int $offerId, int $blockInstanceId, array $result, int $requestId): string {
-    $base = '/admin/offers/block-edit?offer_id='.$offerId.'&id='.$blockInstanceId;
-    if (!empty($result['ok'])) { return $base.'&spot_request_taken='.$requestId; }
-    $err = preg_replace('/[^a-z0-9_\-]/i', '', (string)($result['error'] ?? 'failed')) ?: 'failed';
-    return $base.'&spot_takeover_error='.$err;
-}
-
-function wenzel_spot_price_request_offer_block_options(PDO $pdo, ?int $offerId = null): array {
-    wenzel_spot_price_request_schema_ensure($pdo);
-    // v1282: Im Spot-Baustein sollen bestehende Schnell-Preisanfragen sichtbar sein.
-    // Übernehmbar sind nur Datensätze mit Gesamtpreis oder Positionspreis; offene Datensätze werden als Hinweis angezeigt.
-    $where = ['spr.status_code <> "cancelled"'];
-    $params = [];
-    $customerId = 0;
-    if ($offerId !== null && $offerId > 0) {
-        try {
-            $ost = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
-            $ost->execute([':id'=>$offerId]);
-            $customerId = (int)$ost->fetchColumn();
-        } catch (Throwable) { $customerId = 0; }
-        // Relevanz, aber nicht zu eng: freie Preisanfragen, dem Angebot zugeordnete und Kunden-Anfragen anzeigen.
-        if ($customerId > 0) {
-            $where[] = '(spr.offer_id IS NULL OR spr.offer_id=:offer_id OR spr.customer_id IS NULL OR spr.customer_id=:customer_id)';
-            $params[':offer_id'] = $offerId;
-            $params[':customer_id'] = $customerId;
-        } else {
-            $where[] = '(spr.offer_id IS NULL OR spr.offer_id=:offer_id)';
-            $params[':offer_id'] = $offerId;
-        }
-    }
-    $sql = 'SELECT spr.*, o.offer_number, o.title AS offer_title, COALESCE(c_direct.name,c_offer.name) AS customer_name FROM spot_price_requests spr LEFT JOIN offers o ON o.id=spr.offer_id LEFT JOIN customers c_offer ON c_offer.id=o.customer_id LEFT JOIN customers c_direct ON c_direct.id=spr.customer_id WHERE '.implode(' AND ', $where).' ORDER BY CASE WHEN TRIM(COALESCE(spr.dispatcher_price,"")) <> "" THEN 0 ELSE 1 END, spr.responded_at DESC, spr.updated_at DESC, spr.created_at DESC, spr.id DESC LIMIT 100';
-    try { $st = $pdo->prepare($sql); $st->execute($params); return $st->fetchAll() ?: []; } catch (Throwable $e) { error_log('spot takeover options failed: '.$e->getMessage()); return []; }
-}
-
-function wenzel_spot_price_request_takeover_row_count(array $request): int {
-    try { return count(wenzel_spot_price_request_takeover_rows($request)); } catch (Throwable) { return 0; }
-}
-
-function wenzel_spot_price_request_takeover_label(array $request): string {
-    $payload = json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $route = trim(wenzel_spot_request_route_label($payload));
-    $price = wenzel_spot_price_request_price_summary($request);
-    $customer = trim((string)($request['customer_name'] ?? ''));
-    $parts = ['#'.(int)($request['id'] ?? 0), wenzel_spot_request_type_label((string)($request['request_type'] ?? 'ltl'))];
-    if ($route !== '') { $parts[] = $route; }
-    if ($price !== '') { $parts[] = 'Preis: '.$price; }
-    if ($customer !== '') { $parts[] = $customer; }
-    return implode(' · ', array_filter($parts, static fn($v) => trim((string)$v) !== ''));
-}
-
-function wenzel_spot_price_request_takeover_card_html(array $request): string {
-    $payload = json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $id = (int)($request['id'] ?? 0);
-    $price = wenzel_spot_price_request_price_summary($request);
-    $note = trim((string)($request['dispatcher_note'] ?? ''));
-    $customer = trim((string)($request['customer_name'] ?? ''));
-    $offerNumber = trim((string)($request['offer_number'] ?? ''));
-    $offerTitle = trim((string)($request['offer_title'] ?? ''));
-    $respondedAt = trim((string)($request['responded_at'] ?? ''));
-    $createdAt = trim((string)($request['created_at'] ?? ''));
-    $status = (string)($request['status_code'] ?? 'submitted');
-    $ready = wenzel_spot_price_request_takeover_ready($request);
-    $rowCount = wenzel_spot_price_request_takeover_row_count($request);
-    $route = trim(wenzel_spot_request_route_label($payload));
-    $date = '';
-    $from = trim((string)($payload['loading_date_from'] ?? ''));
-    $to = trim((string)($payload['loading_date_to'] ?? ''));
-    if ($from !== '') { $date = date('d.m.Y', strtotime($from)); }
-    if ($to !== '' && $to !== $from) { $date .= ($date !== '' ? ' bis ' : '').date('d.m.Y', strtotime($to)); }
-    $typeLabel = wenzel_spot_request_type_label((string)($request['request_type'] ?? 'ltl'));
-    $customerLabel = $customer !== '' ? $customer : 'ohne Kunde';
-    $offerLabel = $offerNumber !== '' ? $offerNumber . ($offerTitle !== '' ? ' · '.$offerTitle : '') : 'noch keinem Angebot zugeordnet';
-    $statusLabel = wenzel_spot_request_status_label($status);
-    $stateClass = $ready ? 'is-ready' : 'is-pending';
-    $html = '<label class="w-spot-takeover-card '.$stateClass.'">';
-    $html .= '<span class="w-spot-takeover-radio"><input class="uk-radio" type="radio" name="spot_request_id" value="'.$id.'"'.($ready ? ' required' : ' disabled').'></span>';
-    $html .= '<span class="w-spot-takeover-body">';
-    $html .= '<span class="w-spot-takeover-head"><span><span class="w-spot-takeover-title">#'.$id.' · '.e($typeLabel).'</span><span class="w-spot-takeover-route">'.e($route !== '' ? $route : 'Relation nicht angegeben').'</span></span>';
-    $html .= '<span class="w-spot-takeover-state"><span class="w-spot-takeover-status '.($ready ? 'w-spot-status-ready' : 'w-spot-status-pending').'">'.e($ready ? 'Übernehmbar' : $statusLabel).'</span><strong>'.e($price !== '' ? $price : 'kein Dispo-Preis').'</strong></span></span>';
-    $html .= '<span class="w-spot-takeover-meta"><span><strong>Kunde</strong>'.e($customerLabel).'</span><span><strong>Angebot</strong>'.e($offerLabel).'</span><span><strong>Ladedatum</strong>'.e($date !== '' ? $date : '—').'</span><span><strong>Zeilen</strong>'.e($rowCount.' Preiszeile'.($rowCount === 1 ? '' : 'n')).'</span>';
-    if ($respondedAt !== '') { $html .= '<span><strong>Antwort</strong>'.e(date('d.m.Y H:i', strtotime($respondedAt))).'</span>'; }
-    elseif ($createdAt !== '') { $html .= '<span><strong>Erstellt</strong>'.e(date('d.m.Y H:i', strtotime($createdAt))).'</span>'; }
-    $html .= '</span>';
-    if ($note !== '') { $html .= '<span class="w-spot-takeover-note"><strong>Dispo-Kommentar</strong>'.nl2br(e($note)).'</span>'; }
-    $html .= '</span></label>';
-    return $html;
-}
-
-function wenzel_spot_price_request_search_card_html(array $request, int $offerId, int $blockInstanceId): string {
-    $payload = json_decode((string)($request['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $id = (int)($request['id'] ?? 0);
-    $typeLabel = wenzel_spot_request_type_label((string)($request['request_type'] ?? 'ltl'));
-    $status = (string)($request['status_code'] ?? 'submitted');
-    $statusLabel = wenzel_spot_request_status_label($status);
-    $route = trim(wenzel_spot_request_route_label($payload));
-    $price = wenzel_spot_price_request_price_summary($request);
-    $customer = trim((string)($request['customer_name'] ?? ''));
-    $offerNumber = trim((string)($request['offer_number'] ?? ''));
-    $offerTitle = trim((string)($request['offer_title'] ?? ''));
-    $createdAt = trim((string)($request['created_at'] ?? ''));
-    $respondedAt = trim((string)($request['responded_at'] ?? ''));
-    $ready = wenzel_spot_price_request_takeover_ready($request);
-    $rowCount = wenzel_spot_price_request_takeover_row_count($request);
-    $from = trim((string)($payload['loading_date_from'] ?? ''));
-    $to = trim((string)($payload['loading_date_to'] ?? ''));
-    $date = '';
-    if ($from !== '') { $date = date('d.m.Y', strtotime($from)); }
-    if ($to !== '' && $to !== $from) { $date .= ($date !== '' ? ' bis ' : '').date('d.m.Y', strtotime($to)); }
-    $offerLabel = $offerNumber !== '' ? $offerNumber . ($offerTitle !== '' ? ' · '.$offerTitle : '') : 'keinem Angebot zugeordnet';
-    $searchBlob = trim(implode(' ', array_map('strval', [
-        $id, $typeLabel, $statusLabel, $route, $price, $customer, $offerLabel, $date, $request['title'] ?? '',
-        $request['dispatcher_note'] ?? '', $request['created_by_name'] ?? '', $request['responded_by_name'] ?? ''
-    ])));
-    $html = '<article class="w-spot-search-card '.($ready ? 'is-ready' : 'is-pending').'" data-search="'.e(mb_strtolower($searchBlob, 'UTF-8')).'">';
-    $html .= '<div class="w-spot-search-main"><div class="w-spot-search-kicker"><span>'.e($typeLabel).'</span><span>#'.$id.'</span><span>'.e($statusLabel).'</span></div>';
-    $html .= '<h3>'.e($route !== '' ? $route : (string)($request['title'] ?? 'Schnell-Preisanfrage')).'</h3>';
-    $html .= '<div class="w-spot-search-meta"><span><strong>Kunde</strong>'.e($customer !== '' ? $customer : 'ohne Kunde').'</span><span><strong>Angebot</strong>'.e($offerLabel).'</span><span><strong>Ladedatum</strong>'.e($date !== '' ? $date : '—').'</span><span><strong>Preis</strong>'.e($price !== '' ? $price : '—').'</span><span><strong>Zeilen</strong>'.(int)$rowCount.'</span>';
-    if ($respondedAt !== '') { $html .= '<span><strong>Antwort</strong>'.e(date('d.m.Y H:i', strtotime($respondedAt))).'</span>'; }
-    elseif ($createdAt !== '') { $html .= '<span><strong>Erstellt</strong>'.e(date('d.m.Y H:i', strtotime($createdAt))).'</span>'; }
-    $html .= '</div></div><div class="w-spot-search-actions">';
-    $html .= '<a class="uk-button uk-button-default uk-button-small" target="_blank" rel="noopener" href="/admin/offers/price-requests/show?id='.$id.'"><span uk-icon="search"></span> Details</a>';
-    if ($ready) {
-        $html .= '<form method="post" action="/admin/offers/price-requests/apply-to-spot-block" class="w-spot-search-apply-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.$offerId.'"><input type="hidden" name="block_instance_id" value="'.$blockInstanceId.'"><input type="hidden" name="spot_request_id" value="'.$id.'"><input type="hidden" name="popup" value="1"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="pull"></span> Übernehmen</button></form>';
-    } else {
-        $html .= '<button class="uk-button uk-button-default uk-button-small" type="button" disabled>Nicht übernehmbar</button>';
-    }
-    $html .= '</div></article>';
-    return $html;
-}
-
-function wenzel_spot_price_request_list_card_html(array $r): string {
-    $payload = json_decode((string)($r['data_json'] ?? ''), true);
-    if (!is_array($payload)) { $payload = []; }
-    $id = (int)($r['id'] ?? 0);
-    $typeLabel = wenzel_spot_request_type_label((string)($r['request_type'] ?? 'ltl'));
-    $status = (string)($r['status_code'] ?? 'submitted');
-    $statusLabel = wenzel_spot_request_status_label($status);
-    $route = trim(wenzel_spot_request_route_label($payload));
-    $title = trim((string)($r['title'] ?? 'Preisanfrage'));
-    $customer = trim((string)($r['customer_name'] ?? ''));
-    $offerNumber = trim((string)($r['offer_number'] ?? ''));
-    $offerTitle = trim((string)($r['offer_title'] ?? ''));
-    $dispatcherNames = trim((string)($r['dispatcher_names'] ?? ''));
-    $createdAt = trim((string)($r['created_at'] ?? ''));
-    $createdBy = trim((string)($r['created_by_name'] ?? ''));
-    $lockedBy = (int)($r['locked_by'] ?? 0);
-    $lockedAt = trim((string)($r['locked_at'] ?? ''));
-    $lockedByName = trim((string)($r['locked_by_name'] ?? ''));
-    $price = wenzel_spot_price_request_price_summary($r);
-    $ready = wenzel_spot_price_request_has_price($r);
-    $stateClass = $ready ? 'is-ready' : ('is-'.$status);
-    $offerLabel = $offerNumber !== '' ? $offerNumber . ($offerTitle !== '' ? ' · '.$offerTitle : '') : 'noch keinem Angebot zugeordnet';
-    $html = '<article class="w-spot-request-card '.$stateClass.'">';
-    $html .= '<div class="w-spot-request-main"><div class="w-spot-request-top"><div><div class="w-spot-request-title">'.e($title).'</div><div class="w-spot-request-sub">#'.$id.' · '.e($typeLabel).' · '.e($route !== '' ? $route : 'Relation nicht angegeben').'</div></div><div class="w-spot-request-actions"><span class="w-spot-request-status">'.e($ready ? 'Preis vorhanden' : $statusLabel).'</span><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/price-requests/show?id='.$id.'"><span uk-icon="search"></span> Öffnen</a><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/price-requests/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.(current_user_is_superadmin()?'<form method="post" action="/admin/offers/price-requests/delete" style="display:inline;margin-left:4px" onsubmit="return confirm(&quot;Preisanfrage endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.&quot;);">'.csrf_field().'<input type="hidden" name="id" value="'.$id.'"><button class="uk-button uk-button-danger uk-button-small" type="submit" title="Preisanfrage löschen"><span uk-icon="trash"></span></button></form>':'').'</div></div>';
-    $html .= '<div class="w-spot-request-meta"><span><strong>Kunde</strong>'.e($customer !== '' ? $customer : 'ohne Kunde').'</span><span><strong>Angebot</strong>'.e($offerLabel).'</span><span><strong>Disponenten</strong>'.e($dispatcherNames !== '' ? $dispatcherNames : '—').'</span><span><strong>Erstellt</strong>'.e($createdAt !== '' ? date('d.m.Y H:i', strtotime($createdAt)) : '—').($createdBy !== '' ? '<em>'.e($createdBy).'</em>' : '').'</span>';
-    if ($lockedBy > 0 && $lockedAt !== '') { $html .= '<span><strong>Sperre</strong>'.e($lockedByName !== '' ? $lockedByName : ('User #'.$lockedBy)).'<em>'.e(date('d.m.Y H:i', strtotime($lockedAt))).'</em></span>'; }
-    else { $html .= '<span><strong>Sperre</strong>—</span>'; }
-    $html .= '<span><strong>Preis</strong>'.e($price !== '' ? $price : '—').'</span></div></div></article>';
-    return $html;
-}
 
 function offer_freight_spot_empty_row(): array {
     return [
@@ -28154,10 +25321,10 @@ function offer_freight_spot_normalize_rows(mixed $rows): array {
         $spotType = strtolower(trim((string)($row['spot_type'] ?? $row['type'] ?? $row['request_type'] ?? 'ltl')));
         if (in_array($spotType, ['stueckgut','stückgut','sg'], true)) { $spotType = 'piecegut'; }
         if (!in_array($spotType, ['ltl','piecegut','ftl','other'], true)) { $spotType = 'ltl'; }
-        $senderStops = wenzel_spot_relation_stops($row, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($row, 'recipient');
-        $firstSender = wenzel_spot_relation_first_stop($senderStops);
-        $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
+        $senderStops = \App\Services\SpotPriceRequestService::relationStops($row, 'sender');
+        $recipientStops = \App\Services\SpotPriceRequestService::relationStops($row, 'recipient');
+        $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
+        $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
         $senderCountry = strtoupper(trim((string)($firstSender['country'] ?? $row['sender_country'] ?? $row['from_country'] ?? 'AT')));
         $recipientCountry = strtoupper(trim((string)($firstRecipient['country'] ?? $row['recipient_country'] ?? $row['to_country'] ?? 'AT')));
         $senderZip = trim((string)($firstSender['zip'] ?? $row['sender_zip'] ?? $row['from_zip'] ?? ''));
@@ -28246,8 +25413,8 @@ function offer_freight_spot_row_has_business_data(array $row): bool {
     // Eine neu angelegte SPOT-Maske enthält technisch bereits eine leere LTL-/Stückgut-Relation.
     // Diese darf bei der Übernahme einer Schnell-Preisanfrage nicht als echte Angebotsposition mitgeschleppt werden.
     $values = [
-        wenzel_spot_stops_compact_label((array)($row['sender_stops'] ?? [])),
-        wenzel_spot_stops_compact_label((array)($row['recipient_stops'] ?? [])),
+        \App\Services\SpotPriceRequestService::stopsCompactLabel((array)($row['sender_stops'] ?? [])),
+        \App\Services\SpotPriceRequestService::stopsCompactLabel((array)($row['recipient_stops'] ?? [])),
         $row['sender_zip'] ?? '',
         $row['recipient_zip'] ?? '',
         $row['loading_unit_code'] ?? '',
@@ -28285,15 +25452,15 @@ function offer_freight_spot_rows_from_post(): array {
     if (isset($_POST['spot_ltl_relations_marker']) || isset($_POST['spot_ftl_relations_marker']) || isset($_POST['spot_ltl_relations']) || isset($_POST['spot_ftl_relations']) || isset($_POST['spot_other_rows'])) {
         foreach ((array)($_POST['spot_ltl_relations'] ?? []) as $relIndex => $rel) {
             if (!is_array($rel)) { continue; }
-            $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-            $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-            $firstSender = wenzel_spot_relation_first_stop($senderStops);
-            $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
+            $senderStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'sender');
+            $recipientStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'recipient');
+            $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
+            $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
             $senderCountry = $firstSender['country'];
             $senderZip = $firstSender['zip'];
             $recipientCountry = $firstRecipient['country'];
             $recipientZip = $firstRecipient['zip'];
-            $relSpotType = wenzel_spot_request_type_normalize((string)($rel['spot_type'] ?? 'ltl'));
+            $relSpotType = \App\Services\SpotPriceRequestService::typeNormalize((string)($rel['spot_type'] ?? 'ltl'));
             if ($relSpotType === 'ftl') { $relSpotType = 'ltl'; }
             $relFlags = [
                 'spot_type' => $relSpotType,
@@ -28371,10 +25538,10 @@ function offer_freight_spot_rows_from_post(): array {
         }
         foreach ((array)($_POST['spot_ftl_relations'] ?? []) as $relIndex => $rel) {
             if (!is_array($rel)) { continue; }
-            $senderStops = wenzel_spot_relation_stops($rel, 'sender');
-            $recipientStops = wenzel_spot_relation_stops($rel, 'recipient');
-            $firstSender = wenzel_spot_relation_first_stop($senderStops);
-            $firstRecipient = wenzel_spot_relation_first_stop($recipientStops);
+            $senderStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'sender');
+            $recipientStops = \App\Services\SpotPriceRequestService::relationStops($rel, 'recipient');
+            $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
+            $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
             $senderCountry = $firstSender['country'];
             $senderZip = $firstSender['zip'];
             $recipientCountry = $firstRecipient['country'];
@@ -28500,8 +25667,8 @@ function offer_freight_spot_relation_key(array $row): string {
     $type = strtolower((string)($row['spot_type'] ?? 'ltl'));
     $relationUid = trim((string)($row['relation_uid'] ?? ''));
     if ($relationUid !== '') { return $type.'|uid|'.$relationUid; }
-    $senderStops = wenzel_spot_relation_stops($row, 'sender');
-    $recipientStops = wenzel_spot_relation_stops($row, 'recipient');
+    $senderStops = \App\Services\SpotPriceRequestService::relationStops($row, 'sender');
+    $recipientStops = \App\Services\SpotPriceRequestService::relationStops($row, 'recipient');
     return $type.'|'.hash('sha256', json_encode([$senderStops,$recipientStops], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES));
 }
 
@@ -28514,8 +25681,8 @@ function offer_freight_spot_ltl_groups(array $rows): array {
             $groups[$key] = [
                 'spot_type' => (string)($row['spot_type'] ?? 'ltl'),
                 'relation_uid' => (string)($row['relation_uid'] ?? ''),
-                'sender_stops' => wenzel_spot_relation_stops($row, 'sender'),
-                'recipient_stops' => wenzel_spot_relation_stops($row, 'recipient'),
+                'sender_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'sender'),
+                'recipient_stops' => \App\Services\SpotPriceRequestService::relationStops($row, 'recipient'),
                 'sender_country' => (string)($row['sender_country'] ?? 'AT'),
                 'sender_zip' => (string)($row['sender_zip'] ?? ''),
                 'recipient_country' => (string)($row['recipient_country'] ?? 'AT'),
@@ -28716,8 +25883,8 @@ function offer_freight_spot_type_label(string $type): string {
 }
 
 function offer_freight_spot_row_relation_text(array $row): string {
-    $sender = wenzel_spot_stops_compact_label(wenzel_spot_relation_stops($row, 'sender'));
-    $recipient = wenzel_spot_stops_compact_label(wenzel_spot_relation_stops($row, 'recipient'));
+    $sender = \App\Services\SpotPriceRequestService::stopsCompactLabel(\App\Services\SpotPriceRequestService::relationStops($row, 'sender'));
+    $recipient = \App\Services\SpotPriceRequestService::stopsCompactLabel(\App\Services\SpotPriceRequestService::relationStops($row, 'recipient'));
     if ($sender === '' && $recipient === '') { return ''; }
     return ($sender !== '' ? $sender : '—').' → '.($recipient !== '' ? $recipient : '—');
 }
@@ -28980,10 +26147,10 @@ function offer_freight_spot_html(array $data): string {
             $categoryTotalWeights['ltl'] += offer_freight_spot_decimal_float($relationTotalWeightKg);
             $categoryHasTotalWeight['ltl'] = true;
         }
-        $senderStops = wenzel_spot_relation_stops($headRow, 'sender');
-        $recipientStops = wenzel_spot_relation_stops($headRow, 'recipient');
-        $senderFull = wenzel_spot_stops_full_label($senderStops);
-        $recipientFull = wenzel_spot_stops_full_label($recipientStops);
+        $senderStops = \App\Services\SpotPriceRequestService::relationStops($headRow, 'sender');
+        $recipientStops = \App\Services\SpotPriceRequestService::relationStops($headRow, 'recipient');
+        $senderFull = \App\Services\SpotPriceRequestService::stopsFullLabel($senderStops);
+        $recipientFull = \App\Services\SpotPriceRequestService::stopsFullLabel($recipientStops);
         $relationLabel = 'Relation '.str_pad((string)$relationNumber, 2, '0', STR_PAD_LEFT);
 
         // Klarer Relationskopf: Nummer, Transportart sowie Abgang und Ziel sind immer sichtbar.
@@ -29904,7 +27071,7 @@ function offer_is_additional_services_pdf_block(array $block): bool {
 
 
 function offer_logistics_child_type_label(array $block): string {
-    $area = offer_structure_area($block);
+    $area = \App\Services\OfferStructureService::area($block);
     $kind = offer_block_editor_kind($block);
     if ($area === 'logistics_payment_terms' || wenzel_offer_is_payment_terms_block($block)) { return 'Zahlungsbedingungen'; }
     if ($area === 'road_destination' || offer_is_destination_pdf_block($block)) { return 'Destination'; }
@@ -29914,7 +27081,7 @@ function offer_logistics_child_type_label(array $block): string {
     if ($area === 'road_additional' || offer_is_additional_services_pdf_block($block)) { return 'Zusatzleistungen'; }
     if ($area === 'warehouse_logistics' || $kind === 'warehouse_logistics') { return 'Lagerlogistik'; }
     if ($area === 'intermodal_delivery' || $kind === 'intermodal_route') { return 'Intermodale Zustellung'; }
-    $label = trim(offer_structure_child_area_label($area));
+    $label = trim(\App\Services\OfferStructureService::childAreaLabel($area));
     if ($label !== '' && $label !== $area) { return $label; }
     return trim((string)($block['library_name'] ?? $block['title'] ?? 'Logistik-Baustein')) ?: 'Logistik-Baustein';
 }
@@ -29933,7 +27100,7 @@ function offer_logistics_group_child_ids(array $blocks): array {
     foreach ($blocks as $block) {
         $id = (int)($block['id'] ?? 0);
         if ($id <= 0) { continue; }
-        if (offer_structure_parent_area_for_child(offer_structure_area($block)) === 'logistics_container') {
+        if (\App\Services\OfferStructureService::parentAreaForChild(\App\Services\OfferStructureService::area($block)) === 'logistics_container') {
             $ids[$id] = true;
         }
     }
@@ -29962,21 +27129,21 @@ function offer_logistics_group_sections(array $blocks, array $logisticsBlock = [
     // Wichtig bei mehreren Logistik-Überbausteinen:
     // Nicht mehr alle road_* Children global sammeln. Es zählen nur die Children
     // der konkreten sichtbaren Unit dieses einen Logistik-Blocks.
-    if ($targetParentId > 0 && function_exists('offer_structure_units')) {
+    if ($targetParentId > 0) {
         try {
-            foreach (offer_structure_units($blocks) as $unit) {
+            foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
                 $parent = $unit['parent'] ?? [];
                 if ((int)($parent['id'] ?? 0) !== $targetParentId) { continue; }
 
-                foreach (offer_structure_sort_blocks((array)($unit['children'] ?? [])) as $block) {
-                    $area = offer_structure_area($block);
+                foreach (\App\Services\OfferStructureService::sortBlocks((array)($unit['children'] ?? [])) as $block) {
+                    $area = \App\Services\OfferStructureService::area($block);
                     if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
                     if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
                     if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
                     if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
                     if ($area === 'warehouse_logistics' || offer_block_editor_kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
                     if (wenzel_offer_is_payment_terms_block($block)) { continue; }
-                    if (offer_structure_parent_area_for_child($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+                    if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
                 }
                 return $sections;
             }
@@ -29988,17 +27155,17 @@ function offer_logistics_group_sections(array $blocks, array $logisticsBlock = [
     // Legacy-Fallback: explizit gespeicherte logistics_child_ids verwenden.
     $selected = $targetParentId > 0 ? offer_logistics_group_selected_child_ids($logisticsBlock) : [];
     if ($selected) {
-        foreach (offer_structure_sort_blocks($blocks) as $block) {
+        foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
             $id = (int)($block['id'] ?? 0);
             if ($id <= 0 || !isset($selected[$id])) { continue; }
-            $area = offer_structure_area($block);
+            $area = \App\Services\OfferStructureService::area($block);
             if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
             if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
             if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
             if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
             if ($area === 'warehouse_logistics' || offer_block_editor_kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
             if (wenzel_offer_is_payment_terms_block($block)) { continue; }
-            if (offer_structure_parent_area_for_child($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+            if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
         }
         return $sections;
     }
@@ -30014,16 +27181,16 @@ function offer_logistics_group_sections(array $blocks, array $logisticsBlock = [
         return $sections;
     }
 
-    foreach (offer_structure_sort_blocks($blocks) as $block) {
-        if (offer_structure_area($block) === 'road_container' || offer_is_logistics_group_block($block)) { continue; }
-        $area = offer_structure_area($block);
+    foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
+        if (\App\Services\OfferStructureService::area($block) === 'road_container' || offer_is_logistics_group_block($block)) { continue; }
+        $area = \App\Services\OfferStructureService::area($block);
         if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
         if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
         if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
         if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
         if ($area === 'warehouse_logistics' || offer_block_editor_kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
         if (wenzel_offer_is_payment_terms_block($block)) { continue; }
-        if (offer_structure_parent_area_for_child($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+        if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
     }
     return $sections;
 }
@@ -30045,7 +27212,7 @@ function offer_contact_group_child_ids(array $blocks): array {
     foreach ($blocks as $block) {
         $id = (int)($block['id'] ?? 0);
         if ($id <= 0) { continue; }
-        if (offer_structure_parent_area_for_child(offer_structure_area($block)) === 'contact_container') {
+        if (\App\Services\OfferStructureService::parentAreaForChild(\App\Services\OfferStructureService::area($block)) === 'contact_container') {
             $ids[$id] = true;
         }
     }
@@ -30104,9 +27271,9 @@ function offer_contact_child_deleted_or_suppressed(PDO $pdo, int $offerId, strin
 
 function offer_contact_group_sections(array $blocks, array $contactBlock = []): array {
     $sections = ['company'=>[], 'persons'=>[], 'booking'=>[]];
-    foreach (offer_structure_sort_blocks($blocks) as $block) {
-        if (offer_structure_area($block) === 'contact_container') { continue; }
-        $area = offer_structure_area($block);
+    foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
+        if (\App\Services\OfferStructureService::area($block) === 'contact_container') { continue; }
+        $area = \App\Services\OfferStructureService::area($block);
         if ($area === 'contact_company') { $sections['company'][] = $block; continue; }
         if ($area === 'contact_persons') { $sections['persons'][] = $block; continue; }
         if ($area === 'contact_booking') { $sections['booking'][] = $block; continue; }
@@ -30116,7 +27283,7 @@ function offer_contact_group_sections(array $blocks, array $contactBlock = []): 
 
 
 function offer_contact_group_admin_number_map(array $blocks): array {
-    return offer_structure_admin_number_map_for_superblock($blocks, 'contact_container');
+    return \App\Services\OfferStructureService::adminNumberMapForSuperblock($blocks, 'contact_container');
 }
 
 
@@ -30197,9 +27364,8 @@ function offer_logistics_group_admin_number_map(array $blocks): array {
     // Logistik-Children sind immer genau eine Hierarchieebene unter dem Überbaustein.
     // Keine künstliche dritte Ebene wie 1.4.1 / 1.4.2: Jeder tatsächlich geladene
     // Subbaustein erhält fortlaufend 1.1, 1.2, 1.3 ... entsprechend der gespeicherten Reihenfolge.
-    return offer_structure_admin_number_map_for_superblock($blocks, 'logistics_container');
+    return \App\Services\OfferStructureService::adminNumberMapForSuperblock($blocks, 'logistics_container');
 }
-
 
 
 function offer_sort_block_instances_logistics_aware(array $blocks): array {
@@ -30377,7 +27543,7 @@ function offer_block_renumber_offer_instances_contiguous_visible(array $blocks):
      */
     if (!$blocks) { return []; }
 
-    $units = function_exists('offer_structure_units') ? offer_structure_units($blocks) : [];
+    $units = \App\Services\OfferStructureService::units($blocks);
     if (!$units) {
         $result = [];
         $visible = 1;
@@ -30425,7 +27591,7 @@ function offer_block_renumber_offer_instances_contiguous_visible(array $blocks):
     foreach ($blocks as $block) {
         $id = (int)($block['id'] ?? 0);
         if ($id <= 0 || array_key_exists($id, $result)) { continue; }
-        if (offer_structure_area($block) === 'road_additional') {
+        if (\App\Services\OfferStructureService::area($block) === 'road_additional') {
             // Kein eigener Hauptpunkt für Zusatzleistungen.
             $result[$id] = '';
         } elseif (function_exists('offer_block_is_library_numbering_exempt') && offer_block_is_library_numbering_exempt($block)) {
@@ -30465,7 +27631,6 @@ function offer_prepare_block_instances_canonical(array $blocks): array {
         ? offer_sort_block_instances_logistics_aware($blocks)
         : offer_block_sort_with_numbers($blocks, $numbers);
 }
-
 
 
 function offer_pdf_child_number_belongs_to_parent(array $child, array $parent): bool {
@@ -30586,12 +27751,12 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
     $targetParentId = (int)($logisticsBlock['id'] ?? 0);
     $children = [];
 
-    if ($targetParentId > 0 && function_exists('offer_structure_units')) {
+    if ($targetParentId > 0) {
         try {
-            foreach (offer_structure_units($blocks) as $unit) {
+            foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
                 $parent = (array)($unit['parent'] ?? []);
                 if ((int)($parent['id'] ?? 0) === $targetParentId) {
-                    $children = offer_structure_sort_blocks((array)($unit['children'] ?? []));
+                    $children = \App\Services\OfferStructureService::sortBlocks((array)($unit['children'] ?? []));
                     break;
                 }
             }
@@ -30606,7 +27771,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
         foreach (['destination','freight','transit','additional','warehouse','payment','other'] as $key) {
             foreach ((array)($sections[$key] ?? []) as $child) { $children[] = $child; }
         }
-        $children = offer_structure_sort_blocks($children);
+        $children = \App\Services\OfferStructureService::sortBlocks($children);
     }
 
     // v1064: Sicherheitsnetz für bereits vorhandene Lagerlogistik-Instanzen.
@@ -30620,7 +27785,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
     foreach ($blocks as $candidate) {
         $candidateId = (int)($candidate['id'] ?? 0);
         if ($candidateId <= 0 || isset($knownChildIds[$candidateId])) { continue; }
-        $candidateArea = offer_structure_area($candidate);
+        $candidateArea = \App\Services\OfferStructureService::area($candidate);
         if ($candidateArea !== 'warehouse_logistics' && offer_block_editor_kind($candidate) !== 'warehouse_logistics') { continue; }
         $candidateParentId = (int)($candidate['structure_parent_id'] ?? 0);
         $candidateNumber = trim((string)($candidate['display_number'] ?? ''));
@@ -30630,7 +27795,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
             $knownChildIds[$candidateId] = true;
         }
     }
-    $children = offer_structure_sort_blocks($children);
+    $children = \App\Services\OfferStructureService::sortBlocks($children);
     $children = offer_pdf_filter_children_by_visible_parent_number($children, $logisticsBlock);
 
     $html = '';
@@ -30661,7 +27826,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
         $childNumber = trim((string)($child['display_number'] ?? ''));
         $childTitle = trim((string)($child['title'] ?: ($child['library_name'] ?? '') ?: ($child['block_code'] ?? '')));
         if ($childTitle === '') {
-            $childTitle = offer_structure_child_area_label(offer_structure_area($child));
+            $childTitle = \App\Services\OfferStructureService::childAreaLabel(\App\Services\OfferStructureService::area($child));
         }
         $sectionTitle = trim(($childNumber !== '' ? $childNumber.' ' : '').$childTitle);
         $inner = offer_pdf_render_logistics_child_html($child, $childData, $offer, $rows);
@@ -30904,7 +28069,7 @@ function insert_offer_block_instance_safe(array $block, int $offerId, int $sort,
 
     if (db_column_exists('offer_block_instances', 'structure_area')) {
         $baseColumns['structure_area'] = ':structure_area';
-        $params[':structure_area'] = offer_structure_area($block);
+        $params[':structure_area'] = \App\Services\OfferStructureService::area($block);
     }
     if (db_column_exists('offer_block_instances', 'group_code')) {
         $baseColumns['group_code'] = ':group_code';
@@ -30940,8 +28105,6 @@ function insert_offer_block_instance_safe(array $block, int $offerId, int $sort,
     $sql = 'INSERT INTO offer_block_instances (' . implode(',', $columns) . ') VALUES (' . implode(',', $values) . ')';
     $pdo->prepare($sql)->execute($params);
 }
-
-
 
 
 function offer_block_sort_key_from_standard_number(array $block): string {
@@ -31151,7 +28314,6 @@ function ensure_default_offer_blocks(int $offerId): void {
 }
 
 
-
 /**
  * v522: Strukturregelbasierte Angebots-Engine
  *
@@ -31166,2345 +28328,6 @@ function ensure_default_offer_blocks(int $offerId): void {
  * Gespeicherte Child-IDs bleiben nur noch als Legacy-Information erhalten,
  * steuern aber nicht mehr primär die Angebotsstruktur.
  */
-function offer_block_structure_mapping_schema_ensure(PDO $pdo): void {
-    try {
-        if (!db_table_exists($pdo, 'offer_blocks')) { return; }
-        if (!db_column_exists('offer_blocks', 'structure_area_key')) {
-            $pdo->exec("ALTER TABLE offer_blocks ADD COLUMN structure_area_key VARCHAR(80) NULL AFTER group_code");
-        }
-    } catch (Throwable $e) {
-        error_log('offer block structure mapping schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function offer_structure_schema_ensure(PDO $pdo): void {
-    offer_block_structure_mapping_schema_ensure($pdo);
-    try {
-        if (!db_table_exists($pdo, 'offer_block_instances')) { return; }
-        if (!db_column_exists('offer_block_instances', 'structure_area')) {
-            $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_area VARCHAR(80) NULL AFTER group_code');
-        }
-        if (!db_column_exists('offer_block_instances', 'structure_parent_id')) {
-            $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_parent_id INT NULL AFTER structure_area');
-        }
-        if (!db_column_exists('offer_block_instances', 'structure_manual_order')) {
-            $pdo->exec('ALTER TABLE offer_block_instances ADD COLUMN structure_manual_order INT NULL AFTER structure_parent_id');
-        }
-    } catch (Throwable $e) {
-        error_log('offer structure schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function offer_structure_lower_blob(array $block): string {
-    $parts = [
-        $block['structure_area'] ?? '',
-        $block['group_code'] ?? '',
-        $block['resolved_group_code'] ?? '',
-        $block['block_code'] ?? '',
-        $block['library_code'] ?? '',
-        $block['code'] ?? '',
-        $block['block_type'] ?? '',
-        $block['library_name'] ?? '',
-        $block['name'] ?? '',
-        $block['title'] ?? '',
-    ];
-    $dataRaw = (string)($block['data_json'] ?? '');
-    if ($dataRaw !== '') { $parts[] = $dataRaw; }
-    return mb_strtolower(implode(' ', array_map('strval', $parts)), 'UTF-8');
-}
-
-
-function offer_structure_default_rules(): array {
-    return [
-        ['area_key'=>'front', 'label'=>'Deckblatt / Einleitung', 'parent_key'=>'', 'sort_order'=>0, 'numbering_enabled'=>0, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'logistics_container', 'label'=>'Logistik-Bausteine', 'parent_key'=>'', 'sort_order'=>100, 'numbering_enabled'=>1, 'is_superblock'=>1, 'is_active'=>1],
-        ['area_key'=>'road_destination', 'label'=>'Destinationen', 'parent_key'=>'logistics_container', 'sort_order'=>110, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'road_freight', 'label'=>'Frachtkosten', 'parent_key'=>'logistics_container', 'sort_order'=>120, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'road_transit', 'label'=>'Laufzeiten', 'parent_key'=>'logistics_container', 'sort_order'=>130, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'road_additional', 'label'=>'Zusatzleistungen', 'parent_key'=>'logistics_container', 'sort_order'=>140, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'warehouse_logistics', 'label'=>'Lagerlogistik', 'parent_key'=>'logistics_container', 'sort_order'=>145, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'intermodal_delivery', 'label'=>'Intermodale Zustellung', 'parent_key'=>'logistics_container', 'sort_order'=>155, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'rail', 'label'=>'Schiene', 'parent_key'=>'logistics_container', 'sort_order'=>150, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'sea', 'label'=>'Seefracht', 'parent_key'=>'logistics_container', 'sort_order'=>160, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'air', 'label'=>'Luftfracht', 'parent_key'=>'logistics_container', 'sort_order'=>170, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'logistics_payment_terms', 'label'=>'Zahlungsbedingungen', 'parent_key'=>'logistics_container', 'sort_order'=>180, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>0],
-        ['area_key'=>'charges_container', 'label'=>'Zuschläge & Mehrkosten', 'parent_key'=>'', 'sort_order'=>200, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>0],
-        ['area_key'=>'charges_extra', 'label'=>'Mehrkosten', 'parent_key'=>'', 'sort_order'=>210, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'charges_surcharge', 'label'=>'Zuschläge', 'parent_key'=>'', 'sort_order'=>220, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'charges_insurance', 'label'=>'Versicherung', 'parent_key'=>'', 'sort_order'=>230, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'contact_container', 'label'=>'Kontakt', 'parent_key'=>'', 'sort_order'=>950, 'numbering_enabled'=>1, 'is_superblock'=>1, 'is_active'=>1],
-        ['area_key'=>'contact_company', 'label'=>'Unternehmen', 'parent_key'=>'contact_container', 'sort_order'=>960, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'contact_persons', 'label'=>'Ansprechpartner', 'parent_key'=>'contact_container', 'sort_order'=>970, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'contact_booking', 'label'=>'Auftragskontakt', 'parent_key'=>'contact_container', 'sort_order'=>980, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'general', 'label'=>'Allgemein / Sonstige Bausteine', 'parent_key'=>'', 'sort_order'=>700, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-        ['area_key'=>'terms', 'label'=>'Bedingungen', 'parent_key'=>'', 'sort_order'=>800, 'numbering_enabled'=>1, 'is_superblock'=>0, 'is_active'=>1],
-    ];
-}
-
-function offer_structure_rules_schema_ensure(PDO $pdo): void {
-    try {
-        if (!db_table_exists($pdo, 'offer_structure_rules')) {
-            $pdo->exec('CREATE TABLE offer_structure_rules (
-                id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                area_key VARCHAR(80) NOT NULL UNIQUE,
-                label VARCHAR(180) NOT NULL,
-                parent_key VARCHAR(80) NULL,
-                sort_order INT NOT NULL DEFAULT 100,
-                numbering_enabled TINYINT(1) NOT NULL DEFAULT 1,
-                is_superblock TINYINT(1) NOT NULL DEFAULT 0,
-                is_active TINYINT(1) NOT NULL DEFAULT 1,
-                created_at DATETIME NOT NULL,
-                updated_at DATETIME NOT NULL
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
-        }
-
-        $stmt = $pdo->prepare('INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at)
-            VALUES (:area_key,:label,:parent_key,:sort_order,:numbering_enabled,:is_superblock,:is_active,NOW(),NOW())
-            ON DUPLICATE KEY UPDATE area_key=area_key');
-
-        foreach (offer_structure_default_rules() as $rule) {
-            $stmt->execute([
-                ':area_key'=>$rule['area_key'],
-                ':label'=>$rule['label'],
-                ':parent_key'=>$rule['parent_key'] !== '' ? $rule['parent_key'] : null,
-                ':sort_order'=>(int)$rule['sort_order'],
-                ':numbering_enabled'=>(int)$rule['numbering_enabled'],
-                ':is_superblock'=>(int)$rule['is_superblock'],
-                ':is_active'=>(int)$rule['is_active'],
-            ]);
-        }
-    } catch (Throwable $e) {
-        error_log('offer structure rules schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function offer_structure_rules(bool $forceRefresh = false): array {
-    static $cache = null;
-    if ($cache !== null && !$forceRefresh) { return $cache; }
-
-    $rules = [];
-    foreach (offer_structure_default_rules() as $rule) {
-        $rules[$rule['area_key']] = $rule;
-    }
-
-    try {
-        $pdo = Database::pdo();
-        offer_structure_rules_schema_ensure($pdo);
-        // Die globale Angebotsstruktur ist die einzige Quelle für Reihenfolge
-        // und Nummern. Auch direkte Aufrufe eines bestehenden Angebots arbeiten
-        // deshalb stets mit einer validierten, hierarchischen Struktur.
-        offer_structure_rules_normalize_hierarchy($pdo);
-        $stmt = $pdo->query('SELECT area_key,label,COALESCE(parent_key,"") AS parent_key,sort_order,numbering_enabled,is_superblock,is_active FROM offer_structure_rules WHERE is_active=1 ORDER BY sort_order,id');
-        foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
-            $rules[(string)$row['area_key']] = [
-                'area_key'=>(string)$row['area_key'],
-                'label'=>(string)$row['label'],
-                'parent_key'=>(string)($row['parent_key'] ?? ''),
-                'sort_order'=>(int)$row['sort_order'],
-                'numbering_enabled'=>(int)$row['numbering_enabled'],
-                'is_superblock'=>(int)$row['is_superblock'],
-                'is_active'=>(int)$row['is_active'],
-            ];
-        }
-    } catch (Throwable $e) {
-        // Fail-safe: Default-Regeln verwenden, keine Angebotsseite beschädigen.
-    }
-
-    // Kritische Parent-Beziehungen kanonisieren. Historische DB-Regeln dürfen
-    // Mehrkosten/Zuschläge nicht wieder einem Überbaustein zuordnen.
-    foreach (['charges_extra','charges_surcharge','charges_insurance'] as $standaloneArea) {
-        if (isset($rules[$standaloneArea])) { $rules[$standaloneArea]['parent_key'] = ''; }
-    }
-    if (isset($rules['charges_container'])) {
-        $rules['charges_container']['is_superblock'] = 0;
-        $rules['charges_container']['is_active'] = 0;
-    }
-    foreach ([
-        'road_destination','road_freight','road_transit','road_additional','warehouse_logistics','intermodal_delivery','rail','sea','air','logistics_payment_terms'
-    ] as $logisticsArea) {
-        if (isset($rules[$logisticsArea])) { $rules[$logisticsArea]['parent_key'] = 'logistics_container'; }
-    }
-    if (isset($rules['payment_terms'])) { $rules['payment_terms']['is_active'] = 0; }
-    if (isset($rules['logistics_payment_terms'])) { $rules['logistics_payment_terms']['is_active'] = 0; }
-    foreach (['contact_company','contact_persons','contact_booking'] as $contactArea) {
-        if (isset($rules[$contactArea])) { $rules[$contactArea]['parent_key'] = 'contact_container'; }
-    }
-
-    uasort($rules, static fn(array $a, array $b): int => ((int)$a['sort_order'] <=> (int)$b['sort_order']) ?: strcmp((string)$a['area_key'], (string)$b['area_key']));
-    return $cache = $rules;
-}
-
-function offer_structure_rule(string $area): array {
-    $rules = offer_structure_rules();
-    return $rules[$area] ?? ['area_key'=>$area,'label'=>$area,'parent_key'=>'','sort_order'=>8500,'numbering_enabled'=>1,'is_superblock'=>0,'is_active'=>1];
-}
-
-function offer_structure_number_for_area(string $area): string {
-    $rule = offer_structure_rule($area);
-    if ((int)($rule['numbering_enabled'] ?? 1) !== 1) { return ''; }
-    $number = (int)($rule['sort_order'] ?? 0);
-    return $number > 0 ? (string)$number : '';
-}
-
-
-function offer_structure_rule_move(PDO $pdo, int $ruleId, string $direction): bool {
-    $direction = strtolower(trim($direction));
-    if ($ruleId <= 0 || !in_array($direction, ['up', 'down'], true)) { return false; }
-
-    $startedTransaction = !$pdo->inTransaction();
-    if ($startedTransaction) { $pdo->beginTransaction(); }
-
-    try {
-        $ruleStmt = $pdo->prepare('SELECT COALESCE(parent_key, "") AS parent_key FROM offer_structure_rules WHERE id=:id LIMIT 1 FOR UPDATE');
-        $ruleStmt->execute([':id'=>$ruleId]);
-        $rule = $ruleStmt->fetch();
-        if (!$rule) {
-            if ($startedTransaction) { $pdo->commit(); }
-            return false;
-        }
-
-        $parentKey = (string)($rule['parent_key'] ?? '');
-        $siblingsStmt = $pdo->prepare('SELECT id FROM offer_structure_rules WHERE COALESCE(parent_key, "")=:parent_key ORDER BY sort_order ASC, id ASC FOR UPDATE');
-        $siblingsStmt->execute([':parent_key'=>$parentKey]);
-        $ids = array_map('intval', array_column($siblingsStmt->fetchAll() ?: [], 'id'));
-        $currentIndex = array_search($ruleId, $ids, true);
-        if ($currentIndex === false) {
-            if ($startedTransaction) { $pdo->commit(); }
-            return false;
-        }
-
-        $targetIndex = $direction === 'up' ? $currentIndex - 1 : $currentIndex + 1;
-        if ($targetIndex < 0 || $targetIndex >= count($ids)) {
-            if ($startedTransaction) { $pdo->commit(); }
-            return false;
-        }
-
-        $movedId = $ids[$currentIndex];
-        array_splice($ids, $currentIndex, 1);
-        array_splice($ids, $targetIndex, 0, [$movedId]);
-
-        $base = offer_structure_rules_order_base($pdo, $parentKey);
-
-        $updateStmt = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id');
-        foreach ($ids as $index=>$id) {
-            $updateStmt->execute([':sort_order'=>$base + ($index * 10), ':id'=>$id]);
-        }
-        if ($parentKey === '') {
-            $childParents=$pdo->query('SELECT DISTINCT parent_key FROM offer_structure_rules WHERE COALESCE(parent_key,"")<>"" ORDER BY parent_key')->fetchAll(PDO::FETCH_COLUMN) ?: [];
-            foreach ($childParents as $childParent) {
-                offer_structure_rules_normalize_order($pdo,(string)$childParent);
-            }
-        }
-
-        if ($startedTransaction) { $pdo->commit(); }
-        offer_structure_rules(true);
-        return true;
-    } catch (Throwable $e) {
-        if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
-
-function offer_structure_rules_order_base(PDO $pdo, string $parentKey): int {
-    if ($parentKey === '') { return 10; }
-    $stmt=$pdo->prepare('SELECT sort_order FROM offer_structure_rules WHERE area_key=:area_key LIMIT 1');
-    $stmt->execute([':area_key'=>$parentKey]);
-    $parentOrder=(int)($stmt->fetchColumn() ?: 0);
-    return max(1,$parentOrder)*10+10;
-}
-
-function offer_structure_rules_normalize_order(PDO $pdo, string $parentKey = ''): void {
-    $where = $parentKey === '' ? 'COALESCE(parent_key,"")=""' : 'COALESCE(parent_key,"")=:parent_key';
-    $stmt = $pdo->prepare('SELECT id FROM offer_structure_rules WHERE '.$where.' ORDER BY sort_order ASC, id ASC');
-    $params = $parentKey === '' ? [] : [':parent_key'=>$parentKey];
-    $stmt->execute($params);
-    $ids = array_map('intval', array_column($stmt->fetchAll() ?: [], 'id'));
-
-    $base = offer_structure_rules_order_base($pdo,$parentKey);
-
-    $pos = $base;
-    $upd = $pdo->prepare('UPDATE offer_structure_rules SET sort_order=:sort_order, updated_at=NOW() WHERE id=:id AND sort_order<>:sort_order_check');
-    foreach ($ids as $id) {
-        $upd->execute([':sort_order'=>$pos,':sort_order_check'=>$pos,':id'=>$id]);
-        $pos += 10;
-    }
-}
-
-function offer_structure_rules_sanitize_hierarchy(PDO $pdo): void {
-    $rows=$pdo->query('SELECT id,area_key,COALESCE(parent_key,"") AS parent_key,is_superblock FROM offer_structure_rules ORDER BY id')->fetchAll() ?: [];
-    $validParents=[];
-    foreach($rows as $row){
-        if((int)($row['is_superblock'] ?? 0)===1){
-            $validParents[(string)($row['area_key'] ?? '')]=true;
-        }
-    }
-
-    $detach=$pdo->prepare('UPDATE offer_structure_rules SET parent_key=NULL,updated_at=NOW() WHERE id=:id');
-    foreach($rows as $row){
-        $parentKey=(string)($row['parent_key'] ?? '');
-        if($parentKey===''){continue;}
-        $areaKey=(string)($row['area_key'] ?? '');
-        $isInvalid=$parentKey===$areaKey
-            || (int)($row['is_superblock'] ?? 0)===1
-            || !isset($validParents[$parentKey]);
-        if($isInvalid){
-            $detach->execute([':id'=>(int)$row['id']]);
-        }
-    }
-}
-
-function offer_structure_rules_normalize_hierarchy(PDO $pdo): void {
-    offer_structure_rules_sanitize_hierarchy($pdo);
-    offer_structure_rules_normalize_order($pdo,'');
-    $parentKeys=$pdo->query('SELECT DISTINCT parent_key FROM offer_structure_rules WHERE COALESCE(parent_key,"")<>"" ORDER BY parent_key')->fetchAll(PDO::FETCH_COLUMN) ?: [];
-    foreach ($parentKeys as $parentKey) {
-        offer_structure_rules_normalize_order($pdo,(string)$parentKey);
-    }
-}
-
-function offer_structure_rules_reset_defaults(PDO $pdo): void {
-    offer_structure_rules_schema_ensure($pdo);
-    $stmt = $pdo->prepare('UPDATE offer_structure_rules SET label=:label,parent_key=:parent_key,sort_order=:sort_order,numbering_enabled=:numbering_enabled,is_superblock=:is_superblock,is_active=:is_active,updated_at=NOW() WHERE area_key=:area_key');
-    foreach (offer_structure_default_rules() as $rule) {
-        $stmt->execute([
-            ':area_key'=>$rule['area_key'],
-            ':label'=>$rule['label'],
-            ':parent_key'=>$rule['parent_key'] !== '' ? $rule['parent_key'] : null,
-            ':sort_order'=>(int)$rule['sort_order'],
-            ':numbering_enabled'=>(int)$rule['numbering_enabled'],
-            ':is_superblock'=>(int)$rule['is_superblock'],
-            ':is_active'=>(int)$rule['is_active'],
-        ]);
-    }
-    offer_structure_rules_normalize_hierarchy($pdo);
-    offer_structure_rules(true);
-}
-
-
-function offer_structure_superblock_definitions(): array {
-    $defs = [];
-    $rules = offer_structure_rules();
-    foreach ($rules as $area => $rule) {
-        if ((int)($rule['is_superblock'] ?? 0) !== 1) { continue; }
-        $defs[$area] = [
-            'label'=>(string)($rule['label'] ?? $area),
-            'child_areas'=>[],
-            'default_child_labels'=>[],
-        ];
-    }
-    foreach ($rules as $area => $rule) {
-        $parent = (string)($rule['parent_key'] ?? '');
-        if ($parent !== '' && isset($defs[$parent])) {
-            $defs[$parent]['child_areas'][] = $area;
-            $defs[$parent]['default_child_labels'][$area] = (string)($rule['label'] ?? $area);
-        }
-    }
-    return $defs;
-}
-
-function offer_structure_is_superblock_area(string $area): bool {
-    return isset(offer_structure_superblock_definitions()[$area]);
-}
-
-function offer_structure_superblock_area_for_child(string $childArea): string {
-    // Fachlich verbindliche Hierarchie. Diese Zuordnung darf nicht durch alte oder
-    // administrativ veränderte Strukturregeln erweitert werden, weil sonst z. B.
-    // Mehrkosten/Zuschläge irrtümlich im Logistik-Überbaustein landen.
-    static $parents = [
-        'road_destination' => 'logistics_container',
-        'road_freight' => 'logistics_container',
-        'road_transit' => 'logistics_container',
-        'road_additional' => 'logistics_container',
-        'warehouse_logistics' => 'logistics_container',
-        'intermodal_delivery' => 'logistics_container',
-        'rail' => 'logistics_container',
-        'sea' => 'logistics_container',
-        'air' => 'logistics_container',
-        'logistics_payment_terms' => 'logistics_container',
-        'contact_company' => 'contact_container',
-        'contact_persons' => 'contact_container',
-        'contact_booking' => 'contact_container',
-    ];
-    return $parents[$childArea] ?? '';
-}
-
-function offer_structure_superblock_label(string $area): string {
-    $def = offer_structure_superblock_definitions()[$area] ?? null;
-    return is_array($def) ? (string)($def['label'] ?? $area) : $area;
-}
-
-function offer_structure_superblock_child_label(string $parentArea, string $childArea): string {
-    $def = offer_structure_superblock_definitions()[$parentArea] ?? [];
-    $labels = $def['default_child_labels'] ?? [];
-    return (string)($labels[$childArea] ?? offer_structure_child_area_label($childArea));
-}
-
-function offer_structure_find_superblock(array $blocks, string $parentArea): ?array {
-    foreach ($blocks as $block) {
-        if (offer_structure_area($block) === $parentArea) {
-            return $block;
-        }
-    }
-    return null;
-}
-
-function offer_structure_admin_number_map_for_superblock(array $blocks, string $parentArea): array {
-    $map = [];
-
-    foreach (offer_structure_units($blocks) as $unit) {
-        $parent = (array)($unit['parent'] ?? []);
-        if (offer_structure_area($parent) !== $parentArea) { continue; }
-
-        $parentNumber = trim((string)($parent['display_number'] ?? ''));
-        if ($parentNumber === '') {
-            $parentNumber = trim((string)($parent['default_display_number'] ?? $parent['library_default_display_number'] ?? ''));
-        }
-        if ($parentNumber === '') { continue; }
-
-        $sectionNo = 1;
-        foreach ((array)($unit['children'] ?? []) as $child) {
-            $id = (int)($child['id'] ?? 0);
-            if ($id <= 0) { continue; }
-            $number = $parentNumber.'.'.$sectionNo;
-            $map[$id] = [
-                'parent_number' => $parentNumber,
-                'section_number' => $number,
-                'number' => $number,
-                'label' => offer_structure_superblock_child_label($parentArea, offer_structure_area($child)),
-            ];
-            $sectionNo++;
-        }
-    }
-
-    return $map;
-}
-
-
-function offer_structure_area(array $block): string {
-    $existing = trim((string)($block['structure_area'] ?? ''));
-    $explicitLibraryArea = trim((string)($block['library_structure_area_key'] ?? $block['structure_area_key'] ?? ''));
-    if ($explicitLibraryArea !== '') {
-        $rule = offer_structure_rule($explicitLibraryArea);
-        if (!empty($rule['is_active'])) { return $explicitLibraryArea; }
-    }
-
-    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
-    $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
-    $kind = function_exists('offer_block_editor_kind') ? strtolower(trim((string)offer_block_editor_kind($block))) : '';
-    $blob = offer_structure_lower_blob($block);
-
-    // Kanonische Bausteintypen haben immer Vorrang vor gespeicherten Altwerten.
-    // Bestehende Angebote enthalten teilweise noch structure_area=general. Würde dieser
-    // Wert zuerst ausgewertet, verlieren Logistik-Children ihre Hierarchie, Nummerierung
-    // und die bereichsbezogene Pfeil-Reihung.
-    if (function_exists('offer_block_is_numbering_exempt') && offer_block_is_numbering_exempt($block)) { return 'front'; }
-    if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return 'logistics_payment_terms'; }
-    if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
-    if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
-    if ($kind === 'contact_placeholder' && function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($block)) { return 'contact_company'; }
-    if ($kind === 'contact_placeholder' && function_exists('offer_is_contact_persons_pdf_block') && offer_is_contact_persons_pdf_block($block)) { return 'contact_persons'; }
-    if ($kind === 'contact_placeholder' && function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($block)) { return 'contact_booking'; }
-    // Lagerlogistik ist ein eigener Logistik-Subbaustein. Diese kanonische
-    // Erkennung muss vor der Übernahme alter structure_area-Werte erfolgen,
-    // da bestehende Instanzen häufig noch als general gespeichert sind.
-    if ($kind === 'warehouse_logistics' || in_array($code, ['warehouse.logistics','logistics.warehouse','lagerlogistik'], true) || str_contains($group, 'warehouse_logistics') || str_contains($blob, 'lagerlogistik')) { return 'warehouse_logistics'; }
-    if ($kind === 'freight_spot' || $code === 'freight.spot' || $code === 'freight_costs.spot' || str_contains($code, 'freight.spot') || str_contains($group, 'freight_spot') || str_contains($blob, 'frachtkosten spot')) { return 'road_freight'; }
-    if ((function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) { return 'road_freight'; }
-    if ($kind === 'destination' || (function_exists('offer_is_destination_pdf_block') && offer_is_destination_pdf_block($block)) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) { return 'road_destination'; }
-    if (($kind === 'service_options' && !(function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block))) || (function_exists('offer_is_transit_time_pdf_block') && offer_is_transit_time_pdf_block($block)) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) { return 'road_transit'; }
-
-    // Mehrkosten und Zuschläge sind ausdrücklich KEINE Logistik-Unterpunkte.
-    // Die Prüfung muss vor Zusatzleistungen erfolgen; insbesondere darf
-    // costs_additional nicht durch eine unscharfe Suche nach "additional"
-    // als road_additional klassifiziert werden.
-    if (str_contains($blob, 'mehrkosten') || str_contains($code, 'additional_costs') || $group === 'costs_additional' || str_contains($group, 'costs_additional')) { return 'charges_extra'; }
-    if (str_contains($blob, 'svs') || str_contains($blob, 'versicherung') || str_contains($code, 'surcharge.svs')) { return 'charges_insurance'; }
-
-    // Zusatzleistungen tragen historisch ebenfalls den Präfix "surcharge.".
-    // Deshalb muss der konkrete Bausteintyp vor der allgemeinen Zuschlagsregel
-    // erkannt werden. Andernfalls bleiben Altangebote fälschlich als
-    // charges_surcharge/Hauptpunkt gespeichert und erhalten z. B. die Nummer 2.
-    if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
-
-    if (str_contains($blob, 'mautzuschlag') || str_contains($blob, 'treibstoff') || str_contains($blob, 'tauschgebühr') || str_contains($blob, 'tauschgebuehr') || str_contains($blob, 'längenzuschlag') || str_contains($blob, 'laengenzuschlag') || str_contains($blob, 'gefahrgut') || str_contains($blob, 'übermaß') || str_contains($blob, 'uebermass') || $group === 'surcharges' || str_contains($code, 'surcharge.')) { return 'charges_surcharge'; }
-
-    // Kanonische Erkennung hat Vorrang. Alte Parent-/Area-Werte werden nur für
-    // unbekannte Bausteintypen übernommen.
-    if ($existing !== '' && !in_array($existing, ['road_additional','logistics_container','charges_container'], true)) { return $existing; }
-
-    if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return 'logistics_container'; }
-    if (function_exists('offer_is_contact_group_block') && offer_is_contact_group_block($block)) { return 'contact_container'; }
-    if (str_contains($code, 'rail.group') || str_contains($code, 'schiene.group') || str_contains($blob, 'überbaustein schiene')) { return 'rail_container'; }
-    if (str_contains($code, 'sea.group') || str_contains($code, 'seefracht.group') || str_contains($blob, 'überbaustein seefracht')) { return 'sea_container'; }
-    if (str_contains($code, 'air.group') || str_contains($code, 'luftfracht.group') || str_contains($blob, 'überbaustein luftfracht')) { return 'air_container'; }
-
-    if (function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($block)) { return 'contact_company'; }
-    if (function_exists('offer_is_contact_persons_pdf_block') && offer_is_contact_persons_pdf_block($block)) { return 'contact_persons'; }
-    if (function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($block)) { return 'contact_booking'; }
-
-    if ((function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) {
-        return 'road_freight';
-    }
-    if ((function_exists('offer_is_destination_pdf_block') && offer_is_destination_pdf_block($block)) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) {
-        return 'road_destination';
-    }
-    if ((function_exists('offer_is_transit_time_pdf_block') && offer_is_transit_time_pdf_block($block)) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) {
-        return 'road_transit';
-    }
-    if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || str_contains($group, 'additional') || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) {
-        return 'road_additional';
-    }
-
-    if ($kind === 'intermodal_route' || str_contains($code, 'intermodal') || str_contains($blob, 'intermodal') || str_contains($blob, 'intermodale zustellung') || str_contains($group, 'intermodal')) { return 'intermodal_delivery'; }
-    if (str_contains($blob, 'schiene') || str_contains($blob, 'rail') || str_contains($group, 'rail')) { return 'rail'; }
-    if (str_contains($blob, 'seefracht') || str_contains($blob, 'schiff') || str_contains($blob, 'sea') || str_contains($group, 'sea')) { return 'sea'; }
-    if (str_contains($blob, 'luftfracht') || str_contains($blob, 'flug') || str_contains($blob, 'air') || str_contains($group, 'air')) { return 'air'; }
-
-    if (str_contains($blob, 'mehrkosten') || str_contains($code, 'additional_costs') || str_contains($group, 'costs_additional')) { return 'charges_extra'; }
-    if (str_contains($blob, 'svs') || str_contains($blob, 'versicherung') || str_contains($code, 'surcharge.svs')) { return 'charges_insurance'; }
-    if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
-    if (str_contains($blob, 'mautzuschlag') || str_contains($blob, 'treibstoff') || str_contains($blob, 'tauschgebühr') || str_contains($blob, 'tauschgebuehr') || str_contains($blob, 'längenzuschlag') || str_contains($blob, 'laengenzuschlag') || str_contains($blob, 'gefahrgut') || str_contains($blob, 'übermaß') || str_contains($blob, 'uebermass') || str_contains($group, 'surcharge') || str_contains($code, 'surcharge.')) { return 'charges_surcharge'; }
-    if (str_contains($group, 'terms') || str_contains($code, 'terms') || str_contains($blob, 'bedingungen')) { return 'terms'; }
-
-    return 'general';
-}
-
-
-function offer_structure_area_weight(string $area): int {
-    return (int)(offer_structure_rule($area)['sort_order'] ?? 8500);
-}
-
-function offer_structure_child_area_label(string $area): string {
-    return (string)(offer_structure_rule($area)['label'] ?? $area);
-}
-
-function offer_structure_parent_area_for_child(string $area): string {
-    return offer_structure_superblock_area_for_child($area);
-}
-
-function offer_structure_effective_rank(array $block): int {
-    $manual = $block['structure_manual_order'] ?? null;
-    if ($manual !== null && $manual !== '' && (int)$manual > 0) { return (int)$manual; }
-    $jsonRank = function_exists('offer_structure_manual_rank') ? offer_structure_manual_rank($block) : 0;
-    if ($jsonRank > 0) { return $jsonRank; }
-    return (int)($block['document_sort_order'] ?? $block['sort_order'] ?? 999999);
-}
-
-function offer_structure_sort_blocks(array $blocks): array {
-    $decorated = [];
-    foreach ($blocks as $idx => $block) {
-        $block['_structure_area'] = offer_structure_area($block);
-        $block['_structure_weight'] = offer_structure_area_weight($block['_structure_area']);
-        $block['_structure_rank'] = offer_structure_effective_rank($block);
-        $block['_manual_rank'] = (int)($block['structure_manual_order'] ?? 0);
-        $block['_original_index'] = $idx;
-        $decorated[] = $block;
-    }
-
-    usort($decorated, static function(array $a, array $b): int {
-        $areaA = (string)($a['_structure_area'] ?? '');
-        $areaB = (string)($b['_structure_area'] ?? '');
-
-        // Deckblatt/Einleitung bleiben immer ganz vorne.
-        $frontA = $areaA === 'front';
-        $frontB = $areaB === 'front';
-        if ($frontA !== $frontB) { return $frontA ? -1 : 1; }
-
-        // Wichtig: Auf der Angebotsdetailseite muss die per Pfeil gespeicherte
-        // Reihenfolge Vorrang vor dem globalen Modulgewicht haben.
-        $ma = (int)($a['_manual_rank'] ?? 0);
-        $mb = (int)($b['_manual_rank'] ?? 0);
-        if ($ma > 0 || $mb > 0) {
-            if ($ma <= 0) { $ma = (int)($a['document_sort_order'] ?? $a['sort_order'] ?? 999999); }
-            if ($mb <= 0) { $mb = (int)($b['document_sort_order'] ?? $b['sort_order'] ?? 999999); }
-            if ($ma !== $mb) { return $ma <=> $mb; }
-        }
-
-        $wa = (int)($a['_structure_weight'] ?? 8500);
-        $wb = (int)($b['_structure_weight'] ?? 8500);
-        if ($wa !== $wb) { return $wa <=> $wb; }
-
-        $ra = (int)($a['_structure_rank'] ?? 999999);
-        $rb = (int)($b['_structure_rank'] ?? 999999);
-        if ($ra !== $rb) { return $ra <=> $rb; }
-
-        $sa = (int)($a['document_sort_order'] ?? $a['sort_order'] ?? 999999);
-        $sb = (int)($b['document_sort_order'] ?? $b['sort_order'] ?? 999999);
-        if ($sa !== $sb) { return $sa <=> $sb; }
-
-        return (int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0);
-    });
-
-    return $decorated;
-}
-
-function offer_structure_child_requires_explicit_parent(array $block): bool {
-    // Hook fuer Bausteine, die nie per Positionslogik einem Ueberbaustein
-    // zugeordnet werden duerfen. Tagespreis-Bausteine zaehlen nicht dazu:
-    // vorhandene Instanzen werden automatisch unter Logistik eingeordnet,
-    // fehlende Instanzen werden durch diese Strukturreparatur nicht erzeugt.
-    return false;
-}
-
-function offer_structure_fetch_blocks(PDO $pdo, int $offerId): array {
-    offer_structure_schema_ensure($pdo);
-    $stmt = $pdo->prepare('SELECT
-            obi.id, obi.block_id, obi.title, obi.content, obi.data_json, obi.display_number,
-            obi.document_sort_order, obi.sort_order,
-            obi.structure_area, obi.structure_parent_id, obi.structure_manual_order,
-            COALESCE(NULLIF(obi.group_code, ""), NULLIF(ob.group_code, "")) AS group_code,
-            COALESCE(NULLIF(obi.group_code, ""), NULLIF(ob.group_code, "")) AS resolved_group_code,
-            ob.code AS library_code, ob.code AS block_code, ob.structure_area_key AS library_structure_area_key, ob.default_display_number AS library_default_display_number,
-            ob.default_data_json AS library_default_data_json, ob.default_text_align, ob.config_json, ob.block_type, ob.name AS library_name
-        FROM offer_block_instances obi
-        LEFT JOIN offer_blocks ob ON ob.id=obi.block_id
-        WHERE obi.offer_id=:offer_id AND obi.is_enabled=1');
-    $stmt->execute([':offer_id'=>$offerId]);
-    return $stmt->fetchAll() ?: [];
-}
-
-function offer_structure_units(array $blocks): array {
-    // Der frühere Zahlungsbedingungen-Systembaustein ist nur noch eine
-    // technische Altdatenquelle und kein sichtbarer Dokumentbaustein.
-    $blocks = array_values(array_filter($blocks, static fn(array $block): bool => !wenzel_offer_is_payment_terms_block($block)));
-    $ordered = offer_structure_sort_blocks($blocks);
-
-    $blockById = [];
-    $superblocksByArea = [];
-    foreach ($ordered as $block) {
-        $id = (int)($block['id'] ?? 0);
-        if ($id > 0) { $blockById[$id] = $block; }
-        $area = offer_structure_area($block);
-        if (offer_structure_is_superblock_area($area)) {
-            $superblocksByArea[$area][] = $block;
-        }
-    }
-
-    $childrenByParentId = [];
-    $unassignedChildrenByParentArea = [];
-    $standalone = [];
-
-    /*
-     * v575: Altangebote und bereits angelegte Angebote enthalten die fachlich
-     * korrekte Zuordnung häufig noch in logistics_child_ids/contact_child_ids,
-     * während structure_parent_id noch leer ist. Diese Information darf nicht
-     * verworfen werden. Andernfalls werden bei mehreren Überbausteinen alle
-     * nachfolgenden Kinder anhand ihrer Position häufig dem letzten Parent
-     * zugeordnet. Die Legacy-Auswahl wird deshalb als verbindlicher zweiter
-     * Zuordnungsweg direkt nach structure_parent_id übernommen.
-     */
-    $legacyParentByChildId = [];
-    foreach ($ordered as $parentCandidate) {
-        $parentId = (int)($parentCandidate['id'] ?? 0);
-        if ($parentId <= 0) { continue; }
-        $parentArea = offer_structure_area($parentCandidate);
-        if (!offer_structure_is_superblock_area($parentArea)) { continue; }
-
-        $parentData = offer_block_effective_instance_data($parentCandidate);
-        $legacyIds = [];
-        if (offer_is_logistics_group_block($parentCandidate)) {
-            $legacyIds = is_array($parentData['logistics_child_ids'] ?? null) ? $parentData['logistics_child_ids'] : [];
-        } elseif (offer_is_contact_group_block($parentCandidate)) {
-            $legacyIds = is_array($parentData['contact_child_ids'] ?? null) ? $parentData['contact_child_ids'] : [];
-        }
-        foreach ($legacyIds as $legacyChildId) {
-            $legacyChildId = (int)$legacyChildId;
-            // Erste eindeutige Zuordnung gewinnt. Doppelte Altzuordnungen dürfen
-            // ein Kind nicht zwischen mehreren Parents wandern lassen.
-            if ($legacyChildId > 0 && !isset($legacyParentByChildId[$legacyChildId])) {
-                $legacyParentByChildId[$legacyChildId] = $parentId;
-            }
-        }
-    }
-
-    foreach ($ordered as $block) {
-        $id = (int)($block['id'] ?? 0);
-        $area = offer_structure_area($block);
-
-        if (offer_structure_is_superblock_area($area)) {
-            continue;
-        }
-
-        $parentArea = offer_structure_parent_area_for_child($area);
-        if ($parentArea !== '') {
-            $explicitParentId = (int)($block['structure_parent_id'] ?? 0);
-            if ($explicitParentId > 0 && isset($blockById[$explicitParentId]) && offer_structure_area($blockById[$explicitParentId]) === $parentArea) {
-                $childrenByParentId[$explicitParentId][] = $block;
-            } else {
-                $legacyParentId = (int)($legacyParentByChildId[$id] ?? 0);
-                if ($legacyParentId > 0 && isset($blockById[$legacyParentId]) && offer_structure_area($blockById[$legacyParentId]) === $parentArea) {
-                    $childrenByParentId[$legacyParentId][] = $block;
-                } else {
-                    $unassignedChildrenByParentArea[$parentArea][] = $block;
-                }
-            }
-            continue;
-        }
-
-        $standalone[] = $block;
-    }
-
-    // Nicht explizit zugeordnete Children werden nicht pauschal dem ersten Überbaustein zugeordnet.
-    // Bei mehreren Überbausteinen derselben Area zählt die sichtbare Position:
-    // Child gehört zum letzten passenden Überbaustein davor; wenn keiner davor liegt, zum ersten danach.
-    foreach ($unassignedChildrenByParentArea as $parentArea => $children) {
-        $parents = $superblocksByArea[$parentArea] ?? [];
-        if (!$parents) {
-            continue;
-        }
-
-        $parentPositions = [];
-        foreach ($parents as $parent) {
-            $parentPositions[(int)$parent['id']] = (int)($parent['structure_manual_order'] ?? $parent['document_sort_order'] ?? $parent['sort_order'] ?? $parent['id'] ?? 0);
-        }
-
-        foreach ($children as $child) {
-            if ($parentArea === 'logistics_container' && offer_structure_child_requires_explicit_parent($child)) {
-                continue;
-            }
-
-            $childPos = (int)($child['structure_manual_order'] ?? $child['document_sort_order'] ?? $child['sort_order'] ?? $child['id'] ?? 0);
-            $bestParentId = 0;
-            $bestBeforePos = PHP_INT_MIN;
-
-            foreach ($parents as $parent) {
-                $pid = (int)($parent['id'] ?? 0);
-                $ppos = $parentPositions[$pid] ?? 0;
-                if ($ppos <= $childPos && $ppos >= $bestBeforePos) {
-                    $bestBeforePos = $ppos;
-                    $bestParentId = $pid;
-                }
-            }
-
-            if ($bestParentId <= 0) {
-                $bestAfterPos = PHP_INT_MAX;
-                foreach ($parents as $parent) {
-                    $pid = (int)($parent['id'] ?? 0);
-                    $ppos = $parentPositions[$pid] ?? 0;
-                    if ($ppos >= $childPos && $ppos < $bestAfterPos) {
-                        $bestAfterPos = $ppos;
-                        $bestParentId = $pid;
-                    }
-                }
-            }
-
-            if ($bestParentId <= 0) {
-                $bestParentId = (int)($parents[0]['id'] ?? 0);
-            }
-
-            if ($bestParentId > 0) {
-                $childrenByParentId[$bestParentId][] = $child;
-            }
-        }
-    }
-
-    $units = [];
-    $usedParentIds = [];
-    $usedStandaloneIds = [];
-
-    foreach ($ordered as $block) {
-        $area = offer_structure_area($block);
-        $id = (int)($block['id'] ?? 0);
-
-        if ($area === 'front') {
-            $units[] = ['parent'=>$block, 'children'=>[], 'area'=>$area];
-            $usedStandaloneIds[$id] = true;
-            continue;
-        }
-
-        if (offer_structure_is_superblock_area($area)) {
-            $units[] = [
-                'parent'=>$block,
-                'children'=>offer_structure_sort_blocks($childrenByParentId[$id] ?? []),
-                'area'=>$area,
-            ];
-            $usedParentIds[$id] = true;
-            continue;
-        }
-
-        $parentArea = offer_structure_parent_area_for_child($area);
-        if ($parentArea !== '') { continue; }
-
-        if (!isset($usedStandaloneIds[$id])) {
-            $units[] = ['parent'=>$block, 'children'=>[], 'area'=>$area];
-            $usedStandaloneIds[$id] = true;
-        }
-    }
-
-    // Falls es Children gibt, deren Parent nicht sichtbar/aktiv ist, bleiben sie als eigene Unit sichtbar.
-    foreach ($childrenByParentId as $parentId => $children) {
-        if (isset($usedParentIds[$parentId])) { continue; }
-        foreach (offer_structure_sort_blocks($children) as $child) {
-            $units[] = ['parent'=>$child, 'children'=>[], 'area'=>offer_structure_area($child)];
-        }
-    }
-
-    // Kontakt ist eine fachliche Abschlussgruppe und muss unabhängig von alter/manueller Reihenfolge
-    // immer als letzte sichtbare Haupt-Unit stehen. Andere gleichartige Haupt-Units bleiben in ihrer
-    // konkreten manuellen Reihenfolge erhalten.
-    usort($units, static function(array $a, array $b): int {
-        $areaA = offer_structure_area($a['parent'] ?? []);
-        $areaB = offer_structure_area($b['parent'] ?? []);
-
-        $frontA = $areaA === 'front';
-        $frontB = $areaB === 'front';
-        if ($frontA !== $frontB) { return $frontA ? -1 : 1; }
-
-        // Alle nummerierten Hauptbausteine müssen über die Pfeile frei verschiebbar sein.
-        // Eine frühere Sonderregel zwang den Kontakt-Überbaustein nach jedem Speichern wieder
-        // ans Ende. Dadurch meldete der Move-Handler zwar teilweise Erfolg, die sichtbare
-        // Reihenfolge blieb aber unverändert. Nur Frontmatter bleibt fest an erster Stelle.
-        $manualA = (int)(($a['parent']['structure_manual_order'] ?? 0));
-        $manualB = (int)(($b['parent']['structure_manual_order'] ?? 0));
-        if ($manualA > 0 || $manualB > 0) {
-            if ($manualA <= 0) { $manualA = (int)(($a['parent']['document_sort_order'] ?? $a['parent']['sort_order'] ?? 999999)); }
-            if ($manualB <= 0) { $manualB = (int)(($b['parent']['document_sort_order'] ?? $b['parent']['sort_order'] ?? 999999)); }
-            if ($manualA !== $manualB) { return $manualA <=> $manualB; }
-        }
-
-        $rankA = offer_structure_effective_rank($a['parent'] ?? []);
-        $rankB = offer_structure_effective_rank($b['parent'] ?? []);
-        if ($rankA !== $rankB) { return $rankA <=> $rankB; }
-
-        $weightA = offer_structure_area_weight($areaA);
-        $weightB = offer_structure_area_weight($areaB);
-        if ($weightA !== $weightB) { return $weightA <=> $weightB; }
-
-        return (int)(($a['parent']['id'] ?? 0)) <=> (int)(($b['parent']['id'] ?? 0));
-    });
-
-    return $units;
-}
-
-function offer_structure_remove_children_from_other_group_selections(PDO $pdo, int $offerId, int $currentParentId, string $parentArea, array $selectedChildIds): void {
-    $selected = [];
-    foreach ($selectedChildIds as $id) {
-        $id = (int)$id;
-        if ($id > 0) { $selected[$id] = true; }
-    }
-    if (!$selected) { return; }
-
-    $blocks = offer_structure_fetch_blocks($pdo, $offerId);
-    $update = $pdo->prepare('UPDATE offer_block_instances SET data_json=:data_json, updated_at=NOW() WHERE offer_id=:offer_id AND id=:id');
-
-    foreach ($blocks as $parent) {
-        $parentId = (int)($parent['id'] ?? 0);
-        if ($parentId <= 0 || $parentId === $currentParentId) { continue; }
-        if (offer_structure_area($parent) !== $parentArea) { continue; }
-
-        $field = $parentArea === 'logistics_container' ? 'logistics_child_ids' : 'contact_child_ids';
-        $touchedField = $field.'_touched';
-        $raw = [];
-        if (!empty($parent['data_json'])) {
-            $decoded = json_decode((string)$parent['data_json'], true);
-            if (is_array($decoded)) { $raw = $decoded; }
-        }
-        $ids = is_array($raw[$field] ?? null) ? $raw[$field] : [];
-        $filtered = [];
-        $changed = false;
-        foreach ($ids as $id) {
-            $id = (int)$id;
-            if ($id > 0 && isset($selected[$id])) { $changed = true; continue; }
-            if ($id > 0) { $filtered[$id] = true; }
-        }
-        if (!$changed) { continue; }
-        $raw[$field] = array_keys($filtered);
-        $raw[$touchedField] = true;
-        $update->execute([
-            ':data_json'=>json_encode($raw, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),
-            ':offer_id'=>$offerId,
-            ':id'=>$parentId,
-        ]);
-    }
-}
-
-function offer_structure_sync_selected_children(PDO $pdo, int $offerId, int $parentId, string $parentArea, array $selectedChildIds): void {
-    if ($offerId <= 0 || $parentId <= 0) { return; }
-    offer_structure_schema_ensure($pdo);
-
-    $selected = [];
-    foreach ($selectedChildIds as $id) {
-        $id = (int)$id;
-        if ($id > 0 && $id !== $parentId) { $selected[$id] = true; }
-    }
-
-    // Eine Auswahl in diesem Überbaustein ist verbindlich: dieselben Children
-    // werden aus gespeicherten Legacy-Auswahlen anderer Überbausteine entfernt.
-    offer_structure_remove_children_from_other_group_selections($pdo, $offerId, $parentId, $parentArea, array_keys($selected));
-
-    // Bisher diesem Überbaustein zugeordnete, nun abgewählte Kinder lösen.
-    $detach = $pdo->prepare('UPDATE offer_block_instances SET structure_parent_id=NULL, updated_at=NOW() WHERE offer_id=:offer_id AND structure_parent_id=:parent_id');
-    $detach->execute([':offer_id'=>$offerId, ':parent_id'=>$parentId]);
-
-    if (!$selected) { return; }
-
-    $blocks = offer_structure_fetch_blocks($pdo, $offerId);
-    $byId = [];
-    foreach ($blocks as $block) { $byId[(int)($block['id'] ?? 0)] = $block; }
-
-    $update = $pdo->prepare('UPDATE offer_block_instances SET structure_area=:area, structure_parent_id=:parent_id, updated_at=NOW() WHERE offer_id=:offer_id AND id=:id');
-    foreach (array_keys($selected) as $childId) {
-        $child = $byId[$childId] ?? null;
-        if (!$child) { continue; }
-        $area = offer_structure_area($child);
-        if (offer_structure_parent_area_for_child($area) !== $parentArea) { continue; }
-        $update->execute([':area'=>$area, ':parent_id'=>$parentId, ':offer_id'=>$offerId, ':id'=>$childId]);
-    }
-}
-
-function offer_structure_apply_auto(PDO $pdo, int $offerId, bool $resetManualRanks = false): void {
-    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return; }
-    offer_structure_schema_ensure($pdo);
-
-    $blocks = offer_structure_fetch_blocks($pdo, $offerId);
-    if (!$blocks) { return; }
-
-    /*
-     * v1063: Kanonische Parent-Reparatur für Lagerlogistik.
-     * Historische/fehlerhaft angelegte Instanzen können trotz korrekter
-     * structure_area_key-Zuordnung ohne structure_parent_id gespeichert sein.
-     * Dann erscheinen sie in der Angebotsübersicht vor dem Logistik-Überbaustein
-     * und ohne Nummer. Vor dem allgemeinen Strukturaufbau wird deshalb die
-     * konkrete Parent-Instanz aus den vorhandenen logistics_container-Blöcken
-     * ermittelt und dauerhaft gespeichert.
-     */
-    $logisticsParents = [];
-    foreach ($blocks as $candidate) {
-        if (offer_structure_area($candidate) === 'logistics_container') {
-            $logisticsParents[] = $candidate;
-        }
-    }
-    if ($logisticsParents) {
-        $repair = $pdo->prepare('UPDATE offer_block_instances SET structure_area=:area, structure_parent_id=:parent_id, group_code=:group_code, updated_at=NOW() WHERE offer_id=:offer_id AND id=:id');
-        foreach ($blocks as &$candidate) {
-            if (offer_structure_area($candidate) !== 'warehouse_logistics') { continue; }
-
-            $currentParentId = (int)($candidate['structure_parent_id'] ?? 0);
-            $validParent = false;
-            foreach ($logisticsParents as $parentCandidate) {
-                if ((int)($parentCandidate['id'] ?? 0) === $currentParentId) {
-                    $validParent = true;
-                    break;
-                }
-            }
-            if ($validParent) { continue; }
-
-            $childPos = (int)($candidate['structure_manual_order'] ?? $candidate['document_sort_order'] ?? $candidate['sort_order'] ?? $candidate['id'] ?? 0);
-            $chosenParent = null;
-            $bestBefore = PHP_INT_MIN;
-            foreach ($logisticsParents as $parentCandidate) {
-                $parentPos = (int)($parentCandidate['structure_manual_order'] ?? $parentCandidate['document_sort_order'] ?? $parentCandidate['sort_order'] ?? $parentCandidate['id'] ?? 0);
-                if ($parentPos <= $childPos && $parentPos >= $bestBefore) {
-                    $bestBefore = $parentPos;
-                    $chosenParent = $parentCandidate;
-                }
-            }
-            if ($chosenParent === null) {
-                $bestAfter = PHP_INT_MAX;
-                foreach ($logisticsParents as $parentCandidate) {
-                    $parentPos = (int)($parentCandidate['structure_manual_order'] ?? $parentCandidate['document_sort_order'] ?? $parentCandidate['sort_order'] ?? $parentCandidate['id'] ?? 0);
-                    if ($parentPos >= $childPos && $parentPos < $bestAfter) {
-                        $bestAfter = $parentPos;
-                        $chosenParent = $parentCandidate;
-                    }
-                }
-            }
-            if ($chosenParent === null) { $chosenParent = $logisticsParents[0]; }
-
-            $parentId = (int)($chosenParent['id'] ?? 0);
-            if ($parentId <= 0) { continue; }
-            $canonicalGroup = trim((string)($candidate['resolved_group_code'] ?? ''));
-            if ($canonicalGroup === '' || $canonicalGroup === 'cover') { $canonicalGroup = 'logistics_services'; }
-            $repair->execute([
-                ':area'=>'warehouse_logistics',
-                ':parent_id'=>$parentId,
-                ':group_code'=>$canonicalGroup,
-                ':offer_id'=>$offerId,
-                ':id'=>(int)$candidate['id'],
-            ]);
-            $candidate['structure_area'] = 'warehouse_logistics';
-            $candidate['structure_parent_id'] = $parentId;
-            $candidate['group_code'] = $canonicalGroup;
-            $candidate['resolved_group_code'] = $canonicalGroup;
-        }
-        unset($candidate);
-    }
-
-    $units = offer_structure_units($blocks);
-
-    // Sicherheitsnetz: Jeder aktive Baustein muss genau einmal in der linearen Struktur vorkommen.
-    // So bleiben keine alten display_number-Werte stehen, die Doppelnummern oder Lücken erzeugen.
-    $seen = [];
-    foreach ($units as $unit) {
-        $pid = (int)($unit['parent']['id'] ?? 0);
-        if ($pid > 0) { $seen[$pid] = true; }
-        foreach ((array)($unit['children'] ?? []) as $child) {
-            $cid = (int)($child['id'] ?? 0);
-            if ($cid > 0) { $seen[$cid] = true; }
-        }
-    }
-    foreach (offer_structure_sort_blocks($blocks) as $block) {
-        $id = (int)($block['id'] ?? 0);
-        if ($id > 0 && !isset($seen[$id])) {
-            // Zusatzleistungen dürfen fachlich niemals als eigener Hauptpunkt
-            // erscheinen. Ohne sichtbaren Logistik-Überbaustein bleiben sie
-            // unnummeriert, bis sie einer Logistikleistung zugeordnet werden.
-            if (offer_structure_area($block) === 'road_additional') {
-                $seen[$id] = true;
-                continue;
-            }
-            $units[] = ['parent'=>$block, 'children'=>[], 'area'=>offer_structure_area($block)];
-            $seen[$id] = true;
-        }
-    }
-
-    // Die unter /admin/settings/offer-structure gepflegte Strukturnummer ist
-    // zugleich die sichtbare Bausteinnummer im Angebot. So bleiben bewusst
-    // gesetzte Lücken (z. B. 510 und 530 ohne 520) auch im Angebot erhalten.
-    $numbers = [];
-    $parentsForChildren = [];
-    foreach ($units as $unit) {
-        $parent = (array)($unit['parent'] ?? []);
-        $parentId = (int)($parent['id'] ?? 0);
-        if ($parentId <= 0) { continue; }
-        $area = offer_structure_area($parent);
-        if ($area === 'front' || offer_block_is_numbering_exempt($parent)) {
-            $numbers[$parentId] = '';
-            continue;
-        }
-        $numbers[$parentId] = offer_structure_number_for_area($area);
-        foreach ((array)($unit['children'] ?? []) as $child) {
-            $childId = (int)($child['id'] ?? 0);
-            if ($childId <= 0) { continue; }
-            $childArea = offer_structure_area($child);
-            $numbers[$childId] = offer_block_is_numbering_exempt($child)
-                ? ''
-                : offer_structure_number_for_area($childArea);
-            $parentsForChildren[$childId] = $parentId;
-        }
-    }
-
-    $hasDisplayNumber = db_column_exists('offer_block_instances', 'display_number');
-    $hasDocumentSort = db_column_exists('offer_block_instances', 'document_sort_order');
-    $hasSortOrder = db_column_exists('offer_block_instances', 'sort_order');
-    $hasGroupCode = db_column_exists('offer_block_instances', 'group_code');
-
-    $pdo->beginTransaction();
-    try {
-        // Alte Nummern zuerst löschen. Dadurch können niemals Restnummern wie doppelte 3 oder Sprung auf 12 bleiben.
-        if ($hasDisplayNumber) {
-            $pdo->prepare('UPDATE offer_block_instances SET display_number="" WHERE offer_id=:offer_id AND is_enabled=1')
-                ->execute([':offer_id'=>$offerId]);
-        }
-
-        $position = 1;
-        foreach ($units as $unit) {
-            $parentId = (int)($unit['parent']['id'] ?? 0);
-            $entries = [['row'=>(array)$unit['parent'], 'parent_id'=>null]];
-            foreach ((array)($unit['children'] ?? []) as $child) {
-                $entries[] = ['row'=>(array)$child, 'parent_id'=>$parentId > 0 ? $parentId : null];
-            }
-            foreach ($entries as $entry) {
-                $block = $entry['row'];
-                $id = (int)($block['id'] ?? 0);
-                if ($id <= 0) { continue; }
-                $set = ['updated_at=NOW()', 'structure_area=:structure_area', 'structure_parent_id=:structure_parent_id'];
-                $params = [
-                    ':id'=>$id, ':offer_id'=>$offerId,
-                    ':structure_area'=>offer_structure_area($block),
-                    ':structure_parent_id'=>$entry['parent_id'],
-                ];
-                if ($resetManualRanks) {
-                    $set[]='structure_manual_order=NULL';
-                } else {
-                    $set[]='structure_manual_order=:structure_manual_order';
-                    $params[':structure_manual_order']=$position*10;
-                }
-                if (db_column_exists('offer_block_instances', 'updated_by')) { $set[]='updated_by=:uid'; $params[':uid']=current_user_id(); }
-                if ($hasGroupCode) { $set[]='group_code=:group_code'; $params[':group_code']=trim((string)($block['resolved_group_code'] ?? $block['group_code'] ?? '')) ?: null; }
-                if ($hasDisplayNumber) { $set[]='display_number=:display_number'; $params[':display_number']=(string)($numbers[$id] ?? ''); }
-                if ($hasDocumentSort) { $set[]='document_sort_order=:document_sort_order'; $params[':document_sort_order']=$position*10; }
-                if ($hasSortOrder) { $set[]='sort_order=:sort_order'; $params[':sort_order']=$position*10; }
-                $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE id=:id AND offer_id=:offer_id')->execute($params);
-                $position++;
-            }
-        }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
-
-function offer_structure_move_block(PDO $pdo, int $offerId, int $blockId, string $direction): bool {
-    if ($offerId <= 0 || $blockId <= 0 || !in_array($direction, ['up','down'], true)) { return false; }
-
-    // Vor der Bewegung ausschließlich ungültige Alt-Zuordnungen bereinigen. Die
-    // kanonische Struktur lässt Mehrkosten/Zuschläge als eigenständige Haupt-Units stehen.
-    // Danach wird genau die sichtbare Reihenfolge bewegt und gespeichert.
-    offer_structure_apply_auto($pdo, $offerId, false);
-    $blocks = offer_structure_fetch_blocks($pdo, $offerId);
-    $units = offer_structure_units($blocks);
-    if (!$units) { return false; }
-
-    $unitIndex = null;
-    $childIndex = null;
-    foreach ($units as $idx => $unit) {
-        if ((int)(($unit['parent']['id'] ?? 0)) === $blockId) {
-            $unitIndex = $idx;
-            break;
-        }
-        foreach ((array)($unit['children'] ?? []) as $cidx => $child) {
-            if ((int)($child['id'] ?? 0) === $blockId) {
-                $unitIndex = $idx;
-                $childIndex = $cidx;
-                break 2;
-            }
-        }
-    }
-    if ($unitIndex === null) { return false; }
-
-    if ($childIndex !== null) {
-        // Subbausteine ausschließlich innerhalb ihres Überbausteins verschieben.
-        $children = array_values((array)($units[$unitIndex]['children'] ?? []));
-        $swapIndex = $direction === 'up' ? $childIndex - 1 : $childIndex + 1;
-        if (!isset($children[$swapIndex])) { return false; }
-        [$children[$childIndex], $children[$swapIndex]] = [$children[$swapIndex], $children[$childIndex]];
-        $units[$unitIndex]['children'] = $children;
-    } else {
-        // Überbausteine werden als komplette Einheit inklusive Children verschoben.
-        $swapIndex = $direction === 'up' ? $unitIndex - 1 : $unitIndex + 1;
-        if (!isset($units[$swapIndex])) { return false; }
-        $currentArea = offer_structure_area($units[$unitIndex]['parent'] ?? []);
-        $swapArea = offer_structure_area($units[$swapIndex]['parent'] ?? []);
-        if ($currentArea === 'front' || $swapArea === 'front') { return false; }
-        [$units[$unitIndex], $units[$swapIndex]] = [$units[$swapIndex], $units[$unitIndex]];
-    }
-
-    $pdo->beginTransaction();
-    try {
-        $set = ['structure_manual_order=:manual_order', 'structure_parent_id=:parent_id', 'updated_at=NOW()'];
-        if (db_column_exists('offer_block_instances', 'document_sort_order')) { $set[] = 'document_sort_order=:doc_order'; }
-        if (db_column_exists('offer_block_instances', 'sort_order')) { $set[] = 'sort_order=:sort_order'; }
-        if (db_column_exists('offer_block_instances', 'updated_by')) { $set[] = 'updated_by=:uid'; }
-        $upd = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $set).' WHERE offer_id=:offer_id AND id=:id');
-        $pos = 10;
-        foreach ($units as $unit) {
-            $parentId = (int)(($unit['parent']['id'] ?? 0));
-            $rows = array_merge([['row'=>$unit['parent'], 'parent_id'=>null]], array_map(static fn(array $c): array => ['row'=>$c, 'parent_id'=>$parentId], (array)($unit['children'] ?? [])));
-            foreach ($rows as $entry) {
-                $id = (int)($entry['row']['id'] ?? 0);
-                if ($id <= 0) { continue; }
-                $params = [
-                    ':manual_order'=>$pos,
-                    ':parent_id'=>$entry['parent_id'],
-                    ':offer_id'=>$offerId,
-                    ':id'=>$id,
-                ];
-                if (db_column_exists('offer_block_instances', 'document_sort_order')) { $params[':doc_order'] = $pos; }
-                if (db_column_exists('offer_block_instances', 'sort_order')) { $params[':sort_order'] = $pos; }
-                if (db_column_exists('offer_block_instances', 'updated_by')) { $params[':uid'] = current_user_id(); }
-                $upd->execute($params);
-                $pos += 10;
-            }
-        }
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-
-    offer_structure_apply_auto($pdo, $offerId, false);
-    return true;
-}
-
-
-function offer_structure_detect_profiles(array $blocks): array {
-    $profiles = ['general'=>true];
-    foreach ($blocks as $block) {
-        $area = offer_structure_area($block);
-        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
-        $editor = strtolower(trim((string)(offer_block_config($block)['editor'] ?? '')));
-
-        if (str_starts_with($area, 'road_')) { $profiles['road'] = true; }
-        if ($area === 'road_freight') { $profiles['road_freight'] = true; }
-
-        // v1077: Stückgut ist kein Synonym für jeden Straßen-/Frachtbaustein.
-        // Ansprechpartner aus dem Bereich Stückgut dürfen nur erscheinen, wenn
-        // das Angebot tatsächlich einen ausdrücklich als Stückgut klassifizierten
-        // Baustein enthält. Generische Destinationen, Laufzeiten, Spot-Fracht oder
-        // Zusatzleistungen aktivieren daher nicht automatisch das Stückgut-Profil.
-        $profileBlob = mb_strtolower(implode(' ', array_map('strval', [
-            $area,
-            $code,
-            $block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '',
-            $block['sector_code'] ?? $block['library_sector_code'] ?? '',
-            $block['name'] ?? $block['library_name'] ?? $block['title'] ?? '',
-        ])), 'UTF-8');
-        if (
-            str_contains($profileBlob, 'stückgut')
-            || str_contains($profileBlob, 'stueckgut')
-            || str_contains($profileBlob, 'piece goods')
-            || str_contains($profileBlob, 'groupage')
-            || str_contains($profileBlob, 'sammelgut')
-        ) {
-            $profiles['piece_goods'] = true;
-            $profiles['stueckgut'] = true;
-        }
-        if ($area === 'rail') { $profiles['rail'] = true; }
-        if ($area === 'sea') { $profiles['sea'] = true; }
-        if ($area === 'air') { $profiles['air'] = true; }
-
-        // v1076: Lagerlogistik ist ein eigener fachlicher Angebotsbereich.
-        // Die Erkennung erfolgt nicht nur über structure_area, sondern zusätzlich
-        // über den kanonischen Bausteincode und den Spezialeditor. Dadurch werden
-        // auch ältere Angebotsinstanzen sicher erkannt.
-        if (
-            in_array($area, ['warehouse_logistics', 'warehouse'], true)
-            || in_array($code, ['warehouse.logistics', 'warehouse_logistics'], true)
-            || $editor === 'warehouse_logistics'
-        ) {
-            $profiles['warehouse'] = true;
-            $profiles['warehouse_logistics'] = true;
-        }
-
-        // v1277: Tagespreise/Spot-Angebote sind ein eigener Kontaktkontext.
-        // Damit kann eine eigene allgemeine Kontaktadresse für Auftragsbuchungen
-        // Tagespreise gepflegt und im Auftragskontakt-Baustein nur bei passenden
-        // Angeboten ausgegeben werden.
-        if (
-            in_array($area, ['freight_spot', 'spot', 'spot_rates'], true)
-            || in_array($code, ['freight.spot', 'freight_costs.spot'], true)
-            || in_array($editor, ['freight_spot', 'spot_freight', 'spot'], true)
-            || str_contains($profileBlob, 'tagespreis')
-            || str_contains($profileBlob, 'spot')
-        ) {
-            $profiles['freight_spot'] = true;
-            $profiles['spot_rates'] = true;
-            $profiles['road_freight'] = true;
-        }
-    }
-    return $profiles;
-}
-
-function offer_structure_profiles_for_offer(PDO $pdo, int $offerId): array {
-    if ($offerId <= 0) { return ['general'=>true]; }
-
-    try {
-        if (function_exists('offer_structure_apply_auto')) {
-            offer_structure_apply_auto($pdo, $offerId, false);
-        }
-
-        $blocks = function_exists('offer_structure_fetch_blocks') ? offer_structure_fetch_blocks($pdo, $offerId) : [];
-        if (!$blocks && db_table_exists($pdo, 'offer_block_instances')) {
-            $stmt = $pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 ORDER BY COALESCE(document_sort_order, sort_order, id), id');
-            $stmt->execute([':offer_id'=>$offerId]);
-            $blocks = $stmt->fetchAll() ?: [];
-        }
-
-        if (function_exists('offer_structure_detect_profiles')) {
-            return offer_structure_detect_profiles($blocks);
-        }
-    } catch (Throwable $e) {
-        error_log('offer_structure_profiles_for_offer failed: '.$e->getMessage());
-    }
-
-    return ['general'=>true];
-}
-
-function offer_structure_contact_matches_profiles(array $row, array $profiles): bool {
-    $areaBlob = mb_strtolower(trim((string)($row['area_name'] ?? '')), 'UTF-8');
-    $fullBlob = mb_strtolower(implode(' ', array_map('strval', [
-        $row['area_name'] ?? '',
-        $row['department_name'] ?? '',
-        $row['role_title'] ?? '',
-        $row['contact_role_name'] ?? '',
-        $row['profile_key'] ?? '',
-        $row['sector_key'] ?? '',
-        $row['sector'] ?? '',
-        $row['department'] ?? '',
-    ])), 'UTF-8');
-
-    if ($fullBlob === '') { return true; }
-
-    $containsAny = static function(string $haystack, array $needles): bool {
-        foreach ($needles as $needle) {
-            if ($needle !== '' && str_contains($haystack, $needle)) { return true; }
-        }
-        return false;
-    };
-
-    $markers = [
-        'warehouse' => ['lagerlogistik','lager','warehouse','kontraktlogistik'],
-        'piece_goods' => ['stückgut','stueckgut','piece goods','groupage','sammelgut'],
-        'rail' => ['schiene','rail'],
-        'sea' => ['seefracht','see','sea','schiff'],
-        'air' => ['luftfracht','luft','air','flug'],
-        'road' => ['straße','strasse','road'],
-        'spot_rates' => ['tagespreise','tagespreis','spot','spotpreis','spotpreise','freight spot'],
-        'general' => ['allgemein','zentrale','geschäftsführung','geschaeftsfuehrung','office management'],
-    ];
-
-    // v1079: Die explizite Bereichszuordnung (area_name / area_id-Bezug) ist
-    // maßgeblich. Rollenbezeichnungen wie „Disposition Nahverkehr“ dürfen einen
-    // Kontakt aus dem Bereich STÜCKGUT niemals als allgemeinen Straßenkontakt
-    // qualifizieren. Erst wenn keine Bereichszuordnung vorhanden ist, wird der
-    // vollständige Text als Legacy-Fallback ausgewertet.
-    $classificationSource = $areaBlob !== '' ? $areaBlob : $fullBlob;
-
-    if ($containsAny($classificationSource, $markers['warehouse'])) {
-        return !empty($profiles['warehouse']) || !empty($profiles['warehouse_logistics']);
-    }
-    if ($containsAny($classificationSource, $markers['piece_goods'])) {
-        return !empty($profiles['piece_goods']) || !empty($profiles['stueckgut']);
-    }
-    if ($containsAny($classificationSource, $markers['rail'])) {
-        return !empty($profiles['rail']);
-    }
-    if ($containsAny($classificationSource, $markers['sea'])) {
-        return !empty($profiles['sea']);
-    }
-    if ($containsAny($classificationSource, $markers['air'])) {
-        return !empty($profiles['air']);
-    }
-    if ($containsAny($classificationSource, $markers['spot_rates'])) {
-        return !empty($profiles['freight_spot']) || !empty($profiles['spot_rates']);
-    }
-    if ($containsAny($classificationSource, $markers['road'])) {
-        return !empty($profiles['road']) || !empty($profiles['road_freight']);
-    }
-    if ($containsAny($classificationSource, $markers['general'])) {
-        return true;
-    }
-
-    // Kontakte ohne eindeutige Fachbereichszuordnung bleiben als Legacy-/Zentral-
-    // Kontakte sichtbar. Sobald eine spezifische Bereichsbezeichnung vorhanden ist,
-    // wird dagegen strikt gefiltert.
-    return $areaBlob === '';
-}
-
-
-function offer_structure_group_is_alternative_optional(string $groupCode, array $presentGroups, array $profiles): bool {
-    $groupCode = strtolower(trim($groupCode));
-    if ($groupCode === '') { return false; }
-
-    $freightGroups = ['freight_costs','freight','freight_table','frachtkosten','freight_spot','spot','frachtkosten_spot'];
-    if (in_array($groupCode, $freightGroups, true)) {
-        foreach ($freightGroups as $g) { if (!empty($presentGroups[$g])) { return true; } }
-        return empty($profiles['road_freight']);
-    }
-    if (str_contains($groupCode, 'rail') || str_contains($groupCode, 'schiene')) { return empty($profiles['rail']); }
-    if (str_contains($groupCode, 'sea') || str_contains($groupCode, 'ship') || str_contains($groupCode, 'schiff')) { return empty($profiles['sea']); }
-    if (str_contains($groupCode, 'air') || str_contains($groupCode, 'flug')) { return empty($profiles['air']); }
-    return false;
-}
-
-function offer_validation_text_is_empty(?string $value): bool {
-    $value = trim((string)$value);
-    if ($value === '') { return true; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($value)) { $value = editorjs_plain_text($value); }
-    $value = html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $value = str_replace(["\xc2\xa0", '&nbsp;'], ' ', $value);
-    $value = preg_replace('/\s+/u', '', $value) ?: '';
-    return trim($value) === '';
-}
-
-function offer_validation_status_meta(string $level): array {
-    return match ($level) {
-        'red' => ['label'=>'Rot','title'=>'Versand blockieren','class'=>'w-validation-red','badge'=>'w-badge-locked','icon'=>'ban'],
-        'yellow' => ['label'=>'Gelb','title'=>'Prüfen','class'=>'w-validation-yellow','badge'=>'w-badge-disabled','icon'=>'warning'],
-        default => ['label'=>'Grün','title'=>'OK','class'=>'w-validation-green','badge'=>'w-badge-active','icon'=>'check'],
-    };
-}
-
-function offer_validation_add_issue(array &$result, string $level, string $title, string $message, string $actionUrl = '', string $actionLabel = 'Öffnen', array $meta = []): void {
-    $issue = ['level'=>$level,'title'=>$title,'message'=>$message,'action_url'=>$actionUrl,'action_label'=>$actionLabel];
-    foreach ($meta as $k=>$v) { $issue[$k]=$v; }
-    $result['issues'][] = $issue;
-    if ($level === 'red') { $result['red_count']++; }
-    elseif ($level === 'yellow') { $result['yellow_count']++; }
-    else { $result['green_count']++; }
-}
-
-function offer_validation_group_candidate_blocks(PDO $pdo, string $groupCode): array {
-    $groupCode = trim($groupCode);
-    if ($groupCode === '' || !db_table_exists($pdo, 'offer_blocks')) { return []; }
-    try {
-        $preferredByGroup = [
-            'contact' => 'wenzel.contact_placeholder',
-            'contact_persons' => 'wenzel.contact_persons_placeholder',
-            'ansprechpartner' => 'wenzel.contact_persons_placeholder',
-        ];
-        if (isset($preferredByGroup[$groupCode])) {
-            $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code AND code=:placeholder ORDER BY sort_order, name, id LIMIT 50');
-            $stmt->execute([':code'=>$groupCode, ':placeholder'=>$preferredByGroup[$groupCode]]);
-            $rows = $stmt->fetchAll() ?: [];
-            if ($rows) { return $rows; }
-        }
-        $stmt = $pdo->prepare('SELECT id, name, code, block_type, COALESCE(default_title,"") AS default_title, COALESCE(default_display_number,"") AS default_display_number, COALESCE(is_repeatable,0) AS is_repeatable FROM offer_blocks WHERE is_active=1 AND group_code=:code ORDER BY sort_order, name, id LIMIT 50');
-        $stmt->execute([':code'=>$groupCode]);
-        return $stmt->fetchAll() ?: [];
-    } catch (Throwable $e) { return []; }
-}
-
-function offer_validation_default_block_for_group(PDO $pdo, int $offerId, string $groupCode): ?array {
-    foreach (offer_validation_group_candidate_blocks($pdo, $groupCode) as $block) {
-        if (empty($block['is_repeatable'])) {
-            try {
-                $exists=$pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND is_enabled=1');
-                $exists->execute([':offer_id'=>$offerId, ':code'=>(string)$block['code']]);
-                if ((int)$exists->fetchColumn() > 0) { continue; }
-            } catch (Throwable $e) {}
-        }
-        return $block;
-    }
-    return null;
-}
-
-function offer_validation_required_groups(PDO $pdo): array {
-    if (!db_table_exists($pdo, 'offer_block_groups') || !db_column_exists('offer_block_groups','is_required_offer') || !db_column_exists('offer_block_groups','is_required_pdf') || !db_column_exists('offer_block_groups','is_validation_relevant')) { return []; }
-    $stmt = $pdo->query('SELECT code,name,COALESCE(is_required_offer,0) AS is_required_offer,COALESCE(is_required_pdf,0) AS is_required_pdf,COALESCE(is_validation_relevant,1) AS is_validation_relevant FROM offer_block_groups WHERE is_active=1 AND code<>"corporate_contact" AND (COALESCE(is_required_offer,0)=1 OR COALESCE(is_required_pdf,0)=1 OR COALESCE(is_validation_relevant,1)=1) ORDER BY sort_order,name');
-    return $stmt ? $stmt->fetchAll() : [];
-}
-
-function offer_validation_present_groups(PDO $pdo, int $offerId): array {
-    if (!offer_block_editor_ready()) { return []; }
-    $stmt = $pdo->prepare('SELECT COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") AS group_code, COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"") AS block_code, COUNT(*) AS cnt FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 GROUP BY COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),""), COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"")');
-    $stmt->execute([':id'=>$offerId]);
-    $out=[];
-    $add = static function(array &$target, string $key, int $count): void {
-        $key = trim($key);
-        if ($key === '') { return; }
-        $target[$key] = ($target[$key] ?? 0) + $count;
-    };
-    foreach($stmt->fetchAll() as $row){
-        $code=trim((string)($row['group_code']??''));
-        $blockCode=trim((string)($row['block_code']??''));
-        $count=(int)($row['cnt']??0);
-
-        // Kontaktbausteine wurden historisch unter mehreren technischen Gruppencodes gespeichert.
-        // Die Validierung muss die fachlich identischen Varianten als vorhanden anerkennen.
-        if ($blockCode === 'wenzel.contact_group') {
-            $add($out, 'contact_group', $count);
-            continue;
-        }
-        if ($blockCode === 'wenzel.contact_persons_placeholder') {
-            $add($out, 'contact_persons', $count);
-            $add($out, 'ansprechpartner', $count);
-            continue;
-        }
-        if ($blockCode === 'wenzel.booking_contact_placeholder') {
-            $add($out, 'booking_contact', $count);
-            $add($out, 'order_contact', $count);
-            continue;
-        }
-        if ($blockCode === 'wenzel.contact_placeholder' || ($code === 'corporate_contact' && $blockCode === 'custom.text.kontaktdaten')) {
-            foreach (['contact','company_contact','contact_corporate','corporate_contact','contact_company'] as $alias) {
-                $add($out, $alias, $count);
-            }
-            continue;
-        }
-
-        if($code!==''){ $add($out, $code, $count); }
-    }
-    return $out;
-}
-
-function offer_validation_block_has_content(array $block, array $freightCountsByBlock): bool {
-    $blockCode = strtolower(trim((string)($block['block_code'] ?? '')));
-    $groupCode = strtolower(trim((string)($block['group_code'] ?? '')));
-    $type = strtolower(trim((string)($block['block_type'] ?? '')));
-    $content = (string)($block['content'] ?? '');
-    $data = [];
-    $rawData = (string)($block['data_json'] ?? '');
-    if ($rawData !== '') { $decoded=json_decode($rawData,true); if(is_array($decoded)){ $data=$decoded; } }
-
-    if (offer_is_contact_placeholder_block($block)) {
-        $source = offer_contact_placeholder_source($block, $data);
-        if ($source === 'contact_persons') {
-            $offerId = (int)($block['offer_id'] ?? 0);
-            if ($offerId <= 0) { return false; }
-            try {
-                $pdo = Database::pdo();
-                $visibleSql = wenzel_offer_contact_assignment_visible_sql($pdo);
-                $stmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
-                $stmt->execute([':id'=>$offerId]);
-                return (int)$stmt->fetchColumn() > 0;
-            } catch (Throwable) { return false; }
-        }
-        return true;
-    }
-
-    if (function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) {
-        return ((int)($freightCountsByBlock[(int)$block['id']] ?? 0)) > 0;
-    }
-    if (str_contains($blockCode,'destination') || str_contains($groupCode,'destination') || $type === 'destination') {
-        $dest = function_exists('offer_normalize_destinations') ? offer_normalize_destinations($data) : ($data['destinations'] ?? []);
-        $pickup = $dest['pickup'] ?? []; $delivery = $dest['delivery'] ?? [];
-        $pickupFilled = trim((string)($pickup['street']??'').(string)($pickup['zip']??'').(string)($pickup['city']??'').(string)($pickup['name']??'')) !== '';
-        $deliveryFilled = trim((string)($delivery['street']??'').(string)($delivery['zip']??'').(string)($delivery['city']??'').(string)($delivery['name']??'')) !== '';
-        return $pickupFilled && $deliveryFilled;
-    }
-    if (!offer_validation_text_is_empty($content)) { return true; }
-    if ($data) { $flat=json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES) ?: ''; return !offer_validation_text_is_empty($flat) && $flat !== '[]' && $flat !== '{}'; }
-    return false;
-}
-
-function offer_validation_fuel_surcharge_available(PDO $pdo, int $offerId): bool
-{
-    // Maßgeblich ist ausschließlich die Staffel im Treibstoff-Baustein.
-    try {
-        if (db_table_exists($pdo, 'offer_blocks')) {
-            $stmt = $pdo->query("SELECT default_data_json FROM offer_blocks WHERE code='surcharge.fuel' LIMIT 1");
-            $raw = $stmt ? (string)$stmt->fetchColumn() : '';
-            $data = $raw !== '' ? json_decode($raw, true) : null;
-            if (is_array($data) && !empty($data['scale_rows']) && is_array($data['scale_rows'])) {
-                foreach ($data['scale_rows'] as $row) {
-                    if (is_array($row) && trim(implode('', array_map('strval', $row))) !== '') { return true; }
-                    if (!is_array($row) && trim((string)$row) !== '') { return true; }
-                }
-            }
-        }
-    } catch (Throwable) {}
-
-    // Bereits eingefügte Angebotsinstanzen behalten ihre eigene Staffel.
-    try {
-        if (db_table_exists($pdo, 'offer_block_instances') && db_table_exists($pdo, 'offer_blocks')) {
-            $stmt = $pdo->prepare("SELECT obi.data_json FROM offer_block_instances obi JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 AND ob.code='surcharge.fuel' LIMIT 20");
-            $stmt->execute([':offer_id'=>$offerId]);
-            foreach ($stmt->fetchAll() as $r) {
-                $data = json_decode((string)($r['data_json'] ?? ''), true);
-                if (is_array($data) && !empty($data['scale_rows']) && is_array($data['scale_rows'])) {
-                    foreach ($data['scale_rows'] as $row) {
-                        if (is_array($row) && trim(implode('', array_map('strval', $row))) !== '') { return true; }
-                        if (!is_array($row) && trim((string)$row) !== '') { return true; }
-                    }
-                }
-            }
-        }
-    } catch (Throwable) {}
-
-    return false;
-}
-
-
-function offer_validation_eu_country_codes(): array {
-    // Fallback nur fuer Installationen vor Migration 077.
-    return ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE'];
-}
-
-function offer_validation_country_is_eu(string $countryCode): bool {
-    $code = strtoupper(trim($countryCode));
-    if ($code === '') { return true; }
-
-    try {
-        $pdo = Database::pdo();
-        if (db_table_exists($pdo, 'freight_countries') && db_has_column($pdo, 'freight_countries', 'is_eu')) {
-            $stmt = $pdo->prepare('SELECT is_eu FROM freight_countries WHERE country_code=:code LIMIT 1');
-            $stmt->execute([':code'=>$code]);
-            $value = $stmt->fetchColumn();
-            if ($value !== false) {
-                return (int)$value === 1;
-            }
-        }
-    } catch (Throwable) {}
-
-    return in_array($code, offer_validation_eu_country_codes(), true);
-}
-
-function offer_validation_country_codes_from_value(PDO $pdo, mixed $value): array {
-    $rawValues = is_array($value) ? $value : [$value];
-    $tokens = [];
-    foreach ($rawValues as $rawValue) {
-        if (is_array($rawValue)) {
-            foreach (offer_validation_country_codes_from_value($pdo, $rawValue) as $nestedCode) { $tokens[$nestedCode] = $nestedCode; }
-            continue;
-        }
-        $raw = trim((string)$rawValue);
-        if ($raw === '') { continue; }
-        $parts = function_exists('wenzel_spot_request_country_tokens')
-            ? wenzel_spot_request_country_tokens($raw)
-            : (preg_split('/[;,|\/]+/', $raw) ?: [$raw]);
-        foreach ($parts as $part) {
-            $part = trim((string)$part);
-            if ($part !== '') { $tokens[$part] = $part; }
-        }
-    }
-
-    static $countryMap = null;
-    if ($countryMap === null) {
-        $countryMap = [];
-        try {
-            if (db_table_exists($pdo, 'freight_countries')) {
-                $rows = $pdo->query('SELECT country_code,name FROM freight_countries')->fetchAll();
-                foreach ($rows as $row) {
-                    $code = strtoupper(trim((string)($row['country_code'] ?? '')));
-                    $name = mb_strtolower(trim((string)($row['name'] ?? '')), 'UTF-8');
-                    if ($code !== '') {
-                        $countryMap[$code] = $code;
-                        if ($name !== '') { $countryMap[$name] = $code; }
-                    }
-                }
-            }
-        } catch (Throwable) {}
-    }
-
-    $codes = [];
-    foreach ($tokens as $token) {
-        $token = trim((string)$token);
-        if ($token === '') { continue; }
-        $upper = strtoupper($token);
-        if (preg_match('/^[A-Z]{2}$/', $upper)) {
-            $codes[$upper] = $upper;
-            continue;
-        }
-        if (preg_match('/^([A-Z]{2})(?:\s|\-|$)/', $upper, $match)) {
-            $codes[$match[1]] = $match[1];
-            continue;
-        }
-        $lookup = mb_strtolower($token, 'UTF-8');
-        if (!empty($countryMap[$lookup])) {
-            $code = (string)$countryMap[$lookup];
-            $codes[$code] = $code;
-        }
-    }
-    return array_values($codes);
-}
-
-function offer_validation_destination_country_codes(PDO $pdo, int $offerId): array {
-    $codes = [];
-    try {
-        if (db_table_exists($pdo, 'offer_block_instances')) {
-            $stmt = $pdo->prepare('SELECT obi.data_json FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 AND (COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") IN ("destinationen","destinations","route_destinations") OR COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"") LIKE "%destination%")');
-            $stmt->execute([':id'=>$offerId]);
-            foreach ($stmt->fetchAll() as $row) {
-                $data = json_decode((string)($row['data_json'] ?? ''), true);
-                if (!is_array($data)) { continue; }
-                $dest = function_exists('offer_normalize_destinations') ? offer_normalize_destinations($data) : ($data['destinations'] ?? []);
-                foreach (['pickup','delivery'] as $role) {
-                    $value = $dest[$role]['country'] ?? $dest[$role]['country_code'] ?? '';
-                    foreach (offer_validation_country_codes_from_value($pdo, $value) as $code) { $codes[$code] = $code; }
-                }
-            }
-        }
-    } catch (Throwable) {}
-    try {
-        if (db_table_exists($pdo, 'offer_locations') && db_column_exists('offer_locations','country_code')) {
-            $stmt = $pdo->prepare('SELECT DISTINCT country_code FROM offer_locations WHERE offer_id=:id AND COALESCE(country_code,"")<>""');
-            $stmt->execute([':id'=>$offerId]);
-            foreach ($stmt->fetchAll() as $row) {
-                foreach (offer_validation_country_codes_from_value($pdo, $row['country_code'] ?? '') as $code) { $codes[$code] = $code; }
-            }
-        }
-    } catch (Throwable) {}
-    return array_values($codes);
-}
-
-function offer_validation_daily_price_country_codes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
-    $codes = [];
-    if (!$structureBlocks && function_exists('offer_structure_fetch_blocks')) {
-        try { $structureBlocks = offer_structure_fetch_blocks($pdo, $offerId); } catch (Throwable) { $structureBlocks = []; }
-    }
-    foreach ($structureBlocks as $block) {
-        if (!is_array($block) || !offer_validation_is_daily_price_block($block)) { continue; }
-        foreach (offer_validation_spot_rows($block) as $row) {
-            foreach (['sender_country','sender_countries','from_country','recipient_country','recipient_countries','to_country'] as $key) {
-                if (!array_key_exists($key, $row)) { continue; }
-                foreach (offer_validation_country_codes_from_value($pdo, $row[$key]) as $code) { $codes[$code] = $code; }
-            }
-        }
-    }
-    return array_values($codes);
-}
-
-function offer_validation_relation_country_codes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
-    $codes = [];
-    foreach (offer_validation_destination_country_codes($pdo, $offerId) as $code) { $codes[$code] = $code; }
-    foreach (offer_validation_daily_price_country_codes($pdo, $offerId, $structureBlocks) as $code) { $codes[$code] = $code; }
-    return array_values($codes);
-}
-
-function offer_validation_non_eu_country_codes(PDO $pdo, int $offerId, array $structureBlocks = []): array {
-    $nonEu = [];
-    foreach (offer_validation_relation_country_codes($pdo, $offerId, $structureBlocks) as $code) {
-        if (!offer_validation_country_is_eu($code)) { $nonEu[$code] = $code; }
-    }
-    return array_values($nonEu);
-}
-
-function offer_validation_has_non_eu_destination(PDO $pdo, int $offerId, array $structureBlocks = []): bool {
-    return offer_validation_non_eu_country_codes($pdo, $offerId, $structureBlocks) !== [];
-}
-
-function offer_validation_customs_block_present(PDO $pdo, int $offerId): bool {
-    try {
-        $stmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 AND (COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"")="customs" OR COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"")="customs.services")');
-        $stmt->execute([':id'=>$offerId]);
-        return (int)$stmt->fetchColumn() > 0;
-    } catch (Throwable) { return false; }
-}
-
-
-function offer_validation_base_rule_defaults(): array {
-    return [
-        'customer' => [
-            'label' => 'Kunde zugeordnet',
-            'description' => 'Das Angebot muss einem Kunden zugeordnet sein.',
-            'group' => 'Grunddaten',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'customer_contact' => [
-            'label' => 'Kunden-Ansprechpartner zugeordnet',
-            'description' => 'Ein Ansprechpartner des Kunden muss ausgewählt sein.',
-            'group' => 'Grunddaten',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'valid_until' => [
-            'label' => 'Gültigkeit gesetzt',
-            'description' => 'Ein Gültig-bis-Datum muss vorhanden sein. Abgelaufene Daten bleiben ein Hinweis.',
-            'group' => 'Grunddaten',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'internal_contact' => [
-            'label' => 'Wenzel-Ansprechpartner sichtbar',
-            'description' => 'Mindestens ein interner Ansprechpartner soll im Angebot/PDF sichtbar sein.',
-            'group' => 'Grunddaten',
-            'active' => 1,
-            'level' => 'yellow',
-        ],
-        'cover_customer' => [
-            'label' => 'Deckblatt „Kundendaten“ vorhanden',
-            'description' => 'Das Deckblatt ist eine globale Mindestanforderung und bleibt unnummeriert.',
-            'group' => 'Mindeststruktur',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'contact_container' => [
-            'label' => 'Hauptbaustein „Kontakt“ vorhanden',
-            'description' => 'Der Kontakt-Überbaustein muss im Angebot enthalten sein.',
-            'group' => 'Mindeststruktur',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'company_contact' => [
-            'label' => 'Unterbaustein „Unternehmen“ vorhanden',
-            'description' => 'Der Unternehmensbaustein muss dem Kontakt-Überbaustein zugeordnet sein.',
-            'group' => 'Mindeststruktur',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'booking_contact' => [
-            'label' => 'Unterbaustein „Auftragskontakt“ vorhanden',
-            'description' => 'Der Auftragskontakt muss dem Kontakt-Überbaustein zugeordnet sein.',
-            'group' => 'Mindeststruktur',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'non_eu_customs' => [
-            'label' => 'Zollbaustein bei Nicht-EU-Relation',
-            'description' => 'Bei mindestens einem Nicht-EU-Land in Destinationen oder Tagespreispositionen wird ein Zollbaustein verlangt.',
-            'group' => 'Bedingte Prüfungen',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'required_block_complete' => [
-            'label' => 'Pflichtbausteine als abgeschlossen markiert',
-            'description' => 'Aktive Pflichtbausteine sollen den Bearbeitungsstatus „fertig“ besitzen.',
-            'group' => 'Inhaltsqualität',
-            'active' => 1,
-            'level' => 'yellow',
-        ],
-        'required_block_content' => [
-            'label' => 'Pflichtbausteine fachlich befüllt',
-            'description' => 'Aktive Pflichtbausteine müssen verwertbare Inhalte oder Preispositionen enthalten.',
-            'group' => 'Inhaltsqualität',
-            'active' => 1,
-            'level' => 'red',
-        ],
-        'fuel_surcharge' => [
-            'label' => 'Treibstoffzuschlags-Baustein bei regulärer Fracht',
-            'description' => 'Diese Prüfung wird nur bei regulären Frachtkosten aktiviert, nicht bei reinen Tagespreisangeboten.',
-            'group' => 'Bedingte Prüfungen',
-            'active' => 1,
-            'level' => 'yellow',
-        ],
-    ];
-}
-
-function offer_validation_base_rules(bool $forceRefresh = false): array {
-    static $cache = null;
-    if ($cache !== null && !$forceRefresh) { return $cache; }
-
-    $defaults = offer_validation_base_rule_defaults();
-    $saved = [];
-    $raw = trim((string)offer_setting_value('offer_validation_base_rules_json', ''));
-    if ($raw !== '') {
-        $decoded = json_decode($raw, true);
-        if (is_array($decoded)) { $saved = $decoded; }
-    }
-
-    foreach ($defaults as $key => &$rule) {
-        $stored = is_array($saved[$key] ?? null) ? $saved[$key] : [];
-        if (array_key_exists('active', $stored)) { $rule['active'] = !empty($stored['active']) ? 1 : 0; }
-        $level = strtolower(trim((string)($stored['level'] ?? $rule['level'])));
-        $rule['level'] = in_array($level, ['red','yellow'], true) ? $level : (string)$rule['level'];
-    }
-    unset($rule);
-    $cache = $defaults;
-    return $cache;
-}
-
-function offer_validation_base_rule(string $key): array {
-    return offer_validation_base_rules()[$key] ?? ['active'=>0,'level'=>'yellow','label'=>$key,'description'=>'','group'=>'Sonstige'];
-}
-
-function offer_validation_rule_active(string $key): bool {
-    return !empty(offer_validation_base_rule($key)['active']);
-}
-
-function offer_validation_rule_level(string $key, string $fallback = 'yellow'): string {
-    $level = strtolower(trim((string)(offer_validation_base_rule($key)['level'] ?? $fallback)));
-    return in_array($level, ['red','yellow'], true) ? $level : $fallback;
-}
-
-function offer_validation_block_blob(array $block): string {
-    $blob = function_exists('offer_structure_lower_blob') ? offer_structure_lower_blob($block) : '';
-    $content = (string)($block['content'] ?? '');
-    if ($content !== '') {
-        $plain = function_exists('editorjs_is_json') && editorjs_is_json($content) ? editorjs_plain_text($content) : strip_tags($content);
-        $blob .= ' '.mb_strtolower((string)$plain, 'UTF-8');
-    }
-    return trim($blob);
-}
-
-function offer_validation_is_daily_price_block(array $block): bool {
-    $kind = function_exists('offer_block_editor_kind') ? offer_block_editor_kind($block) : '';
-    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
-    $blob = offer_validation_block_blob($block);
-    return $kind === 'freight_spot'
-        || in_array($code, ['freight.spot','freight_costs.spot'], true)
-        || str_contains($code, 'freight.spot')
-        || str_contains($blob, 'frachtkosten tagespreis')
-        || str_contains($blob, 'frachtkosten spot');
-}
-
-function offer_validation_is_regular_freight_block(array $block): bool {
-    return !offer_validation_is_daily_price_block($block)
-        && function_exists('offer_is_freight_matrix_block')
-        && offer_is_freight_matrix_block($block);
-}
-
-function offer_validation_is_daily_terms_block(array $block): bool {
-    $area = function_exists('offer_structure_area') ? offer_structure_area($block) : '';
-    $blob = offer_validation_block_blob($block);
-    $isTerms = $area === 'terms'
-        || str_contains($blob, 'übernahmebeding')
-        || str_contains($blob, 'uebernahmebeding')
-        || str_contains($blob, 'offertbeding')
-        || str_contains($blob, 'bedingungen');
-    $isDaily = str_contains($blob, 'tagespreis') || str_contains($blob, 'spot');
-    return $isTerms && $isDaily;
-}
-
-function offer_validation_is_cover_customer_block(array $block): bool {
-    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
-    $blob = offer_validation_block_blob($block);
-    return $code === 'cover.customer'
-        || (str_contains($blob, 'deckblatt') && (str_contains($blob, 'kundendaten') || str_contains($blob, 'kunde')));
-}
-
-function offer_validation_spot_rows(array $block): array {
-    $data = function_exists('offer_block_effective_instance_data') ? offer_block_effective_instance_data($block) : [];
-    $rows = is_array($data['spot_rows'] ?? null) ? $data['spot_rows'] : [];
-    if (function_exists('offer_freight_spot_normalize_rows')) { $rows = offer_freight_spot_normalize_rows($rows); }
-    if (function_exists('offer_freight_spot_filter_business_rows')) { $rows = offer_freight_spot_filter_business_rows($rows); }
-    return array_values(array_filter($rows, 'is_array'));
-}
-
-function offer_validation_spot_row_type(array $row): string {
-    $type = mb_strtolower(trim((string)($row['spot_type'] ?? 'ltl')), 'UTF-8');
-    if (in_array($type, ['stueckgut', 'stückgut', 'sg'], true)) { $type = 'piecegut'; }
-    return in_array($type, ['ltl', 'piecegut', 'ftl', 'other'], true) ? $type : 'ltl';
-}
-
-function offer_validation_spot_row_has_relation(array $row): bool {
-    $senderStops = function_exists('wenzel_spot_relation_stops') ? wenzel_spot_relation_stops($row, 'sender') : [];
-    $recipientStops = function_exists('wenzel_spot_relation_stops') ? wenzel_spot_relation_stops($row, 'recipient') : [];
-    $senderLabel = function_exists('wenzel_spot_stops_compact_label') ? wenzel_spot_stops_compact_label($senderStops) : '';
-    $recipientLabel = function_exists('wenzel_spot_stops_compact_label') ? wenzel_spot_stops_compact_label($recipientStops) : '';
-    $from = trim($senderLabel) !== '' || trim((string)($row['sender_zip'] ?? '')) !== '';
-    $to = trim($recipientLabel) !== '' || trim((string)($row['recipient_zip'] ?? '')) !== '';
-    // Länder-Defaultwerte wie AT -> AT gelten allein nicht als erfasste Relation.
-    return $from && $to;
-}
-
-function offer_validation_spot_row_complete(array $row): bool {
-    $type = offer_validation_spot_row_type($row);
-    $priceRaw = trim((string)($row['price'] ?? ''));
-    $price = function_exists('offer_freight_spot_price_float') ? offer_freight_spot_price_float($priceRaw) : (float)str_replace(',', '.', $priceRaw);
-    if ($price <= 0) { return false; }
-
-    if ($type === 'other') {
-        return trim((string)($row['loading_unit_label'] ?? '')) !== ''
-            || trim((string)($row['description'] ?? '')) !== '';
-    }
-
-    if (!offer_validation_spot_row_has_relation($row)) { return false; }
-    if ($type === 'ftl') {
-        return trim((string)($row['loading_unit_label'] ?? '')) !== ''
-            || trim((string)($row['description'] ?? '')) !== ''
-            || trim((string)($row['loading_type'] ?? '')) !== '';
-    }
-    return trim((string)($row['loading_unit_code'] ?? '')) !== ''
-        || trim((string)($row['loading_unit_label'] ?? '')) !== ''
-        || trim((string)($row['description'] ?? '')) !== '';
-}
-
-function offer_validation_structure_context(array $blocks): array {
-    $context = [
-        'modules' => ['base'=>true,'regular_freight'=>false,'daily_price'=>false],
-        'cover_customer' => false,
-        'logistics_container' => false,
-        'contact_container' => false,
-        'company_contact_nested' => false,
-        'booking_contact_nested' => false,
-        'daily_price_blocks' => [],
-        'daily_price_nested_ids' => [],
-        'regular_freight_blocks' => [],
-        'regular_freight_nested_ids' => [],
-        'daily_terms_blocks' => [],
-    ];
-
-    foreach ($blocks as $block) {
-        if (offer_validation_is_cover_customer_block($block)) { $context['cover_customer'] = true; }
-        if (offer_validation_is_daily_price_block($block)) {
-            $context['modules']['daily_price'] = true;
-            $context['daily_price_blocks'][] = $block;
-        } elseif (offer_validation_is_regular_freight_block($block)) {
-            $context['modules']['regular_freight'] = true;
-            $context['regular_freight_blocks'][] = $block;
-        }
-        if (offer_validation_is_daily_terms_block($block)) { $context['daily_terms_blocks'][] = $block; }
-    }
-
-    $units = function_exists('offer_structure_units') ? offer_structure_units($blocks) : [];
-    foreach ($units as $unit) {
-        $parent = is_array($unit['parent'] ?? null) ? $unit['parent'] : [];
-        $parentArea = function_exists('offer_structure_area') ? offer_structure_area($parent) : '';
-        $children = is_array($unit['children'] ?? null) ? $unit['children'] : [];
-        if ($parentArea === 'logistics_container') {
-            $context['logistics_container'] = true;
-            foreach ($children as $child) {
-                $cid = (int)($child['id'] ?? 0);
-                if (offer_validation_is_daily_price_block($child) && $cid > 0) { $context['daily_price_nested_ids'][$cid] = true; }
-                if (offer_validation_is_regular_freight_block($child) && $cid > 0) { $context['regular_freight_nested_ids'][$cid] = true; }
-            }
-        }
-        if ($parentArea === 'contact_container') {
-            $context['contact_container'] = true;
-            foreach ($children as $child) {
-                $childArea = function_exists('offer_structure_area') ? offer_structure_area($child) : '';
-                if ($childArea === 'contact_company' || (function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($child))) {
-                    $context['company_contact_nested'] = true;
-                }
-                if ($childArea === 'contact_booking' || (function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($child))) {
-                    $context['booking_contact_nested'] = true;
-                }
-            }
-        }
-    }
-
-    return $context;
-}
-
-function offer_validation_module_labels(array $modules): array {
-    $labels = ['Basis'];
-    if (!empty($modules['regular_freight'])) { $labels[] = 'Reguläre Fracht'; }
-    if (!empty($modules['daily_price'])) { $labels[] = 'Tagespreis'; }
-    return $labels;
-}
-
-
-function offer_checklist(int $offerId): array {
-    $result = ['ready'=>false,'status'=>'red','required'=>[],'warnings'=>[],'issues'=>[],'missing_count'=>0,'red_count'=>0,'yellow_count'=>0,'green_count'=>0,'summary'=>'','modules'=>[],'module_labels'=>[]];
-    if (!offer_blocks_ready()) {
-        offer_validation_add_issue($result,'red','Bausteinsystem fehlt','Die Baustein-Migration ist nicht vollständig installiert.','/admin/offers/blocks','Bausteine öffnen');
-        $result['summary']='Bausteinsystem nicht bereit.';
-        return $result;
-    }
-
-    $pdo=Database::pdo();
-    $offerStmt=$pdo->prepare('SELECT o.*, c.name AS customer_name FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
-    $offerStmt->execute([':id'=>$offerId]);
-    $offer=$offerStmt->fetch() ?: [];
-    if(!$offer){
-        offer_validation_add_issue($result,'red','Angebot nicht gefunden','Die Angebotsprüfung kann ohne gültiges Angebot nicht ausgeführt werden.');
-        return $result;
-    }
-
-    $structureBlocks = offer_block_editor_ready() ? offer_structure_fetch_blocks($pdo, $offerId) : [];
-    foreach ($structureBlocks as &$structureBlock) { $structureBlock['offer_id'] = $offerId; }
-    unset($structureBlock);
-    $context = offer_validation_structure_context($structureBlocks);
-    $result['modules'] = $context['modules'];
-    $result['module_labels'] = offer_validation_module_labels($context['modules']);
-
-    // Administrierbare Grundprüfungen.
-    if (offer_validation_rule_active('customer')) {
-        if ((int)($offer['customer_id'] ?? 0) <= 0) {
-            offer_validation_add_issue($result,offer_validation_rule_level('customer','red'),'Kunde fehlt','Dem Angebot ist kein Kunde zugeordnet.','/admin/offers/edit?id='.$offerId,'Angebot bearbeiten',['module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Kunde vorhanden','Kunde: '.(string)($offer['customer_name'] ?? ''),'','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('customer_contact')) {
-        if ((int)($offer['customer_contact_id'] ?? 0) <= 0) {
-            offer_validation_add_issue($result,offer_validation_rule_level('customer_contact','red'),'Kunden-Ansprechpartner fehlt','Für ein sendefähiges Angebot muss ein Ansprechpartner beim Kunden ausgewählt sein.','/admin/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
-            $result['warnings'][]=['Ansprechpartner des Kunden fehlt','/admin/offers/edit?id='.$offerId];
-        } else {
-            offer_validation_add_issue($result,'green','Kunden-Ansprechpartner vorhanden','Der Kundenkontakt ist zugeordnet.','','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('valid_until')) {
-        if (trim((string)($offer['valid_until'] ?? '')) === '') {
-            offer_validation_add_issue($result,offer_validation_rule_level('valid_until','red'),'Gültigkeit fehlt','Das Angebot hat kein Gültig-bis-Datum.','/admin/offers/edit?id='.$offerId,'Datum setzen',['module'=>'base']);
-        } elseif (strtotime((string)$offer['valid_until']) < strtotime(date('Y-m-d'))) {
-            offer_validation_add_issue($result,'yellow','Gültigkeit abgelaufen','Das Gültig-bis-Datum liegt in der Vergangenheit.','/admin/offers/edit?id='.$offerId,'Datum prüfen',['module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Gültigkeit gesetzt','Gültig bis: '.(string)$offer['valid_until'],'','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('internal_contact')) {
-        try {
-            $visibleSql = wenzel_offer_contact_assignment_visible_sql($pdo);
-            $contactStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
-            $contactStmt->execute([':id'=>$offerId]);
-            if((int)$contactStmt->fetchColumn()===0){
-                offer_validation_add_issue($result,offer_validation_rule_level('internal_contact','yellow'),'Wenzel-Ansprechpartner fehlt','Im Angebot ist noch kein sichtbarer Wenzel-Ansprechpartner ausgewählt.','/admin/offers/edit?id='.$offerId,'Ansprechpartner wählen',['module'=>'base']);
-                $result['warnings'][]=['Kein Wenzel-Ansprechpartner ausgewählt','/admin/offers/edit?id='.$offerId];
-            } else {
-                offer_validation_add_issue($result,'green','Wenzel-Ansprechpartner vorhanden','Mindestens ein Ansprechpartner wird im Angebot angezeigt.','','',['module'=>'base']);
-            }
-        } catch(Throwable) {}
-    }
-
-    if (offer_validation_rule_active('cover_customer')) {
-        if (empty($context['cover_customer'])) {
-            offer_validation_add_issue($result,offer_validation_rule_level('cover_customer','red'),'Deckblatt „Kundendaten“ fehlt','Die globale Mindeststruktur verlangt ein unnummeriertes Deckblatt mit Kundendaten.','/admin/offers/show/?id='.$offerId.'#offer-blocks','Bausteine öffnen',['module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Deckblatt vorhanden','Das Deckblatt „Kundendaten“ ist enthalten.','','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('contact_container')) {
-        if (empty($context['contact_container'])) {
-            offer_validation_add_issue($result,offer_validation_rule_level('contact_container','red'),'Kontakt-Überbaustein fehlt','Die globale Mindeststruktur verlangt den Hauptbaustein „Kontakt“.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact_group','module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Kontakt-Überbaustein vorhanden','Der Hauptbaustein „Kontakt“ ist enthalten.','','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('company_contact')) {
-        if (empty($context['company_contact_nested'])) {
-            offer_validation_add_issue($result,offer_validation_rule_level('company_contact','red'),'Unternehmen im Kontakt fehlt','Der Baustein „Unternehmen“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'contact','module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Unternehmen im Kontakt vorhanden','Der Unternehmensbaustein ist korrekt unter „Kontakt“ eingeordnet.','','',['module'=>'base']);
-        }
-    }
-
-    if (offer_validation_rule_active('booking_contact')) {
-        if (empty($context['booking_contact_nested'])) {
-            offer_validation_add_issue($result,offer_validation_rule_level('booking_contact','red'),'Auftragskontakt fehlt','Der Baustein „Auftragskontakt“ muss dem Kontakt-Überbaustein untergeordnet sein.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'booking_contact','module'=>'base']);
-        } else {
-            offer_validation_add_issue($result,'green','Auftragskontakt vorhanden','Der Auftragskontakt ist korrekt unter „Kontakt“ eingeordnet.','','',['module'=>'base']);
-        }
-    }
-
-    // Tagespreis-Modul: nur aktiv, wenn tatsächlich ein Tagespreisbaustein verwendet wird.
-    if (!empty($context['modules']['daily_price'])) {
-        if (empty($context['logistics_container'])) {
-            offer_validation_add_issue($result,'red','Logistik-Leistungen fehlen','Ein Tagespreisangebot benötigt den Hauptbaustein „Logistik-Leistungen“.','','',['module'=>'daily_price']);
-        }
-
-        foreach ($context['daily_price_blocks'] as $dailyBlock) {
-            $blockId = (int)($dailyBlock['id'] ?? 0);
-            $name = trim((string)($dailyBlock['title'] ?? $dailyBlock['library_name'] ?? 'Frachtkosten Tagespreis'));
-            if ($blockId <= 0 || empty($context['daily_price_nested_ids'][$blockId])) {
-                offer_validation_add_issue($result,'red','Frachtkosten Tagespreis falsch eingeordnet','„'.$name.'“ muss als Unterbaustein unter „Logistik-Leistungen“ liegen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'daily_price']);
-            }
-            $rows = offer_validation_spot_rows($dailyBlock);
-            if (!$rows) {
-                offer_validation_add_issue($result,'red','Frachtkosten Tagespreis ohne Position','Es wurde weder eine Stückgut-/LTL- noch eine FTL-Relation mit Angebotswerten erfasst.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Tagespreis ergänzen',['module'=>'daily_price']);
-            } else {
-                $rowsByArea = ['ltl' => [], 'ftl' => [], 'other' => []];
-                foreach ($rows as $row) {
-                    if (!is_array($row)) { continue; }
-                    $type = offer_validation_spot_row_type($row);
-                    $area = in_array($type, ['ltl', 'piecegut'], true) ? 'ltl' : $type;
-                    $rowsByArea[$area][] = $row;
-                }
-                $completeCount = 0;
-                if ($rowsByArea['ltl']) {
-                    $completeLtl = array_values(array_filter($rowsByArea['ltl'], 'offer_validation_spot_row_complete'));
-                    if (!$completeLtl) {
-                        offer_validation_add_issue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
-                    } else {
-                        $completeCount += count($completeLtl);
-                        offer_validation_add_issue($result,'green','Stückgut-/LTL-Angebot vollständig','Verwertbare Stückgut-/LTL-Positionen: '.count($completeLtl).'.','','',['module'=>'daily_price']);
-                    }
-                }
-                if ($rowsByArea['ftl']) {
-                    $completeFtl = array_values(array_filter($rowsByArea['ftl'], 'offer_validation_spot_row_complete'));
-                    if (!$completeFtl) {
-                        offer_validation_add_issue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
-                    } else {
-                        $completeCount += count($completeFtl);
-                        offer_validation_add_issue($result,'green','FTL-Angebot vollständig','Verwertbare FTL-Relationen: '.count($completeFtl).'.','','',['module'=>'daily_price']);
-                    }
-                }
-                if ($rowsByArea['other']) {
-                    $completeOther = array_values(array_filter($rowsByArea['other'], 'offer_validation_spot_row_complete'));
-                    if (!$completeOther) {
-                        offer_validation_add_issue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
-                    } else {
-                        $completeCount += count($completeOther);
-                    }
-                }
-                if ($completeCount > 0 && !$rowsByArea['ltl'] && !$rowsByArea['ftl']) {
-                    offer_validation_add_issue($result,'green','Tagespreisposition vollständig','Verwertbare weitere Tagespreispositionen: '.$completeCount.'.','','',['module'=>'daily_price']);
-                }
-            }
-        }
-
-        if (empty($context['daily_terms_blocks'])) {
-            offer_validation_add_issue($result,'red','Tagespreisbedingungen fehlen','Bei Verwendung von „Frachtkosten Tagespreis“ ist „Offert- & Übernahmebedingungen für Tagespreise“ verpflichtend.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>'terms','module'=>'daily_price']);
-        } else {
-            $validTerms = false;
-            foreach ($context['daily_terms_blocks'] as $termsBlock) {
-                if (offer_validation_block_has_content($termsBlock, [])) { $validTerms = true; break; }
-            }
-            if (!$validTerms) {
-                offer_validation_add_issue($result,'red','Tagespreisbedingungen ohne Inhalt','Der Tagespreis-Bedingungsbaustein ist vorhanden, enthält aber keinen verwertbaren Text.','','',['module'=>'daily_price']);
-            } else {
-                offer_validation_add_issue($result,'green','Tagespreisbedingungen vorhanden','Die speziellen Offert- & Übernahmebedingungen für Tagespreise sind enthalten.','','',['module'=>'daily_price']);
-            }
-        }
-    }
-
-    // Reguläre Fracht: bestehende administrierte Pflichtkategorien nur dann prüfen,
-    // wenn tatsächlich ein regulärer Frachtmatrix-Baustein enthalten ist.
-    $presentGroups=offer_validation_present_groups($pdo,$offerId);
-    $validationProfiles = offer_structure_detect_profiles($structureBlocks);
-    if (!empty($context['modules']['regular_freight'])) {
-        foreach ($context['regular_freight_blocks'] as $freightBlock) {
-            $blockId=(int)($freightBlock['id'] ?? 0);
-            if ($blockId <= 0 || empty($context['regular_freight_nested_ids'][$blockId])) {
-                offer_validation_add_issue($result,'red','Reguläre Frachtkosten falsch eingeordnet','Reguläre Frachtkosten müssen als Unterbaustein unter „Logistik-Leistungen“ liegen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Baustein bearbeiten',['module'=>'regular_freight']);
-            }
-        }
-
-        foreach(offer_validation_required_groups($pdo) as $group){
-            $code=trim((string)($group['code']??''));
-            if($code==='' || in_array($code,['contact_group','contact','contact_corporate','corporate_contact','company_contact','contact_company','booking_contact','order_contact'],true)){ continue; }
-            $name=(string)($group['name']??$code);
-            $required=((int)($group['is_required_offer']??0)===1)||((int)($group['is_required_pdf']??0)===1);
-            $relevant=(int)($group['is_validation_relevant']??1)===1;
-            $ok=isset($presentGroups[$code]) && $presentGroups[$code]>0;
-            $optionalByProfile = !$ok && offer_structure_group_is_alternative_optional($code, $presentGroups, $validationProfiles);
-            if ($optionalByProfile) {
-                continue;
-            } elseif($required && !$ok){
-                $result['missing_count']++;
-                offer_validation_add_issue($result,'red','Pflichtkategorie fehlt: '.$name,'Für das erkannte Modul „Reguläre Fracht“ ist mindestens ein aktiver Baustein dieser Kategorie erforderlich.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>$code,'module'=>'regular_freight']);
-            } elseif($relevant && !$ok){
-                offer_validation_add_issue($result,'yellow','Prüfrelevante Kategorie fehlt: '.$name,'Diese Kategorie ist für reguläre Fracht prüfrelevant, aber aktuell nicht enthalten.','', 'Baustein hinzufügen', ['action_type'=>'load_group','group_code'=>$code,'module'=>'regular_freight']);
-            }
-            $result['required'][]=['code'=>$code,'name'=>$name,'ok'=>$ok || $optionalByProfile,'module'=>'regular_freight'];
-        }
-    }
-
-    if (offer_validation_rule_active('non_eu_customs')) {
-        $nonEuCountryCodes = offer_validation_non_eu_country_codes($pdo, $offerId, $structureBlocks);
-        $hasNonEuDestination = $nonEuCountryCodes !== [];
-        $countryHint = $nonEuCountryCodes ? ' Betroffene Nicht-EU-Länder: '.implode(', ', $nonEuCountryCodes).'.' : '';
-        if ($hasNonEuDestination && !offer_validation_customs_block_present($pdo, $offerId)) {
-            $result['missing_count']++;
-            offer_validation_add_issue($result, offer_validation_rule_level('non_eu_customs','red'), 'Zollbaustein fehlt', 'Mindestens ein Lade- oder Entladeland liegt außerhalb der EU. Der Zollbaustein ist deshalb verpflichtend.'.$countryHint, '', 'Zollbaustein hinzufügen', ['action_type'=>'load_group','group_code'=>'customs','module'=>'conditional']);
-        } elseif ($hasNonEuDestination) {
-            offer_validation_add_issue($result, 'green', 'Zollbaustein vorhanden', 'Für die Nicht-EU-Relation ist ein Zollbaustein im Angebot enthalten.'.$countryHint,'','',['module'=>'conditional']);
-        }
-    }
-
-    $freightCountsByBlock=[];
-    if(db_table_exists($pdo,'offer_freight_tariff_lines')){
-        $stmt=$pdo->prepare('SELECT COALESCE(block_instance_id,0) AS block_instance_id, COUNT(*) AS cnt FROM offer_freight_tariff_lines WHERE offer_id=:id GROUP BY COALESCE(block_instance_id,0)');
-        $stmt->execute([':id'=>$offerId]);
-        foreach($stmt->fetchAll() as $row){ $freightCountsByBlock[(int)$row['block_instance_id']]=(int)$row['cnt']; }
-    }
-
-    if(offer_block_editor_ready() && (offer_validation_rule_active('required_block_complete') || offer_validation_rule_active('required_block_content'))){
-        $stmt=$pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.block_type, ob.code AS library_code, ob.code AS block_code, COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") AS group_code, g.name AS group_name, COALESCE(g.is_required_offer,0) AS group_required_offer, COALESCE(g.is_required_pdf,0) AS group_required_pdf, COALESCE(g.is_validation_relevant,1) AS group_validation_relevant FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id LEFT JOIN offer_block_groups g ON g.code=COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.document_sort_order, obi.sort_order, obi.id');
-        $stmt->execute([':id'=>$offerId]);
-        foreach($stmt->fetchAll() as $block){
-            $name=trim((string)($block['library_name'] ?? $block['block_code'] ?? 'Baustein'));
-            $groupName=trim((string)($block['group_name'] ?? $block['group_code'] ?? ''));
-            $required=((int)($block['group_required_offer']??0)===1)||((int)($block['group_required_pdf']??0)===1)||!empty($block['is_required']);
-            if(!$required){ continue; }
-
-            // Tagespreis, Deckblatt und Kontaktstruktur werden bereits präziser durch die Modul-/Basisregeln geprüft.
-            if (offer_validation_is_daily_price_block($block) || offer_validation_is_daily_terms_block($block) || offer_validation_is_cover_customer_block($block) || offer_is_contact_placeholder_block($block) || offer_is_contact_group_block($block)) {
-                continue;
-            }
-
-            $status=trim((string)($block['edit_status']??'open'));
-            if($status==='skipped'){
-                offer_validation_add_issue($result,offer_validation_rule_level('required_block_content','red'),'Pflichtbaustein übersprungen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Ein aktiver Pflichtbaustein darf nicht übersprungen sein.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
-                continue;
-            }
-            if(offer_validation_rule_active('required_block_complete') && $status!=='complete'){
-                offer_validation_add_issue($result,offer_validation_rule_level('required_block_complete','yellow'),'Pflichtbaustein nicht abgeschlossen: '.$name,($groupName!==''?'Kategorie: '.$groupName.'. ':'').'Der Baustein ist noch nicht als fertig markiert.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Baustein bearbeiten',['module'=>'quality']);
-            }
-            if(offer_validation_rule_active('required_block_content') && !offer_validation_block_has_content($block,$freightCountsByBlock)){
-                offer_validation_add_issue($result,offer_validation_rule_level('required_block_content','red'),'Baustein ohne verwertbaren Inhalt: '.$name,'Der Pflichtbaustein enthält keine erkennbaren Angebotsdaten oder keine eingefügten Frachtpositionen.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.(int)$block['id'],'Inhalt ergänzen',['module'=>'quality']);
-            }
-        }
-    }
-
-    if (!empty($context['modules']['regular_freight']) && offer_validation_rule_active('fuel_surcharge')) {
-        try {
-            if (!offer_validation_fuel_surcharge_available($pdo, $offerId)) {
-                offer_validation_add_issue($result, offer_validation_rule_level('fuel_surcharge','yellow'), 'Treibstoffzuschlags-Staffel fehlt', 'Im Baustein „Treibstoffzuschläge“ ist keine verwertbare Staffel definiert.', '/admin/offers/blocks', 'Baustein pflegen', ['module'=>'regular_freight']);
-                $result['warnings'][] = ['Treibstoffzuschlags-Staffel im Baustein nicht definiert', '/admin/offers/blocks'];
-            }
-        } catch (Throwable) {}
-    }
-
-    $result['ready']=((int)$result['red_count']===0 && (int)$result['yellow_count']===0);
-    $result['status']=((int)$result['red_count']>0)?'red':(((int)$result['yellow_count']>0)?'yellow':'green');
-    $moduleText = implode(' + ', $result['module_labels']);
-    $result['summary']=match($result['status']){
-        'red'=>'Aktive Prüfmodule: '.$moduleText.'. Es gibt blockierende Punkte.',
-        'yellow'=>'Aktive Prüfmodule: '.$moduleText.'. Das Angebot enthält noch Hinweise.',
-        default=>'Aktive Prüfmodule: '.$moduleText.'. Die Mindestanforderungen sind erfüllt.'
-    };
-    return $result;
-}
-
-
-
-
-if (!function_exists('offer_validation_return_url')) {
-    function offer_validation_return_url(int $offerId, string $suffix = 'saved=1'): string {
-        $returnUrl = trim((string)($_POST['return_url'] ?? ''));
-        if ($returnUrl !== '' && str_starts_with($returnUrl, '/admin/offers/show')) {
-            return $returnUrl;
-        }
-        return '/admin/offers/show/?id=' . $offerId . ($suffix !== '' ? '&' . $suffix : '') . '#validation';
-    }
-}
-
-
-
-
-
-
-
-
-
-function offer_structure_next_block_id(PDO $pdo, int $offerId, int $currentBlockId): int {
-    if ($offerId <= 0 || $currentBlockId <= 0) { return 0; }
-
-    try {
-        if (function_exists('offer_structure_apply_auto')) {
-            offer_structure_apply_auto($pdo, $offerId, false);
-        }
-    } catch (Throwable $e) {
-        error_log('offer_structure_next_block_id apply failed: '.$e->getMessage());
-    }
-
-    $blocks = [];
-    try {
-        $blocks = function_exists('offer_structure_fetch_blocks') ? offer_structure_fetch_blocks($pdo, $offerId) : [];
-    } catch (Throwable $e) {
-        error_log('offer_structure_next_block_id fetch failed: '.$e->getMessage());
-    }
-
-    $orderedIds = [];
-
-    if ($blocks && function_exists('offer_structure_units')) {
-        try {
-            $units = offer_structure_units($blocks);
-            foreach ($units as $unit) {
-                if (!empty($unit['parent']['id'])) { $orderedIds[] = (int)$unit['parent']['id']; }
-                foreach ((array)($unit['children'] ?? []) as $child) {
-                    if (!empty($child['id'])) { $orderedIds[] = (int)$child['id']; }
-                }
-            }
-        } catch (Throwable $e) {
-            error_log('offer_structure_next_block_id units failed: '.$e->getMessage());
-        }
-    }
-
-    if (!$orderedIds && $blocks && function_exists('offer_structure_sort_blocks')) {
-        try {
-            foreach (offer_structure_sort_blocks($blocks) as $block) {
-                if (!empty($block['id'])) { $orderedIds[] = (int)$block['id']; }
-            }
-        } catch (Throwable $e) {
-            error_log('offer_structure_next_block_id sort failed: '.$e->getMessage());
-        }
-    }
-
-    if (!$orderedIds) {
-        $stmt = $pdo->prepare('SELECT id FROM offer_block_instances
-            WHERE offer_id=:offer_id AND is_enabled=1
-            ORDER BY COALESCE(document_sort_order, sort_order, id), id');
-        $stmt->execute([':offer_id'=>$offerId]);
-        $orderedIds = array_map('intval', array_column($stmt->fetchAll() ?: [], 'id'));
-    }
-
-    $orderedIds = array_values(array_unique(array_filter($orderedIds, static fn(int $id): bool => $id > 0)));
-    $idx = array_search($currentBlockId, $orderedIds, true);
-    if ($idx === false) { return 0; }
-
-    for ($i = $idx + 1; $i < count($orderedIds); $i++) {
-        $nextId = (int)$orderedIds[$i];
-        if ($nextId > 0 && $nextId !== $currentBlockId) { return $nextId; }
-    }
-
-    return 0;
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function wenzel_approval_note_plain(?string $value): string {
     $raw = trim((string)$value);
@@ -33521,10 +28344,6 @@ function wenzel_approval_note_html(?string $value): string {
     if ($plain === '') { return ''; }
     return nl2br(e($plain));
 }
-
-
-
-
 
 
 function wenzel_import_clean_cell($v): string {
@@ -33858,12 +28677,6 @@ function wenzel_smtp_connection_test(): array {
 }
 
 
-
-
-
-
-
-
 function offer_blocks_ready(): bool {
     try {
         $pdo = Database::pdo();
@@ -34168,12 +28981,6 @@ function require_offer_block_editor_ready(): void {
 }
 
 
-
-
-
-
-
-
 function svs_scale_ready(): bool {
     try {
         $stmt = Database::pdo()->query("SHOW TABLES LIKE " . Database::pdo()->quote('offer_svs_insurance_scale'));
@@ -34182,9 +28989,6 @@ function svs_scale_ready(): bool {
         return false;
     }
 }
-
-
-
 
 
 function freight_tariff_missing_items(): array {
@@ -34432,8 +29236,6 @@ mysql -u wenzel_u -p wenzel_db &lt; database/migrations/066_freight_zone_model_s
     page_end();
     exit;
 }
-
-
 
 
 function wenzel_matrix_import_normalize_text(string $text): string {

@@ -40,7 +40,7 @@ if (isset($_GET['deleted'])): ?>
         </div>
         <div class="uk-width-1-4@m">
             <label>Status</label>
-            <select class="uk-select" name="status"><option value="">Alle</option><?= \App\Views\TenderRenderer::optionsHtml($statuses, $status) ?></select>
+            <select class="uk-select" name="status"><option value=""<?= $status === '' ? ' selected' : '' ?>>Ohne gewonnene</option><option value="_all"<?= $status === '_all' ? ' selected' : '' ?>>Alle inkl. gewonnene</option><?= \App\Views\TenderRenderer::optionsHtml($statuses, $status) ?></select>
         </div>
         <div class="uk-width-1-4@m">
             <label>Sortierung</label>
@@ -76,6 +76,11 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         [$signal, $signalTitle] = \App\Services\TenderRepository::ampel($row, $counts);
         $statusCode = trim((string)($row['status_code'] ?? ''));
         $statusClass = preg_replace('/[^a-z0-9_-]/i', '', $statusCode) ?: 'unknown';
+        $statusLabel = \App\Services\TenderCatalogService::statusLabel($statusCode);
+        $statusBadge = $statusCode === 'won'
+            ? \App\Admin\Ui::badge($statusLabel, 'success', 'check')
+            : '<span class="w-tender-status status-'.\e($statusClass).'">'.\e($statusLabel).'</span>';
+        if ($statusCode === 'won') { $signalTitle = 'Gewonnen'; }
         $createdLabel = !empty($row['created_at']) ? date('d.m.Y', strtotime((string)$row['created_at'])) : '—';
         $deadlineRaw = trim((string)($row['submission_deadline'] ?? ''));
         $deadlineTs = $deadlineRaw !== '' ? strtotime($deadlineRaw) : false;
@@ -87,9 +92,8 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
         $processorName = trim((string)($row['processor_name'] ?? ''));
         $salesName = trim((string)($row['sales_name'] ?? ''));
     ?>
-        <article class="w-tender-list-item signal-<?= \e($signal) ?>">
+        <article class="w-tender-list-item signal-<?= \e($signal) ?> status-<?= \e($statusClass) ?>" title="<?= \e($signalTitle) ?>">
             <div class="w-tender-list-item__main">
-                <div class="w-tender-list-item__signal"><span class="w-tender-dot <?= \e($signal) ?>" title="<?= \e($signalTitle) ?>" aria-label="<?= \e($signalTitle) ?>"></span></div>
                 <div class="w-tender-list-item__identity">
                     <div class="w-tender-list-item__customer"><?= \e((string)$row['customer_name']) ?></div>
                     <a class="w-tender-list-item__title" href="/admin/tenders/show?id=<?= (int)$row['id'] ?>" title="<?= \e((string)$row['title']) ?>"><?= \e((string)$row['title']) ?></a>
@@ -102,7 +106,7 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
                 <span><?= \e($deadlineTime) ?> · <b><?= \e($deadlineRelative) ?></b></span>
             </div>
             <div class="w-tender-list-item__state">
-                <span class="w-tender-status status-<?= \e($statusClass) ?>"><?= \e(\App\Services\TenderCatalogService::statusLabel($statusCode)) ?></span>
+                <?= $statusBadge ?>
                 <div class="w-tender-list-item__metrics">
                     <span title="Offene und gesamte Preisanfragen"><i uk-icon="comments"></i><b><?= (int)$row['open_request_count'] ?></b> offen / <?= (int)$row['request_count'] ?></span>
                     <span title="Dokumente"><i uk-icon="file-text"></i><b><?= (int)$row['doc_count'] ?></b> Dokumente</span>
@@ -135,8 +139,10 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
 .w-tender-list__head>div:first-child{display:grid;gap:2px}.w-tender-list__head strong{color:#111429;font-size:1rem}.w-tender-list__head>div:first-child span{font-size:.8rem;color:#667085}
 .w-tender-list__legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:.75rem;color:#667085}.w-tender-list__legend span{display:inline-flex;align-items:center;gap:5px}
 .w-tender-list-item{position:relative;display:grid;grid-template-columns:minmax(320px,1.5fr) minmax(170px,.65fr) minmax(240px,.85fr) 104px;align-items:center;gap:18px;padding:16px 18px;border-bottom:1px solid rgba(17,20,41,.08);transition:background .16s ease,box-shadow .16s ease}
-.w-tender-list-item:last-child{border-bottom:0}.w-tender-list-item:hover{background:#fbfcfd;box-shadow:inset 4px 0 0 #82bc21}
-.w-tender-list-item__main{display:flex;align-items:flex-start;gap:13px;min-width:0}.w-tender-list-item__signal{padding-top:7px;flex:0 0 auto}
+.w-tender-list-item:last-child{border-bottom:0}.w-tender-list-item:hover{box-shadow:inset 4px 0 0 #82bc21}
+.w-tender-list-item.signal-green{background:var(--wc-color-success-surface,#eaf6dc)}.w-tender-list-item.signal-yellow{background:var(--wc-color-warning-surface,#fff3cd)}.w-tender-list-item.signal-red{background:var(--wc-color-danger-surface,#f9dddd)}.w-tender-list-item.signal-grey{background:var(--wc-color-neutral-surface,#f2f4f7)}
+.w-tender-list-item.status-won,.w-tender-list-item.status-won:hover{background:var(--wc-color-success-surface,#eaf6dc);box-shadow:inset 5px 0 0 var(--wc-color-success,#5b9118)}
+.w-tender-list-item__main{display:flex;align-items:flex-start;min-width:0}
 .w-tender-dot{width:11px;height:11px;border-radius:50%;display:inline-block;box-shadow:0 0 0 4px rgba(152,162,179,.10)}.w-tender-dot.green{background:#46b450}.w-tender-dot.yellow{background:#f0b429}.w-tender-dot.red{background:#d63638}.w-tender-dot.grey{background:#98a2b3}
 .w-tender-list-item__identity{min-width:0}.w-tender-list-item__customer{font-size:.72rem;font-weight:800;letter-spacing:.045em;text-transform:uppercase;color:#667085;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
 .w-tender-list-item__title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:#111429;font-size:.98rem;font-weight:800;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}.w-tender-list-item__title:hover{color:#527c13;text-decoration:none}
@@ -148,6 +154,6 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
 .w-tender-list-item__people{display:flex;align-items:flex-end;gap:10px;min-width:0}.w-tender-list-person{display:grid;justify-items:center;gap:3px}.w-tender-list-person small{color:#98a2b3;font-size:.61rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.w-tender-list-person .wc-owner-avatar{width:1.85rem;height:1.85rem;border-radius:10px;font-size:.62rem}.w-tender-list-person .wc-owner-avatar--processor{background:linear-gradient(145deg,#175cd3,#53a2ff)}
 .w-tender-list-item__actions{display:flex;justify-content:flex-end;align-items:center;gap:6px}.w-tender-list-item__actions form{margin:0}.w-tender-list-item__delete{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:#98a2b3;cursor:pointer}.w-tender-list-item__delete:hover,.w-tender-list-item__delete:focus{background:#feeceb;color:#b42318}
 @media(max-width:1100px){.w-tender-list-item{grid-template-columns:minmax(280px,1.4fr) minmax(155px,.65fr) minmax(210px,.85fr)}.w-tender-list-item__actions{grid-column:2/4;justify-content:flex-end;margin-top:-6px}}
-@media(max-width:760px){.w-tender-list__head{align-items:flex-start;flex-direction:column}.w-tender-list-item{grid-template-columns:1fr;padding:15px}.w-tender-list-item__deadline,.w-tender-list-item__state{padding-left:24px}.w-tender-list-item__actions{grid-column:auto;justify-content:stretch;padding-left:24px;margin-top:0}.w-tender-list-item__actions .uk-button{flex:1}.w-tender-list__legend{gap:8px}.w-tender-list-filter__actions{width:100%}.w-tender-list-filter__actions>*{flex:1}}
+@media(max-width:760px){.w-tender-list__head{align-items:flex-start;flex-direction:column}.w-tender-list-item{grid-template-columns:1fr;padding:15px}.w-tender-list-item__deadline,.w-tender-list-item__state{padding-left:0}.w-tender-list-item__actions{grid-column:auto;justify-content:stretch;padding-left:0;margin-top:0}.w-tender-list-item__actions .uk-button{flex:1}.w-tender-list__legend{gap:8px}.w-tender-list-filter__actions{width:100%}.w-tender-list-filter__actions>*{flex:1}}
 </style>
 <?php \page_end(); ?>

@@ -163,7 +163,7 @@ if (isset($_GET['entry_saved'])) $renderAlert('uk-alert-success', 'Verlaufseintr
 if (isset($_GET['entry_updated'])) $renderAlert('uk-alert-success', 'Verlaufseintrag wurde aktualisiert.');
 if (isset($_GET['entry_deleted'])) $renderAlert('uk-alert-success', 'Verlaufseintrag wurde gelöscht.');
 if (isset($_GET['followup_appointment_created'])) $renderAlert('uk-alert-success', '<strong>Folgetermin angelegt.</strong> Kunde, Kontakt und Bezug wurden übernommen.');
-if (isset($_GET['followup_lead_created'])) $renderAlert('uk-alert-success', '<strong>Folgelead angelegt.</strong> Der Ausgangslead, Kunde und Ansprechpartner sind verknüpft.');
+if (isset($_GET['followup_lead_created'])) $renderAlert('uk-alert-success', '<strong>Folgelead angelegt.</strong> Der Ausgangslead, Kunde und Ansprechpartner sind verknüpft.'.(isset($_GET['parent_lead_completed'])?' Der Ausgangslead wurde auf „Erledigt“ gesetzt.':''));
 if (isset($_GET['lead_link_saved'])) {
     $leadLinkMessage = match ((string)$_GET['lead_link_saved']) {
         'parent_set' => '<strong>Voriger Lead verknüpft.</strong> Dieser Lead ist nun als Folgelead zugeordnet.',

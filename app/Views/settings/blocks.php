@@ -75,9 +75,9 @@
         }
         echo '</div>';
 
-        $structureRulesForEdit = offer_structure_rules(true);
+        $structureRulesForEdit = \App\Services\OfferStructureService::rules(true);
         $currentStructureAreaKey = trim((string)($editBlock['structure_area_key'] ?? ''));
-        $detectedStructureAreaKey = offer_structure_area(array_merge($editBlock, ['structure_area_key'=>'']));
+        $detectedStructureAreaKey = \App\Services\OfferStructureService::area(array_merge($editBlock, ['structure_area_key'=>'']));
         echo '<div class="uk-width-1-2@m"><label>Strukturzuordnung</label><select class="uk-select" name="structure_area_key">';
         echo '<option value="">Automatisch erkennen (Fallback)</option>';
         foreach ($structureRulesForEdit as $areaKey=>$rule) {
@@ -221,11 +221,11 @@
         $rowDefaultEditStatus = offer_block_default_edit_status($b);
         echo '<div class="w-block-meta"><div class="w-block-stack"><span class="w-block-chip">'.$statusDot.'</span>'.(!empty($b['is_required'])?'<span class="w-block-chip green">Pflicht</span>':'').(!empty($b['is_repeatable'])?'<span class="w-block-chip">wiederholbar</span>':'').'</div><div>'.($hasStandard ? '<span class="uk-label w-badge-active">Standard vorhanden</span>' : '<span class="uk-label w-badge-disabled">Standard leer</span>').'</div><div>Vorgabe Angebot: '.offer_block_edit_status_badge($rowDefaultEditStatus).'</div><div class="w-block-sort">Sortierung: '.e((string)$b['sort_order']).'</div></div>';
         $rowAreaKey = trim((string)($b['structure_area_key'] ?? ''));
-        $rowDetectedArea = $rowAreaKey !== '' ? $rowAreaKey : offer_structure_area(array_merge($b, ['structure_area_key'=>'']));
-        $rowStructureRule = offer_structure_rule($rowDetectedArea);
+        $rowDetectedArea = $rowAreaKey !== '' ? $rowAreaKey : \App\Services\OfferStructureService::area(array_merge($b, ['structure_area_key'=>'']));
+        $rowStructureRule = \App\Services\OfferStructureService::rule($rowDetectedArea);
         $rowParentKey = trim((string)($rowStructureRule['parent_key'] ?? ''));
         $rowStructureText = (string)($rowStructureRule['label'] ?? $rowDetectedArea);
-        if ($rowParentKey !== '') { $rowStructureText .= ' → '.(string)(offer_structure_rule($rowParentKey)['label'] ?? $rowParentKey); }
+        if ($rowParentKey !== '') { $rowStructureText .= ' → '.(string)(\App\Services\OfferStructureService::rule($rowParentKey)['label'] ?? $rowParentKey); }
         echo '<div class="w-block-meta"><div><strong>'.e($b['group_name'] ?? $b['group_code']).'</strong></div><div class="w-block-secondary">Struktur: <strong>'.e($rowStructureText).'</strong>'.($rowAreaKey === ''?' <span class="uk-label w-badge-disabled">Fallback</span>':'').'</div><div class="w-block-secondary">'.e(offer_block_sector_names_for_block($b)).'</div><div class="w-block-meta-line"><code>'.e(offer_block_editor_kind_label($editorKindForRow)).'</code><span class="w-block-secondary">'.e(offer_block_fachtyp_label((string)$b['block_type'])).' · automatisch</span></div></div>';
         echo '<div class="w-block-actions"><a class="uk-button w-primary uk-button-small" href="'.$editUrl.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$rowDeleteAction.'</div>';
         echo '</article>';

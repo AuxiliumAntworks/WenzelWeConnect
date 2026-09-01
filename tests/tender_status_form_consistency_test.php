@@ -28,8 +28,8 @@ foreach([
 
 foreach([
     '$statusOptions = \\App\\Services\\TenderCatalogService::statuses(false);',
-    'isset(\\App\\Services\\TenderCatalogService::statuses(false)[$status])',
-    "'statuses' => \\App\\Services\\TenderCatalogService::statuses(false)",
+    '$status !== \'_all\' && !isset($statusOptions[$status])',
+    "'statuses' => \$statusOptions",
     'if (!isset($statusOptions[$status]))',
     'if (!isset($statusOptions[$status]) && $status !== $currentStatus)',
     "':status'=>\$status",

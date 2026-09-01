@@ -220,10 +220,10 @@ final class OfferController extends AbstractController
 
     public function priceRequestUnlock(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \wenzel_spot_price_request_schema_ensure($pdo);
-        $id=(int)($_POST['id'] ?? 0); $request=\wenzel_spot_price_request_full($pdo,$id);
+        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
+        $id=(int)($_POST['id'] ?? 0); $request=\App\Services\SpotPriceRequestService::full($pdo,$id);
         if(!$request){\redirect('/admin/offers/price-requests');}
-        $result=\wenzel_spot_price_request_release_lock($pdo,$id,$request) ? 'unlocked=1' : 'unlock_denied=1';
+        $result=\App\Services\SpotPriceRequestService::releaseLock($pdo,$id,$request) ? 'unlocked=1' : 'unlock_denied=1';
         \redirect('/admin/offers/price-requests/show?id='.$id.'&'.$result);
     }
 
@@ -580,7 +580,7 @@ final class OfferController extends AbstractController
             $offerCustomerIdForBlock = 0;
         }
 
-        $isCoverCustomerBlock = offer_validation_is_cover_customer_block($block);
+        $isCoverCustomerBlock = \App\Services\OfferValidationService::isCoverCustomerBlock($block);
         $coverCustomerPreview = [];
         if ($isCoverCustomerBlock) {
             try {
@@ -820,17 +820,17 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
-        \wenzel_spot_price_request_schema_ensure($pdo);
+        \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
 
         $status = trim((string)($_GET['status'] ?? ''));
         $typeRaw = strtolower(trim((string)($_GET['type'] ?? '')));
         $type = in_array($typeRaw, ['ltl', 'piecegut', 'ftl', 'stueckgut', 'stückgut', 'sg'], true)
-            ? \wenzel_spot_request_type_normalize($typeRaw)
+            ? \App\Services\SpotPriceRequestService::typeNormalize($typeRaw)
             : '';
         $search = trim((string)($_GET['q'] ?? ''));
         $where = [];
         $params = [];
-        if ($status !== '' && isset(\wenzel_spot_request_statuses()[$status])) {
+        if ($status !== '' && isset(\App\Services\SpotPriceRequestService::statuses()[$status])) {
             $where[] = 'spr.status_code=:status';
             $params[':status'] = $status;
         }
@@ -855,7 +855,7 @@ final class OfferController extends AbstractController
             'status' => $status,
             'type' => $type,
             'search' => $search,
-            'statusOptions' => \wenzel_spot_request_statuses(),
+            'statusOptions' => \App\Services\SpotPriceRequestService::statuses(),
             'requests' => $stmt->fetchAll() ?: [],
         ]);
     }

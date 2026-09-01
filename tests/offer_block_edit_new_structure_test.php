@@ -24,7 +24,7 @@ if (!str_contains($controller, 'csrf_check();')) {
     throw new RuntimeException('offer block edit POST orchestration must enforce CSRF');
 }
 foreach ([
-    'offer_validation_is_cover_customer_block($block)',
+    'OfferValidationService::isCoverCustomerBlock($block)',
     'wenzel_offer_apply_recipient_address($pdo, $coverOffer)',
     'offer_cover_customer_lines($coverOffer)',
     "'customer_lines'=>\$coverCustomerLines",

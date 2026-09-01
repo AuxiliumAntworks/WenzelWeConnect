@@ -15,7 +15,7 @@ final class OfferBlockCatalogActionService
             if ($action === 'renumber_templates') {
                 $tplStmt = $pdo->query('SELECT b.id, b.code AS block_code, b.name AS library_name, b.block_type, b.default_display_number AS display_number, b.default_display_number, b.sort_order, b.group_code, g.default_number_prefix AS group_default_number_prefix, g.sort_order AS group_sort_order FROM offer_blocks b LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 ORDER BY b.default_display_number, COALESCE(g.sort_order,999999), b.sort_order, b.id');
                 $templateBlocks = $tplStmt ? $tplStmt->fetchAll() : [];
-                $orderedTemplateBlocks = offer_structure_sort_blocks($templateBlocks);
+                $orderedTemplateBlocks = \App\Services\OfferStructureService::sortBlocks($templateBlocks);
                 $newDisplayNumbers = offer_block_renumber_templates_contiguous($orderedTemplateBlocks);
     
                 $position = 1;
@@ -40,7 +40,7 @@ final class OfferBlockCatalogActionService
             if ($action === 'renumber_templates_and_offers') {
                 $tplStmt = $pdo->query('SELECT b.id, b.code AS block_code, b.name AS library_name, b.block_type, b.default_display_number AS display_number, b.default_display_number, b.sort_order, b.group_code, g.default_number_prefix AS group_default_number_prefix, g.sort_order AS group_sort_order FROM offer_blocks b LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 ORDER BY b.default_display_number, COALESCE(g.sort_order,999999), b.sort_order, b.id');
                 $templateBlocks = $tplStmt ? $tplStmt->fetchAll() : [];
-                $orderedTemplateBlocks = offer_structure_sort_blocks($templateBlocks);
+                $orderedTemplateBlocks = \App\Services\OfferStructureService::sortBlocks($templateBlocks);
                 $newDisplayNumbers = offer_block_renumber_templates_contiguous($orderedTemplateBlocks);
     
                 $position = 1;
@@ -91,7 +91,7 @@ final class OfferBlockCatalogActionService
                     $offerBlocks = $stmt->fetchAll();
                     if (!$offerBlocks) { continue; }
     
-                    offer_structure_apply_auto($pdo, (int)$offerIdForRenumber, false);
+                    \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerIdForRenumber, false);
                     $updatedOfferBlocks += count($offerBlocks);
                 }
     
@@ -401,7 +401,7 @@ final class OfferBlockCatalogActionService
                     $defaultData['cooperation_intro_template'] = trim((string)($_POST['cooperation_intro_template'] ?? ($existingDefaultData['cooperation_intro_template'] ?? wenzel_cooperation_intro_template_default())));
                 }
                 $postedStructureAreaKey = trim((string)($_POST['structure_area_key'] ?? ''));
-                $validStructureRules = offer_structure_rules(true);
+                $validStructureRules = \App\Services\OfferStructureService::rules(true);
                 if ($postedStructureAreaKey !== '' && !isset($validStructureRules[$postedStructureAreaKey])) {
                     redirect('/admin/offers/blocks/?edit='.$id.'&error=invalid_structure_area');
                 }
@@ -495,7 +495,7 @@ final class OfferBlockCatalogActionService
                         ':block_id'=>$id,
                     ]);
                     foreach ($affectedStructureOfferIds as $affectedOfferId) {
-                        offer_structure_apply_auto($pdo, $affectedOfferId, false);
+                        \App\Services\OfferStructureService::applyAuto($pdo, $affectedOfferId, false);
                     }
                 }
                 $appliedExistingAlignCount = 0;

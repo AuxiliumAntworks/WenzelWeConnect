@@ -21,8 +21,8 @@ final class OfferBlockEditSaveService
             if ($spotTakeoverRequested) {
                 csrf_check();
                 $requestId = (int)($_POST['spot_request_id'] ?? 0);
-                $result = wenzel_spot_price_request_apply_to_block($pdo, $offerId, $blockInstanceId, $requestId, $_POST);
-                redirect(wenzel_spot_price_request_apply_redirect_url($offerId, $blockInstanceId, $result, $requestId));
+                $result = \App\Services\SpotPriceRequestService::applyToBlock($pdo, $offerId, $blockInstanceId, $requestId, $_POST);
+                redirect(\App\Services\SpotPriceRequestService::applyRedirectUrl($offerId, $blockInstanceId, $result, $requestId));
             }
     
             // v1437: Speichervorgänge eindeutig nach der gedrückten Aktion unterscheiden.
@@ -110,7 +110,7 @@ final class OfferBlockEditSaveService
             $reloadCurrentBlockTemplateRequested = (string)($_POST['w_save_action'] ?? '') === 'load_current_block_template' || isset($_POST['load_current_block_template']);
             if ($reloadCurrentBlockTemplateRequested) {
                 offer_block_reload_instance_from_current_library($pdo, (int)$offerId, (int)$blockInstanceId, $block);
-                offer_structure_apply_auto($pdo, (int)$offerId, false);
+                \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerId, false);
                 redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&template_loaded=1');
             }
     
@@ -242,7 +242,7 @@ final class OfferBlockEditSaveService
     
             if ($saveEditorKind === 'freight_spot') {
                 $dataJson['editor'] = 'freight_spot';
-                $validDispatcherIds = wenzel_spot_filter_dispatcher_user_ids($pdo, [(int)($dataJson['spot_dispatcher_user_id'] ?? 0)]);
+                $validDispatcherIds = \App\Services\SpotPriceRequestService::filterDispatcherUserIds($pdo, [(int)($dataJson['spot_dispatcher_user_id'] ?? 0)]);
                 $dataJson['spot_dispatcher_user_id'] = (int)($validDispatcherIds[0] ?? 0);
                 if ($dataJson['spot_dispatcher_user_id'] > 0 && trim((string)$dataJson['spot_dispatcher_source']) === '') {
                     $dataJson['spot_dispatcher_source'] = 'manual';
@@ -426,9 +426,9 @@ final class OfferBlockEditSaveService
             }
     
             if (offer_is_logistics_group_block($block) && isset($_POST['logistics_child_ids_marker'])) {
-                offer_structure_sync_selected_children($pdo, (int)$offerId, (int)$blockInstanceId, 'logistics_container', (array)($dataJson['logistics_child_ids'] ?? []));
+                \App\Services\OfferStructureService::syncSelectedChildren($pdo, (int)$offerId, (int)$blockInstanceId, 'logistics_container', (array)($dataJson['logistics_child_ids'] ?? []));
             }
-            offer_structure_apply_auto($pdo, (int)$offerId, false);
+            \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerId, false);
             try {
                 OfferCompanyService::assertOfferBlocksAllowed($pdo, (int)$offerId);
             } catch (OfferCompanyRuleViolation $exception) {
@@ -446,7 +446,7 @@ final class OfferBlockEditSaveService
                 redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_request_disabled=1');
             }
             if (in_array($requestedSaveAction, ['save_next', 'finish_save_next'], true)) {
-                $nextBlockId = offer_structure_next_block_id($pdo, (int)$offerId, (int)$blockInstanceId);
+                $nextBlockId = \App\Services\OfferStructureService::nextBlockId($pdo, (int)$offerId, (int)$blockInstanceId);
                 if ($nextBlockId > 0) {
                     $finishQuery = $requestedSaveAction === 'finish_save_next' ? '&previous_completed=1' : '';
                     redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$nextBlockId.'&saved=1&from_previous=1&previous_id='.(int)$blockInstanceId.$finishQuery);

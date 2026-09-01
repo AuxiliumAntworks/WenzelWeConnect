@@ -527,7 +527,7 @@ use App\Views\OfferContactCardRenderer;
 
     if (offer_blocks_ready() && count($blockInstances) > 0) {
         $validationStatus = (string)($check['status'] ?? ($check['ready'] ? 'green' : 'red'));
-        $validationMeta = function_exists('offer_validation_status_meta') ? offer_validation_status_meta($validationStatus) : ['label'=>$check['ready']?'Grün':'Rot','title'=>$check['ready']?'OK':'Offen','class'=>'','badge'=>$check['ready']?'w-badge-active':'w-badge-locked','icon'=>$check['ready']?'check':'warning'];
+        $validationMeta = \App\Services\OfferValidationService::statusMeta($validationStatus);
         $issues = is_array($check['issues'] ?? null) ? $check['issues'] : [];
         $redCount = (int)($check['red_count'] ?? 0);
         $yellowCount = (int)($check['yellow_count'] ?? 0);
@@ -553,11 +553,11 @@ use App\Views\OfferContactCardRenderer;
             : [];
         $renderIssue = function(array $issue) use ($pdo, $o): void {
             $level = (string)($issue['level'] ?? 'yellow');
-            $meta = function_exists('offer_validation_status_meta') ? offer_validation_status_meta($level) : ['badge'=>'w-badge-disabled','label'=>$level,'icon'=>'warning'];
+            $meta = \App\Services\OfferValidationService::statusMeta($level);
             echo '<div class="w-validation-issue w-validation-issue-'.e($level).'"><div class="w-validation-issue-main"><span class="uk-label '.e((string)($meta['badge'] ?? 'w-badge-disabled')).'"><span uk-icon="'.e((string)($meta['icon'] ?? 'warning')).'"></span> '.e((string)($meta['label'] ?? $level)).'</span><div><strong>'.e((string)($issue['title'] ?? '')).'</strong><div class="w-small w-muted">'.e((string)($issue['message'] ?? '')).'</div></div></div>';
             if (($issue['action_type'] ?? '') === 'load_group' && !empty($issue['group_code'])) {
                 $groupCodeIssue = (string)$issue['group_code'];
-                $candidates = offer_validation_group_candidate_blocks($pdo, $groupCodeIssue);
+                $candidates = \App\Services\OfferValidationService::groupCandidateBlocks($pdo, $groupCodeIssue);
                 if ($candidates) {
                     echo '<form method="post" action="/admin/offers/load-block-group/" class="w-validation-add-form">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><input type="hidden" name="return_url" value="/admin/offers/show/?id='.(int)$o['id'].'&amp;validation_updated=1#validation"><input type="hidden" name="group_code" value="'.e($groupCodeIssue).'">';
                     if (count($candidates) === 1) {

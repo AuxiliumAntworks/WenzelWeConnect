@@ -2,18 +2,19 @@
 declare(strict_types=1);
 
 $root=dirname(__DIR__);
+$structure=file_get_contents($root.'/app/Services/OfferStructureService.php');
 $index=file_get_contents($root.'/public/index.php');
-if($index===false){throw new RuntimeException('public/index.php missing');}
+if($structure===false||$index===false){throw new RuntimeException('offer structure numbering sources missing');}
 
 foreach([
-    'function offer_structure_number_for_area(string $area): string',
-    'offer_structure_rules_schema_ensure($pdo);',
-    'offer_structure_rules_normalize_hierarchy($pdo);',
-    '$numbers[$parentId] = offer_structure_number_for_area($area);',
-    ': offer_structure_number_for_area($childArea);',
+    'public static function numberForArea(string $area): string',
+    'self::rulesSchemaEnsure($pdo);',
+    'self::rulesNormalizeHierarchy($pdo);',
+    '$numbers[$parentId] = self::numberForArea($area);',
+    ': self::numberForArea($childArea);',
     "'number'=>\$number",
 ] as $needle){
-    if(!str_contains($index,$needle)){
+    if(!str_contains($structure."\n".$index,$needle)){
         throw new RuntimeException('offer structure is not the numbering source: '.$needle);
     }
 }
@@ -23,7 +24,7 @@ foreach([
     "\$numbers[\$childId] = \$mainNo.'.'.\$subNo;",
     "'number'=>\$parentNumberByArea[\$parentArea].'.'.\$childCounterByArea[\$parentArea]",
 ] as $obsolete){
-    if(str_contains($index,$obsolete)){
+    if(str_contains($structure."\n".$index,$obsolete)){
         throw new RuntimeException('obsolete independent offer numbering remains: '.$obsolete);
     }
 }

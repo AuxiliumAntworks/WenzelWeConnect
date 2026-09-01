@@ -891,7 +891,7 @@ final class LeadController extends AbstractController
                 if($leadId>0 && $parentLeadId===$leadId){$parentLeadId=0;}
                 $parentLead=null;
                 if($parentLeadId>0 && db_column_exists('leads','parent_lead_id')){
-                    $parentStmt=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,subject FROM leads WHERE id=:parent_id LIMIT 1');
+                    $parentStmt=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,subject,status_code,follow_up_at FROM leads WHERE id=:parent_id LIMIT 1');
                     $parentStmt->execute([':parent_id'=>$parentLeadId]);
                     $parentLead=$parentStmt->fetch() ?: null;
                     if(!$parentLead){
@@ -909,6 +909,7 @@ final class LeadController extends AbstractController
                         }
                     }
                 }
+                $completeParentLead=$leadId<1 && $parentLeadId>0 && (string)($_POST['complete_parent_lead'] ?? '0')==='1';
                 $leadAddressColumnEnabled=db_column_exists('leads','customer_address_id');
                 $customerAddressId=$leadAddressColumnEnabled ? max(0,(int)($_POST['customer_address_id']??0)) : 0;
                 if($customerAddressId>0){
@@ -1009,6 +1010,7 @@ final class LeadController extends AbstractController
                 if(!$wasExistingLead && $parentLeadId>0 && $parentLead){
                     $currentUid=(int)(current_user_id() ?: 0);
                     $typeLabel=wenzel_lead_type_label($type);
+                    $parentLeadCompleted=false;
                     try{
                         $pdo->beginTransaction();
                         $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
@@ -1021,13 +1023,39 @@ final class LeadController extends AbstractController
                             ':user_id'=>$currentUid?:null,
                             ':entry_text'=>'Entstanden aus Lead #'.$parentLeadId.' „'.(string)($parentLead['subject'] ?? '').'“.',
                         ]);
-                        $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$parentLeadId]);
+                        if($completeParentLead){
+                            $pdo->prepare('UPDATE leads SET status_code=:status_code,follow_up_at=NULL,completed_at=NOW(),updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([
+                                ':status_code'=>'completed',
+                                ':updated_by'=>$currentUid?:null,
+                                ':lead_id'=>$parentLeadId,
+                            ]);
+                            $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())')->execute([
+                                ':lead_id'=>$parentLeadId,
+                                ':user_id'=>$currentUid?:null,
+                                ':entry_text'=>'Beim Erstellen von Folgelead #'.$leadId.' auf „Erledigt“ gesetzt.',
+                            ]);
+                        }else{
+                            $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$parentLeadId]);
+                        }
                         $pdo->commit();
+                        $parentLeadCompleted=$completeParentLead;
                     }catch(Throwable $relationError){
                         if($pdo->inTransaction()){$pdo->rollBack();}
                         Audit::log('lead.followup.link_history_failed',$currentUid?:null,'lead',(string)$leadId,['parent_lead_id'=>$parentLeadId,'error'=>$relationError->getMessage()]);
                     }
                     Audit::log('lead.followup.created',$currentUid?:null,'lead',(string)$leadId,['parent_lead_id'=>$parentLeadId,'type'=>$type,'customer_id'=>$customer]);
+                    if($parentLeadCompleted){
+                        Audit::log('lead.followup.parent_completed',$currentUid?:null,'lead',(string)$parentLeadId,[
+                            'followup_lead_id'=>$leadId,
+                            'before'=>['status_code'=>(string)($parentLead['status_code'] ?? ''),'follow_up_at'=>$parentLead['follow_up_at'] ?? null],
+                            'after'=>['status_code'=>'completed','follow_up_at'=>null],
+                        ]);
+                        try{
+                            wenzel_lead_follow_up_calendar_sync($pdo,$parentLeadId,false);
+                        }catch(Throwable $followupCalendarError){
+                            Audit::log('lead.followup.parent_calendar_sync_failed',$currentUid?:null,'lead',(string)$parentLeadId,['followup_lead_id'=>$leadId,'error'=>$followupCalendarError->getMessage()]);
+                        }
+                    }
                 }
                 $createUploadResult=wenzel_lead_store_uploaded_documents($pdo,$leadId,$_FILES['documents']??null,current_user_id());
                 if($createUploadResult['count']>0 || $createUploadResult['errors']){
@@ -1046,7 +1074,7 @@ final class LeadController extends AbstractController
                 if((string)($_POST['save_action']??'save')==='save_close'){
                     redirect(wenzel_admin_url_with_query($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
                 }
-                $redirectUrl='/admin/leads/show?id='.$leadId.'&saved=1'.(!$wasExistingLead && $parentLeadId>0?'&followup_lead_created=1':'');
+                $redirectUrl='/admin/leads/show?id='.$leadId.'&saved=1'.(!$wasExistingLead && $parentLeadId>0?'&followup_lead_created=1':'').(!empty($parentLeadCompleted)?'&parent_lead_completed=1':'');
                 if($createUploadResult['count']>0)$redirectUrl.='&documents_uploaded='.(int)$createUploadResult['count'];
                 if($createUploadResult['errors'])$redirectUrl.='&document_error='.urlencode(implode(' | ',$createUploadResult['errors']));
                 redirect($redirectUrl);
@@ -1220,7 +1248,7 @@ final class LeadController extends AbstractController
             $leadTypeIconMap=['phone'=>'receiver','appointment'=>'calendar','mail'=>'mail','request'=>'file-text','comment'=>'comments','introduction'=>'users','offer_sent'=>'forward'];
             $leadTypeHelpMap=['phone'=>'Gespräch dokumentieren','appointment'=>'Termin planen','mail'=>'Korrespondenz erfassen','request'=>'Anfrage bearbeiten','comment'=>'Kommentar festhalten','introduction'=>'Vorstellung dokumentieren','offer_sent'=>'Versand protokollieren'];
         
-            echo '<form method="post" enctype="multipart/form-data" class="w-form-panel w-lead-create-shell" id="leadEditorForm" autocomplete="off">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$leadId.'"><input type="hidden" name="parent_lead_id" value="'.(int)$formParentLeadId.'"><input type="hidden" name="return_to" value="'.e($leadReturnTo).'">';
+            echo '<form method="post" enctype="multipart/form-data" class="w-form-panel w-lead-create-shell" id="leadEditorForm" autocomplete="off">'.csrf_field().'<input type="hidden" name="id" value="'.(int)$leadId.'"><input type="hidden" name="parent_lead_id" value="'.(int)$formParentLeadId.'">'.($formParentLeadId>0?'<input type="hidden" name="complete_parent_lead" id="completeParentLead" value="" data-confirm-message="'.e('Soll der Ausgangslead #'.$formParentLeadId.' nach dem Erstellen dieses Folgeleads auf „Erledigt“ gesetzt werden?').'">':'').'<input type="hidden" name="return_to" value="'.e($leadReturnTo).'">';
             $mailInboxUrl = '/admin/leads/mail-inbox';
             if ((int)($r['customer_id'] ?? 0) > 0) {
                 $mailInboxUrl .= '?customer_id='.(int)$r['customer_id'];
@@ -1285,7 +1313,7 @@ final class LeadController extends AbstractController
         
             echo '</main><aside class="w-lead-editor-aside"><section class="wc-focus-surface w-lead-editor-focus" aria-labelledby="leadOverviewTitle"><div class="w-lead-editor-aside__top"><div class="wc-focus-surface__eyebrow w-lead-editor-aside__eyebrow"><span uk-icon="icon: check; ratio: .7"></span> Lead</div><h3 class="wc-focus-surface__title" id="leadOverviewTitle">Lead im Überblick</h3><div class="wc-focus-surface__summary"><strong id="leadSummaryTitle">'.e(trim((string)($r['subject']??''))?:'Neuer Lead').'</strong></div><div class="w-lead-completion"><div class="w-lead-completion__line"><span>Vollständigkeit</span><strong id="leadCompletionValue">0 %</strong></div><div class="w-lead-completion__track"><div class="w-lead-completion__bar" id="leadCompletionBar"></div></div></div></div><div class="w-lead-editor-summary"><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="home"></span><div><span>Unternehmen</span><strong id="leadSummaryCustomer">Noch nicht gewählt</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="user"></span><div><span>Ansprechpartner</span><strong id="leadSummaryContact">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="bolt"></span><div><span>Leadart</span><strong id="leadSummaryType">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="users"></span><div><span>Verantwortlich</span><strong id="leadSummaryOwner">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="tag"></span><div><span>Status</span><strong id="leadSummaryStatus">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="calendar"></span><div><span>Beginn</span><strong id="leadSummaryDate">—</strong></div></div></div></section><div class="w-lead-editor-save">'.Ui::button($leadId?'Speichern':'Lead speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']).Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']).Ui::button('Abbrechen', $leadReturnTo, 'secondary').'<div class="w-lead-save-note">Pflichtfelder: Unternehmen und Betreff</div></div></aside></div></form>';
         
-            echo '<script src="/assets/admin/leads-form.js?v=5"></script>';
+            echo '<script src="/assets/admin/leads-form.js?v=6"></script>';
             page_end(); exit;
         
             } catch (Throwable $e) {

@@ -35,7 +35,7 @@ foreach([
     "WHERE id=:address_id AND customer_id=:customer_id",
     "customer_address_id=:customer_address_id",
     "'customer_address_id'=>\$customerAddressId?:null",
-    '/assets/admin/leads-form.js?v=5',
+    '/assets/admin/leads-form.js?v=6',
 ] as $needle){
     if(!str_contains($controller,$needle)){
         throw new RuntimeException('Lead-Adresszuordnung fehlt: '.$needle);

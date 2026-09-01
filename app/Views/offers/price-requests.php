@@ -16,7 +16,7 @@ foreach ($statusOptions as $key => $label) {
 echo '</select></div><div class="uk-width-1-6@m"><label>Art</label><select class="uk-select" name="type"><option value="">Alle</option><option value="ltl"'.selected($type, 'ltl').'>LTL</option><option value="piecegut"'.selected($type, 'piecegut').'>Stückgut</option><option value="ftl"'.selected($type, 'ftl').'>FTL</option></select></div><div class="uk-width-auto"><button class="uk-button w-primary"><span uk-icon="search"></span> Filtern</button></div><div class="uk-width-auto"><a class="uk-button uk-button-default" href="/admin/offers/price-requests?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></div></form>';
 echo '<div class="w-spot-request-list">';
 foreach ($requests as $request) {
-    echo wenzel_spot_price_request_list_card_html($request);
+    echo \App\Services\SpotPriceRequestRenderer::listCardHtml($request);
 }
 if (!$requests) {
     echo '<div class="uk-card uk-card-default uk-card-body w-card"><div class="w-empty">Keine Preisanfragen gefunden.</div></div>';

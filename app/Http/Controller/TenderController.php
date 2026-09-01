@@ -21,6 +21,10 @@ final class TenderController extends AbstractController
 
         $query = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
+        $statusOptions = \App\Services\TenderCatalogService::statuses(false);
+        if ($status !== '' && $status !== '_all' && !isset($statusOptions[$status])) {
+            $status = '';
+        }
         $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
         $sortOptions = [
             'created_desc' => 'Erstellt – neueste zuerst',
@@ -51,9 +55,12 @@ final class TenderController extends AbstractController
             $params[':q_customer'] = $searchTerm;
             $params[':q_number'] = $searchTerm;
         }
-        if ($status !== '' && isset(\App\Services\TenderCatalogService::statuses(false)[$status])) {
+        if ($status !== '' && $status !== '_all') {
             $where[] = 't.status_code=:status';
             $params[':status'] = $status;
+        } elseif ($status !== '_all') {
+            $where[] = 't.status_code<>:hidden_won_status';
+            $params[':hidden_won_status'] = 'won';
         }
         if ($customerId > 0) {
             $where[] = 't.customer_id=:customer_id';
@@ -85,7 +92,7 @@ final class TenderController extends AbstractController
             'customerId' => $customerId,
             'sort' => $sort,
             'sortOptions' => $sortOptions,
-            'statuses' => \App\Services\TenderCatalogService::statuses(false),
+            'statuses' => $statusOptions,
             'isSuperadmin' => \current_user_is_superadmin(),
             'total' => $total,
             'pagination' => $pagination,
