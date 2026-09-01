@@ -37,7 +37,7 @@ echo '<div class="uk-width-1-1 uk-width-1-4@m"><label>Lademittel</label><select 
 foreach ($palletTypes as $palletType) {
     $code = trim((string)($palletType['code'] ?? ''));
     if ($code === '') { continue; }
-    echo '<option value="'.e($code).'"'.selected($selectedLoadUnit, $code).'>'.e(wenzel_freight_pallet_type_select_label($palletType)).'</option>';
+    echo '<option value="'.e($code).'"'.selected($selectedLoadUnit, $code).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($palletType)).'</option>';
 }
 echo '</select></div>';
 echo '<div class="uk-width-1-2 uk-width-1-6@m"><label>Preiszeilen</label><input class="uk-input" type="number" min="1" max="200" name="template_price_rows" value="'.(int)$priceRows.'"></div>';

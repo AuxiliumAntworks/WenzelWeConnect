@@ -54,7 +54,7 @@ page_start('Tarifmatrizen', 'Tarifsets anlegen, aktivieren und zur Matrix-Pflege
     echo '<div class="uk-width-1-1"><label>Geltungsbereich / historische Notiz</label><input class="uk-input" name="country_scope" value="'.e($base['country_scope'] ?? '').'"></div>';
     echo '<div class="uk-width-1-1"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code" required><option value="">Lademittel aus Einstellungen wählen …</option>';
     foreach ($palletTypeOptionsForTariffs as $pt) {
-        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected((string)($base['pallet_type_code'] ?? ''), (string)$pt['code']).'>'.e(wenzel_freight_pallet_type_select_label($pt)).'</option>';
+        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected((string)($base['pallet_type_code'] ?? ''), (string)$pt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel werden ausschließlich unter <a href="/admin/settings/package-sizes">Einstellungen → Lademittel</a> gepflegt. Freie Eingaben sind hier bewusst gesperrt.</div></div>';
     echo '<div class="uk-width-1-2"><label>Lademittelname</label><input class="uk-input js-packmittel-name" name="pallet_type_name" value="'.e($base['pallet_type_name'] ?? '').'" readonly></div>';

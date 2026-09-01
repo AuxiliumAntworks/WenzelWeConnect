@@ -149,11 +149,11 @@
         }
         echo '<div class="uk-width-1-1"><label>Ausleitender Standardtext / Inhalt nach der Struktur</label><textarea class="uk-textarea" rows="5" name="default_post_content">'.e((string)($defaults['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein nach Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Damit passt die Bausteinvorlage zur Angebotsmaske mit einleitendem und ausleitendem Text.</div></div>';
         $defaultEditorKind = offer_block_editor_kind($editBlock);
-        if (offer_is_freight_matrix_block($editBlock) && function_exists('freight_tariff_ready') && freight_tariff_ready()) {
+        if (offer_is_freight_matrix_block($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             $matrixOptions = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
             echo '<div class="uk-width-1-1"><label>Standard-Matrix für Frachtbaustein</label><select class="uk-select" name="default_freight_tariff_set_id"><option value="0">Keine Standardmatrix</option>';
             foreach ($matrixOptions as $matrixOption) {
-                $label = wenzel_matrix_classification_label($matrixOption).' · '.$matrixOption['name'];
+                $label = \App\Services\FreightMatrixCatalogService::classificationLabel($matrixOption).' · '.$matrixOption['name'];
                 echo '<option value="'.(int)$matrixOption['id'].'"'.selected((int)($defaults['freight_tariff_set_id'] ?? 0), (int)$matrixOption['id']).'>'.e($label).'</option>';
             }
             echo '</select><div class="w-small w-muted">Diese Matrix wird beim Einfügen des Frachtbausteins als Vorgabe übernommen und im Angebotsbaustein namentlich angezeigt.</div></div>';

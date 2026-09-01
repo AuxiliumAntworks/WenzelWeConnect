@@ -11,7 +11,7 @@ final class OfferPriceAdjustmentSettingsService
 {
     public function handle(): void
     {
-    require_login(); Auth::requirePermission('offers.price_adjustments'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+    require_login(); Auth::requirePermission('offers.price_adjustments'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
     $preview=[];
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         csrf_check();

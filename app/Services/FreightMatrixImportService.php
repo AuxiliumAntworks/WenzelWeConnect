@@ -28,7 +28,7 @@ final class FreightMatrixImportService
         $set = $setStmt->fetch();
         if (!$set) { throw new RuntimeException('Matrix wurde nicht gefunden.'); }
     
-        $validation = wenzel_validate_freight_matrix_import_schema($input);
+        $validation = \App\Services\FreightMatrixParser::validate($input);
         if (empty($validation['ok'])) {
             throw new RuntimeException(implode("\n", $validation['errors'] ?? ['CSV ist nicht importfähig.']));
         }
@@ -47,7 +47,7 @@ final class FreightMatrixImportService
         if ($senderLocation === '') {
             $senderLocation = trim((string)($set['zone_model_sender_location'] ?? $set['country_scope'] ?? ''));
         }
-        $zoneModelImport = wenzel_matrix_import_detect_or_create_zone_model($pdo, $setId, $validation, $createMissingZones, $senderLocation);
+        $zoneModelImport = \App\Services\ZoneModelService::detectOrCreate($pdo, $setId, $validation, $createMissingZones, $senderLocation);
         $isParcelShipping = !empty($validation['metadata']['is_parcel_shipping']);
         if ($isParcelShipping && db_has_column($pdo, 'freight_zone_models', 'is_parcel_shipping')) {
             $parcelZoneModelId = (int)($zoneModelImport['zone_model_id'] ?? 0);
@@ -61,7 +61,7 @@ final class FreightMatrixImportService
         }
     
         // Landbezogene Zonen sicherstellen.
-        if (freight_country_zones_ready() && $createMissingZones) {
+        if (\App\Services\FreightMatrixCatalogService::countryZonesReady() && $createMissingZones) {
             foreach ($zoneNumbers as $zoneNumber) {
                 $pdo->prepare('INSERT INTO freight_country_zones (country_code, zone_number, zone_name, description, sort_order, created_at, updated_at)
                     VALUES (:country,:zone_number,:zone_name,NULL,:sort_order,NOW(),NOW())
@@ -73,7 +73,7 @@ final class FreightMatrixImportService
                         ':sort_order'=>$zoneNumber*10,
                     ]);
             }
-            freight_sync_country_zones_to_set($pdo, $setId);
+            \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, $setId);
         }
     
         // Matrixzonen sicherstellen und mappen.
@@ -101,7 +101,7 @@ final class FreightMatrixImportService
         $importedRows = 0;
         $importedPrices = 0;
         $sort = 10;
-        $loadingUnitShortLabel = wenzel_matrix_loading_unit_short_label($pdo, $set);
+        $loadingUnitShortLabel = \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $set);
     
         foreach ((array)($validation['rows'] ?? []) as $parsedRow) {
             $rowKey = trim((string)($parsedRow['row_key'] ?? ''));
@@ -114,12 +114,12 @@ final class FreightMatrixImportService
             $weightFrom = isset($parsedRow['weight_from_kg']) && $parsedRow['weight_from_kg'] !== null ? (float)$parsedRow['weight_from_kg'] : null;
             $weightTo = isset($parsedRow['weight_to_kg']) && $parsedRow['weight_to_kg'] !== null ? (float)$parsedRow['weight_to_kg'] : null;
             $info = trim((string)($parsedRow['info'] ?? ''));
-            $tierLabel = wenzel_freight_weight_tier_label($weightFrom, $weightTo);
+            $tierLabel = \App\Services\FreightMatrixCatalogService::weightTierLabel($weightFrom, $weightTo);
             $parsedLabel = trim((string)($parsedRow['label'] ?? ''));
             $parsedMeasureUnit = trim((string)($parsedRow['measure_unit'] ?? ''));
             $displayLabel = $parsedLabel !== '' && $parsedMeasureUnit !== ''
                 ? $parsedLabel
-                : ($isWp ? 'WP' : ($tierLabel ?: wenzel_freight_matrix_price_row_label($palletCount, $loadingUnitShortLabel)));
+                : ($isWp ? 'WP' : ($tierLabel ?: \App\Services\FreightMatrixCatalogService::priceRowLabel($palletCount, $loadingUnitShortLabel)));
     
             $rowId = 0;
             if (!$replacePrices) {
@@ -145,7 +145,7 @@ final class FreightMatrixImportService
                     ]);
                 });
             }
-            if ($rowId <= 0 || !wenzel_import_row_exists($pdo, 'freight_tariff_price_rows', $rowId)) {
+            if ($rowId <= 0 || !\App\Services\ZoneModelService::rowExists($pdo, 'freight_tariff_price_rows', $rowId)) {
                 throw new RuntimeException('Die neu angelegte Preiszeile konnte nicht eindeutig ermittelt werden.');
             }
     
@@ -251,7 +251,7 @@ final class FreightMatrixImportService
             ':updated_by'=>current_user_id(),
         ]);
         $setId = (int)$pdo->lastInsertId();
-        if ($setId <= 0 || !wenzel_import_row_exists($pdo, 'freight_tariff_sets', $setId)) {
+        if ($setId <= 0 || !\App\Services\ZoneModelService::rowExists($pdo, 'freight_tariff_sets', $setId)) {
             $findSet = $pdo->prepare('SELECT id FROM freight_tariff_sets WHERE matrix_key=:matrix_key ORDER BY id DESC LIMIT 1');
             $findSet->execute([':matrix_key'=>$matrixKey]);
             $setId = (int)($findSet->fetchColumn() ?: 0);
@@ -404,7 +404,7 @@ final class FreightMatrixImportService
                 if ($temporaryFile !== '' && is_file($temporaryFile) && is_readable($temporaryFile)) {
                     $content = file_get_contents($temporaryFile);
                     if ($content !== false) {
-                        return trim(wenzel_matrix_import_normalize_text($content));
+                        return trim(\App\Services\FreightMatrixParser::normalizeText($content));
                     }
                 }
                 throw new RuntimeException('Die hochgeladene Datei konnte nicht gelesen werden.');
@@ -414,7 +414,7 @@ final class FreightMatrixImportService
             }
         }
 
-        return trim(wenzel_matrix_import_normalize_text($text));
+        return trim(\App\Services\FreightMatrixParser::normalizeText($text));
     }
 
     private function insertId(PDO $pdo, callable $insert): int

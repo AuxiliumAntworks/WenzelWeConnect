@@ -106,7 +106,7 @@ final class OfferFreightSaveService
                 $returnBase = '/admin/offers/freight/?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId;
                 try {
                     if (trim($rawExcel) === '') { throw new RuntimeException('Keine Excel-Daten eingefügt.'); }
-                    $validation = wenzel_validate_freight_matrix_import_schema($rawExcel);
+                    $validation = \App\Services\FreightMatrixParser::validate($rawExcel);
                     if (empty($validation['ok'])) { throw new RuntimeException(implode(' ', array_map('strval', $validation['errors'] ?? ['Excel-Tabelle konnte nicht gelesen werden.']))); }
                     $freightType = $this->resolveFreightType($offerId, $blockInstanceId, $_POST['freight_type'] ?? 'piece_goods');
                     if (!in_array($freightType, ['piece_goods', 'ltl', 'ftl'], true)) {
@@ -131,10 +131,10 @@ final class OfferFreightSaveService
                     $loadUnit = $loadUnitStmt->fetch();
                     if (!$loadUnit) { throw new RuntimeException('Bitte ein gültiges aktives Lademittel aus den Einstellungen wählen.'); }
                     $createZoneModel = isset($_POST['create_missing_zone_model']);
-                    $zonePayload = wenzel_matrix_import_zone_model_payload($validation, $senderLocation);
-                    $zoneModelMatch = $zonePayload ? wenzel_matrix_import_find_matching_zone_model($pdo, $zonePayload) : null;
+                    $zonePayload = \App\Services\ZoneModelService::payloadFromValidation($validation, $senderLocation);
+                    $zoneModelMatch = $zonePayload ? \App\Services\ZoneModelService::findMatching($pdo, $zonePayload) : null;
                     if ($zonePayload && !$zoneModelMatch && !$createZoneModel) {
-                        $suggestedName = wenzel_matrix_import_zone_model_name($zonePayload);
+                        $suggestedName = \App\Services\ZoneModelService::suggestedName($zonePayload);
                         throw new RuntimeException('Kein passendes zentrales Zonenmodell für diesen Absendeort gefunden. Bitte „neues Zonenmodell anlegen“ aktivieren. Vorschlag: '.$suggestedName.'.');
                     }
     
@@ -272,7 +272,7 @@ final class OfferFreightSaveService
             if ($action === 'sort_offer_matrix_rows_by_label') {
                 $tariffSetId = (int)($_POST['tariff_set_id'] ?? 0);
                 if ($tariffSetId > 0) {
-                    wenzel_matrix_sort_rows_by_label($pdo, $tariffSetId);
+                    \App\Services\FreightMatrixCatalogService::sortRowsByLabel($pdo, $tariffSetId);
                     wenzel_rebuild_offer_matrix_line_sort($pdo, $offerId, $tariffSetId, $blockInstanceId);
                 }
                 redirect('/admin/offers/freight?offer_id='.$offerId.($blockInstanceId ? '&block_instance_id='.$blockInstanceId : '').'&tariff_set_id='.$tariffSetId.'&matrix_rows_sorted=1#customer-matrix');
@@ -285,7 +285,7 @@ final class OfferFreightSaveService
                     $setStmtForRenumber = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id LIMIT 1');
                     $setStmtForRenumber->execute([':id'=>$tariffSetId]);
                     $setForRenumber = $setStmtForRenumber->fetch() ?: [];
-                    $loadingUnitShortLabel = function_exists('wenzel_matrix_loading_unit_short_label') ? wenzel_matrix_loading_unit_short_label($pdo, $setForRenumber) : 'Lademittel';
+                    $loadingUnitShortLabel = \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $setForRenumber);
                     $whereBlock = $blockInstanceId > 0 ? ' AND l.block_instance_id=:block_instance_id' : ' AND l.block_instance_id IS NULL';
                     $whereBlockUpdate = $blockInstanceId > 0 ? ' AND block_instance_id=:block_instance_id' : ' AND block_instance_id IS NULL';
                     $rowParams = [':offer_id'=>$offerId, ':tariff_set_id'=>$tariffSetId];
@@ -306,7 +306,7 @@ final class OfferFreightSaveService
                             $oldPalletCount = (int)($rowForRenumber['pallet_count'] ?? 0);
                             $isWp = preg_match('/\bWP\b/iu', $oldLabel) === 1 || ($oldPalletCount <= 0 && mb_strtoupper($oldLabel, 'UTF-8') === 'WP');
                             $newPalletCount = $isWp ? 0 : $current;
-                            $newLabel = $isWp ? 'WP' : wenzel_freight_matrix_price_row_label($newPalletCount, $loadingUnitShortLabel);
+                            $newLabel = $isWp ? 'WP' : \App\Services\FreightMatrixCatalogService::priceRowLabel($newPalletCount, $loadingUnitShortLabel);
                             $updatePriceRowLabel->execute([
                                 ':row_label'=>$newLabel,
                                 ':sort_order'=>$sort,

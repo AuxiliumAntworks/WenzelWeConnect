@@ -68,7 +68,7 @@
                             $previewPriceMap = [];
                             foreach ($previewPricesStmt->fetchAll() as $pp) { $previewPriceMap[(int)$pp['price_row_id']][(int)$pp['zone_id']] = $pp; }
                             $previewCurrency = (string)($previewSet['currency'] ?? 'EUR');
-                            $previewZmLabel = function_exists('wenzel_zone_model_label') ? wenzel_zone_model_label($previewSet) : trim((string)($previewSet['zone_model_name'] ?? ''));
+                            $previewZmLabel = \App\Services\FreightMatrixCatalogService::zoneModelLabel($previewSet);
                             echo '<div class="w-soft uk-padding-small uk-margin-top"><strong>'.e((string)($previewSet['name'] ?? 'Matrix')).'</strong><div class="w-small w-muted">Land: '.e((string)($previewSet['country_code'] ?? '—')).' · Zonenmodell: '.e($previewZmLabel ?: '—').' · Lademittel: '.e((string)($previewSet['pallet_type_name'] ?: ($previewSet['pallet_type_code'] ?? '—'))).'</div></div>';
                             if (!$previewZones || !$previewRows) {
                                 echo '<div class="uk-alert-warning uk-margin-top" uk-alert>Für diese Matrix fehlen Zonen oder Preiszeilen.</div>';
@@ -77,7 +77,7 @@
                                 foreach ($previewZones as $pz) { echo '<th class="uk-text-right">'.e((string)($pz['zone_name'] ?: ('Zone '.(int)$pz['zone_number']))).'</th>'; }
                                 echo '</tr></thead><tbody>';
                                 foreach ($previewRows as $pr) {
-                                    $previewTier = wenzel_freight_weight_tier_label(isset($pr['weight_from_kg']) && $pr['weight_from_kg'] !== null ? (float)$pr['weight_from_kg'] : null, isset($pr['weight_to_kg']) && $pr['weight_to_kg'] !== null ? (float)$pr['weight_to_kg'] : null);
+                                    $previewTier = \App\Services\FreightMatrixCatalogService::weightTierLabel(isset($pr['weight_from_kg']) && $pr['weight_from_kg'] !== null ? (float)$pr['weight_from_kg'] : null, isset($pr['weight_to_kg']) && $pr['weight_to_kg'] !== null ? (float)$pr['weight_to_kg'] : null);
                                     echo '<tr><td><strong>'.e((string)($pr['row_label'] ?: ((int)$pr['pallet_count'].' Einheit(en)'))).'</strong>'.($previewTier !== '' ? '<div class="w-small w-muted">'.e($previewTier).'</div>' : '').(!empty($pr['info_text']) ? '<div class="w-small">'.e((string)$pr['info_text']).'</div>' : '').'</td>';
                                     foreach ($previewZones as $pz) {
                                         $cell = $previewPriceMap[(int)$pr['id']][(int)$pz['id']] ?? null;
@@ -133,7 +133,7 @@
                             $setCountry = strtoupper(trim((string)($checkSet['country_code'] ?? '')));
                             $setZoneModel = (string)($checkSet['zone_model_id'] ?? '');
                             if ($setZoneModel === '') { $setZoneModel = '0'; }
-                            $setPallet = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($checkSet) : trim((string)($checkSet['pallet_type_code'] ?? $checkSet['loading_equipment_code'] ?? $checkSet['tariff_basis'] ?? 'PAL'));
+                            $setPallet = \App\Services\FreightMatrixCatalogService::loadingUnitCode($checkSet);
                             if ($setPallet === '') { $setPallet = 'default'; }
                             if ($checkCountry !== '' && $setCountry !== $checkCountry) { $checkIssues[] = 'Die Matrix passt nicht zum gewählten Land.'; }
                             if ($checkZoneModel !== '' && $setZoneModel !== $checkZoneModel) { $checkIssues[] = 'Die Matrix passt nicht zum gewählten Zonenmodell.'; }
@@ -173,7 +173,7 @@
                 echo '<div class="'.e($boxClass).' uk-margin-top" uk-alert><strong>Matrixprüfung</strong><br>';
                 if ($checkSet) {
                     $setLabel = trim((string)($checkSet['name'] ?? 'Matrix #'.$checkSetId));
-                    $zmLabel = function_exists('wenzel_zone_model_label') ? wenzel_zone_model_label($checkSet) : trim((string)($checkSet['zone_model_name'] ?? ''));
+                    $zmLabel = \App\Services\FreightMatrixCatalogService::zoneModelLabel($checkSet);
                     echo '<div class="uk-margin-small-top"><strong>Verwendete Matrix:</strong> '.e($setLabel).' <span class="w-small w-muted">#'.(int)$checkSetId.'</span></div>';
                     echo '<div class="w-small w-muted">Land: '.e($checkCountry ?: '—').' · Zonenmodell: '.e($zmLabel ?: $checkZoneModel ?: '—').' · Lademittel: '.e($checkPallet ?: '—').'</div>';
                 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 30132,
+    'public/index.php' => 28837,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -106,6 +106,14 @@ if (str_contains($frontController, 'function wenzel_tender_')) {
 }
 if (str_contains($frontController, 'function wenzel_spot_')) {
     $fail('Tagespreis-/Spot-Preisanfragefunktionen dürfen nicht in public/index.php zurückkehren.');
+}
+foreach (['function wenzel_matrix_', 'function wenzel_import_', 'function wenzel_zone_model', 'function wenzel_ensure_zone_model', 'function wenzel_xlsx_', 'function wenzel_validate_freight_matrix_import_schema', 'function freight_tariff_', 'function freight_sync_country_zones_to_'] as $removedFunction) {
+    if (str_contains($frontController, $removedFunction)) {
+        $fail('Frachtmatrix-/Zonenmodell-Altlogik darf nicht in public/index.php zurückkehren: '.$removedFunction);
+    }
+}
+foreach (['app/Services/FreightMatrixParser.php', 'app/Services/ZoneModelService.php', 'app/Services/FreightMatrixCatalogService.php', 'app/Services/FreightMatrixExportService.php', 'app/Views/FreightMatrixReadinessView.php'] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Frachtmatrix-Baustein fehlt: '.$relative); }
 }
 foreach (['function offer_structure_', 'function offer_validation_', 'function offer_checklist', 'function offer_block_structure_mapping_schema_ensure', 'function wenzel_admin_dashboard_dispatch'] as $removedFunction) {
     if (str_contains($frontController, $removedFunction)) {

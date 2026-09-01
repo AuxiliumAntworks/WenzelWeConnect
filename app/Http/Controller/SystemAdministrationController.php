@@ -1143,7 +1143,7 @@ final class SystemAdministrationController extends AbstractController
 
     public function tariffs(): void
     {
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); require_freight_tariff_ready(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
@@ -1170,7 +1170,7 @@ final class SystemAdministrationController extends AbstractController
                     $postedZoneModelName = trim((string)($_POST['zone_model_name'] ?? ''));
                     $postedZoneModelSender = trim((string)($_POST['zone_model_sender_location'] ?? ''));
                     if ($postedZoneModelId <= 0 && $postedZoneModelName !== '') {
-                        $postedZoneModelId = wenzel_ensure_zone_model($pdo, $countryCode ?: 'AT', $postedZoneModelName, $postedZoneModelSender);
+                        $postedZoneModelId = \App\Services\FreightMatrixCatalogService::ensureZoneModel($pdo, $countryCode ?: 'AT', $postedZoneModelName, $postedZoneModelSender);
                     }
                     $zoneModelKey = $postedZoneModelId > 0 ? (string)$postedZoneModelId : ($postedZoneModelName !== '' ? $postedZoneModelName : trim((string)($_POST['country_scope'] ?? 'Standard')));
                     $weightFrom = ($_POST['max_weight_from_kg'] ?? '') !== '' ? (float)$_POST['max_weight_from_kg'] : 0.00;
@@ -1218,7 +1218,7 @@ final class SystemAdministrationController extends AbstractController
                         unset($insertData[':uid']);
                         $pdo->prepare('INSERT INTO freight_tariff_sets (name, description, tariff_basis, country_code, zone_model_id, country_scope, pallet_type_code, pallet_type_name, pallet_length_cm, pallet_width_cm, pallet_height_cm, loading_equipment_code, loading_equipment_name, max_weight_kg, max_weight_from_kg, max_weight_to_kg, matrix_key, valid_from, valid_to, currency, is_default, is_active, created_by, updated_by, created_at, updated_at) VALUES (:name,:description,:tariff_basis,:country_code,:zone_model_id,:country_scope,:pallet_type_code,:pallet_type_name,:pallet_length_cm,:pallet_width_cm,:pallet_height_cm,:loading_equipment_code,:loading_equipment_name,:max_weight_kg,:max_weight_from_kg,:max_weight_to_kg,:matrix_key,:valid_from,:valid_to,:currency,:is_default,:is_active,:created_by,:updated_by,NOW(),NOW())')->execute($insertData);
                         $id = (int)$pdo->lastInsertId();
-                        if ($id <= 0 || !wenzel_import_row_exists($pdo, 'freight_tariff_sets', $id)) {
+                        if ($id <= 0 || !\App\Services\ZoneModelService::rowExists($pdo, 'freight_tariff_sets', $id)) {
                             $findInsertedSet = $pdo->prepare('SELECT id FROM freight_tariff_sets WHERE matrix_key=:matrix_key ORDER BY id DESC LIMIT 1');
                             $findInsertedSet->execute([':matrix_key'=>$insertData[':matrix_key']]);
                             $id = (int)$findInsertedSet->fetchColumn();
@@ -1231,7 +1231,7 @@ final class SystemAdministrationController extends AbstractController
                             $rowStmt->execute([':set_id'=>$id, ':pallet_count'=>$i, ':row_label'=>$i . ' PAL', ':sort_order'=>$i * 10]);
                         }
                     }
-                    freight_sync_country_zones_to_set($pdo, (int)$id);
+                    \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, (int)$id);
                     redirect('/admin/settings/tariffs?saved=1');
                 }
         

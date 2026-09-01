@@ -41,7 +41,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '</select></div>';
     echo '<div><label>Tarifmatrix auswählen</label><select class="uk-select" name="set_id" onchange="this.form.submit()">';
     foreach($visibleSets as $s) {
-        $label = wenzel_matrix_classification_label($s).' · '.$s['name'];
+        $label = \App\Services\FreightMatrixCatalogService::classificationLabel($s).' · '.$s['name'];
         echo '<option value="'.(int)$s['id'].'"'.selected($setId,$s['id']).'>'.e($label).'</option>';
     }
     echo '</select></div><div><label>&nbsp;</label><a class="uk-button uk-button-default uk-width-1-1" href="/admin/settings/tariff-matrix">Matrix-Auswahl</a></div></form></details>'; 
@@ -51,7 +51,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
         page_end();
     }
 
-    freight_sync_country_zones_to_set($pdo, $setId);
+    \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, $setId);
     $zonesStmt = $pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY CAST(zone_number AS UNSIGNED) ASC, sort_order ASC, id ASC');
     $zonesStmt->execute([':id'=>$setId]); $zones=$zonesStmt->fetchAll();
 
@@ -63,7 +63,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     foreach($pricesStmt->fetchAll() as $pr) $priceMap[$pr['price_row_id'].'_'.$pr['zone_id']] = $pr;
 
     $matrixLoadingLabel = trim((string)($set['pallet_type_name'] ?: ($set['loading_equipment_name'] ?: ($set['pallet_type_code'] ?: ($set['loading_equipment_code'] ?: $set['tariff_basis'])))));
-    $matrixZoneLabel = wenzel_zone_model_label($set);
+    $matrixZoneLabel = \App\Services\FreightMatrixCatalogService::zoneModelLabel($set);
     $matrixValidLabel = trim((string)(($set['valid_from'] ?: 'ohne Start').' bis '.($set['valid_to'] ?: 'offen')));
     $matrixPriceCount = count($priceMap);
     $matrixFilledCells = 0;
@@ -71,12 +71,12 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     $matrixCellCount = max(0, count($zones) * count($rows));
     $matrixFillRate = $matrixCellCount > 0 ? round(($matrixFilledCells / $matrixCellCount) * 100) : 0;
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-matrix-hero">';
-    echo '<div class="uk-flex uk-flex-between uk-flex-top uk-flex-wrap uk-margin-small-bottom"><div><div class="w-page-kicker">Aktive Preismatrix</div><h2 class="w-card-title uk-margin-remove">'.e((string)$set['name']).'</h2><div class="w-small w-muted uk-margin-small-top">'.e((string)$set['country_code']).' · '.e($matrixZoneLabel).' · '.e($matrixLoadingLabel).' · '.e(wenzel_weight_class_label($set)).'</div></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?edit='.(int)$setId.'"><span uk-icon="settings"></span> Stammdaten</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models"><span uk-icon="location"></span> Zonen</a></div></div>';
+    echo '<div class="uk-flex uk-flex-between uk-flex-top uk-flex-wrap uk-margin-small-bottom"><div><div class="w-page-kicker">Aktive Preismatrix</div><h2 class="w-card-title uk-margin-remove">'.e((string)$set['name']).'</h2><div class="w-small w-muted uk-margin-small-top">'.e((string)$set['country_code']).' · '.e($matrixZoneLabel).' · '.e($matrixLoadingLabel).' · '.e(\App\Services\FreightMatrixCatalogService::weightClassLabel($set)).'</div></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/tariffs?edit='.(int)$setId.'"><span uk-icon="settings"></span> Stammdaten</a><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/zone-models"><span uk-icon="location"></span> Zonen</a></div></div>';
     echo '<div class="w-matrix-meta w-matrix-meta-v329">';
     echo '<div><div class="w-kpi-label">Land</div><div class="w-card-title">'.e($set['country_code']).'</div></div>';
     echo '<div><div class="w-kpi-label">Zonenmodell</div><div class="w-card-title">'.e($matrixZoneLabel).'</div></div>';
     echo '<div><div class="w-kpi-label">Lademittel</div><div class="w-card-title">'.e($matrixLoadingLabel ?: 'offen').'</div></div>';
-    echo '<div><div class="w-kpi-label">Gewicht</div><div class="w-card-title">'.e(wenzel_weight_class_label($set)).'</div></div>';
+    echo '<div><div class="w-kpi-label">Gewicht</div><div class="w-card-title">'.e(\App\Services\FreightMatrixCatalogService::weightClassLabel($set)).'</div></div>';
     echo '<div><div class="w-kpi-label">Zonen</div><div class="w-card-title">'.count($zones).'</div></div>';
     echo '<div><div class="w-kpi-label">Zeilen</div><div class="w-card-title">'.count($rows).'</div></div>';
     echo '<div><div class="w-kpi-label">Preise</div><div class="w-card-title">'.(int)$matrixPriceCount.' / '.(int)$matrixCellCount.'</div></div>';
@@ -92,7 +92,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-1"><label>Oder Importdaten einfügen</label><textarea class="uk-textarea" rows="10" name="matrix_import_text" placeholder="AT	Zone 1	Zone 2	Zone 3	Zone 4\nPLZ	10	20	30	40\nPLZ	11	21	31	41\n1 EUP	72,00 €	72,00 €	80,00 €	80,00 €\n2 EUP	108,00 €	108,00 €	120,00 €	120,00 €"></textarea><div class="w-small w-muted">Direkt aus Excel unter Mac oder Windows kopieren und hier einfügen. Unterstützt werden variabel viele Zonen, optional mehrere PLZ-Zeilen und beliebig viele Paletten-/Preiszeilen. Land steht entweder in A1 oder in der Metazeile <code>Land</code>; Lademittel, Gewicht und Höhe werden im Angebot definiert. Preise mit Dezimalkomma, Tausenderpunkt und € werden erkannt.</div></div>';
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_replace" value="1" checked> bestehende Preiszeilen und Preise dieser Matrix ersetzen</label></div>';
     echo '<div class="uk-width-1-2@m"><label><input class="uk-checkbox" type="checkbox" name="matrix_import_create_zones" value="1" checked> fehlende Zonen und Zonenmodell zentral anlegen/synchronisieren</label></div>';
-    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zielmatrix:</strong> '.e(wenzel_matrix_classification_label($set)).'<br><strong>Schema:</strong> Einfaches Excel-Format <code>Land | Zone 1 | Zone 2 …</code>, danach optional mehrere <code>PLZ</code>-Zeilen und anschließend die Preiszeilen. Das bisherige Metadaten- und Zonen/FP/VP/WP-Schema bleibt ebenfalls unterstützt. Der Import befüllt die aktuell ausgewählte Matrix-Zuordnung.</div></div>';
+    echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zielmatrix:</strong> '.e(\App\Services\FreightMatrixCatalogService::classificationLabel($set)).'<br><strong>Schema:</strong> Einfaches Excel-Format <code>Land | Zone 1 | Zone 2 …</code>, danach optional mehrere <code>PLZ</code>-Zeilen und anschließend die Preiszeilen. Das bisherige Metadaten- und Zonen/FP/VP/WP-Schema bleibt ebenfalls unterstützt. Der Import befüllt die aktuell ausgewählte Matrix-Zuordnung.</div></div>';
     echo '</div></form></details>';
 
     echo '<details id="copy-matrix" class="w-form-panel uk-margin-bottom"><summary><strong>Matrix kopieren</strong> <span class="w-small w-muted">nur bei Bedarf öffnen</span></summary><form method="post" class="uk-margin-top" onsubmit="return confirm(&quot;Diese Frachtmatrix inklusive Zonen, Preiszeilen und Preisen kopieren?&quot;);">'.csrf_field().'<input type="hidden" name="action" value="copy_current_matrix"><input type="hidden" name="set_id" value="'.(int)$setId.'"><input type="hidden" name="zone_model_id" value="'.(int)($set['zone_model_id'] ?? 0).'">';
@@ -114,7 +114,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-2@m"><label>Name der Matrix</label><input class="uk-input" name="name" value="'.e($set['name']).'" required></div>';
     echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('country_code', (string)$set['country_code'], true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($set['currency']).'" required></div>';
-    $zoneModelOptionsForSet = wenzel_zone_model_options($pdo, (string)($set['country_code'] ?? 'AT'));
+    $zoneModelOptionsForSet = \App\Services\FreightMatrixCatalogService::zoneModelOptions($pdo, (string)($set['country_code'] ?? 'AT'));
     echo '<div class="uk-width-1-2@m"><label>Zonenmodell</label><select class="uk-select" name="zone_model_id"><option value="0">Neues/individuelles Zonenmodell über Name unten</option>';
     foreach ($zoneModelOptionsForSet as $zm) { echo '<option value="'.(int)$zm['id'].'"'.selected((int)($set['zone_model_id'] ?? 0), (int)$zm['id']).'>'.e($zm['name']).($zm['sender_location_label'] ? ' · '.e($zm['sender_location_label']) : '').'</option>'; }
     echo '</select></div>';
@@ -123,7 +123,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-2@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="pallet_type_code">';
     echo '<option value="">Bitte wählen …</option>';
     foreach ($palletTypeOptions as $pt) {
-        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected($set['pallet_type_code'] ?? '', $pt['code']).'>'.e(wenzel_freight_pallet_type_select_label($pt)).'</option>';
+        echo '<option value="'.e($pt['code']).'" data-name="'.e($pt['name']).'" data-length="'.e((string)$pt['length_cm']).'" data-width="'.e((string)$pt['width_cm']).'"'.selected($set['pallet_type_code'] ?? '', $pt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($pt)).'</option>';
     }
     echo '</select><div class="w-small w-muted">Lademittel zentral unter <a href="/admin/settings/package-sizes">Lademittel</a> verwalten.</div></div>';
     echo '<div class="uk-width-1-4@m"><label>Lademittelname</label><input class="uk-input js-packmittel-name" name="pallet_type_name" value="'.e($set['pallet_type_name'] ?? '').'" readonly></div>';

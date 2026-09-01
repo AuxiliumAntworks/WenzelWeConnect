@@ -148,7 +148,7 @@
     foreach ($freightPalletTypes as $palletType) {
         $code = trim((string)($palletType['code'] ?? ''));
         if ($code === '') { continue; }
-        $label = wenzel_freight_pallet_type_select_label($palletType);
+        $label = \App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($palletType);
         echo '<option value="'.e($code).'"'.selected($assistantLoadUnit, $code).'>'.e($label).'</option>';
     }
     echo '</select><div class="w-small w-muted">aus Einstellungen</div></div>';
@@ -166,7 +166,7 @@
     echo '</form></details>';
     echo '<script>(function(){var countries='.json_encode($freightCountryOptions, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES).';function norm(v){return String(v||"").toLocaleLowerCase("de-DE").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();}function label(code){code=String(code||"").toUpperCase();return countries[code]||code;}function init(input){var hidden=document.getElementById(input.getAttribute("data-country-for")||"");var results=document.querySelector("[data-country-results=\""+(hidden?hidden.id:"")+"\"]");if(!hidden||!results)return;var entries=Object.keys(countries).map(function(code){return{code:code,label:countries[code]};});function close(){results.innerHTML="";results.classList.remove("is-open");}function choose(code){hidden.value=String(code||"").toUpperCase();input.value=label(hidden.value);close();}function exact(value){var q=norm(value);for(var i=0;i<entries.length;i++){if(norm(entries[i].code)===q||norm(entries[i].label)===q){return entries[i].code;}}return "";}function render(){var q=norm(input.value);results.innerHTML="";results.classList.add("is-open");var shown=0;entries.forEach(function(item){var hay=norm(item.code+" "+item.label);if(q&&hay.indexOf(q)===-1)return;if(shown>=14)return;var btn=document.createElement("button");btn.type="button";btn.className="w-country-live-result";btn.textContent=item.label;btn.addEventListener("click",function(){choose(item.code);});results.appendChild(btn);shown++;});if(!shown){var empty=document.createElement("div");empty.className="w-country-live-empty";empty.textContent="Kein Land gefunden";results.appendChild(empty);}}input.addEventListener("focus",render);input.addEventListener("input",function(){hidden.value="";var code=exact(input.value);if(code){hidden.value=code;}render();});input.addEventListener("blur",function(){window.setTimeout(function(){if(!hidden.value){var code=exact(input.value);if(code){choose(code);}else if(input.value.trim()===""){choose("AT");}}else{input.value=label(hidden.value);}close();},160);});}document.querySelectorAll("#freight-excel-import .w-country-live-input").forEach(init);})();</script>';
 
-    $quickMatrixLabel = $selectedSet ? wenzel_matrix_classification_label($selectedSet) : 'Keine Zielmatrix ausgewählt';
+    $quickMatrixLabel = $selectedSet ? \App\Services\FreightMatrixCatalogService::classificationLabel($selectedSet) : 'Keine Zielmatrix ausgewählt';
     if (false && $selectedSetId > 0) {
         echo '<section id="freight-quick-import" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
         echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><div class="w-page-kicker">Direkterfassung</div><h3 class="w-section-title uk-margin-remove">Excel-Frachtmatrix einfügen</h3><p class="w-card-subtitle uk-margin-small-top">Für den Alltag: Excelbereich kopieren, hier einfügen und die kundenspezifische Matrix dieses Bausteins ersetzen. Die Stammdatenmatrix bleibt unverändert.</p></div><span class="uk-label w-badge-active">Schnellweg</span></div>';
@@ -327,7 +327,7 @@
         foreach ($basisZoneModels as $bzm) { echo '<option value="'.(int)$bzm['id'].'"'.selected($basisZoneModelId,(int)$bzm['id']).'>'.e($bzm['name'].(($bzm['sender_location_label'] ?? '') ? ' · '.$bzm['sender_location_label'] : '')).'</option>'; }
         echo '</select></div>';
         echo '<div class="uk-width-1-3@m"><label>Lademittel</label><select class="uk-select js-packmittel-select" name="matrix_basis_pallet_type_code" form="customerMatrixForm"><option value="">Manuell / unverändert</option>';
-        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(wenzel_freight_pallet_type_select_label($bpt)).'</option>'; }
+        foreach ($basisPalletTypes as $bpt) { echo '<option value="'.e($bpt['code']).'" data-name="'.e($bpt['name']).'"'.selected($basisPalletCode,$bpt['code']).'>'.e(\App\Services\FreightMatrixCatalogService::palletTypeSelectLabel($bpt)).'</option>'; }
         echo '</select></div>';
         echo '<input type="hidden" class="js-packmittel-name" name="matrix_basis_pallet_type_name" value="'.e($basisPalletName).'" form="customerMatrixForm">';
         echo '<div class="uk-width-1-5@m"><label>Länge cm</label><input class="uk-input" type="number" step="0.01" name="matrix_basis_pallet_length_cm" value="'.e($basisPalletLength).'" placeholder="z. B. 120" form="customerMatrixForm"></div>';
@@ -367,8 +367,8 @@
             echo '</tr>';
         }
         echo '</tbody></table></div></form>';
-        $legendShort = $selectedSet ? wenzel_matrix_loading_unit_short_label($pdo, $selectedSet) : '';
-        $legendLong = $selectedSet ? wenzel_matrix_loading_unit_label($selectedSet) : '';
+        $legendShort = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitShortLabel($pdo, $selectedSet) : '';
+        $legendLong = $selectedSet ? \App\Services\FreightMatrixCatalogService::loadingUnitLabel($selectedSet) : '';
         if ($legendShort !== '' && $legendLong !== '' && mb_strtolower($legendShort, 'UTF-8') !== mb_strtolower($legendLong, 'UTF-8')) {
             echo '<div class="uk-card-body uk-padding-small-top"><div class="w-soft uk-padding-small"><strong>Legende</strong><div class="w-small w-muted">'.e($legendShort).' = '.e($legendLong).'</div></div></div>';
         }

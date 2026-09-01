@@ -1,5 +1,9 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 01.09.2026
+
+- Frachtmatrizen und Zonenmodelle vollständig aus dem Frontcontroller herausgelöst: 57 globale Matrix-, Import-, Zonenmodell-, Katalog- und XLSX-Funktionen sowie der fachliche Bereitschafts-Handler wurden in `FreightMatrixParser`, `ZoneModelService`, `FreightMatrixCatalogService`, `FreightMatrixExportService` und eine eigene Bereitschafts-View überführt. `FreightMatrixImportService`, `OfferFreightSaveService`, Controller und Angebotsviews verwenden die Klassen direkt. Matrixauswahl, Importvorschau und Fehleranzeige liegen nicht mehr als HTML im Controller, sondern in getrennten Views. `public/index.php` sank von 30.132 auf 28.837 Zeilen; die Monolith-Schranke sichert die neue Obergrenze und verhindert die Rückkehr der entfernten globalen Funktionen.
+
 ## 31.08.2026
 
 - Beim Speichern eines Folgeleads fragt WeConnect nun ausdrücklich, ob der Ausgangslead auf „Erledigt“ gesetzt werden soll. Bei Bestätigung setzt der Server den Status auf `completed`, entfernt die offene Wiedervorlage, hält den Abschlusszeitpunkt fest, synchronisiert den Wiedervorlagenkalender und protokolliert die Änderung im Leadverlauf sowie Auditlog. Bei Ablehnung bleibt der Ausgangslead unverändert offen.

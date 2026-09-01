@@ -14,7 +14,7 @@ final class OfferTariffCountrySettingsService
         Auth::requirePermission('offers.tariffs');
         require_offers_ready();
         require_offer_blocks_ready();
-        require_freight_tariff_ready();
+        \App\Services\FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

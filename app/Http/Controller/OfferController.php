@@ -644,7 +644,7 @@ final class OfferController extends AbstractController
             'selected_pallet' => '',
             'selected_set_id' => 0,
         ];
-        if ($isFreightBlock && function_exists('freight_tariff_ready') && freight_tariff_ready()) {
+        if ($isFreightBlock && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             try {
                 $recipientCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
                 $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
@@ -674,7 +674,7 @@ final class OfferController extends AbstractController
                         if ((int)$set['id'] === $selectedSetId) {
                             $selectedCountry = strtoupper(trim((string)($set['country_code'] ?? $selectedCountry)));
                             $selectedZoneModel = (string)($set['zone_model_id'] ?? $selectedZoneModel);
-                            $selectedPallet = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : (string)($set['pallet_type_code'] ?: ($set['loading_equipment_code'] ?? $set['tariff_basis'] ?? $selectedPallet));
+                            $selectedPallet = \App\Services\FreightMatrixCatalogService::loadingUnitCode($set);
                             break;
                         }
                     }
@@ -690,7 +690,7 @@ final class OfferController extends AbstractController
                     if ($selectedCountry !== '' && $country !== $selectedCountry) { continue; }
                     $zoneModelId = (string)($set['zone_model_id'] ?? '');
                     if ($zoneModelId === '') { $zoneModelId = '0'; }
-                    $zoneModelOptions[$zoneModelId] = function_exists('wenzel_zone_model_label') ? wenzel_zone_model_label($set) : trim((string)($set['zone_model_name'] ?? 'Standard-Zonenmodell'));
+                    $zoneModelOptions[$zoneModelId] = \App\Services\FreightMatrixCatalogService::zoneModelLabel($set);
                 }
                 if ($selectedZoneModel === '' || !isset($zoneModelOptions[$selectedZoneModel])) { $selectedZoneModel = (string)array_key_first($zoneModelOptions); }
 
@@ -702,9 +702,9 @@ final class OfferController extends AbstractController
                     if ($zoneModelId === '') { $zoneModelId = '0'; }
                     if ($selectedCountry !== '' && $country !== $selectedCountry) { continue; }
                     if ($selectedZoneModel !== '' && $zoneModelId !== $selectedZoneModel) { continue; }
-                    $palletCode = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : trim((string)($set['pallet_type_code'] ?? $set['loading_equipment_code'] ?? $set['tariff_basis'] ?? 'PAL'));
+                    $palletCode = \App\Services\FreightMatrixCatalogService::loadingUnitCode($set);
                     if ($palletCode === '') { $palletCode = 'default'; }
-                    $palletLabel = function_exists('wenzel_matrix_loading_unit_label') ? wenzel_matrix_loading_unit_label($set) : $palletCode;
+                    $palletLabel = \App\Services\FreightMatrixCatalogService::loadingUnitLabel($set);
                     $palletOptions[$palletCode] = $palletLabel;
                 }
                 if ($selectedPallet === '' || !isset($palletOptions[$selectedPallet])) { $selectedPallet = (string)array_key_first($palletOptions); }
@@ -715,7 +715,7 @@ final class OfferController extends AbstractController
                     if ($country === '') { $country = 'AT'; }
                     $zoneModelId = (string)($set['zone_model_id'] ?? '');
                     if ($zoneModelId === '') { $zoneModelId = '0'; }
-                    $palletCode = function_exists('wenzel_matrix_loading_unit_code') ? wenzel_matrix_loading_unit_code($set) : trim((string)($set['pallet_type_code'] ?? $set['loading_equipment_code'] ?? $set['tariff_basis'] ?? 'PAL'));
+                    $palletCode = \App\Services\FreightMatrixCatalogService::loadingUnitCode($set);
                     if ($palletCode === '') { $palletCode = 'default'; }
                     if ($country !== $selectedCountry || $zoneModelId !== $selectedZoneModel || $palletCode !== $selectedPallet) { continue; }
                     $label = trim((string)($set['name'] ?? 'Matrix'));
