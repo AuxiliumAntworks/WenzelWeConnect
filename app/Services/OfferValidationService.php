@@ -765,7 +765,7 @@ final class OfferValidationService
                     }
                     $completeCount = 0;
                     if ($rowsByArea['ltl']) {
-                        $completeLtl = array_values(array_filter($rowsByArea['ltl'], 'offer_validation_spot_row_complete'));
+                        $completeLtl = array_values(array_filter($rowsByArea['ltl'], [self::class, 'spotRowComplete']));
                         if (!$completeLtl) {
                             self::addIssue($result,'red','Stückgut-/LTL-Angebot unvollständig','Da Stückgut/LTL angeboten wird, benötigt mindestens eine Stückgut-/LTL-Position eine vollständige Relation, ein Lademittel bzw. eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'LTL-Position vervollständigen',['module'=>'daily_price']);
                         } else {
@@ -774,7 +774,7 @@ final class OfferValidationService
                         }
                     }
                     if ($rowsByArea['ftl']) {
-                        $completeFtl = array_values(array_filter($rowsByArea['ftl'], 'offer_validation_spot_row_complete'));
+                        $completeFtl = array_values(array_filter($rowsByArea['ftl'], [self::class, 'spotRowComplete']));
                         if (!$completeFtl) {
                             self::addIssue($result,'red','FTL-Angebot unvollständig','Da FTL angeboten wird, benötigt mindestens eine FTL-Position eine vollständige Relation, Fahrzeug-/Leistungsangaben und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'FTL-Relation vervollständigen',['module'=>'daily_price']);
                         } else {
@@ -783,7 +783,7 @@ final class OfferValidationService
                         }
                     }
                     if ($rowsByArea['other']) {
-                        $completeOther = array_values(array_filter($rowsByArea['other'], 'offer_validation_spot_row_complete'));
+                        $completeOther = array_values(array_filter($rowsByArea['other'], [self::class, 'spotRowComplete']));
                         if (!$completeOther) {
                             self::addIssue($result,'red','Weitere Tagespreisposition unvollständig','Weitere Tagespreispositionen benötigen eine Leistungsbeschreibung und einen Verkaufspreis größer 0.','/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockId,'Position vervollständigen',['module'=>'daily_price']);
                         } else {

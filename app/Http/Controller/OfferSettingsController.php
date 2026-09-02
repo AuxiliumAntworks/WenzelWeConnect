@@ -293,17 +293,17 @@ final class OfferSettingsController extends AbstractController
 
     public function intermodalTerminals(): void
     {
-        require_offers_ready();$pdo=Database::pdo();offer_intermodal_schema_ensure($pdo);
+        require_offers_ready();$pdo=Database::pdo();\App\Services\IntermodalOfferService::schemaEnsure($pdo);
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$id=(int)($_POST['id']??0);
             if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/admin/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/admin/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=delete');}}
-            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:offer_sector_code_from_name($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(offer_intermodal_direction_options()[$direction])){$direction='both';}if($name===''){redirect('/admin/settings/intermodal-terminals?error=required');}
+            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:offer_sector_code_from_name($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/admin/settings/intermodal-terminals?error=required');}
             $decimal=static fn(string $value): ?float=>is_numeric(str_replace(',','.',$value))?(float)str_replace(',','.',$value):null;
             $params=[':code'=>$code,':name'=>$name,':direction'=>$direction,':street'=>trim((string)($_POST['street']??'')),':zip'=>trim((string)($_POST['zip']??'')),':city'=>trim((string)($_POST['city']??'')),':country_code'=>strtoupper(substr(trim((string)($_POST['country_code']??'')),0,5)),':latitude'=>$decimal(trim((string)($_POST['latitude']??''))),':longitude'=>$decimal(trim((string)($_POST['longitude']??''))),':notes'=>trim((string)($_POST['notes']??'')),':sort_order'=>(int)($_POST['sort_order']??100),':is_active'=>isset($_POST['is_active'])?1:0];
             try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/admin/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,latitude=:latitude,longitude=:longitude,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,latitude,longitude,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:latitude,:longitude,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=save');}redirect('/admin/settings/intermodal-terminals?saved=1');
         }
         $edit=null;$editId=(int)($_GET['edit']??0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
-        echo $this->render('settings/intermodal-terminals',['edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_intermodal_terminals ORDER BY is_active DESC,sort_order,name')->fetchAll(),'directions'=>offer_intermodal_direction_options(),'countries'=>offer_intermodal_country_options()]);
+        echo $this->render('settings/intermodal-terminals',['edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_intermodal_terminals ORDER BY is_active DESC,sort_order,name')->fetchAll(),'directions'=>\App\Services\IntermodalOfferService::directionOptions(),'countries'=>\App\Services\IntermodalOfferService::countryOptions()]);
     }
 
     public function offerStructure(): void
@@ -707,7 +707,7 @@ final class OfferSettingsController extends AbstractController
         $pdo = Database::pdo();
         \App\Services\OfferStructureService::mappingSchemaEnsure($pdo);
         \App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
-        \offer_intermodal_schema_ensure($pdo);
+        \App\Services\IntermodalOfferService::schemaEnsure($pdo);
 
         if (!\db_column_exists('offer_blocks', 'default_data_json')) {
             echo $this->render('settings/migration-required', [

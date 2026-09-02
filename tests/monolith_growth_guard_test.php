@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 28837,
+    'public/index.php' => 27062,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -111,6 +111,19 @@ foreach (['function wenzel_matrix_', 'function wenzel_import_', 'function wenzel
     if (str_contains($frontController, $removedFunction)) {
         $fail('Frachtmatrix-/Zonenmodell-Altlogik darf nicht in public/index.php zurückkehren: '.$removedFunction);
     }
+}
+if (str_contains($frontController, 'function offer_intermodal_')) {
+    $fail('Intermodal-Funktionen dürfen nicht in public/index.php zurückkehren.');
+}
+foreach ([
+    'app/Services/IntermodalOfferService.php',
+    'app/Services/IntermodalRoutingService.php',
+    'app/Services/IntermodalMapService.php',
+    'app/Services/IntermodalRenderer.php',
+    'app/Services/IntermodalDiagnosticsService.php',
+    'app/Views/intermodal/pdf-map-diagnostics.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Intermodal-Baustein fehlt: '.$relative); }
 }
 foreach (['app/Services/FreightMatrixParser.php', 'app/Services/ZoneModelService.php', 'app/Services/FreightMatrixCatalogService.php', 'app/Services/FreightMatrixExportService.php', 'app/Views/FreightMatrixReadinessView.php'] as $relative) {
     if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Frachtmatrix-Baustein fehlt: '.$relative); }

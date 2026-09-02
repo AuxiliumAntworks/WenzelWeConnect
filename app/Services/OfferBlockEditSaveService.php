@@ -196,8 +196,8 @@ final class OfferBlockEditSaveService
                     ? offer_warehouse_data_from_post(offer_warehouse_effective_data($existingData))
                     : (isset($existingData['warehouse']) && is_array($existingData['warehouse']) ? $existingData['warehouse'] : offer_warehouse_effective_data($existingData)),
                 'intermodal' => ($saveEditorKind === 'intermodal_route' || isset($_POST['intermodal_form_present']))
-                    ? offer_intermodal_data_from_post($existingData['intermodal'] ?? $existingData)
-                    : (isset($existingData['intermodal']) && is_array($existingData['intermodal']) ? offer_intermodal_effective_data($existingData['intermodal']) : offer_intermodal_effective_data($existingData)),
+                    ? \App\Services\IntermodalOfferService::dataFromPost($existingData['intermodal'] ?? $existingData)
+                    : (isset($existingData['intermodal']) && is_array($existingData['intermodal']) ? \App\Services\IntermodalOfferService::effectiveData($existingData['intermodal']) : \App\Services\IntermodalOfferService::effectiveData($existingData)),
                 'page_break_before' => (bool)$pageBreakBefore,
                 'page_break_after' => (bool)$pageBreakAfter,
                 'page_break_mode' => $pageBreakMode,
@@ -237,7 +237,15 @@ final class OfferBlockEditSaveService
     
             if ($saveEditorKind === 'intermodal_route') {
                 $dataJson['editor'] = 'intermodal_route';
-                $dataJson['intermodal'] = offer_intermodal_data_from_post($existingData['intermodal'] ?? $existingData);
+                $dataJson['intermodal'] = \App\Services\IntermodalOfferService::dataFromPost($existingData['intermodal'] ?? $existingData);
+            }
+
+            if ($saveEditorKind === 'sea_freight') {
+                $dataJson['editor'] = 'sea_freight';
+                $dataJson['sea_freight'] = \App\Services\SeaFreightOfferService::dataFromPost(
+                    $existingData['sea_freight'] ?? $existingData,
+                    \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, $offerId)
+                );
             }
     
             if ($saveEditorKind === 'freight_spot') {

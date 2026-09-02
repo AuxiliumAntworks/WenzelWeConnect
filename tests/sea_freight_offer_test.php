@@ -1,0 +1,84 @@
+<?php
+
+declare(strict_types=1);
+
+require __DIR__.'/../app/bootstrap.php';
+
+use App\Services\OfferBlockEditorRegistry;
+use App\Services\SeaFreightOfferService;
+use App\Services\SeaFreightRenderer;
+
+$raw = [
+    'valid_until' => '2026-06-30',
+    'validity_basis' => 'shipment',
+    'relations' => [[
+        'origin_incoterm' => 'FCA',
+        'origin_place' => '8600 Bruck/Mur',
+        'destination_incoterm' => 'DAP',
+        'destination_place' => 'Maseru, Lesotho',
+        'quantity' => '1',
+        'container_size' => '20',
+        'container_type' => 'DC',
+        'price' => '4.950',
+        'currency' => 'EUR',
+        'handling' => 'loading_site',
+        'free_time_hours' => '2',
+        'routing' => 'Bruck/Mur – Bremerhaven – Durban – Maseru',
+        'transit_days' => '40',
+        'carrier' => 'MAERSK LINE',
+        'extras' => [
+            'bill_of_lading' => ['enabled' => '1', 'value' => '75'],
+            'export_declaration' => ['enabled' => '1', 'value' => '65'],
+            'insurance' => ['enabled' => '1', 'value' => '3'],
+        ],
+    ]],
+];
+
+$data = SeaFreightOfferService::effectiveData($raw);
+$relation = $data['relations'][0] ?? [];
+if (($relation['origin_incoterm'] ?? '') !== 'FCA' || ($relation['destination_incoterm'] ?? '') !== 'DAP') {
+    throw new RuntimeException('Seefracht-Incoterms werden nicht korrekt normalisiert.');
+}
+if (empty($relation['extras']['insurance']['enabled'])) {
+    throw new RuntimeException('Ausgewählte Seefracht-Zusatzkosten gehen bei der Normalisierung verloren.');
+}
+
+$pdf = SeaFreightRenderer::pdfHtml($data);
+foreach (['FCA 8600 Bruck/Mur', 'DAP Maseru, Lesotho', 'EUR 4.950,00', '20 ft DC', 'MAERSK LINE', 'ca. 40 Tage', 'Bill of Lading', '3 ‰', '30.06.2026 (Verschiffungsdatum)'] as $expected) {
+    if (!str_contains($pdf, $expected)) {
+        throw new RuntimeException('Seefracht-PDF-Ausgabe fehlt: '.$expected);
+    }
+}
+
+$plain = SeaFreightRenderer::plain($data);
+if (!str_contains($plain, 'Bruck/Mur – Bremerhaven – Durban – Maseru') || !str_contains($plain, 'inkl. 3 Zolltarifnummern')) {
+    throw new RuntimeException('Seefracht-Klartextausgabe ist unvollständig.');
+}
+
+$form = SeaFreightRenderer::formHtml($data, '2026-07-31');
+foreach (['data-sea-duplicate', 'data-sea-add', 'data-sea-preset="export"', 'Transportdetails', 'Separate Kosten', '2026-07-31'] as $expected) {
+    if (!str_contains($form, $expected)) {
+        throw new RuntimeException('Schneller Seefracht-Editor fehlt: '.$expected);
+    }
+}
+if (OfferBlockEditorRegistry::label('sea_freight') !== 'Seefracht') {
+    throw new RuntimeException('Seefracht-Editor fehlt im zentralen Editor-Katalog.');
+}
+
+$root = dirname(__DIR__);
+$legacy = (string)file_get_contents($root.'/public/index.php');
+if (str_contains($legacy, 'function offer_sea_freight_')) {
+    throw new RuntimeException('Seefracht-Fachlogik darf nicht als globale Monolith-Funktion angelegt werden.');
+}
+$migration = (string)file_get_contents($root.'/_database/migrations/304_offer_sea_freight_block.sql');
+if (!str_contains($migration, "'sea.freight'")
+    || !str_contains($migration, "('sea_freight', 'Seefracht'")
+    || !str_contains($migration, "WHERE c.code='sea_freight'")) {
+    throw new RuntimeException('Seefracht-Bausteinmigration ist unvollständig.');
+}
+$categoryMigration = (string)file_get_contents($root.'/_database/migrations/305_offer_sea_freight_category.sql');
+if (!str_contains($categoryMigration, "WHERE code='sea.freight'") || !str_contains($categoryMigration, "WHERE code='sea_freight'")) {
+    throw new RuntimeException('Seefracht-Kategorie wird auf bestehenden Installationen nicht nachgezogen.');
+}
+
+echo "sea freight offer test passed\n";

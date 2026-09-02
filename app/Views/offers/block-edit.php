@@ -781,6 +781,9 @@ HTML;
         }
         echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
+    } elseif ($editorKind === 'sea_freight') {
+        echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
+        echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif (wenzel_offer_is_payment_terms_block($block)) {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(wenzel_offer_customer_payment_terms_variable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
         echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(wenzel_offer_customer_payment_terms_variable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
@@ -835,8 +838,12 @@ HTML;
         echo offer_warehouse_form_html((isset($blockData['warehouse']) && is_array($blockData['warehouse'])) ? $blockData['warehouse'] : offer_warehouse_effective_data($blockData));
     }
     if ($editorKind === 'intermodal_route') {
-        offer_intermodal_schema_ensure($pdo);
-        echo offer_intermodal_form_html($blockData['intermodal'] ?? $blockData);
+        \App\Services\IntermodalOfferService::schemaEnsure($pdo);
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData);
+    }
+    if ($editorKind === 'sea_freight') {
+        $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);
+        echo \App\Services\SeaFreightRenderer::formHtml($blockData['sea_freight'] ?? $blockData, $seaOfferValidUntil);
     }
     if ($editorKind === 'service_options') {
         echo offer_service_options_form_html($blockData['service_options'] ?? [], 'service', $block, $blockData);
