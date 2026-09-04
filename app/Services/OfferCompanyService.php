@@ -89,6 +89,58 @@ final class OfferCompanyService
         return $id;
     }
 
+    public static function defaultIdForUser(PDO $pdo, int $userId): int
+    {
+        $intermodal = false;
+        if ($userId > 0 && \db_table_exists($pdo, 'users')) {
+            try {
+                if (\db_column_exists('users', 'wenzel_contact_id') && \db_table_exists($pdo, 'wenzel_contacts')) {
+                    $departmentSources = [];
+                    $joins = [];
+                    if (\db_column_exists('wenzel_contacts', 'department')) $departmentSources[] = 'NULLIF(wc.department,"")';
+                    if (\db_column_exists('wenzel_contacts', 'department_id') && \db_table_exists($pdo, 'wenzel_contact_departments')) {
+                        array_unshift($departmentSources, 'NULLIF(wcd.name,"")');
+                        $joins[] = 'LEFT JOIN wenzel_contact_departments wcd ON wcd.id=wc.department_id';
+                    }
+                    if ($departmentSources) {
+                        $select = 'COALESCE('.implode(', ', $departmentSources).', "") AS department_name';
+                        $stmt = $pdo->prepare('SELECT '.$select.' FROM users u JOIN wenzel_contacts wc ON wc.id=u.wenzel_contact_id '.implode(' ', $joins).' WHERE u.id=:id LIMIT 1');
+                        $stmt->execute([':id'=>$userId]);
+                        $intermodal = self::isIntermodalDepartment((string)($stmt->fetchColumn() ?: ''));
+                    }
+                }
+            } catch (\Throwable $e) {
+                error_log('Offer company user-department lookup failed: '.$e->getMessage());
+            }
+        }
+
+        $scope = $intermodal ? 'intermodal' : 'all';
+        $nameOrder = $intermodal
+            ? "CASE WHEN LOWER(name) LIKE '%wecombi%' THEN 0 ELSE 1 END"
+            : "CASE WHEN LOWER(name) LIKE '%wenzel%logistics%' THEN 0 ELSE 1 END";
+        $stmt = $pdo->prepare('SELECT id FROM offer_companies WHERE is_active=1 AND service_scope=:scope ORDER BY '.$nameOrder.',is_default DESC,sort_order,id LIMIT 1');
+        $stmt->execute([':scope'=>$scope]);
+        $id = (int)($stmt->fetchColumn() ?: 0);
+        return $id > 0 ? $id : self::defaultId($pdo);
+    }
+
+    public static function isIntermodalDepartment(string $department): bool
+    {
+        return str_contains(mb_strtolower(trim($department), 'UTF-8'), 'intermodal');
+    }
+
+    public static function offerNumberForCompanyChange(string $offerNumber, string $oldPrefix, string $newPrefix): string
+    {
+        $offerNumber = trim($offerNumber);
+        $oldPrefix = self::cleanPrefix($oldPrefix);
+        $newPrefix = self::cleanPrefix($newPrefix);
+        if ($offerNumber === '' || $newPrefix === '' || $oldPrefix === $newPrefix) return $offerNumber;
+        if ($oldPrefix !== '' && str_starts_with(strtoupper($offerNumber), strtoupper($oldPrefix))) {
+            return $newPrefix.substr($offerNumber, strlen($oldPrefix));
+        }
+        return (string)(preg_replace('/^[A-Za-z]+/', $newPrefix, $offerNumber, 1) ?? $offerNumber);
+    }
+
     public static function companyForOffer(PDO $pdo, array $offer): ?array
     {
         $id = (int)($offer['offer_company_id'] ?? 0);
@@ -137,6 +189,14 @@ final class OfferCompanyService
         $rows = array_merge($rows, $blocks->fetchAll() ?: []);
         $scope = (string)($offer['service_scope'] ?? 'all');
         self::assertServiceScopeAllowsRows($scope, $rows);
+    }
+
+    public static function assertCompanyChangeAllowed(PDO $pdo, int $offerId, array $company): void
+    {
+        if ($offerId <= 0) return;
+        $blocks = $pdo->prepare('SELECT block_code,group_code,structure_area AS structure_area_key,data_json FROM offer_block_instances WHERE offer_id=:id AND COALESCE(is_enabled,1)=1');
+        $blocks->execute([':id'=>$offerId]);
+        self::assertServiceScopeAllowsRows((string)($company['service_scope'] ?? 'all'), $blocks->fetchAll() ?: []);
     }
 
     public static function assertServiceScopeAllowsRows(string $scope, array $rows): void

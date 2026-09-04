@@ -12,7 +12,9 @@ final class OfferFormDataService
     {
         OfferCompanyService::ensureSchema($pdo);
         $offerCompanies=OfferCompanyService::all($pdo,true);
-        if((int)($offer['offer_company_id']??0)<=0)$offer['offer_company_id']=OfferCompanyService::defaultId($pdo);
+        if((int)($offer['offer_company_id']??0)<=0)$offer['offer_company_id']=$offerId>0
+            ? OfferCompanyService::defaultId($pdo)
+            : OfferCompanyService::defaultIdForUser($pdo, (int)(\current_user_id() ?: 0));
         $selectedOfferCompanyId=(int)($offer['offer_company_id']??0);
         if($selectedOfferCompanyId>0&&!array_filter($offerCompanies,static fn(array $company):bool=>(int)$company['id']===$selectedOfferCompanyId)){
             $inactiveCompany=OfferCompanyService::find($pdo,$selectedOfferCompanyId);if($inactiveCompany)$offerCompanies[]=$inactiveCompany;

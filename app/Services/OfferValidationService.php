@@ -572,7 +572,7 @@ final class OfferValidationService
     
     public static function structureContext(array $blocks): array {
         $context = [
-            'modules' => ['base'=>true,'regular_freight'=>false,'daily_price'=>false],
+            'modules' => ['base'=>true,'intermodal'=>false,'regular_freight'=>false,'daily_price'=>false],
             'cover_customer' => false,
             'logistics_container' => false,
             'contact_container' => false,
@@ -586,6 +586,7 @@ final class OfferValidationService
         ];
     
         foreach ($blocks as $block) {
+            if (OfferStructureService::area($block) === 'intermodal_delivery') { $context['modules']['intermodal'] = true; }
             if (self::isCoverCustomerBlock($block)) { $context['cover_customer'] = true; }
             if (self::isDailyPriceBlock($block)) {
                 $context['modules']['daily_price'] = true;
@@ -629,9 +630,34 @@ final class OfferValidationService
     
     public static function moduleLabels(array $modules): array {
         $labels = ['Basis'];
+        if (!empty($modules['intermodal'])) { $labels[] = 'Intermodal'; }
         if (!empty($modules['regular_freight'])) { $labels[] = 'Reguläre Fracht'; }
         if (!empty($modules['daily_price'])) { $labels[] = 'Tagespreis'; }
         return $labels;
+    }
+
+    public static function companyAssignmentIssue(bool $hasIntermodal, string $companyScope): ?array {
+        $companyScope = strtolower(trim($companyScope));
+        if ($companyScope === '') {
+            return [
+                'title'=>'Ausstellendes Unternehmen fehlt',
+                'message'=>'Bitte zuerst das anbietende Unternehmen festlegen.',
+            ];
+        }
+        $isWeCombi = $companyScope === 'intermodal';
+        if ($hasIntermodal && !$isWeCombi) {
+            return [
+                'title'=>'Falsches Unternehmen für Intermodal',
+                'message'=>'Intermodal-Angebote dürfen ausschließlich von WeCombi ausgestellt werden. Bitte das anbietende Unternehmen korrigieren.',
+            ];
+        }
+        if (!$hasIntermodal && $isWeCombi) {
+            return [
+                'title'=>'WeCombi ohne Intermodal-Leistung',
+                'message'=>'WeCombi ist ausschließlich für Intermodal-Angebote vorgesehen. Bitte das anbietende Unternehmen oder die Angebotsleistungen korrigieren.',
+            ];
+        }
+        return null;
     }
     
     public static function returnUrl(int $offerId, string $suffix = 'saved=1'): string {
@@ -651,7 +677,8 @@ final class OfferValidationService
         }
     
         $pdo=Database::pdo();
-        $offerStmt=$pdo->prepare('SELECT o.*, c.name AS customer_name FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
+        OfferCompanyService::ensureSchema($pdo);
+        $offerStmt=$pdo->prepare('SELECT o.*, c.name AS customer_name, oc.name AS offer_company_name, oc.service_scope AS offer_company_scope FROM offers o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id WHERE o.id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);
         $offer=$offerStmt->fetch() ?: [];
         if(!$offer){
@@ -665,6 +692,13 @@ final class OfferValidationService
         $context = self::structureContext($structureBlocks);
         $result['modules'] = $context['modules'];
         $result['module_labels'] = self::moduleLabels($context['modules']);
+
+        $companyIssue = self::companyAssignmentIssue(!empty($context['modules']['intermodal']), (string)($offer['offer_company_scope'] ?? ''));
+        if ($companyIssue) {
+            self::addIssue($result,'red',(string)$companyIssue['title'],(string)$companyIssue['message'],'/admin/offers/edit?id='.$offerId,'Unternehmen korrigieren',['module'=>'base']);
+        } else {
+            self::addIssue($result,'green','Ausstellendes Unternehmen korrekt',!empty($context['modules']['intermodal'])?'Das Intermodal-Angebot wird von WeCombi ausgestellt.':'Das Angebot ist einer Standardgesellschaft zugeordnet.','','',['module'=>'base']);
+        }
     
         // Administrierbare Grundprüfungen.
         if (self::ruleActive('customer')) {

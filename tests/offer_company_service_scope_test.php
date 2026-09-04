@@ -3,9 +3,32 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__).'/app/Services/OfferCompanyRuleViolation.php';
 require_once dirname(__DIR__).'/app/Services/OfferCompanyService.php';
+require_once dirname(__DIR__).'/app/Services/OfferValidationService.php';
 
 use App\Services\OfferCompanyService;
 use App\Services\OfferCompanyRuleViolation;
+use App\Services\OfferValidationService;
+
+if (!OfferCompanyService::isIntermodalDepartment('Intermodal')) {
+    throw new RuntimeException('Intermodal-Abteilung wird für die Firmenvorauswahl nicht erkannt.');
+}
+if (OfferCompanyService::isIntermodalDepartment('Stückgut')) {
+    throw new RuntimeException('Reguläre Abteilung wird fälschlich als Intermodal erkannt.');
+}
+if (OfferCompanyService::offerNumberForCompanyChange('WL26-00127', 'WL', 'WC') !== 'WC26-00127') {
+    throw new RuntimeException('Firmenkorrektur erhält die laufende Angebotsnummer nicht.');
+}
+$wrongIntermodalCompany = OfferValidationService::companyAssignmentIssue(true, 'all');
+if (($wrongIntermodalCompany['title'] ?? '') !== 'Falsches Unternehmen für Intermodal' || !str_contains((string)($wrongIntermodalCompany['message'] ?? ''), 'ausschließlich von WeCombi')) {
+    throw new RuntimeException('Die Angebotsprüfung blockiert Intermodal unter Wenzel Logistics nicht eindeutig.');
+}
+if (OfferValidationService::companyAssignmentIssue(true, 'intermodal') !== null) {
+    throw new RuntimeException('Ein korrektes WeCombi-Intermodal-Angebot wird fälschlich beanstandet.');
+}
+$weCombiWithoutIntermodal = OfferValidationService::companyAssignmentIssue(false, 'intermodal');
+if (($weCombiWithoutIntermodal['title'] ?? '') !== 'WeCombi ohne Intermodal-Leistung') {
+    throw new RuntimeException('Die Angebotsprüfung erkennt WeCombi ohne Intermodal-Leistung nicht.');
+}
 
 $serviceSource = file_get_contents(dirname(__DIR__).'/app/Services/OfferCompanyService.php');
 if (!is_string($serviceSource) || !str_contains($serviceSource, 'structure_area AS structure_area_key')) {

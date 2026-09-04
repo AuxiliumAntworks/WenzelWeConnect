@@ -291,14 +291,6 @@ final class ContactSettingsController extends AbstractController
                             $_SESSION['contact_save_error'] = 'Bitte eine gültige E-Mail-Adresse eingeben.';
                             redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_invalid#contact-editor');
                         }
-                        $duplicateEmailStmt = $pdo->prepare('SELECT id, name FROM wenzel_contacts WHERE LOWER(TRIM(email))=LOWER(TRIM(:email)) AND id<>:id LIMIT 1');
-                        $duplicateEmailStmt->execute([':email'=>$data[':email'], ':id'=>$id]);
-                        $duplicateContact = $duplicateEmailStmt->fetch(PDO::FETCH_ASSOC);
-                        if ($duplicateContact) {
-                            $duplicateName = trim((string)($duplicateContact['name'] ?? ''));
-                            $_SESSION['contact_save_error'] = 'Die E-Mail-Adresse '.$data[':email'].' ist bereits bei einem Ansprechpartner hinterlegt'.($duplicateName!==''?' ('.$duplicateName.')':'').'.';
-                            redirect('/admin/settings/contacts?'.$deletedContactReturn.($id>0?'edit=contact&id='.$id.'&':'open=contact&').'error=email_duplicate#contact-editor');
-                        }
                     }
                     try {
                         if (isset($_FILES['photo_file'])) {
