@@ -52,6 +52,15 @@
     select.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  function applyCustomerDefaultSales(option) {
+    if (Number(form.dataset.offerId || 0) > 0 || !option) return;
+    var salesId = Number(option.dataset.defaultSalesContactId || 0);
+    if (salesId <= 0) return;
+    var salesInputs = Array.prototype.slice.call(form.querySelectorAll('[data-offer-contact-role="sales"]'));
+    if (!salesInputs.some(function (input) { return Number(input.value || 0) === salesId; })) return;
+    salesInputs.forEach(function (input) { input.checked = Number(input.value || 0) === salesId; });
+  }
+
   function closeResults(box) {
     if (!box) return;
     box.classList.remove('is-open');
@@ -387,6 +396,7 @@
     customerSelect.value = String(option.value);
     customerInput.value = text(option.dataset.customerName || option.textContent);
     if (!preserveContact && previousCustomerId !== String(option.value)) clearContact(false);
+    applyCustomerDefaultSales(option);
     dispatchSelection(customerSelect);
     loadAddresses(Number(option.value), Number(preferredAddressId || 0));
     closeResults(customerResults);

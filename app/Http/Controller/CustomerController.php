@@ -73,6 +73,21 @@ final class CustomerController extends AbstractController
         (new CustomerActionService())->updateRequestAccess();
     }
 
+    public function generatePriceList(): void
+    {
+        (new CustomerActionService())->generatePriceList();
+    }
+
+    public function activatePriceList(): void
+    {
+        (new CustomerActionService())->activatePriceList();
+    }
+
+    public function configureFormPriceList(): void
+    {
+        (new CustomerActionService())->configureFormPriceList();
+    }
+
     public function openByPhone(): string
     {
         return (new CustomerLookupService())->openByPhone();
@@ -176,7 +191,20 @@ final class CustomerController extends AbstractController
         $whereSql = $where ? ' WHERE '.implode(' AND ', $where) : '';
         $countStmt = $pdo->prepare('SELECT COUNT(DISTINCT c.id)'.$from.$whereSql);
         $countStmt->execute($params);
-        $pagination = \wenzel_admin_pagination_state((int)($countStmt->fetchColumn() ?: 0), 25);
+        $customerTotal = (int)($countStmt->fetchColumn() ?: 0);
+        $customerPerPageOptions = [100, 250, 500];
+        $customerPerPage = (int)($_GET['per_page'] ?? 100);
+        if (!in_array($customerPerPage, $customerPerPageOptions, true)) { $customerPerPage = 100; }
+        $customerPageCount = max(1, (int)ceil(max(0, $customerTotal) / $customerPerPage));
+        $customerPage = min(max(1, (int)($_GET['page'] ?? 1)), $customerPageCount);
+        $pagination = [
+            'total' => $customerTotal,
+            'per_page' => $customerPerPage,
+            'page' => $customerPage,
+            'pages' => $customerPageCount,
+            'offset' => ($customerPage - 1) * $customerPerPage,
+            'allowed' => $customerPerPageOptions,
+        ];
 
         $sql = 'SELECT c.*, CONCAT_WS(" | ",'
             .'NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN cei.source_customer_number IS NOT NULL AND TRIM(cei.source_customer_number)<>"" THEN CONCAT("SN:",cei.source_customer_number) END ORDER BY cei.source_customer_number SEPARATOR " | "),""),'

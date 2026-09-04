@@ -64,6 +64,27 @@ final class PublicRequestFormatter
 
     public static function avisoLabel(array $r): string { $type=PublicRequestTransitTimeService::normalizeAvisoType((string)($r['delivery_aviso_type'] ?? ''), !empty($r['delivery_aviso_requested'])); return PublicRequestTransitTimeService::avisoLabel($type); }
 
+    public static function loadItemsText(array $items): string
+    {
+        $lines=[];
+        foreach ($items as $item) {
+            $label=(string)($item['custom_label'] ?: self::packageLabel((string)($item['package_type'] ?? '')));
+            $dims=array_filter([$item['length_cm']??null,$item['width_cm']??null,$item['height_cm']??null],static fn($v): bool=>$v!==null&&$v!=='');
+            $line=(int)($item['quantity']??0).' × '.$label.' · '.number_format((float)($item['weight_per_colli_kg']??0),2,',','.').' kg je Colli';
+            if(count($dims)===3){$line.=' · '.implode(' × ',array_map(static fn($v): string=>number_format((float)$v,2,',','.'),$dims)).' cm';}
+            if(!empty($item['goods_description'])){$line.=' · '.(string)$item['goods_description'];}
+            $lines[]=$line;
+        }
+        return implode("\n",$lines);
+    }
+
+    public static function selectedServicesText(array $items): string
+    {
+        $lines=[];
+        foreach($items as $item){$lines[]=(string)$item['title'].' · '.number_format((float)($item['line_total']??$item['unit_price']??0),2,',','.').' '.(string)($item['currency']??'EUR');}
+        return implode("\n",$lines);
+    }
+
     public static function summary(array $r): string { $lines=[];$yn=['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'];$fmt=static fn($v,$dec=2)=>$v!==null&&$v!==''?number_format((float)$v,$dec,',','.'):'';
     $requestKind=\App\Services\PublicRequestFormatter::kindLabel((string)($r['request_kind']??'request'));$lines[]='Externe '.$requestKind.' über öffentliches Formular';$lines[]='';$lines[]='Kontakt';$lines[]='Firma: '.(string)($r['company_name']??'');$lines[]='Ansprechpartner: '.(string)($r['contact_name']??'');$lines[]='E-Mail: '.(string)($r['email']??'');$lines[]='Telefon: '.(string)($r['phone']??'');if(!empty($r['uid_number']))$lines[]='UID: '.(string)$r['uid_number'];$lines[]='';$lines[]='Art: '.$requestKind;$lines[]='Leistung: '.\App\Services\PublicRequestFormatter::serviceLabel((string)($r['service_type']??''));$lines[]='';
     $lines[]='Abholung: '.trim((string)($r['pickup_zip']??'').' '.(string)($r['pickup_city']??'').', '.(string)($r['pickup_country']??'')); if(!empty($r['pickup_company']))$lines[]='Abholfirma: '.(string)$r['pickup_company']; if(!empty($r['pickup_street']))$lines[]='Abholstraße: '.(string)$r['pickup_street']; if(!empty($r['pickup_equipment']))$lines[]='Abholequipment: '.\App\Services\PublicRequestFormatter::equipmentLabel((string)$r['pickup_equipment']); if(!empty($r['pickup_date'])||!empty($r['pickup_time_window']))$lines[]='Abholtermin:'."\n".\App\Services\PublicRequestFormatter::datetimeLines($r['pickup_date']??'', $r['pickup_time_window']??'');

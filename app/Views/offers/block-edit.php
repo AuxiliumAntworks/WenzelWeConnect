@@ -843,7 +843,10 @@ HTML;
     }
     if ($editorKind === 'sea_freight') {
         $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);
-        echo \App\Services\SeaFreightRenderer::formHtml($blockData['sea_freight'] ?? $blockData, $seaOfferValidUntil);
+        $seaEditorData = $blockData['sea_freight'] ?? $blockData;
+        $seaCostDefinitions = \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block);
+        $seaEditorData['extra_definitions'] = $seaCostDefinitions;
+        echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions);
     }
     if ($editorKind === 'service_options') {
         echo offer_service_options_form_html($blockData['service_options'] ?? [], 'service', $block, $blockData);

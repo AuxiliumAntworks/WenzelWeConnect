@@ -17,23 +17,125 @@ final class SeaFreightOfferService
         return ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
     }
 
-    public static function extraDefinitions(): array
+    public static function incotermDescriptions(): array
     {
         return [
-            'bill_of_lading' => ['title' => 'Bill of Lading', 'mode' => 'absolute', 'value' => '75', 'suffix' => 'EUR'],
-            'export_declaration' => ['title' => 'Ausfuhranmeldung', 'mode' => 'absolute', 'value' => '65', 'suffix' => 'EUR', 'note' => 'inkl. 3 Zolltarifnummern'],
-            'import_customs' => ['title' => 'Importverzollungshandling', 'mode' => 'absolute', 'value' => '75', 'suffix' => 'EUR'],
-            'customs_outlay' => ['title' => 'Zoll', 'mode' => 'text', 'value' => 'laut Auslage', 'suffix' => ''],
-            'cash_advance' => ['title' => 'Barvorlage auf anfallenden Zoll', 'mode' => 'percent', 'value' => '3', 'suffix' => '%'],
-            'eust_direct' => ['title' => 'EUSt', 'mode' => 'text', 'value' => 'direkt auf Abgabenkonto', 'suffix' => ''],
-            'insurance' => ['title' => 'Transportversicherung, falls über uns', 'mode' => 'permille', 'value' => '3', 'suffix' => '‰', 'note' => 'aus Warenwert + Frachtkosten'],
+            'EXW'=>'Ab Werk',
+            'FCA'=>'Frei Frachtführer',
+            'FAS'=>'Frei Längsseite Schiff',
+            'FOB'=>'Frei an Bord',
+            'CFR'=>'Kosten und Fracht',
+            'CIF'=>'Kosten, Versicherung und Fracht',
+            'CPT'=>'Frachtfrei',
+            'CIP'=>'Frachtfrei versichert',
+            'DAP'=>'Geliefert benannter Ort',
+            'DPU'=>'Geliefert benannter Ort entladen',
+            'DDP'=>'Geliefert verzollt',
         ];
     }
 
-    public static function emptyRelation(): array
+    public static function extraDefinitions(mixed $raw = null): array
+    {
+        if ($raw === null) {
+            $raw = self::defaultExtraDefinitions();
+        }
+        if (!is_array($raw)) {
+            return self::defaultExtraDefinitions();
+        }
+
+        $definitions = [];
+        $usedCodes = [];
+        foreach ($raw as $key => $row) {
+            if (!is_array($row)) { continue; }
+            $title = trim((string)($row['title'] ?? $row['label'] ?? ''));
+            if ($title === '') { continue; }
+            $code = self::costCode((string)($row['code'] ?? (is_string($key) ? $key : '')), $title);
+            $baseCode = $code;
+            $suffix = 2;
+            while (isset($usedCodes[$code])) { $code = $baseCode.'_'.$suffix++; }
+            $usedCodes[$code] = true;
+
+            $mode = strtolower(trim((string)($row['mode'] ?? 'flat')));
+            if ($mode === 'absolute') { $mode = 'flat'; }
+            if (!in_array($mode, ['flat', 'percent', 'permille', 'text'], true)) { $mode = 'flat'; }
+            $basis = strtolower(trim((string)($row['basis'] ?? 'none')));
+            if (!in_array($basis, ['none', 'goods_value', 'goods_and_freight', 'freight_costs'], true)) { $basis = 'none'; }
+            $preset = strtolower(trim((string)($row['preset'] ?? 'none')));
+            if (!in_array($preset, ['none', 'export', 'import', 'both'], true)) { $preset = 'none'; }
+            $unit = trim((string)($row['unit'] ?? $row['suffix'] ?? ''));
+            if ($unit === '') {
+                $unit = match ($mode) { 'flat' => 'EUR', 'percent' => '%', 'permille' => '‰', default => '' };
+            }
+            $definitions[$code] = [
+                'code' => $code,
+                'title' => mb_substr($title, 0, 180),
+                'note' => mb_substr(trim((string)($row['note'] ?? '')), 0, 500),
+                'mode' => $mode,
+                'value' => mb_substr(trim((string)($row['value'] ?? '')), 0, 80),
+                'unit' => mb_substr($unit, 0, 30),
+                'suffix' => mb_substr($unit, 0, 30),
+                'basis' => $basis,
+                'preset' => $preset,
+                'sort_order' => (int)($row['sort_order'] ?? ((count($definitions) + 1) * 10)),
+            ];
+        }
+        uasort($definitions, static fn(array $a, array $b): int => [$a['sort_order'], $a['title']] <=> [$b['sort_order'], $b['title']]);
+        return $definitions;
+    }
+
+    public static function definitionsFromPost(mixed $raw): array
+    {
+        return self::extraDefinitions(is_array($raw) ? $raw : []);
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function definitionsFromBlock(array $block): array
+    {
+        foreach (['library_default_data_json', 'default_data_json'] as $field) {
+            $decoded = json_decode((string)($block[$field] ?? ''), true);
+            if (!is_array($decoded)) { continue; }
+            $sea = isset($decoded['sea_freight']) && is_array($decoded['sea_freight']) ? $decoded['sea_freight'] : $decoded;
+            if (array_key_exists('extra_definitions', $sea)) {
+                return self::extraDefinitions($sea['extra_definitions']);
+            }
+        }
+        return self::extraDefinitions();
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function definitionsForOfferData(mixed $raw, array $block): array
+    {
+        $raw = is_array($raw) ? $raw : [];
+        if (isset($raw['sea_freight']) && is_array($raw['sea_freight'])) {
+            $raw = $raw['sea_freight'];
+        }
+        if (array_key_exists('extra_definitions', $raw)) {
+            return self::extraDefinitions($raw['extra_definitions']);
+        }
+        return self::definitionsFromBlock($block);
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function definitionsForBlockInstance(array $block): array
+    {
+        $raw = json_decode((string)($block['data_json'] ?? ''), true);
+        return self::definitionsForOfferData(is_array($raw) ? $raw : [], $block);
+    }
+
+    public static function basisLabel(string $basis): string
+    {
+        return [
+            'none' => '',
+            'goods_value' => 'vom Warenwert',
+            'goods_and_freight' => 'von Warenwert und Frachtkosten',
+            'freight_costs' => 'von den Frachtkosten',
+        ][$basis] ?? '';
+    }
+
+    public static function emptyRelation(?array $definitions = null): array
     {
         $extras = [];
-        foreach (self::extraDefinitions() as $code => $definition) {
+        foreach (self::extraDefinitions($definitions) as $code => $definition) {
             $extras[$code] = [
                 'enabled' => false,
                 'value' => (string)$definition['value'],
@@ -61,30 +163,36 @@ final class SeaFreightOfferService
         ];
     }
 
-    public static function emptyData(string $validUntil = ''): array
+    public static function emptyData(string $validUntil = '', ?array $definitions = null): array
     {
+        $definitions = self::extraDefinitions($definitions);
         return [
-            'relations' => [self::emptyRelation()],
+            'relations' => [self::emptyRelation($definitions)],
             'valid_until' => self::date($validUntil),
             'validity_basis' => 'shipment',
+            'extra_definitions' => $definitions,
+            'show_incoterm_legend_pdf' => true,
         ];
     }
 
-    public static function effectiveData(mixed $raw, string $validUntil = ''): array
+    public static function effectiveData(mixed $raw, string $validUntil = '', ?array $definitions = null): array
     {
         $raw = is_array($raw) ? $raw : [];
         if (isset($raw['sea_freight']) && is_array($raw['sea_freight'])) {
             $raw = $raw['sea_freight'];
         }
 
+        $definitions = self::extraDefinitions(
+            array_key_exists('extra_definitions', $raw) ? $raw['extra_definitions'] : $definitions
+        );
         $relations = [];
         foreach ((array)($raw['relations'] ?? []) as $relation) {
             if (is_array($relation)) {
-                $relations[] = self::normalizeRelation($relation);
+                $relations[] = self::normalizeRelation($relation, $definitions);
             }
         }
         if (!$relations) {
-            $relations[] = self::emptyRelation();
+            $relations[] = self::emptyRelation($definitions);
         }
 
         $basis = strtolower(trim((string)($raw['validity_basis'] ?? 'shipment')));
@@ -96,13 +204,17 @@ final class SeaFreightOfferService
             'relations' => $relations,
             'valid_until' => self::date($validUntil !== '' ? $validUntil : (string)($raw['valid_until'] ?? '')),
             'validity_basis' => $basis,
+            'extra_definitions' => $definitions,
+            'show_incoterm_legend_pdf' => array_key_exists('show_incoterm_legend_pdf', $raw)
+                ? self::truthy($raw['show_incoterm_legend_pdf'])
+                : true,
         ];
     }
 
-    public static function dataFromPost(array $existing = [], string $validUntil = ''): array
+    public static function dataFromPost(array $existing = [], string $validUntil = '', ?array $definitions = null): array
     {
         $postedRelations = $_POST['sea_relations'] ?? null;
-        $raw = self::effectiveData($existing, $validUntil);
+        $raw = self::effectiveData($existing, $validUntil, $definitions);
         if (is_array($postedRelations)) {
             $raw['relations'] = $postedRelations;
         }
@@ -112,7 +224,13 @@ final class SeaFreightOfferService
         if (isset($_POST['sea_valid_until']) && trim((string)$_POST['sea_valid_until']) !== '') {
             $raw['valid_until'] = (string)$_POST['sea_valid_until'];
         }
-        return self::effectiveData($raw, $validUntil);
+        if (isset($_POST['sea_incoterm_legend_setting_present'])) {
+            $raw['show_incoterm_legend_pdf'] = isset($_POST['sea_show_incoterm_legend_pdf']);
+        }
+        if ($definitions !== null) {
+            $raw['extra_definitions'] = self::extraDefinitions($definitions);
+        }
+        return self::effectiveData($raw, $validUntil, $definitions);
     }
 
     public static function validUntilForOffer(PDO $pdo, int $offerId): string
@@ -137,9 +255,9 @@ final class SeaFreightOfferService
             || trim((string)$relation['price']) !== '';
     }
 
-    private static function normalizeRelation(array $raw): array
+    private static function normalizeRelation(array $raw, ?array $definitions = null): array
     {
-        $relation = self::emptyRelation();
+        $relation = self::emptyRelation($definitions);
         foreach (array_keys($relation) as $key) {
             if ($key === 'extras') {
                 continue;
@@ -159,7 +277,7 @@ final class SeaFreightOfferService
         $relation['free_time_hours'] = self::unsignedDecimal((string)$relation['free_time_hours'], '2');
         $relation['transit_days'] = self::unsignedDecimal((string)$relation['transit_days'], '');
 
-        $definitions = self::extraDefinitions();
+        $definitions = self::extraDefinitions($definitions);
         $postedExtras = isset($raw['extras']) && is_array($raw['extras']) ? $raw['extras'] : [];
         foreach ($definitions as $code => $definition) {
             $posted = isset($postedExtras[$code]) && is_array($postedExtras[$code]) ? $postedExtras[$code] : [];
@@ -169,6 +287,30 @@ final class SeaFreightOfferService
             ];
         }
         return $relation;
+    }
+
+    private static function defaultExtraDefinitions(): array
+    {
+        return [
+            'bill_of_lading' => ['code'=>'bill_of_lading','title'=>'Bill of Lading','note'=>'','mode'=>'flat','value'=>'75','unit'=>'EUR','suffix'=>'EUR','basis'=>'none','preset'=>'export','sort_order'=>10],
+            'export_declaration' => ['code'=>'export_declaration','title'=>'Ausfuhranmeldung','note'=>'inkl. 3 Zolltarifnummern','mode'=>'flat','value'=>'65','unit'=>'EUR','suffix'=>'EUR','basis'=>'none','preset'=>'export','sort_order'=>20],
+            'import_customs' => ['code'=>'import_customs','title'=>'Importverzollungshandling','note'=>'','mode'=>'flat','value'=>'75','unit'=>'EUR','suffix'=>'EUR','basis'=>'none','preset'=>'import','sort_order'=>30],
+            'customs_outlay' => ['code'=>'customs_outlay','title'=>'Zoll','note'=>'','mode'=>'text','value'=>'laut Auslage','unit'=>'','suffix'=>'','basis'=>'none','preset'=>'import','sort_order'=>40],
+            'cash_advance' => ['code'=>'cash_advance','title'=>'Barvorlage auf anfallenden Zoll','note'=>'','mode'=>'percent','value'=>'3','unit'=>'%','suffix'=>'%','basis'=>'none','preset'=>'import','sort_order'=>50],
+            'eust_direct' => ['code'=>'eust_direct','title'=>'EUSt','note'=>'','mode'=>'text','value'=>'direkt auf Abgabenkonto','unit'=>'','suffix'=>'','basis'=>'none','preset'=>'import','sort_order'=>60],
+            'insurance' => ['code'=>'insurance','title'=>'Transportversicherung, falls über uns','note'=>'','mode'=>'permille','value'=>'3','unit'=>'‰','suffix'=>'‰','basis'=>'goods_and_freight','preset'=>'none','sort_order'=>70],
+        ];
+    }
+
+    private static function costCode(string $code, string $title): string
+    {
+        $code = strtolower(trim($code));
+        $code = preg_replace('/[^a-z0-9_.-]+/', '_', $code) ?: '';
+        $code = trim($code, '_.-');
+        if ($code !== '') { return substr($code, 0, 80); }
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title) ?: $title;
+        $code = strtolower(trim((string)preg_replace('/[^a-zA-Z0-9]+/', '_', $ascii), '_'));
+        return substr($code !== '' ? $code : 'separate_kosten', 0, 80);
     }
 
     private static function incoterm(string $value, string $fallback): string

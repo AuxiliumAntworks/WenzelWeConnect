@@ -40,6 +40,8 @@ final class PublicRequestMailService
             $box('Sendung', ['Lademittel'=>trim((string)($r['package_count']??'').' '.\App\Services\PublicRequestFormatter::packageLabel((string)($r['package_type']??''))),'Gewicht'=>$fmt($r['weight_kg']??'').' kg','Stapelbar'=>['yes'=>'Ja','no'=>'Nein','unknown'=>'Unbekannt'][(string)($r['stackable']??'unknown')]??'Unbekannt','Gefahrgut'=>!empty($r['dangerous_goods'])?'Ja':'Nein','Maße'=>implode(' · ',$dimensions),'Lademeter'=>$fmt($r['loading_meter']??'',3),'Volumen'=>($r['volume_m3']??'')!==''?$fmt($r['volume_m3'],3).' m³':'','Warenwert'=>($r['goods_value']??'')!==''?$fmt($r['goods_value']).' EUR':'','Ware'=>$r['goods_description']??'']),
             $box('Zusatzinfos', ['Regelmäßigkeit'=>\App\Services\PublicRequestFormatter::frequencyLabel((string)($r['frequency']??'')),'Zielpreis / Budget'=>$r['target_price']??'','Aktueller Dienstleister'=>$r['current_forwarder']??'','Telefonkontakt'=>!empty($r['phone_contact_requested'])?'Ja':'Nein','Bemerkung'=>$r['notes']??'']),
         ];
+        if (!empty($r['load_items'])) { $boxes[]=$box('Ladungspositionen',['Positionen'=>PublicRequestFormatter::loadItemsText((array)$r['load_items']),'Gesamtgewicht'=>$fmt($r['weight_kg']??0).' kg']); }
+        if (!empty($r['selected_services'])) { $boxes[]=$box('Gewählte Leistungen',['Leistungen'=>PublicRequestFormatter::selectedServicesText((array)$r['selected_services']),'Gesamt'=>$fmt($r['selected_service_total']??0).' '.(string)($r['selected_service_currency']??'EUR')]); }
         $html='<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">';
         foreach($boxes as $boxHtml){ $html.=$boxHtml; }
         return $html.'</table>';

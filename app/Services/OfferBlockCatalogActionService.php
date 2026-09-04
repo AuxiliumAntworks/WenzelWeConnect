@@ -366,6 +366,27 @@ final class OfferBlockCatalogActionService
                 'loaded_from_block' => true,
                 'default_edit_status' => offer_block_normalize_edit_status($_POST['default_edit_status'] ?? 'open'),
             ];
+            if (offer_block_editor_kind($editBlock) === 'sea_freight') {
+                $seaDefinitions = array_key_exists('sea_extra_definitions', $_POST)
+                    ? SeaFreightOfferService::definitionsFromPost($_POST['sea_extra_definitions'])
+                    : SeaFreightOfferService::definitionsFromBlock($editBlock);
+                $existingSeaData = isset($existingDefaultData['sea_freight']) && is_array($existingDefaultData['sea_freight'])
+                    ? $existingDefaultData['sea_freight']
+                    : [];
+                unset($existingSeaData['extra_definitions']);
+                if (isset($_POST['sea_default_incoterm_legend_setting_present'])) {
+                    $existingSeaData['show_incoterm_legend_pdf'] = isset($_POST['sea_default_show_incoterm_legend_pdf']);
+                } elseif (!array_key_exists('show_incoterm_legend_pdf', $existingSeaData)) {
+                    $existingSeaData['show_incoterm_legend_pdf'] = true;
+                }
+                $defaultData['editor'] = 'sea_freight';
+                $defaultData['sea_freight'] = SeaFreightOfferService::effectiveData(
+                    $existingSeaData,
+                    (string)($existingSeaData['valid_until'] ?? ''),
+                    $seaDefinitions
+                );
+                $defaultData['sea_freight']['extra_definitions'] = $seaDefinitions;
+            }
             if ($id > 0) {
                 $postedBlockName = trim((string)($_POST['block_name'] ?? ''));
                 $postedBlockCode = trim((string)($_POST['block_code'] ?? ''));
@@ -521,6 +542,7 @@ final class OfferBlockCatalogActionService
                     'applied_existing_instances'=>$appliedExistingAlignCount,
                     'default_edit_status'=>$defaultData['default_edit_status'] ?? 'open',
                     'applied_existing_edit_status'=>$appliedExistingStatusCount ?? 0,
+                    'sea_extra_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['extra_definitions'] ?? []) : null,
                 ]);
             }
             redirect('/admin/offers/blocks/?edit='.$id.'&saved=1'.(((int)($appliedExistingAlignCount ?? 0) > 0) ? '&align_applied='.(int)$appliedExistingAlignCount : '').(((int)($appliedExistingStatusCount ?? 0) > 0) ? '&status_applied='.(int)$appliedExistingStatusCount : ''));

@@ -44,7 +44,7 @@ if (empty($relation['extras']['insurance']['enabled'])) {
 }
 
 $pdf = SeaFreightRenderer::pdfHtml($data);
-foreach (['FCA 8600 Bruck/Mur', 'DAP Maseru, Lesotho', 'EUR 4.950,00', '20 ft DC', 'MAERSK LINE', 'ca. 40 Tage', 'Bill of Lading', '3 ‰', '30.06.2026 (Verschiffungsdatum)'] as $expected) {
+foreach (['FCA 8600 Bruck/Mur', 'DAP Maseru, Lesotho', 'EUR 4.950,00', '20 ft DC', 'MAERSK LINE', 'ca. 40 Tage', 'Bill of Lading', '3 ‰', '30.06.2026 (Verschiffungsdatum)', 'Incoterms® 2020:', 'FCA – Frei Frachtführer', 'DAP – Geliefert benannter Ort', 'font-size:6.5pt'] as $expected) {
     if (!str_contains($pdf, $expected)) {
         throw new RuntimeException('Seefracht-PDF-Ausgabe fehlt: '.$expected);
     }
@@ -56,10 +56,21 @@ if (!str_contains($plain, 'Bruck/Mur – Bremerhaven – Durban – Maseru') || 
 }
 
 $form = SeaFreightRenderer::formHtml($data, '2026-07-31');
-foreach (['data-sea-duplicate', 'data-sea-add', 'data-sea-preset="export"', 'Transportdetails', 'Separate Kosten', '2026-07-31'] as $expected) {
+foreach (['data-sea-duplicate', 'data-sea-add', 'data-sea-preset="export"', 'Transportdetails', 'Separate Kosten', '2026-07-31', 'sea_show_incoterm_legend_pdf'] as $expected) {
     if (!str_contains($form, $expected)) {
         throw new RuntimeException('Schneller Seefracht-Editor fehlt: '.$expected);
     }
+}
+$withoutLegend = $data;
+$withoutLegend['show_incoterm_legend_pdf'] = false;
+if (str_contains(SeaFreightRenderer::pdfHtml($withoutLegend), 'Incoterms® 2020:')) {
+    throw new RuntimeException('Deaktivierte Incoterm-Legende wird weiterhin im PDF ausgegeben.');
+}
+$cfrLegendData = $data;
+$cfrLegendData['relations'][0]['origin_incoterm'] = 'CFR';
+$cfrLegendPdf = SeaFreightRenderer::pdfHtml($cfrLegendData);
+if (!str_contains($cfrLegendPdf, 'CFR – Kosten und Fracht') || str_contains($cfrLegendPdf, 'FCA – Frei Frachtführer')) {
+    throw new RuntimeException('Incoterm-Legende enthält nicht ausschließlich die verwendeten Kürzel.');
 }
 if (OfferBlockEditorRegistry::label('sea_freight') !== 'Seefracht') {
     throw new RuntimeException('Seefracht-Editor fehlt im zentralen Editor-Katalog.');

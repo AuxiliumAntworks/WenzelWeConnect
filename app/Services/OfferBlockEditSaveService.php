@@ -241,10 +241,12 @@ final class OfferBlockEditSaveService
             }
 
             if ($saveEditorKind === 'sea_freight') {
+                $existingSeaFreightData = $existingData['sea_freight'] ?? $existingData;
                 $dataJson['editor'] = 'sea_freight';
                 $dataJson['sea_freight'] = \App\Services\SeaFreightOfferService::dataFromPost(
-                    $existingData['sea_freight'] ?? $existingData,
-                    \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, $offerId)
+                    $existingSeaFreightData,
+                    \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, $offerId),
+                    \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block)
                 );
             }
     

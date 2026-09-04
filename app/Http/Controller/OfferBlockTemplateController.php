@@ -289,7 +289,28 @@ final class OfferBlockTemplateController extends AbstractController
         $pdo->prepare(
             'INSERT INTO offer_block_template_sets ('.implode(',', $insertColumns).') VALUES ('.implode(',', $insertValues).')'
         )->execute($parameters);
-        return (int)$pdo->lastInsertId();
+
+        // AuditedPDO schreibt nach dem fachlichen INSERT zusätzlich ins Änderungsprotokoll.
+        // PDO::lastInsertId() kann deshalb bereits die Audit-ID liefern. Der tabellengebundene
+        // Snapshot wird gegen den eindeutigen Vorlagencode geprüft und notfalls darüber aufgelöst.
+        $templateId = method_exists($pdo, 'lastInsertIdForTable')
+            ? (int)$pdo->lastInsertIdForTable('offer_block_template_sets')
+            : (int)$pdo->lastInsertId();
+        $code = trim((string)($values['code'] ?? ''));
+        if ($templateId > 0 && $code !== '') {
+            $verify = $pdo->prepare('SELECT id FROM offer_block_template_sets WHERE id=:id AND code=:code LIMIT 1');
+            $verify->execute([':id' => $templateId, ':code' => $code]);
+            $templateId = (int)($verify->fetchColumn() ?: 0);
+        }
+        if ($templateId <= 0 && $code !== '') {
+            $lookup = $pdo->prepare('SELECT id FROM offer_block_template_sets WHERE code=:code LIMIT 1');
+            $lookup->execute([':code' => $code]);
+            $templateId = (int)($lookup->fetchColumn() ?: 0);
+        }
+        if ($templateId <= 0) {
+            throw new RuntimeException('Die neu angelegte Angebotsvorlage konnte nicht eindeutig bestimmt werden.');
+        }
+        return $templateId;
     }
 
     /** @param array<string,mixed> $columns @param list<int> $blockIds */

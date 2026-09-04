@@ -4,8 +4,9 @@ $revenueOnly = isset($revenueOnly) ? (bool)$revenueOnly : true;
 $revenueFilterAvailable = !empty($revenueFilterAvailable);
 
 \page_start('Kunden', 'Interne Kundenverwaltung als Grundlage für Angebote und Kalkulationen.');
+echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=7">';
 
-$customerSortUrl = static function (string $column) use ($q, $status, $tagIds, $revenueOnly, $initial, $sort, $direction): string {
+$customerSortUrl = static function (string $column) use ($q, $status, $tagIds, $revenueOnly, $initial, $sort, $direction, $pagination): string {
     $nextDirection = ($sort === $column && $direction === 'asc') ? 'desc' : 'asc';
     return '/admin/customers?'.http_build_query(array_filter([
         'q' => $q,
@@ -15,7 +16,7 @@ $customerSortUrl = static function (string $column) use ($q, $status, $tagIds, $
         'initial' => $initial,
         'sort' => $column,
         'direction' => $nextDirection,
-        'per_page' => (int)($_GET['per_page'] ?? 25),
+        'per_page' => (int)($pagination['per_page'] ?? 100),
         'page' => 1,
     ], static fn($value) => $value !== ''));
 };
@@ -51,7 +52,9 @@ if (!empty($customerTagsReady)) {
     }
     $tagFilter .= '</div><div class="wc-tag-picker__footer"><span id="customerTagFilterHint">Nur Unternehmen mit allen ausgewählten Tags.</span><strong data-wc-tag-picker-count>'.$selectedTagLabel.'</strong></div></div></details></div>';
 }
-echo '<div class="w-actionbar w-offers-actionbar"><form class="w-filter-grid" method="get" id="customerLiveSearchForm"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label>Suche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Nummer, UID, Ort oder Tag" value="'.e($q).'"></div><div><label>Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div>'.$tagFilter.$revenueCheckbox.'<div><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button></div><div><a class="uk-button uk-button-default" href="/admin/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><a class="uk-button w-primary" href="/admin/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
+$activeCustomerFilterCount = ($q !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($tagIds ? 1 : 0) + (!$revenueOnly && $revenueFilterAvailable ? 1 : 0);
+$customerFiltersOpen = $activeCustomerFilterCount > 0;
+echo '<div class="w-actionbar w-offers-actionbar w-mobile-list-toolbar w-customer-list-toolbar"><input class="w-mobile-list-filter-control" id="customerMobileFilterToggle" type="checkbox" aria-controls="customerLiveSearchForm"'.($customerFiltersOpen?' checked':'').'><label class="w-mobile-list-filter-toggle" for="customerMobileFilterToggle"><span class="w-mobile-list-filter-toggle__label"><span uk-icon="settings"></span> Suche &amp; Filter'.($activeCustomerFilterCount?'<span class="w-mobile-list-filter-toggle__count">'.$activeCustomerFilterCount.'</span>':'').'</span><span class="w-mobile-list-filter-toggle__chevron" uk-icon="chevron-down"></span></label><form class="w-filter-grid w-mobile-list-filters" method="get" id="customerLiveSearchForm"><input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><input type="hidden" name="sort" id="customerLiveSearchSort" value="'.e($sort).'"><input type="hidden" name="direction" id="customerLiveSearchDirection" value="'.e($direction).'"><input type="hidden" name="initial" id="customerAlphabetInitial" value="'.e($initial).'"><div><label>Suche</label><input class="uk-input" id="customerLiveSearchInput" name="q" type="search" autocomplete="off" placeholder="Name, Nummer, UID, Ort oder Tag" value="'.e($q).'"></div><div><label>Status</label><select class="uk-select" id="customerLiveSearchStatus" name="status"><option value="">Alle Stati</option><option value="active"'.selected($status,'active').'>aktiv</option><option value="inactive"'.selected($status,'inactive').'>inaktiv</option><option value="blocked"'.selected($status,'blocked').'>gesperrt</option><option value="archived"'.selected($status,'archived').'>archiviert</option></select></div>'.$tagFilter.$revenueCheckbox.'<div><button class="uk-button uk-button-default" type="submit"><span uk-icon="search"></span> Suchen</button></div><div><a class="uk-button uk-button-default" href="/admin/customers?_filter_reset=1" id="customerLiveSearchReset" data-filter-reset="true"><span uk-icon="refresh"></span> Suche zurücksetzen</a></div></form><div class="w-actions"><a class="uk-button w-primary" href="/admin/customers/create"><span uk-icon="plus"></span> Kunde anlegen</a></div></div>';
 
 $alphabetBase = ['status'=>$status,'tag_ids'=>$tagIds,'revenue_only'=>!empty($revenueOnly) ? '1' : '0','sort'=>$sort,'direction'=>$direction,'per_page'=>(int)$pagination['per_page'],'page'=>1];
 echo '<nav class="w-customer-alpha" aria-label="Unternehmen nach Anfangsbuchstaben filtern">';
@@ -64,13 +67,13 @@ foreach (array_merge($customerAlphabet, ['#']) as $letter) {
     $letterLabel = $letter === '#' ? 'Zahlen und Sonderzeichen' : 'Unternehmen mit '. $letter;
     echo '<a class="'.($initial === $letter ? 'is-active' : '').'" href="'.e($letterUrl).'" title="'.e($letterLabel).'" aria-label="'.e($letterLabel).'"'.($initial === $letter ? ' aria-current="page"' : '').'>'.e($letter).'</a>';
 }
-echo '</nav><div id="customerLiveSearchFeedback" class="w-small w-muted uk-margin-small-bottom" aria-live="polite"></div>';
+echo '</nav><div id="customerLiveSearchFeedback" class="w-small w-muted w-mobile-list-feedback" aria-live="polite"></div>';
 echo wenzel_admin_pagination_controls($pagination);
 
 $customerRevenueHeaders = $customerRevenueOverviewVisible
     ? '<th class="uk-text-right w-customer-revenue"><span class="w-customer-revenue-head"><span>Umsatz '.e($customerRevenueYearShort).'</span><span>Umsatz</span></span></th>'
     : '';
-echo '<div class="uk-card uk-card-default w-card w-table-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle"><thead><tr><th>'.$customerSortHead('name','Kunde').'</th><th>'.$customerSortHead('system_numbers','SN/TL').'</th><th>'.$customerSortHead('city','Ort').'</th>'.$customerRevenueHeaders.'<th>'.$customerSortHead('status','Status').'</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerLiveSearchResults">';
+echo '<div class="uk-card uk-card-default w-card w-table-card w-entity-mobile-list-card w-customer-list-card"><table class="uk-table uk-table-divider uk-table-hover uk-table-middle w-entity-mobile-list w-customer-list-table"><thead><tr><th class="w-customer-name-cell">'.$customerSortHead('name','Kunde').'</th><th>'.$customerSortHead('system_numbers','SN/TL').'</th><th>'.$customerSortHead('city','Ort').'</th>'.$customerRevenueHeaders.'<th>'.$customerSortHead('status','Status').'</th><th class="uk-text-right">Aktion</th></tr></thead><tbody id="customerLiveSearchResults">';
 foreach ($customers as $c) {
     $customerId = (int)$c['id'];
     $customerMainNumber = trim((string)($c['main_customer_number'] ?? ''));
@@ -86,15 +89,23 @@ foreach ($customers as $c) {
     }
 
     $revenueCells = '';
+    $mobileRevenueFacts = '';
     if ($customerRevenueOverviewVisible) {
         $revenueValues = $customerRevenueOverview[$customerId] ?? ['current_year'=>0.0, 'total'=>0.0];
         $currentYearUrl = '/admin/customers/show?'.http_build_query(['id'=>$customerId,'revenue_year'=>$customerRevenueYear]).'#customer-tab-revenue';
         $totalRevenueUrl = '/admin/customers/show?'.http_build_query(['id'=>$customerId,'revenue_year'=>'all']).'#customer-tab-revenue';
-        $revenueCells = '<td class="uk-text-right w-customer-revenue"><div class="w-customer-revenue-stack"><a class="w-customer-revenue-value" href="'.e($currentYearUrl).'" title="Umsatz '.$customerRevenueYear.' aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['current_year'],2,',','.').' €</strong></a><a class="w-customer-revenue-value" href="'.e($totalRevenueUrl).'" title="Gesamtumsatz aus Shipping.net und Translogica öffnen"><strong>'.number_format((float)$revenueValues['total'],2,',','.').' €</strong></a></div></td>';
+        $currentYearRevenue = number_format((float)$revenueValues['current_year'],2,',','.').' €';
+        $totalRevenue = number_format((float)$revenueValues['total'],2,',','.').' €';
+        $revenueCells = '<td class="uk-text-right w-customer-revenue w-mobile-list-secondary-cell"><div class="w-customer-revenue-stack"><a class="w-customer-revenue-value" href="'.e($currentYearUrl).'" title="Umsatz '.$customerRevenueYear.' aus Shipping.net und Translogica öffnen"><strong>'.$currentYearRevenue.'</strong></a><a class="w-customer-revenue-value" href="'.e($totalRevenueUrl).'" title="Gesamtumsatz aus Shipping.net und Translogica öffnen"><strong>'.$totalRevenue.'</strong></a></div></td>';
+        $mobileRevenueFacts = '<div class="w-mobile-list-summary__fact"><span>Umsatz '.$customerRevenueYearShort.'</span><strong>'.$currentYearRevenue.'</strong></div><div class="w-mobile-list-summary__fact"><span>Umsatz gesamt</span><strong>'.$totalRevenue.'</strong></div>';
     }
 
     $customerDetailUrl = '/admin/customers/show?id='.$customerId;
-    echo '<tr><td class="uk-table-link"><a class="uk-link-reset" href="'.e($customerDetailUrl).'"><strong>'.wenzel_truncated_tooltip_html((string)($c['name'] ?? '')).'</strong><div class="w-small w-muted">'.e($customerNumberLine).'</div></a>'.($customerTagHtml !== '' ? '<div class="w-customer-tags">'.$customerTagHtml.'</div>' : '').'</td><td>'.e($c['system_numbers'] ?? '—').'</td><td>'.e(trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—').'<div class="w-small w-muted">'.e(trim((string)($c['street'] ?? '')) ?: '—').'</div></td>'.$revenueCells.'<td>'.status_label($c['status'] ?? 'active').'</td><td><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($customerDetailUrl).'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/customers/edit?id='.$customerId.'" title="Kunde bearbeiten" aria-label="Kunde bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
+    $customerLocation = trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—';
+    $customerStreet = trim((string)($c['street'] ?? '')) ?: '—';
+    $customerSystemNumbers = trim((string)($c['system_numbers'] ?? '')) ?: '—';
+    $mobileCustomerSummary = '<div class="w-mobile-customer-summary"><div class="w-mobile-list-summary__head"><div><span class="w-mobile-list-summary__eyebrow">'.e($customerNumberLine).'</span><strong class="w-mobile-list-summary__title">'.e((string)($c['name'] ?? '')).'</strong><div class="w-mobile-list-summary__subtitle">'.e($customerStreet).'</div></div><div>'.status_label($c['status'] ?? 'active').'</div></div><div class="w-mobile-list-summary__facts"><div class="w-mobile-list-summary__fact"><span>Ort</span><strong>'.e($customerLocation).'</strong></div><div class="w-mobile-list-summary__fact"><span>SN/TL</span><strong>'.e($customerSystemNumbers).'</strong></div>'.$mobileRevenueFacts.'</div>'.($customerTagHtml !== '' ? '<div class="w-mobile-list-summary__tags">'.$customerTagHtml.'</div>' : '').'</div>';
+    echo '<tr><td class="w-customer-name-cell"><div class="w-desktop-list-cell"><a class="uk-link-reset" href="'.e($customerDetailUrl).'"><strong>'.wenzel_truncated_tooltip_html((string)($c['name'] ?? '')).'</strong><div class="w-small w-muted">'.e($customerNumberLine).'</div></a>'.($customerTagHtml !== '' ? '<div class="w-customer-tags">'.$customerTagHtml.'</div>' : '').'</div>'.$mobileCustomerSummary.'</td><td class="w-mobile-list-secondary-cell">'.e($customerSystemNumbers).'</td><td class="w-mobile-list-secondary-cell">'.e($customerLocation).'<div class="w-small w-muted">'.e($customerStreet).'</div></td>'.$revenueCells.'<td class="w-mobile-list-secondary-cell">'.status_label($c['status'] ?? 'active').'</td><td class="w-mobile-list-action-cell"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small" href="'.e($customerDetailUrl).'">Details</a><a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/customers/edit?id='.$customerId.'" title="Kunde bearbeiten" aria-label="Kunde bearbeiten"><span uk-icon="pencil"></span></a></div></td></tr>';
 }
 if (!$customers) {
     echo '<tr><td colspan="'.($customerRevenueOverviewVisible ? '6' : '5').'"><div class="w-empty">Keine Kunden gefunden.</div></td></tr>';

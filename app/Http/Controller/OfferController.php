@@ -19,6 +19,7 @@ use App\Services\OfferFormValidationException;
 use App\Services\OfferMailPrefillService;
 use App\Services\OfferLookupService;
 use App\Services\OfferListContactService;
+use App\Services\OfferSalesAssignmentService;
 use App\Services\OfferLifecycleActionService;
 use App\Services\LoadSecuringService;
 use App\Services\OfferMailPageService;
@@ -34,6 +35,22 @@ use Throwable;
 
 final class OfferController extends AbstractController
 {
+    public function assignDefaultSalesContacts(): void
+    {
+        \require_login();
+        if (!\current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/admin/offers'); }
+        \csrf_check();
+        \require_offers_ready();
+        $result = (new OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales(Database::pdo());
+        Audit::log('offer.sales_defaults.assigned', \current_user_id(), 'offer', 'bulk', $result);
+        $this->redirect('/admin/offers?'.http_build_query([
+            'sales_defaults_assigned'=>$result['assigned'],
+            'sales_defaults_missing'=>$result['missing'],
+            'sales_defaults_without_default'=>$result['without_default'],
+        ]));
+    }
+
     public function show(): void
     {
         $this->offerShow();
@@ -73,6 +90,7 @@ final class OfferController extends AbstractController
 
         try{$sections=$dataService->sections($pdo,$id);}catch(Throwable $e){$sections=['items'=>[],'blockInstances'=>[],'availableBlocks'=>[],'freightLines'=>[],'check'=>['required'=>[],'warnings'=>[],'ready'=>false,'missing_count'=>0],'sectionErrors'=>['Angebotsbereiche: '.$e->getMessage()]];}
         $items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge((array)($maintenance['errors']??[]),(array)($sections['sectionErrors']??[]));
+        try{$customerPriceListUsage=\App\Services\CustomerPriceListService::usageForOffer($pdo,$id);}catch(Throwable){$customerPriceListUsage=[];}
 
         echo $this->render('offers/show', get_defined_vars());
         exit;

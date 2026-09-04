@@ -485,11 +485,47 @@ HTML;
 
 // Anfrage- und Bestellzugang bilden einen eigenen Bearbeitungsbereich wie die Stammdatenbereiche.
 if ($id > 0) {
-    $accessSectionOpen = isset($_GET['access_generated']) || isset($_GET['access_saved']) || isset($_GET['access_error']);
+    $accessSectionOpen = isset($_GET['access_generated']) || isset($_GET['access_saved']) || isset($_GET['access_error']) || isset($_GET['price_list_generated']) || isset($_GET['price_list_activated']) || isset($_GET['price_list_error']);
     echo '<details id="customer-edit-access" class="w-customer-edit-section w-customer-edit-access-section" data-customer-edit-section="access"'.($accessSectionOpen ? ' open' : '').'><summary class="w-customer-edit-summary"><span class="w-customer-edit-summary-icon" uk-icon="unlock"></span><span class="w-customer-edit-summary-copy"><strong>Anfrage- &amp; Bestellzugang</strong><span>Öffentliche Anfrage- und Bestellformulare mit eigenen Zugangscodes verwalten.</span></span><span class="w-customer-edit-field-count">2 Zugänge</span><span class="w-customer-edit-chevron" uk-icon="chevron-down"></span></summary><div class="w-customer-edit-section-body">';
     $requestAccessCode = trim((string)($customerRequestAccess['code'] ?? ''));
     $requestAccessUrl = $requestAccessCode !== '' ? wenzel_customer_request_access_public_url($requestAccessCode) : '';
     $requestAccessExpiryDate = !empty($customerRequestAccess['expires_at']) ? date('Y-m-d', strtotime((string)$customerRequestAccess['expires_at'])) : '';
+    $activeCustomerPriceLists = array_values(array_filter($customerPriceLists, static fn(array $row): bool => (string)($row['status'] ?? '') === 'active'));
+    $renderPriceListFields = static function(array $lists, string $mode, int $selected): void {
+        echo '<div class="uk-width-1-2@m"><label>Empfänger-Erfassung</label><select class="uk-select" name="delivery_input_mode"><option value="time_window"'.selected($mode,'time_window').'>Zeitfenster von/bis</option><option value="price_list"'.selected($mode,'price_list').'>Leistungen aus Preisliste</option><option value="both"'.selected($mode,'both').'>Zeitfenster und Leistungen</option></select></div><div class="uk-width-1-2@m"><label>Kundenspezifische Preisliste</label><select class="uk-select" name="price_list_id"><option value="">Keine Preisliste</option>';
+        foreach ($lists as $row) { echo '<option value="'.(int)$row['id'].'"'.selected($selected,(int)$row['id']).'>'.e((string)$row['name']).' · '.(int)$row['item_count'].' Position(en)</option>'; }
+        echo '</select><div class="w-small w-muted uk-margin-small-top">Nur explizit aktivierte Versionen sind auswählbar.</div></div>';
+    };
+    $requestDeliveryMode = (string)($customerRequestAccess['delivery_input_mode'] ?? 'time_window');
+    $requestPriceListId = (int)($customerRequestAccess['price_list_id'] ?? 0);
+    if ($customerPriceListError !== '') { echo '<div class="uk-alert-danger uk-margin-top" uk-alert>'.e($customerPriceListError).'</div>'; }
+    if (isset($_GET['price_list_generated'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Preislistenversion wurde als Entwurf erzeugt. Bitte nach Prüfung ausdrücklich aktivieren.</div>'; }
+    if (isset($_GET['price_list_activated'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Preislistenversion wurde aktiviert.</div>'; }
+    echo '<section id="customer-price-lists" class="w-form-panel uk-margin-top"><h2 class="w-card-title uk-margin-remove">Kundenspezifische Preislisten</h2><p class="w-card-subtitle uk-margin-small-top">Preise werden als Version aus einem Angebot kopiert. Spätere Änderungen am Angebot verändern aktivierte Formularpreise nicht.</p>';
+    if ($customerPriceListOfferOptions) {
+        echo '<form method="post" action="/admin/customers/price-lists/generate" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid><div class="uk-width-expand@m"><label>Quellangebot</label><select class="uk-select" name="offer_id" required><option value="">Bitte Angebot wählen</option>';
+        foreach ($customerPriceListOfferOptions as $offerRow) { echo '<option value="'.(int)$offerRow['id'].'">'.e((string)$offerRow['offer_number'].' · '.(string)$offerRow['title'].' · '.(string)$offerRow['status']).'</option>'; }
+        echo '</select></div><div class="uk-width-auto@m uk-flex uk-flex-bottom"><button class="uk-button w-primary"><span uk-icon="copy"></span> Neue Version erzeugen</button></div></div></form>';
+    }
+    if ($customerPriceLists) {
+        echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Version</th><th>Quellangebot</th><th>Positionen</th><th>Status</th><th></th></tr></thead><tbody>';
+        foreach ($customerPriceLists as $listRow) { $status=(string)$listRow['status']; echo '<tr><td><strong>'.e((string)$listRow['name']).'</strong></td><td><a href="/admin/offers/show?id='.(int)$listRow['source_offer_id'].'">'.e((string)$listRow['offer_number']).'</a></td><td><details><summary>'.(int)$listRow['item_count'].' Position(en) prüfen</summary><div class="uk-margin-small-top">'; foreach((array)($listRow['items']??[]) as $priceItem){echo '<div class="uk-padding-small uk-background-muted uk-margin-small-bottom"><strong>'.e((string)$priceItem['title']).'</strong><span class="uk-float-right">'.e(number_format((float)$priceItem['unit_price'],2,',','.').' '.(string)$priceItem['currency']).'</span><div class="w-small w-muted">'.nl2br(e((string)($priceItem['description']??''))).($priceItem['unit_label']?' · '.e((string)$priceItem['unit_label']):'').'</div></div>';} echo '</div></details></td><td>'.e($status==='draft'?'Entwurf':($status==='active'?'Aktiv':'Archiviert')).'</td><td>'; if ($status==='draft') { echo '<form method="post" action="/admin/customers/price-lists/activate" onsubmit="return confirm(&quot;Diese Version aktivieren und die bisher aktive Version archivieren?&quot;);">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="price_list_id" value="'.(int)$listRow['id'].'"><button class="uk-button uk-button-small uk-button-default">Aktivieren</button></form>'; } echo '</td></tr>'; }
+        echo '</tbody></table></div>';
+    }
+    if ($customerRequestAccess || $customerOrderAccess) {
+        if (isset($_GET['price_list_access_saved'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Formular-Einstellung wurde gespeichert.</div>'; }
+        echo '<h3 class="uk-margin-medium-top">Zuordnung zu Anfrage und Bestellung</h3><div class="uk-grid-small uk-child-width-1-2@m" uk-grid>';
+        foreach (['request'=>'Anfrageformular','order'=>'Bestellformular'] as $accessType=>$label) {
+            $accessRow=$accessType==='request'?$customerRequestAccess:$customerOrderAccess;
+            if(!$accessRow){continue;}
+            $mode=(string)($accessRow['delivery_input_mode']??'time_window');$selectedList=(int)($accessRow['price_list_id']??0);
+            echo '<form method="post" action="/admin/customers/price-lists/configure-access"><div class="uk-card uk-card-default uk-card-body">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="'.e($accessType).'"><h4>'.e($label).'</h4><label>Empfänger-Erfassung</label><select class="uk-select" name="delivery_input_mode"><option value="time_window"'.selected($mode,'time_window').'>Zeitfenster von/bis</option><option value="price_list"'.selected($mode,'price_list').'>Leistungen aus Preisliste</option><option value="both"'.selected($mode,'both').'>Zeitfenster und Leistungen</option></select><label class="uk-margin-small-top">Aktive Preisliste</label><select class="uk-select" name="price_list_id"><option value="">Keine Preisliste</option>';
+            foreach($activeCustomerPriceLists as $listRow){echo '<option value="'.(int)$listRow['id'].'"'.selected($selectedList,(int)$listRow['id']).'>'.e((string)$listRow['name']).'</option>';}
+            echo '</select><button class="uk-button uk-button-default uk-margin-top">Zuordnung speichern</button></div></form>';
+        }
+        echo '</div>';
+    }
+    echo '</section>';
     if (isset($_GET['access_generated'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Neuer Kundencode wurde generiert. Der bisherige Code ist ungültig.</div>'; }
     if (isset($_GET['access_saved'])) { echo '<div class="uk-alert-success uk-margin-top" uk-alert>Anfragezugang wurde gespeichert.</div>'; }
     if (($_GET['access_error'] ?? '') === 'generate') { echo '<div class="uk-alert-danger uk-margin-top" uk-alert><strong>Kundencode konnte nicht generiert werden.</strong><br>Fehlerreferenz: <code>'.e((string)($_GET['ref'] ?? '')).'</code></div>'; }
@@ -522,11 +558,13 @@ if ($id > 0) {
         }
     };
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
-    $orderPackageOptions = offer_loading_unit_labels();
+    $orderPackageOptions = offer_loading_unit_labels() + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $orderAllowedServiceTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
     $orderAllowedPackageTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);
     $orderAllowDangerousGoods = !$customerOrderAccess || (int)($customerOrderAccess['allow_dangerous_goods'] ?? 1) === 1;
     $orderDefaultStackable = wenzel_order_access_stackable_normalize($customerOrderAccess['default_stackable'] ?? null);
+    $orderDeliveryMode = (string)($customerOrderAccess['delivery_input_mode'] ?? 'time_window');
+    $orderPriceListId = (int)($customerOrderAccess['price_list_id'] ?? 0);
     $renderOrderAvailability = static function(array $serviceOptions,array $packageOptions,array $allowedServices,array $allowedPackages,bool $allowDangerousGoods,?string $defaultStackable): void {
         echo '<div class="uk-width-1-1"><h4 class="uk-margin-small-bottom">Verfügbare Eingaben</h4><div class="w-small w-muted">Festlegen, welche Auswahlmöglichkeiten diese Bestellvorlage anbietet.</div></div>';
         echo '<div class="uk-width-1-2@m"><label>Leistungen</label><div class="uk-grid-small uk-child-width-1-2@s" uk-grid>';
@@ -547,12 +585,14 @@ if ($id > 0) {
         $renderOrderAddressOptions($customerOrderAddresses,$orderDeliveryAddressId);
         echo '</select></div>';
         $renderOrderAvailability($orderServiceOptions,$orderPackageOptions,$orderAllowedServiceTypes,$orderAllowedPackageTypes,$orderAllowDangerousGoods,$orderDefaultStackable);
+        $renderPriceListFields($activeCustomerPriceLists,$orderDeliveryMode,$orderPriceListId);
         echo '<div class="uk-width-1-3@m"><label>Gültig bis</label><input class="uk-input" type="date" name="expires_at" value="'.e($orderAccessExpiryDate).'"></div><div class="uk-width-1-3@m"><label>Status</label><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="is_active" value="1"'.checked(!empty($customerOrderAccess['is_active'])).'> Zugang aktiv</label></div><div class="uk-width-1-3@m"><label>Nutzung</label><div class="uk-margin-small-top"><strong>'.(int)($customerOrderAccess['use_count'] ?? 0).' Aufruf'.((int)($customerOrderAccess['use_count'] ?? 0)===1?'':'e').'</strong><div class="w-small w-muted">Zuletzt: '.(!empty($customerOrderAccess['last_used_at'])?e(date('d.m.Y H:i',strtotime((string)$customerOrderAccess['last_used_at']))):'noch nie').'</div></div></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Bestellzugang speichern</button></div></div></form>';
         echo '<form method="post" action="/admin/customers/request-access/generate" class="uk-margin-top" onsubmit="return confirm(&quot;Der bisherige Bestellcode wird sofort ungültig. Neuen Code erzeugen?&quot;);">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><input type="hidden" name="pickup_address_id" value="'.$orderPickupAddressId.'"><input type="hidden" name="delivery_address_id" value="'.$orderDeliveryAddressId.'"><input type="hidden" name="expires_at" value="'.e($orderAccessExpiryDate).'">';
         foreach ($orderAllowedServiceTypes as $code) { echo '<input type="hidden" name="allowed_service_types[]" value="'.e($code).'">'; }
         foreach ($orderAllowedPackageTypes as $code) { echo '<input type="hidden" name="allowed_package_types[]" value="'.e($code).'">'; }
         if ($orderAllowDangerousGoods) { echo '<input type="hidden" name="allow_dangerous_goods" value="1">'; }
         if ($orderDefaultStackable !== null) { echo '<input type="hidden" name="default_stackable" value="'.e($orderDefaultStackable).'">'; }
+        echo '<input type="hidden" name="delivery_input_mode" value="'.e($orderDeliveryMode).'"><input type="hidden" name="price_list_id" value="'.($orderPriceListId ?: '').'">';
         echo '<button class="uk-button uk-button-danger" type="submit"><span uk-icon="refresh"></span> Neuen Bestellcode generieren</button></form>';
     } else {
         echo '<div class="uk-alert-primary uk-margin-top" uk-alert>Für dieses Unternehmen wurde noch kein Bestellcode angelegt.</div><form method="post" action="/admin/customers/request-access/generate">'.csrf_field().'<input type="hidden" name="customer_id" value="'.(int)$id.'"><input type="hidden" name="access_type" value="order"><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><label>Absenderadresse</label><select class="uk-select" name="pickup_address_id" required>';
@@ -561,6 +601,7 @@ if ($id > 0) {
         $renderOrderAddressOptions($customerOrderAddresses,-1);
         echo '</select></div>';
         $renderOrderAvailability($orderServiceOptions,$orderPackageOptions,array_keys($orderServiceOptions),array_keys($orderPackageOptions),true,null);
+        $renderPriceListFields($activeCustomerPriceLists,'time_window',0);
         echo '<div class="uk-width-1-3@m"><label>Optional gültig bis</label><input class="uk-input" type="date" name="expires_at"></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="plus-circle"></span> Bestellcode generieren</button></div></div></form>';
     }
     echo '</section>';

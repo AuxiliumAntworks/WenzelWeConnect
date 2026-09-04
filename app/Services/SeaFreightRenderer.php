@@ -6,26 +6,26 @@ namespace App\Services;
 
 final class SeaFreightRenderer
 {
-    public static function formHtml(array $rawData, string $offerValidUntil = ''): string
+    public static function formHtml(array $rawData, string $offerValidUntil = '', ?array $definitions = null): string
     {
-        $data = SeaFreightOfferService::effectiveData($rawData, $offerValidUntil);
+        $data = SeaFreightOfferService::effectiveData($rawData, $offerValidUntil, $definitions);
         $html = '<input type="hidden" name="sea_freight_form_present" value="1">';
         $html .= '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Seefracht schnell erfassen</strong><br>Nur Relation, Container und Preis sind erforderlich. Transportdetails und separate Kosten können bei Bedarf aufgeklappt werden.</div></div>';
         $html .= '<div class="uk-width-1-1"><div class="w-sea-relations" data-sea-relations>';
         foreach ($data['relations'] as $index => $relation) {
-            $html .= self::relationForm($relation, (string)$index);
+            $html .= self::relationForm($relation, (string)$index, $data['extra_definitions']);
         }
         $html .= '</div><button type="button" class="uk-button uk-button-default uk-margin-small-top" data-sea-add><span uk-icon="plus"></span> Weitere Relation</button></div>';
-        $html .= '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><strong>Gültigkeit</strong><div class="w-small w-muted">Das Datum wird automatisch aus dem Angebot übernommen.</div></div><div class="uk-width-1-4@m"><input class="uk-input" type="date" name="sea_valid_until" value="'.self::h((string)$data['valid_until']).'" readonly></div><div class="uk-width-1-3@m"><select class="uk-select" name="sea_validity_basis">'.self::options(['shipment'=>'bezogen auf Verschiffungsdatum','booking'=>'bezogen auf Buchungsdatum','departure'=>'bezogen auf Abfahrtsdatum'], (string)$data['validity_basis']).'</select></div></div></div></div>';
-        $html .= '<template data-sea-template>'.self::relationForm(SeaFreightOfferService::emptyRelation(), '__INDEX__').'</template>';
+        $html .= '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><strong>Gültigkeit</strong><div class="w-small w-muted">Das Datum wird automatisch aus dem Angebot übernommen.</div></div><div class="uk-width-1-4@m"><input class="uk-input" type="date" name="sea_valid_until" value="'.self::h((string)$data['valid_until']).'" readonly></div><div class="uk-width-1-3@m"><select class="uk-select" name="sea_validity_basis">'.self::options(['shipment'=>'bezogen auf Verschiffungsdatum','booking'=>'bezogen auf Buchungsdatum','departure'=>'bezogen auf Abfahrtsdatum'], (string)$data['validity_basis']).'</select></div><div class="uk-width-1-1"><input type="hidden" name="sea_incoterm_legend_setting_present" value="1"><label><input class="uk-checkbox" type="checkbox" name="sea_show_incoterm_legend_pdf" value="1"'.(!empty($data['show_incoterm_legend_pdf']) ? ' checked' : '').'> Verwendete Incoterms am Ende des Bausteins im PDF erklären</label></div></div></div></div>';
+        $html .= '<template data-sea-template>'.self::relationForm(SeaFreightOfferService::emptyRelation($data['extra_definitions']), '__INDEX__', $data['extra_definitions']).'</template>';
         $html .= self::formScript();
-        $html .= '<style>.w-sea-relation{border:1px solid #dfe5ec;border-radius:12px;padding:16px;margin-bottom:12px;background:#fff}.w-sea-relation-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.w-sea-relation-actions{display:flex;gap:6px;flex-wrap:wrap}.w-sea-compact label{font-size:12px;font-weight:700}.w-sea-extra{display:grid;grid-template-columns:minmax(230px,1fr) 140px;gap:8px;align-items:center;margin-bottom:8px}.w-sea-extra-value{display:flex;align-items:center;gap:6px}.w-sea-extra-value input{min-width:0}.w-sea-extra-value span{min-width:28px;color:#667085}@media(max-width:640px){.w-sea-extra{grid-template-columns:1fr}.w-sea-relation-head{align-items:flex-start;flex-direction:column}}</style>';
+        $html .= '<style>.w-sea-relation{border:1px solid #dfe5ec;border-radius:12px;padding:16px;margin-bottom:12px;background:#fff}.w-sea-relation-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.w-sea-relation-actions{display:flex;gap:6px;flex-wrap:wrap}.w-sea-compact label{font-size:12px;font-weight:700}.w-sea-extra{display:grid;grid-template-columns:minmax(230px,1fr) 140px;gap:8px;align-items:center;margin-bottom:8px}.w-sea-extra label small{display:block;margin:3px 0 0 22px;color:#667085;font-weight:400}.w-sea-extra-value{display:flex;align-items:center;gap:6px}.w-sea-extra-value input{min-width:0}.w-sea-extra-value span{min-width:28px;color:#667085}@media(max-width:640px){.w-sea-extra{grid-template-columns:1fr}.w-sea-relation-head{align-items:flex-start;flex-direction:column}}</style>';
         return $html;
     }
 
-    private static function relationForm(array $rawRelation, string $index): string
+    private static function relationForm(array $rawRelation, string $index, array $definitions): string
     {
-        $relation = SeaFreightOfferService::effectiveData(['relations' => [$rawRelation]])['relations'][0];
+        $relation = SeaFreightOfferService::effectiveData(['relations' => [$rawRelation]], '', $definitions)['relations'][0];
         $name = static fn(string $field): string => 'sea_relations['.$index.']['.$field.']';
         $html = '<section class="w-sea-relation" data-sea-relation><div class="w-sea-relation-head"><strong>Seefracht-Relation <span data-sea-number></span></strong><div class="w-sea-relation-actions"><button type="button" class="uk-button uk-button-default uk-button-small" data-sea-duplicate>Duplizieren</button><button type="button" class="uk-button uk-button-danger uk-button-small" data-sea-remove>Entfernen</button></div></div>';
         $html .= '<div class="uk-grid-small w-sea-compact" uk-grid>';
@@ -45,10 +45,12 @@ final class SeaFreightRenderer
         $html .= '<div class="uk-width-1-1"><label>Zusätzlicher Hinweis</label><input class="uk-input" name="'.$name('notes').'" value="'.self::h((string)$relation['notes']).'" placeholder="optional"></div>';
         $html .= '</div></details></div>';
         $html .= '<div class="uk-width-1-1"><details><summary><strong>Separate Kosten</strong> <span class="w-small w-muted">mit einem Klick auswählen</span></summary><div class="uk-margin-small-top"><div class="uk-margin-small-bottom"><button type="button" class="uk-button uk-button-default uk-button-small" data-sea-preset="export">Vorlage Export</button> <button type="button" class="uk-button uk-button-default uk-button-small" data-sea-preset="import">Vorlage Import</button></div>';
-        foreach (SeaFreightOfferService::extraDefinitions() as $code => $definition) {
+        foreach ($definitions as $code => $definition) {
             $extra = $relation['extras'][$code];
             $extraName = 'sea_relations['.$index.'][extras]['.$code.']';
-            $html .= '<div class="w-sea-extra"><label><input class="uk-checkbox" type="checkbox" data-sea-extra="'.self::h($code).'" name="'.$extraName.'[enabled]" value="1"'.(!empty($extra['enabled']) ? ' checked' : '').'> '.self::h((string)$definition['title']).'</label><div class="w-sea-extra-value"><input class="uk-input uk-form-small" name="'.$extraName.'[value]" value="'.self::h((string)$extra['value']).'"><span>'.self::h((string)$definition['suffix']).'</span></div></div>';
+            $basis = SeaFreightOfferService::basisLabel((string)($definition['basis'] ?? 'none'));
+            $hint = trim(implode(' · ', array_filter([$basis, trim((string)($definition['note'] ?? ''))])));
+            $html .= '<div class="w-sea-extra"><label><input class="uk-checkbox" type="checkbox" data-sea-extra="'.self::h($code).'" data-sea-extra-preset="'.self::h((string)($definition['preset'] ?? 'none')).'" name="'.$extraName.'[enabled]" value="1"'.(!empty($extra['enabled']) ? ' checked' : '').'> '.self::h((string)$definition['title']).($hint !== '' ? '<small>'.self::h($hint).'</small>' : '').'</label><div class="w-sea-extra-value"><input class="uk-input uk-form-small" name="'.$extraName.'[value]" value="'.self::h((string)$extra['value']).'"><span>'.self::h((string)($definition['unit'] ?? $definition['suffix'] ?? '')).'</span></div></div>';
         }
         $html .= '<label>Weitere Positionen</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="'.$name('other_costs').'" placeholder="Eine Position je Zeile, z.B. Dokumentenprüfung EUR 45,--">'.self::h((string)$relation['other_costs']).'</textarea>';
         $html .= '</div></details></div></div></section>';
@@ -67,10 +69,58 @@ document.addEventListener('click',function(e){var btn=e.target.closest('[data-se
  var card=btn.closest('[data-sea-relation]');if(!card)return;
  if(btn.hasAttribute('data-sea-remove')){if(root.querySelectorAll('[data-sea-relation]').length===1){card.querySelectorAll('input:not([type=checkbox]),textarea').forEach(function(el){if(!['1','2','EUR'].includes(el.value))el.value='';});card.querySelectorAll('input[type=checkbox]').forEach(function(el){el.checked=false;});return;}card.remove();renumber();return;}
  if(btn.hasAttribute('data-sea-duplicate')){var clone=card.cloneNode(true);card.querySelectorAll('input,select,textarea').forEach(function(source,i){var target=clone.querySelectorAll('input,select,textarea')[i];if(!target)return;if(source.type==='checkbox')target.checked=source.checked;else target.value=source.value;});card.parentNode.insertBefore(clone,card.nextSibling);renumber();return;}
- if(btn.hasAttribute('data-sea-preset')){var codes=btn.getAttribute('data-sea-preset')==='import'?['import_customs','customs_outlay','cash_advance','eust_direct']:['bill_of_lading','export_declaration'];card.querySelectorAll('[data-sea-extra]').forEach(function(el){if(codes.includes(el.getAttribute('data-sea-extra')))el.checked=true;});}
+ if(btn.hasAttribute('data-sea-preset')){var preset=btn.getAttribute('data-sea-preset');card.querySelectorAll('[data-sea-extra]').forEach(function(el){var assigned=(el.getAttribute('data-sea-extra-preset')||'none');if(assigned===preset||assigned==='both')el.checked=true;});}
 });renumber();
 })();</script>
 HTML;
+    }
+
+    public static function costSettingsHtml(mixed $rawDefinitions, bool $showIncotermLegend = true): string
+    {
+        $definitions = SeaFreightOfferService::extraDefinitions($rawDefinitions);
+        $html = '<div class="uk-width-1-1"><section class="w-sea-cost-settings" data-sea-cost-settings>';
+        $html .= '<div class="w-sea-cost-settings-head"><div><h3 class="w-section-title uk-margin-remove">Separate Kosten</h3><p class="w-card-subtitle uk-margin-small-top">Kostenpositionen für diesen Seefracht-Baustein zentral pflegen. Neu eingefügte beziehungsweise bewusst aktualisierte Angebotsbausteine übernehmen diese Werte als Snapshot.</p></div><button class="uk-button uk-button-default uk-button-small" type="button" data-sea-cost-add><span uk-icon="plus"></span> Kostenposition</button></div>';
+        $html .= '<div class="w-sea-cost-list" data-sea-cost-list>';
+        foreach ($definitions as $index => $definition) {
+            $html .= self::costSettingsRow($definition, (string)$index);
+        }
+        $html .= '</div><template data-sea-cost-template>'.self::costSettingsRow([
+            'code'=>'', 'title'=>'', 'note'=>'', 'mode'=>'flat', 'value'=>'', 'unit'=>'EUR',
+            'basis'=>'none', 'preset'=>'none', 'sort_order'=>(count($definitions) + 1) * 10,
+        ], '__INDEX__').'</template>';
+        $html .= '<div class="uk-margin-top"><input type="hidden" name="sea_default_incoterm_legend_setting_present" value="1"><label><input class="uk-checkbox" type="checkbox" name="sea_default_show_incoterm_legend_pdf" value="1"'.($showIncotermLegend ? ' checked' : '').'> Incoterm-Legende bei neuen Seefracht-Bausteinen standardmäßig im PDF anzeigen</label><div class="w-small w-muted uk-margin-small-top">Die Legende erscheint in kleiner Schrift am Ende des Bausteins und enthält nur tatsächlich verwendete Kürzel, zum Beispiel FCA, DAP oder CFR.</div></div>';
+        $html .= '<div class="w-small w-muted uk-margin-small-top">Preisarten: Pauschalpreis (z. B. Bill of Lading), Prozent oder Promille. Als Bezugsbasis stehen Warenwert, Warenwert + Frachtkosten und Frachtkosten zur Verfügung. Der Hinweis wird im Angebot und im PDF ausgegeben.</div>';
+        $html .= '</section></div>';
+        $html .= <<<'HTML'
+<script>(function(){
+var root=document.querySelector('[data-sea-cost-settings]');if(!root)return;
+var list=root.querySelector('[data-sea-cost-list]'),tpl=root.querySelector('[data-sea-cost-template]');
+function renumber(){list.querySelectorAll('[data-sea-cost-row]').forEach(function(row,i){row.querySelectorAll('[name]').forEach(function(el){el.name=el.name.replace(/sea_extra_definitions\[[^\]]+\]/,'sea_extra_definitions['+i+']');});});}
+root.addEventListener('click',function(event){var add=event.target.closest('[data-sea-cost-add]'),remove=event.target.closest('[data-sea-cost-remove]');if(add&&tpl){var box=document.createElement('div');box.innerHTML=tpl.innerHTML.replaceAll('__INDEX__',String(list.children.length)).trim();list.appendChild(box.firstElementChild);renumber();return;}if(remove){var row=remove.closest('[data-sea-cost-row]');if(row){row.remove();renumber();}}});
+renumber();
+})();</script>
+HTML;
+        $html .= '<style>.w-sea-cost-settings{border:1px solid rgba(17,20,41,.1);border-radius:16px;background:#f8fafc;padding:16px}.w-sea-cost-settings-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:12px}.w-sea-cost-list{display:grid;gap:10px}.w-sea-cost-row{background:#fff;border:1px solid #dfe5ec;border-radius:13px;padding:12px}.w-sea-cost-row .uk-grid-small>div>label{font-size:11px;font-weight:800;color:#4b5563;text-transform:uppercase;letter-spacing:.035em}.w-sea-cost-row-actions{display:flex;justify-content:flex-end;align-items:flex-end;height:100%}@media(max-width:640px){.w-sea-cost-settings-head{flex-direction:column}.w-sea-cost-settings-head .uk-button{width:100%}.w-sea-cost-row-actions{justify-content:flex-start}}</style>';
+        return $html;
+    }
+
+    private static function costSettingsRow(array $definition, string $index): string
+    {
+        $name = static fn(string $field): string => 'sea_extra_definitions['.$index.']['.$field.']';
+        $modeOptions = ['flat'=>'Pauschalpreis','percent'=>'Prozent','permille'=>'Promille','text'=>'Freie Preisangabe'];
+        $basisOptions = ['none'=>'Keine Bezugsbasis','goods_value'=>'Warenwert','goods_and_freight'=>'Warenwert + Frachtkosten','freight_costs'=>'Frachtkosten'];
+        $presetOptions = ['none'=>'Keine Schnellauswahl','export'=>'Vorlage Export','import'=>'Vorlage Import','both'=>'Export und Import'];
+        $html = '<article class="w-sea-cost-row" data-sea-cost-row><input type="hidden" name="'.$name('code').'" value="'.self::h((string)($definition['code'] ?? '')).'"><div class="uk-grid-small" uk-grid>';
+        $html .= '<div class="uk-width-1-3@m"><label>Bezeichnung</label><input class="uk-input" required name="'.$name('title').'" value="'.self::h((string)($definition['title'] ?? '')).'" placeholder="z. B. Bill of Lading"></div>';
+        $html .= '<div class="uk-width-1-4@m"><label>Preisart</label><select class="uk-select" name="'.$name('mode').'">'.self::options($modeOptions, (string)($definition['mode'] ?? 'flat')).'</select></div>';
+        $html .= '<div class="uk-width-1-6@m"><label>Preisangabe</label><input class="uk-input" name="'.$name('value').'" value="'.self::h((string)($definition['value'] ?? '')).'" placeholder="z. B. 75 oder 3"></div>';
+        $html .= '<div class="uk-width-1-6@m"><label>Einheit</label><input class="uk-input" name="'.$name('unit').'" value="'.self::h((string)($definition['unit'] ?? '')).'" placeholder="EUR, %, ‰"></div>';
+        $html .= '<div class="uk-width-1-3@m"><label>Bezugsbasis</label><select class="uk-select" name="'.$name('basis').'">'.self::options($basisOptions, (string)($definition['basis'] ?? 'none')).'</select></div>';
+        $html .= '<div class="uk-width-1-3@m"><label>Schnellauswahl</label><select class="uk-select" name="'.$name('preset').'">'.self::options($presetOptions, (string)($definition['preset'] ?? 'none')).'</select></div>';
+        $html .= '<div class="uk-width-1-6@m"><label>Sortierung</label><input class="uk-input" type="number" name="'.$name('sort_order').'" value="'.self::h((string)($definition['sort_order'] ?? 100)).'"></div>';
+        $html .= '<div class="uk-width-1-6@m"><div class="w-sea-cost-row-actions"><button class="uk-button uk-button-danger uk-button-small" type="button" data-sea-cost-remove><span uk-icon="trash"></span> Entfernen</button></div></div>';
+        $html .= '<div class="uk-width-1-1"><label>Hinweistext</label><input class="uk-input" name="'.$name('note').'" value="'.self::h((string)($definition['note'] ?? '')).'" placeholder="z. B. inkl. 3 Zolltarifnummern"></div>';
+        return $html.'</div></article>';
     }
 
     public static function pdfHtml(array $rawData): string
@@ -93,7 +143,7 @@ HTML;
             if (trim((string)$relation['transit_days']) !== '') { $details[] = '<strong>Laufzeit:</strong> ca. '.self::h((string)$relation['transit_days']).' Tage'; }
             if (trim((string)$relation['carrier']) !== '') { $details[] = '<strong>Carrier:</strong> '.self::h((string)$relation['carrier']); }
             if ($details) { $html .= '<div style="font-size:8pt;line-height:1.4;color:#2d3340;margin-top:6px">'.implode('<br>', $details).'</div>'; }
-            $extras = self::extraLines($relation);
+            $extras = self::extraLines($relation, $data['extra_definitions']);
             if ($extras) {
                 $html .= '<div style="font-size:8pt;font-weight:bold;color:#111429;margin-top:7px">Separat:</div><table style="width:100%;border-collapse:collapse;font-size:8pt;margin-top:2px">';
                 foreach ($extras as [$title, $value]) { $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4">'.self::h($title).'</td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>'; }
@@ -104,6 +154,10 @@ HTML;
         }
         $validity = self::validityText($data);
         if ($validity !== '') { $html .= '<div style="font-size:8pt;color:#2d3340;margin:4px 0 6px 0"><strong>Gültigkeit:</strong> '.self::h($validity).'</div>'; }
+        if (!empty($data['show_incoterm_legend_pdf'])) {
+            $legend = self::incotermLegend($relations);
+            if ($legend !== '') { $html .= '<div style="font-size:6.5pt;line-height:1.35;color:#667085;margin:5px 0 2px 0"><strong>Incoterms® 2020:</strong> '.self::h($legend).'</div>'; }
+        }
         return $html;
     }
 
@@ -119,7 +173,7 @@ HTML;
             if (trim((string)$relation['routing']) !== '') { $lines[] = 'Routing: '.$relation['routing']; }
             if (trim((string)$relation['transit_days']) !== '') { $lines[] = 'Laufzeit: ca. '.$relation['transit_days'].' Tage'; }
             if (trim((string)$relation['carrier']) !== '') { $lines[] = 'Carrier: '.$relation['carrier']; }
-            foreach (self::extraLines($relation) as [$title, $value]) { $lines[] = $title.': '.$value; }
+            foreach (self::extraLines($relation, $data['extra_definitions']) as [$title, $value]) { $lines[] = $title.': '.$value; }
             if (trim((string)$relation['notes']) !== '') { $lines[] = $relation['notes']; }
             $sections[] = implode("\n", $lines);
         }
@@ -127,16 +181,18 @@ HTML;
         return implode("\n\n", $sections);
     }
 
-    private static function extraLines(array $relation): array
+    private static function extraLines(array $relation, array $definitions): array
     {
         $lines = [];
-        foreach (SeaFreightOfferService::extraDefinitions() as $code => $definition) {
+        foreach ($definitions as $code => $definition) {
             $extra = $relation['extras'][$code] ?? [];
             if (empty($extra['enabled'])) { continue; }
             $value = trim((string)($extra['value'] ?? $definition['value']));
-            if ($definition['mode'] === 'absolute') { $value = 'EUR '.self::money($value); }
+            if ($definition['mode'] === 'flat') { $value = trim((string)($definition['unit'] ?? 'EUR').' '.self::money($value)); }
             elseif ($definition['mode'] === 'percent') { $value = self::quantity($value).' %'; }
             elseif ($definition['mode'] === 'permille') { $value = self::quantity($value).' ‰'; }
+            $basis = SeaFreightOfferService::basisLabel((string)($definition['basis'] ?? 'none'));
+            if ($basis !== '') { $value .= ' '.$basis; }
             $note = trim((string)($definition['note'] ?? ''));
             if ($note !== '') { $value .= ' · '.$note; }
             $lines[] = [(string)$definition['title'], $value];
@@ -155,6 +211,22 @@ HTML;
             'unloading_site' => 'Container-Entladung durch die Entladestelle innerhalb von '.$hours.' Stunden.',
             default => '',
         };
+    }
+
+    private static function incotermLegend(array $relations): string
+    {
+        $used = [];
+        foreach ($relations as $relation) {
+            foreach (['origin_incoterm', 'destination_incoterm'] as $field) {
+                $code = strtoupper(trim((string)($relation[$field] ?? '')));
+                if ($code !== '') { $used[$code] = true; }
+            }
+        }
+        $parts = [];
+        foreach (SeaFreightOfferService::incotermDescriptions() as $code => $description) {
+            if (isset($used[$code])) { $parts[] = $code.' – '.$description; }
+        }
+        return implode(' · ', $parts);
     }
 
     private static function validityText(array $data): string

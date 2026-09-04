@@ -53,11 +53,20 @@ final class PublicRequestService
     $accessAddresses = is_array($accessContext['addresses'] ?? null) ? $accessContext['addresses'] : [];
     $isOrderAccess = (string)($accessContext['access_type'] ?? 'request') === 'order';
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
-    $orderPackageOptions = offer_loading_unit_labels();
+    $orderPackageOptions = offer_loading_unit_labels() + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $orderAllowedServiceCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_service_types'] ?? null,$orderServiceOptions) : array_keys($orderServiceOptions);
     $orderAllowedPackageCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_package_types'] ?? null,$orderPackageOptions) : array_keys($orderPackageOptions);
     $orderAllowsDangerousGoods = !$isOrderAccess || (int)($accessContext['allow_dangerous_goods'] ?? 1) === 1;
     $orderDefaultStackable = $isOrderAccess ? wenzel_order_access_stackable_normalize($accessContext['default_stackable'] ?? null) : null;
+    $configuredDeliveryInputMode = (string)($accessContext['delivery_input_mode'] ?? 'time_window');
+    $deliveryInputMode = in_array($configuredDeliveryInputMode, ['time_window','price_list','both'], true) ? $configuredDeliveryInputMode : 'time_window';
+    $customerPriceList = null;
+    $customerPriceListItems = [];
+    if ($accessContext && $deliveryInputMode !== 'time_window') {
+        $priceSelection = CustomerPriceListService::activeSelection($pdo, (int)($accessContext['price_list_id'] ?? 0), $accessCustomerId);
+        if ($priceSelection) { $customerPriceList = $priceSelection['list']; $customerPriceListItems = $priceSelection['items']; }
+        else { $deliveryInputMode = 'time_window'; }
+    }
     $findAccessAddress = static function(array $addresses, int $addressId): ?array {
         foreach ($addresses as $addressRow) { if ((int)($addressRow['id'] ?? -1) === $addressId) { return $addressRow; } }
         return null;
@@ -126,6 +135,7 @@ final class PublicRequestService
             'length_cm'=>$v('length_cm')!==''?(float)str_replace(',','.',$v('length_cm')):null,'width_cm'=>$v('width_cm')!==''?(float)str_replace(',','.',$v('width_cm')):null,'height_cm'=>$v('height_cm')!==''?(float)str_replace(',','.',$v('height_cm')):null,'loading_meter'=>$v('loading_meter')!==''?(float)str_replace(',','.',$v('loading_meter')):null,'volume_m3'=>$v('volume_m3')!==''?(float)str_replace(',','.',$v('volume_m3')):null,'goods_value'=>$v('goods_value')!==''?(float)str_replace(',','.',$v('goods_value')):null,
             'goods_description'=>$v('goods_description'),'frequency'=>$v('frequency'),'target_price'=>$v('target_price'),'current_forwarder'=>$v('current_forwarder'),'notes'=>$v('notes'),'privacy_accepted'=>!empty($_POST['privacy_accepted'])?1:0,'phone_contact_requested'=>$requestKind === 'order' ? 0 : (!empty($_POST['phone_contact_requested'])?1:0),
             'remote_ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''),'user_agent'=>substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''),0,255),
+            'delivery_input_mode'=>$deliveryInputMode,
         ];
         if ($isOrderAccess) {
             $orderContact = null;
@@ -167,6 +177,16 @@ final class PublicRequestService
             $data['loading_meter']=null;
             $data['volume_m3']=null;
             if (!$orderAllowsDangerousGoods) { $data['dangerous_goods']=0; }
+        }
+        $loadItemResult = PublicRequestLoadItemService::normalize($_POST, $orderAllowedPackageCodes, $orderAllowsDangerousGoods, $orderDefaultStackable);
+        $errors = array_merge($errors, $loadItemResult['errors']);
+        PublicRequestLoadItemService::applyLegacyTotals($data, $loadItemResult['items']);
+        $data['selected_services'] = CustomerPriceListService::selectedSnapshots($customerPriceListItems, $_POST['price_list_item_ids'] ?? []);
+        if ($customerPriceList) {
+            $data['price_list_id'] = (int)$customerPriceList['id'];
+            $data['price_list_version'] = (int)$customerPriceList['version_no'];
+            $data['selected_service_total'] = array_sum(array_column($data['selected_services'], 'line_total'));
+            $data['selected_service_currency'] = (string)$customerPriceList['currency'];
         }
         $errors = array_merge($errors, $this->validation->validate($data, $isOrderAccess, $orderPickupAddress, $orderDeliveryAddress, $orderAllowedServiceCodes, $orderAllowedPackageCodes, $requestKind, $deliveryDateMode, $_POST));
         if(!$errors){
@@ -229,6 +249,7 @@ final class PublicRequestService
                 'delivery_country'=>(string)($orderDeliveryAddress['country_code'] ?? 'AT'),
                 'delivery_time_from'=>\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($orderDeliveryAddress['default_loading_time_from'] ?? '')),
                 'delivery_time_to'=>\App\Services\PublicRequestFormatter::quarterTimeNormalize((string)($orderDeliveryAddress['default_loading_time_to'] ?? '')),
+                'stackable'=>$orderDefaultStackable ?? '',
             ]);
         }
         foreach ($accessContacts as $accessContactRow) {
@@ -269,6 +290,10 @@ final class PublicRequestService
             ['code'=>'carton','name'=>'Karton / Paket','length_cm'=>null,'width_cm'=>null],
             ['code'=>'custom','name'=>'Sondermaß','length_cm'=>null,'width_cm'=>null],
         ];
+    }
+    $knownPublicPackageCodes = array_column($publicPackageTypes, 'code');
+    foreach ([['code'=>'crate','name'=>'Kiste','length_cm'=>null,'width_cm'=>null],['code'=>'bundle','name'=>'Bund','length_cm'=>null,'width_cm'=>null],['code'=>'custom','name'=>'Sonderformat','length_cm'=>null,'width_cm'=>null]] as $extraPackageType) {
+        if (!in_array($extraPackageType['code'], $knownPublicPackageCodes, true)) { $publicPackageTypes[] = $extraPackageType; }
     }
     if ($isOrderAccess) {
         $publicPackageTypes=array_values(array_filter($publicPackageTypes,static fn(array $row): bool => in_array((string)($row['code'] ?? ''),$orderAllowedPackageCodes,true)));

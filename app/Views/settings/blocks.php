@@ -180,6 +180,11 @@
         if ($defaultEditorKind === 'service_options') {
             echo offer_service_options_form_html($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);
         }
+        if ($defaultEditorKind === 'sea_freight') {
+            $seaDefaults = isset($defaults['sea_freight']) && is_array($defaults['sea_freight']) ? $defaults['sea_freight'] : [];
+            $showIncotermLegend = !array_key_exists('show_incoterm_legend_pdf', $seaDefaults) || !empty($seaDefaults['show_incoterm_legend_pdf']);
+            echo \App\Services\SeaFreightRenderer::costSettingsHtml($seaDefaults['extra_definitions'] ?? null, $showIncotermLegend);
+        }
         echo '</div></div>';
         echo '<div class="w-form-section"><h3 class="w-section-title">Zusatz-Standardwerte</h3><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-1-4@m"><label>Standard-Betrag</label><input class="uk-input" name="default_amount" value="'.e($defaults['amount']).'" placeholder="z.B. 25,00"></div>';

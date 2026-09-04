@@ -20,13 +20,16 @@ final class PublicRequestValidationService
         $value = static fn(string $key): string => trim((string)($post[$key] ?? ''));
         if ($isOrderAccess && (!$pickupAddress || !$deliveryAddress)) $errors[]='Der Bestellzugang hat keine gültige Adressvorauswahl. Bitte wenden Sie sich an Wenzel Logistics.';
         if ($isOrderAccess && !in_array((string)$data['service_type'],$allowedServiceCodes,true)) $errors[]='Bitte eine für diese Bestellvorlage freigegebene Leistung auswählen.';
-        if ($isOrderAccess && !in_array((string)$data['package_type'],$allowedPackageCodes,true)) $errors[]='Bitte ein für diese Bestellvorlage freigegebenes Lademittel auswählen.';
+        if ($isOrderAccess && empty($data['load_items']) && !in_array((string)$data['package_type'],$allowedPackageCodes,true)) $errors[]='Bitte ein für diese Bestellvorlage freigegebenes Lademittel auswählen.';
         if ($requestKind === '') $errors[]='Bitte die Art des Formulars auswählen.';
-        $required=['company_name'=>'Firma','contact_name'=>'Ansprechpartner','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land','package_type'=>'Lademittel'];
+        $required=['company_name'=>'Firma','contact_name'=>'Ansprechpartner','service_type'=>'Leistung','pickup_zip'=>'Abhol-PLZ','pickup_city'=>'Abhol-Ort','pickup_country'=>'Abhol-Land','delivery_zip'=>'Liefer-PLZ','delivery_city'=>'Liefer-Ort','delivery_country'=>'Liefer-Land'];
+        if (empty($data['load_items'])) { $required['package_type']='Lademittel'; }
         if (!$isOrderAccess) { $required['phone']='Telefon'; }
         foreach($required as $key=>$label){ if(trim((string)($data[$key] ?? ''))==='') $errors[]=$label.' ist erforderlich.'; }
-        if (!in_array((string)($data['stackable'] ?? ''), ['yes','no','unknown'], true)) $errors[]='Bitte angeben, ob das Lademittel stapelbar ist.';
+        if (empty($data['load_items']) && !in_array((string)($data['stackable'] ?? ''), ['yes','no','unknown'], true)) $errors[]='Bitte angeben, ob das Lademittel stapelbar ist.';
+        $deliveryMode = (string)($data['delivery_input_mode'] ?? 'time_window');
         foreach(['pickup'=>'Abholung','delivery'=>'Lieferung'] as $prefix=>$label){
+            if ($prefix === 'delivery' && $deliveryMode === 'price_list') { continue; }
             foreach (['from'=>'von','to'=>'bis'] as $part=>$timeLabel) {
                 if ($value($prefix.'_time_'.$part)==='') { $errors[]='Zeitfenster '.$timeLabel.' '.$label.' ist erforderlich.'; }
             }
@@ -41,7 +44,8 @@ final class PublicRequestValidationService
         if($isOrderAccess && empty($data['pickup_date'])) $errors[]='Bitte das Abholdatum angeben.';
         if($isOrderAccess && $deliveryDateMode === '') $errors[]='Bitte Regellaufzeit oder ein spezielles Lieferdatum auswählen.';
         if($isOrderAccess && $deliveryDateMode === 'specific' && empty($data['delivery_date'])) $errors[]='Bitte das spezielle Lieferdatum angeben.';
-        if($isOrderAccess && $value('package_count') === '') $errors[]='Bitte die Anzahl der Lademittel angeben.';
+        if ($deliveryMode !== 'time_window' && empty($data['selected_services'])) $errors[]='Bitte mindestens eine Leistung aus der Preisliste auswählen.';
+        if($isOrderAccess && empty($data['load_items']) && $value('package_count') === '') $errors[]='Bitte die Anzahl der Lademittel angeben.';
         return $errors;
     }
 }

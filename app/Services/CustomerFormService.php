@@ -36,6 +36,10 @@ final class CustomerFormService
     $customerRequestAccess = null;
     $customerOrderAccess = null;
     $customerOrderAddresses = [];
+    $customerPriceLists = [];
+    $customerPriceListOfferOptions = [];
+    $customerPriceListError = (string)($_SESSION['customer_price_list_error'] ?? '');
+    unset($_SESSION['customer_price_list_error']);
     $loadSecuringProfile = ['text'=>'', 'images'=>[]];
     $paymentDiscountTiers = [];
     if ($id) {
@@ -48,6 +52,8 @@ final class CustomerFormService
         try { $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
         try { $customerOrderAccess = wenzel_customer_request_access_get($pdo, $id, 'order'); } catch (Throwable $e) { error_log('Customer order access load failed: '.$e->getMessage()); }
         try { $customerOrderAddresses = wenzel_customer_request_access_addresses($pdo, $customer); } catch (Throwable $e) { error_log('Customer order addresses load failed: '.$e->getMessage()); }
+        try { $customerPriceLists = CustomerPriceListService::forCustomer($pdo, $id); } catch (Throwable $e) { error_log('Customer price lists load failed: '.$e->getMessage()); }
+        try { $customerPriceListOfferOptions = CustomerPriceListService::offerOptions($pdo, $id); } catch (Throwable $e) { error_log('Customer price list offers load failed: '.$e->getMessage()); }
         try { $loadSecuringProfile = LoadSecuringService::customerProfile($pdo, $id); } catch (Throwable $e) { error_log('Customer load securing load failed: '.$e->getMessage()); }
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery'])) {
