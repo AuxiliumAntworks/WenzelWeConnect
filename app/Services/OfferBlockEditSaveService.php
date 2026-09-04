@@ -242,6 +242,11 @@ final class OfferBlockEditSaveService
 
             if ($saveEditorKind === 'sea_freight') {
                 $existingSeaFreightData = $existingData['sea_freight'] ?? $existingData;
+                $existingSeaFreightData = array_replace(
+                    $existingSeaFreightData,
+                    \App\Services\SeaFreightOfferService::catalogsForBlockInstance($block)
+                );
+                $existingSeaFreightData['load_equipment_options'] = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'sea_freight');
                 $dataJson['editor'] = 'sea_freight';
                 $dataJson['sea_freight'] = \App\Services\SeaFreightOfferService::dataFromPost(
                     $existingSeaFreightData,

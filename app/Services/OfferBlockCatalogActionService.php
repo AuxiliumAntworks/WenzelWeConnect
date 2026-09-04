@@ -374,6 +374,12 @@ final class OfferBlockCatalogActionService
                     ? $existingDefaultData['sea_freight']
                     : [];
                 unset($existingSeaData['extra_definitions']);
+                $existingSeaData['carrier_options'] = isset($_POST['sea_carrier_options_present'])
+                    ? SeaFreightOfferService::carrierOptionsFromPost($_POST['sea_carrier_options'] ?? [])
+                    : SeaFreightOfferService::carrierOptions($existingSeaData['carrier_options'] ?? null);
+                $existingSeaData['incoterm_definitions'] = isset($_POST['sea_incoterm_definitions_present'])
+                    ? SeaFreightOfferService::incotermDefinitionsFromPost($_POST['sea_incoterm_definitions'] ?? [])
+                    : SeaFreightOfferService::incotermDefinitions($existingSeaData['incoterm_definitions'] ?? null);
                 if (isset($_POST['sea_default_incoterm_legend_setting_present'])) {
                     $existingSeaData['show_incoterm_legend_pdf'] = isset($_POST['sea_default_show_incoterm_legend_pdf']);
                 } elseif (!array_key_exists('show_incoterm_legend_pdf', $existingSeaData)) {
@@ -543,6 +549,8 @@ final class OfferBlockCatalogActionService
                     'default_edit_status'=>$defaultData['default_edit_status'] ?? 'open',
                     'applied_existing_edit_status'=>$appliedExistingStatusCount ?? 0,
                     'sea_extra_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['extra_definitions'] ?? []) : null,
+                    'sea_carrier_options'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['carrier_options'] ?? []) : null,
+                    'sea_incoterm_definitions'=>$postedEditorKind === 'sea_freight' ? count($defaultData['sea_freight']['incoterm_definitions'] ?? []) : null,
                 ]);
             }
             redirect('/admin/offers/blocks/?edit='.$id.'&saved=1'.(((int)($appliedExistingAlignCount ?? 0) > 0) ? '&align_applied='.(int)$appliedExistingAlignCount : '').(((int)($appliedExistingStatusCount ?? 0) > 0) ? '&status_applied='.(int)$appliedExistingStatusCount : ''));

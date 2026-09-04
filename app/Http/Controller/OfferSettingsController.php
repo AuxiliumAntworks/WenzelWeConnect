@@ -4,6 +4,7 @@ namespace App\Http\Controller;
 
 use App\Services\ZoneModelImportService;
 use App\Services\FreightMatrixImportService;
+use App\Services\FreightMatrixCatalogService;
 use App\Services\OfferBlockCatalogActionService;
 use App\Services\OfferBlockCatalogDataService;
 use App\Services\OfferBlockGroupSettingsService;
@@ -12,6 +13,7 @@ use App\Services\OfferServicesSettingsService;
 use App\Services\OfferSvsInsuranceSettingsService;
 use App\Services\OfferTariffCountrySettingsService;
 use App\Services\OfferPriceAdjustmentSettingsService;
+use App\Services\LoadEquipmentCatalogService;
 
 use App\Auth\Auth;
 use App\Core\Audit;
@@ -55,6 +57,7 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/settings/block-templates','Vorlagen','Angebots- und Bausteinvorlagen pflegen.','copy'],
                 ['/admin/settings/text-templates','Mustertexte','Wiederverwendbare Textvorlagen pflegen.','file-text'],
                 ['/admin/settings/services','Leistungen','Zentrale Leistungsdatenbasis pflegen.','settings'],
+                ['/admin/settings/package-sizes','Lademittel','Lademittel und ihre Verwendung in mehreren Kategorien pflegen.','grid'],
                 ['/admin/settings/service-categories','Leistungskategorien','Kategorien für zentrale Leistungen pflegen.','tag'],
                 ['/admin/settings/warehouse-logistics','Lagerlogistik','Stammdaten für den Lagerlogistik-Baustein pflegen.','home'],
                 ['/admin/settings/intermodal-terminals','Intermodal-Umschlagplätze','Intermodal-Terminals zentral pflegen.','location'],
@@ -190,18 +193,22 @@ final class OfferSettingsController extends AbstractController
 
     public function packageSizes(): void
     {
-        require_offers_ready();require_offer_blocks_ready();\App\Services\FreightMatrixCatalogService::requireReady();$pdo=Database::pdo();wenzel_ensure_freight_pallet_short_label_column($pdo);
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$id=(int)($_POST['id'] ?? 0);$code=strtoupper(trim((string)($_POST['code'] ?? '')));$name=trim((string)($_POST['name'] ?? ''));
-            if($code===''||$name===''){redirect('/admin/settings/package-sizes?error=missing');}
-            $data=[':code'=>$code,':name'=>$name,':short_label'=>trim((string)($_POST['short_label'] ?? '')),':length_cm'=>($_POST['length_cm'] ?? '')!==''?(float)$_POST['length_cm']:null,':width_cm'=>($_POST['width_cm'] ?? '')!==''?(float)$_POST['width_cm']:null,':description'=>trim((string)($_POST['description'] ?? '')),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100)];
-            if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_pallet_types SET code=:code,name=:name,short_label=:short_label,length_cm=:length_cm,width_cm=:width_cm,description=:description,is_active=:is_active,sort_order=:sort_order,updated_at=NOW() WHERE id=:id')->execute($data);}
-            else{$pdo->prepare('INSERT INTO freight_pallet_types (code,name,short_label,length_cm,width_cm,description,is_active,sort_order,created_at,updated_at) VALUES (:code,:name,:short_label,:length_cm,:width_cm,:description,:is_active,:sort_order,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name),short_label=VALUES(short_label),length_cm=VALUES(length_cm),width_cm=VALUES(width_cm),description=VALUES(description),is_active=VALUES(is_active),sort_order=VALUES(sort_order),updated_at=NOW()')->execute($data);}
-            redirect('/admin/settings/package-sizes?saved=1');
+        require_offers_ready();
+        require_offer_blocks_ready();
+        FreightMatrixCatalogService::requireReady();
+        $pdo = Database::pdo();
+        $service = new LoadEquipmentCatalogService();
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            try {
+                $service->save($pdo, $_POST);
+                redirect('/admin/settings/package-sizes?saved=1');
+            } catch (RuntimeException $exception) {
+                $error = in_array($exception->getMessage(), ['missing', 'migration'], true) ? $exception->getMessage() : 'save';
+                redirect('/admin/settings/package-sizes?error='.$error);
+            }
         }
-        $edit=null;$editId=(int)($_GET['edit'] ?? 0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM freight_pallet_types WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
-        $form=$edit ?: ['id'=>0,'code'=>'','name'=>'','short_label'=>'','length_cm'=>'','width_cm'=>'','description'=>'','sort_order'=>100,'is_active'=>1];
-        echo $this->render('settings/package-sizes',['form'=>$form,'rows'=>$pdo->query('SELECT * FROM freight_pallet_types ORDER BY is_active DESC,sort_order,name')->fetchAll()]);
+        echo $this->render('settings/package-sizes', $service->pageData($pdo, (int)($_GET['edit'] ?? 0)));
     }
 
     public function sectors(): void

@@ -183,7 +183,12 @@
         if ($defaultEditorKind === 'sea_freight') {
             $seaDefaults = isset($defaults['sea_freight']) && is_array($defaults['sea_freight']) ? $defaults['sea_freight'] : [];
             $showIncotermLegend = !array_key_exists('show_incoterm_legend_pdf', $seaDefaults) || !empty($seaDefaults['show_incoterm_legend_pdf']);
-            echo \App\Services\SeaFreightRenderer::costSettingsHtml($seaDefaults['extra_definitions'] ?? null, $showIncotermLegend);
+            echo \App\Services\SeaFreightRenderer::costSettingsHtml(
+                $seaDefaults['extra_definitions'] ?? null,
+                $showIncotermLegend,
+                $seaDefaults['carrier_options'] ?? null,
+                $seaDefaults['incoterm_definitions'] ?? null
+            );
         }
         echo '</div></div>';
         echo '<div class="w-form-section"><h3 class="w-section-title">Zusatz-Standardwerte</h3><div class="uk-grid-small" uk-grid>';

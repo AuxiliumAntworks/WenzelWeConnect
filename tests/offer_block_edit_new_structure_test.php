@@ -43,6 +43,17 @@ foreach ([
         throw new RuntimeException('cover customer master-data preview missing: '.$coverCustomerViewInvariant);
     }
 }
+foreach ([
+    '/admin/offers/pdf?id=',
+    'target="_blank"',
+    'rel="noopener"',
+    'aria-label="Angebots-PDF öffnen"',
+    'uk-icon="file-pdf"',
+] as $pdfActionInvariant) {
+    if (!str_contains($view, $pdfActionInvariant)) {
+        throw new RuntimeException('offer block edit PDF action missing: '.$pdfActionInvariant);
+    }
+}
 if (!str_contains($saveService, 'final class OfferBlockEditSaveService')
     || !str_contains($view, "page_start('Baustein bearbeiten'")) {
     throw new RuntimeException('offer block edit service/view split incomplete');

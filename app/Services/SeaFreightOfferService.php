@@ -14,24 +14,118 @@ final class SeaFreightOfferService
 
     public static function incoterms(): array
     {
-        return ['EXW', 'FCA', 'FAS', 'FOB', 'CFR', 'CIF', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP'];
+        return array_keys(self::defaultIncotermDefinitions());
     }
 
     public static function incotermDescriptions(): array
     {
+        return array_map(static fn(array $row): string => (string)$row['description'], self::defaultIncotermDefinitions());
+    }
+
+    /** @return array<int,string> */
+    public static function carrierOptions(mixed $raw = null): array
+    {
+        if ($raw === null || !is_array($raw)) { $raw = self::defaultCarrierOptions(); }
+        $options = [];
+        foreach ($raw as $row) {
+            $name = is_array($row) ? trim((string)($row['name'] ?? $row['label'] ?? '')) : trim((string)$row);
+            if ($name === '') { continue; }
+            $key = mb_strtolower($name, 'UTF-8');
+            if (!isset($options[$key])) { $options[$key] = mb_substr($name, 0, 120); }
+        }
+        return array_values($options);
+    }
+
+    /** @return array<int,string> */
+    public static function carrierOptionsFromPost(mixed $raw): array
+    {
+        return self::carrierOptions(is_array($raw) ? $raw : []);
+    }
+
+    /** @return array<int,array{code:string,label:string,name:string,description:string,category_codes:array<int,string>}> */
+    public static function loadEquipmentOptions(mixed $raw = null): array
+    {
+        return LoadEquipmentCatalogService::normalizeOptions(
+            is_array($raw) ? $raw : LoadEquipmentCatalogService::defaultSeaFreightOptions()
+        );
+    }
+
+    /** @return array<string,array{code:string,description:string,origin_enabled:bool,destination_enabled:bool,sort_order:int}> */
+    public static function incotermDefinitions(mixed $raw = null): array
+    {
+        if ($raw === null || !is_array($raw)) { $raw = self::defaultIncotermDefinitions(); }
+        $definitions = [];
+        foreach ($raw as $key => $row) {
+            if (is_string($row)) { $row = ['code'=>is_string($key) ? $key : $row, 'description'=>$row]; }
+            if (!is_array($row)) { continue; }
+            $code = strtoupper((string)preg_replace('/[^A-Z0-9]/', '', strtoupper(trim((string)($row['code'] ?? (is_string($key) ? $key : ''))))));
+            if ($code === '') { continue; }
+            $code = substr($code, 0, 10);
+            $definitions[$code] = [
+                'code'=>$code,
+                'description'=>mb_substr(trim((string)($row['description'] ?? $row['label'] ?? '')), 0, 240),
+                'origin_enabled'=>array_key_exists('origin_enabled', $row) ? self::truthy($row['origin_enabled']) : true,
+                'destination_enabled'=>array_key_exists('destination_enabled', $row) ? self::truthy($row['destination_enabled']) : true,
+                'sort_order'=>(int)($row['sort_order'] ?? ((count($definitions) + 1) * 10)),
+            ];
+        }
+        if (!$definitions) { return self::defaultIncotermDefinitions(); }
+        uasort($definitions, static fn(array $a, array $b): int => [$a['sort_order'], $a['code']] <=> [$b['sort_order'], $b['code']]);
+        if (!array_filter($definitions, static fn(array $row): bool => $row['origin_enabled'])) {
+            $first = array_key_first($definitions); $definitions[$first]['origin_enabled'] = true;
+        }
+        if (!array_filter($definitions, static fn(array $row): bool => $row['destination_enabled'])) {
+            $first = array_key_first($definitions); $definitions[$first]['destination_enabled'] = true;
+        }
+        return $definitions;
+    }
+
+    public static function incotermDefinitionsFromPost(mixed $raw): array
+    {
+        $rows = is_array($raw) ? $raw : [];
+        foreach ($rows as &$row) {
+            if (!is_array($row)) { continue; }
+            $row['origin_enabled'] = !empty($row['origin_enabled']);
+            $row['destination_enabled'] = !empty($row['destination_enabled']);
+        }
+        unset($row);
+        return self::incotermDefinitions($rows);
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function catalogsFromBlock(array $block): array
+    {
+        foreach (['library_default_data_json', 'default_data_json'] as $field) {
+            $decoded = json_decode((string)($block[$field] ?? ''), true);
+            if (!is_array($decoded)) { continue; }
+            $sea = isset($decoded['sea_freight']) && is_array($decoded['sea_freight']) ? $decoded['sea_freight'] : $decoded;
+            if (array_key_exists('carrier_options', $sea) || array_key_exists('incoterm_definitions', $sea)) {
+                return [
+                    'carrier_options'=>self::carrierOptions($sea['carrier_options'] ?? null),
+                    'incoterm_definitions'=>self::incotermDefinitions($sea['incoterm_definitions'] ?? null),
+                ];
+            }
+        }
+        return ['carrier_options'=>self::carrierOptions(), 'incoterm_definitions'=>self::incotermDefinitions()];
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function catalogsForOfferData(mixed $raw, array $block): array
+    {
+        $raw = is_array($raw) ? $raw : [];
+        if (isset($raw['sea_freight']) && is_array($raw['sea_freight'])) { $raw = $raw['sea_freight']; }
+        $fallback = self::catalogsFromBlock($block);
         return [
-            'EXW'=>'Ab Werk',
-            'FCA'=>'Frei Frachtführer',
-            'FAS'=>'Frei Längsseite Schiff',
-            'FOB'=>'Frei an Bord',
-            'CFR'=>'Kosten und Fracht',
-            'CIF'=>'Kosten, Versicherung und Fracht',
-            'CPT'=>'Frachtfrei',
-            'CIP'=>'Frachtfrei versichert',
-            'DAP'=>'Geliefert benannter Ort',
-            'DPU'=>'Geliefert benannter Ort entladen',
-            'DDP'=>'Geliefert verzollt',
+            'carrier_options'=>array_key_exists('carrier_options', $raw) ? self::carrierOptions($raw['carrier_options']) : $fallback['carrier_options'],
+            'incoterm_definitions'=>array_key_exists('incoterm_definitions', $raw) ? self::incotermDefinitions($raw['incoterm_definitions']) : $fallback['incoterm_definitions'],
         ];
+    }
+
+    /** @param array<string,mixed> $block */
+    public static function catalogsForBlockInstance(array $block): array
+    {
+        $raw = json_decode((string)($block['data_json'] ?? ''), true);
+        return self::catalogsForOfferData(is_array($raw) ? $raw : [], $block);
     }
 
     public static function extraDefinitions(mixed $raw = null): array
@@ -132,7 +226,7 @@ final class SeaFreightOfferService
         ][$basis] ?? '';
     }
 
-    public static function emptyRelation(?array $definitions = null): array
+    public static function emptyRelation(?array $definitions = null, ?array $incotermDefinitions = null, ?array $loadEquipmentOptions = null): array
     {
         $extras = [];
         foreach (self::extraDefinitions($definitions) as $code => $definition) {
@@ -142,15 +236,21 @@ final class SeaFreightOfferService
             ];
         }
 
+        $incotermDefinitions = self::incotermDefinitions($incotermDefinitions);
+        $loadEquipmentOptions = self::loadEquipmentOptions($loadEquipmentOptions);
+        $defaultLoadEquipment = $loadEquipmentOptions[0] ?? ['code'=>'', 'label'=>'20 ft DC'];
         return [
-            'origin_incoterm' => 'FCA',
+            'origin_incoterm' => self::defaultIncotermFor($incotermDefinitions, 'origin_enabled', 'FCA'),
             'origin_place' => '',
-            'destination_incoterm' => 'DAP',
+            'destination_incoterm' => self::defaultIncotermFor($incotermDefinitions, 'destination_enabled', 'DAP'),
             'destination_place' => '',
             'quantity' => '1',
             'container_size' => '20',
             'container_type' => 'DC',
+            'load_equipment_code' => (string)$defaultLoadEquipment['code'],
+            'load_equipment_label' => (string)$defaultLoadEquipment['label'],
             'price' => '',
+            'price_basis' => 'container',
             'currency' => 'EUR',
             'handling' => 'loading_site',
             'free_time_hours' => '2',
@@ -163,14 +263,21 @@ final class SeaFreightOfferService
         ];
     }
 
-    public static function emptyData(string $validUntil = '', ?array $definitions = null): array
+    public static function emptyData(string $validUntil = '', ?array $definitions = null, ?array $catalogs = null): array
     {
         $definitions = self::extraDefinitions($definitions);
+        $catalogs = is_array($catalogs) ? $catalogs : [];
+        $carrierOptions = self::carrierOptions($catalogs['carrier_options'] ?? null);
+        $incotermDefinitions = self::incotermDefinitions($catalogs['incoterm_definitions'] ?? null);
+        $loadEquipmentOptions = self::loadEquipmentOptions($catalogs['load_equipment_options'] ?? null);
         return [
-            'relations' => [self::emptyRelation($definitions)],
+            'relations' => [self::emptyRelation($definitions, $incotermDefinitions, $loadEquipmentOptions)],
             'valid_until' => self::date($validUntil),
             'validity_basis' => 'shipment',
             'extra_definitions' => $definitions,
+            'carrier_options' => $carrierOptions,
+            'incoterm_definitions' => $incotermDefinitions,
+            'load_equipment_options' => $loadEquipmentOptions,
             'show_incoterm_legend_pdf' => true,
         ];
     }
@@ -185,14 +292,17 @@ final class SeaFreightOfferService
         $definitions = self::extraDefinitions(
             array_key_exists('extra_definitions', $raw) ? $raw['extra_definitions'] : $definitions
         );
+        $carrierOptions = self::carrierOptions(array_key_exists('carrier_options', $raw) ? $raw['carrier_options'] : null);
+        $incotermDefinitions = self::incotermDefinitions(array_key_exists('incoterm_definitions', $raw) ? $raw['incoterm_definitions'] : null);
+        $loadEquipmentOptions = self::loadEquipmentOptions(array_key_exists('load_equipment_options', $raw) ? $raw['load_equipment_options'] : null);
         $relations = [];
         foreach ((array)($raw['relations'] ?? []) as $relation) {
             if (is_array($relation)) {
-                $relations[] = self::normalizeRelation($relation, $definitions);
+                $relations[] = self::normalizeRelation($relation, $definitions, $incotermDefinitions, $loadEquipmentOptions);
             }
         }
         if (!$relations) {
-            $relations[] = self::emptyRelation($definitions);
+            $relations[] = self::emptyRelation($definitions, $incotermDefinitions, $loadEquipmentOptions);
         }
 
         $basis = strtolower(trim((string)($raw['validity_basis'] ?? 'shipment')));
@@ -205,6 +315,9 @@ final class SeaFreightOfferService
             'valid_until' => self::date($validUntil !== '' ? $validUntil : (string)($raw['valid_until'] ?? '')),
             'validity_basis' => $basis,
             'extra_definitions' => $definitions,
+            'carrier_options' => $carrierOptions,
+            'incoterm_definitions' => $incotermDefinitions,
+            'load_equipment_options' => $loadEquipmentOptions,
             'show_incoterm_legend_pdf' => array_key_exists('show_incoterm_legend_pdf', $raw)
                 ? self::truthy($raw['show_incoterm_legend_pdf'])
                 : true,
@@ -255,9 +368,11 @@ final class SeaFreightOfferService
             || trim((string)$relation['price']) !== '';
     }
 
-    private static function normalizeRelation(array $raw, ?array $definitions = null): array
+    private static function normalizeRelation(array $raw, ?array $definitions = null, ?array $incotermDefinitions = null, ?array $loadEquipmentOptions = null): array
     {
-        $relation = self::emptyRelation($definitions);
+        $incotermDefinitions = self::incotermDefinitions($incotermDefinitions);
+        $loadEquipmentOptions = self::loadEquipmentOptions($loadEquipmentOptions);
+        $relation = self::emptyRelation($definitions, $incotermDefinitions, $loadEquipmentOptions);
         foreach (array_keys($relation) as $key) {
             if ($key === 'extras') {
                 continue;
@@ -267,11 +382,29 @@ final class SeaFreightOfferService
             }
         }
 
-        $relation['origin_incoterm'] = self::incoterm((string)$relation['origin_incoterm'], 'FCA');
-        $relation['destination_incoterm'] = self::incoterm((string)$relation['destination_incoterm'], 'DAP');
+        $relation['origin_incoterm'] = self::incoterm((string)$relation['origin_incoterm'], self::defaultIncotermFor($incotermDefinitions, 'origin_enabled', 'FCA'));
+        $relation['destination_incoterm'] = self::incoterm((string)$relation['destination_incoterm'], self::defaultIncotermFor($incotermDefinitions, 'destination_enabled', 'DAP'));
         $relation['quantity'] = self::unsignedDecimal((string)$relation['quantity'], '1');
         $relation['container_size'] = in_array((string)$relation['container_size'], ['20', '40', '45'], true) ? (string)$relation['container_size'] : '20';
         $relation['container_type'] = in_array((string)$relation['container_type'], ['DC', 'HC', 'DC / HC', 'Reefer', 'Open Top', 'Flat Rack'], true) ? (string)$relation['container_type'] : 'DC';
+        $legacyEquipmentLabel = trim((string)$relation['container_size'].' ft '.(string)$relation['container_type']);
+        if (!array_key_exists('load_equipment_code', $raw) && !array_key_exists('load_equipment_label', $raw)) {
+            $relation['load_equipment_code'] = '';
+            $relation['load_equipment_label'] = $legacyEquipmentLabel;
+        }
+        $equipmentCode = strtoupper(mb_substr(trim((string)$relation['load_equipment_code']), 0, 80));
+        $equipmentLabel = mb_substr(trim((string)$relation['load_equipment_label']), 0, 180);
+        foreach ($loadEquipmentOptions as $option) {
+            $codeMatches = $equipmentCode !== '' && $equipmentCode === (string)$option['code'];
+            $labelMatches = $equipmentCode === '' && $equipmentLabel !== '' && mb_strtolower($equipmentLabel, 'UTF-8') === mb_strtolower((string)$option['label'], 'UTF-8');
+            if (!$codeMatches && !$labelMatches) { continue; }
+            $equipmentCode = (string)$option['code'];
+            $equipmentLabel = (string)$option['label'];
+            break;
+        }
+        $relation['load_equipment_code'] = $equipmentCode;
+        $relation['load_equipment_label'] = $equipmentLabel !== '' ? $equipmentLabel : $legacyEquipmentLabel;
+        $relation['price_basis'] = in_array((string)$relation['price_basis'], ['container', 'delivery'], true) ? (string)$relation['price_basis'] : 'container';
         $relation['currency'] = strtoupper(substr(preg_replace('/[^A-Z]/', '', strtoupper((string)$relation['currency'])) ?: 'EUR', 0, 3));
         $relation['handling'] = in_array((string)$relation['handling'], ['loading_site', 'unloading_site', 'none'], true) ? (string)$relation['handling'] : 'loading_site';
         $relation['free_time_hours'] = self::unsignedDecimal((string)$relation['free_time_hours'], '2');
@@ -302,6 +435,35 @@ final class SeaFreightOfferService
         ];
     }
 
+    private static function defaultCarrierOptions(): array
+    {
+        return ['MAERSK LINE'];
+    }
+
+    private static function defaultIncotermDefinitions(): array
+    {
+        $descriptions = [
+            'EXW'=>'Ab Werk', 'FCA'=>'Frei Frachtführer', 'FAS'=>'Frei Längsseite Schiff',
+            'FOB'=>'Frei an Bord', 'CFR'=>'Kosten und Fracht', 'CIF'=>'Kosten, Versicherung und Fracht',
+            'CPT'=>'Frachtfrei', 'CIP'=>'Frachtfrei versichert', 'DAP'=>'Geliefert benannter Ort',
+            'DPU'=>'Geliefert benannter Ort entladen', 'DDP'=>'Geliefert verzollt',
+        ];
+        $definitions = [];
+        foreach ($descriptions as $code => $description) {
+            $definitions[$code] = ['code'=>$code, 'description'=>$description, 'origin_enabled'=>true, 'destination_enabled'=>true, 'sort_order'=>(count($definitions) + 1) * 10];
+        }
+        return $definitions;
+    }
+
+    private static function defaultIncotermFor(array $definitions, string $flag, string $preferred): string
+    {
+        if (!empty($definitions[$preferred][$flag])) { return $preferred; }
+        foreach ($definitions as $code => $definition) {
+            if (!empty($definition[$flag])) { return (string)$code; }
+        }
+        return $preferred;
+    }
+
     private static function costCode(string $code, string $title): string
     {
         $code = strtolower(trim($code));
@@ -316,7 +478,7 @@ final class SeaFreightOfferService
     private static function incoterm(string $value, string $fallback): string
     {
         $value = strtoupper(trim($value));
-        return in_array($value, self::incoterms(), true) ? $value : $fallback;
+        return preg_match('/^[A-Z0-9]{2,10}$/', $value) ? $value : $fallback;
     }
 
     private static function unsignedDecimal(string $value, string $fallback): string

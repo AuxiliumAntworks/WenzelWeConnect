@@ -9,6 +9,7 @@
     $blockDisplayTitle = trim((string)($block['title'] ?: $block['library_name']));
     $blockContextHint = trim((string)($block['library_name'] ?: $blockDisplayTitle)).' · '.trim((string)($block['group_name'] ?: $block['group_code']));
     echo '<div class="w-actionbar"><div class="uk-flex uk-flex-middle"><h2 class="w-card-title uk-margin-remove">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
+    echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerId.'" target="_blank" rel="noopener" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
     echo '<a class="uk-button w-block-toolbar-close" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span> Schließen</a>';
     if ($prevId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
     if ($nextId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
@@ -844,9 +845,10 @@ HTML;
     if ($editorKind === 'sea_freight') {
         $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);
         $seaEditorData = $blockData['sea_freight'] ?? $blockData;
+        $seaEditorData = array_replace($seaEditorData, $seaFreightCatalogs ?? []);
         $seaCostDefinitions = \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block);
         $seaEditorData['extra_definitions'] = $seaCostDefinitions;
-        echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions);
+        echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions, $seaCustomerAddresses ?? []);
     }
     if ($editorKind === 'service_options') {
         echo offer_service_options_form_html($blockData['service_options'] ?? [], 'service', $block, $blockData);

@@ -778,6 +778,19 @@ final class OfferController extends AbstractController
         }
 
         $editorKind = offer_block_editor_kind($block);
+        $seaCustomerAddresses = [];
+        $seaFreightCatalogs = [];
+        if ($editorKind === 'sea_freight' && $offerCustomerIdForBlock > 0) {
+            try {
+                $seaCustomerAddresses = \App\Services\SpotPriceRequestService::customerMasterAddresses($pdo, $offerCustomerIdForBlock);
+            } catch (Throwable $e) {
+                error_log('Sea freight customer address lookup failed for offer '.$offerId.': '.$e->getMessage());
+            }
+        }
+        if ($editorKind === 'sea_freight') {
+            $seaFreightCatalogs = \App\Services\SeaFreightOfferService::catalogsForBlockInstance($block);
+            $seaFreightCatalogs['load_equipment_options'] = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'sea_freight');
+        }
         $textTemplates = offer_text_templates_for_block((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
         $globalVariables = [];
         try {
