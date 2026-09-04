@@ -2,6 +2,7 @@
 
 ## 04.09.2026
 
+- Seefracht-PDF typografisch vereinheitlicht: Abgang und Ziel stehen im Relationskopf ohne verbindenden Gedankenstrich in zwei Zeilen untereinander. Anzahl und Art der Lademittel, Container-Verladung, Routing, Laufzeit und Carrier verwenden die normale PDF-Schriftgröße sowie eine feste Label-/Wertspalte. Dadurch beginnen alle Werte mit identischem Abstand nach dem Doppelpunkt und stehen wie die separaten Kosten sauber rechts. Anzahl und Lademittel werden beispielsweise als „Anzahl Lademittel: 1“ und „Lademittel: 20 ft DC“ ausgegeben. Die separate Kostenliste steht ohne zusätzliche „Separat“-Zwischenüberschrift direkt unter den Transportdetails; Bill of Lading, Ausfuhranmeldung, Transportversicherung und freie Kostenpositionen besitzen ebenfalls einen Doppelpunkt. Auch die Gültigkeit verwendet die normale Schriftgröße. Der Verladehinweis lautet nun beispielsweise „Container-Verladung: durch die Ladestelle, innerhalb von 2 Stunden.“
 - Desktop-Kundenliste wieder sauber ausgerichtet: Die Kundenspalte verwendet erneut denselben linken Innenabstand wie ihre Überschrift. Das Filterformular ist am Desktop ohne zusätzliche „Suche & Filter“-Überschrift dauerhaft aufgeklappt und mit „Kunde anlegen“ in einer stabilen Werkzeugleiste angeordnet; nur mobil bleibt die Auf-/Zuklappsteuerung sichtbar. Die Seitengrößen der Unternehmensliste wurden auf 100, 250 und 500 Einträge umgestellt, Standard sind 100 Einträge.
 
 ## 03.09.2026

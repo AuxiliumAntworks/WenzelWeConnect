@@ -130,30 +130,42 @@ HTML;
         if (!$relations) {
             return '';
         }
+        $baseFontSize = function_exists('offer_pdf_base_font_size') ? \offer_pdf_base_font_size() : 10.0;
+        $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
         $html = '';
         foreach ($relations as $index => $relation) {
-            $route = trim($relation['origin_incoterm'].' '.$relation['origin_place'].' – '.$relation['destination_incoterm'].' '.$relation['destination_place']);
+            $origin = trim($relation['origin_incoterm'].' '.$relation['origin_place']);
+            $destination = trim($relation['destination_incoterm'].' '.$relation['destination_place']);
             $container = self::quantity((string)$relation['quantity']).' × '.$relation['container_size'].' ft '.$relation['container_type'];
             $html .= '<div style="page-break-inside:avoid;margin:0 0 10px 0;border:1px solid #dfe5ec;padding:9px 10px;">';
-            $html .= '<table style="width:100%;border-collapse:collapse"><tr><td style="width:68%;vertical-align:top"><div style="font-size:7pt;color:#667085;text-transform:uppercase;font-weight:bold">Relation '.($index + 1).'</div><div style="font-size:10pt;font-weight:bold;color:#111429;margin-top:2px">'.self::h($route).'</div><div style="font-size:8.5pt;color:#2d3340;margin-top:4px">'.self::h($container).'</div></td><td style="width:32%;text-align:right;vertical-align:top"><div style="font-size:7pt;color:#667085;text-transform:uppercase;font-weight:bold">Pauschal je Container</div><div style="font-size:12pt;font-weight:bold;color:#111429;margin-top:3px">'.self::h((string)$relation['currency'].' '.self::money((string)$relation['price'])).'</div></td></tr></table>';
-            $handling = self::handlingText($relation);
-            if ($handling !== '') { $html .= '<div style="font-size:8pt;color:#2d3340;margin-top:6px">'.self::h($handling).'</div>'; }
-            $details = [];
-            if (trim((string)$relation['routing']) !== '') { $details[] = '<strong>Routing:</strong> '.self::h((string)$relation['routing']); }
-            if (trim((string)$relation['transit_days']) !== '') { $details[] = '<strong>Laufzeit:</strong> ca. '.self::h((string)$relation['transit_days']).' Tage'; }
-            if (trim((string)$relation['carrier']) !== '') { $details[] = '<strong>Carrier:</strong> '.self::h((string)$relation['carrier']); }
-            if ($details) { $html .= '<div style="font-size:8pt;line-height:1.4;color:#2d3340;margin-top:6px">'.implode('<br>', $details).'</div>'; }
+            $html .= '<table style="width:100%;border-collapse:collapse"><tr><td style="width:68%;vertical-align:top"><div style="font-size:7pt;color:#667085;text-transform:uppercase;font-weight:bold">Relation '.($index + 1).'</div><div data-sea-origin="1" style="font-size:10pt;font-weight:bold;color:#111429;margin-top:2px">'.self::h($origin).'</div><div data-sea-destination="1" style="font-size:10pt;font-weight:bold;color:#111429;margin-top:1px">'.self::h($destination).'</div><div style="font-size:'.$baseFontSizeCss.';color:#2d3340;margin-top:4px">'.self::h($container).'</div></td><td style="width:32%;text-align:right;vertical-align:top"><div style="font-size:7pt;color:#667085;text-transform:uppercase;font-weight:bold">Pauschal je Container</div><div style="font-size:12pt;font-weight:bold;color:#111429;margin-top:3px">'.self::h((string)$relation['currency'].' '.self::money((string)$relation['price'])).'</div></td></tr></table>';
+            $details = [
+                ['Anzahl Lademittel', self::quantity((string)$relation['quantity'])],
+                ['Lademittel', trim((string)$relation['container_size'].' ft '.(string)$relation['container_type'])],
+            ];
+            $handling = self::handlingLine($relation);
+            if ($handling !== null) { $details[] = $handling; }
+            if (trim((string)$relation['routing']) !== '') { $details[] = ['Routing', (string)$relation['routing']]; }
+            if (trim((string)$relation['transit_days']) !== '') { $details[] = ['Laufzeit', 'ca. '.(string)$relation['transit_days'].' Tage']; }
+            if (trim((string)$relation['carrier']) !== '') { $details[] = ['Carrier', (string)$relation['carrier']]; }
+            if ($details) {
+                $html .= '<table data-sea-transport-details="1" style="width:100%;border-collapse:collapse;font-size:'.$baseFontSizeCss.';line-height:1.4;color:#2d3340;margin-top:6px">';
+                foreach ($details as [$label, $value]) {
+                    $html .= '<tr><td style="width:38%;padding:2px 8px 2px 0;vertical-align:top"><strong>'.self::h($label).':</strong></td><td style="width:62%;padding:2px 0;text-align:right;vertical-align:top">'.self::h($value).'</td></tr>';
+                }
+                $html .= '</table>';
+            }
             $extras = self::extraLines($relation, $data['extra_definitions']);
             if ($extras) {
-                $html .= '<div style="font-size:8pt;font-weight:bold;color:#111429;margin-top:7px">Separat:</div><table style="width:100%;border-collapse:collapse;font-size:8pt;margin-top:2px">';
-                foreach ($extras as [$title, $value]) { $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4">'.self::h($title).'</td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>'; }
+                $html .= '<table data-sea-separate-costs="1" style="width:100%;border-collapse:collapse;font-size:'.$baseFontSizeCss.';margin-top:7px">';
+                foreach ($extras as [$title, $value]) { $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4"><strong>'.self::h(rtrim($title, ':')).':</strong></td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>'; }
                 $html .= '</table>';
             }
             if (trim((string)$relation['notes']) !== '') { $html .= '<div style="font-size:7.7pt;color:#555b66;margin-top:6px">'.self::h((string)$relation['notes']).'</div>'; }
             $html .= '</div>';
         }
         $validity = self::validityText($data);
-        if ($validity !== '') { $html .= '<div style="font-size:8pt;color:#2d3340;margin:4px 0 6px 0"><strong>Gültigkeit:</strong> '.self::h($validity).'</div>'; }
+        if ($validity !== '') { $html .= '<div style="font-size:'.$baseFontSizeCss.';color:#2d3340;margin:4px 0 6px 0"><strong>Gültigkeit:</strong> '.self::h($validity).'</div>'; }
         if (!empty($data['show_incoterm_legend_pdf'])) {
             $legend = self::incotermLegend($relations);
             if ($legend !== '') { $html .= '<div style="font-size:6.5pt;line-height:1.35;color:#667085;margin:5px 0 2px 0"><strong>Incoterms® 2020:</strong> '.self::h($legend).'</div>'; }
@@ -205,11 +217,18 @@ HTML;
 
     private static function handlingText(array $relation): string
     {
+        $line = self::handlingLine($relation);
+        return $line !== null ? $line[0].': '.$line[1] : '';
+    }
+
+    /** @return array{0:string,1:string}|null */
+    private static function handlingLine(array $relation): ?array
+    {
         $hours = self::quantity((string)($relation['free_time_hours'] ?? '2'));
         return match ((string)($relation['handling'] ?? 'none')) {
-            'loading_site' => 'Container-Verladung durch die Ladestelle innerhalb von '.$hours.' Stunden.',
-            'unloading_site' => 'Container-Entladung durch die Entladestelle innerhalb von '.$hours.' Stunden.',
-            default => '',
+            'loading_site' => ['Container-Verladung', 'durch die Ladestelle, innerhalb von '.$hours.' Stunden.'],
+            'unloading_site' => ['Container-Entladung', 'durch die Entladestelle, innerhalb von '.$hours.' Stunden.'],
+            default => null,
         };
     }
 

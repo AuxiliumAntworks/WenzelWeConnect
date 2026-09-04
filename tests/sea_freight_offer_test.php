@@ -44,15 +44,24 @@ if (empty($relation['extras']['insurance']['enabled'])) {
 }
 
 $pdf = SeaFreightRenderer::pdfHtml($data);
-foreach (['FCA 8600 Bruck/Mur', 'DAP Maseru, Lesotho', 'EUR 4.950,00', '20 ft DC', 'MAERSK LINE', 'ca. 40 Tage', 'Bill of Lading', '3 ‰', '30.06.2026 (Verschiffungsdatum)', 'Incoterms® 2020:', 'FCA – Frei Frachtführer', 'DAP – Geliefert benannter Ort', 'font-size:6.5pt'] as $expected) {
+foreach (['FCA 8600 Bruck/Mur', 'DAP Maseru, Lesotho', 'data-sea-origin="1"', 'data-sea-destination="1"', 'EUR 4.950,00', '20 ft DC', 'MAERSK LINE', 'ca. 40 Tage', 'Bill of Lading', '3 ‰', '30.06.2026 (Verschiffungsdatum)', 'Incoterms® 2020:', 'FCA – Frei Frachtführer', 'DAP – Geliefert benannter Ort', 'font-size:6.5pt', 'data-sea-transport-details="1"', 'data-sea-separate-costs="1"', 'font-size:10.00pt', '<strong>Anzahl Lademittel:</strong>', '<strong>Lademittel:</strong>', '<strong>Container-Verladung:</strong>', 'durch die Ladestelle, innerhalb von 2 Stunden.', '<strong>Routing:</strong>', '<strong>Laufzeit:</strong>', '<strong>Carrier:</strong>', '<strong>Bill of Lading:</strong>', '<strong>Ausfuhranmeldung:</strong>', '<strong>Transportversicherung', 'text-align:right'] as $expected) {
     if (!str_contains($pdf, $expected)) {
         throw new RuntimeException('Seefracht-PDF-Ausgabe fehlt: '.$expected);
     }
+}
+if (str_contains($pdf, 'FCA 8600 Bruck/Mur – DAP Maseru, Lesotho')) {
+    throw new RuntimeException('Abgang und Ziel der Seefracht stehen weiterhin in derselben PDF-Zeile.');
+}
+if (str_contains($pdf, 'Separat:') || str_contains($pdf, 'Seperat:')) {
+    throw new RuntimeException('Die entfernte Zwischenüberschrift für separate Kosten wird weiterhin ausgegeben.');
 }
 
 $plain = SeaFreightRenderer::plain($data);
 if (!str_contains($plain, 'Bruck/Mur – Bremerhaven – Durban – Maseru') || !str_contains($plain, 'inkl. 3 Zolltarifnummern')) {
     throw new RuntimeException('Seefracht-Klartextausgabe ist unvollständig.');
+}
+if (!str_contains($plain, 'Container-Verladung: durch die Ladestelle, innerhalb von 2 Stunden.')) {
+    throw new RuntimeException('Seefracht-Verladehinweis verwendet nicht die abgestimmte Beschriftung.');
 }
 
 $form = SeaFreightRenderer::formHtml($data, '2026-07-31');
