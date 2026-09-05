@@ -1269,7 +1269,7 @@ final class SpotPriceRequestService
             $route = \App\Services\SpotPriceRequestService::relationRouteLabel($rel);
             $relForOptions = $rel;
             $relForOptions['spot_type'] = $type;
-            $flags = offer_freight_spot_relation_option_lines($relForOptions);
+            $flags = \App\Services\OfferFreightSpotService::relationOptionLines($relForOptions);
             // v1294: Der Angebot-/PDF-Baustein kennt Relation und Tagespreis-Art bereits über strukturierte Felder.
             // Diese Werte werden deshalb nicht zusätzlich in die Positionsbeschreibung geschrieben.
             // Der Kommentar der Disposition ist eine interne Arbeitsnotiz und darf nicht im Kunden-PDF erscheinen.
@@ -1303,11 +1303,11 @@ final class SpotPriceRequestService
                     'pallet_height_cm' => '',
                     'description' => implode("\n", array_filter($desc)),
                     'price' => $rowPrice,
-                    'adr' => offer_freight_spot_bool($rel['adr'] ?? '0') ? '1' : '0',
-                    'b2c' => offer_freight_spot_bool($rel['b2c'] ?? '0') ? '1' : '0',
-                    'aviso' => offer_freight_spot_bool($rel['aviso'] ?? '0') ? '1' : '0',
+                    'adr' => \App\Services\OfferFreightSpotService::boolValue($rel['adr'] ?? '0') ? '1' : '0',
+                    'b2c' => \App\Services\OfferFreightSpotService::boolValue($rel['b2c'] ?? '0') ? '1' : '0',
+                    'aviso' => \App\Services\OfferFreightSpotService::boolValue($rel['aviso'] ?? '0') ? '1' : '0',
                     'tail_lift' => '0',
-                    'pallet_exchange' => offer_freight_spot_bool($rel['pallet_exchange'] ?? '0') ? '1' : '0',
+                    'pallet_exchange' => \App\Services\OfferFreightSpotService::boolValue($rel['pallet_exchange'] ?? '0') ? '1' : '0',
                 ];
                 continue;
             }
@@ -1336,20 +1336,20 @@ final class SpotPriceRequestService
                     'pallet_height_cm' => trim((string)($pos['height_cm'] ?? '')),
                     'description' => implode("\n", array_filter($desc)),
                     'price' => $rowPrice,
-                    'adr' => offer_freight_spot_bool($rel['adr'] ?? '0') ? '1' : '0',
-                    'b2c' => offer_freight_spot_bool($rel['b2c'] ?? '0') ? '1' : '0',
-                    'aviso' => offer_freight_spot_bool($rel['aviso'] ?? '0') ? '1' : '0',
-                    'tail_lift' => offer_freight_spot_bool($rel['tail_lift'] ?? '0') ? '1' : '0',
+                    'adr' => \App\Services\OfferFreightSpotService::boolValue($rel['adr'] ?? '0') ? '1' : '0',
+                    'b2c' => \App\Services\OfferFreightSpotService::boolValue($rel['b2c'] ?? '0') ? '1' : '0',
+                    'aviso' => \App\Services\OfferFreightSpotService::boolValue($rel['aviso'] ?? '0') ? '1' : '0',
+                    'tail_lift' => \App\Services\OfferFreightSpotService::boolValue($rel['tail_lift'] ?? '0') ? '1' : '0',
                     'pallet_exchange' => '0',
                 ];
             }
         }
-        return $rows ?: [offer_freight_spot_empty_row()];
+        return $rows ?: [\App\Services\OfferFreightSpotService::emptyRow()];
     }
 
     public static function toSpotRow(array $request): array {
         $rows = \App\Services\SpotPriceRequestService::toSpotRows($request);
-        return $rows[0] ?? offer_freight_spot_empty_row();
+        return $rows[0] ?? \App\Services\OfferFreightSpotService::emptyRow();
     }
 
     public static function takeoverRows(array $request): array {
@@ -1373,7 +1373,7 @@ final class SpotPriceRequestService
         $out = [];
         foreach ($rows as $row) {
             if (!is_array($row)) { continue; }
-            $row = offer_freight_spot_normalize_rows([$row])[0] ?? [];
+            $row = \App\Services\OfferFreightSpotService::normalizeRows([$row])[0] ?? [];
             if (!$row) { continue; }
             $meaningful = trim(implode('', [
                 \App\Services\SpotPriceRequestService::stopsCompactLabel((array)($row['sender_stops'] ?? [])),
@@ -1421,21 +1421,14 @@ final class SpotPriceRequestService
             || isset($post['spot_other_rows']);
     
         if ($hasPostedSpotRows) {
-            $oldPost = $_POST;
-            $_POST = $post;
-            try {
-                // Wenn aus der Bearbeitungsseite heraus übernommen wird, dürfen noch nicht gespeicherte Direktwerte
-                // nicht verloren gehen. Deshalb werden die aktuellen Formularwerte zuerst in den Baustein-Payload übernommen.
-                $data['spot_rows'] = offer_freight_spot_rows_from_post();
-            } finally {
-                $_POST = $oldPost;
-            }
+            // Preserve unsaved direct values before appending the selected request rows.
+            $data['spot_rows'] = \App\Services\OfferFreightSpotService::rowsFromPost($post, offer_loading_unit_labels());
         }
         if (array_key_exists('spot_service_date_from', $post)) { $data['spot_service_date_from'] = trim((string)$post['spot_service_date_from']); }
         if (array_key_exists('spot_service_date_to', $post)) { $data['spot_service_date_to'] = trim((string)$post['spot_service_date_to']); }
         if (array_key_exists('spot_service_description', $post)) { $data['spot_service_description'] = trim((string)$post['spot_service_description']); }
     
-        $rows = offer_freight_spot_filter_business_rows(offer_freight_spot_normalize_rows($data['spot_rows'] ?? []));
+        $rows = \App\Services\OfferFreightSpotService::filterBusinessRows(\App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []));
         $takeoverRows = \App\Services\SpotPriceRequestService::takeoverRows($r);
         if (!$takeoverRows) { return ['ok'=>false, 'error'=>'not_ready']; }
         foreach ($takeoverRows as $spotRow) { $rows[] = $spotRow; }

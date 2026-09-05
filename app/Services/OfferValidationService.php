@@ -526,8 +526,8 @@ final class OfferValidationService
     public static function spotRows(array $block): array {
         $data = function_exists('offer_block_effective_instance_data') ? offer_block_effective_instance_data($block) : [];
         $rows = is_array($data['spot_rows'] ?? null) ? $data['spot_rows'] : [];
-        if (function_exists('offer_freight_spot_normalize_rows')) { $rows = offer_freight_spot_normalize_rows($rows); }
-        if (function_exists('offer_freight_spot_filter_business_rows')) { $rows = offer_freight_spot_filter_business_rows($rows); }
+        $rows = \App\Services\OfferFreightSpotService::normalizeRows($rows);
+        $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows);
         return array_values(array_filter($rows, 'is_array'));
     }
     
@@ -551,7 +551,7 @@ final class OfferValidationService
     public static function spotRowComplete(array $row): bool {
         $type = self::spotRowType($row);
         $priceRaw = trim((string)($row['price'] ?? ''));
-        $price = function_exists('offer_freight_spot_price_float') ? offer_freight_spot_price_float($priceRaw) : (float)str_replace(',', '.', $priceRaw);
+        $price = \App\Services\OfferFreightSpotService::priceFloat($priceRaw);
         if ($price <= 0) { return false; }
     
         if ($type === 'other') {

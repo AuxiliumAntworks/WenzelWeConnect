@@ -5,11 +5,13 @@ $root = dirname(__DIR__);
 $source = (string)file_get_contents($root.'/public/index.php');
 $spotService = (string)file_get_contents($root.'/app/Services/SpotPriceRequestService.php');
 $spotRenderer = (string)file_get_contents($root.'/app/Services/SpotPriceRequestRenderer.php');
-$module = $source.$spotService.$spotRenderer;
+$module = $source.$spotService.$spotRenderer
+    .file_get_contents($root.'/app/Services/OfferFreightSpotService.php')
+    .file_get_contents($root.'/app/Views/OfferFreightSpotRenderer.php');
 $view = (string)file_get_contents($root.'/app/Views/offers/block-edit.php');
 
 $start = strpos($source, 'function wenzel_ftl_loading_type_normalize');
-$end = strpos($source, 'function offer_freight_spot_empty_row', is_int($start) ? $start : 0);
+$end = strpos($source, 'function offer_loading_unit_labels', is_int($start) ? $start : 0);
 if ($start === false || $end === false) {
     throw new RuntimeException('FTL loading type helpers could not be located');
 }

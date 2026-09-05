@@ -1,0 +1,22 @@
+<?php
+    $html = '<div class="w-warehouse-module uk-card uk-card-default uk-card-body" data-warehouse-module style="border-left:4px solid #82BC21;margin-bottom:12px;">';
+    $html .= '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom"><strong>Modul <span data-module-no>'.($index + 1).'</span></strong><button type="button" class="uk-button uk-button-default uk-button-small" data-remove-warehouse-module><span uk-icon="trash"></span> Entfernen</button></div>';
+    $html .= '<div class="uk-grid-small" uk-grid>';
+    $html .= '<div class="uk-width-1-3@m"><label>Modulart</label><select class="uk-select" name="warehouse_module_type[]" data-warehouse-module-type>';
+    foreach ($defs as $type => $def) { $html .= '<option value="'.e($type).'"'.selected((string)$module['type'], $type).'>'.e((string)$def['label']).'</option>'; }
+    $html .= '</select><div class="w-small w-muted" data-module-hint>'.e((string)($defs[$module['type']]['hint'] ?? '')).'</div></div>';
+    $html .= '<div class="uk-width-2-3@m"><label>Bezeichnung im Angebot</label><input class="uk-input" name="warehouse_module_title[]" value="'.e($moduleTitle).'" placeholder="z. B. Einlagern" data-warehouse-module-title data-warehouse-title-auto="'.e($moduleTitleAuto).'" data-default-title="'.e($moduleDefaultTitle).'"></div>';
+    $html .= '<div class="uk-width-1-4@m"><label>Einheit / Berechnung</label><select class="uk-select" name="warehouse_module_unit[]" data-warehouse-module-unit>';
+    foreach ((array)$defs[$module['type']]['units'] as $unit => $label) { $html .= '<option value="'.e($unit).'"'.selected((string)$module['unit'], (string)$unit).'>'.e((string)$label).'</option>'; }
+    $html .= '</select></div>';
+    $html .= '<div class="uk-width-1-4@m"><label>Preis in EUR</label><input class="uk-input" name="warehouse_module_price_value[]" value="'.e((string)$module['price_value']).'" placeholder="z. B. 12,50"></div>';
+    $html .= '<div class="uk-width-1-4@m"><label>Menge / Basis optional</label><input class="uk-input" name="warehouse_module_quantity[]" value="'.e((string)$module['quantity']).'" placeholder="z. B. 20"></div>';
+    $html .= '<div class="uk-width-1-4@m"><label>Lademittel optional</label><input class="uk-input" name="warehouse_module_loading_unit[]" value="'.e((string)$module['loading_unit']).'" placeholder="Palette, Gitterbox …"></div>';
+    $html .= '<div class="uk-width-1-4@m"><label>Art der Lagerung</label><select class="uk-select" name="warehouse_module_storage_type[]">';
+    foreach (\App\Services\OfferWarehouseCatalogService::storageTypeOptions() as $k => $v) { $html .= '<option value="'.e($k).'"'.selected((string)$module['storage_type'], (string)$k).'>'.e($v).'</option>'; }
+    $html .= '</select></div>';
+    $html .= '<div class="uk-width-3-4@m"><label>Lagerbereich / Halle optional</label><input class="uk-input" name="warehouse_module_storage_location[]" value="'.e((string)$module['storage_location']).'" placeholder="z. B. Halle 2, Regalfeld A"></div>';
+    $html .= '<div class="uk-width-1-1"><label>Beschreibung / Leistungsumfang</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="warehouse_module_description[]">'.e((string)$module['description']).'</textarea></div>';
+    $html .= '<input type="hidden" name="warehouse_module_active[]" value="1">';
+    $html .= '</div></div>';
+    echo $html;

@@ -126,7 +126,7 @@ final class OfferBlockEditSaveService
                 $serviceOptionsPayload = $existingData['service_options'] ?? [];
             }
     
-            $existingSpotPdfPriceSettings = offer_freight_spot_pdf_price_settings($existingData);
+            $existingSpotPdfPriceSettings = \App\Services\OfferFreightSpotService::pdfPriceSettings($existingData);
             $spotPdfSettingsPosted = isset($_POST['spot_pdf_price_settings_present']);
             $spotShowLtlUnitPricesPdf = $spotPdfSettingsPosted
                 ? !empty($_POST['spot_show_ltl_unit_prices_pdf'])
@@ -134,7 +134,7 @@ final class OfferBlockEditSaveService
             $spotShowFtlUnitPricesPdf = $spotPdfSettingsPosted
                 ? !empty($_POST['spot_show_ftl_unit_prices_pdf'])
                 : (bool)$existingSpotPdfPriceSettings['ftl'];
-            $existingSpotPdfTotalSettings = offer_freight_spot_pdf_total_settings($existingData);
+            $existingSpotPdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($existingData);
             $spotPdfTotalSettingsPosted = isset($_POST['spot_pdf_total_settings_present']);
             $spotShowLtlTotalPricePdf = $spotPdfTotalSettingsPosted
                 ? !empty($_POST['spot_show_ltl_total_price_pdf'])
@@ -190,11 +190,11 @@ final class OfferBlockEditSaveService
                 'spot_pdf_total_settings_v1' => $spotPdfTotalSettingsPosted ? true : (bool)$existingSpotPdfTotalSettings['explicit'],
                 // Legacy-Feld bleibt als OR-Wert bestehen, wird für die neue PDF-Ausgabe aber nicht mehr ausgewertet.
                 'spot_show_unit_prices_pdf' => $spotShowLtlUnitPricesPdf || $spotShowFtlUnitPricesPdf,
-                'spot_rows' => (isset($_POST['spot_quantity']) || isset($_POST['spot_ltl_relations_marker']) || isset($_POST['spot_ftl_relations_marker']) || isset($_POST['spot_ltl_relations']) || isset($_POST['spot_ftl_relations']) || isset($_POST['spot_other_rows'])) ? offer_freight_spot_rows_from_post() : ($existingData['spot_rows'] ?? []),
+                'spot_rows' => (isset($_POST['spot_quantity']) || isset($_POST['spot_ltl_relations_marker']) || isset($_POST['spot_ftl_relations_marker']) || isset($_POST['spot_ltl_relations']) || isset($_POST['spot_ftl_relations']) || isset($_POST['spot_other_rows'])) ? \App\Services\OfferFreightSpotService::rowsFromPost($_POST, offer_loading_unit_labels()) : ($existingData['spot_rows'] ?? []),
                 'selected_service_id' => isset($_POST['selected_service_id']) ? (int)$_POST['selected_service_id'] : ($existingData['selected_service_id'] ?? null),
                 'warehouse' => ($saveEditorKind === 'warehouse_logistics' || isset($_POST['warehouse_form_present']))
-                    ? offer_warehouse_data_from_post(offer_warehouse_effective_data($existingData))
-                    : (isset($existingData['warehouse']) && is_array($existingData['warehouse']) ? $existingData['warehouse'] : offer_warehouse_effective_data($existingData)),
+                    ? \App\Services\OfferWarehouseService::dataFromPost($_POST, \App\Services\OfferWarehouseService::effectiveData($existingData))
+                    : (isset($existingData['warehouse']) && is_array($existingData['warehouse']) ? $existingData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($existingData)),
                 'intermodal' => ($saveEditorKind === 'intermodal_route' || isset($_POST['intermodal_form_present']))
                     ? \App\Services\IntermodalOfferService::dataFromPost($existingData['intermodal'] ?? $existingData)
                     : (isset($existingData['intermodal']) && is_array($existingData['intermodal']) ? \App\Services\IntermodalOfferService::effectiveData($existingData['intermodal']) : \App\Services\IntermodalOfferService::effectiveData($existingData)),
@@ -225,7 +225,7 @@ final class OfferBlockEditSaveService
     
             if ($saveEditorKind === 'warehouse_logistics') {
                 // Lagerlogistik immer kanonisch unter data_json.warehouse speichern.
-                $warehousePayload = offer_warehouse_data_from_post(offer_warehouse_effective_data($existingData));
+                $warehousePayload = \App\Services\OfferWarehouseService::dataFromPost($_POST, \App\Services\OfferWarehouseService::effectiveData($existingData));
                 $dataJson['editor'] = 'warehouse_logistics';
                 $dataJson['warehouse'] = $warehousePayload;
     
@@ -410,7 +410,7 @@ final class OfferBlockEditSaveService
                 $verifyStmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
                 $verifyRaw = (string)($verifyStmt->fetchColumn() ?: '');
                 $verifyData = $verifyRaw !== '' ? json_decode($verifyRaw, true) : null;
-                $storedWarehouse = is_array($verifyData) ? offer_warehouse_effective_data($verifyData) : [];
+                $storedWarehouse = is_array($verifyData) ? \App\Services\OfferWarehouseService::effectiveData($verifyData) : [];
                 $expectedWarehouse = (array)($dataJson['warehouse'] ?? []);
     
                 $normalizeWarehouseVerifyValue = static function ($value) {

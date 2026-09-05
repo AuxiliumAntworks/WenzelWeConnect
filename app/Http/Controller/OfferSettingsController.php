@@ -14,6 +14,7 @@ use App\Services\OfferSvsInsuranceSettingsService;
 use App\Services\OfferTariffCountrySettingsService;
 use App\Services\OfferPriceAdjustmentSettingsService;
 use App\Services\LoadEquipmentCatalogService;
+use App\Services\OfferWarehouseCatalogService;
 
 use App\Auth\Auth;
 use App\Core\Audit;
@@ -154,23 +155,14 @@ final class OfferSettingsController extends AbstractController
 
     public function warehouseLogistics(): void
     {
-        $pdo=Database::pdo();$exists=$pdo->prepare('SELECT id FROM offer_blocks WHERE code=:code LIMIT 1');$exists->execute([':code'=>'warehouse.logistics']);
-        if(db_table_exists($pdo,'offer_structure_rules')){$pdo->exec("INSERT INTO offer_structure_rules (area_key,label,parent_key,sort_order,numbering_enabled,is_superblock,is_active,created_at,updated_at) VALUES ('warehouse_logistics','Lagerlogistik','logistics_container',145,1,0,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),parent_key=VALUES(parent_key),numbering_enabled=1,is_superblock=0,is_active=1,updated_at=NOW()");}
-        if(db_column_exists('offer_blocks','structure_area_key')){$pdo->exec("UPDATE offer_blocks SET structure_area_key='warehouse_logistics' WHERE code='warehouse.logistics'");}
-        if(!$exists->fetchColumn()){
-            $category=(int)($pdo->query('SELECT id FROM offer_block_categories ORDER BY id LIMIT 1')->fetchColumn() ?: 1);
-            $stmt=$pdo->prepare('INSERT INTO offer_blocks (category_id,code,name,description,block_type,group_code,sector_code,default_title,default_content,default_text_align,default_data_json,config_json,is_required,is_repeatable,sort_order,is_active,created_by,updated_by,created_at,updated_at) VALUES (:category,:code,:name,:description,:type,:group_code,:sector,:title,:content,:align,:data,:config,0,1,175,1,:uid1,:uid2,NOW(),NOW())');
-            $stmt->execute([':category'=>$category,':code'=>'warehouse.logistics',':name'=>'Lagerlogistik',':description'=>'Strukturierter Baustein für Lagerstandort, Lagerfläche, Services, Kosten und Verfügbarkeit.',':type'=>'custom',':group_code'=>'warehouse_logistics',':sector'=>'warehouse',':title'=>'Lagerlogistik',':content'=>'',':align'=>'left',':data'=>json_encode(['editor'=>'warehouse_logistics','warehouse'=>[]],JSON_UNESCAPED_UNICODE),':config'=>json_encode(['editor'=>'warehouse_logistics'],JSON_UNESCAPED_UNICODE),':uid1'=>current_user_id(),':uid2'=>current_user_id()]);
-            if(db_column_exists('offer_blocks','structure_area_key')){$pdo->exec("UPDATE offer_blocks SET structure_area_key='warehouse_logistics' WHERE code='warehouse.logistics'");}
-        }
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$locations=offer_warehouse_location_rows_from_text((string)($_POST['locations'] ?? ''));$services=array_values(array_filter(array_map('trim',preg_split('/\R/u',(string)($_POST['services'] ?? '')) ?: [])));
-            wenzel_offer_setting_save('warehouse_logistics_locations_json',json_encode($locations,JSON_UNESCAPED_UNICODE),'json','Lagerstandorte','Auswahlwerte für den Lagerlogistik-Baustein.');
-            wenzel_offer_setting_save('warehouse_logistics_services_json',json_encode($services,JSON_UNESCAPED_UNICODE),'json','Lagerlogistik-Services','Checkbox-Services für den Lagerlogistik-Baustein.');
-            foreach(['module_types_text'=>'Modularten','unit_options_text'=>'Einheiten','storage_types_text'=>'Lagerarten'] as $field=>$label){wenzel_offer_setting_save('warehouse_logistics_'.$field,trim((string)($_POST[$field] ?? '')),'text','Lagerlogistik '.$label,'Auswahlwerte für den Lagerlogistik-Baustein.');}
+        $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+        if ($isPost) { csrf_check(); }
+        OfferWarehouseCatalogService::ensureBlock(Database::pdo(), (int)current_user_id());
+        if ($isPost) {
+            OfferWarehouseCatalogService::saveSettings($_POST);
             redirect('/admin/settings/warehouse-logistics?saved=1');
         }
-        echo $this->render('settings/warehouse-logistics',['locationsText'=>offer_warehouse_locations_settings_text(),'services'=>offer_warehouse_services(),'moduleTypesText'=>offer_warehouse_module_types_settings_text(),'unitOptionsText'=>offer_warehouse_unit_options_settings_text(),'storageTypesText'=>offer_warehouse_storage_types_settings_text()]);
+        echo $this->render('settings/warehouse-logistics', OfferWarehouseCatalogService::settingsViewData());
     }
 
     public function offerValidation(): void

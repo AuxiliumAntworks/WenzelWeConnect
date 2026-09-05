@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 27062,
+    'public/index.php' => 24989,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -107,10 +107,50 @@ if (str_contains($frontController, 'function wenzel_tender_')) {
 if (str_contains($frontController, 'function wenzel_spot_')) {
     $fail('Tagespreis-/Spot-Preisanfragefunktionen dürfen nicht in public/index.php zurückkehren.');
 }
+$freightSpotCallers = $frontController;
+foreach ([
+    'app/Services/OfferFreightSpotService.php',
+    'app/Views/OfferFreightSpotRenderer.php',
+    'app/Services/OfferBlockEditSaveService.php',
+    'app/Services/OfferValidationService.php',
+    'app/Services/SpotPriceRequestService.php',
+    'app/Views/offers/block-edit.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Tagespreis-Baustein fehlt: '.$relative); }
+    $freightSpotCallers .= (string)file_get_contents($root.'/'.$relative);
+}
+if (str_contains($freightSpotCallers, 'offer_freight_spot_')) {
+    $fail('Tagespreis-Bausteine dürfen keine globalen offer_freight_spot_-Funktionen definieren oder aufrufen.');
+}
+if (str_contains((string)file_get_contents($root.'/app/Services/OfferFreightSpotService.php'), '$_POST')) {
+    $fail('Der Tagespreis-Service muss Formulardaten explizit erhalten.');
+}
 foreach (['function wenzel_matrix_', 'function wenzel_import_', 'function wenzel_zone_model', 'function wenzel_ensure_zone_model', 'function wenzel_xlsx_', 'function wenzel_validate_freight_matrix_import_schema', 'function freight_tariff_', 'function freight_sync_country_zones_to_'] as $removedFunction) {
     if (str_contains($frontController, $removedFunction)) {
         $fail('Frachtmatrix-/Zonenmodell-Altlogik darf nicht in public/index.php zurückkehren: '.$removedFunction);
     }
+}
+$warehouseCallers = $frontController;
+foreach ([
+    'app/Services/OfferWarehouseCatalogService.php',
+    'app/Services/OfferWarehouseService.php',
+    'app/Views/OfferWarehouseRenderer.php',
+    'app/Views/offers/warehouse/form.php',
+    'app/Views/offers/warehouse/module-card.php',
+    'app/Views/offers/warehouse/pdf.php',
+    'public/assets/admin/offer-warehouse.js',
+    'app/Http/Controller/OfferSettingsController.php',
+    'app/Services/OfferBlockEditSaveService.php',
+    'app/Views/offers/block-edit.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Lagerlogistik-Baustein fehlt: '.$relative); }
+    $warehouseCallers .= (string)file_get_contents($root.'/'.$relative);
+}
+if (preg_match('/\boffer_warehouse_[a-z0-9_]+\s*\(/i', $warehouseCallers)) {
+    $fail('Lagerlogistik darf keine globalen offer_warehouse_-Funktionen definieren oder aufrufen.');
+}
+if (str_contains((string)file_get_contents($root.'/app/Services/OfferWarehouseService.php'), '$_POST')) {
+    $fail('Der Lagerlogistik-Service muss Formulardaten explizit erhalten.');
 }
 if (str_contains($frontController, 'function offer_intermodal_')) {
     $fail('Intermodal-Funktionen dürfen nicht in public/index.php zurückkehren.');

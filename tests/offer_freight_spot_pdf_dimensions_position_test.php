@@ -1,67 +1,49 @@
 <?php
 declare(strict_types=1);
 
-$source = (string)file_get_contents(dirname(__DIR__).'/public/index.php');
-$start = strpos($source, 'function offer_freight_spot_html');
-$end = strpos($source, 'function offer_freight_spot_plain', is_int($start) ? $start : 0);
-if ($start === false || $end === false) {
-    throw new RuntimeException('SPOT PDF renderer could not be located');
-}
-$renderer = substr($source, $start, $end - $start);
-$cleanStart = strpos($source, 'function offer_freight_spot_clean_description_lines');
-$cleanEnd = strpos($source, 'function offer_freight_spot_pdf_heading', is_int($cleanStart) ? $cleanStart : 0);
-if ($cleanStart === false || $cleanEnd === false) {
-    throw new RuntimeException('SPOT PDF description cleaner could not be located');
-}
-$descriptionCleaner = substr($source, $cleanStart, $cleanEnd - $cleanStart);
-$normalizeStart = strpos($source, 'function offer_freight_spot_normalize_rows');
-$normalizeEnd = strpos($source, 'function offer_freight_spot_relation_key', is_int($normalizeStart) ? $normalizeStart : 0);
-if ($normalizeStart === false || $normalizeEnd === false) {
-    throw new RuntimeException('SPOT row normalizer could not be located');
-}
-$normalizer = substr($source, $normalizeStart, $normalizeEnd - $normalizeStart);
+require __DIR__.'/support/offer_freight_spot_bootstrap.php';
 
-$dimensionRead = strpos($renderer, "\$positionDimensions = trim((string)(\$row['dimensions'] ?? ''));");
-$heightOutput = strpos($renderer, "\$weightHeight[] = 'Höhe: '");
-$dimensionOutput = strpos($renderer, "\$weightHeight[] = 'Größe: '.\$positionDimensions;");
-if ($dimensionRead === false || $heightOutput === false || $dimensionOutput === false) {
-    throw new RuntimeException('SPOT PDF dimensions are not rendered in the weight/height column');
-}
-if ($dimensionOutput <= $heightOutput) {
-    throw new RuntimeException('SPOT PDF dimensions must be rendered below weight and height');
-}
-if (!str_contains($renderer, 'dürfen nicht zusätzlich unter dem Lademittel erscheinen')) {
-    throw new RuntimeException('SPOT PDF loading-unit dimension duplication guard missing');
-}
-if (!str_contains($renderer, "\$showGroupUnitPrice ? '25' : '30'") || !str_contains($renderer, "\$showGroupUnitPrice ? '24' : '28'")) {
-    throw new RuntimeException('SPOT PDF loading-unit and weight/height column widths are incorrect');
-}
-foreach (["\$dimensionsNorm", "\$normalize('Abmessungen: '.\$dimensionsNorm)", "\$normalize('Größe: '.\$dimensionsNorm)", "\$normalize('Maße: '.\$dimensionsNorm)"] as $required) {
-    if (!str_contains($descriptionCleaner, $required)) {
-        throw new RuntimeException('SPOT PDF dimensions are not removed from description: '.$required);
+use App\Services\OfferFreightSpotService;
+use App\Views\OfferFreightSpotRenderer;
+
+// Assert the actual rendered cells, including escaped customer content and
+// legacy dimensions, rather than inspecting PHP source layout.
+foreach ([false, true] as $showUnitPrice) {
+    $row = [
+        'quantity' => '2', 'loading_unit_code' => 'custom',
+        'loading_unit_label' => 'Sonderformat', 'weight_kg' => '400',
+        'pallet_height_cm' => '160', 'price' => '85,00',
+        'description' => "Hinweis <Kunde>\nAbmessungen: 120 × 80 cm",
+    ];
+    $rows = OfferFreightSpotService::normalizeRows([$row]);
+    if ($rows[0]['dimensions'] !== '120 × 80 cm') {
+        throw new RuntimeException('Legacy dimensions were not recovered.');
     }
-}
-foreach (["\$dimensionValuePattern", "preg_quote(\$dimensions, '/')", "Abmessungen|Größe|Grösse|Maße|Masse"] as $required) {
-    if (!str_contains($descriptionCleaner, $required)) {
-        throw new RuntimeException('embedded SPOT PDF dimensions are not removed from description: '.$required);
+    $html = OfferFreightSpotRenderer::html([
+        'spot_rows' => $rows, 'spot_show_unit_prices_pdf' => $showUnitPrice,
+    ]);
+    $dom = new DOMDocument();
+    $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+    $xpath = new DOMXPath($dom);
+    $cell = $xpath->query('//td[contains(., "Größe:")]');
+    // There is exactly one size cell; it follows the loading-unit cell.
+    if ($cell->length !== 1) { throw new RuntimeException('Dimensions duplicated or missing in PDF.'); }
+    $text = $cell->item(0)->textContent;
+    if (!preg_match('/Gewicht: 400 kg.*Höhe: 160 cm.*Größe: 120 × 80 cm/s', $text)) {
+        throw new RuntimeException('Dimensions must follow weight and height.');
     }
-}
-foreach (["\$dimensions === ''", "\$legacyDimensions", 'Abmessung(?:en)?'] as $required) {
-    if (!str_contains($normalizer, $required)) {
-        throw new RuntimeException('legacy description dimensions are not normalized: '.$required);
+    $loadingCell = $cell->item(0)->previousSibling;
+    if (!str_contains($loadingCell->textContent, 'Sonderformat') || str_contains($loadingCell->textContent, '120')) {
+        throw new RuntimeException('Dimensions leaked into loading-unit cell.');
     }
-}
-if (!str_contains($descriptionCleaner, 'Auch ohne befülltes dimensions-Feld')) {
-    throw new RuntimeException('generic legacy description dimension cleanup missing');
+    if (!str_contains($html, 'Hinweis &lt;Kunde&gt;') || substr_count($html, '120 × 80 cm') !== 1) {
+        throw new RuntimeException('Description escaping or dimension deduplication failed.');
+    }
+    if (str_contains($html, '>Einzelpreis</th>') !== $showUnitPrice) {
+        throw new RuntimeException('Unit-price column setting ignored.');
+    }
 }
 
-if (!function_exists('offer_freight_spot_row_relation_text')) {
-    function offer_freight_spot_row_relation_text(array $row): string { return ''; }
-}
-if (!function_exists('offer_freight_spot_type_label')) {
-    function offer_freight_spot_type_label(string $type): string { return 'LTL'; }
-}
-eval($descriptionCleaner);
 $descriptionCases = [
     ['description'=>"Hinweis\nAbmessungen: 120 × 80 cm", 'dimensions'=>'', 'expected'=>['Hinweis']],
     ['description'=>'Hinweis; Größe 120 x 80 cm', 'dimensions'=>'120 × 80 cm', 'expected'=>['Hinweis']],
@@ -70,7 +52,7 @@ $descriptionCases = [
     ['description'=>'Abmessungen L x B x H: 1200 x 800 x 1600 mm', 'dimensions'=>'', 'expected'=>[]],
 ];
 foreach ($descriptionCases as $case) {
-    $actual = offer_freight_spot_clean_description_lines($case);
+    $actual = OfferFreightSpotRenderer::cleanDescriptionLines($case);
     if ($actual !== $case['expected']) {
         throw new RuntimeException('SPOT PDF description still contains dimensions: '.json_encode($actual, JSON_UNESCAPED_UNICODE));
     }
