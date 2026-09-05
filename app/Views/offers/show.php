@@ -6,6 +6,7 @@ use App\Views\OfferContactCardRenderer;
 
     $offerCompanyHeaderName = trim((string)($o['offer_company_name'] ?? '')) ?: 'Unternehmen nicht zugeordnet';
     Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCompanyHeaderName); alert_saved();
+    if (isset($_GET['logistics_imported'])) { echo '<div class="uk-alert-success" uk-alert><strong>Logistikdaten übernommen.</strong><br>Die Logistikbausteine und Frachtkostentabellen wurden als unabhängige Kopien in dieses Angebot importiert. Bitte Inhalte und Reihenfolge prüfen.</div>'; }
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }
     if (!empty($customerPriceListUsage)) { $activeUsage=array_values(array_filter($customerPriceListUsage,static fn(array $row): bool=>(string)($row['status']??'')==='active')); echo '<div class="uk-alert-primary" uk-alert><strong>Mit Formular-Preisliste verknüpft.</strong> Aus diesem Angebot wurden '.count($customerPriceListUsage).' Preislistenversion(en) erzeugt.'.($activeUsage?' Eine Version ist derzeit aktiv.':'').'<br><span class="w-small">Angebotsänderungen verändern die erzeugten Preislisten nicht.</span></div>'; }
     if (isset($_GET['status_saved'])) { echo '<div class="uk-alert-success" uk-alert>Angebotsstatus wurde geändert.'.($offerBlocksLocked?' Die Bearbeitung ist jetzt gesperrt.':' Die Bearbeitung ist wieder freigegeben.').'</div>'; }
@@ -337,6 +338,9 @@ use App\Views\OfferContactCardRenderer;
         echo '<a class="w-offer-action-button" href="/admin/offers/edit?id='.(int)$o['id'].'"><span uk-icon="pencil"></span><span>Bearbeiten</span></a>';
     }
     echo '<a class="w-offer-action-button" href="/admin/offers/approval?id='.(int)$o['id'].'"><span uk-icon="git-branch"></span><span>Freigabe</span></a>';
+    if (empty($o['hidden_at']) && Auth::can('offers.edit')) {
+        echo '<a class="w-offer-action-button'.($offerBlocksLocked ? ' is-primary' : '').'" href="/admin/offers/reuse-logistics?source_id='.(int)$o['id'].'"><span uk-icon="forward"></span><span>Logistik übernehmen</span></a>';
+    }
     echo '</div></div>';
 
     echo '<div class="w-offer-action-cluster"><div class="w-offer-action-cluster__title"><span uk-icon="mail"></span><span>Kundenversand</span></div><div class="w-offer-action-cluster__buttons">';
@@ -394,6 +398,7 @@ use App\Views\OfferContactCardRenderer;
     echo '<div class="w-offer-action-surface__footer"><div class="w-offer-action-hint"><span uk-icon="info"></span><span>'.e($lockHint).'</span></div>';
     echo '<details class="w-offer-admin-more"><summary><span uk-icon="settings"></span><span>Verwaltung</span><span uk-icon="chevron-down"></span></summary><div class="w-offer-admin-more__panel">';
     if (empty($o['hidden_at']) && Auth::can('offers.edit')) {
+        echo '<form method="get" action="/admin/offers/reuse-logistics"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="forward"></span><span>Logistik für anderen Kunden</span></button></form>';
         echo '<form method="get" action="/admin/offers/create-version"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="copy"></span><span>Neue Version anlegen</span></button></form>';
         echo '<form method="get" action="/admin/offers/duplicate"><input type="hidden" name="source_id" value="'.(int)$o['id'].'"><button type="submit"><span uk-icon="copy"></span><span>Duplizieren</span></button></form>';
     }

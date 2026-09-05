@@ -21,6 +21,7 @@ use App\Services\OfferLookupService;
 use App\Services\OfferListContactService;
 use App\Services\OfferSalesAssignmentService;
 use App\Services\OfferLifecycleActionService;
+use App\Services\OfferLogisticsReuseService;
 use App\Services\LoadSecuringService;
 use App\Services\OfferMailPageService;
 use App\Services\OfferOperationalDataService;
@@ -274,6 +275,59 @@ final class OfferController extends AbstractController
     public function approvalReject(): void { $this->handleApprovalAction('reject'); }
     public function duplicate(): void { (new OfferLifecycleActionService())->clone('/admin/offers/duplicate'); }
     public function createVersion(): void { (new OfferLifecycleActionService())->clone('/admin/offers/create-version'); }
+    public function reuseLogistics(): void
+    {
+        \require_login();
+        Auth::requirePermission('offers.edit');
+        \require_offers_ready();
+        $pdo = Database::pdo();
+        $sourceId = (int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
+        $service = new OfferLogisticsReuseService();
+
+        try {
+            $preview = $service->preview($pdo, $sourceId);
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+                \csrf_check();
+                $targetId = $service->importInto(
+                    $pdo,
+                    $sourceId,
+                    (int)($_POST['customer_id'] ?? 0),
+                    (int)($_POST['target_offer_id'] ?? 0),
+                    (int)(\current_user_id() ?: 0)
+                );
+                \redirect('/admin/offers/show?id='.$targetId.'&logistics_imported=1');
+            }
+            echo $this->render('offers/reuse-logistics', ['preview' => $preview, 'sourceId' => $sourceId, 'error' => '']);
+        } catch (Throwable $e) {
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+                try { $preview = $service->preview($pdo, $sourceId); } catch (Throwable) { $preview = ['source'=>['id'=>$sourceId], 'blocks'=>[], 'block_count'=>0, 'freight_line_count'=>0, 'matrix_count'=>0]; }
+                echo $this->render('offers/reuse-logistics', ['preview' => $preview, 'sourceId' => $sourceId, 'error' => $e->getMessage()]);
+                return;
+            }
+            http_response_code(str_contains($e->getMessage(), 'nicht gefunden') ? 404 : 400);
+            echo $this->render('offers/form-error', ['reference' => '', 'message' => $e->getMessage()]);
+        }
+    }
+    public function reuseLogisticsTargets(): void
+    {
+        \require_login();
+        Auth::requirePermission('offers.edit');
+        \require_offers_ready();
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        try {
+            $items = (new OfferLogisticsReuseService())->targets(
+                Database::pdo(),
+                (int)($_GET['source_id'] ?? 0),
+                (int)($_GET['customer_id'] ?? 0)
+            );
+            echo json_encode(['ok' => true, 'items' => $items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $e) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'items' => [], 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        exit;
+    }
     public function hide(): void { (new OfferLifecycleActionService())->hide(); }
     public function restore(): void { (new OfferLifecycleActionService())->restore(); }
     public function commentCreate(): void { (new OfferLifecycleActionService())->createComment(); }

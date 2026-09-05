@@ -504,6 +504,9 @@ $router->post('/admin/offers/approval/approve', [OfferController::class, 'approv
 $router->post('/admin/offers/approval/reject', [OfferController::class, 'approvalReject'], 'offers.edit');
 $router->get('/admin/offers/duplicate', [OfferController::class, 'duplicate'], 'offers.edit');
 $router->post('/admin/offers/duplicate', [OfferController::class, 'duplicate'], 'offers.edit');
+$router->get('/admin/offers/reuse-logistics', [OfferController::class, 'reuseLogistics'], 'offers.edit');
+$router->post('/admin/offers/reuse-logistics', [OfferController::class, 'reuseLogistics'], 'offers.edit');
+$router->get('/admin/offers/reuse-logistics-targets', [OfferController::class, 'reuseLogisticsTargets'], 'offers.edit');
 $router->get('/admin/offers/create-version', [OfferController::class, 'createVersion'], 'offers.edit');
 $router->post('/admin/offers/create-version', [OfferController::class, 'createVersion'], 'offers.edit');
 $router->post('/admin/offers/hide', [OfferController::class, 'hide'], 'offers.view');
