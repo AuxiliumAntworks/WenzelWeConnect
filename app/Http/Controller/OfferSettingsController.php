@@ -136,21 +136,21 @@ final class OfferSettingsController extends AbstractController
     public function globalVariables(): void
     {
         require_offers_ready();$pdo=Database::pdo();
-        if(!global_text_variables_ready()){echo $this->render('settings/migration-required',['title'=>'Globale Variablen noch nicht installiert','subtitle'=>'Die Variablenverwaltung benötigt ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
+        if(!\App\Services\OfferTextVariableService::globalVariablesReady()){echo $this->render('settings/migration-required',['title'=>'Globale Variablen noch nicht installiert','subtitle'=>'Die Variablenverwaltung benötigt ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save_variable');$id=(int)($_POST['id'] ?? 0);
             if($action==='delete_variable'){if($id>0){$pdo->prepare('UPDATE global_text_variables SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/admin/settings/global-variables?saved=1');}
             $key=trim(trim((string)($_POST['variable_key'] ?? '')),'{} ');$key=preg_replace('/[^a-zA-Z0-9_.-]+/','.',$key) ?: '';$label=trim((string)($_POST['label'] ?? '')) ?: $key;
             if($key===''){redirect('/admin/settings/global-variables?error=key');}
-            $params=[':variable_key'=>$key,':label'=>$label,':variable_value'=>global_text_variable_plain_value($_POST['variable_value'] ?? ''),':description'=>global_text_variable_plain_value($_POST['description'] ?? ''),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100),':updated_by'=>current_user_id()];
+            $params=[':variable_key'=>$key,':label'=>$label,':variable_value'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['variable_value'] ?? ''),':description'=>\App\Services\OfferTextVariableService::globalPlainValue($_POST['description'] ?? ''),':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order'] ?? 100),':updated_by'=>current_user_id()];
             if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE global_text_variables SET variable_key=:variable_key,label=:label,variable_value=:variable_value,description=:description,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);}
             else{$params[':created_by']=current_user_id();$pdo->prepare('INSERT INTO global_text_variables (variable_key,label,variable_value,description,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:variable_key,:label,:variable_value,:description,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),variable_value=VALUES(variable_value),description=VALUES(description),is_active=VALUES(is_active),sort_order=VALUES(sort_order),updated_by=VALUES(updated_by),updated_at=NOW()')->execute($params);$id=(int)$pdo->lastInsertIdForTable('global_text_variables');}
             redirect('/admin/settings/global-variables'.($id?'?edit='.$id.'&saved=1':'?saved=1'));
         }
         $edit=null;$editId=(int)($_GET['edit'] ?? 0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM global_text_variables WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}
         $form=$edit ?: ['id'=>0,'variable_key'=>'','label'=>'','variable_value'=>'','description'=>'','is_active'=>1,'sort_order'=>100];
-        $form['variable_value']=global_text_variable_plain_value($form['variable_value'] ?? '');$form['description']=global_text_variable_plain_value($form['description'] ?? '');
-        echo $this->render('settings/global-variables',['form'=>$form,'edit'=>$edit,'systemVariables'=>offer_system_text_variable_catalog(),'rows'=>$pdo->query('SELECT * FROM global_text_variables ORDER BY is_active DESC,sort_order,variable_key')->fetchAll()]);
+        $form['variable_value']=\App\Services\OfferTextVariableService::globalPlainValue($form['variable_value'] ?? '');$form['description']=\App\Services\OfferTextVariableService::globalPlainValue($form['description'] ?? '');
+        echo $this->render('settings/global-variables',['form'=>$form,'edit'=>$edit,'systemVariables'=>\App\Services\OfferTextVariableService::systemVariableCatalog(),'rows'=>$pdo->query('SELECT * FROM global_text_variables ORDER BY is_active DESC,sort_order,variable_key')->fetchAll()]);
     }
 
     public function warehouseLogistics(): void

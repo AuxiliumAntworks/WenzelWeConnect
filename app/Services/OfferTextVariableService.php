@@ -1,0 +1,304 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Database;
+use Throwable;
+
+final class OfferTextVariableService
+{
+    public static function contactLastName(array $offer): string {
+        return trim((string)($offer['contact_last_name'] ?? $offer['last_name'] ?? ''));
+    }
+
+    public static function contactTitle(array $offer): string {
+        return trim((string)($offer['contact_title'] ?? $offer['title'] ?? ''));
+    }
+
+    public static function contactSalutationValue(array $offer): string {
+        $salutation = strtolower(trim((string)($offer['contact_salutation'] ?? $offer['salutation'] ?? '')));
+        $salutation = str_replace(['ä','ö','ü','ß'], ['ae','oe','ue','ss'], $salutation);
+        return $salutation;
+    }
+
+    public static function salutationContacts(array $offer): array {
+        $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
+        if ($offerId > 0) {
+            try {
+                $contacts = \App\Services\OfferCustomerContactService::forOffer(Database::pdo(), $offerId);
+                if ($contacts) { return $contacts; }
+            } catch (Throwable $e) {
+                error_log('Offer customer salutation contacts failed for offer '.$offerId.': '.$e->getMessage());
+            }
+        }
+        return [$offer];
+    }
+
+    public static function personalSalutationClause(array $contact, bool $first): string {
+        $salutation = self::contactSalutationValue($contact);
+        $lastName = self::contactLastName($contact);
+        $title = self::contactTitle($contact);
+        $namePart = trim(($title !== '' ? $title.' ' : '').$lastName);
+        $prefix = $first ? 'Sehr geehrte' : 'sehr geehrte';
+
+        if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') {
+            return $prefix.' Frau '.$namePart;
+        }
+        if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') {
+            return ($first ? 'Sehr geehrter' : 'sehr geehrter').' Herr '.$namePart;
+        }
+
+        $firstName = trim((string)($contact['contact_first_name'] ?? $contact['first_name'] ?? ''));
+        $fullName = trim(($title !== '' ? $title.' ' : '').$firstName.' '.$lastName);
+        return $fullName !== '' ? (($first ? 'Guten Tag ' : 'guten Tag ').$fullName) : '';
+    }
+
+    public static function salutationFormal(array $offer, bool $withComma = false): string {
+        $contacts = self::salutationContacts($offer);
+        if (count($contacts) > 1) {
+            $clauses = [];
+            foreach ($contacts as $contact) {
+                $clause = self::personalSalutationClause($contact, !$clauses);
+                if ($clause !== '') { $clauses[] = $clause; }
+            }
+            if ($clauses) { return implode(', ', $clauses).($withComma ? ',' : ''); }
+        }
+        $salutation = self::contactSalutationValue($offer);
+        $lastName = self::contactLastName($offer);
+        $title = self::contactTitle($offer);
+        $namePart = trim(($title !== '' ? $title . ' ' : '') . $lastName);
+
+        if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') {
+            return 'Sehr geehrte Frau ' . $namePart . ($withComma ? ',' : '');
+        }
+        if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') {
+            return 'Sehr geehrter Herr ' . $namePart . ($withComma ? ',' : '');
+        }
+        return 'Sehr geehrte Damen und Herren' . ($withComma ? ',' : '');
+    }
+
+    public static function salutationShort(array $offer): string {
+        $salutation = self::contactSalutationValue($offer);
+        $lastName = self::contactLastName($offer);
+        $title = self::contactTitle($offer);
+        $namePart = trim(($title !== '' ? $title . ' ' : '') . $lastName);
+        if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') { return 'Frau ' . $namePart; }
+        if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') { return 'Herr ' . $namePart; }
+        return '';
+    }
+
+    public static function salutation(array $offer): string {
+        // Abwärtskompatibel: bestehender Platzhalter enthält weiterhin das Komma.
+        return self::salutationFormal($offer, true);
+    }
+
+    /** Briefanrede des Kunden inklusive abschließendem Komma. */
+    public static function letterSalutation(array $offer): string {
+        return self::salutationFormal($offer, true);
+    }
+
+    /** Ergänzt für jede Variable beide unterstützten Schreibweisen: {xyz} und {{xyz}}. */
+    public static function withBraceAliases(array $map): array {
+        $expanded = $map;
+        foreach ($map as $token => $value) {
+            $token = (string)$token;
+            if (preg_match('/^\{\{([^{}]+)\}\}$/', $token, $match)) {
+                $alias = '{'.$match[1].'}';
+            } elseif (preg_match('/^\{([^{}]+)\}$/', $token, $match)) {
+                $alias = '{{'.$match[1].'}}';
+            } else {
+                continue;
+            }
+            if (!array_key_exists($alias, $expanded)) {
+                $expanded[$alias] = $value;
+            }
+        }
+        return $expanded;
+    }
+
+    public static function placeholderMap(array $offer, ?int $offerId, ?int $userId): array {
+        $contactName = trim((($offer['contact_title'] ?? '') ? $offer['contact_title'].' ' : '').($offer['contact_first_name'] ?? '').' '.($offer['contact_last_name'] ?? ''));
+        $wenzelContact = \App\Services\OfferContactDefaultService::defaultContact($offerId);
+        $wenzelProcessor = \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', $userId);
+        $wenzelSales = \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', $userId);
+        $signature = \App\Views\OfferSignatureRenderer::plain($offerId);
+        $processorSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, $userId);
+        $salesSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'sales', false, $userId);
+        $map = [
+            '{{customer_briefanrede}}' => self::letterSalutation($offer),
+            '{{customer_letter_salutation}}' => self::letterSalutation($offer),
+            '{{customer_salutation}}' => self::salutation($offer),
+            '{{kunde_anrede}}' => self::salutation($offer),
+            '{{customer_salutation_formal}}' => self::salutationFormal($offer, false),
+            '{{customer_salutation_formal_comma}}' => self::salutationFormal($offer, true),
+            '{{customer_salutation_short}}' => self::salutationShort($offer),
+            '{{customer_lastname}}' => self::contactLastName($offer),
+            '{{customer_name}}' => (string)($offer['customer_name'] ?? ''),
+            '{{kunde}}' => (string)($offer['customer_name'] ?? ''),
+            '{{customer_contact_name}}' => $contactName,
+            '{{kundenansprechpartner}}' => $contactName,
+            '{{offer_number}}' => (string)($offer['offer_number'] ?? ''),
+            '{{angebotsnummer}}' => (string)($offer['offer_number'] ?? ''),
+            '{{project_name}}' => (string)($offer['project_name'] ?? ''),
+            '{{projekt}}' => (string)($offer['project_name'] ?? ''),
+            '{{wenzel_signature}}' => $signature,
+            '{{wenzel_signatur}}' => $signature,
+            '{wenzel.signature}' => $signature,
+            '{{wenzel_signatur_innendienst}}' => $processorSignature,
+            '{{wenzel_innendienst_signatur}}' => $processorSignature,
+            '{{wenzel.signatur.innendienst}}' => $processorSignature,
+            '{{wenzel.innendienst.signatur}}' => $processorSignature,
+            '{{wenzel_signature_processor}}' => $processorSignature,
+            '{wenzel.signatur.innendienst}' => $processorSignature,
+            '{wenzel.innendienst.signatur}' => $processorSignature,
+            '{wenzel.signature.processor}' => $processorSignature,
+            '{{wenzel_signatur_aussendienst}}' => $salesSignature,
+            '{{wenzel_aussendienst_signatur}}' => $salesSignature,
+            '{{wenzel.signatur.aussendienst}}' => $salesSignature,
+            '{{wenzel.aussendienst.signatur}}' => $salesSignature,
+            '{{wenzel_signature_sales}}' => $salesSignature,
+            '{wenzel.signatur.aussendienst}' => $salesSignature,
+            '{wenzel.aussendienst.signatur}' => $salesSignature,
+            '{wenzel.signature.sales}' => $salesSignature,
+            '{{wenzel_contact_name}}' => (string)($wenzelContact['name'] ?? ''),
+            '{{wenzel_ansprechpartner}}' => (string)($wenzelContact['name'] ?? ''),
+            '{{wenzel_contact_email}}' => (string)($wenzelContact['email'] ?? ''),
+            '{{wenzel_contact_phone}}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
+            '{{wenzel_innendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'name'),
+            '{{wenzel_innendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'role_title'),
+            '{{wenzel_innendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'department'),
+            '{{wenzel_innendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'email'),
+            '{{wenzel_innendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'phone'),
+            '{{wenzel_aussendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'name'),
+            '{{wenzel_aussendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'role_title'),
+            '{{wenzel_aussendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'department'),
+            '{{wenzel_aussendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'email'),
+            '{{wenzel_aussendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'phone'),
+            '{customer.name}' => (string)($offer['customer_name'] ?? ''),
+            '{customer.contact_name}' => $contactName,
+            '{customer.briefanrede}' => self::letterSalutation($offer),
+            '{customer.letter_salutation}' => self::letterSalutation($offer),
+            '{customer.salutation_formal}' => self::salutationFormal($offer, false),
+            '{customer.salutation_formal_comma}' => self::salutationFormal($offer, true),
+            '{customer.salutation_short}' => self::salutationShort($offer),
+            '{customer.lastname}' => self::contactLastName($offer),
+            '{customer.email}' => (string)($offer['contact_email'] ?? ''),
+            '{offer.number}' => (string)($offer['offer_number'] ?? ''),
+            '{offer.title}' => (string)($offer['title'] ?? ''),
+            '{offer.project_name}' => (string)($offer['project_name'] ?? ''),
+            '{offer.date}' => (string)($offer['offer_date'] ?? ''),
+            '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
+            '{offer.version}' => (string)($offer['version_label'] ?? ''),
+            '{user.name}' => (string)($wenzelContact['name'] ?? ''),
+            '{user.email}' => (string)($wenzelContact['email'] ?? ''),
+            '{user.phone}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
+            '{{customer.name}}' => (string)($offer['customer_name'] ?? ''),
+            '{{customer.contact_name}}' => $contactName,
+            '{{customer.briefanrede}}' => self::letterSalutation($offer),
+            '{{customer.letter_salutation}}' => self::letterSalutation($offer),
+            '{{customer.salutation_formal}}' => self::salutationFormal($offer, false),
+            '{{customer.salutation_formal_comma}}' => self::salutationFormal($offer, true),
+            '{{customer.salutation_short}}' => self::salutationShort($offer),
+            '{{customer.lastname}}' => self::contactLastName($offer),
+            '{{customer.email}}' => (string)($offer['contact_email'] ?? ''),
+            '{{offer.number}}' => (string)($offer['offer_number'] ?? ''),
+            '{{offer.title}}' => (string)($offer['title'] ?? ''),
+            '{{offer.project_name}}' => (string)($offer['project_name'] ?? ''),
+            '{{offer.date}}' => (string)($offer['offer_date'] ?? ''),
+            '{{offer.valid_until}}' => (string)($offer['valid_until'] ?? ''),
+            '{{offer.version}}' => (string)($offer['version_label'] ?? ''),
+        ] + self::globalVariableMap();
+        return self::withBraceAliases($map);
+    }
+
+    public static function globalVariablesReady(): bool {
+        try {
+            $pdo = Database::pdo();
+            return db_table_exists($pdo, 'global_text_variables');
+        } catch (Throwable) { return false; }
+    }
+
+    public static function globalPlainValue(mixed $value): string {
+        $value = trim((string)$value);
+        if ($value === '') { return ''; }
+        if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
+            return trim(editorjs_plain_text($value));
+        }
+        return $value;
+    }
+
+    public static function globalVariableMap(): array {
+        $map = [];
+        try {
+            $pdo = Database::pdo();
+            if (!db_table_exists($pdo, 'global_text_variables')) { return $map; }
+            $rows = $pdo->query('SELECT variable_key, variable_value FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
+            foreach ($rows as $row) {
+                $key = trim((string)($row['variable_key'] ?? ''));
+                if ($key === '') { continue; }
+                $value = self::globalPlainValue($row['variable_value'] ?? '');
+                $map['{'.$key.'}'] = $value;
+                $map['{{'.$key.'}}'] = $value;
+            }
+        } catch (Throwable) {}
+        return $map;
+    }
+
+    /** Zentrales Verzeichnis der dynamisch vom System aufgelösten Textvariablen. */
+    public static function systemVariableCatalog(): array {
+        return [
+            ['category'=>'Kunde', 'key'=>'customer_briefanrede', 'display'=>'{customer_briefanrede}', 'label'=>'Briefanrede des Kunden', 'example'=>'Sehr geehrte Frau Dr. Muster,', 'description'=>'Aus Anrede, Titel und Nachname des im Angebot gewählten Kunden-Ansprechpartners. Ohne passenden Ansprechpartner: Sehr geehrte Damen und Herren,'],
+            ['category'=>'Kunde', 'key'=>'customer.name', 'display'=>'{customer.name}', 'label'=>'Unternehmensname', 'example'=>'Muster GmbH', 'description'=>'Name des Unternehmens bzw. Angebotsempfängers.'],
+            ['category'=>'Kunde', 'key'=>'customer.contact_name', 'display'=>'{customer.contact_name}', 'label'=>'Ansprechpartner', 'example'=>'Dr. Maria Muster', 'description'=>'Vollständiger Name des im Angebot gewählten Kunden-Ansprechpartners.'],
+            ['category'=>'Kunde', 'key'=>'customer.email', 'display'=>'{customer.email}', 'label'=>'E-Mail-Adresse', 'example'=>'maria.muster@example.at', 'description'=>'E-Mail-Adresse des Kunden-Ansprechpartners.'],
+            ['category'=>'Kunde', 'key'=>'customer.salutation_formal', 'display'=>'{customer.salutation_formal}', 'label'=>'Formelle Anrede ohne Komma', 'example'=>'Sehr geehrte Frau Dr. Muster', 'description'=>'Formelle Anrede ohne abschließendes Komma.'],
+            ['category'=>'Kunde', 'key'=>'customer.salutation_short', 'display'=>'{customer.salutation_short}', 'label'=>'Kurzanrede', 'example'=>'Frau Dr. Muster', 'description'=>'Anrede, Titel und Nachname ohne Grußformel.'],
+            ['category'=>'Angebot', 'key'=>'offer.number', 'display'=>'{offer.number}', 'label'=>'Angebotsnummer', 'example'=>'AN26-00123', 'description'=>'Aktuelle Angebotsnummer.'],
+            ['category'=>'Angebot', 'key'=>'offer.title', 'display'=>'{offer.title}', 'label'=>'Angebotstitel', 'example'=>'Transport- und Logistikleistungen', 'description'=>'Titel des Angebots.'],
+            ['category'=>'Angebot', 'key'=>'offer.project_name', 'display'=>'{offer.project_name}', 'label'=>'Projektname', 'example'=>'Distributionslogistik 2026', 'description'=>'Im Angebot hinterlegtes Projekt.'],
+            ['category'=>'Angebot', 'key'=>'offer.date', 'display'=>'{offer.date}', 'label'=>'Angebotsdatum', 'example'=>'16.07.2026', 'description'=>'Datum des Angebots.'],
+            ['category'=>'Angebot', 'key'=>'offer.valid_until', 'display'=>'{offer.valid_until}', 'label'=>'Gültig bis', 'example'=>'31.12.2026', 'description'=>'Gültigkeitsdatum des Angebots.'],
+            ['category'=>'Angebot', 'key'=>'offer.customer_payment_terms', 'display'=>'{offer.customer_payment_terms}', 'label'=>'Kundenspezifische Zahlungsbedingungen', 'example'=>'Kundenspezifische Zahlungsbedingungen: 30 Tage netto', 'description'=>'Gibt die beim Kunden hinterlegten Zahlungsbedingungen innerhalb der Offert- und Übernahmebedingungen aus.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_name', 'display'=>'{wenzel_innendienst_name}', 'label'=>'Innendienst – Name', 'example'=>'Max Muster', 'description'=>'Name des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_funktion', 'display'=>'{wenzel_innendienst_funktion}', 'label'=>'Innendienst – Funktion', 'example'=>'Kundenbetreuung', 'description'=>'Funktion des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_email', 'display'=>'{wenzel_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@wenzel-logistics.com', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_telefon', 'display'=>'{wenzel_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel.signatur.innendienst', 'display'=>'{wenzel_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
+            ['category'=>'Wenzel', 'key'=>'wenzel.signatur.aussendienst', 'display'=>'{wenzel_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners; ohne Außendienst wird der Innendienst verwendet.'],
+            ['category'=>'PDF', 'key'=>'pdf_pagebreak', 'display'=>'{pdf_pagebreak}', 'label'=>'Manueller Seitenumbruch', 'example'=>'–', 'description'=>'Erzeugt im Angebots-PDF einen Seitenumbruch und wird nicht sichtbar angedruckt.'],
+        ];
+    }
+
+    public static function replace(string $text, array $offer, ?int $offerId, ?int $userId): string {
+        $replacements = self::placeholderMap($offer, $offerId, $userId);
+        if ($offerId && preg_match('/(?:offer\.(?:payment_terms_content|customer_payment_terms)|customer\.(?:payment_terms|invoice_cycle))/', $text)) {
+            try {
+                // Systemvariablen haben Vorrang vor eventuell gleich benannten globalen Variablen.
+                $replacements = \App\Services\OfferPaymentTermsService::placeholderMap(Database::pdo(), $offerId) + $replacements;
+            } catch (Throwable $e) {
+                error_log('Offer payment terms variable resolution failed: '.$e->getMessage());
+            }
+        }
+        $replacements = self::withBraceAliases($replacements);
+
+        if (editorjs_is_json($text)) {
+            $data = json_decode($text, true);
+            $replaceRecursive = function ($value) use (&$replaceRecursive, $replacements) {
+                if (is_string($value)) {
+                    return strtr($value, $replacements);
+                }
+                if (is_array($value)) {
+                    foreach ($value as $k => $v) {
+                        $value[$k] = $replaceRecursive($v);
+                    }
+                }
+                return $value;
+            };
+            $data = $replaceRecursive($data);
+            return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: $text;
+        }
+
+        return strtr((string)$text, $replacements);
+    }
+}

@@ -1011,7 +1011,7 @@ final class SystemAdministrationController extends AbstractController
             require_login();
             Auth::requirePermission('settings.view');
             $pdo = Database::pdo();
-            wenzel_customer_defaults_ensure($pdo);
+            \App\Services\CustomerPaymentTermsService::ensureDefaults($pdo);
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Auth::requirePermission('settings.edit');

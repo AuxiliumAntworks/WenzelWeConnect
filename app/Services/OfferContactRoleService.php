@@ -154,7 +154,7 @@ final class OfferContactRoleService
 
     public static function countsAgainstPureDailyPrice(array $block): bool {
         if (self::isPrimaryDailyPriceBlock($block)) { return false; }
-        if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return false; }
+        if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return false; }
         if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return false; }
         if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return false; }
         $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));

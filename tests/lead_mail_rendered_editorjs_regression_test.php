@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__).'/app/bootstrap.php';
 
 $frontController = file_get_contents(dirname(__DIR__).'/public/index.php');
 if (!is_string($frontController)) {
@@ -12,41 +13,7 @@ if ($start === false || $end === false || $end <= $start) {
     throw new RuntimeException('Editor.js-Mailfunktionen konnten nicht geladen werden.');
 }
 
-if (!function_exists('offer_placeholder_map_with_brace_aliases')) {
-    function offer_placeholder_map_with_brace_aliases(array $map): array { return $map; }
-}
-if (!function_exists('editorjs_is_json')) {
-    function editorjs_is_json(?string $value): bool {
-        $data = json_decode(trim((string)$value), true);
-        return is_array($data) && isset($data['blocks']) && is_array($data['blocks']);
-    }
-}
-if (!function_exists('e')) {
-    function e(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-}
-if (!function_exists('editorjs_html')) {
-    function editorjs_html(?string $value, array $options = []): string {
-        $data = json_decode((string)$value, true);
-        if (!is_array($data)) { return ''; }
-        $html = '';
-        foreach ((array)($data['blocks'] ?? []) as $block) {
-            $text = (string)($block['data']['text'] ?? '');
-            if ($text !== '') { $html .= '<p>'.$text.'</p>'; }
-        }
-        return $html;
-    }
-}
-if (!function_exists('editorjs_plain_text')) {
-    function editorjs_plain_text(?string $value): string {
-        $data = json_decode((string)$value, true);
-        if (!is_array($data)) { return (string)$value; }
-        return implode("\n", array_map(
-            static fn(array $block): string => strip_tags((string)($block['data']['text'] ?? '')),
-            (array)($data['blocks'] ?? [])
-        ));
-    }
-}
-
+// Use the real Editor.js helpers and OfferTextVariableService brace aliases.
 eval(substr($frontController, $start, $end - $start));
 
 $template = json_encode([

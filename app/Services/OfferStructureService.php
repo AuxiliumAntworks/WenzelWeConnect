@@ -427,7 +427,7 @@ final class OfferStructureService
         // Wert zuerst ausgewertet, verlieren Logistik-Children ihre Hierarchie, Nummerierung
         // und die bereichsbezogene Pfeil-Reihung.
         if (\App\Services\OfferBlockNumberingService::isExempt($block)) { return 'front'; }
-        if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return 'logistics_payment_terms'; }
+        if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return 'logistics_payment_terms'; }
         if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
         if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
         if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($block)) { return 'contact_company'; }
@@ -592,7 +592,7 @@ final class OfferStructureService
     public static function units(array $blocks): array {
         // Der frühere Zahlungsbedingungen-Systembaustein ist nur noch eine
         // technische Altdatenquelle und kein sichtbarer Dokumentbaustein.
-        $blocks = array_values(array_filter($blocks, static fn(array $block): bool => !wenzel_offer_is_payment_terms_block($block)));
+        $blocks = array_values(array_filter($blocks, static fn(array $block): bool => !\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)));
         $ordered = self::sortBlocks($blocks);
     
         $blockById = [];

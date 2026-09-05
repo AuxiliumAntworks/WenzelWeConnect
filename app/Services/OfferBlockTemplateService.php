@@ -65,7 +65,7 @@ final class OfferBlockTemplateService
 
         $data = self::currentLibrarySnapshot($block, $post, $userId);
         $content = (string)($block['library_default_content'] ?? '');
-        if (wenzel_offer_is_payment_terms_block($block)) {
+        if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             $data = array_replace($data, [
                 'editor'=>'free_text',
                 'system_content'=>'customer_payment_terms',
@@ -73,7 +73,7 @@ final class OfferBlockTemplateService
                 'default_edit_status'=>'complete',
                 'loaded_from_block'=>true,
             ]);
-            $content = wenzel_offer_payment_terms_content_template();
+            $content = \App\Services\OfferPaymentTermsService::contentTemplate();
         }
         $dataJson = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($dataJson === false) {

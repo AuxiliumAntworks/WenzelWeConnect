@@ -63,7 +63,7 @@ $paymentBlock = array_replace($block, ['block_code'=>'logistics.payment_terms','
 Template::reloadInstanceFromCurrentLibrary($pdo, 1, 10, $paymentBlock, [], 43);
 $payment = $pdo->query('SELECT * FROM offer_block_instances WHERE id=10')->fetch();
 $paymentData = json_decode($payment['data_json'],true);
-$assert($payment['content'] === '{customer_payment_terms}' && $paymentData['system_content'] === 'customer_payment_terms' && $paymentData['content_mode'] === 'variables' && $paymentData['default_edit_status'] === 'complete', 'Legacy payment terms reload lost its special content semantics.');
+$assert($payment['content'] === '{offer.payment_terms_content}' && $paymentData['system_content'] === 'customer_payment_terms' && $paymentData['content_mode'] === 'variables' && $paymentData['default_edit_status'] === 'complete', 'Legacy payment terms reload lost its special content semantics.');
 $assert($payment['title'] === 'Neue Bibliotheksbezeichnung', 'Empty template title did not fall back to library name.');
 
 // Installations without optional instance columns still support the same action.

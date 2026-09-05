@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 19117,
+    'public/index.php' => 18285,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -515,6 +515,91 @@ foreach ([
     if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
         || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
         $fail('Angebotssignaturen verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Angebotsvariablen und Inhaltsaufbereitung dürfen nicht in globale Helfer zurückfallen.
+foreach (['app/Services/OfferTextVariableService.php', 'app/Views/OfferContentRenderer.php'] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierte Text-/Inhaltsklasse fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Text-/Inhaltsklassen benötigen explizite Request-/Benutzerwerte: '.$relative);
+    }
+}
+$contentRenderer = (string)file_get_contents($root.'/app/Views/OfferContentRenderer.php');
+if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(/', $contentRenderer)) {
+    $fail('Der Angebotsinhalts-Renderer darf keine Datenbankabfragen enthalten.');
+}
+foreach ([
+    'offer_customer_contact_lastname',
+    'offer_customer_contact_title',
+    'offer_customer_contact_salutation_value',
+    'offer_customer_salutation_contacts',
+    'offer_customer_personal_salutation_clause',
+    'offer_customer_salutation_formal',
+    'offer_customer_salutation_short',
+    'offer_customer_salutation',
+    'offer_customer_letter_salutation',
+    'offer_placeholder_map_with_brace_aliases',
+    'offer_text_placeholder_map',
+    'global_text_variables_ready',
+    'global_text_variable_plain_value',
+    'offer_global_text_variable_map',
+    'offer_system_text_variable_catalog',
+    'offer_replace_text_placeholders',
+    'offer_pdf_pagebreak_token',
+    'offer_pdf_pagebreak_html',
+    'offer_pdf_pagebreak_pattern',
+    'offer_pdf_normalize_pagebreak_html',
+    'offer_pdf_wrap_html_block',
+    'offer_pdf_extract_html_body',
+    'offer_pdf_extract_html_css',
+    'offer_pdf_pagebreak_placeholders',
+    'offer_mark_pdf_pagebreak_placeholders',
+    'offer_apply_pdf_pagebreak_tokens_to_html',
+    'offer_remove_pdf_pagebreak_tokens_from_plain',
+    'offer_content_html_for_pdf',
+    'offer_content_plain_for_pdf',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('Angebotsvariablen/-inhalte verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Kundenkontakte und Zahlungsbedingungen werden über benannte Services aufgerufen.
+foreach (['OfferCustomerContactService', 'CustomerPaymentTermsService', 'OfferPaymentTermsService'] as $class) {
+    $relative = 'app/Services/'.$class.'.php';
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Kontakt-/Zahlungsbedingungen-Service fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Kontakt-/Zahlungsbedingungen-Services benötigen explizite Request-/Benutzerwerte: '.$relative);
+    }
+}
+foreach ([
+    'wenzel_offer_customer_contacts_schema_ensure',
+    'wenzel_offer_customer_contacts',
+    'wenzel_offer_customer_contacts_save',
+    'wenzel_offer_customer_contact_cc_emails',
+    'wenzel_customer_payment_terms_schema_ensure',
+    'wenzel_customer_payment_discount_tiers',
+    'wenzel_customer_payment_discount_tiers_from_input',
+    'wenzel_customer_payment_discount_tiers_save',
+    'wenzel_customer_payment_percent_display',
+    'wenzel_customer_payment_terms_display',
+    'wenzel_customer_defaults_ensure',
+    'wenzel_customer_default_days',
+    'wenzel_offer_payment_terms_block_code',
+    'wenzel_offer_is_payment_terms_block',
+    'wenzel_offer_is_offer_terms_block',
+    'wenzel_offer_uses_terms_pdf_typography',
+    'wenzel_offer_payment_terms_content_template',
+    'wenzel_offer_customer_payment_terms_variable',
+    'wenzel_offer_terms_content_with_customer_payment_terms',
+    'wenzel_offer_payment_terms_snapshot',
+    'wenzel_offer_payment_terms_placeholder_map',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('Kundenkontakte/Zahlungsbedingungen verwenden wieder einen globalen Helfer: '.$name);
     }
 }
 if (str_contains($frontController, 'function offer_intermodal_')) {

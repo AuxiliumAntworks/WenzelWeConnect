@@ -26,7 +26,7 @@ final class OfferMailPageService
         }
         wenzel_m365_mail_schema_ensure($pdo);$senderOptions=wenzel_m365_sender_options($pdo,(int)current_user_id());$senderSelected=wenzel_m365_sender_selection($pdo,(int)current_user_id(),(int)($_POST['sender_mailbox_id']??0),false);
         $toDefault = $mailMode === 'internal' ? trim((string)($user['email'] ?? '')) : trim((string)($offer['contact_email'] ?: $offer['customer_email']));
-        $ccDefault = $mailMode === 'internal' ? '' : wenzel_offer_customer_contact_cc_emails($pdo, $id);
+        $ccDefault = $mailMode === 'internal' ? '' : \App\Services\OfferCustomerContactService::ccEmails($pdo, $id);
         $replyToDefault=wenzel_offer_default_reply_to($user);
         $archiveBcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $subjectDefault=wenzel_offer_mail_template($mailMode === 'internal' ? offer_setting_value('offer_mail_internal_subject','Interne Prüfung: Angebot {offer.number}') : ($mailMode === 'link' ? offer_setting_value('offer_mail_link_subject','Ihr Angebotslink {offer.number}') : offer_setting_value('offer_mail_default_subject','Ihr Angebot {offer.number}')),$offer,$user);

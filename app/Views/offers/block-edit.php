@@ -249,8 +249,8 @@
             : 'Fügt nur Text in den einleitenden Text vor dem strukturierten Inhalt ein. Tabelle/Staffelwerte bleiben unverändert.';
     }
     $systemVariableChips = ['{customer_name}', '{offer_number}', '{offer.valid_until}', '{wenzel_signatur_innendienst}', '{wenzel_signatur_aussendienst}', '{pdf_pagebreak}'];
-    if (wenzel_offer_is_offer_terms_block($block)) {
-        array_unshift($systemVariableChips, wenzel_offer_customer_payment_terms_variable());
+    if (\App\Services\OfferPaymentTermsService::isOfferTermsBlock($block)) {
+        array_unshift($systemVariableChips, \App\Services\OfferPaymentTermsService::customerPaymentTermsVariable());
     }
     $isPlainTextEditor = ($editorKind === 'free_text' || $editorKind === 'text');
     $deferStructuredPostContent = false;
@@ -677,7 +677,7 @@ HTML;
                 $type = offer_logistics_child_type_label($candidate);
                 $explicitParentId = (int)($candidate['structure_parent_id'] ?? 0);
                 $hasExplicitSelection = !empty($blockData['logistics_child_ids_touched']);
-                $isDefaultPaymentTerms = wenzel_offer_is_payment_terms_block($candidate);
+                $isDefaultPaymentTerms = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($candidate);
                 if ($explicitParentId > 0) {
                     $checked = $explicitParentId === (int)$blockInstanceId;
                 } else {
@@ -785,9 +785,9 @@ HTML;
     } elseif ($editorKind === 'sea_freight') {
         echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
-    } elseif (wenzel_offer_is_payment_terms_block($block)) {
-        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(wenzel_offer_customer_payment_terms_variable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(wenzel_offer_customer_payment_terms_variable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
+    } elseif (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
+        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Dynamischer Systeminhalt</strong><br>Die Zahlungsbedingungen werden aus dem Kundenstamm ermittelt und über die Variable <code>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</code> innerhalb der Offert- und Übernahmebedingungen ausgegeben. Dieser Systembaustein erscheint nicht eigenständig im PDF.</div></div>';
+        echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($isPlainTextEditor) {
         echo '<div class="uk-width-1-1"><label>Text / Inhalt</label><textarea class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Dieser Text wird als normaler Textbaustein im PDF ausgegeben.</div></div>';

@@ -324,7 +324,7 @@ final class OfferBlockEditSaveService
                 }
             }
     
-            if (wenzel_offer_is_payment_terms_block($block)) {
+            if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
                 // Keine aufgelösten Kundenwerte als versteckte Momentaufnahme mitspeichern.
                 foreach (['content', 'payment_terms_text', 'invoice_cycle_text', 'payment_terms_source', 'invoice_cycle_source', 'daily_price'] as $snapshotKey) {
                     unset($dataJson[$snapshotKey]);
@@ -354,8 +354,8 @@ final class OfferBlockEditSaveService
                 ':display_number'=>(string)($block['display_number'] ?? ''),
                 ':document_sort_order'=>(int)($block['document_sort_order'] ?? 100),
                 ':title'=>trim((string)($_POST['title'] ?? '')),
-                ':content'=>wenzel_offer_is_payment_terms_block($block)
-                    ? wenzel_offer_payment_terms_content_template()
+                ':content'=>\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)
+                    ? \App\Services\OfferPaymentTermsService::contentTemplate()
                     : (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) ? (string)($block['content'] ?? '') : trim((string)($_POST['content'] ?? ''))),
                 ':data_json'=>(function(array $payload): string {
                     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);

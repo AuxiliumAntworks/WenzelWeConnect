@@ -196,14 +196,14 @@ final class OfferFreightSpotRenderer
         // Seitenumbruch-Platzhalter in der direkten SPOT-Beschreibung sauber behandeln.
         // Der Einleitungstext vor {{pdf_pagebreak}} muss vollständig erhalten bleiben;
         // erst danach wird die Matrix gerendert.
-        $descWithPagebreakTokens = offer_mark_pdf_pagebreak_placeholders($desc);
-        $descSegments = explode(offer_pdf_pagebreak_token(), $descWithPagebreakTokens);
+        $descWithPagebreakTokens = \App\Views\OfferContentRenderer::markPageBreakPlaceholders($desc);
+        $descSegments = explode(\App\Views\OfferContentRenderer::pageBreakToken(), $descWithPagebreakTokens);
         $descFirstSegment = trim((string)array_shift($descSegments));
         $hasDescriptionPagebreak = !empty($descSegments);
 
         $html = '';
         $renderIntroBlock = static function (bool $includeDates, bool $includeTransitTime, string $description) use ($dateRange, $transitTime, $ePdf): string {
-            $description = trim(str_replace(offer_pdf_pagebreak_token(), '', $description));
+            $description = trim(str_replace(\App\Views\OfferContentRenderer::pageBreakToken(), '', $description));
             $hasMeta = ($includeDates && $dateRange !== '') || ($includeTransitTime && $transitTime !== '');
             if (!$hasMeta && $description === '') { return ''; }
 
@@ -236,7 +236,7 @@ final class OfferFreightSpotRenderer
         $html .= $renderIntroBlock(true, true, $descFirstSegment);
         if ($hasDescriptionPagebreak) {
             foreach ($descSegments as $descSegment) {
-                $html .= offer_pdf_pagebreak_html();
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 $descSegment = trim((string)$descSegment);
                 if ($descSegment !== '') {
                     $html .= $renderIntroBlock(false, false, $descSegment);
@@ -474,7 +474,7 @@ final class OfferFreightSpotRenderer
         if ($transitTime !== '') { $lines[] = 'Regellaufzeit: '.$transitTime; }
         $desc = trim((string)($data['spot_service_description'] ?? ''));
         if (preg_match('/^übernommen\s+aus\s+tagespreis-preisanfrage/iu', $desc)) { $desc = ''; }
-        $desc = offer_remove_pdf_pagebreak_tokens_from_plain($desc);
+        $desc = \App\Views\OfferContentRenderer::removePageBreakTokensFromPlain($desc);
         if ($desc !== '') { $lines[] = 'Beschreibung: '.$desc; }
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
         $pdfTotalSettings = \App\Services\OfferFreightSpotService::pdfTotalSettings($data);

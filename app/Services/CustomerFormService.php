@@ -23,16 +23,16 @@ final class CustomerFormService
     if (!$hasCustomerRecovery && $requestedNewsletterDeliveryId<1) { unset($_SESSION['customer_form_newsletter_delivery_id']); }
     if ($newsletterDeliveryId>0) { Auth::requirePermission('newsletters.manage'); }
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
-    try { wenzel_customer_defaults_ensure($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
+    try { \App\Services\CustomerPaymentTermsService::ensureDefaults($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
     try { \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
-    try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
+    try { \App\Services\CustomerPaymentTermsService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
     try { wenzel_customer_addresses_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses schema init failed: '.$e->getMessage()); }
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)wenzel_customer_default_days('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)wenzel_customer_default_days('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     $customerOrderAccess = null;
     $customerOrderAddresses = [];
@@ -48,7 +48,7 @@ final class CustomerFormService
         $shippingnetMain = wenzel_shippingnet_address_numbers($pdo, $id, null);
         $translogicaMain = wenzel_translogica_address_numbers($pdo, $id, null);
         if (trim((string)($translogicaMain['source_customer_number'] ?? '')) !== '') { $numbers['TL'] = (string)$translogicaMain['source_customer_number']; }
-        try { $paymentDiscountTiers = wenzel_customer_payment_discount_tiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
+        try { $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $id); } catch (Throwable $e) { error_log('Customer payment discount tiers load failed: '.$e->getMessage()); }
         try { $customerRequestAccess = wenzel_customer_request_access_get($pdo, $id); } catch (Throwable $e) { error_log('Customer request access load failed: '.$e->getMessage()); }
         try { $customerOrderAccess = wenzel_customer_request_access_get($pdo, $id, 'order'); } catch (Throwable $e) { error_log('Customer order access load failed: '.$e->getMessage()); }
         try { $customerOrderAddresses = wenzel_customer_request_access_addresses($pdo, $customer); } catch (Throwable $e) { error_log('Customer order addresses load failed: '.$e->getMessage()); }
@@ -136,7 +136,7 @@ final class CustomerFormService
             redirect($id ? '/admin/customers/edit?id='.$id.'&error=payment-terms' : '/admin/customers/create?error=payment-terms');
         }
         try {
-            $paymentDiscountTiers = wenzel_customer_payment_discount_tiers_from_input(
+            $paymentDiscountTiers = \App\Services\CustomerPaymentTermsService::tiersFromInput(
                 (array)($_POST['payment_discount_days'] ?? []),
                 (array)($_POST['payment_discount_percent'] ?? []),
                 $paymentTermsDaysRaw !== '' ? (int)$paymentTermsDaysRaw : null
@@ -249,7 +249,7 @@ final class CustomerFormService
         if ($id > 0) {
             wenzel_save_shippingnet_address_numbers($pdo, $id, null, $shippingnetCustomerNumberPosted, $shippingnetAddressNumberPosted, (string)$customerData['name'], current_user_id());
             wenzel_save_translogica_address_numbers($pdo, $id, null, $translogicaCustomerNumberPosted, $translogicaAddressNumberPosted, (string)$customerData['name'], current_user_id());
-            wenzel_customer_payment_discount_tiers_save($pdo, $id, $paymentDiscountTiers);
+            \App\Services\CustomerPaymentTermsService::saveDiscountTiers($pdo, $id, $paymentDiscountTiers);
             LoadSecuringService::saveCustomerProfile(
                 $pdo,
                 $id,

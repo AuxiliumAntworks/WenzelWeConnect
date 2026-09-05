@@ -57,7 +57,7 @@ final class OfferPdfService
                 $candidateData = \App\Services\OfferBlockDataService::effectiveInstanceData($candidateBlock);
                 if (offer_block_page_flow_mode($candidateBlock, $candidateData) !== 'none') { $nativeIntroSeparate = true; }
                 $candidateContent = offer_block_content_should_render_in_pdf($candidateBlock, $candidateData)
-                    ? offer_content_plain_for_pdf(trim((string)($candidateBlock['content'] ?? '')), $offer, (int)$offer['id'])
+                    ? \App\Views\OfferContentRenderer::plainForPdf(trim((string)($candidateBlock['content'] ?? '')), $offer, (int)$offer['id'], \current_user_id())
                     : '';
                 $candidateStructured = offer_block_structured_plain($candidateBlock, $candidateData);
                 $candidatePlain = trim($candidateContent."\n\n".$candidateStructured);
@@ -153,7 +153,7 @@ final class OfferPdfService
             $groupedChildIdsForPdf = [];
             foreach (($rows['blocks'] ?? []) as $b) {
                 $code = (string)($b['block_code'] ?? '');
-                if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || wenzel_offer_is_payment_terms_block($b)) {
+                if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
                     continue;
                 }
                 $blockInstanceIdForPdf = (int)($b['id'] ?? 0);
@@ -218,12 +218,12 @@ final class OfferPdfService
                     } else {
                         $pdf->paragraph('Keine Frachtkosten-Matrix vorhanden.', 9, 12);
                     }
-                    $content = offer_content_plain_for_pdf(trim((string)($b['content'] ?? '')), $offer, (int)$offer['id']);
+                    $content = \App\Views\OfferContentRenderer::plainForPdf(trim((string)($b['content'] ?? '')), $offer, (int)$offer['id'], \current_user_id());
                     // Einleitender Text wird im SimplePdf-Fallback direkt vor dem strukturierten Hinweis ausgegeben.
                     if ($content !== '') {
                         $pdf->paragraph($content, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     }
-                    $postContent = offer_content_plain_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+                    $postContent = \App\Views\OfferContentRenderer::plainForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], \current_user_id());
                     if ($postContent !== '') {
                         $pdf->paragraph($postContent, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     }
@@ -233,12 +233,12 @@ final class OfferPdfService
                     continue;
                 }
                 $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
-                $blockContent = wenzel_offer_is_payment_terms_block($b)
-                    ? wenzel_offer_payment_terms_content_template()
+                $blockContent = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)
+                    ? \App\Services\OfferPaymentTermsService::contentTemplate()
                     : trim((string)($b['content'] ?? ''));
-                $blockContent = wenzel_offer_terms_content_with_customer_payment_terms($blockContent, $b);
-                $content = offer_block_content_should_render_in_pdf($b, $blockData) ? offer_content_plain_for_pdf($blockContent, $offer, (int)$offer['id']) : '';
-                $blockFontSize = wenzel_offer_uses_terms_pdf_typography($b) ? offer_pdf_terms_font_size() : $pdfFontSizeBase;
+                $blockContent = \App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms($blockContent, $b);
+                $content = offer_block_content_should_render_in_pdf($b, $blockData) ? \App\Views\OfferContentRenderer::plainForPdf($blockContent, $offer, (int)$offer['id'], \current_user_id()) : '';
+                $blockFontSize = \App\Services\OfferPaymentTermsService::usesTermsPdfTypography($b) ? offer_pdf_terms_font_size() : $pdfFontSizeBase;
                 if ($content !== '') {
                     $pdf->paragraph($content, $blockFontSize, $blockFontSize + 4);
                 }
@@ -246,7 +246,7 @@ final class OfferPdfService
                 if ($structuredPlain !== '') {
                     $pdf->paragraph($structuredPlain, $blockFontSize, $blockFontSize + 4);
                 }
-                $postContent = offer_content_plain_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+                $postContent = \App\Views\OfferContentRenderer::plainForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], \current_user_id());
                 if ($postContent !== '') {
                     $pdf->paragraph($postContent, $blockFontSize, $blockFontSize + 4);
                 }

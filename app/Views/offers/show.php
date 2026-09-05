@@ -494,7 +494,7 @@ use App\Views\OfferContactCardRenderer;
     if ($offerCustomerId > 0 && $offerCustomerContactId > 0 && Auth::can('customers.view')) {
         $offerCustomerContactNameHtml = '<a class="wc-entity-overview-link" href="/admin/customers/show?id='.$offerCustomerId.'#customer-contact-'.$offerCustomerContactId.'" target="_blank" rel="noopener noreferrer" title="Ansprechpartnerübersicht in neuem Fenster öffnen">'.$offerCustomerContactNameHtml.' <span uk-icon="icon: arrow-right; ratio: .72" aria-hidden="true"></span></a>';
     }
-    $offerCustomerContacts = wenzel_offer_customer_contacts($pdo, (int)$o['id']);
+    $offerCustomerContacts = \App\Services\OfferCustomerContactService::forOffer($pdo, (int)$o['id']);
     $offerCustomerContactsHtml = '';
     foreach ($offerCustomerContacts as $customerContact) {
         $contactId = (int)($customerContact['id'] ?? 0);

@@ -12,7 +12,7 @@ final class OfferContactAssignmentService
 {
     public function save(PDO $pdo,int $offerId,int $customerId,array $saved,array $post): void
     {
-        if(isset($post['customer_contacts_present'])){\wenzel_offer_customer_contacts_save($pdo,$offerId,$customerId,(int)$saved['customer_contact_id'],(array)$saved['customer_contact_ids'],(array)$saved['customer_contact_email_ids']);}
+        if(isset($post['customer_contacts_present'])){\App\Services\OfferCustomerContactService::save($pdo,$offerId,$customerId,(int)$saved['customer_contact_id'],(array)$saved['customer_contact_ids'],(array)$saved['customer_contact_email_ids']);}
         if(!isset($post['wenzel_contacts_present'])){
             $this->assignCustomerDefaultSalesContact($pdo,$offerId,$customerId,!empty($saved['is_new']));
             return;

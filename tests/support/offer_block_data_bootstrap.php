@@ -27,5 +27,3 @@ function offer_setting_value(string $key, string $default = ''): string { return
 function offer_is_intro_pdf_block(array $block): bool { return ($block['block_code'] ?? '') === 'intro.signature'; }
 function offer_is_freight_matrix_block(array $block): bool { return str_starts_with((string)($block['block_code'] ?? ''), 'freight.') && !str_contains((string)$block['block_code'], 'spot'); }
 function offer_is_logistics_group_block(array $block): bool { return App\Services\OfferBlockEditorRegistry::kind($block) === 'logistics_group'; }
-function wenzel_offer_is_payment_terms_block(array $block): bool { return ($block['block_code'] ?? '') === 'logistics.payment_terms'; }
-function wenzel_offer_payment_terms_content_template(): string { return '{customer_payment_terms}'; }

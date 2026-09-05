@@ -18,8 +18,8 @@ page_start('Unternehmen · Standardwerte', 'Standard-Zahlungsbedingungen für ne
         echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_SESSION['customer_defaults_error']).'</div>';
         unset($_SESSION['customer_defaults_error']);
     }
-    $paymentTermsDays = wenzel_customer_default_days('customer_default_payment_terms_days', 30);
-    $invoiceCycleDays = wenzel_customer_default_days('customer_default_invoice_cycle_days', 30);
+    $paymentTermsDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30);
+    $invoiceCycleDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30);
     echo '<form method="post" class="w-form-panel">'.csrf_field();
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Standardwerte für Unternehmen</h2><p class="w-card-subtitle">Diese Werte werden bei neuen Unternehmen vorbelegt. Bestehende Unternehmen und individuell geänderte Zahlungsbedingungen bleiben unverändert.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings/offers"><span uk-icon="arrow-left"></span> Einstellungen</a><button class="uk-button w-primary" type="submit"><span uk-icon="check"></span> Speichern</button></div></div>';
     echo '<div class="uk-grid-small uk-child-width-1-1 uk-child-width-1-2@m" uk-grid>';

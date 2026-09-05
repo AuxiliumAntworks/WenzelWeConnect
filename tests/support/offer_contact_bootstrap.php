@@ -18,6 +18,12 @@ final class ContactTestPdo extends \Pdo\Sqlite
         });
     }
     public function exec(string $statement): int|false {
+        if (str_contains($statement, 'CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers')) {
+            $statement = 'CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 10, days INTEGER NOT NULL, discount_percent REAL NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(customer_id,sort_order))';
+        }
+        if (str_contains($statement, 'CREATE TABLE IF NOT EXISTS offer_customer_contacts')) {
+            $statement = 'CREATE TABLE IF NOT EXISTS offer_customer_contacts (id INTEGER PRIMARY KEY, offer_id INTEGER, customer_contact_id INTEGER, is_primary INTEGER DEFAULT 0, receive_email INTEGER DEFAULT 1, sort_order INTEGER DEFAULT 100, created_at TEXT, updated_at TEXT, UNIQUE(offer_id,customer_contact_id))';
+        }
         if (preg_match('/^ALTER TABLE offer_contact_assignments ADD COLUMN (show_on_pdf|sort_order) (.+) AFTER \w+$/', $statement, $match)) {
             return parent::exec('ALTER TABLE offer_contact_assignments ADD COLUMN '.$match[1].' '.$match[2]);
         }
@@ -43,7 +49,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
         $query = str_replace('ON DUPLICATE KEY UPDATE area_key=area_key', 'ON CONFLICT(area_key) DO NOTHING', $query);
         if (str_contains($query, 'INSERT INTO offer_settings')) {
             $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT(setting_key) DO UPDATE SET', $query);
-            $query = preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $query);
+            $query = preg_replace('/VALUES\((`?\w+`?)\)/', 'excluded.$1', $query);
         }
         if (str_contains($query, 'INSERT INTO wenzel_contact_area_roles')) {
             $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT(area_id,contact_id,role_code) DO UPDATE SET', $query);

@@ -307,7 +307,7 @@ final class OfferLogisticsContextService
                         if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
                         if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
                         if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
-                        if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+                        if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
                         if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
                     }
                     return $sections;
@@ -329,7 +329,7 @@ final class OfferLogisticsContextService
                 if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
                 if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
                 if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
-                if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+                if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
                 if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
             }
             return $sections;
@@ -354,7 +354,7 @@ final class OfferLogisticsContextService
             if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
             if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
             if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
-            if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+            if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { continue; }
             if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
         }
         return $sections;

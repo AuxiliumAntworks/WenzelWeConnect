@@ -2810,356 +2810,6 @@ function wenzel_customer_contacts_schema_ensure(PDO $pdo): void {
     } catch (Throwable) {}
 }
 
-/**
- * Stellt die Mehrfachzuordnung von Kunden-Ansprechpartnern zu Angeboten bereit.
- * offers.customer_contact_id bleibt der Hauptkontakt für bestehende Verbraucher.
- */
-function wenzel_offer_customer_contacts_schema_ensure(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'offers') || !db_table_exists($pdo, 'customer_contacts')) { return; }
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS offer_customer_contacts (
-            id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            offer_id INT UNSIGNED NOT NULL,
-            customer_contact_id INT UNSIGNED NOT NULL,
-            is_primary TINYINT(1) NOT NULL DEFAULT 0,
-            receive_email TINYINT(1) NOT NULL DEFAULT 1,
-            sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 100,
-            created_at DATETIME NOT NULL,
-            updated_at DATETIME NOT NULL,
-            UNIQUE KEY uq_offer_customer_contact (offer_id, customer_contact_id),
-            KEY idx_offer_customer_contacts_offer (offer_id, is_primary, sort_order),
-            KEY idx_offer_customer_contacts_contact (customer_contact_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        $pdo->exec('INSERT IGNORE INTO offer_customer_contacts
-            (offer_id, customer_contact_id, is_primary, receive_email, sort_order, created_at, updated_at)
-            SELECT id, customer_contact_id, 1, 1, 10, NOW(), NOW()
-            FROM offers
-            WHERE customer_contact_id IS NOT NULL AND customer_contact_id > 0');
-    } catch (Throwable $e) {
-        error_log('Offer customer contacts schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_offer_customer_contacts(PDO $pdo, int $offerId): array {
-    if ($offerId <= 0) { return []; }
-    wenzel_offer_customer_contacts_schema_ensure($pdo);
-    if (!db_table_exists($pdo, 'offer_customer_contacts')) { return []; }
-    try {
-        $stmt = $pdo->prepare('SELECT cc.*, occ.is_primary, occ.receive_email, occ.sort_order
-            FROM offer_customer_contacts occ
-            JOIN customer_contacts cc ON cc.id=occ.customer_contact_id
-            JOIN offers o ON o.id=occ.offer_id AND o.customer_id=cc.customer_id
-            WHERE occ.offer_id=:offer_id
-            ORDER BY occ.is_primary DESC, occ.sort_order, cc.last_name, cc.first_name, cc.id');
-        $stmt->execute([':offer_id'=>$offerId]);
-        return $stmt->fetchAll() ?: [];
-    } catch (Throwable $e) {
-        error_log('Offer customer contacts load failed for offer '.$offerId.': '.$e->getMessage());
-        return [];
-    }
-}
-
-function wenzel_offer_customer_contacts_save(PDO $pdo, int $offerId, int $customerId, int $primaryContactId, array $contactIds, array $emailContactIds = []): void {
-    if ($offerId <= 0 || $customerId <= 0) { return; }
-    wenzel_offer_customer_contacts_schema_ensure($pdo);
-    if (!db_table_exists($pdo, 'offer_customer_contacts')) { return; }
-
-    $contactIds[] = $primaryContactId;
-    $contactIds = array_values(array_unique(array_filter(array_map('intval', $contactIds), static fn(int $id): bool => $id > 0)));
-    $emailContactIds = array_fill_keys(array_filter(array_map('intval', $emailContactIds), static fn(int $id): bool => $id > 0), true);
-    if ($primaryContactId <= 0 && $contactIds) { $primaryContactId = (int)$contactIds[0]; }
-    if ($contactIds) {
-        $placeholders = implode(',', array_fill(0, count($contactIds), '?'));
-        $validStmt = $pdo->prepare('SELECT id FROM customer_contacts WHERE customer_id=? AND id IN ('.$placeholders.')');
-        $validStmt->execute(array_merge([$customerId], $contactIds));
-        $validIds = array_map('intval', $validStmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
-        $validMap = array_fill_keys($validIds, true);
-        $contactIds = array_values(array_filter($contactIds, static fn(int $id): bool => isset($validMap[$id])));
-        if (!isset($validMap[$primaryContactId])) { $primaryContactId = $contactIds ? (int)$contactIds[0] : 0; }
-    }
-
-    $ownsTransaction = !$pdo->inTransaction();
-    if ($ownsTransaction) { $pdo->beginTransaction(); }
-    try {
-        $pdo->prepare('DELETE FROM offer_customer_contacts WHERE offer_id=:offer_id')->execute([':offer_id'=>$offerId]);
-        if ($contactIds) {
-            usort($contactIds, static fn(int $a, int $b): int => ($a === $primaryContactId ? -1 : ($b === $primaryContactId ? 1 : 0)));
-            $insert = $pdo->prepare('INSERT INTO offer_customer_contacts
-                (offer_id, customer_contact_id, is_primary, receive_email, sort_order, created_at, updated_at)
-                VALUES (:offer_id,:contact_id,:is_primary,:receive_email,:sort_order,NOW(),NOW())');
-            foreach ($contactIds as $index => $contactId) {
-                $insert->execute([
-                    ':offer_id'=>$offerId,
-                    ':contact_id'=>$contactId,
-                    ':is_primary'=>$contactId === $primaryContactId ? 1 : 0,
-                    ':receive_email'=>($contactId === $primaryContactId || isset($emailContactIds[$contactId])) ? 1 : 0,
-                    ':sort_order'=>($index + 1) * 10,
-                ]);
-            }
-        }
-        $pdo->prepare('UPDATE offers SET customer_contact_id=:contact_id WHERE id=:offer_id AND customer_id=:customer_id')->execute([
-            ':contact_id'=>$primaryContactId > 0 ? $primaryContactId : null,
-            ':offer_id'=>$offerId,
-            ':customer_id'=>$customerId,
-        ]);
-        if ($ownsTransaction) { $pdo->commit(); }
-    } catch (Throwable $e) {
-        if ($ownsTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
-
-function wenzel_offer_customer_contact_cc_emails(PDO $pdo, int $offerId): string {
-    $emails = [];
-    foreach (wenzel_offer_customer_contacts($pdo, $offerId) as $contact) {
-        if (!empty($contact['is_primary']) || empty($contact['receive_email'])) { continue; }
-        $email = trim((string)($contact['email'] ?? ''));
-        if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) { $emails[] = $email; }
-    }
-    return implode(', ', array_values(array_unique($emails)));
-}
-
-
-/** Stellt die frei staffelbaren Skontostufen je Unternehmen bereit. */
-function wenzel_customer_payment_terms_schema_ensure(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'customers')) { return; }
-    $pdo->exec("CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers (
-        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        customer_id INT UNSIGNED NOT NULL,
-        sort_order SMALLINT UNSIGNED NOT NULL DEFAULT 10,
-        days INT UNSIGNED NOT NULL,
-        discount_percent DECIMAL(5,2) NOT NULL,
-        created_at DATETIME NOT NULL,
-        updated_at DATETIME NOT NULL,
-        UNIQUE KEY uq_customer_payment_discount_sort (customer_id, sort_order),
-        INDEX idx_customer_payment_discount_customer (customer_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-}
-
-/** @return list<array{days:int,discount_percent:float}> */
-function wenzel_customer_payment_discount_tiers(PDO $pdo, int $customerId): array {
-    if ($customerId <= 0 || !db_table_exists($pdo, 'customer_payment_discount_tiers')) { return []; }
-    $stmt = $pdo->prepare('SELECT days, discount_percent FROM customer_payment_discount_tiers WHERE customer_id=:customer_id ORDER BY sort_order, days, id');
-    $stmt->execute([':customer_id'=>$customerId]);
-    return array_map(static fn(array $row): array => [
-        'days'=>(int)$row['days'],
-        'discount_percent'=>(float)$row['discount_percent'],
-    ], $stmt->fetchAll() ?: []);
-}
-
-/**
- * @return list<array{days:int,discount_percent:float}>
- */
-function wenzel_customer_payment_discount_tiers_from_input(array $daysInput, array $percentInput, ?int $netDays): array {
-    $tiers = [];
-    $rowCount = max(count($daysInput), count($percentInput));
-    if ($rowCount > 10) { throw new RuntimeException('Skonto: Es sind maximal 10 Stufen zulässig.'); }
-    for ($i=0; $i<$rowCount; $i++) {
-        $daysRaw = trim((string)($daysInput[$i] ?? ''));
-        $percentRaw = trim((string)($percentInput[$i] ?? ''));
-        if ($daysRaw === '' && $percentRaw === '') { continue; }
-        if ($daysRaw === '' || $percentRaw === '') { throw new RuntimeException('Skonto: Jede Stufe benötigt Tage und Prozentsatz.'); }
-        if (!preg_match('/^\d+$/', $daysRaw)) { throw new RuntimeException('Skonto: Die Frist muss eine ganze Anzahl von Tagen sein.'); }
-        $days = (int)$daysRaw;
-        $normalizedPercent = str_replace(',', '.', $percentRaw);
-        if (!is_numeric($normalizedPercent)) { throw new RuntimeException('Skonto: Der Prozentsatz ist ungültig.'); }
-        $percent = round((float)$normalizedPercent, 2);
-        if ($days < 0 || $days > 3650) { throw new RuntimeException('Skonto: Die Frist muss zwischen 0 und 3650 Tagen liegen.'); }
-        if ($percent <= 0 || $percent > 100) { throw new RuntimeException('Skonto: Der Prozentsatz muss größer als 0 und höchstens 100 sein.'); }
-        if ($netDays !== null && $days >= $netDays) { throw new RuntimeException('Skonto: Jede Skontofrist muss vor dem Netto-Zahlungsziel liegen.'); }
-        $tiers[] = ['days'=>$days, 'discount_percent'=>$percent];
-    }
-    usort($tiers, static fn(array $a, array $b): int => $a['days'] <=> $b['days']);
-    $previousDays = null;
-    $previousPercent = null;
-    foreach ($tiers as $tier) {
-        if ($previousDays !== null && $tier['days'] <= $previousDays) { throw new RuntimeException('Skonto: Jede Stufe benötigt eine eigene, aufsteigende Frist.'); }
-        if ($previousPercent !== null && $tier['discount_percent'] >= $previousPercent) { throw new RuntimeException('Skonto: Der Prozentsatz muss mit jeder späteren Stufe sinken.'); }
-        $previousDays = $tier['days'];
-        $previousPercent = $tier['discount_percent'];
-    }
-    return $tiers;
-}
-
-/** @param list<array{days:int,discount_percent:float}> $tiers */
-function wenzel_customer_payment_discount_tiers_save(PDO $pdo, int $customerId, array $tiers): void {
-    $pdo->prepare('DELETE FROM customer_payment_discount_tiers WHERE customer_id=:customer_id')->execute([':customer_id'=>$customerId]);
-    if (!$tiers) { return; }
-    $stmt = $pdo->prepare('INSERT INTO customer_payment_discount_tiers (customer_id, sort_order, days, discount_percent, created_at, updated_at) VALUES (:customer_id,:sort_order,:days,:discount_percent,NOW(),NOW())');
-    foreach ($tiers as $index=>$tier) {
-        $stmt->execute([
-            ':customer_id'=>$customerId,
-            ':sort_order'=>($index + 1) * 10,
-            ':days'=>(int)$tier['days'],
-            ':discount_percent'=>number_format((float)$tier['discount_percent'], 2, '.', ''),
-        ]);
-    }
-}
-
-function wenzel_customer_payment_percent_display(float $percent): string {
-    return rtrim(rtrim(number_format($percent, 2, ',', ''), '0'), ',');
-}
-
-/** @param list<array{days:int,discount_percent:float}> $tiers */
-function wenzel_customer_payment_terms_display(?int $netDays, array $tiers): string {
-    $parts = [];
-    foreach ($tiers as $tier) {
-        $parts[] = wenzel_customer_payment_percent_display((float)$tier['discount_percent']).' % Skonto in '.(int)$tier['days'].' Tagen';
-    }
-    if ($netDays !== null) { $parts[] = 'netto '.$netDays.' Tage'; }
-    return $parts ? implode(', ', $parts) : '—';
-}
-
-/** Legt die zentral wartbaren Vorbelegungen für neue Unternehmen an. */
-function wenzel_customer_defaults_ensure(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'offer_settings')) { return; }
-    foreach ([
-        ['customer_default_payment_terms_days', '30', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.'],
-        ['customer_default_invoice_cycle_days', '30', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.'],
-    ] as [$key, $value, $label, $description]) {
-        upsert_offer_setting_compat($pdo, $key, $value, 'number', $label, $description);
-    }
-}
-
-function wenzel_customer_default_days(string $key, int $fallback = 30): int {
-    $value = offer_setting($key, (string)$fallback);
-    if (!preg_match('/^\d+$/', $value)) { return $fallback; }
-    return max(0, min(3650, (int)$value));
-}
-
-function wenzel_offer_payment_terms_block_code(): string {
-    return 'logistics.payment_terms';
-}
-
-function wenzel_offer_is_payment_terms_block(array $block): bool {
-    $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
-    return $code === wenzel_offer_payment_terms_block_code();
-}
-
-function wenzel_offer_is_offer_terms_block(array $block): bool {
-    if (wenzel_offer_is_payment_terms_block($block)) { return false; }
-    $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
-    if ($code === 'terms.conditions') { return true; }
-    if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return true; }
-    if (\App\Services\OfferStructureService::area($block) === 'terms') { return true; }
-    $name = mb_strtolower(trim((string)(($block['library_name'] ?? $block['name'] ?? '').' '.($block['title'] ?? ''))), 'UTF-8');
-    return (str_contains($name, 'offert') || str_contains($name, 'übernahmebeding') || str_contains($name, 'uebernahmebeding'))
-        && str_contains($name, 'beding');
-}
-
-function wenzel_offer_uses_terms_pdf_typography(array $block): bool {
-    return wenzel_offer_is_offer_terms_block($block);
-}
-
-/** Kanonischer Inhalt des Systembausteins; die Werte werden erst bei der Ausgabe aufgelöst. */
-function wenzel_offer_payment_terms_content_template(): string {
-    return '{offer.payment_terms_content}';
-}
-
-function wenzel_offer_customer_payment_terms_variable(): string {
-    return '{offer.customer_payment_terms}';
-}
-
-/**
- * Zahlungsbedingungen werden innerhalb des jeweils verwendeten
- * Offert-/Übernahmebedingungen-Bausteins ausgegeben. Ist die Variable in einem
- * zentral gepflegten Bedingungstext noch nicht enthalten, wird sie für die
- * PDF-Ausgabe automatisch als letzter Absatz ergänzt.
- */
-function wenzel_offer_terms_content_with_customer_payment_terms(string $content, array $block): string {
-    if (!wenzel_offer_is_offer_terms_block($block)) { return $content; }
-
-    foreach ([wenzel_offer_customer_payment_terms_variable(), wenzel_offer_payment_terms_content_template()] as $variable) {
-        $key = trim($variable, '{}');
-        if ($key !== '' && str_contains($content, $key)) { return $content; }
-    }
-
-    $variable = wenzel_offer_customer_payment_terms_variable();
-    if (function_exists('editorjs_is_json') && editorjs_is_json($content)) {
-        $data = json_decode($content, true);
-        if (is_array($data) && isset($data['blocks']) && is_array($data['blocks'])) {
-            $data['blocks'][] = ['type'=>'paragraph', 'data'=>['text'=>$variable]];
-            $encoded = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
-            if (is_string($encoded) && $encoded !== '') { return $encoded; }
-        }
-    }
-
-    return trim($content).($content !== '' ? "\n\n" : '').$variable;
-}
-
-/**
- * Ermittelt die aktuell gültigen Zahlungsbedingungen eines Angebots.
- * Kundenwerte haben Vorrang; nur vollständig fehlende Werte fallen auf die
- * zentral wartbaren Standardtage zurück.
- */
-function wenzel_offer_payment_terms_snapshot(PDO $pdo, int $offerId): array {
-    $defaultNetDays = wenzel_customer_default_days('customer_default_payment_terms_days', 30);
-    $defaultInvoiceCycleDays = wenzel_customer_default_days('customer_default_invoice_cycle_days', 30);
-    $customerId = 0;
-    $customerNetDays = null;
-    $customerInvoiceCycle = '';
-    $tiers = [];
-
-    if ($offerId > 0 && db_table_exists($pdo, 'offers') && db_table_exists($pdo, 'customers')) {
-        $paymentSelect = db_column_exists('customers', 'payment_terms_days') ? 'c.payment_terms_days' : 'NULL';
-        $invoiceSelect = db_column_exists('customers', 'invoice_cycle') ? 'c.invoice_cycle' : 'NULL';
-        $stmt = $pdo->prepare('SELECT o.customer_id, '.$paymentSelect.' AS payment_terms_days, '.$invoiceSelect.' AS invoice_cycle FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:offer_id LIMIT 1');
-        $stmt->execute([':offer_id'=>$offerId]);
-        $row = $stmt->fetch() ?: [];
-        $customerId = (int)($row['customer_id'] ?? 0);
-        if (($row['payment_terms_days'] ?? null) !== null && trim((string)$row['payment_terms_days']) !== '') {
-            $customerNetDays = max(0, min(3650, (int)$row['payment_terms_days']));
-        }
-        $customerInvoiceCycle = trim((string)($row['invoice_cycle'] ?? ''));
-    }
-
-    if ($customerId > 0) {
-        try { $tiers = wenzel_customer_payment_discount_tiers($pdo, $customerId); }
-        catch (Throwable $e) { error_log('Offer payment discount tiers snapshot failed: '.$e->getMessage()); }
-    }
-
-    $hasCustomerPaymentTerms = $customerNetDays !== null || $tiers !== [];
-    $netDays = $hasCustomerPaymentTerms ? $customerNetDays : $defaultNetDays;
-    $paymentTermsText = wenzel_customer_payment_terms_display($netDays, $tiers);
-    $invoiceCycleRaw = $customerInvoiceCycle !== '' ? $customerInvoiceCycle : (string)$defaultInvoiceCycleDays;
-    $invoiceCycleText = preg_match('/^\d+$/', $invoiceCycleRaw)
-        ? 'alle '.(int)$invoiceCycleRaw.' Tage'
-        : $invoiceCycleRaw;
-    $isDailyPrice = $offerId > 0 && method_exists(\App\Services\OfferContactRoleService::class, 'isPureDailyPriceOffer')
-        ? \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
-        : false;
-
-    $lines = ['Kundenspezifische Zahlungsbedingungen: '.$paymentTermsText];
-    if (!$isDailyPrice) { $lines[] = 'Fakturenlauf: '.$invoiceCycleText; }
-
-    return [
-        'content'=>implode("\n", $lines),
-        'payment_terms_text'=>$paymentTermsText,
-        'invoice_cycle_text'=>$isDailyPrice ? '' : $invoiceCycleText,
-        'payment_terms_source'=>$hasCustomerPaymentTerms ? 'customer' : 'settings',
-        'invoice_cycle_source'=>$customerInvoiceCycle !== '' ? 'customer' : 'settings',
-        'daily_price'=>$isDailyPrice,
-    ];
-}
-
-/** Variablen für den dynamischen Zahlungsbedingungen-Baustein. */
-function wenzel_offer_payment_terms_placeholder_map(PDO $pdo, int $offerId): array {
-    $values = wenzel_offer_payment_terms_snapshot($pdo, $offerId);
-    $content = (string)($values['content'] ?? '');
-    $paymentTerms = (string)($values['payment_terms_text'] ?? '');
-    $invoiceCycle = (string)($values['invoice_cycle_text'] ?? '');
-
-    return [
-        '{offer.payment_terms_content}' => $content,
-        '{{offer.payment_terms_content}}' => $content,
-        '{offer.customer_payment_terms}' => $content,
-        '{{offer.customer_payment_terms}}' => $content,
-        '{customer.payment_terms}' => $paymentTerms,
-        '{{customer.payment_terms}}' => $paymentTerms,
-        '{customer.invoice_cycle}' => $invoiceCycle,
-        '{{customer.invoice_cycle}}' => $invoiceCycle,
-    ];
-}
 
 
 /**
@@ -10209,95 +9859,14 @@ function offer_pdf_rows(int $offerId): array {
     return $result;
 }
 
-function offer_customer_contact_lastname(array $offer): string {
-    return trim((string)($offer['contact_last_name'] ?? $offer['last_name'] ?? ''));
-}
 
-function offer_customer_contact_title(array $offer): string {
-    return trim((string)($offer['contact_title'] ?? $offer['title'] ?? ''));
-}
 
-function offer_customer_contact_salutation_value(array $offer): string {
-    $salutation = strtolower(trim((string)($offer['contact_salutation'] ?? $offer['salutation'] ?? '')));
-    $salutation = str_replace(['ä','ö','ü','ß'], ['ae','oe','ue','ss'], $salutation);
-    return $salutation;
-}
 
-function offer_customer_salutation_contacts(array $offer): array {
-    $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
-    if ($offerId > 0) {
-        try {
-            $contacts = wenzel_offer_customer_contacts(Database::pdo(), $offerId);
-            if ($contacts) { return $contacts; }
-        } catch (Throwable $e) {
-            error_log('Offer customer salutation contacts failed for offer '.$offerId.': '.$e->getMessage());
-        }
-    }
-    return [$offer];
-}
 
-function offer_customer_personal_salutation_clause(array $contact, bool $first): string {
-    $salutation = offer_customer_contact_salutation_value($contact);
-    $lastName = offer_customer_contact_lastname($contact);
-    $title = offer_customer_contact_title($contact);
-    $namePart = trim(($title !== '' ? $title.' ' : '').$lastName);
-    $prefix = $first ? 'Sehr geehrte' : 'sehr geehrte';
 
-    if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') {
-        return $prefix.' Frau '.$namePart;
-    }
-    if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') {
-        return ($first ? 'Sehr geehrter' : 'sehr geehrter').' Herr '.$namePart;
-    }
 
-    $firstName = trim((string)($contact['contact_first_name'] ?? $contact['first_name'] ?? ''));
-    $fullName = trim(($title !== '' ? $title.' ' : '').$firstName.' '.$lastName);
-    return $fullName !== '' ? (($first ? 'Guten Tag ' : 'guten Tag ').$fullName) : '';
-}
 
-function offer_customer_salutation_formal(array $offer, bool $withComma = false): string {
-    $contacts = offer_customer_salutation_contacts($offer);
-    if (count($contacts) > 1) {
-        $clauses = [];
-        foreach ($contacts as $contact) {
-            $clause = offer_customer_personal_salutation_clause($contact, !$clauses);
-            if ($clause !== '') { $clauses[] = $clause; }
-        }
-        if ($clauses) { return implode(', ', $clauses).($withComma ? ',' : ''); }
-    }
-    $salutation = offer_customer_contact_salutation_value($offer);
-    $lastName = offer_customer_contact_lastname($offer);
-    $title = offer_customer_contact_title($offer);
-    $namePart = trim(($title !== '' ? $title . ' ' : '') . $lastName);
 
-    if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') {
-        return 'Sehr geehrte Frau ' . $namePart . ($withComma ? ',' : '');
-    }
-    if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') {
-        return 'Sehr geehrter Herr ' . $namePart . ($withComma ? ',' : '');
-    }
-    return 'Sehr geehrte Damen und Herren' . ($withComma ? ',' : '');
-}
-
-function offer_customer_salutation_short(array $offer): string {
-    $salutation = offer_customer_contact_salutation_value($offer);
-    $lastName = offer_customer_contact_lastname($offer);
-    $title = offer_customer_contact_title($offer);
-    $namePart = trim(($title !== '' ? $title . ' ' : '') . $lastName);
-    if (in_array($salutation, ['frau','female','mrs','ms'], true) && $namePart !== '') { return 'Frau ' . $namePart; }
-    if (in_array($salutation, ['herr','male','mr'], true) && $namePart !== '') { return 'Herr ' . $namePart; }
-    return '';
-}
-
-function offer_customer_salutation(array $offer): string {
-    // Abwärtskompatibel: bestehender Platzhalter enthält weiterhin das Komma.
-    return offer_customer_salutation_formal($offer, true);
-}
-
-/** Briefanrede des Kunden inklusive abschließendem Komma. */
-function offer_customer_letter_salutation(array $offer): string {
-    return offer_customer_salutation_formal($offer, true);
-}
 
 
 
@@ -10342,95 +9911,19 @@ function wenzel_offer_contact_card_html(string $label, ?array $contact, int $off
 
 
 
-function offer_pdf_pagebreak_token(): string {
-    return '__WENZEL_PDF_PAGEBREAK__';
-}
-
-function offer_pdf_pagebreak_html(): string {
-    // Interner Marker fuer manuelle PDF-Seitenumbrueche.
-    // Wichtig: Der Marker wird vor mPDF in echte AddPage()-Aufrufe umgesetzt und
-    // wird daher nie als HTML-Tag an mPDF uebergeben. Dadurch bleiben Inhalte vor
-    // dem Umbruch erhalten und mPDF muss keine Pagebreak-Tags innerhalb von Blocks layouten.
-    return "\n<!--WENZEL_PDF_PAGEBREAK-->\n";
-}
-
-function offer_pdf_pagebreak_pattern(): string {
-    return '/(?:<!--\s*WENZEL_PDF_PAGEBREAK\s*-->|<pagebreak\s*\/?>)/iu';
-}
-
-function offer_pdf_normalize_pagebreak_html(string $html): string {
-    if ($html === '') { return ''; }
-
-    $pageBreak = offer_pdf_pagebreak_html();
-
-    // Alte/hardcodierte Seitenumbrueche aus frueheren Paketstaenden vereinheitlichen.
-    // Ziel: Vor mPDF bleibt nur der neutrale HTML-Kommentar-Marker uebrig.
-    // <pagebreak /> selbst wird nicht mehr an mPDF weitergegeben, sondern in AddPage() umgesetzt.
-    $html = preg_replace('/<div\b[^>]*class=(?:"[^"]*\bpagebreak\b[^"]*"|\'[^\']*\bpagebreak\b[^\']*\')[^>]*>\s*<\/div>/iu', $pageBreak, $html) ?? $html;
-    $html = preg_replace('/<div\b[^>]*style=(?:"[^"]*page-break-before\s*:\s*always[^"]*"|\'[^\']*page-break-before\s*:\s*always[^\']*\')[^>]*>\s*<\/div>/iu', $pageBreak, $html) ?? $html;
-    $html = preg_replace('/<pagebreak\s*\/?>/iu', $pageBreak, $html) ?? $html;
-
-    // Wenn der Marker allein in einem Absatz steht, wird der Absatz entfernt.
-    // Text vor/nach dem Marker darf dabei nicht erfasst werden.
-    $markerQuoted = preg_quote(trim($pageBreak), '/');
-    $html = preg_replace('/<p\b[^>]*>\s*'.$markerQuoted.'\s*<\/p>/iu', $pageBreak, $html) ?? $html;
-
-    // Mehrere unmittelbar folgende Seitenumbrueche auf einen reduzieren.
-    $html = preg_replace('/(?:\s*'.preg_quote(trim($pageBreak), '/').'\s*){2,}/iu', $pageBreak, $html) ?? $html;
-    return $html;
-}
 
 
-function offer_pdf_wrap_html_block(string $innerHtml, string $className, string $style = ''): string {
-    $innerHtml = trim($innerHtml);
-    if ($innerHtml === '') { return ''; }
-    $pageBreak = offer_pdf_pagebreak_html();
-    $styleAttr = trim($style) !== '' ? ' style="'.htmlspecialchars($style, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"' : '';
-    $classAttr = trim($className) !== '' ? ' class="'.htmlspecialchars($className, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'"' : '';
-
-    $normalizedInner = offer_pdf_normalize_pagebreak_html($innerHtml);
-    if (!preg_match(offer_pdf_pagebreak_pattern(), $normalizedInner) && strpos($normalizedInner, trim($pageBreak)) === false) {
-        return '<div'.$classAttr.$styleAttr.'>'.$normalizedInner.'</div>';
-    }
-
-    // Pagebreaks duerfen nicht innerhalb eines umschliessenden DIV/P-Blocks an mPDF gehen.
-    // Deshalb Inhalt am internen Marker teilen und den Wrapper je Segment neu oeffnen.
-    $parts = preg_split(offer_pdf_pagebreak_pattern(), $normalizedInner);
-    if (!is_array($parts)) {
-        $parts = explode(trim($pageBreak), $normalizedInner);
-    }
-    $out = '';
-    $lastIndex = count($parts) - 1;
-    foreach ($parts as $idx => $part) {
-        $partTrimmed = trim((string)$part);
-        if ($partTrimmed !== '') {
-            $out .= '<div'.$classAttr.$styleAttr.'>'.$partTrimmed.'</div>';
-        }
-        if ($idx < $lastIndex) { $out .= $pageBreak; }
-    }
-    return $out;
-}
 
 
-function offer_pdf_extract_html_body(string $html): string {
-    if (preg_match('/<body\b[^>]*>(.*)<\/body>/isu', $html, $m)) {
-        return (string)$m[1];
-    }
-    return $html;
-}
 
-function offer_pdf_extract_html_css(string $html): string {
-    $css = '';
-    if (preg_match_all('/<style\b[^>]*>(.*?)<\/style>/isu', $html, $matches)) {
-        foreach ($matches[1] as $style) { $css .= "\n".(string)$style; }
-    }
-    return trim($css);
-}
+
+
+
 
 function offer_mpdf_write_html_segmented($mpdf, string $html): void {
-    $html = offer_pdf_normalize_pagebreak_html($html);
-    $css = offer_pdf_extract_html_css($html);
-    $body = offer_pdf_extract_html_body($html);
+    $html = \App\Views\OfferContentRenderer::normalizePageBreakHtml($html);
+    $css = \App\Views\OfferContentRenderer::extractHtmlCss($html);
+    $body = \App\Views\OfferContentRenderer::extractHtmlBody($html);
 
     if ($css !== '') {
         $mpdf->WriteHTML($css, \Mpdf\HTMLParserMode::HEADER_CSS);
@@ -10438,7 +9931,7 @@ function offer_mpdf_write_html_segmented($mpdf, string $html): void {
 
     // Nur am internen Pagebreak-Marker splitten. Text vor dem Marker bleibt exakt im vorherigen Segment.
     // Nicht trimmen, bevor geschrieben wird: fuehrende/nachlaufende Inline-Inhalte duerfen nicht verloren gehen.
-    $segments = preg_split(offer_pdf_pagebreak_pattern(), $body);
+    $segments = preg_split(\App\Views\OfferContentRenderer::pageBreakPattern(), $body);
     if (!is_array($segments)) { $segments = [$body]; }
 
     $wroteAny = false;
@@ -10452,7 +9945,7 @@ function offer_mpdf_write_html_segmented($mpdf, string $html): void {
         $segment = preg_replace('/<\/?(?:html|head|body)\b[^>]*>/iu', '', $segment) ?? $segment;
         // Falls Alt-Tags trotzdem bis hierher gelangen, keinesfalls an mPDF senden.
         $segment = preg_replace('/<pagebreak\s*\/?>/iu', '', $segment) ?? $segment;
-        $segment = str_replace(trim(offer_pdf_pagebreak_html()), '', $segment);
+        $segment = str_replace(trim(\App\Views\OfferContentRenderer::pageBreakHtml()), '', $segment);
         if (trim($segment) === '') { continue; }
         $segmentStartedAt = microtime(true);
         offer_pdf_debug_log('PDF WriteHTML segment start: index='.(int)$idx.'; bytes='.strlen($segment));
@@ -10493,255 +9986,15 @@ function offer_mpdf_write_html_safely($mpdf, string $html): string {
     }
 }
 
-function offer_pdf_pagebreak_placeholders(): array {
-    $standardPlaceholders = [
-        '{pdf.pagebreak}',
-        '{pdf_pagebreak}',
-        '{pagebreak}',
-        '{page_break}',
-        '{seitenumbruch}',
-        '{pdf_seitenumbruch}',
-        '{pdf.seitenumbruch}',
-    ];
-    return array_keys(offer_placeholder_map_with_brace_aliases(array_fill_keys($standardPlaceholders, true)));
-}
-
-function offer_mark_pdf_pagebreak_placeholders(string $text): string {
-    return str_replace(offer_pdf_pagebreak_placeholders(), offer_pdf_pagebreak_token(), $text);
-}
-
-function offer_apply_pdf_pagebreak_tokens_to_html(string $html): string {
-    $token = offer_pdf_pagebreak_token();
-    if ($html === '' || strpos($html, $token) === false) {
-        return $html;
-    }
-
-    // Der sichtbare HTML-Output bekommt nur einen neutralen Marker.
-    // Die eigentliche neue Seite entsteht spaeter zentral per mPDF::AddPage().
-    $pageBreak = offer_pdf_pagebreak_html();
-    $tokenQuoted = preg_quote($token, '/');
-
-    // Sicherster Fall: Der Platzhalter steht in einem Editor.js-Absatz.
-    // Der Absatz wird sauber geteilt: Text vor dem Platzhalter bleibt vor dem Seitenumbruch,
-    // Text danach bleibt danach. Keine rohen schließenden/öffnenden P-Tags injizieren.
-    $html = preg_replace_callback('/<p\b([^>]*)>(.*?)<\/p>/isu', static function (array $m) use ($tokenQuoted, $pageBreak): string {
-        $attrs = (string)($m[1] ?? '');
-        $body = (string)($m[2] ?? '');
-        if (strpos($body, offer_pdf_pagebreak_token()) === false) {
-            return $m[0];
-        }
-
-        // <br> direkt rund um den Platzhalter entfernen, aber keinen normalen Text konsumieren.
-        // Kein "\s*...\s*" um den gesamten Ausdruck: Das hat in Grenzfällen Nachbartext
-        // rund um den Umbruch zu aggressiv berührt.
-        $body = preg_replace('/(?:<br\s*\/?\s*>\s*)*'.$tokenQuoted.'(?:\s*<br\s*\/?\s*>)*?/iu', offer_pdf_pagebreak_token(), $body) ?? $body;
-
-        $parts = explode(offer_pdf_pagebreak_token(), $body);
-        $out = '';
-        $lastIndex = count($parts) - 1;
-        foreach ($parts as $idx => $part) {
-            $part = preg_replace('/^(?:\s*<br\s*\/?\s*>)+/iu', '', (string)$part) ?? (string)$part;
-            $part = preg_replace('/(?:<br\s*\/?\s*>\s*)+$/iu', '', $part) ?? $part;
-            $part = trim($part);
-            if ($part !== '') {
-                $out .= '<p'.$attrs.'>'.$part.'</p>';
-            }
-            if ($idx < $lastIndex) {
-                $out .= $pageBreak;
-            }
-        }
-        return $out;
-    }, $html) ?? $html;
-
-    // Standalone-/Altfall: Platzhalter außerhalb eines Absatzes wird ersetzt, ohne Nachbartext zu entfernen.
-    $html = str_replace($token, $pageBreak, $html);
-
-    // Defensives Aufräumen gegen mPDF-Warnings durch leere Absätze/Blocks rund um Seitenumbrüche.
-    $html = preg_replace('/<p\b[^>]*>\s*<\/p>/iu', '', $html) ?? $html;
-    $html = preg_replace('/<div\b[^>]*>\s*<\/div>/iu', '', $html) ?? $html;
-    return offer_pdf_normalize_pagebreak_html($html);
-}
 
 
-function offer_remove_pdf_pagebreak_tokens_from_plain(string $text): string {
-    $token = offer_pdf_pagebreak_token();
-    if ($text === '') {
-        return '';
-    }
-    $text = str_replace(offer_pdf_pagebreak_placeholders(), $token, $text);
-    $text = str_replace($token, "\n\n", $text);
-    $text = preg_replace("/\n{3,}/", "\n\n", $text) ?? $text;
-    return trim($text);
-}
-
-function offer_content_html_for_pdf(string $content, array $offer, int $offerId, ?float $unorderedListIconSizeMm = null, ?float $unorderedListFontSizePt = null): string {
-    $content = trim($content);
-    if ($content === '') {
-        return '';
-    }
-
-    $content = offer_mark_pdf_pagebreak_placeholders($content);
-
-    $signatureTokens = [
-        '__WENZEL_SIGNATURE_HTML__' => ['{{wenzel_signature}}', '{{wenzel_signatur}}', '{wenzel.signature}'],
-        '__WENZEL_SIGNATURE_PROCESSOR_HTML__' => ['{{wenzel_signatur_innendienst}}', '{{wenzel_innendienst_signatur}}', '{{wenzel_signature_processor}}', '{{wenzel.signatur.innendienst}}', '{{wenzel.innendienst.signatur}}', '{wenzel.signatur.innendienst}', '{wenzel.innendienst.signatur}', '{wenzel.signature.processor}'],
-        '__WENZEL_SIGNATURE_SALES_HTML__' => ['{{wenzel_signatur_aussendienst}}', '{{wenzel_aussendienst_signatur}}', '{{wenzel_signature_sales}}', '{{wenzel.signatur.aussendienst}}', '{{wenzel.aussendienst.signatur}}', '{wenzel.signatur.aussendienst}', '{wenzel.aussendienst.signatur}', '{wenzel.signature.sales}'],
-    ];
-    foreach ($signatureTokens as $tokenKey => $tokenPlaceholders) {
-        $tokenMap = array_fill_keys($tokenPlaceholders, $tokenKey);
-        $content = strtr($content, offer_placeholder_map_with_brace_aliases($tokenMap));
-    }
-    $content = offer_replace_text_placeholders($content, $offer, $offerId);
-    $html = editorjs_html($content, [
-        'unordered_list_icon_src' => offer_pdf_unordered_list_icon_src(),
-        'unordered_list_icon_size_mm' => $unorderedListIconSizeMm ?? offer_pdf_unordered_list_icon_size_mm(),
-        'unordered_list_font_size_pt' => $unorderedListFontSizePt ?? 0,
-    ]);
-    if ($html === '') {
-        return '';
-    }
-
-    $signatureHtmlByToken = [
-        '__WENZEL_SIGNATURE_HTML__' => \App\Views\OfferSignatureRenderer::html($offerId),
-        '__WENZEL_SIGNATURE_PROCESSOR_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'processor', false, \current_user_id()),
-        '__WENZEL_SIGNATURE_SALES_HTML__' => \App\Views\OfferSignatureRenderer::htmlForRole($offerId, 'sales', false, \current_user_id()),
-    ];
-    foreach ($signatureHtmlByToken as $token => $signatureHtml) {
-        $html = str_replace('<p>'.$token.'</p>', $signatureHtml, $html);
-        $html = str_replace('<p>'.$token.'<br></p>', $signatureHtml, $html);
-        $html = str_replace('<p>'.$token.'<br /></p>', $signatureHtml, $html);
-        // Editor.js/mPDF kann rund um den Platzhalter Whitespace erzeugen.
-        // In diesem Fall muss der gesamte Absatz ersetzt werden, damit kein Absatz-/Texteinzug übrig bleibt.
-        $html = preg_replace('/<p[^>]*>\s*'.preg_quote($token, '/').'\s*(?:<br\s*\/?\s*>\s*)?<\/p>/u', $signatureHtml, $html) ?? $html;
-        $html = str_replace($token, $signatureHtml, $html);
-    }
-    $html = offer_apply_pdf_pagebreak_tokens_to_html($html);
-    return $html;
-}
-
-function offer_content_plain_for_pdf(string $content, array $offer, int $offerId): string {
-    $content = trim($content);
-    if ($content === '') {
-        return '';
-    }
-    $content = offer_mark_pdf_pagebreak_placeholders($content);
-    return offer_remove_pdf_pagebreak_tokens_from_plain(editorjs_plain_text(offer_replace_text_placeholders($content, $offer, $offerId)));
-}
 
 
-/** Ergänzt für jede Variable beide unterstützten Schreibweisen: {xyz} und {{xyz}}. */
-function offer_placeholder_map_with_brace_aliases(array $map): array {
-    $expanded = $map;
-    foreach ($map as $token => $value) {
-        $token = (string)$token;
-        if (preg_match('/^\{\{([^{}]+)\}\}$/', $token, $match)) {
-            $alias = '{'.$match[1].'}';
-        } elseif (preg_match('/^\{([^{}]+)\}$/', $token, $match)) {
-            $alias = '{{'.$match[1].'}}';
-        } else {
-            continue;
-        }
-        if (!array_key_exists($alias, $expanded)) {
-            $expanded[$alias] = $value;
-        }
-    }
-    return $expanded;
-}
 
-function offer_text_placeholder_map(array $offer, ?int $offerId = null): array {
-    $contactName = trim((($offer['contact_title'] ?? '') ? $offer['contact_title'].' ' : '').($offer['contact_first_name'] ?? '').' '.($offer['contact_last_name'] ?? ''));
-    $wenzelContact = \App\Services\OfferContactDefaultService::defaultContact($offerId);
-    $wenzelProcessor = \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', \current_user_id());
-    $wenzelSales = \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', \current_user_id());
-    $signature = \App\Views\OfferSignatureRenderer::plain($offerId);
-    $processorSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, \current_user_id());
-    $salesSignature = \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'sales', false, \current_user_id());
-    $map = [
-        '{{customer_briefanrede}}' => offer_customer_letter_salutation($offer),
-        '{{customer_letter_salutation}}' => offer_customer_letter_salutation($offer),
-        '{{customer_salutation}}' => offer_customer_salutation($offer),
-        '{{kunde_anrede}}' => offer_customer_salutation($offer),
-        '{{customer_salutation_formal}}' => offer_customer_salutation_formal($offer, false),
-        '{{customer_salutation_formal_comma}}' => offer_customer_salutation_formal($offer, true),
-        '{{customer_salutation_short}}' => offer_customer_salutation_short($offer),
-        '{{customer_lastname}}' => offer_customer_contact_lastname($offer),
-        '{{customer_name}}' => (string)($offer['customer_name'] ?? ''),
-        '{{kunde}}' => (string)($offer['customer_name'] ?? ''),
-        '{{customer_contact_name}}' => $contactName,
-        '{{kundenansprechpartner}}' => $contactName,
-        '{{offer_number}}' => (string)($offer['offer_number'] ?? ''),
-        '{{angebotsnummer}}' => (string)($offer['offer_number'] ?? ''),
-        '{{project_name}}' => (string)($offer['project_name'] ?? ''),
-        '{{projekt}}' => (string)($offer['project_name'] ?? ''),
-        '{{wenzel_signature}}' => $signature,
-        '{{wenzel_signatur}}' => $signature,
-        '{wenzel.signature}' => $signature,
-        '{{wenzel_signatur_innendienst}}' => $processorSignature,
-        '{{wenzel_innendienst_signatur}}' => $processorSignature,
-        '{{wenzel.signatur.innendienst}}' => $processorSignature,
-        '{{wenzel.innendienst.signatur}}' => $processorSignature,
-        '{{wenzel_signature_processor}}' => $processorSignature,
-        '{wenzel.signatur.innendienst}' => $processorSignature,
-        '{wenzel.innendienst.signatur}' => $processorSignature,
-        '{wenzel.signature.processor}' => $processorSignature,
-        '{{wenzel_signatur_aussendienst}}' => $salesSignature,
-        '{{wenzel_aussendienst_signatur}}' => $salesSignature,
-        '{{wenzel.signatur.aussendienst}}' => $salesSignature,
-        '{{wenzel.aussendienst.signatur}}' => $salesSignature,
-        '{{wenzel_signature_sales}}' => $salesSignature,
-        '{wenzel.signatur.aussendienst}' => $salesSignature,
-        '{wenzel.aussendienst.signatur}' => $salesSignature,
-        '{wenzel.signature.sales}' => $salesSignature,
-        '{{wenzel_contact_name}}' => (string)($wenzelContact['name'] ?? ''),
-        '{{wenzel_ansprechpartner}}' => (string)($wenzelContact['name'] ?? ''),
-        '{{wenzel_contact_email}}' => (string)($wenzelContact['email'] ?? ''),
-        '{{wenzel_contact_phone}}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
-        '{{wenzel_innendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'name'),
-        '{{wenzel_innendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'role_title'),
-        '{{wenzel_innendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'department'),
-        '{{wenzel_innendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'email'),
-        '{{wenzel_innendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelProcessor, 'phone'),
-        '{{wenzel_aussendienst_name}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'name'),
-        '{{wenzel_aussendienst_funktion}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'role_title'),
-        '{{wenzel_aussendienst_abteilung}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'department'),
-        '{{wenzel_aussendienst_email}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'email'),
-        '{{wenzel_aussendienst_telefon}}' => \App\Services\OfferSignatureService::contactValue($wenzelSales, 'phone'),
-        '{customer.name}' => (string)($offer['customer_name'] ?? ''),
-        '{customer.contact_name}' => $contactName,
-        '{customer.briefanrede}' => offer_customer_letter_salutation($offer),
-        '{customer.letter_salutation}' => offer_customer_letter_salutation($offer),
-        '{customer.salutation_formal}' => offer_customer_salutation_formal($offer, false),
-        '{customer.salutation_formal_comma}' => offer_customer_salutation_formal($offer, true),
-        '{customer.salutation_short}' => offer_customer_salutation_short($offer),
-        '{customer.lastname}' => offer_customer_contact_lastname($offer),
-        '{customer.email}' => (string)($offer['contact_email'] ?? ''),
-        '{offer.number}' => (string)($offer['offer_number'] ?? ''),
-        '{offer.title}' => (string)($offer['title'] ?? ''),
-        '{offer.project_name}' => (string)($offer['project_name'] ?? ''),
-        '{offer.date}' => (string)($offer['offer_date'] ?? ''),
-        '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
-        '{offer.version}' => (string)($offer['version_label'] ?? ''),
-        '{user.name}' => (string)($wenzelContact['name'] ?? ''),
-        '{user.email}' => (string)($wenzelContact['email'] ?? ''),
-        '{user.phone}' => (string)(($wenzelContact['phone'] ?? '') ?: ($wenzelContact['mobile'] ?? '')),
-        '{{customer.name}}' => (string)($offer['customer_name'] ?? ''),
-        '{{customer.contact_name}}' => $contactName,
-        '{{customer.briefanrede}}' => offer_customer_letter_salutation($offer),
-        '{{customer.letter_salutation}}' => offer_customer_letter_salutation($offer),
-        '{{customer.salutation_formal}}' => offer_customer_salutation_formal($offer, false),
-        '{{customer.salutation_formal_comma}}' => offer_customer_salutation_formal($offer, true),
-        '{{customer.salutation_short}}' => offer_customer_salutation_short($offer),
-        '{{customer.lastname}}' => offer_customer_contact_lastname($offer),
-        '{{customer.email}}' => (string)($offer['contact_email'] ?? ''),
-        '{{offer.number}}' => (string)($offer['offer_number'] ?? ''),
-        '{{offer.title}}' => (string)($offer['title'] ?? ''),
-        '{{offer.project_name}}' => (string)($offer['project_name'] ?? ''),
-        '{{offer.date}}' => (string)($offer['offer_date'] ?? ''),
-        '{{offer.valid_until}}' => (string)($offer['valid_until'] ?? ''),
-        '{{offer.version}}' => (string)($offer['version_label'] ?? ''),
-    ] + offer_global_text_variable_map();
-    return offer_placeholder_map_with_brace_aliases($map);
-}
+
+
+
+
 
 
 function offer_text_templates_ready(): bool {
@@ -10751,12 +10004,6 @@ function offer_text_templates_ready(): bool {
     } catch (Throwable) { return false; }
 }
 
-function global_text_variables_ready(): bool {
-    try {
-        $pdo = Database::pdo();
-        return db_table_exists($pdo, 'global_text_variables');
-    } catch (Throwable) { return false; }
-}
 
 function offer_allowed_text_aligns(): array {
     return [
@@ -10857,56 +10104,8 @@ function offer_apply_text_align_to_existing_offer_instances(?int $blockId, strin
     return $count;
 }
 
-function global_text_variable_plain_value(mixed $value): string {
-    $value = trim((string)$value);
-    if ($value === '') { return ''; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
-        return trim(editorjs_plain_text($value));
-    }
-    return $value;
-}
 
-function offer_global_text_variable_map(): array {
-    $map = [];
-    try {
-        $pdo = Database::pdo();
-        if (!db_table_exists($pdo, 'global_text_variables')) { return $map; }
-        $rows = $pdo->query('SELECT variable_key, variable_value FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
-        foreach ($rows as $row) {
-            $key = trim((string)($row['variable_key'] ?? ''));
-            if ($key === '') { continue; }
-            $value = global_text_variable_plain_value($row['variable_value'] ?? '');
-            $map['{'.$key.'}'] = $value;
-            $map['{{'.$key.'}}'] = $value;
-        }
-    } catch (Throwable) {}
-    return $map;
-}
 
-/** Zentrales Verzeichnis der dynamisch vom System aufgelösten Textvariablen. */
-function offer_system_text_variable_catalog(): array {
-    return [
-        ['category'=>'Kunde', 'key'=>'customer_briefanrede', 'display'=>'{customer_briefanrede}', 'label'=>'Briefanrede des Kunden', 'example'=>'Sehr geehrte Frau Dr. Muster,', 'description'=>'Aus Anrede, Titel und Nachname des im Angebot gewählten Kunden-Ansprechpartners. Ohne passenden Ansprechpartner: Sehr geehrte Damen und Herren,'],
-        ['category'=>'Kunde', 'key'=>'customer.name', 'display'=>'{customer.name}', 'label'=>'Unternehmensname', 'example'=>'Muster GmbH', 'description'=>'Name des Unternehmens bzw. Angebotsempfängers.'],
-        ['category'=>'Kunde', 'key'=>'customer.contact_name', 'display'=>'{customer.contact_name}', 'label'=>'Ansprechpartner', 'example'=>'Dr. Maria Muster', 'description'=>'Vollständiger Name des im Angebot gewählten Kunden-Ansprechpartners.'],
-        ['category'=>'Kunde', 'key'=>'customer.email', 'display'=>'{customer.email}', 'label'=>'E-Mail-Adresse', 'example'=>'maria.muster@example.at', 'description'=>'E-Mail-Adresse des Kunden-Ansprechpartners.'],
-        ['category'=>'Kunde', 'key'=>'customer.salutation_formal', 'display'=>'{customer.salutation_formal}', 'label'=>'Formelle Anrede ohne Komma', 'example'=>'Sehr geehrte Frau Dr. Muster', 'description'=>'Formelle Anrede ohne abschließendes Komma.'],
-        ['category'=>'Kunde', 'key'=>'customer.salutation_short', 'display'=>'{customer.salutation_short}', 'label'=>'Kurzanrede', 'example'=>'Frau Dr. Muster', 'description'=>'Anrede, Titel und Nachname ohne Grußformel.'],
-        ['category'=>'Angebot', 'key'=>'offer.number', 'display'=>'{offer.number}', 'label'=>'Angebotsnummer', 'example'=>'AN26-00123', 'description'=>'Aktuelle Angebotsnummer.'],
-        ['category'=>'Angebot', 'key'=>'offer.title', 'display'=>'{offer.title}', 'label'=>'Angebotstitel', 'example'=>'Transport- und Logistikleistungen', 'description'=>'Titel des Angebots.'],
-        ['category'=>'Angebot', 'key'=>'offer.project_name', 'display'=>'{offer.project_name}', 'label'=>'Projektname', 'example'=>'Distributionslogistik 2026', 'description'=>'Im Angebot hinterlegtes Projekt.'],
-        ['category'=>'Angebot', 'key'=>'offer.date', 'display'=>'{offer.date}', 'label'=>'Angebotsdatum', 'example'=>'16.07.2026', 'description'=>'Datum des Angebots.'],
-        ['category'=>'Angebot', 'key'=>'offer.valid_until', 'display'=>'{offer.valid_until}', 'label'=>'Gültig bis', 'example'=>'31.12.2026', 'description'=>'Gültigkeitsdatum des Angebots.'],
-        ['category'=>'Angebot', 'key'=>'offer.customer_payment_terms', 'display'=>'{offer.customer_payment_terms}', 'label'=>'Kundenspezifische Zahlungsbedingungen', 'example'=>'Kundenspezifische Zahlungsbedingungen: 30 Tage netto', 'description'=>'Gibt die beim Kunden hinterlegten Zahlungsbedingungen innerhalb der Offert- und Übernahmebedingungen aus.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_name', 'display'=>'{wenzel_innendienst_name}', 'label'=>'Innendienst – Name', 'example'=>'Max Muster', 'description'=>'Name des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_funktion', 'display'=>'{wenzel_innendienst_funktion}', 'label'=>'Innendienst – Funktion', 'example'=>'Kundenbetreuung', 'description'=>'Funktion des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_email', 'display'=>'{wenzel_innendienst_email}', 'label'=>'Innendienst – E-Mail', 'example'=>'max.muster@wenzel-logistics.com', 'description'=>'E-Mail des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel_innendienst_telefon', 'display'=>'{wenzel_innendienst_telefon}', 'label'=>'Innendienst – Telefon', 'example'=>'+43 000 000000', 'description'=>'Telefon des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel.signatur.innendienst', 'display'=>'{wenzel_signatur_innendienst}', 'label'=>'Signatur Innendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des zugeordneten Innendienstes; ohne Zuordnung wird der Verfasser als Innendienst im Angebot hinterlegt.'],
-        ['category'=>'Wenzel', 'key'=>'wenzel.signatur.aussendienst', 'display'=>'{wenzel_signatur_aussendienst}', 'label'=>'Signatur Außendienst', 'example'=>'Dynamische Signatur', 'description'=>'Signatur des im Angebot gewählten Außendienst-Ansprechpartners; ohne Außendienst wird der Innendienst verwendet.'],
-        ['category'=>'PDF', 'key'=>'pdf_pagebreak', 'display'=>'{pdf_pagebreak}', 'label'=>'Manueller Seitenumbruch', 'example'=>'–', 'description'=>'Erzeugt im Angebots-PDF einen Seitenumbruch und wird nicht sichtbar angedruckt.'],
-    ];
-}
 
 function offer_text_template_freight_types(): array {
     return [
@@ -10942,37 +10141,6 @@ function offer_text_templates_for_block(?int $blockId = null, string $freightTyp
     } catch (Throwable) { return []; }
 }
 
-function offer_replace_text_placeholders(string $text, array $offer, ?int $offerId = null): string {
-    $replacements = offer_text_placeholder_map($offer, $offerId);
-    if ($offerId && preg_match('/(?:offer\.(?:payment_terms_content|customer_payment_terms)|customer\.(?:payment_terms|invoice_cycle))/', $text)) {
-        try {
-            // Systemvariablen haben Vorrang vor eventuell gleich benannten globalen Variablen.
-            $replacements = wenzel_offer_payment_terms_placeholder_map(Database::pdo(), $offerId) + $replacements;
-        } catch (Throwable $e) {
-            error_log('Offer payment terms variable resolution failed: '.$e->getMessage());
-        }
-    }
-    $replacements = offer_placeholder_map_with_brace_aliases($replacements);
-
-    if (editorjs_is_json($text)) {
-        $data = json_decode($text, true);
-        $replaceRecursive = function ($value) use (&$replaceRecursive, $replacements) {
-            if (is_string($value)) {
-                return strtr($value, $replacements);
-            }
-            if (is_array($value)) {
-                foreach ($value as $k => $v) {
-                    $value[$k] = $replaceRecursive($v);
-                }
-            }
-            return $value;
-        };
-        $data = $replaceRecursive($data);
-        return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: $text;
-    }
-
-    return strtr((string)$text, $replacements);
-}
 
 function offer_pdf_block_title(array $block): string {
     $nr = trim((string)($block['display_number'] ?? ''));
@@ -11034,7 +10202,7 @@ function offer_cover_customer_lines(array $offer): array {
     if ($offerId <= 0) { return $lines; }
 
     try {
-        foreach (wenzel_offer_customer_contacts(Database::pdo(), $offerId) as $contact) {
+        foreach (\App\Services\OfferCustomerContactService::forOffer(Database::pdo(), $offerId) as $contact) {
             $contactId = (int)($contact['id'] ?? 0);
             if ($contactId > 0 && isset($includedContactIds[$contactId])) { continue; }
 
@@ -11096,7 +10264,7 @@ function offer_pdf_footer_left_text(array $offer): string {
         '{{offer_date}}' => $dateDisplay,
         '{{datum}}' => $dateDisplay,
     ];
-    return trim(strtr($template, offer_placeholder_map_with_brace_aliases($map)));
+    return trim(strtr($template, \App\Services\OfferTextVariableService::withBraceAliases($map)));
 }
 
 function offer_pdf_footer_font_size(): float {
@@ -11143,7 +10311,7 @@ function offer_pdf_toc_entries(array $blocks): array {
     $seen = [];
     foreach ($blocks as $b) {
         $code = (string)($b['block_code'] ?? '');
-        if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || wenzel_offer_is_payment_terms_block($b)) {
+        if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
             continue;
         }
         $data = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
@@ -12746,7 +11914,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         if (offer_block_page_flow_mode($introBlockForCover, $introBlockData) !== 'none') { $introSeparate = true; }
         $introContent = trim((string)($introBlockForCover['content'] ?? ''));
         $introPartHtml = offer_block_content_should_render_in_pdf($introBlockForCover, $introBlockData)
-            ? offer_content_html_for_pdf($introContent, $offer, (int)$offer['id'])
+            ? \App\Views\OfferContentRenderer::htmlForPdf($introContent, $offer, (int)$offer['id'], null, null, \current_user_id())
             : '';
         $introPartHtml .= offer_block_structured_html($introBlockForCover, $introBlockData);
         if ($introOverrideHtml !== '' && !$introOverrideUsed) {
@@ -12754,11 +11922,11 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
             $introOverrideUsed = true;
         }
         if ($introPartHtml !== '') {
-            $introContentHtml .= offer_pdf_wrap_html_block($introPartHtml, 'offer-intro-content', offer_text_align_style((string)($introBlockData['text_align'] ?? 'left')));
+            $introContentHtml .= \App\Views\OfferContentRenderer::wrapHtmlBlock($introPartHtml, 'offer-intro-content', offer_text_align_style((string)($introBlockData['text_align'] ?? 'left')));
         }
     }
     if (!$introBlocksForCover && $introOverrideHtml !== '') {
-        $introContentHtml = offer_pdf_wrap_html_block($introOverrideHtml, 'offer-intro-content', offer_text_align_style('left'));
+        $introContentHtml = \App\Views\OfferContentRenderer::wrapHtmlBlock($introOverrideHtml, 'offer-intro-content', offer_text_align_style('left'));
         $introOverrideUsed = true;
     }
     $combinedSignatureHtml = '';
@@ -12832,20 +12000,20 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     $coverMetaHtml .= '</table>';
     if ($introSeparate) {
         if ($customerLogoHtml !== '') { $html .= '<div class="cover-customer-logo">'.$customerLogoHtml.'</div>'; }
-        $html .= '<div class="cover-bottom">'.$coverHeadingHtml.'<div class="cover-spacer">&nbsp;</div><div class="cover-divider"></div><div class="cover-spacer">&nbsp;</div>'.$coverMetaHtml.'</div>'.offer_pdf_pagebreak_html();
-        if ($introContentHtml !== '') { $html .= $introContentHtml.offer_pdf_pagebreak_html(); }
+        $html .= '<div class="cover-bottom">'.$coverHeadingHtml.'<div class="cover-spacer">&nbsp;</div><div class="cover-divider"></div><div class="cover-spacer">&nbsp;</div>'.$coverMetaHtml.'</div>'.\App\Views\OfferContentRenderer::pageBreakHtml();
+        if ($introContentHtml !== '') { $html .= $introContentHtml.\App\Views\OfferContentRenderer::pageBreakHtml(); }
     } else {
         $html .= '<div class="cover-combined"><table class="cover-combined-heading"><tr><td class="cover-combined-heading-main">'.$coverHeadingHtml.'</td><td class="cover-combined-logo">'.$customerLogoCombinedHtml.'</td></tr></table><div class="cover-divider"></div>';
         $html .= $coverMetaHtml;
         if ($introContentHtml !== '') { $html .= '<div class="cover-combined-intro">'.$introContentHtml.'</div>'; }
         if ($combinedSignatureHtml !== '') { $html .= '<div class="cover-combined-signature">'.$combinedSignatureHtml.'</div>'; }
-        $html .= '</div>'.offer_pdf_pagebreak_html();
+        $html .= '</div>'.\App\Views\OfferContentRenderer::pageBreakHtml();
     }
     $pdfRemainingMm = offer_pdf_page_content_height_mm();
     $tocEnabled = offer_pdf_toc_enabled();
     $tocHtml = $tocEnabled ? offer_pdf_toc_html(offer_pdf_toc_entries($rows['blocks'] ?? [])) : '';
     $tocInserted = true;
-    if ($tocHtml !== '') { $html .= $tocHtml.offer_pdf_pagebreak_html(); }
+    if ($tocHtml !== '') { $html .= $tocHtml.\App\Views\OfferContentRenderer::pageBreakHtml(); }
     $hasTermsBlock = false;
     $hasAnyDocumentBlock = false;
     $freightMatrixRendered = false;
@@ -12869,7 +12037,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     $groupedChildIdsForPdf = offer_grouped_child_ids_for_pdf($rows['blocks'] ?? []);
     foreach ($rows['blocks'] as $b) {
         $code = (string)($b['block_code'] ?? '');
-        if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || wenzel_offer_is_payment_terms_block($b)) {
+        if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
             continue;
         }
         $blockInstanceIdForPdf = (int)($b['id'] ?? 0);
@@ -12878,13 +12046,13 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         }
         $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
         if (!$tocInserted && !offer_is_intro_pdf_block($b)) {
-            $html .= offer_pdf_pagebreak_html() . $tocHtml . offer_pdf_pagebreak_html();
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
             $tocInserted = true;
             $pdfRemainingMm = offer_pdf_page_content_height_mm();
         }
         $pageFlowMode = offer_block_page_flow_mode($b, $blockData);
         if (in_array($pageFlowMode, ['before','before_after'], true)) {
-            $html .= offer_pdf_pagebreak_html();
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
             $pdfRemainingMm = offer_pdf_page_content_height_mm();
         }
         if ($code === 'terms.conditions') {
@@ -12898,7 +12066,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         if (offer_is_logistics_group_block($b)) {
             $html .= offer_pdf_logistics_group_html($rows['blocks'] ?? [], $offer, $rows, $b);
             if (in_array($pageFlowMode, ['after','before_after'], true)) {
-                $html .= offer_pdf_pagebreak_html();
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 $pdfRemainingMm = offer_pdf_page_content_height_mm();
             }
             continue;
@@ -12906,42 +12074,42 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
         if (\App\Services\OfferContactBlockService::isGroup($b)) {
             $html .= \App\Views\OfferContactRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b);
             if (in_array($pageFlowMode, ['after','before_after'], true)) {
-                $html .= offer_pdf_pagebreak_html();
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 $pdfRemainingMm = offer_pdf_page_content_height_mm();
             }
             continue;
         }
         if (offer_is_freight_matrix_block($b)) {
             $content = trim((string)($b['content'] ?? ''));
-            $contentHtml = offer_content_html_for_pdf($content, $offer, (int)$offer['id']);
+            $contentHtml = \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, \current_user_id());
             $contentHtml = offer_apply_text_align_to_content_html($contentHtml, (string)($blockData['text_align'] ?? 'left'));
             if ($contentHtml !== '') {
-                $html .= offer_pdf_wrap_html_block($contentHtml, 'freight-free-text freight-free-text-before', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+                $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'freight-free-text freight-free-text-before', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
             }
             $freightRowsForBlock = offer_pdf_freight_rows_for_block($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
             $freightHtml = offer_pdf_freight_html($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']);
             $html .= $freightHtml;
             if ($freightRowsForBlock) { $freightMatrixRendered = true; }
-            $postContentHtml = offer_content_html_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+            $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, \current_user_id());
             $postContentHtml = offer_apply_text_align_to_content_html($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
             if ($postContentHtml !== '') {
-                $html .= offer_pdf_wrap_html_block($postContentHtml, 'freight-free-text freight-free-text-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+                $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'freight-free-text freight-free-text-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
             }
             if (in_array($pageFlowMode, ['after','before_after'], true)) {
-                $html .= offer_pdf_pagebreak_html();
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 $pdfRemainingMm = offer_pdf_page_content_height_mm();
             }
             continue;
         }
-        $content = wenzel_offer_is_payment_terms_block($b)
-            ? wenzel_offer_payment_terms_content_template()
+        $content = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)
+            ? \App\Services\OfferPaymentTermsService::contentTemplate()
             : trim((string)($b['content'] ?? ''));
-        $content = wenzel_offer_terms_content_with_customer_payment_terms($content, $b);
-        $isTermsConditions = wenzel_offer_uses_terms_pdf_typography($b);
+        $content = \App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms($content, $b);
+        $isTermsConditions = \App\Services\OfferPaymentTermsService::usesTermsPdfTypography($b);
         $termsFontSize = $isTermsConditions ? offer_pdf_terms_font_size() : null;
         $termsListIconSize = $isTermsConditions ? offer_pdf_terms_list_icon_size_mm() : null;
         $contentHtml = offer_block_content_should_render_in_pdf($b, $blockData)
-            ? offer_content_html_for_pdf($content, $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize)
+            ? \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize, \current_user_id())
             : '';
         $contentHtml = offer_apply_text_align_to_content_html($contentHtml, (string)($blockData['text_align'] ?? 'left'));
         $structuredHtml = offer_block_structured_html($b, $blockData);
@@ -12954,7 +12122,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
             if ($introHtml !== '') {
                 // Seite 2 / Einleitung: kein zusätzlicher linker Innenabstand.
                 // Der Text beginnt exakt am über die PDF-Einstellungen definierten Seitenrand.
-                $html .= offer_pdf_wrap_html_block($introHtml, 'offer-intro-content', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+                $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($introHtml, 'offer-intro-content', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
             }
         } else {
             $blockTextStyle = offer_text_align_style((string)($blockData['text_align'] ?? 'left'));
@@ -12962,24 +12130,24 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
                 $blockTextStyle .= 'font-size:'.number_format((float)$termsFontSize, 2, '.', '').'pt;';
             }
             if ($contentHtml !== '') {
-                $html .= offer_pdf_wrap_html_block($contentHtml, 'offer-text-block'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
+                $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
             }
             if ($structuredHtml !== '') {
                 $html .= $structuredHtml;
             }
-            $postContentHtml = offer_content_html_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize);
+            $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize, \current_user_id());
             $postContentHtml = offer_apply_text_align_to_content_html($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
             if ($postContentHtml !== '') {
-                $html .= offer_pdf_wrap_html_block($postContentHtml, 'offer-text-block offer-text-block-after'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
+                $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'offer-text-block offer-text-block-after'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
             }
         }
         if (in_array($pageFlowMode, ['after','before_after'], true)) {
-            $html .= offer_pdf_pagebreak_html();
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
             $pdfRemainingMm = offer_pdf_page_content_height_mm();
         }
     }
     if (!$tocInserted) {
-        $html .= offer_pdf_pagebreak_html() . $tocHtml . offer_pdf_pagebreak_html();
+        $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
         $tocInserted = true;
     }
     if (!$hasAnyDocumentBlock) {
@@ -12988,7 +12156,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     try {
         $loadSecuringPdfHtml = \App\Services\LoadSecuringService::offerPdfHtml(Database::pdo(), $offer);
         if ($loadSecuringPdfHtml !== '') {
-            $html .= offer_pdf_pagebreak_html().$loadSecuringPdfHtml;
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml().$loadSecuringPdfHtml;
         }
     } catch (Throwable $e) {
         error_log('Offer load securing PDF rendering failed: '.$e->getMessage());
@@ -13013,7 +12181,7 @@ function render_offer_pdf_mpdf(array $offer, array $rows, array $settings, ?stri
     }
 
     $html .= '</body></html>';
-    $html = offer_pdf_normalize_pagebreak_html($html);
+    $html = \App\Views\OfferContentRenderer::normalizePageBreakHtml($html);
     $htmlBuiltAt = microtime(true);
     offer_pdf_debug_log('PDF HTML ready offer '.(int)($offer['id'] ?? 0).': '.number_format($htmlBuiltAt - $renderStartedAt, 3, '.', '').'s; html='.strlen($html).' bytes; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
 
@@ -13183,20 +12351,20 @@ function wenzel_offer_mail_template_map(array $offer, array $user): array {
         '{{user.signature}}' => $userSignature,
         '{{customer_contact}}' => $contactName,
         '{{customer.contact_name}}' => $contactName,
-        '{{customer_briefanrede}}' => offer_customer_letter_salutation($offer),
-        '{{customer_letter_salutation}}' => offer_customer_letter_salutation($offer),
-        '{{customer.briefanrede}}' => offer_customer_letter_salutation($offer),
-        '{{customer.letter_salutation}}' => offer_customer_letter_salutation($offer),
-        '{{customer_salutation_formal}}' => offer_customer_salutation_formal($offer, false),
-        '{{customer.salutation_formal}}' => offer_customer_salutation_formal($offer, false),
-        '{customer_salutation_formal}' => offer_customer_salutation_formal($offer, false),
-        '{{customer_salutation_formal_comma}}' => offer_customer_salutation_formal($offer, true),
-        '{{customer.salutation_formal_comma}}' => offer_customer_salutation_formal($offer, true),
-        '{customer_salutation_formal_comma}' => offer_customer_salutation_formal($offer, true),
-        '{{customer_salutation_short}}' => offer_customer_salutation_short($offer),
-        '{{customer.salutation_short}}' => offer_customer_salutation_short($offer),
-        '{{customer_lastname}}' => offer_customer_contact_lastname($offer),
-        '{{customer.lastname}}' => offer_customer_contact_lastname($offer),
+        '{{customer_briefanrede}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{{customer_letter_salutation}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{{customer.briefanrede}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{{customer.letter_salutation}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{{customer_salutation_formal}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
+        '{{customer.salutation_formal}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
+        '{customer_salutation_formal}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
+        '{{customer_salutation_formal_comma}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
+        '{{customer.salutation_formal_comma}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
+        '{customer_salutation_formal_comma}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
+        '{{customer_salutation_short}}' => \App\Services\OfferTextVariableService::salutationShort($offer),
+        '{{customer.salutation_short}}' => \App\Services\OfferTextVariableService::salutationShort($offer),
+        '{{customer_lastname}}' => \App\Services\OfferTextVariableService::contactLastName($offer),
+        '{{customer.lastname}}' => \App\Services\OfferTextVariableService::contactLastName($offer),
         '{offer.number}' => (string)($offer['offer_number'] ?? ''),
         '{offer.title}' => (string)($offer['title'] ?? ''),
         '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
@@ -13206,12 +12374,12 @@ function wenzel_offer_mail_template_map(array $offer, array $user): array {
         '{customer.name}' => (string)($offer['customer_name'] ?? ''),
         '{customer.email}' => (string)(($offer['contact_email'] ?? '') ?: ($offer['customer_email'] ?? '')),
         '{customer.contact_name}' => $contactName,
-        '{customer.briefanrede}' => offer_customer_letter_salutation($offer),
-        '{customer.letter_salutation}' => offer_customer_letter_salutation($offer),
-        '{customer.salutation_formal}' => offer_customer_salutation_formal($offer, false),
-        '{customer.salutation_formal_comma}' => offer_customer_salutation_formal($offer, true),
-        '{customer.salutation_short}' => offer_customer_salutation_short($offer),
-        '{customer.lastname}' => offer_customer_contact_lastname($offer),
+        '{customer.briefanrede}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{customer.letter_salutation}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
+        '{customer.salutation_formal}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
+        '{customer.salutation_formal_comma}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
+        '{customer.salutation_short}' => \App\Services\OfferTextVariableService::salutationShort($offer),
+        '{customer.lastname}' => \App\Services\OfferTextVariableService::contactLastName($offer),
         '{user.name}' => $userName,
         '{user.email}' => $userEmail,
         '{user.signature}' => $userSignature,
@@ -13253,7 +12421,7 @@ function wenzel_offer_mail_template_map(array $offer, array $user): array {
         '{wenzel_aussendienst_email}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'email'),
         '{wenzel_aussendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'phone'),
     ];
-    return offer_placeholder_map_with_brace_aliases($map);
+    return \App\Services\OfferTextVariableService::withBraceAliases($map);
 }
 
 
@@ -13279,7 +12447,7 @@ function wenzel_editorjs_apply_template_map(string $template, array $map): strin
     }
 
     $signatureKeys = ['{user.signature}', '{{user_signature}}', '{wenzel.signatur.innendienst}', '{wenzel.innendienst.signatur}', '{{wenzel.signatur.innendienst}}', '{{wenzel.innendienst.signatur}}', '{{wenzel_signatur_innendienst}}', '{{wenzel_innendienst_signatur}}', '{wenzel.signature.processor}', '{{wenzel_signature_processor}}', '{wenzel.signatur.aussendienst}', '{wenzel.aussendienst.signatur}', '{{wenzel.signatur.aussendienst}}', '{{wenzel.aussendienst.signatur}}', '{{wenzel_signatur_aussendienst}}', '{{wenzel_aussendienst_signatur}}', '{wenzel.signature.sales}', '{{wenzel_signature_sales}}'];
-    $signatureKeys = array_keys(offer_placeholder_map_with_brace_aliases(array_fill_keys($signatureKeys, true)));
+    $signatureKeys = array_keys(\App\Services\OfferTextVariableService::withBraceAliases(array_fill_keys($signatureKeys, true)));
     $blockMap = [];
     foreach ($map as $key => $value) {
         $blockMap[(string)$key] = wenzel_mail_template_value_for_editor_block((string)$value, in_array((string)$key, $signatureKeys, true));
@@ -17032,7 +16200,7 @@ function wenzel_offer_version_base_number(string $offerNumber): string {
 }
 
 function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = 'version'): int {
-    wenzel_offer_customer_contacts_schema_ensure($pdo);
+    \App\Services\OfferCustomerContactService::ensureSchema($pdo);
     $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
     $st->execute([':id'=>$sourceId]);
     $src=$st->fetch();
@@ -18014,7 +17182,7 @@ function offer_is_additional_services_pdf_block(array $block): bool {
 function offer_logistics_child_type_label(array $block): string {
     $area = \App\Services\OfferStructureService::area($block);
     $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
-    if ($area === 'logistics_payment_terms' || wenzel_offer_is_payment_terms_block($block)) { return 'Zahlungsbedingungen'; }
+    if ($area === 'logistics_payment_terms' || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return 'Zahlungsbedingungen'; }
     if ($area === 'road_destination' || offer_is_destination_pdf_block($block)) { return 'Destination'; }
     if ($area === 'road_freight' || offer_is_freight_matrix_block($block)) { return 'Frachtkosten'; }
     if (offer_is_freight_spot_pdf_block($block)) { return 'Frachtkosten Spot'; }
@@ -18115,34 +17283,34 @@ function offer_pdf_render_logistics_child_html(array $b, array $blockData, array
     $html = '';
     if (offer_is_freight_matrix_block($b)) {
         $content = trim((string)($b['content'] ?? ''));
-        $contentHtml = offer_content_html_for_pdf($content, $offer, (int)$offer['id']);
+        $contentHtml = \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, \current_user_id());
         $contentHtml = offer_apply_text_align_to_content_html($contentHtml, (string)($blockData['text_align'] ?? 'left'));
         if ($contentHtml !== '') {
-            $html .= offer_pdf_wrap_html_block($contentHtml, 'freight-free-text freight-free-text-before', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+            $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'freight-free-text freight-free-text-before', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
         }
         $freightRowsForBlock = offer_pdf_freight_rows_for_block($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
         $html .= offer_pdf_freight_html($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']);
-        $postContentHtml = offer_content_html_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+        $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, \current_user_id());
         $postContentHtml = offer_apply_text_align_to_content_html($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
         if ($postContentHtml !== '') {
-            $html .= offer_pdf_wrap_html_block($postContentHtml, 'freight-free-text freight-free-text-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+            $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'freight-free-text freight-free-text-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
         }
         return $html;
     }
-    $content = wenzel_offer_is_payment_terms_block($b)
-        ? wenzel_offer_payment_terms_content_template()
+    $content = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)
+        ? \App\Services\OfferPaymentTermsService::contentTemplate()
         : trim((string)($b['content'] ?? ''));
-    $contentHtml = offer_block_content_should_render_in_pdf($b, $blockData) ? offer_content_html_for_pdf($content, $offer, (int)$offer['id']) : '';
+    $contentHtml = offer_block_content_should_render_in_pdf($b, $blockData) ? \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, \current_user_id()) : '';
     $contentHtml = offer_apply_text_align_to_content_html($contentHtml, (string)($blockData['text_align'] ?? 'left'));
     if ($contentHtml !== '') {
-        $html .= offer_pdf_wrap_html_block($contentHtml, 'offer-text-block', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+        $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
     }
     $structuredHtml = offer_block_structured_html($b, $blockData);
     if ($structuredHtml !== '') { $html .= $structuredHtml; }
-    $postContentHtml = offer_content_html_for_pdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id']);
+    $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, \current_user_id());
     $postContentHtml = offer_apply_text_align_to_content_html($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
     if ($postContentHtml !== '') {
-        $html .= offer_pdf_wrap_html_block($postContentHtml, 'offer-text-block offer-text-block-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
+        $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'offer-text-block offer-text-block-after', offer_text_align_style((string)($blockData['text_align'] ?? 'left')));
     }
     return $html;
 }
@@ -18244,24 +17412,24 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
         }
 
         if (in_array($childPageFlowMode, ['before','before_after'], true)) {
-            $html .= offer_pdf_pagebreak_html();
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
         }
 
-        $inner = offer_pdf_normalize_pagebreak_html($inner);
-        if (preg_match(offer_pdf_pagebreak_pattern(), $inner)) {
+        $inner = \App\Views\OfferContentRenderer::normalizePageBreakHtml($inner);
+        if (preg_match(\App\Views\OfferContentRenderer::pageBreakPattern(), $inner)) {
             // v1313: Ein manueller Seitenumbruch innerhalb eines Logistik-Childs darf nicht
             // in einem umschliessenden page-break-inside:avoid-Abschnitt liegen. Genau das
             // konnte beim SPOT-Baustein den Einleitungstext vor der Matrix verschlucken.
             // Deshalb wird der Child-Abschnitt am Marker getrennt: Text vor dem Umbruch
             // wird in einem vollständig geschlossenen Abschnitt gerendert, danach folgt
             // AddPage(), danach die Matrix bzw. der restliche Inhalt in einem neuen Abschnitt.
-            $parts = preg_split(offer_pdf_pagebreak_pattern(), $inner);
+            $parts = preg_split(\App\Views\OfferContentRenderer::pageBreakPattern(), $inner);
             if (!is_array($parts)) { $parts = [$inner]; }
             $titleWritten = false;
             foreach ($parts as $idx => $part) {
                 $part = trim((string)$part);
                 if ($idx > 0) {
-                    $html .= offer_pdf_pagebreak_html();
+                    $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
                 }
                 if ($part === '') {
                     continue;
@@ -18271,7 +17439,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
                 if ($showTitle) { $titleWritten = true; }
             }
             if (in_array($childPageFlowMode, ['after','before_after'], true)) {
-                $html .= offer_pdf_pagebreak_html();
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
             }
             continue;
         }
@@ -18284,7 +17452,7 @@ function offer_pdf_logistics_group_html(array $blocks, array $offer, array $rows
             || in_array($childKind, ['freight_spot', 'warehouse_logistics', 'sea_freight'], true);
         $html .= $renderSection($sectionTitle, $inner, true, !$tableHeavyChild);
         if (in_array($childPageFlowMode, ['after','before_after'], true)) {
-            $html .= offer_pdf_pagebreak_html();
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
         }
     }
 
@@ -18432,8 +17600,8 @@ function insert_offer_block_instance_safe(array $block, int $offerId, int $sort,
 
     $instanceDefaultData = \App\Services\OfferBlockDataService::defaultData($block);
     $instanceContent = $block['default_content'] ?? null;
-    if (wenzel_offer_is_payment_terms_block($block)) {
-        $instanceContent = wenzel_offer_payment_terms_content_template();
+    if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
+        $instanceContent = \App\Services\OfferPaymentTermsService::contentTemplate();
         $instanceDefaultData = array_replace($instanceDefaultData, [
             'editor'=>'free_text',
             'system_content'=>'customer_payment_terms',

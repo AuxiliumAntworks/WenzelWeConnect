@@ -1,0 +1,144 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use PDO;
+use Throwable;
+
+final class OfferPaymentTermsService
+{
+    public static function blockCode(): string {
+        return 'logistics.payment_terms';
+    }
+
+    public static function isPaymentTermsBlock(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+        return $code === self::blockCode();
+    }
+
+    public static function isOfferTermsBlock(array $block): bool {
+        if (self::isPaymentTermsBlock($block)) { return false; }
+        $code = mb_strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')), 'UTF-8');
+        if ($code === 'terms.conditions') { return true; }
+        if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return true; }
+        if (\App\Services\OfferStructureService::area($block) === 'terms') { return true; }
+        $name = mb_strtolower(trim((string)(($block['library_name'] ?? $block['name'] ?? '').' '.($block['title'] ?? ''))), 'UTF-8');
+        return (str_contains($name, 'offert') || str_contains($name, 'übernahmebeding') || str_contains($name, 'uebernahmebeding'))
+            && str_contains($name, 'beding');
+    }
+
+    public static function usesTermsPdfTypography(array $block): bool {
+        return self::isOfferTermsBlock($block);
+    }
+
+    /** Kanonischer Inhalt des Systembausteins; die Werte werden erst bei der Ausgabe aufgelöst. */
+    public static function contentTemplate(): string {
+        return '{offer.payment_terms_content}';
+    }
+
+    public static function customerPaymentTermsVariable(): string {
+        return '{offer.customer_payment_terms}';
+    }
+
+    /**
+     * Zahlungsbedingungen werden innerhalb des jeweils verwendeten
+     * Offert-/Übernahmebedingungen-Bausteins ausgegeben. Ist die Variable in einem
+     * zentral gepflegten Bedingungstext noch nicht enthalten, wird sie für die
+     * PDF-Ausgabe automatisch als letzter Absatz ergänzt.
+     */
+    public static function contentWithCustomerPaymentTerms(string $content, array $block): string {
+        if (!self::isOfferTermsBlock($block)) { return $content; }
+
+        foreach ([self::customerPaymentTermsVariable(), self::contentTemplate()] as $variable) {
+            $key = trim($variable, '{}');
+            if ($key !== '' && str_contains($content, $key)) { return $content; }
+        }
+
+        $variable = self::customerPaymentTermsVariable();
+        if (function_exists('editorjs_is_json') && editorjs_is_json($content)) {
+            $data = json_decode($content, true);
+            if (is_array($data) && isset($data['blocks']) && is_array($data['blocks'])) {
+                $data['blocks'][] = ['type'=>'paragraph', 'data'=>['text'=>$variable]];
+                $encoded = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+                if (is_string($encoded) && $encoded !== '') { return $encoded; }
+            }
+        }
+
+        return trim($content).($content !== '' ? "\n\n" : '').$variable;
+    }
+
+    /**
+     * Ermittelt die aktuell gültigen Zahlungsbedingungen eines Angebots.
+     * Kundenwerte haben Vorrang; nur vollständig fehlende Werte fallen auf die
+     * zentral wartbaren Standardtage zurück.
+     */
+    public static function snapshot(PDO $pdo, int $offerId): array {
+        $defaultNetDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30);
+        $defaultInvoiceCycleDays = \App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30);
+        $customerId = 0;
+        $customerNetDays = null;
+        $customerInvoiceCycle = '';
+        $tiers = [];
+
+        if ($offerId > 0 && db_table_exists($pdo, 'offers') && db_table_exists($pdo, 'customers')) {
+            $paymentSelect = db_column_exists('customers', 'payment_terms_days') ? 'c.payment_terms_days' : 'NULL';
+            $invoiceSelect = db_column_exists('customers', 'invoice_cycle') ? 'c.invoice_cycle' : 'NULL';
+            $stmt = $pdo->prepare('SELECT o.customer_id, '.$paymentSelect.' AS payment_terms_days, '.$invoiceSelect.' AS invoice_cycle FROM offers o LEFT JOIN customers c ON c.id=o.customer_id WHERE o.id=:offer_id LIMIT 1');
+            $stmt->execute([':offer_id'=>$offerId]);
+            $row = $stmt->fetch() ?: [];
+            $customerId = (int)($row['customer_id'] ?? 0);
+            if (($row['payment_terms_days'] ?? null) !== null && trim((string)$row['payment_terms_days']) !== '') {
+                $customerNetDays = max(0, min(3650, (int)$row['payment_terms_days']));
+            }
+            $customerInvoiceCycle = trim((string)($row['invoice_cycle'] ?? ''));
+        }
+
+        if ($customerId > 0) {
+            try { $tiers = \App\Services\CustomerPaymentTermsService::discountTiers($pdo, $customerId); }
+            catch (Throwable $e) { error_log('Offer payment discount tiers snapshot failed: '.$e->getMessage()); }
+        }
+
+        $hasCustomerPaymentTerms = $customerNetDays !== null || $tiers !== [];
+        $netDays = $hasCustomerPaymentTerms ? $customerNetDays : $defaultNetDays;
+        $paymentTermsText = \App\Services\CustomerPaymentTermsService::display($netDays, $tiers);
+        $invoiceCycleRaw = $customerInvoiceCycle !== '' ? $customerInvoiceCycle : (string)$defaultInvoiceCycleDays;
+        $invoiceCycleText = preg_match('/^\d+$/', $invoiceCycleRaw)
+            ? 'alle '.(int)$invoiceCycleRaw.' Tage'
+            : $invoiceCycleRaw;
+        $isDailyPrice = $offerId > 0 && method_exists(\App\Services\OfferContactRoleService::class, 'isPureDailyPriceOffer')
+            ? \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
+            : false;
+
+        $lines = ['Kundenspezifische Zahlungsbedingungen: '.$paymentTermsText];
+        if (!$isDailyPrice) { $lines[] = 'Fakturenlauf: '.$invoiceCycleText; }
+
+        return [
+            'content'=>implode("\n", $lines),
+            'payment_terms_text'=>$paymentTermsText,
+            'invoice_cycle_text'=>$isDailyPrice ? '' : $invoiceCycleText,
+            'payment_terms_source'=>$hasCustomerPaymentTerms ? 'customer' : 'settings',
+            'invoice_cycle_source'=>$customerInvoiceCycle !== '' ? 'customer' : 'settings',
+            'daily_price'=>$isDailyPrice,
+        ];
+    }
+
+    /** Variablen für den dynamischen Zahlungsbedingungen-Baustein. */
+    public static function placeholderMap(PDO $pdo, int $offerId): array {
+        $values = self::snapshot($pdo, $offerId);
+        $content = (string)($values['content'] ?? '');
+        $paymentTerms = (string)($values['payment_terms_text'] ?? '');
+        $invoiceCycle = (string)($values['invoice_cycle_text'] ?? '');
+
+        return [
+            '{offer.payment_terms_content}' => $content,
+            '{{offer.payment_terms_content}}' => $content,
+            '{offer.customer_payment_terms}' => $content,
+            '{{offer.customer_payment_terms}}' => $content,
+            '{customer.payment_terms}' => $paymentTerms,
+            '{{customer.payment_terms}}' => $paymentTerms,
+            '{customer.invoice_cycle}' => $invoiceCycle,
+            '{{customer.invoice_cycle}}' => $invoiceCycle,
+        ];
+    }
+}

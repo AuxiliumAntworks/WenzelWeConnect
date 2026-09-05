@@ -237,7 +237,7 @@ if (Auth::can('customers.edit')) {
 }
 echo '</div>';
 $customerPaymentNetDays = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'] : null;
-$customerPaymentTermsDisplay = wenzel_customer_payment_terms_display($customerPaymentNetDays, $paymentDiscountTiers);
+$customerPaymentTermsDisplay = \App\Services\CustomerPaymentTermsService::display($customerPaymentNetDays, $paymentDiscountTiers);
 $customerInvoiceCycleRaw = trim((string)($c['invoice_cycle'] ?? ''));
 $customerInvoiceCycleDisplay = $customerInvoiceCycleRaw !== '' ? (preg_match('/^\d+$/', $customerInvoiceCycleRaw) ? (int)$customerInvoiceCycleRaw.' Tage' : $customerInvoiceCycleRaw) : '—';
 echo '<div id="customer-tab-panel-financial" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="financial" role="tabpanel" aria-labelledby="customer-tab-button-financial" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Finanzdaten</h3><div class="w-small w-muted">UID-Prüfung, Firmenbuch, Zahlungsziel und Fakturenlauf.</div></div><div class="uk-flex uk-flex-wrap" style="gap:6px"><button class="uk-button uk-button-default uk-button-small" type="button" id="customerShowVatCheckBtn2"'.(trim((string)($c['uid_number'] ?? '')) === '' ? ' disabled' : '').'><span uk-icon="search"></span> UID prüfen</button><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Daten bearbeiten</a></div></div>';

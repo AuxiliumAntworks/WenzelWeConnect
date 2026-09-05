@@ -473,7 +473,7 @@ final class OfferController extends AbstractController
             $agreement=$stmt->fetch(); if(!$agreement){throw new \RuntimeException('Kooperationsvereinbarung nicht gefunden.');}
             $offer=\wenzel_cooperation_offer($pdo,(int)$agreement['offer_id']); if(!$offer){throw new \RuntimeException('Referenziertes Angebot nicht gefunden.');}
             ob_start(); $rows=\offer_pdf_rows((int)$offer['id']); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
-            $settings['intro_override_html']=\offer_content_html_for_pdf(trim((string)$agreement['intro_text']),$offer,(int)$offer['id']);
+            $settings['intro_override_html']=\App\Views\OfferContentRenderer::htmlForPdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id'], null, null, \current_user_id());
             $letterhead=\branding_asset_path('cooperation_letterhead_pdf') ?: \branding_asset_path('offer_letterhead_pdf');
             if(!class_exists('\\Mpdf\\Mpdf')){throw new \RuntimeException('mPDF ist nicht verfügbar.');}
             $pdf=\render_offer_pdf_mpdf($offer,$rows,$settings,$letterhead); $noise=ob_get_clean();
@@ -551,7 +551,7 @@ final class OfferController extends AbstractController
     private function offerForm(): void
     {
         try{
-            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\wenzel_offer_customer_contacts_schema_ensure($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
+            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
             $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
@@ -634,9 +634,9 @@ final class OfferController extends AbstractController
 
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') { wenzel_handle_sent_edit_unlock_param($pdo, $offerId); }
 
-        if (wenzel_offer_is_payment_terms_block($block)) {
+        if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             // Auch ältere Instanzen werden in der Bearbeitung ausschließlich als Variable geführt.
-            $block['content'] = wenzel_offer_payment_terms_content_template();
+            $block['content'] = \App\Services\OfferPaymentTermsService::contentTemplate();
         }
 
         if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
@@ -848,7 +848,7 @@ final class OfferController extends AbstractController
         $textTemplates = offer_text_templates_for_block((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
         $globalVariables = [];
         try {
-            if (global_text_variables_ready()) {
+            if (\App\Services\OfferTextVariableService::globalVariablesReady()) {
                 $globalVariables = $pdo->query('SELECT variable_key, label FROM global_text_variables WHERE is_active=1 ORDER BY sort_order, variable_key')->fetchAll();
             }
         } catch (Throwable) {}
