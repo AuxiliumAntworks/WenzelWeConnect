@@ -31,16 +31,16 @@
     echo '</div></div><div class="uk-width-1-6@m"><label>Typ</label><select class="uk-select" name="new_block_kind"><option value="free_text">Freitext</option><option value="scale">Staffel</option><option value="table">Tabelle</option><option value="destination">Destinationen</option><option value="service_options">Laufzeiten / Leistungen</option></select></div><div class="uk-width-1-4@m"><button class="uk-button w-primary"><span uk-icon="plus"></span> Baustein anlegen</button></div></div><div class="w-small w-muted uk-margin-small-top">Neue Bausteine sind wiederholbar und können mehreren Sparten gleichzeitig zugeordnet werden.</div></form>';
 
     if ($editBlock) {
-        $defaults = offer_block_default_data($editBlock);
+        $defaults = \App\Services\OfferBlockDataService::defaultData($editBlock);
         if (current_user_is_admin()) {
-            $currentEditorKind = offer_block_editor_kind($editBlock);
+            $currentEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
             $lockedKindNote = '';
-            if (in_array((string)($editBlock['code'] ?? ''), ['surcharge.svs','surcharge.fuel'], true) || offer_is_fuel_surcharge_block($editBlock)) {
+            if (in_array((string)($editBlock['code'] ?? ''), ['surcharge.svs','surcharge.fuel'], true) || \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($editBlock)) {
                 $lockedKindNote = ' <strong>Hinweis:</strong> Dieser Baustein wird fachlich als Staffel erkannt.';
             }
             echo '<form method="post" action="/admin/settings/blocks" class="w-form-panel uk-margin-bottom">'.csrf_field().'<input type="hidden" name="action" value="change_block_editor_kind"><input type="hidden" name="id" value="'.(int)$editBlock['id'].'">';
-            echo '<div class="uk-alert-primary uk-margin-remove" uk-alert><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><strong>Datentyp des Bausteins</strong><div class="w-small">Aktuell: <code>'.e(offer_block_editor_kind_label($currentEditorKind)).'</code>. Der Wechsel ist eine eigene Admin-Aktion und wird sofort gespeichert.'.$lockedKindNote.'</div></div><div class="uk-width-1-4@m"><select class="uk-select" name="editor_kind">';
-            foreach (offer_block_editor_kind_options() as $kindValue => $kindLabel) { echo '<option value="'.e($kindValue).'"'.selected($currentEditorKind, $kindValue).'>'.e($kindLabel).'</option>'; }
+            echo '<div class="uk-alert-primary uk-margin-remove" uk-alert><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><strong>Datentyp des Bausteins</strong><div class="w-small">Aktuell: <code>'.e(\App\Services\OfferBlockEditorRegistry::label($currentEditorKind)).'</code>. Der Wechsel ist eine eigene Admin-Aktion und wird sofort gespeichert.'.$lockedKindNote.'</div></div><div class="uk-width-1-4@m"><select class="uk-select" name="editor_kind">';
+            foreach (\App\Services\OfferBlockEditorRegistry::options() as $kindValue => $kindLabel) { echo '<option value="'.e($kindValue).'"'.selected($currentEditorKind, $kindValue).'>'.e($kindLabel).'</option>'; }
             echo '</select></div><div class="uk-width-auto@m"><button class="uk-button uk-button-default" type="submit" onclick="return confirm(&quot;Datentyp dieses Bausteins wirklich ändern? Bestehende Standardwerte bleiben erhalten; fehlende Strukturfelder werden passend ergänzt.&quot;);"><span uk-icon="refresh"></span> Datentyp ändern</button></div></div></div></form>';
         }
         echo '<form method="post" action="/admin/settings/blocks" class="w-form-panel uk-margin-bottom">'.csrf_field().'<input type="hidden" name="action" value="save_block"><input type="hidden" name="id" value="'.(int)$editBlock['id'].'">';
@@ -58,9 +58,9 @@
         echo '<div class="uk-width-1-2@m"><label>Bausteinname</label><input class="uk-input" name="block_name" value="'.e($editBlock['name']).'" placeholder="Name des Bausteins"></div>';
         echo '<div class="uk-width-1-2@m"><label>Code</label><input class="uk-input" name="block_code" value="'.e($editBlock['code']).'" placeholder="z.B. surcharge.svs"><div class="w-small w-muted">Der Code wird technisch zur Erkennung im Angebot und PDF verwendet und muss eindeutig sein.</div></div>';
         echo '<div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" rows="3" name="block_description">'.e($editBlock['description']).'</textarea></div>';
-        $derivedFachtyp = offer_block_derive_fachtyp((string)$editBlock['group_code'], offer_block_editor_kind($editBlock), (string)$editBlock['code']);
+        $derivedFachtyp = offer_block_derive_fachtyp((string)$editBlock['group_code'], \App\Services\OfferBlockEditorRegistry::kind($editBlock), (string)$editBlock['code']);
         echo '<div class="uk-width-1-4@m"><label>Technische Klasse</label><div class="uk-input uk-flex uk-flex-middle" style="background:#f5f5f5"><strong>'.e(offer_block_fachtyp_label($derivedFachtyp)).'</strong>&nbsp;<span class="w-small w-muted">('.e($derivedFachtyp).')</span></div><div class="w-small w-muted">Wird aus technischer Editor-Konfiguration und Bausteincode abgeleitet. Die Kategorie dient nur als Legacy-Fallback.</div></div>';
-        $requiredGroupForEdit = offer_block_required_group_code(offer_block_editor_kind($editBlock), (string)$editBlock['code']);
+        $requiredGroupForEdit = offer_block_required_group_code(\App\Services\OfferBlockEditorRegistry::kind($editBlock), (string)$editBlock['code']);
         echo '<div class="uk-width-1-4@m"><label>Kategorie</label>';
         if ($requiredGroupForEdit !== '') {
             $requiredGroupName = $requiredGroupForEdit;
@@ -148,7 +148,7 @@
             echo '<div class="uk-width-1-1"><label>Textvorschlag Kooperationsvereinbarung</label><textarea class="uk-textarea w-mail-editor-textarea js-mail-rich-editor" rows="7" name="cooperation_intro_template" data-editorjs="on">'.e($cooperationIntroTemplateForEdit).'</textarea><div class="w-small w-muted">Dieser Text wird im Dialog „Kooperationsvereinbarung erstellen“ als Vorschlag für die Einleitung geladen. Variablen: <code>{offer_number}</code>, <code>{customer_name}</code>, <code>{offer_title}</code>.</div></div>';
         }
         echo '<div class="uk-width-1-1"><label>Ausleitender Standardtext / Inhalt nach der Struktur</label><textarea class="uk-textarea" rows="5" name="default_post_content">'.e((string)($defaults['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein nach Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Damit passt die Bausteinvorlage zur Angebotsmaske mit einleitendem und ausleitendem Text.</div></div>';
-        $defaultEditorKind = offer_block_editor_kind($editBlock);
+        $defaultEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
         if (offer_is_freight_matrix_block($editBlock) && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             $matrixOptions = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.country_code, zm.sort_order, zm.name, s.pallet_type_code, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
             echo '<div class="uk-width-1-1"><label>Standard-Matrix für Frachtbaustein</label><select class="uk-select" name="default_freight_tariff_set_id"><option value="0">Keine Standardmatrix</option>';
@@ -160,7 +160,7 @@
         }
         if ($defaultEditorKind === 'scale') {
             $defaultScaleRowsForEdit = $defaults['scale_rows'] ?? [];
-            $defaultScaleHelp = offer_is_fuel_surcharge_block($editBlock)
+            $defaultScaleHelp = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($editBlock)
                 ? 'Treibstoffzuschläge sind Staffelwerte. Spalten mit <code>|</code> trennen: Dieselpreis-Bereich | Zuschlag | Hinweis/Gültigkeit.'
                 : 'Eine Zeile je Staffel. Spalten mit <code>|</code> trennen: Bezeichnung | Wert | Hinweis.';
             $defaultScaleHeadersForEdit = offer_scale_headers_for_output($defaults, $editBlock);
@@ -172,10 +172,10 @@
             echo '<div class="uk-width-1-1"><label>Standard-Tabellenzeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="default_table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(pipe_rows_to_text($defaults['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
         }
         if ($defaultEditorKind === 'destination') {
-            $defaultDestinations = offer_normalize_destinations($defaults);
+            $defaultDestinations = \App\Services\OfferDestinationService::normalize($defaults);
             echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Standard-Destinationen</strong><br>Diese Werte werden beim Laden des Bausteins in ein Angebot übernommen.</div></div>';
-            echo '<div class="uk-width-1-1">'.offer_destination_form_html('default_pickup', $defaultDestinations['pickup'], 'Standard-Abholadresse').'</div>';
-            echo '<div class="uk-width-1-1">'.offer_destination_form_html('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse').'</div>';
+            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_pickup', $defaultDestinations['pickup'], 'Standard-Abholadresse').'</div>';
+            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse').'</div>';
         }
         if ($defaultEditorKind === 'service_options') {
             echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);
@@ -218,7 +218,7 @@
         if (mb_strlen($desc) > 160) { $desc = mb_substr($desc, 0, 157) . '...'; }
         $statusDot = offer_block_is_deleted($b) ? '<span class="w-status-dot off"></span>gelöscht' : (!empty($b['is_active']) ? '<span class="w-status-dot"></span>aktiv' : '<span class="w-status-dot off"></span>inaktiv');
         $number = trim((string)($b['default_display_number'] ?? '')) !== '' ? (string)$b['default_display_number'] : '—';
-        $editorKindForRow = offer_block_editor_kind($b);
+        $editorKindForRow = \App\Services\OfferBlockEditorRegistry::kind($b);
         $editUrl = '/admin/offers/blocks/?edit='.(int)$b['id'];
         $rowDeleteAction = '';
         if (offer_block_is_deleted($b)) {
@@ -236,7 +236,7 @@
         $rowParentKey = trim((string)($rowStructureRule['parent_key'] ?? ''));
         $rowStructureText = (string)($rowStructureRule['label'] ?? $rowDetectedArea);
         if ($rowParentKey !== '') { $rowStructureText .= ' → '.(string)(\App\Services\OfferStructureService::rule($rowParentKey)['label'] ?? $rowParentKey); }
-        echo '<div class="w-block-meta"><div><strong>'.e($b['group_name'] ?? $b['group_code']).'</strong></div><div class="w-block-secondary">Struktur: <strong>'.e($rowStructureText).'</strong>'.($rowAreaKey === ''?' <span class="uk-label w-badge-disabled">Fallback</span>':'').'</div><div class="w-block-secondary">'.e(offer_block_sector_names_for_block($b)).'</div><div class="w-block-meta-line"><code>'.e(offer_block_editor_kind_label($editorKindForRow)).'</code><span class="w-block-secondary">'.e(offer_block_fachtyp_label((string)$b['block_type'])).' · automatisch</span></div></div>';
+        echo '<div class="w-block-meta"><div><strong>'.e($b['group_name'] ?? $b['group_code']).'</strong></div><div class="w-block-secondary">Struktur: <strong>'.e($rowStructureText).'</strong>'.($rowAreaKey === ''?' <span class="uk-label w-badge-disabled">Fallback</span>':'').'</div><div class="w-block-secondary">'.e(offer_block_sector_names_for_block($b)).'</div><div class="w-block-meta-line"><code>'.e(\App\Services\OfferBlockEditorRegistry::label($editorKindForRow)).'</code><span class="w-block-secondary">'.e(offer_block_fachtyp_label((string)$b['block_type'])).' · automatisch</span></div></div>';
         echo '<div class="w-block-actions"><a class="uk-button w-primary uk-button-small" href="'.$editUrl.'"><span uk-icon="pencil"></span> Bearbeiten</a>'.$rowDeleteAction.'</div>';
         echo '</article>';
     }

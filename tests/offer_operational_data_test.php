@@ -6,9 +6,9 @@ $service = file_get_contents(__DIR__.'/../app/Services/OfferOperationalDataServi
 $view = file_get_contents(__DIR__.'/../app/Views/offers/show.php');
 $routes = file_get_contents(__DIR__.'/../app/Http/routes.php');
 $migration = file_get_contents(__DIR__.'/../_database/migrations/303_offer_shippingnet_order_number.sql');
-$legacy = file_get_contents(__DIR__.'/../public/index.php');
+$assignments = file_get_contents(__DIR__.'/../app/Services/OfferContactAssignmentService.php');
 
-foreach ([$controller, $service, $view, $routes, $migration, $legacy] as $source) {
+foreach ([$controller, $service, $view, $routes, $migration, $assignments] as $source) {
     if (!is_string($source)) { throw new RuntimeException('Offer operational data source unavailable'); }
 }
 foreach (['operationalDataUpdate', 'OfferOperationalDataService', 'Audit::change'] as $needle) {
@@ -17,7 +17,7 @@ foreach (['operationalDataUpdate', 'OfferOperationalDataService', 'Audit::change
 foreach (['maxlength="100"', "'dispatcher'", 'Externe Auftragsnummer', 'Shipping.net'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('Offer detail output incomplete: '.$needle); }
 }
-if (!str_contains($view, 'wenzel_offer_spot_dispatcher_recipients') || !str_contains($legacy, "['processor','sales','dispatcher','contact','signature']")) {
+if (!str_contains($view, 'wenzel_offer_spot_dispatcher_recipients') || !str_contains($assignments, "['processor','sales','dispatcher','contact','signature']")) {
     throw new RuntimeException('Dispatcher display must support contact assignments and the daily-price user fallback');
 }
 if (!str_contains($routes, "'/admin/offers/operational-data'") || !str_contains($routes, "'offers.edit'")) {

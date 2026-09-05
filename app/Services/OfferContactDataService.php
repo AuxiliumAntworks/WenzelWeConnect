@@ -1,0 +1,286 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Database;
+use PDO;
+use Throwable;
+
+final class OfferContactDataService
+{
+    public static function companyDefaults(): array {
+        return [
+            'company_name' => 'Wenzel Logistics GmbH',
+            'street' => '',
+            'zip' => '',
+            'city' => '',
+            'country' => 'Österreich',
+            'phone' => '',
+            'email' => '',
+            'website' => '',
+            'uid' => '',
+            'company_register' => '',
+            'court' => '',
+            'legal_notes' => '',
+            'certifications' => '',
+        ];
+    }
+
+    public static function companyData(): array {
+        $central = self::companyDefaults();
+        $rawCentral = offer_setting_value('wenzel_company_contact_central_json', '');
+        $decodedCentral = $rawCentral !== '' ? json_decode($rawCentral, true) : null;
+        if (is_array($decodedCentral)) {
+            $central = array_merge($central, array_intersect_key($decodedCentral, $central));
+        }
+
+        $branches = [];
+        $rawBranches = offer_setting_value('wenzel_company_contact_branches_json', '[]');
+        $decodedBranches = $rawBranches !== '' ? json_decode($rawBranches, true) : null;
+        if (is_array($decodedBranches)) {
+            foreach ($decodedBranches as $branch) {
+                if (!is_array($branch)) { continue; }
+                $row = [
+                    'name' => trim((string)($branch['name'] ?? '')),
+                    'street' => trim((string)($branch['street'] ?? '')),
+                    'zip' => trim((string)($branch['zip'] ?? '')),
+                    'city' => trim((string)($branch['city'] ?? '')),
+                    'country' => trim((string)($branch['country'] ?? '')),
+                    'phone' => trim((string)($branch['phone'] ?? '')),
+                    'email' => trim((string)($branch['email'] ?? '')),
+                ];
+                if (implode('', $row) !== '') { $branches[] = $row; }
+            }
+        }
+
+        return ['central' => $central, 'branches' => $branches];
+    }
+
+    public static function companyPdfSettings(): array {
+        $title = trim((string)offer_setting_value('wenzel_company_contact_pdf_title', 'Firmenkontaktdaten Wenzel'));
+        if ($title === '') {
+            $title = 'Firmenkontaktdaten Wenzel';
+        }
+        $pageBreakMode = offer_normalize_page_break_mode((string)offer_setting_value('wenzel_company_contact_page_break_mode', 'none'));
+        return [
+            'title' => $title,
+            'page_break_mode' => $pageBreakMode,
+        ];
+    }
+
+    public static function saveCompanyPdfSettings(string $title, string $pageBreakMode): void {
+        $pdo = Database::pdo();
+        $title = trim($title) !== '' ? trim($title) : 'Firmenkontaktdaten Wenzel';
+        $pageBreakMode = offer_normalize_page_break_mode($pageBreakMode);
+        $save = static function(string $key, string $value, string $type, string $label, string $description) use ($pdo): void {
+            $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()');
+            $stmt->execute([':k'=>$key, ':v'=>$value, ':t'=>$type, ':l'=>$label, ':d'=>$description]);
+        };
+        $save('wenzel_company_contact_pdf_title', $title, 'string', 'PDF-Bausteinname Firmenkontakt', 'Überschrift des Pflichtbausteins Firmenkontakt in der PDF-Ausgabe.');
+        $save('wenzel_company_contact_page_break_mode', $pageBreakMode, 'string', 'PDF-Seitenumbruch Firmenkontakt', 'Seitenumbruchsteuerung für den Pflichtbaustein Firmenkontakt.');
+    }
+
+    public static function companyPageFlowMode(): string {
+        $settings = self::companyPdfSettings();
+        return (string)$settings['page_break_mode'];
+    }
+
+    public static function saveCompany(array $central, array $branches): void {
+        $pdo = Database::pdo();
+        $save = static function(string $key, string $value, string $label, string $description) use ($pdo): void {
+            $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,"json",:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()');
+            $stmt->execute([':k'=>$key, ':v'=>$value, ':l'=>$label, ':d'=>$description]);
+        };
+        $save('wenzel_company_contact_central_json', json_encode($central, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), 'Wenzel Zentrale Kontaktdaten', 'Pflichtblock Firmenkontaktdaten für jedes Angebots-PDF.');
+        $save('wenzel_company_contact_branches_json', json_encode(array_values($branches), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), 'Wenzel Niederlassungen', 'Weitere Niederlassungen für den Pflichtblock Firmenkontaktdaten.');
+    }
+
+    public static function bookingData(): array {
+        $raw = offer_setting_value('wenzel_booking_contacts_json', '[]');
+        $decoded = $raw !== '' ? json_decode($raw, true) : null;
+        if (!is_array($decoded)) { return []; }
+        $rows = [];
+        foreach ($decoded as $row) {
+            if (!is_array($row)) { continue; }
+            $areaId = (int)($row['area_id'] ?? 0);
+            $areaName = trim((string)($row['area_name'] ?? ''));
+            $title = trim((string)($row['title'] ?? ''));
+            $phone = trim((string)($row['phone'] ?? ''));
+            $email = trim((string)($row['email'] ?? ''));
+            $note = trim((string)($row['note'] ?? ''));
+            $qrValue = trim((string)($row['qr_value'] ?? ''));
+            $active = !empty($row['is_active']) ? 1 : 0;
+            $sort = (int)($row['sort_order'] ?? 100);
+            if ($areaName === '' && $areaId <= 0) { $areaName = 'Allgemein'; }
+            if ($title === '') { $title = $areaName !== '' ? $areaName : 'Allgemein'; }
+            if ($phone === '' && $email === '' && $note === '') { continue; }
+            $rows[] = [
+                'area_id' => $areaId,
+                'area_name' => $areaName,
+                'title' => $title,
+                'phone' => $phone,
+                'email' => $email,
+                'note' => $note,
+                'qr_value' => $qrValue,
+                'is_active' => $active,
+                'sort_order' => $sort,
+            ];
+        }
+        usort($rows, static fn($a,$b) => [$a['sort_order'], $a['title']] <=> [$b['sort_order'], $b['title']]);
+        return $rows;
+    }
+
+    public static function saveBooking(array $rows): void {
+        $clean = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) { continue; }
+            $areaId = (int)($row['area_id'] ?? 0);
+            $areaName = trim((string)($row['area_name'] ?? ''));
+            $title = trim((string)($row['title'] ?? ''));
+            $phone = trim((string)($row['phone'] ?? ''));
+            $email = trim((string)($row['email'] ?? ''));
+            $note = trim((string)($row['note'] ?? ''));
+            $qrValue = trim((string)($row['qr_value'] ?? ''));
+            if ($title === '') { $title = $areaName !== '' ? $areaName : 'Allgemein'; }
+            if ($phone === '' && $email === '' && $note === '') { continue; }
+            $clean[] = [
+                'area_id' => $areaId,
+                'area_name' => $areaName,
+                'title' => $title,
+                'phone' => $phone,
+                'email' => $email,
+                'note' => $note,
+                'qr_value' => $qrValue,
+                'is_active' => !empty($row['is_active']) ? 1 : 0,
+                'sort_order' => (int)($row['sort_order'] ?? 100),
+            ];
+        }
+        $pdo = Database::pdo();
+        $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES ("wenzel_booking_contacts_json", :v, "json", "Allgemeine Buchungskontakte", "Telefon und E-Mail für Auftragsbuchungen je Bereich.", 1, NOW(), NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()');
+        $stmt->execute([':v' => json_encode(array_values($clean), JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)]);
+    }
+
+    public static function warehouseBookingContacts(int $offerId): array {
+        if ($offerId <= 0) { return []; }
+        try {
+            $pdo = Database::pdo();
+            if (!db_table_exists($pdo, 'offer_block_instances') || !db_column_exists('offer_block_instances', 'data_json')) { return []; }
+            $enabledSql = db_column_exists('offer_block_instances', 'is_enabled') ? ' AND COALESCE(is_enabled,1)=1' : '';
+            $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id'.$enabledSql.' ORDER BY sort_order,id');
+            $stmt->execute([':offer_id'=>$offerId]);
+            $rows = [];
+            $seen = [];
+            foreach ($stmt->fetchAll() ?: [] as $blockRow) {
+                $raw = (string)($blockRow['data_json'] ?? '');
+                if ($raw === '' || !str_contains($raw, 'warehouse')) { continue; }
+                $decoded = json_decode($raw, true);
+                if (!is_array($decoded)) { continue; }
+                $warehouse = \App\Services\OfferWarehouseService::effectiveData($decoded);
+                $email = trim((string)($warehouse['warehouse_order_email'] ?? ''));
+                $location = trim((string)($warehouse['warehouse_location'] ?? ''));
+                if ($email === '') { continue; }
+                $key = mb_strtolower($location.'|'.$email, 'UTF-8');
+                if (isset($seen[$key])) { continue; }
+                $seen[$key] = true;
+                $rows[] = [
+                    'area_id' => -80,
+                    'area_name' => 'Lagerlogistik',
+                    'title' => 'Beauftragung',
+                    'phone' => '',
+                    'email' => $email,
+                    'note' => '',
+                    'qr_value' => 'mailto:'.$email,
+                    'is_active' => 1,
+                    'sort_order' => 5,
+                ];
+            }
+            return $rows;
+        } catch (Throwable $e) {
+            error_log('wenzel_offer_warehouse_booking_contacts failed: '.$e->getMessage());
+            return [];
+        }
+    }
+
+    public static function groupPersons(array $rows): array {
+        $assignmentRoleLabels = [
+            'sales' => ['label' => 'Außendienst', 'sort' => 10],
+            'processor' => ['label' => 'Innendienst', 'sort' => 20],
+            'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 30],
+            'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
+        ];
+        $groups = [];
+        foreach ($rows as $row) {
+            $id = (int)($row['id'] ?? 0);
+            if ($id <= 0) { continue; }
+
+            // Hierarchie: Abteilung -> Rolle -> Ansprechpartner alphabetisch.
+            // Abteilung kommt bevorzugt aus dem Bereich/area, Fallback Department.
+            $area = trim((string)($row['area_name'] ?? ''));
+            $dept = trim((string)($row['department_name'] ?? ''));
+            $roleLikeDepartments = ['innendienst','außendienst','aussendienst','sales','processor','kontakt','ansprechpartner'];
+            $deptNorm = mb_strtolower($dept);
+            $departmentTitle = $area !== '' ? $area : ($dept !== '' && !in_array($deptNorm, $roleLikeDepartments, true) ? $dept : 'Allgemein');
+            $departmentSort = $area !== '' ? (int)($row['area_sort'] ?? 999) : (int)($row['department_sort'] ?? 999);
+
+            $assignmentRole = (string)($row['assignment_role'] ?? '');
+            if (isset($assignmentRoleLabels[$assignmentRole])) {
+                $roleTitle = $assignmentRoleLabels[$assignmentRole]['label'];
+                $roleSort = (int)$assignmentRoleLabels[$assignmentRole]['sort'];
+            } else {
+                $roleTitle = trim((string)($row['contact_role_name'] ?? ''));
+                if ($roleTitle === '') {
+                    $roleTitle = trim((string)($row['role_title'] ?? ''));
+                }
+                if ($roleTitle === '') { $roleTitle = 'Ansprechpartner'; }
+                $roleSort = (int)($row['contact_role_sort'] ?? 999);
+            }
+
+            $departmentKey = sprintf('%06d|%s', $departmentSort, mb_strtolower($departmentTitle));
+            $roleKey = sprintf('%06d|%s', $roleSort, mb_strtolower($roleTitle));
+            if (!isset($groups[$departmentKey])) {
+                $groups[$departmentKey] = ['title' => $departmentTitle, 'roles' => []];
+            }
+            if (!isset($groups[$departmentKey]['roles'][$roleKey])) {
+                $groups[$departmentKey]['roles'][$roleKey] = ['title' => $roleTitle, 'rows' => [], 'seen' => []];
+            }
+            if (isset($groups[$departmentKey]['roles'][$roleKey]['seen'][$id])) { continue; }
+            $groups[$departmentKey]['roles'][$roleKey]['seen'][$id] = true;
+            $groups[$departmentKey]['roles'][$roleKey]['rows'][] = $row;
+        }
+        ksort($groups, SORT_NATURAL);
+
+
+        return $groups;
+    }
+
+    public static function bookingRowsForPdf(?int $offerId = null): array {
+        $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId) : [];
+        $warehouseBookingRows = ($offerId !== null && $offerId > 0) ? self::warehouseBookingContacts((int)$offerId) : [];
+        $offerSpecificRows = array_values(array_merge($dispatcherBookingRows, $warehouseBookingRows));
+        $rows = $offerSpecificRows ?: array_values(array_filter(self::bookingData(), static fn($r) => !empty($r['is_active'])));
+
+        // v1079: Auftragskontakte exakt nach den im Angebot aktiven Fachprofilen filtern.
+        // Es gibt keinen stillen Stückgut-Fallback mehr. Damit erhält ein reines
+        // Lagerlogistik-Angebot ausschließlich Lagerlogistik-Auftragskontakte.
+        if (!$offerSpecificRows && $rows && $offerId !== null && $offerId > 0) {
+            $allRowsBeforeProfileFilter = $rows;
+            try {
+                $profiles = \App\Services\OfferStructureService::profilesForOffer(Database::pdo(), (int)$offerId);
+                $filteredRows = array_values(array_filter($rows, static fn(array $row): bool => \App\Services\OfferStructureService::contactMatchesProfiles($row, $profiles)));
+                // v1160: Auftragskontakt im PDF nicht komplett ausblenden, wenn ein
+                // Angebotsprofil noch nicht auf die gepflegten Buchungskontakte passt.
+                // Dann lieber die aktiven Buchungskontakte ausgeben als einen fehlenden
+                // Pflicht-/Kontaktabschnitt im Angebot erzeugen.
+                $rows = $filteredRows ?: $allRowsBeforeProfileFilter;
+            } catch (Throwable $e) {
+                error_log('wenzel_booking_contacts_pdf_html profile filter failed: '.$e->getMessage());
+                $rows = $allRowsBeforeProfileFilter;
+            }
+        }
+        if (!$rows) { return []; }
+
+
+        return $rows;
+    }
+}

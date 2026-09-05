@@ -639,12 +639,12 @@ HTML;
         }
     } elseif ($editorKind === 'logistics_group') {
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Logistik-Leistungen</strong><br>Dieser Überbaustein fasst vorhandene Bausteine dieses Angebots zusammen. Die Inhalte bleiben in den Originalbausteinen bearbeitbar; hier wird nur die Zuordnung für die gemeinsame PDF-Ausgabe gesteuert.</div></div>';
-        $selectedFreightType = offer_logistics_freight_type_from_parent(
+        $selectedFreightType = \App\Services\OfferLogisticsContextService::freightTypeFromParent(
             $block,
-            offer_blocks_for_context((int)$offerId)
+            \App\Services\OfferLogisticsContextService::blocksForOffer((int)$offerId)
         );
         echo '<div class="uk-width-1-1"><label>Frachtart / Leistungstyp</label><select class="uk-select" name="freight_type">';
-        foreach (offer_logistics_freight_type_options(true) as $freightTypeCode => $freightTypeLabel) {
+        foreach (\App\Services\OfferLogisticsContextService::freightTypeOptions(true) as $freightTypeCode => $freightTypeLabel) {
             echo '<option value="'.e($freightTypeCode).'"'.selected($selectedFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
         }
         echo '</select><div class="w-small w-muted">Steuert die zentral angebotenen Laufzeiten und Zusatzleistungen. „Allgemeine Logistik“ zeigt alle Kategorien; „Lager“ eignet sich für einen eigenen Baustein Logistik-Leistungen.</div></div>';
@@ -700,14 +700,14 @@ HTML;
         $selectedChildIds = [];
         foreach ((array)($blockData['contact_child_ids'] ?? []) as $cid) { $cid=(int)$cid; if ($cid>0) { $selectedChildIds[$cid]=true; } }
         $eligibleContactBlocks = [];
-        $assignedElsewhere = offer_contact_group_child_ids_assigned_elsewhere($pdo, (int)$offerId, (int)$blockInstanceId);
+        $assignedElsewhere = \App\Services\OfferContactBlockService::childIdsAssignedElsewhere($pdo, (int)$offerId, (int)$blockInstanceId);
         try {
             $eligibleStmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.structure_area_key AS library_structure_area_key, ob.block_type, ob.config_json, ob.default_title AS library_default_title, ob.default_data_json, ob.default_text_align FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 AND obi.id<>:id ORDER BY COALESCE(obi.document_sort_order, obi.sort_order), obi.sort_order, obi.id');
             $eligibleStmt->execute([':offer_id'=>$offerId, ':id'=>$blockInstanceId]);
             foreach ($eligibleStmt->fetchAll() as $candidate) {
                 $candidateId = (int)($candidate['id'] ?? 0);
                 if ($candidateId <= 0 || isset($assignedElsewhere[$candidateId])) { continue; }
-                if (offer_is_company_contact_pdf_block($candidate) || offer_is_contact_persons_pdf_block($candidate) || offer_is_booking_contact_pdf_block($candidate)) {
+                if (\App\Services\OfferContactBlockService::isCompany($candidate) || \App\Services\OfferContactBlockService::isPersons($candidate) || \App\Services\OfferContactBlockService::isBooking($candidate)) {
                     $eligibleContactBlocks[] = $candidate;
                 }
             }
@@ -722,7 +722,7 @@ HTML;
                 $label = trim((string)($candidate['library_name'] ?? $candidate['block_code'] ?? 'Baustein'));
                 $title = trim((string)($candidate['title'] ?? ''));
                 $number = trim((string)($candidate['display_number'] ?? ''));
-                $type = offer_is_company_contact_pdf_block($candidate) ? 'Unternehmen' : (offer_is_contact_persons_pdf_block($candidate) ? 'Ansprechpartner' : 'Auftragskontakt');
+                $type = \App\Services\OfferContactBlockService::isCompany($candidate) ? 'Unternehmen' : (\App\Services\OfferContactBlockService::isPersons($candidate) ? 'Ansprechpartner' : 'Auftragskontakt');
                 $hasExplicitSelection = !empty($blockData['contact_child_ids_touched']);
                 $checked = $hasExplicitSelection ? !empty($selectedChildIds[$cid]) : true;
                 echo '<div class="uk-width-1-2@m"><label class="uk-card uk-card-default uk-card-body" style="display:block;padding:12px 14px;cursor:pointer;border-left:4px solid #82BC21;"><input class="uk-checkbox" type="checkbox" name="contact_child_ids[]" value="'.$cid.'"'.($checked?' checked':'').'> <strong>'.e($type).'</strong><div class="w-small w-muted">'.e(($number!==''?$number.' · ':'').$label).($title!==''?'<br>'.e($title):'').'</div></label></div>';
@@ -734,7 +734,7 @@ HTML;
         echo '<input type="hidden" name="content" value="'.e((string)($block['content'] ?? '')).'">';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($editorKind === 'contact_placeholder') {
-        $placeholderSource = offer_contact_placeholder_source($block, $blockData);
+        $placeholderSource = \App\Services\OfferContactBlockService::placeholderSource($block, $blockData);
         $placeholderTitle = $placeholderSource === 'contact_persons' ? 'Ansprechpartner-Platzhalter' : ($placeholderSource === 'booking_contact' ? 'Auftragskontakt / Editorial Operations' : 'Kontakt-Platzhalter');
         $placeholderText = $placeholderSource === 'contact_persons'
             ? 'Die Ansprechpartner werden in den Grunddaten des Angebots gewählt. Dieser Baustein regelt ausschließlich, welche Rollen im PDF ausgegeben werden.'
@@ -743,7 +743,7 @@ HTML;
                 : 'Dieser Baustein ist bewusst gesperrt. Der Inhalt wird aus zentral administrierten Kontaktdaten erzeugt.');
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>'.e($placeholderTitle).'</strong><br>'.e($placeholderText).'</div></div>';
         if ($placeholderSource === 'contact_persons') {
-            $contactOutputRoles = offer_contact_output_roles($blockData);
+            $contactOutputRoles = \App\Services\OfferContactBlockService::outputRoles($blockData);
             echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body">';
             echo '<div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Ausgabe im PDF</h3><p class="w-card-subtitle uk-margin-small-top">Die Zuordnung der Personen bleibt in den Angebotsgrunddaten. Nicht besetzte Rollen werden automatisch ausgelassen.</p></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/edit?id='.(int)$offerId.'"><span uk-icon="users"></span> Grunddaten</a></div></div>';
             echo '<input type="hidden" name="contact_output_roles_present" value="1"><div class="uk-grid-small uk-child-width-1-2@s uk-child-width-1-4@m uk-margin-top" uk-grid>';
@@ -793,7 +793,7 @@ HTML;
         echo '<div class="uk-width-1-1"><label>Text / Inhalt</label><textarea class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Dieser Text wird als normaler Textbaustein im PDF ausgegeben.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } else {
-        $introLabel = offer_is_fuel_surcharge_block($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
+        $introLabel = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
         echo '<div class="uk-width-1-1" data-priority-step="2"><label>'.e($introLabel).'</label><textarea class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Erscheint im PDF vor den bausteinbezogenen Detailinformationen.</div></div>';
         $deferStructuredPostContent = true;
     }
@@ -801,13 +801,13 @@ HTML;
         $scaleRowsForEdit = $blockData['scale_rows'] ?? [];
         // v221: Bearbeitungsmaske zeigt nur echte Instanzdaten. Keine automatische
         // Anzeige der zentralen Treibstofftabelle, sonst wirkt ein leerer Baustein gefüllt.
-        $scaleHelp = offer_is_fuel_surcharge_block($block)
+        $scaleHelp = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)
             ? 'Treibstoffzuschläge werden als Staffelwerte gepflegt. Spalten mit <code>|</code> trennen: Dieselpreis-Bereich | Zuschlag | Hinweis/Gültigkeit.'
             : 'Eine Zeile je Staffel. Spalten mit <code>|</code> trennen: Bezeichnung | Wert | Hinweis.';
         $scaleHeadersForEdit = offer_scale_headers_for_output($blockData, $block);
         echo '<div class="uk-width-1-1"><label>Überschriften der Staffel-Tabelle</label><input class="uk-input" name="scale_headers_text" value="'.e(implode(' | ', $scaleHeadersForEdit)).'" placeholder="Staffel | Wert | Hinweis"><div class="w-small w-muted">Die Spaltenüberschriften gelten für diesen Angebotsbaustein und werden im PDF übernommen.</div></div>';
         echo '<div class="uk-width-1-1"><label>Staffel-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="z.B. Dieselpreis € 1,50 bis € 1,60 | 12,50 % | gültig ab ...">'.e(pipe_rows_to_text($scaleRowsForEdit)).'</textarea><div class="w-small w-muted">'.$scaleHelp.' Leer speichern bedeutet: keine Staffel im PDF.</div></div>';
-        if (offer_is_fuel_surcharge_block($block)) {
+        if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
             echo '<div class="uk-width-1-1"><div class="w-form-section" style="margin-top:10px;"><h3 class="w-section-title">Zusatzinfos Treibstoffzuschläge</h3><div class="uk-grid-small" uk-grid>';
             echo '<div class="uk-width-1-2@m"><label>Quelle / Link</label><input class="uk-input" name="source_url" value="'.e($blockData['source_url'] ?? '').'" placeholder="https://..."></div>';
             echo '<div class="uk-width-1-2@m"><label>Zeitpunkt der Preisanpassung</label><input class="uk-input" name="adjustment_timing" value="'.e($blockData['adjustment_timing'] ?? '').'" placeholder="z.B. monatlich gemäß Benzinpreismonitor"></div>';
@@ -822,18 +822,7 @@ HTML;
         echo '<div class="uk-width-1-1"><label>Tabellen-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(pipe_rows_to_text($blockData['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
     }
     if ($editorKind === 'destination') {
-        $destinationsForEdit = offer_normalize_destinations($blockData);
-        $offerCustomerIdForDestination = 0;
-        try {
-            $offerCustomerStmt = $pdo->prepare('SELECT customer_id FROM offers WHERE id=:id LIMIT 1');
-            $offerCustomerStmt->execute([':id' => $offerId]);
-            $offerCustomerIdForDestination = (int)$offerCustomerStmt->fetchColumn();
-        } catch (Throwable $destinationCustomerError) {
-            $offerCustomerIdForDestination = 0;
-        }
-        echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Destinationen</strong><br>Abholadresse und Lieferadresse werden strukturiert erfasst und im Angebot/PDF als Tabelle ausgegeben. Kundenadressen können per Livesuche übernommen werden; manuelle Eingabe bleibt jederzeit möglich.</div></div>';
-        echo '<div class="uk-width-1-1">'.offer_destination_form_html('pickup', $destinationsForEdit['pickup'], 'Abholadresse', (int)$offerCustomerIdForDestination).'</div>';
-        echo '<div class="uk-width-1-1">'.offer_destination_form_html('delivery', $destinationsForEdit['delivery'], 'Lieferadresse', (int)$offerCustomerIdForDestination).'</div>';
+        echo \App\Views\OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock);
     }
     if ($editorKind === 'warehouse_logistics') {
         echo \App\Views\OfferWarehouseRenderer::formHtml((isset($blockData['warehouse']) && is_array($blockData['warehouse'])) ? $blockData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($blockData));
@@ -921,69 +910,9 @@ HTML;
     });
   }
 })();
-(function(){
-  function esc(v){return String(v||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]||c;});}
-  function setField(prefix,name,value){
-    var el=document.querySelector('[name="'+prefix+'_'+name+'"]');
-    if(el){
-      el.value=value||"";
-      el.dispatchEvent(new Event("input",{bubbles:true}));
-      el.dispatchEvent(new Event("change",{bubbles:true}));
-    }
-  }
-  function initCard(card){
-    var input=card.querySelector(".js-destination-address-search"), results=card.querySelector(".js-destination-address-results"), prefix=card.getAttribute("data-destination-prefix")||"", customerId=card.getAttribute("data-offer-customer-id")||"0", timer=null, controller=null;
-    if(!input||!results||!prefix){return;}
-    function close(){results.innerHTML="";results.classList.remove("is-open");}
-    function render(items){
-      results.innerHTML="";
-      results.classList.add("is-open");
-      if(!items||!items.length){
-        var empty=document.createElement("div");
-        empty.className="w-live-result-empty";
-        empty.textContent="Keine passende Adresse gefunden";
-        results.appendChild(empty);
-        return;
-      }
-      items.forEach(function(item){
-        var b=document.createElement("button");
-        b.type="button";
-        b.className="w-lead-live-result";
-        b.innerHTML="<strong>"+esc(item.display||item.name||"Adresse")+"</strong>"+(item.subline?"<br><span class=\"w-small w-muted\">"+esc(item.subline)+"</span>":"");
-        b.addEventListener("click",function(){
-          setField(prefix,"label",item.label||item.type_label||"");
-          setField(prefix,"name",item.name||item.customer_name||"");
-          setField(prefix,"street",item.street||"");
-          setField(prefix,"zip",item.zip||"");
-          setField(prefix,"city",item.city||"");
-          setField(prefix,"country",item.country||"AT");
-          input.value=item.display||item.name||"";
-          close();
-        });
-        results.appendChild(b);
-      });
-    }
-    function search(){
-      var q=input.value.trim();
-      if(controller){controller.abort();}
-      controller=new AbortController();
-      var url="/admin/customer-addresses/search?customer_id="+encodeURIComponent(customerId)+"&q="+encodeURIComponent(q);
-      fetch(url,{credentials:"same-origin",headers:{"Accept":"application/json"},signal:controller.signal})
-        .then(function(r){return r.json();})
-        .then(function(data){render(data&&data.items?data.items:[]);})
-        .catch(function(err){
-          if(err&&err.name==="AbortError"){return;}
-          results.innerHTML="<div class=\"w-live-result-empty\">Adresssuche konnte nicht geladen werden.</div>";
-          results.classList.add("is-open");
-        });
-    }
-    input.addEventListener("input",function(){clearTimeout(timer);timer=setTimeout(search,180);});
-    input.addEventListener("focus",function(){if(input.value.trim().length||customerId!=="0"){search();}});
-    document.addEventListener("click",function(ev){if(!card.contains(ev.target)){close();}});
-  }
-  document.querySelectorAll(".w-destination-address-card").forEach(initCard);
-})();
+
 </script>
+<script src="/assets/admin/offer-destination.js?v=1"></script>
 HTML;
 
     page_end();

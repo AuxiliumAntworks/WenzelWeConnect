@@ -40,7 +40,7 @@ if (!str_contains($view, 'name="freight_type"')
     || !str_contains($view, "['piece_goods', 'ltl', 'ftl']")) {
     throw new RuntimeException('freight import must offer the supported freight types');
 }
-if (!str_contains($saveService, 'offer_logistics_parent_for_child')
+if (!str_contains($saveService, 'OfferLogisticsContextService::parentForChild')
     || !str_contains($saveService, "wenzel_offer_block_data_set(\$pdo, \$logisticsParentId, 'freight_type', \$freightType)")) {
     throw new RuntimeException('freight import must persist the freight type on its logistics group');
 }
@@ -69,7 +69,7 @@ if (!str_contains($view, 'name="matrix_basis_weight_to"')
 }
 if (!str_contains($view, 'Wird automatisch durch den Baustein bestimmt.')
     || !str_contains($saveService, 'private function resolveFreightType')
-    || !str_contains($saveService, 'offer_logistics_freight_type_from_block($block)')) {
+    || !str_contains($saveService, 'OfferLogisticsContextService::freightTypeFromBlock($block)')) {
     throw new RuntimeException('specialized LTL/FTL freight blocks must determine their own freight type');
 }
 if (!str_contains($controller, 'WHERE l.offer_id=:offer_id AND l.tariff_set_id=:tariff_set_id')

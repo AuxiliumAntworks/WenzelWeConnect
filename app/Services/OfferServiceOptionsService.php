@@ -96,11 +96,11 @@ final class OfferServiceOptionsService
     public static function additionalServicesHasFreightMatrixContext(array $block): bool {
         $offerId = (int)($block['offer_id'] ?? 0);
         if ($offerId <= 0) { return false; }
-        $blocks = offer_blocks_for_context($offerId);
+        $blocks = \App\Services\OfferLogisticsContextService::blocksForOffer($offerId);
         if (!$blocks) { return false; }
-        $parent = offer_logistics_parent_for_child($blocks, (int)($block['id'] ?? 0));
+        $parent = \App\Services\OfferLogisticsContextService::parentForChild($blocks, (int)($block['id'] ?? 0));
         if ($parent) {
-            $sections = offer_logistics_group_sections($blocks, $parent);
+            $sections = \App\Services\OfferLogisticsContextService::groupSections($blocks, $parent);
             foreach ((array)($sections['freight'] ?? []) as $freightBlock) {
                 if (offer_is_freight_matrix_block((array)$freightBlock)) { return true; }
             }
@@ -113,7 +113,7 @@ final class OfferServiceOptionsService
     }
 
     public static function filterServicesForAdditionalContext(array $services, array $contextBlock): array {
-        $freightType = offer_logistics_freight_type_for_child(
+        $freightType = \App\Services\OfferLogisticsContextService::freightTypeForChild(
             (int)($contextBlock['offer_id'] ?? 0),
             (int)($contextBlock['id'] ?? 0)
         );
@@ -248,8 +248,8 @@ final class OfferServiceOptionsService
     public static function additionalServicesSnapshotForBlock(array $block): array {
         $offerId = (int)($block['offer_id'] ?? 0);
         $blockInstanceId = (int)($block['id'] ?? 0);
-        $selectedId = $offerId > 0 ? offer_selected_transit_service_id_for_logistics_child($offerId, $blockInstanceId) : 0;
-        $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, $blockInstanceId);
+        $selectedId = $offerId > 0 ? \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, $blockInstanceId) : 0;
+        $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, $blockInstanceId);
         $items = [];
         $services = self::filterServicesByType(
             self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
@@ -269,7 +269,7 @@ final class OfferServiceOptionsService
     public static function outputItems(array $block, array $data): array {
         if (self::isTransitTimeBlock($block)) {
             $selectedId = self::selectedServiceIdFromData($data);
-            $recipientCountry = offer_destination_recipient_country_for_logistics_child((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
+            $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($block['offer_id'] ?? 0), (int)($block['id'] ?? 0));
             $availableServices = self::filterServicesForAdditionalContext(
                 self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry),
                 $block
@@ -293,7 +293,7 @@ final class OfferServiceOptionsService
             // zentralen Einstellungen kommen, sondern ausschließlich aus den Bausteindaten.
             if (self::additionalServicesUseOfferSnapshot($data)) {
                 $snapshotItems = self::optionsNonEmpty($data);
-                $recipientCountry = offer_destination_recipient_country_for_logistics_child(
+                $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild(
                     (int)($block['offer_id'] ?? 0),
                     (int)($block['id'] ?? 0)
                 );
@@ -304,9 +304,9 @@ final class OfferServiceOptionsService
             }
             $selectedId = 0;
             $offerId = (int)($block['offer_id'] ?? 0);
-            if ($offerId > 0) { $selectedId = offer_selected_transit_service_id_for_logistics_child($offerId, (int)($block['id'] ?? 0)); }
+            if ($offerId > 0) { $selectedId = \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, (int)($block['id'] ?? 0)); }
             $items = [];
-            $recipientCountry = offer_destination_recipient_country_for_logistics_child($offerId, (int)($block['id'] ?? 0));
+            $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild($offerId, (int)($block['id'] ?? 0));
             $services = self::filterServicesByType(
                 self::filterServicesForAdditionalContext(self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry), $block),
                 'additional_service'
@@ -390,14 +390,14 @@ final class OfferServiceOptionsService
         $isTransitTimeContext = self::isTransitTimeBlock($contextBlock);
         $additionalServicesOfferSnapshot = $isAdditionalServicesContext && self::additionalServicesUseOfferSnapshot($contextData);
         if (\App\Services\OfferServiceCatalogService::tableReady() && !$additionalServicesOfferSnapshot && ($isTransitTimeContext || $isAdditionalServicesContext || str_starts_with($prefix, 'default_service'))) {
-            $recipientCountry = offer_destination_recipient_country_for_logistics_child((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0));
+            $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0));
             $services = self::filterServicesByRecipientCountry(\App\Services\OfferServiceCatalogService::centralServices(true), $recipientCountry);
             if ($isAdditionalServicesContext || $isTransitTimeContext) {
                 $services = self::filterServicesForAdditionalContext($services, $contextBlock);
                 $services = self::filterServicesByType($services, $isTransitTimeContext ? 'transit_time' : 'additional_service');
             }
             if ($isTransitTimeContext && $prefix === 'service') {
-                $freightTypeLabel = offer_logistics_freight_type_label(offer_logistics_freight_type_for_child((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)));
+                $freightTypeLabel = \App\Services\OfferLogisticsContextService::freightTypeLabel(\App\Services\OfferLogisticsContextService::freightTypeForChild((int)($contextBlock['offer_id'] ?? 0), (int)($contextBlock['id'] ?? 0)));
                 $selectedId = self::selectedServiceIdFromData($contextData);
                 $servicesById = [];
                 foreach ($services as $availableService) {
@@ -411,7 +411,7 @@ final class OfferServiceOptionsService
             }
             if ($isAdditionalServicesContext) {
                 $offerId = (int)($contextBlock['offer_id'] ?? 0);
-                $selectedId = $offerId > 0 ? offer_selected_transit_service_id_for_logistics_child($offerId, (int)($contextBlock['id'] ?? 0)) : 0;
+                $selectedId = $offerId > 0 ? \App\Services\OfferLogisticsContextService::selectedTransitServiceIdForLogisticsChild($offerId, (int)($contextBlock['id'] ?? 0)) : 0;
                 return ['view' => 'central-additional-form', 'services' => $services, 'selectedId' => $selectedId, 'contextBlock' => $contextBlock];
             }
             if (str_starts_with($prefix, 'default_service')) {
@@ -420,7 +420,7 @@ final class OfferServiceOptionsService
         }
         $items = self::normalizeOptions(['service_options' => $items]);
         if ($additionalServicesOfferSnapshot) {
-            $recipientCountry = offer_destination_recipient_country_for_logistics_child(
+            $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForLogisticsChild(
                 (int)($contextBlock['offer_id'] ?? 0),
                 (int)($contextBlock['id'] ?? 0)
             );

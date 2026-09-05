@@ -18,7 +18,7 @@ final class PublicOfferAssetService
         }
         $allowed = [];
         foreach (['processor', 'sales'] as $role) {
-            $contact = offer_wenzel_contact_by_role((int) $offer['id'], $role);
+            $contact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int) $offer['id'], $role);
             if ($contact && (int) ($contact['id'] ?? 0) > 0) {
                 $allowed[(int) $contact['id']] = true;
             }

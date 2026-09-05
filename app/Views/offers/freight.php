@@ -52,7 +52,7 @@
     }
 
     echo '<div class="uk-alert-primary" uk-alert data-w-toast-ignore="1"><strong>Ablauf:</strong> 1. Frachtdaten mit Excel-Tabelle einfügen · 2. Werte bearbeiten und Matrix speichern. Die zonenweise Preisänderung bleibt am Ende der Matrixbearbeitung.</div>';
-    if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(offer_destination_country_label($recipientCountry)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
+    if (!empty($recipientCountry)) { echo '<div class="uk-alert-primary" uk-alert><strong>Empfängerland aus Destinationen:</strong> '.e(\App\Views\OfferDestinationRenderer::countryLabel($recipientCountry)).'. Es werden nur passende Frachtmatrizen angezeigt.</div>'; }
 
     if (!$sets) {
         echo '<div class="uk-alert-warning" uk-alert><h3>Keine aktive Tarifmatrix vorhanden</h3><p>Bitte zuerst unter „Tarifmatrix verwalten“ einen aktiven Tarif anlegen.</p></div>';
@@ -61,9 +61,9 @@
     $assistantBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
     $assistantFreightBlockType = null;
     if ($blockInstanceId > 0) {
-        foreach (offer_blocks_for_context((int)$offerId) as $contextBlock) {
+        foreach (\App\Services\OfferLogisticsContextService::blocksForOffer((int)$offerId) as $contextBlock) {
             if ((int)($contextBlock['id'] ?? 0) !== (int)$blockInstanceId) { continue; }
-            $detectedFreightBlockType = offer_logistics_freight_type_from_block($contextBlock);
+            $detectedFreightBlockType = \App\Services\OfferLogisticsContextService::freightTypeFromBlock($contextBlock);
             $assistantFreightBlockType = in_array($detectedFreightBlockType, ['ltl', 'ftl'], true)
                 ? $detectedFreightBlockType
                 : null;
@@ -100,10 +100,10 @@
     if (isset($importDraft['freight_width_cm'])) { $assistantWidth = (string)$importDraft['freight_width_cm']; }
     if (isset($importDraft['freight_height_cm'])) { $assistantHeight = (string)$importDraft['freight_height_cm']; }
     if (isset($importDraft['freight_stackable'])) { $assistantStackable = (string)$importDraft['freight_stackable']; }
-    $assistantFreightType = $assistantFreightBlockType ?? offer_logistics_freight_type_normalize(
+    $assistantFreightType = $assistantFreightBlockType ?? \App\Services\OfferLogisticsContextService::normalizeFreightType(
         $importDraft['freight_type']
             ?? $assistantBlockData['freight_type']
-            ?? offer_logistics_freight_type_for_child((int)$offerId, (int)$blockInstanceId),
+            ?? \App\Services\OfferLogisticsContextService::freightTypeForChild((int)$offerId, (int)$blockInstanceId),
         'piece_goods'
     );
     if (!in_array($assistantFreightType, ['piece_goods', 'ltl', 'ftl'], true)) {
@@ -128,10 +128,10 @@
     echo '<div class="uk-grid-small uk-margin-top" uk-grid>';
     echo '<div class="uk-width-1-1"><label>Frachtart</label>';
     if ($assistantFreightBlockType !== null) {
-        echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'"><div class="w-soft uk-padding-small"><strong>'.e(offer_logistics_freight_type_label($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
+        echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
     } else {
         echo '<select class="uk-select" name="freight_type" required>';
-        foreach (offer_logistics_freight_type_options(false) as $freightTypeCode => $freightTypeLabel) {
+        foreach (\App\Services\OfferLogisticsContextService::freightTypeOptions(false) as $freightTypeCode => $freightTypeLabel) {
             if (!in_array($freightTypeCode, ['piece_goods', 'ltl', 'ftl'], true)) { continue; }
             echo '<option value="'.e($freightTypeCode).'"'.selected($assistantFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
         }
@@ -303,8 +303,8 @@
         }
         if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
         $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
-        $basisFreightType = $assistantFreightBlockType ?? offer_logistics_freight_type_normalize(
-            $basisBlockData['freight_type'] ?? offer_logistics_freight_type_for_child((int)$offerId, (int)$blockInstanceId),
+        $basisFreightType = $assistantFreightBlockType ?? \App\Services\OfferLogisticsContextService::normalizeFreightType(
+            $basisBlockData['freight_type'] ?? \App\Services\OfferLogisticsContextService::freightTypeForChild((int)$offerId, (int)$blockInstanceId),
             'piece_goods'
         );
         if (!in_array($basisFreightType, ['piece_goods', 'ltl', 'ftl'], true)) { $basisFreightType = 'piece_goods'; }
@@ -312,10 +312,10 @@
         echo '<div class="uk-grid-small" uk-grid><input type="hidden" name="matrix_basis_present" value="1" form="customerMatrixForm">';
         echo '<div class="uk-width-1-2@m"><label>Frachtart</label>';
         if ($assistantFreightBlockType !== null) {
-            echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'" form="customerMatrixForm"><div class="w-soft uk-padding-small"><strong>'.e(offer_logistics_freight_type_label($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
+            echo '<input type="hidden" name="freight_type" value="'.e($assistantFreightBlockType).'" form="customerMatrixForm"><div class="w-soft uk-padding-small"><strong>'.e(\App\Services\OfferLogisticsContextService::freightTypeLabel($assistantFreightBlockType)).'</strong><div class="w-small w-muted">Wird automatisch durch den Baustein bestimmt.</div></div>';
         } else {
             echo '<select class="uk-select" name="freight_type" form="customerMatrixForm" required>';
-            foreach (offer_logistics_freight_type_options(false) as $freightTypeCode => $freightTypeLabel) {
+            foreach (\App\Services\OfferLogisticsContextService::freightTypeOptions(false) as $freightTypeCode => $freightTypeLabel) {
                 if (!in_array($freightTypeCode, ['piece_goods', 'ltl', 'ftl'], true)) { continue; }
                 echo '<option value="'.e($freightTypeCode).'"'.selected($basisFreightType, $freightTypeCode).'>'.e($freightTypeLabel).'</option>';
             }

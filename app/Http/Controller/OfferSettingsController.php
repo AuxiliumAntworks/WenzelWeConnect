@@ -497,9 +497,9 @@ final class OfferSettingsController extends AbstractController
             (new \App\Services\OfferFreightSaveService())->handle($pdo, $offerId, $blockInstanceId, $lineId);
         }
 
-        $recipientCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
+        $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
         $sets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
-        $sets = offer_filter_freight_sets_by_destination_country($sets, $recipientCountry);
+        $sets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($sets, $recipientCountry);
         $selectedSetId = (int)($_GET['tariff_set_id'] ?? 0);
         $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
         $selectedCountry = strtoupper(trim((string)($_GET['country_code'] ?? '')));
@@ -519,7 +519,7 @@ final class OfferSettingsController extends AbstractController
             if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
         }
         if ($recipientCountry !== '') {
-            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => offer_destination_country_label($recipientCountry)];
+            $countryOptions = isset($countryOptions[$recipientCountry]) ? [$recipientCountry => $countryOptions[$recipientCountry]] : [$recipientCountry => \App\Views\OfferDestinationRenderer::countryLabel($recipientCountry)];
         }
         if ($recipientCountry !== '') { $selectedCountry = $recipientCountry; }
         if ($selectedCountry === '') {

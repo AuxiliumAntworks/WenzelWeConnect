@@ -106,7 +106,7 @@ final class CustomerActionService
     require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/customers'); }
     csrf_check();
-    wenzel_customer_default_offer_contacts_schema_ensure($pdo);
+    \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);
     $customerId = (int)($_POST['customer_id'] ?? 0);
     if ($customerId <= 0) { redirect('/admin/customers'); }
     $stmt = $pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');
@@ -114,8 +114,8 @@ final class CustomerActionService
     if (!$stmt->fetchColumn()) { http_response_code(404); exit('Kunde nicht gefunden.'); }
     $processorId = (int)($_POST['default_processor_contact_id'] ?? 0);
     $salesId = (int)($_POST['default_sales_contact_id'] ?? 0);
-    if (!wenzel_contact_is_valid_for_offer_role($pdo, $processorId, 'processor')) { $processorId = 0; }
-    if (!wenzel_contact_is_valid_for_offer_role($pdo, $salesId, 'sales')) { $salesId = 0; }
+    if (!\App\Services\OfferContactRoleService::isValid($pdo, $processorId, 'processor')) { $processorId = 0; }
+    if (!\App\Services\OfferContactRoleService::isValid($pdo, $salesId, 'sales')) { $salesId = 0; }
     $sets = [];
     $params = [':id'=>$customerId];
     if (db_column_exists('customers','default_processor_contact_id')) { $sets[] = 'default_processor_contact_id=:processor_id'; $params[':processor_id'] = $processorId > 0 ? $processorId : null; }

@@ -39,7 +39,7 @@ final class OfferBlockEditSaveService
                 $requestedSaveAction = 'save';
             }
     
-            $existingData = offer_block_instance_data($block);
+            $existingData = \App\Services\OfferBlockDataService::instanceData($block);
             $existingRawData = [];
             if (!empty($block['data_json'])) {
                 $decodedExistingRawData = json_decode((string)$block['data_json'], true);
@@ -57,7 +57,7 @@ final class OfferBlockEditSaveService
             // v1066: Technischen Editortyp bereits vor dem Speichern bestimmen.
             // Lagerlogistik darf nicht von einem optionalen Hidden-Marker oder einer
             // veralteten Instanz-Kategorie abhängen.
-            $saveEditorKind = offer_block_editor_kind($block);
+            $saveEditorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
     
             $isAdditionalServicesSave = \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block);
             $takeoverAdditionalServicesRequested = $isAdditionalServicesSave && (
@@ -109,7 +109,7 @@ final class OfferBlockEditSaveService
     
             $reloadCurrentBlockTemplateRequested = (string)($_POST['w_save_action'] ?? '') === 'load_current_block_template' || isset($_POST['load_current_block_template']);
             if ($reloadCurrentBlockTemplateRequested) {
-                offer_block_reload_instance_from_current_library($pdo, (int)$offerId, (int)$blockInstanceId, $block);
+                \App\Services\OfferBlockTemplateService::reloadInstanceFromCurrentLibrary($pdo, (int)$offerId, (int)$blockInstanceId, $block, $_POST, current_user_id());
                 \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerId, false);
                 redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&template_loaded=1');
             }
@@ -161,9 +161,9 @@ final class OfferBlockEditSaveService
                 'table_headers' => isset($_POST['table_headers_text']) ? array_map('trim', explode('|', (string)$_POST['table_headers_text'])) : ($existingData['table_headers'] ?? []),
                 'table_rows' => isset($_POST['table_rows_text']) ? parse_pipe_rows((string)$_POST['table_rows_text']) : ($existingData['table_rows'] ?? []),
                 'destinations' => isset($_POST['pickup_label']) || isset($_POST['delivery_label']) ? [
-                    'pickup' => offer_destination_from_post('pickup', 'pickup'),
-                    'delivery' => offer_destination_from_post('delivery', 'delivery'),
-                ] : ($existingData['destinations'] ?? offer_normalize_destinations([])),
+                    'pickup' => \App\Services\OfferDestinationService::fromPost($_POST, 'pickup', 'pickup'),
+                    'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'delivery', 'delivery'),
+                ] : ($existingData['destinations'] ?? \App\Services\OfferDestinationService::normalize([])),
                 'service_options' => $serviceOptionsPayload,
                 // v436: Checkboxen senden bei leerer Auswahl kein Feld. Der Hidden-Marker zeigt,
                 // dass die Logistik-Zuordnung bewusst gespeichert wurde. Dadurch können sowohl
@@ -210,14 +210,14 @@ final class OfferBlockEditSaveService
             if (offer_is_intro_pdf_block($block)) {
                 // Die automatische Standard-/Tagespreisvorlage darf eine anschließend
                 // manuell bearbeitete Einleitung beim Redirect nicht erneut überschreiben.
-                // offer_block_instance_data() gibt diese technischen Merker bewusst nicht
+                // \App\Services\OfferBlockDataService::instanceData() gibt diese technischen Merker bewusst nicht
                 // zurück; deshalb werden sie aus dem unveränderten data_json übernommen.
                 foreach (['auto_intro_template_applied', 'auto_text_template_id', 'auto_text_template_title'] as $introMetaKey) {
                     if (array_key_exists($introMetaKey, $existingRawData)) {
                         $dataJson[$introMetaKey] = $existingRawData[$introMetaKey];
                     }
                 }
-                $dataJson['auto_intro_template_profile'] = wenzel_offer_is_pure_daily_price_offer($pdo, $offerId)
+                $dataJson['auto_intro_template_profile'] = \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId)
                     ? 'daily_price'
                     : 'standard';
                 $dataJson['auto_intro_template_manually_edited'] = true;
@@ -279,7 +279,7 @@ final class OfferBlockEditSaveService
             if (offer_is_logistics_group_block($block)) {
                 $dataJson['editor'] = 'logistics_group';
                 $dataJson['loaded_from_block'] = true;
-                $dataJson['freight_type'] = offer_logistics_freight_type_normalize(
+                $dataJson['freight_type'] = \App\Services\OfferLogisticsContextService::normalizeFreightType(
                     $_POST['freight_type'] ?? ($existingData['freight_type'] ?? 'general')
                 );
                 if (isset($_POST['logistics_child_ids_marker'])) {
@@ -292,11 +292,11 @@ final class OfferBlockEditSaveService
                 }
             }
     
-            if (offer_is_contact_group_block($block)) {
+            if (\App\Services\OfferContactBlockService::isGroup($block)) {
                 $dataJson['editor'] = 'contact_group';
                 $dataJson['loaded_from_block'] = true;
                 if (isset($_POST['contact_child_ids_marker'])) {
-                    $assignedElsewhere = offer_contact_group_child_ids_assigned_elsewhere($pdo, (int)$offerId, (int)$blockInstanceId);
+                    $assignedElsewhere = \App\Services\OfferContactBlockService::childIdsAssignedElsewhere($pdo, (int)$offerId, (int)$blockInstanceId);
                     $filteredChildIds = [];
                     foreach ((array)($dataJson['contact_child_ids'] ?? []) as $childId) {
                         $childId = (int)$childId;
@@ -306,8 +306,8 @@ final class OfferBlockEditSaveService
                 }
             }
     
-            if (offer_is_contact_placeholder_block($block)) {
-                $config = offer_block_config($block);
+            if (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block)) {
+                $config = \App\Services\OfferBlockDataService::config($block);
                 $dataJson['editor'] = 'contact_placeholder';
                 $dataJson['is_locked'] = true;
                 $placeholderSource = $existingData['placeholder_source'] ?? ($config['placeholder_source'] ?? $config['source'] ?? 'offer_contacts');
@@ -317,10 +317,10 @@ final class OfferBlockEditSaveService
                 $dataJson['placeholder_source'] = (string)$placeholderSource;
                 $postContent = $existingData['post_content'] ?? '';
                 $dataJson['post_content'] = is_scalar($postContent) ? (string)$postContent : '';
-                if (offer_contact_placeholder_source($block, $dataJson) === 'contact_persons'
+                if (\App\Services\OfferContactBlockService::placeholderSource($block, $dataJson) === 'contact_persons'
                     && isset($_POST['contact_output_roles_present'])) {
                     $postedOutputRoles = is_array($_POST['contact_output_roles'] ?? null) ? $_POST['contact_output_roles'] : [];
-                    $dataJson['contact_output_roles'] = offer_contact_output_roles(['contact_output_roles'=>$postedOutputRoles]);
+                    $dataJson['contact_output_roles'] = \App\Services\OfferContactBlockService::outputRoles(['contact_output_roles'=>$postedOutputRoles]);
                 }
             }
     
@@ -356,7 +356,7 @@ final class OfferBlockEditSaveService
                 ':title'=>trim((string)($_POST['title'] ?? '')),
                 ':content'=>wenzel_offer_is_payment_terms_block($block)
                     ? wenzel_offer_payment_terms_content_template()
-                    : (offer_is_contact_placeholder_block($block) ? (string)($block['content'] ?? '') : trim((string)($_POST['content'] ?? ''))),
+                    : (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) ? (string)($block['content'] ?? '') : trim((string)($_POST['content'] ?? ''))),
                 ':data_json'=>(function(array $payload): string {
                     $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
                     if ($json === false) {

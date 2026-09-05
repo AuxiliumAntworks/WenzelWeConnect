@@ -7,7 +7,7 @@ if ($source === false) {
 }
 
 foreach ([
-    'wenzel_offer_daily_price_block_library_id()',
+    'OfferContactRoleService::dailyPriceLibraryId()',
     '$dailyPriceSelected',
     'SET is_enabled=0',
     "'daily_price_removed'=>\$removedDailyPrice",

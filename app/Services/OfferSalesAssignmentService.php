@@ -46,7 +46,7 @@ final class OfferSalesAssignmentService
             foreach ($rows as $row) {
                 $offerId = (int)($row['offer_id'] ?? 0);
                 $salesId = (int)($row['default_sales_contact_id'] ?? 0);
-                if ($offerId <= 0 || $salesId <= 0 || !\wenzel_contact_is_valid_for_offer_role($pdo, $salesId, 'sales')) {
+                if ($offerId <= 0 || $salesId <= 0 || !\App\Services\OfferContactRoleService::isValid($pdo, $salesId, 'sales')) {
                     $result['without_default']++;
                     continue;
                 }

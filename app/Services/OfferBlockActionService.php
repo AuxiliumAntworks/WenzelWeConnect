@@ -45,7 +45,7 @@ final class OfferBlockActionService
         $maxStmt=$pdo->prepare('SELECT COALESCE(MAX(sort_order),0)+10 FROM offer_block_instances WHERE offer_id=:id');
         $maxStmt->execute([':id'=>$offerId]);
         $sort=(int)$maxStmt->fetchColumn();
-        $config = offer_block_config($block);
+        $config = \App\Services\OfferBlockDataService::config($block);
         $pageHint = isset($config['page']) ? 'Seite '.$config['page'] : (isset($config['page_from']) ? 'ab Seite '.$config['page_from'] : null);
         insert_offer_block_instance_safe($block, $offerId, $sort, $pageHint);
         if ((string)($block['code'] ?? '') === 'wenzel.contact_group') { ensure_contact_group_child_blocks_for_offer($offerId); }
@@ -88,7 +88,7 @@ final class OfferBlockActionService
         $maxStmt->execute([':id'=>$offerId]);
         $sort=(int)$maxStmt->fetchColumn();
     
-        $config = offer_block_config($block);
+        $config = \App\Services\OfferBlockDataService::config($block);
         $pageHint = isset($config['page']) ? 'Seite '.$config['page'] : (isset($config['page_from']) ? 'ab Seite '.$config['page_from'] : null);
     
         insert_offer_block_instance_safe($block, $offerId, $sort, $pageHint);
@@ -130,7 +130,7 @@ final class OfferBlockActionService
             // Kontakt-Child aus dem Kontakt-Gesamtbaustein austragen. Dadurch bleibt
             // ein bewusst geloeschter Ansprechpartner-/Auftragskontakt-/Firmenkontakt-
             // Baustein auch nach PDF-Erzeugung entfernt.
-            if ($removedBlock && function_exists('offer_is_contact_placeholder_block') && offer_is_contact_placeholder_block($removedBlock)) {
+            if ($removedBlock && method_exists(\App\Services\OfferBlockEditorRegistry::class, 'isContactPlaceholder') && \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($removedBlock)) {
                 try {
                     $groupStmt=$pdo->prepare('SELECT id,data_json FROM offer_block_instances WHERE offer_id=:offer_id AND block_code="wenzel.contact_group" AND is_enabled=1 ORDER BY id DESC LIMIT 1');
                     $groupStmt->execute([':offer_id'=>$offerId]);
@@ -143,7 +143,7 @@ final class OfferBlockActionService
                         $oldIds=(array)($data['contact_child_ids'] ?? []);
                         $data['contact_child_ids']=array_values(array_filter(array_map('intval', $oldIds), static fn(int $childId): bool => $childId > 0 && $childId !== $id));
                         $data['contact_child_ids_touched']=true;
-                        $source=offer_contact_placeholder_source($removedBlock, offer_block_effective_instance_data($removedBlock));
+                        $source=\App\Services\OfferContactBlockService::placeholderSource($removedBlock, \App\Services\OfferBlockDataService::effectiveInstanceData($removedBlock));
                         $suppressed=(array)($data['contact_child_suppressed_sources'] ?? []);
                         if ($source !== '' && !in_array($source, $suppressed, true)) { $suppressed[]=$source; }
                         $data['contact_child_suppressed_sources']=array_values($suppressed);
@@ -247,7 +247,7 @@ final class OfferBlockActionService
             WHERE ti.template_id=:template_id AND b.is_active=1
             ORDER BY ti.sort_order, b.sort_order, b.id');
         $itemStmt->execute([':template_id'=>$templateId]);
-        $blocks = offer_sort_block_templates(wenzel_offer_template_with_mandatory_blocks($pdo, $itemStmt->fetchAll() ?: []));
+        $blocks = \App\Services\OfferBlockOrderingService::sortTemplates(wenzel_offer_template_with_mandatory_blocks($pdo, $itemStmt->fetchAll() ?: []));
         foreach ($blocks as $candidateBlock) {
             try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $candidateBlock); }
             catch (OfferCompanyRuleViolation $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
@@ -256,7 +256,7 @@ final class OfferBlockActionService
         // Der Tagespreis-Baustein darf nicht als Rest einer automatischen
         // Standardbelegung im Angebot verbleiben. Eine Vorlage steuert diesen
         // fachlich optionalen Baustein ausschließlich über ihre eigene Auswahl.
-        $dailyPriceBlockId = wenzel_offer_daily_price_block_library_id();
+        $dailyPriceBlockId = \App\Services\OfferContactRoleService::dailyPriceLibraryId();
         $dailyPriceSelected = false;
         foreach ($blocks as $templateBlock) {
             if ((int)($templateBlock['id'] ?? 0) === $dailyPriceBlockId) {
@@ -294,7 +294,7 @@ final class OfferBlockActionService
                 $skipped++;
                 continue;
             }
-            $config = offer_block_config($block);
+            $config = \App\Services\OfferBlockDataService::config($block);
             $pageHint = isset($config['page']) ? 'Seite '.$config['page'] : (isset($config['page_from']) ? 'ab Seite '.$config['page_from'] : null);
             insert_offer_block_instance_safe($block, $offerId, $sort, $pageHint);
             $present[$code] = true;
@@ -307,7 +307,7 @@ final class OfferBlockActionService
         \App\Services\OfferStructureService::applyAuto($pdo, $offerId);
         $processorInitialized = $isInitialOfferSetup
             && $dailyPriceSelected
-            && wenzel_offer_initialize_daily_price_processor($pdo, $offerId);
+            && \App\Services\OfferContactAssignmentService::initializeDailyPriceProcessor($pdo, $offerId, \current_user_id());
         Audit::log('offer.block_template.loaded', current_user_id(), 'offer', (string)$offerId, [
             'template_id'=>$templateId,
             'inserted'=>$inserted,

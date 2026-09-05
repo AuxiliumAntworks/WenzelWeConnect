@@ -15,7 +15,7 @@ final class CompanyContactSettingsController extends AbstractController
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
-                $central = wenzel_company_contact_defaults();
+                $central = \App\Services\OfferContactDataService::companyDefaults();
                 foreach (array_keys($central) as $key) {
                     $central[$key] = trim((string)($_POST['central'][$key] ?? ''));
                 }
@@ -44,8 +44,8 @@ final class CompanyContactSettingsController extends AbstractController
                         if (implode('', $row) !== '') { $branches[] = $row; }
                     }
                 }
-                wenzel_company_contact_save($central, $branches);
-                wenzel_company_contact_save_pdf_settings(
+                \App\Services\OfferContactDataService::saveCompany($central, $branches);
+                \App\Services\OfferContactDataService::saveCompanyPdfSettings(
                     (string)($_POST['pdf_title'] ?? 'Firmenkontaktdaten Wenzel'),
                     (string)($_POST['page_break_mode'] ?? 'none')
                 );
@@ -53,10 +53,10 @@ final class CompanyContactSettingsController extends AbstractController
                 redirect('/admin/settings/company-contact?saved=1');
             }
         
-            $data = wenzel_company_contact_data();
+            $data = \App\Services\OfferContactDataService::companyData();
             $central = $data['central'];
             $branches = $data['branches'];
-            $pdfSettings = wenzel_company_contact_pdf_settings();
+            $pdfSettings = \App\Services\OfferContactDataService::companyPdfSettings();
             $offerCompanies = OfferCompanyService::all($pdo, false);
             while (count($branches) < 4) {
                 $branches[] = ['name'=>'','street'=>'','zip'=>'','city'=>'','country'=>'','phone'=>'','email'=>''];

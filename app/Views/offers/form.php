@@ -89,12 +89,12 @@
         $dispatcherId = (int)($dispatcherContact['id'] ?? 0);
         if ($dispatcherId <= 0) { continue; }
         $leadLabels = [];
-        foreach (wenzel_area_lead_contexts_for_dispatchers($pdo, [$dispatcherId]) as $leadContext) {
+        foreach (\App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, [$dispatcherId]) as $leadContext) {
             $areas = array_values(array_filter(array_map(static fn(array $area): string => trim((string)($area['name'] ?? '')), (array)($leadContext['areas'] ?? []))));
             $leadLabels[] = trim((string)($leadContext['name'] ?? 'Bereichsleitung')).($areas ? ' · '.implode(', ', $areas) : '');
         }
         $mailLabels = [];
-        foreach (wenzel_order_mail_contexts_for_dispatchers($pdo, [$dispatcherId]) as $mailContext) {
+        foreach (\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, [$dispatcherId]) as $mailContext) {
             $mailLabels[] = trim((string)($mailContext['department_name'] ?? 'Abteilung')).' · '.trim((string)($mailContext['email'] ?? ''));
         }
         $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];

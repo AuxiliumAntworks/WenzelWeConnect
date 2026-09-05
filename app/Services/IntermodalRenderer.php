@@ -16,7 +16,7 @@ final class IntermodalRenderer
         if (trim((string)($row['street'] ?? '')) !== '') { $parts[] = trim((string)$row['street']); }
         $place = trim(trim((string)($row['zip'] ?? '')).' '.trim((string)($row['city'] ?? '')));
         if ($place !== '') { $parts[] = $place; }
-        $country = offer_destination_country_label((string)($row['country'] ?? ''));
+        $country = \App\Views\OfferDestinationRenderer::countryLabel((string)($row['country'] ?? ''));
         if ($country !== '') { $parts[] = $country; }
         return implode(', ', $parts);
     }

@@ -19,7 +19,7 @@ final class CustomerShowService
     ob_start();
     try {
     require_login(); Auth::requirePermission('customers.view'); $id=(int)($_GET['id'] ?? 0); $pdo=Database::pdo();
-    try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
+    try { \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts show init failed: '.$e->getMessage()); }
     try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms show init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy show init failed: '.$e->getMessage()); }
     try { wenzel_customer_addresses_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer addresses show init failed: '.$e->getMessage()); }

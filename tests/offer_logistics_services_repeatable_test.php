@@ -4,9 +4,9 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $migration = file_get_contents($root.'/_database/migrations/260_offer_logistics_services_repeatable.sql');
 $actionService = file_get_contents($root.'/app/Services/OfferBlockActionService.php');
-$legacy = file_get_contents($root.'/public/index.php');
+$numbering = file_get_contents($root.'/app/Services/OfferBlockNumberingService.php');
 
-foreach ([$migration, $actionService, $legacy] as $source) {
+foreach ([$migration, $actionService, $numbering] as $source) {
     if (!is_string($source)) {
         throw new RuntimeException('required logistics repeatability source unavailable');
     }
@@ -24,12 +24,17 @@ if (!str_contains($actionService, "if (empty(\$block['is_repeatable']))")) {
 }
 
 foreach ([
-    'offer_logistics_group_sections',
-    'offer_logistics_group_selected_child_ids',
-    'offer_logistics_group_admin_number_map',
+    'logisticsGroupNumberMap',
 ] as $functionName) {
-    if (!str_contains($legacy, 'function '.$functionName.'(')) {
+    if (!str_contains($numbering, 'public static function '.$functionName.'(')) {
         throw new RuntimeException('Instanzbezogene Logistiklogik fehlt: '.$functionName);
+    }
+}
+
+$context = file_get_contents($root.'/app/Services/OfferLogisticsContextService.php');
+foreach (['groupSections', 'selectedChildIds'] as $method) {
+    if (!str_contains($context, 'function '.$method.'(')) {
+        throw new RuntimeException('Instanzbezogener Logistikkontext fehlt: '.$method);
     }
 }
 

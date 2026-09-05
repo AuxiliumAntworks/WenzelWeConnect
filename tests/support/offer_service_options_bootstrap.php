@@ -22,6 +22,17 @@ final class ServiceOptionsTestPdo extends \Pdo\Sqlite
         if (str_contains($query, 'FROM offer_service_options')) { $this->catalogReads++; }
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
+    public function prepare(string $query, array $options = []): PDOStatement|false {
+        // Equivalent SQLite upsert for the structure service's default rules.
+        $query = str_replace('ON DUPLICATE KEY UPDATE area_key=area_key', 'ON CONFLICT(area_key) DO NOTHING', $query);
+        // SQLite lacks UPDATE ... LIMIT. The template fixture has a unique ID,
+        // so the unchanged id/offer_id predicate already limits this to one row.
+        if (str_starts_with($query, 'UPDATE offer_block_instances SET ')
+            && str_ends_with($query, ' WHERE id=:id AND offer_id=:offer_id LIMIT 1')) {
+            $query = substr($query, 0, -strlen(' LIMIT 1'));
+        }
+        return parent::prepare($query, $options);
+    }
 }
 $serviceOptionsPdo = new ServiceOptionsTestPdo();
 (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, $serviceOptionsPdo);

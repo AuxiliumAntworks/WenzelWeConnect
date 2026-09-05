@@ -281,7 +281,7 @@ final class OfferPriceRequestService
         $stmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
         $block = $stmt->fetch();
         if (!$block) { redirect('/admin/offers/show?id='.$offerId); }
-        if (offer_block_editor_kind($block) !== 'freight_spot') { redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_takeover_error=invalid_target'); }
+        if (\App\Services\OfferBlockEditorRegistry::kind($block) !== 'freight_spot') { redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&spot_takeover_error=invalid_target'); }
     
         $options = \App\Services\SpotPriceRequestService::offerBlockOptions($pdo, $offerId);
         page_start('Schnell-Preisanfrage suchen', 'Geeignete Tagespreis-Preisanfrage auswählen und direkt in den Frachtkosten-SPOT-Baustein übernehmen.');

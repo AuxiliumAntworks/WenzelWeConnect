@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 $root=dirname(__DIR__);
 $controller=file_get_contents($root.'/app/Http/Controller/OfferBlockTemplateController.php');
-$legacy=file_get_contents($root.'/public/index.php');
+$ordering=file_get_contents($root.'/app/Services/OfferBlockOrderingService.php');
+$numbering=file_get_contents($root.'/app/Services/OfferBlockNumberingService.php');
 $view=file_get_contents($root.'/app/Views/settings/block-templates.php');
 $styles=file_get_contents($root.'/public/assets/admin/block-templates.css');
-foreach([$controller,$legacy,$view,$styles] as $source){
+foreach([$controller,$ordering,$numbering,$view,$styles] as $source){
     if(!is_string($source)){throw new RuntimeException('block template ordering source unavailable');}
 }
 
@@ -16,13 +17,13 @@ if(!str_contains($controller,"db_column_exists('offer_blocks', 'structure_area_k
 if(!str_contains($controller,"b.structure_area_key")||!str_contains($controller,'$sectorSelect.$structureSelect')){
     throw new RuntimeException('canonical block structure is not loaded for template display');
 }
-if(!str_contains($controller,'offer_sort_block_templates($blocks)')){
+if(!str_contains($controller,'OfferBlockOrderingService::sortTemplates($blocks)')){
     throw new RuntimeException('block template page does not apply canonical ordering');
 }
-foreach(['function offer_block_template_structure_rules()','FROM offer_structure_rules ORDER BY sort_order,id','function offer_block_template_structure_order_map(?array $rules = null)','$children[$parent][] = $area','foreach (($children[$area] ?? []) as $childArea)','OfferStructureService::area($a)','$orderMap[$areaA]'] as $needle){
-    if(!str_contains($legacy,$needle)){throw new RuntimeException('canonical template comparator incomplete: '.$needle);}
+foreach(['public static function templateStructureRules()','FROM offer_structure_rules ORDER BY sort_order,id','public static function templateStructureOrderMap(?array $rules = null)','$children[$parent][] = $area','foreach (($children[$area] ?? []) as $childArea)','OfferStructureService::area($a)','$orderMap[$areaA]'] as $needle){
+    if(!str_contains($ordering,$needle)){throw new RuntimeException('canonical template comparator incomplete: '.$needle);}
 }
-if(!str_contains($legacy,'$structureRulesByArea[$area]')||!str_contains($legacy,"\$areaRule['parent_key']")){
+if(!str_contains($numbering,'$structureRulesByArea[$area]')||!str_contains($numbering,"\$areaRule['parent_key']")){
     throw new RuntimeException('template numbering does not use the configured offer-structure parent');
 }
 if(!str_contains($view,'Die Reihenfolge folgt automatisch derselben Struktur wie im Angebot.')){

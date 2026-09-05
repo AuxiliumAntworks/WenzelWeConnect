@@ -1,13 +1,11 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/offer_service_options_bootstrap.php';
-$GLOBALS['serviceCountry'] = 'AT';
-$GLOBALS['serviceFreightType'] = 'ltl';
-function offer_destination_recipient_country_for_logistics_child(int $offerId, int $blockId): string { return $GLOBALS['serviceCountry']; }
-function offer_logistics_freight_type_for_child(int $offerId, int $blockId): string { return $GLOBALS['serviceFreightType']; }
-function offer_logistics_freight_type_label(string $type): string { return strtoupper($type); }
-function offer_selected_transit_service_id_for_logistics_child(int $offerId, int $blockId): int { return 1; }
-function offer_blocks_for_context(int $offerId): array { return []; }
+require_once __DIR__.'/offer_logistics_context_bootstrap.php';
+logisticsTestBlock(100, 'logistics.services', [], 0, 1, 1);
+logisticsTestBlock(101, 'route.destinations', ['destinations'=>['delivery'=>['country'=>'AT']]], 100, 1, 2);
+logisticsTestBlock(102, 'freight.table', ['freight_type'=>'ltl'], 100, 1, 3);
+logisticsTestBlock(11, 'surcharge.transit_time', ['selected_service_id'=>1], 100, 1, 4);
+logisticsTestBlock(10, 'surcharge.additional_services', [], 100, 1, 5);
 
 $serviceRows = [
     [1, 'Standard AT', 'transit_time', 'ltl', '["AT"]', '0', 1],

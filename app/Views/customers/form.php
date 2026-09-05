@@ -360,14 +360,14 @@ if(result && result.textContent.indexOf("VIES") !== -1){
 $logoPreview = (!empty($customer['customer_logo_path']) && $id) ? '<div class="uk-margin-small-top"><img src="'.e(customer_logo_url($id)).'" alt="Kundenlogo" style="max-width:220px;max-height:90px;object-fit:contain;border:1px solid #e5e5e5;background:#fff;padding:8px;border-radius:8px"></div><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="remove_customer_logo" value="1"> Kundenlogo entfernen</label>' : '<div class="w-small w-muted">Noch kein Kundenlogo hinterlegt.</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="offers" data-section-title="Angebote & Darstellung" data-section-description="Kundenlogo und Standard-Zuständigkeiten für neue Angebote." data-section-icon="file-text"><h3 class="w-section-title">Angebote & Darstellung</h3><div class="w-small w-muted">Kundenlogo und Standard-Zuständigkeiten für neue Angebote.</div></div>';
 echo '<div class="uk-width-1-1"><label>Kundenlogo für Deckseite</label><input class="uk-input" type="file" name="customer_logo_file" accept=".jpg,.jpeg,.png,.webp,.svg,image/*"><div class="w-small w-muted">Wird auf der Angebots-Deckseite rechts ausgerichtet ca. 10 cm von oben platziert. Erlaubt: JPG, PNG, WEBP, SVG; maximal 5 MB.</div>'.$logoPreview.'</div>';
-$customerDefaultProcessorOptions = wenzel_contact_options_for_offer_role($pdo, 'processor');
-$customerDefaultSalesOptions = wenzel_contact_options_for_offer_role($pdo, 'sales');
+$customerDefaultProcessorOptions = \App\Services\OfferContactRoleService::options($pdo, 'processor');
+$customerDefaultSalesOptions = \App\Services\OfferContactRoleService::options($pdo, 'sales');
 echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bottom">Standard-Zuständigkeit für Angebote</h4><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
-foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(wenzel_contact_option_label($wc)).'</option>'; }
+foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
 echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label><select class="uk-select" name="default_sales_contact_id"><option value="0">Kein Standard-Außendienst</option>';
-foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(wenzel_contact_option_label($wc)).'</option>'; }
+foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
 $loadSecuringText = (string)($loadSecuringProfile['text'] ?? '');
 $loadSecuringImages = (array)($loadSecuringProfile['images'] ?? []);

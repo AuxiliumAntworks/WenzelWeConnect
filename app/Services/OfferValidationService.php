@@ -130,14 +130,14 @@ final class OfferValidationService
         $rawData = (string)($block['data_json'] ?? '');
         if ($rawData !== '') { $decoded=json_decode($rawData,true); if(is_array($decoded)){ $data=$decoded; } }
     
-        if (offer_is_contact_placeholder_block($block)) {
-            $source = offer_contact_placeholder_source($block, $data);
+        if (\App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block)) {
+            $source = \App\Services\OfferContactBlockService::placeholderSource($block, $data);
             if ($source === 'contact_persons') {
                 $offerId = (int)($block['offer_id'] ?? 0);
                 if ($offerId <= 0) { return false; }
                 try {
                     $pdo = Database::pdo();
-                    $visibleSql = wenzel_offer_contact_assignment_visible_sql($pdo);
+                    $visibleSql = \App\Services\OfferContactAssignmentService::visibleSql($pdo);
                     $stmt = $pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
                     $stmt->execute([':id'=>$offerId]);
                     return (int)$stmt->fetchColumn() > 0;
@@ -150,7 +150,7 @@ final class OfferValidationService
             return ((int)($freightCountsByBlock[(int)$block['id']] ?? 0)) > 0;
         }
         if (str_contains($blockCode,'destination') || str_contains($groupCode,'destination') || $type === 'destination') {
-            $dest = function_exists('offer_normalize_destinations') ? offer_normalize_destinations($data) : ($data['destinations'] ?? []);
+            $dest = method_exists(\App\Services\OfferDestinationService::class, 'normalize') ? \App\Services\OfferDestinationService::normalize($data) : ($data['destinations'] ?? []);
             $pickup = $dest['pickup'] ?? []; $delivery = $dest['delivery'] ?? [];
             $pickupFilled = trim((string)($pickup['street']??'').(string)($pickup['zip']??'').(string)($pickup['city']??'').(string)($pickup['name']??'')) !== '';
             $deliveryFilled = trim((string)($delivery['street']??'').(string)($delivery['zip']??'').(string)($delivery['city']??'').(string)($delivery['name']??'')) !== '';
@@ -288,7 +288,7 @@ final class OfferValidationService
                 foreach ($stmt->fetchAll() as $row) {
                     $data = json_decode((string)($row['data_json'] ?? ''), true);
                     if (!is_array($data)) { continue; }
-                    $dest = function_exists('offer_normalize_destinations') ? offer_normalize_destinations($data) : ($data['destinations'] ?? []);
+                    $dest = method_exists(\App\Services\OfferDestinationService::class, 'normalize') ? \App\Services\OfferDestinationService::normalize($data) : ($data['destinations'] ?? []);
                     foreach (['pickup','delivery'] as $role) {
                         $value = $dest[$role]['country'] ?? $dest[$role]['country_code'] ?? '';
                         foreach (self::countryCodesFromValue($pdo, $value) as $code) { $codes[$code] = $code; }
@@ -488,7 +488,7 @@ final class OfferValidationService
     }
     
     public static function isDailyPriceBlock(array $block): bool {
-        $kind = function_exists('offer_block_editor_kind') ? offer_block_editor_kind($block) : '';
+        $kind = method_exists(\App\Services\OfferBlockEditorRegistry::class, 'kind') ? \App\Services\OfferBlockEditorRegistry::kind($block) : '';
         $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
         $blob = self::blockBlob($block);
         return $kind === 'freight_spot'
@@ -524,7 +524,7 @@ final class OfferValidationService
     }
     
     public static function spotRows(array $block): array {
-        $data = function_exists('offer_block_effective_instance_data') ? offer_block_effective_instance_data($block) : [];
+        $data = method_exists(\App\Services\OfferBlockDataService::class, 'effectiveInstanceData') ? \App\Services\OfferBlockDataService::effectiveInstanceData($block) : [];
         $rows = is_array($data['spot_rows'] ?? null) ? $data['spot_rows'] : [];
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($rows);
         $rows = \App\Services\OfferFreightSpotService::filterBusinessRows($rows);
@@ -615,10 +615,10 @@ final class OfferValidationService
                 $context['contact_container'] = true;
                 foreach ($children as $child) {
                     $childArea = true ? OfferStructureService::area($child) : '';
-                    if ($childArea === 'contact_company' || (function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($child))) {
+                    if ($childArea === 'contact_company' || (method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($child))) {
                         $context['company_contact_nested'] = true;
                     }
-                    if ($childArea === 'contact_booking' || (function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($child))) {
+                    if ($childArea === 'contact_booking' || (method_exists(\App\Services\OfferContactBlockService::class, 'isBooking') && \App\Services\OfferContactBlockService::isBooking($child))) {
                         $context['booking_contact_nested'] = true;
                     }
                 }
@@ -730,7 +730,7 @@ final class OfferValidationService
     
         if (self::ruleActive('internal_contact')) {
             try {
-                $visibleSql = wenzel_offer_contact_assignment_visible_sql($pdo);
+                $visibleSql = \App\Services\OfferContactAssignmentService::visibleSql($pdo);
                 $contactStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_contact_assignments WHERE offer_id=:id AND '.$visibleSql.'=1');
                 $contactStmt->execute([':id'=>$offerId]);
                 if((int)$contactStmt->fetchColumn()===0){
@@ -906,7 +906,7 @@ final class OfferValidationService
                 if(!$required){ continue; }
     
                 // Tagespreis, Deckblatt und Kontaktstruktur werden bereits präziser durch die Modul-/Basisregeln geprüft.
-                if (self::isDailyPriceBlock($block) || self::isDailyTermsBlock($block) || self::isCoverCustomerBlock($block) || offer_is_contact_placeholder_block($block) || offer_is_contact_group_block($block)) {
+                if (self::isDailyPriceBlock($block) || self::isDailyTermsBlock($block) || self::isCoverCustomerBlock($block) || \App\Services\OfferBlockEditorRegistry::isContactPlaceholder($block) || \App\Services\OfferContactBlockService::isGroup($block)) {
                     continue;
                 }
     

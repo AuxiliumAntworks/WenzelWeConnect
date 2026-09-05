@@ -8,7 +8,7 @@ $legacy = (string) file_get_contents($root.'/public/index.php');
 foreach ([
     "->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC)" => $routes,
     "->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC)" => $routes,
-    "offer_wenzel_contact_by_role((int) \$offer['id'], \$role)" => $service,
+    "OfferContactAssignmentService::visibleContactByRole((int) \$offer['id'], \$role)" => $service,
     '$storageRoot.DIRECTORY_SEPARATOR' => $service,
     'wenzel_track_offer_public_pdf_access' => $service,
     "header('Content-Type: application/pdf')" => $service,

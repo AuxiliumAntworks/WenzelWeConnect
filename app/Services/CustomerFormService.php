@@ -24,7 +24,7 @@ final class CustomerFormService
     if ($newsletterDeliveryId>0) { Auth::requirePermission('newsletters.manage'); }
     try { customer_numbering_ensure_defaults($pdo); } catch (Throwable $e) { error_log('Customer numbering init failed: '.$e->getMessage()); }
     try { wenzel_customer_defaults_ensure($pdo); } catch (Throwable $e) { error_log('Customer defaults init failed: '.$e->getMessage()); }
-    try { wenzel_customer_default_offer_contacts_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
+    try { \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo); } catch (Throwable $e) { error_log('Customer default offer contacts init failed: '.$e->getMessage()); }
     try { wenzel_customer_payment_terms_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer payment terms init failed: '.$e->getMessage()); }
     try { wenzel_customer_company_hierarchy_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer company hierarchy init failed: '.$e->getMessage()); }
     try { wenzel_customer_request_access_schema_ensure($pdo); } catch (Throwable $e) { error_log('Customer request access edit init failed: '.$e->getMessage()); }
@@ -115,8 +115,8 @@ final class CustomerFormService
             'internal_note'=>trim((string)($_POST['internal_note'] ?? '')),
             'cas_notes'=>wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
-            'default_processor_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
-            'default_sales_contact_id'=>wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
+            'default_processor_contact_id'=>\App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
+            'default_sales_contact_id'=>\App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
             'default_delivery_equipment'=>\App\Services\PublicRequestFormatter::equipmentNormalize((string)($_POST['default_delivery_equipment'] ?? '')),
             'default_loading_time_from'=>$loadingScheduleFirst['from'] ?: null,
             'default_loading_time_to'=>$loadingScheduleFirst['to'] ?: null,
@@ -240,8 +240,8 @@ final class CustomerFormService
         if ($id > 0 && (db_column_exists('customers','default_processor_contact_id') || db_column_exists('customers','default_sales_contact_id'))) {
             $defaultSets = [];
             $defaultParams = [':id'=>$id];
-            $defaultProcessorId = wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : 0;
-            $defaultSalesId = wenzel_contact_is_valid_for_offer_role($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : 0;
+            $defaultProcessorId = \App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : 0;
+            $defaultSalesId = \App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : 0;
             if (db_column_exists('customers','default_processor_contact_id')) { $defaultSets[] = 'default_processor_contact_id=:default_processor_contact_id'; $defaultParams[':default_processor_contact_id'] = $defaultProcessorId > 0 ? $defaultProcessorId : null; }
             if (db_column_exists('customers','default_sales_contact_id')) { $defaultSets[] = 'default_sales_contact_id=:default_sales_contact_id'; $defaultParams[':default_sales_contact_id'] = $defaultSalesId > 0 ? $defaultSalesId : null; }
             if ($defaultSets) { $pdo->prepare('UPDATE customers SET '.implode(', ', $defaultSets).' WHERE id=:id')->execute($defaultParams); }

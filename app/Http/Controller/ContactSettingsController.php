@@ -24,7 +24,7 @@ final class ContactSettingsController extends AbstractController
                 if (!db_table_exists($pdo, 'wenzel_contact_roles')) {
                     $pdo->exec("CREATE TABLE IF NOT EXISTS wenzel_contact_roles (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, code VARCHAR(80) NOT NULL, name VARCHAR(150) NOT NULL, sort_order INT UNSIGNED NOT NULL DEFAULT 100, is_active TINYINT(1) NOT NULL DEFAULT 1, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, UNIQUE KEY uq_wenzel_contact_roles_code (code)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
                 }
-                wenzel_contact_area_roles_schema_ensure($pdo);
+                \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES ('Stückgut',10,1,NOW(),NOW()),('LTL/FTL national',20,1,NOW(),NOW()),('LTL/FTL international',30,1,NOW(),NOW()),('Intermodal / Schiene',40,1,NOW(),NOW()),('Seefracht',50,1,NOW(),NOW()),('Luftfracht',60,1,NOW(),NOW()),('Sondertransporte',70,1,NOW(),NOW()),('Lager',80,1,NOW(),NOW())");
                 $pdo->exec("INSERT IGNORE INTO wenzel_contact_roles (code, name, sort_order, is_active, created_at, updated_at) VALUES ('processor','Innendienst',10,1,NOW(),NOW()),('sales','Außendienst',20,1,NOW(),NOW()),('dispatcher','Disponent',30,1,NOW(),NOW()),('area_lead','Bereichsleitung',40,1,NOW(),NOW()),('mailbox','Auftragsmail',50,1,NOW(),NOW()),('department_head','Bereichsleitung',60,1,NOW(),NOW()),('management','Geschäftsführung',70,1,NOW(),NOW())");
                 if (!db_has_column($pdo, 'wenzel_contacts', 'first_name')) { $pdo->exec("ALTER TABLE wenzel_contacts ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); }
@@ -190,7 +190,7 @@ final class ContactSettingsController extends AbstractController
                             $pdo->prepare('INSERT INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES (:name,:sort_order,:is_active,NOW(),NOW())')->execute($data);
                             $id = (int)$pdo->lastInsertId();
                         }
-                        wenzel_contact_area_role_save($pdo, $id, is_array($_POST['area_leads'] ?? null) ? $_POST['area_leads'] : [], is_array($_POST['area_dispatchers'] ?? null) ? $_POST['area_dispatchers'] : []);
+                        \App\Services\OfferContactAreaService::saveAreaRoles($pdo, $id, is_array($_POST['area_leads'] ?? null) ? $_POST['area_leads'] : [], is_array($_POST['area_dispatchers'] ?? null) ? $_POST['area_dispatchers'] : []);
                     }
                     redirect('/admin/settings/contacts?saved=1#areas');
                 }
@@ -210,12 +210,7 @@ final class ContactSettingsController extends AbstractController
                         }
                     }
                     if ($contactId > 0) {
-                        wenzel_contact_responsibilities_save(
-                            $pdo,
-                            $contactId,
-                            is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [],
-                            is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []
-                        );
+                        \App\Services\OfferContactAreaService::saveResponsibilities($pdo, $contactId, is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [], is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []);
                     }
                     redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#areas');
                 }
@@ -337,7 +332,7 @@ final class ContactSettingsController extends AbstractController
                                 $exec[':id'] = $id;
                                 $pdo->prepare('UPDATE wenzel_contacts SET ' . implode(', ', $sets) . ' WHERE id=:id')->execute($exec);
                                 if (!$editingDeletedContact) {
-                                    wenzel_contact_area_role_sync_primary($pdo, $id, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                                    \App\Services\OfferContactAreaService::syncPrimary($pdo, $id, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
                                 }
                             } else {
                                 // Neue Ansprechpartner robust und nachvollziehbar anlegen.
@@ -405,7 +400,7 @@ final class ContactSettingsController extends AbstractController
                                     'contact.created',
                                     ['table_name'=>'wenzel_contacts','record_id'=>(string)$newContactId]
                                 );
-                                wenzel_contact_area_role_sync_primary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
+                                \App\Services\OfferContactAreaService::syncPrimary($pdo, $newContactId, (int)($keep[':area_id'] ?? 0), (int)($keep[':role_id'] ?? 0));
                             }
                             redirect('/admin/settings/contacts?'.$deletedContactReturn.'saved=1#contacts');
                         } catch (Throwable $contactSaveException) {
@@ -517,7 +512,7 @@ final class ContactSettingsController extends AbstractController
                 $contactForm['first_name'] = $contactNameParts['first_name'];
                 $contactForm['last_name'] = $contactNameParts['last_name'];
             }
-            if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = wenzel_contact_signature_height_mm($contactForm); }
+            if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = \App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm); }
             if (!isset($contactForm['signature_offset_y_mm']) || (float)$contactForm['signature_offset_y_mm'] < 0) { $contactForm['signature_offset_y_mm'] = 0; }
         
         echo $this->render('settings/contacts', get_defined_vars());

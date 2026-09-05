@@ -54,7 +54,7 @@ final class OfferPdfService
             $nativeIntroParts = [];
             foreach (($rows['blocks'] ?? []) as $candidateBlock) {
                 if (!offer_is_intro_pdf_block($candidateBlock)) { continue; }
-                $candidateData = offer_block_effective_instance_data($candidateBlock);
+                $candidateData = \App\Services\OfferBlockDataService::effectiveInstanceData($candidateBlock);
                 if (offer_block_page_flow_mode($candidateBlock, $candidateData) !== 'none') { $nativeIntroSeparate = true; }
                 $candidateContent = offer_block_content_should_render_in_pdf($candidateBlock, $candidateData)
                     ? offer_content_plain_for_pdf(trim((string)($candidateBlock['content'] ?? '')), $offer, (int)$offer['id'])
@@ -68,8 +68,8 @@ final class OfferPdfService
             // Seite 1 - Deckblatt
             // In der Standarddarstellung folgen Titel, Metadaten und Einleitung im Fluss.
             // Die bisherige untere Deckblattposition bleibt für die getrennte Variante erhalten.
-            $processorContact = offer_wenzel_contact_by_role((int)$offer['id'], 'processor');
-            $salesContact = offer_wenzel_contact_by_role((int)$offer['id'], 'sales');
+            $processorContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'processor');
+            $salesContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'sales');
     
             if (method_exists($pdf, 'setYFromTop')) {
                 $pdf->setYFromTop($nativeIntroSeparate ? 470 : 55);
@@ -172,7 +172,7 @@ final class OfferPdfService
                     $pdf->heading($title, max(12, $pdfFontSizeHeading - 2));
                 }
                 if (offer_is_freight_matrix_block($b)) {
-                    $blockData = offer_block_effective_instance_data($b);
+                    $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
                     $freightRowsForBlock = offer_pdf_freight_rows_for_block($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
                     $groups = offer_freight_matrix_groups($freightRowsForBlock, (int)$b['id']);
                     if ($groups) { $freightMatrixRendered = true;
@@ -232,7 +232,7 @@ final class OfferPdfService
                     }
                     continue;
                 }
-                $blockData = offer_block_effective_instance_data($b);
+                $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
                 $blockContent = wenzel_offer_is_payment_terms_block($b)
                     ? wenzel_offer_payment_terms_content_template()
                     : trim((string)($b['content'] ?? ''));

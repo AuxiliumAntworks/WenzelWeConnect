@@ -36,4 +36,167 @@ final class OfferBlockEditorRegistry
             'contact_placeholder' => 'Kontakt-Platzhalter / gesperrt',
         ]);
     }
+
+    public static function isFuelSurcharge(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? '')));
+        return $code === 'surcharge.fuel';
+    }
+
+    public static function isContactPlaceholder(array $block): bool {
+        if (method_exists(self::class, 'isContactGroup') && self::isContactGroup($block)) { return false; }
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
+        $type = strtolower(trim((string)($block['block_type'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
+        $name = strtolower(trim((string)($block['name'] ?? $block['library_name'] ?? $block['title'] ?? '')));
+        $config = \App\Services\OfferBlockDataService::config($block);
+        $editor = strtolower(trim((string)($config['editor'] ?? '')));
+
+        if (in_array($editor, ['contact_placeholder','placeholder_contact','system_contact','locked_contact'], true)) {
+            return true;
+        }
+        if ($type === 'contact') {
+            return true;
+        }
+        if (in_array($group, ['contact','contacts','company_contact','wenzel_contact','contact_persons','ansprechpartner','booking_contact','booking_contacts'], true)) {
+            return true;
+        }
+        if (in_array($code, [
+            'contact','kontakt','wenzel.contact','wenzel_contact','company.contact','company_contact',
+            'wenzel.company_contact','wenzel.booking_contact_placeholder','wenzel.contact_placeholder','wenzel.contact_persons_placeholder'
+        ], true)) {
+            return true;
+        }
+        if ((str_contains($code, 'contact') || str_contains($code, 'kontakt')) && !str_contains($code, 'customer')) {
+            return true;
+        }
+        if ((str_contains($name, 'kontakt') || str_contains($name, 'contact') || str_contains($name, 'ansprechpartner')) && (str_contains($name, 'wenzel') || str_contains($name, 'firmen') || $type === 'contact')) {
+            return true;
+        }
+        return false;
+    }
+
+    public static function contactPlaceholderDefaultSource(array $block): string {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
+        $name = strtolower(trim((string)($block['name'] ?? $block['library_name'] ?? $block['title'] ?? '')));
+
+        // Harte fachliche Trennung:
+        // Kontakt = Wenzel-Firmendaten, Ansprechpartner = alle Ansprechpartner nach Abteilungen.
+        if ($code === 'wenzel.booking_contact_placeholder' || in_array($group, ['booking_contact','booking_contacts','order_booking','auftragsbuchung'], true) || str_contains($name, 'auftragsbuchung')) {
+            return 'booking_contact';
+        }
+        if ($code === 'wenzel.contact_persons_placeholder' || in_array($group, ['contact_persons','ansprechpartner'], true) || str_contains($name, 'ansprechpartner')) {
+            return 'contact_persons';
+        }
+        if ($code === 'wenzel.contact_placeholder' || in_array($group, ['contact','company_contact','corporate_contact','wenzel_company_contact'], true) || str_contains($name, 'kontakt')) {
+            return 'company_contact';
+        }
+        return 'company_contact';
+    }
+
+    public static function isContactGroup(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
+        $name = strtolower(trim((string)($block['name'] ?? $block['library_name'] ?? $block['title'] ?? '')));
+        $config = \App\Services\OfferBlockDataService::config($block);
+        $editor = strtolower(trim((string)($config['editor'] ?? '')));
+        return in_array($editor, ['contact_group','contacts_group','kontakt_gesamt','ueberbaustein_kontakt'], true)
+            || in_array($code, ['wenzel.contact_group','contact.group','contacts.group','kontakt.gesamt','wenzel.kontakt_gesamt'], true)
+            || in_array($group, ['contact_group','contacts_group','kontakt_gesamt','gesamt_kontakt'], true)
+            || (str_contains($name, 'gesamtkontakt') || str_contains($name, 'gesamt-kontakt') || str_contains($name, 'kontakt gesamt'));
+    }
+
+    public static function kind(array $block): string {
+        if (self::isContactGroup($block)) {
+            return 'contact_group';
+        }
+        if (self::isContactPlaceholder($block)) {
+            return 'contact_placeholder';
+        }
+        $earlyCode = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+        if (in_array($earlyCode, ['warehouse.logistics','logistics.warehouse','lagerlogistik'], true)) { return 'warehouse_logistics'; }
+        if (in_array($earlyCode, ['intermodal.delivery','intermodal.route','logistics.intermodal','intermodale.zustellung'], true)) { return 'intermodal_route'; }
+        if (in_array($earlyCode, ['sea.freight','seafreight.offer','seefracht.angebot'], true)) { return 'sea_freight'; }
+        if (in_array($earlyCode, ['wenzel.contact_group','contact.group','contacts.group','kontakt.gesamt'], true)) {
+            return 'contact_group';
+        }
+        if (in_array($earlyCode, ['logistics.services','logistics.bundle','logistik.leistungen'], true)) {
+            return 'logistics_group';
+        }
+        if ($earlyCode === 'freight.spot' || $earlyCode === 'freight_costs.spot') {
+            return 'freight_spot';
+        }
+        if ($earlyCode === 'surcharge.svs') {
+            return 'scale';
+        }
+        if (self::isFuelSurcharge($block)) {
+            return 'scale';
+        }
+        $config = \App\Services\OfferBlockDataService::config($block);
+        $editor = strtolower(trim((string)($config['editor'] ?? '')));
+        if (in_array($editor, ['warehouse_logistics','warehouse','lagerlogistik'], true)) { return 'warehouse_logistics'; }
+        if (in_array($editor, ['intermodal_route','intermodal','intermodale_zustellung'], true)) { return 'intermodal_route'; }
+        if (in_array($editor, ['sea_freight','seafreight','seefracht'], true)) { return 'sea_freight'; }
+        if (in_array($editor, ['destination','destinationen','destinations'], true)) {
+            return 'destination';
+        }
+        if (in_array($editor, ['service_options','services','leistungen','laufzeiten'], true)) {
+            return 'service_options';
+        }
+        if (in_array($editor, ['free_text','text','freitext'], true)) {
+            return 'free_text';
+        }
+        if (in_array($editor, ['scale','staffel'], true)) {
+            return 'scale';
+        }
+        if (in_array($editor, ['freight_spot','spot_freight','spot'], true)) {
+            return 'freight_spot';
+        }
+        if (in_array($editor, ['logistics_group','logistics_bundle','logistik_leistungen','ueberbaustein_logistik'], true)) {
+            return 'logistics_group';
+        }
+        if (in_array($editor, ['contact_group','contacts_group','kontakt_gesamt','ueberbaustein_kontakt'], true)) {
+            return 'contact_group';
+        }
+        if (in_array($editor, ['table','tabelle'], true)) {
+            return 'table';
+        }
+        $code = strtolower((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? ''));
+        if (in_array($code, ['intermodal.delivery','intermodal.route','logistics.intermodal'], true) || str_contains($code, 'intermodal')) {
+            return 'intermodal_route';
+        }
+        if ($code === 'sea.freight' || str_contains($code, 'sea.freight')) {
+            return 'sea_freight';
+        }
+        if ($code === 'freight.spot' || str_contains($code, 'freight.spot')) {
+            return 'freight_spot';
+        }
+        if ($code === 'logistics.services' || str_contains($code, 'logistics.bundle') || str_contains($code, 'logistik.leistungen')) {
+            return 'logistics_group';
+        }
+        if ($code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'kontakt.gesamt')) {
+            return 'contact_group';
+        }
+        if (str_contains($code, 'destination')) {
+            return 'destination';
+        }
+        if (in_array($code, ['surcharge.transit_time','transit_time'], true) || str_contains($code, 'laufzeit') || str_contains($code, 'transit_time')) {
+            return 'service_options';
+        }
+        // Zusatzleistungen verwenden seit v151 dieselbe zentrale Leistungsdatenbasis wie Laufzeiten.
+        // Bestehende Datenbanken können ältere Baustein-Konfigurationen ohne config_json enthalten;
+        // deshalb muss die Erkennung zusätzlich über den Baustein-Code erfolgen. Ohne diese
+        // Fallback-Erkennung wird der Baustein im PDF als Freitext behandelt und die automatisch
+        // erzeugten Zusatzleistungen werden nicht ausgegeben.
+        if (in_array($code, ['surcharge.additional_services','additional_services'], true) || str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung')) {
+            return 'service_options';
+        }
+        if (str_contains($code, '.scale') || str_contains($code, 'staffel')) {
+            return 'scale';
+        }
+        if (str_contains($code, '.table') || str_contains($code, 'tabelle')) {
+            return 'table';
+        }
+        return 'free_text';
+    }
 }

@@ -204,7 +204,7 @@ final class TenderMailService
     public static function finalDocumentsTemplateMap(array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): array {
         $userName = (string)($user['name'] ?? $user['username'] ?? '');
         $userEmail = (string)($user['email'] ?? '');
-        $userSignature = wenzel_user_effective_signature_plain($user);
+        $userSignature = \App\Services\OfferSignatureService::effectiveUserPlain($user, \current_user_id());
         $documentNames = [];
         foreach ($documents as $doc) {
             $name = trim((string)($doc['original_name'] ?? ''));

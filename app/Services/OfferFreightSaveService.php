@@ -30,7 +30,7 @@ final class OfferFreightSaveService
                 $widthCm = trim((string)($_POST['freight_width_cm'] ?? ''));
                 $heightCm = trim((string)($_POST['freight_height_cm'] ?? ''));
                 $stackable = trim((string)($_POST['freight_stackable'] ?? ''));
-                if ($destinationCountry === '') { $destinationCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId) ?: 'AT'; }
+                if ($destinationCountry === '') { $destinationCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId) ?: 'AT'; }
                 if ($blockInstanceId > 0) {
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_origin_label', $originLabel);
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_matrix_assistant_destination_country', $destinationCountry);
@@ -128,7 +128,7 @@ final class OfferFreightSaveService
                     ];
                     $logisticsParentId = 0;
                     if ($blockInstanceId > 0) {
-                        $logisticsParent = offer_logistics_parent_for_child(offer_blocks_for_context($offerId), $blockInstanceId);
+                        $logisticsParent = \App\Services\OfferLogisticsContextService::parentForChild(\App\Services\OfferLogisticsContextService::blocksForOffer($offerId), $blockInstanceId);
                         $logisticsParentId = (int)($logisticsParent['id'] ?? 0);
                     }
     
@@ -229,7 +229,7 @@ final class OfferFreightSaveService
                     $stmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id AND is_active=1 LIMIT 1');
                     $stmt->execute([':id'=>$tariffSetId]);
                     $matrixSet = $stmt->fetch();
-                    $recipientCountryForInsert = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
+                    $recipientCountryForInsert = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
                     if ($matrixSet && $recipientCountryForInsert !== '') {
                         $matrixCountryForInsert = strtoupper(trim((string)($matrixSet['country_code'] ?? '')));
                         if ($matrixCountryForInsert === '' || $matrixCountryForInsert !== $recipientCountryForInsert) {
@@ -687,7 +687,7 @@ final class OfferFreightSaveService
                 // keine Stammmatrix-ID sauber übergeben wurde. Diese Werte sind Angebots-/Baustein-Overrides.
                 if ($blockInstanceId > 0) {
                     wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_type', $freightType);
-                    $logisticsParent = offer_logistics_parent_for_child(offer_blocks_for_context($offerId), $blockInstanceId);
+                    $logisticsParent = \App\Services\OfferLogisticsContextService::parentForChild(\App\Services\OfferLogisticsContextService::blocksForOffer($offerId), $blockInstanceId);
                     $logisticsParentId = (int)($logisticsParent['id'] ?? 0);
                     if ($logisticsParentId > 0) {
                         wenzel_offer_block_data_set($pdo, $logisticsParentId, 'freight_type', $freightType);
@@ -912,7 +912,7 @@ final class OfferFreightSaveService
         }
 
         wenzel_offer_block_data_set($pdo, $blockInstanceId, 'freight_type', $freightType);
-        $logisticsParent = offer_logistics_parent_for_child(offer_blocks_for_context($offerId), $blockInstanceId);
+        $logisticsParent = \App\Services\OfferLogisticsContextService::parentForChild(\App\Services\OfferLogisticsContextService::blocksForOffer($offerId), $blockInstanceId);
         $logisticsParentId = (int)($logisticsParent['id'] ?? 0);
         if ($logisticsParentId > 0) {
             wenzel_offer_block_data_set($pdo, $logisticsParentId, 'freight_type', $freightType);
@@ -937,13 +937,13 @@ final class OfferFreightSaveService
     private function resolveFreightType(int $offerId, int $blockInstanceId, mixed $postedType): string
     {
         if ($offerId > 0 && $blockInstanceId > 0) {
-            foreach (offer_blocks_for_context($offerId) as $block) {
+            foreach (\App\Services\OfferLogisticsContextService::blocksForOffer($offerId) as $block) {
                 if ((int)($block['id'] ?? 0) !== $blockInstanceId) { continue; }
-                $blockType = offer_logistics_freight_type_from_block($block);
+                $blockType = \App\Services\OfferLogisticsContextService::freightTypeFromBlock($block);
                 if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
                 break;
             }
         }
-        return offer_logistics_freight_type_normalize($postedType, 'piece_goods');
+        return \App\Services\OfferLogisticsContextService::normalizeFreightType($postedType, 'piece_goods');
     }
 }

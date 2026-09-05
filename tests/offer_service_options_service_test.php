@@ -26,19 +26,19 @@ foreach ([['service_options_source'=>'offer_snapshot'], ['service_options_source
 }
 $assert(Options::outputItems($block, ['service_options_source'=>'offer_snapshot', 'service_options'=>[]]) === [], 'Empty snapshot fell back to central prices.');
 $assert(Options::outputItems($block, [])[0]['price_value'] === '999', 'Non-snapshot offers lost central catalog behavior.');
-$GLOBALS['serviceCountry'] = 'DE';
+logisticsTestData(101, ['destinations'=>['delivery'=>['country'=>'DE']]]);
 $assert(Options::outputItems($block, ['service_options_source'=>'offer_snapshot','service_options'=>$snapshot]) === [], 'Snapshot bypassed recipient country filter.');
-$GLOBALS['serviceCountry'] = 'AT';
-$GLOBALS['serviceFreightType'] = 'ftl';
+logisticsTestData(101, ['destinations'=>['delivery'=>['country'=>'AT']]]);
+logisticsTestData(102, ['freight_type'=>'ftl']);
 $assert(Options::outputItems($block, ['service_options_source'=>'offer_snapshot','service_options'=>$snapshot]) === [], 'Snapshot bypassed freight type filter.');
-$GLOBALS['serviceFreightType'] = 'ltl';
+logisticsTestData(102, ['freight_type'=>'ltl']);
 $transit = ['id'=>11, 'offer_id'=>1, 'block_code'=>'surcharge.transit_time'];
 foreach ([2, 4, 999] as $invalidSelection) {
     $items = Options::outputItems($transit, ['selected_service_id'=>$invalidSelection]);
     $assert(count($items) === 1 && $items[0]['id'] === 1 && $items[0]['included'] && $items[0]['price_value'] === '', 'Invalid transit selection bypassed filters or acquired a surcharge.');
     $assert(Options::formData([], 'service', $transit, ['selected_service_id'=>$invalidSelection])['selectedId'] === 1, 'Editor did not correct invalid transit selection.');
 }
-$serviceOptionsPdo->exec("INSERT INTO offer_block_instances VALUES (1,1,'surcharge.transit_time',1,1,20,'{\"selected_service_id\":1}')");
+$serviceOptionsPdo->exec("INSERT INTO offer_block_instances (offer_id,is_enabled,block_code,document_sort_order,sort_order,id,data_json) VALUES (1,1,'surcharge.transit_time',1,1,20,'{\"selected_service_id\":1}')");
 $assert(Catalog::selectedTransitServiceIdForOffer(1) === 1 && Catalog::selectedTransitServiceIdForOffer(0) === 0, 'Stored transit selection lookup changed.');
 
 $_POST = ['service_title'=>['Must not be read']];

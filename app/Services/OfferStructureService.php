@@ -419,20 +419,20 @@ final class OfferStructureService
     
         $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
         $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
-        $kind = function_exists('offer_block_editor_kind') ? strtolower(trim((string)offer_block_editor_kind($block))) : '';
+        $kind = method_exists(\App\Services\OfferBlockEditorRegistry::class, 'kind') ? strtolower(trim((string)\App\Services\OfferBlockEditorRegistry::kind($block))) : '';
         $blob = self::lowerBlob($block);
     
         // Kanonische Bausteintypen haben immer Vorrang vor gespeicherten Altwerten.
         // Bestehende Angebote enthalten teilweise noch structure_area=general. Würde dieser
         // Wert zuerst ausgewertet, verlieren Logistik-Children ihre Hierarchie, Nummerierung
         // und die bereichsbezogene Pfeil-Reihung.
-        if (function_exists('offer_block_is_numbering_exempt') && offer_block_is_numbering_exempt($block)) { return 'front'; }
+        if (\App\Services\OfferBlockNumberingService::isExempt($block)) { return 'front'; }
         if (function_exists('wenzel_offer_is_payment_terms_block') && wenzel_offer_is_payment_terms_block($block)) { return 'logistics_payment_terms'; }
         if ($kind === 'logistics_group' || $code === 'logistics.services' || $code === 'logistics.bundle' || str_contains($code, 'logistics.') || str_contains($blob, 'logistik-leistungen')) { return 'logistics_container'; }
         if ($kind === 'contact_group' || $code === 'wenzel.contact_group' || $code === 'contact.group' || str_contains($code, 'contact.group')) { return 'contact_container'; }
-        if ($kind === 'contact_placeholder' && function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($block)) { return 'contact_company'; }
-        if ($kind === 'contact_placeholder' && function_exists('offer_is_contact_persons_pdf_block') && offer_is_contact_persons_pdf_block($block)) { return 'contact_persons'; }
-        if ($kind === 'contact_placeholder' && function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($block)) { return 'contact_booking'; }
+        if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($block)) { return 'contact_company'; }
+        if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isPersons') && \App\Services\OfferContactBlockService::isPersons($block)) { return 'contact_persons'; }
+        if ($kind === 'contact_placeholder' && method_exists(\App\Services\OfferContactBlockService::class, 'isBooking') && \App\Services\OfferContactBlockService::isBooking($block)) { return 'contact_booking'; }
         // Lagerlogistik ist ein eigener Logistik-Subbaustein. Diese kanonische
         // Erkennung muss vor der Übernahme alter structure_area-Werte erfolgen,
         // da bestehende Instanzen häufig noch als general gespeichert sind.
@@ -462,14 +462,14 @@ final class OfferStructureService
         if ($existing !== '' && !in_array($existing, ['road_additional','logistics_container','charges_container'], true)) { return $existing; }
     
         if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return 'logistics_container'; }
-        if (function_exists('offer_is_contact_group_block') && offer_is_contact_group_block($block)) { return 'contact_container'; }
+        if (method_exists(\App\Services\OfferContactBlockService::class, 'isGroup') && \App\Services\OfferContactBlockService::isGroup($block)) { return 'contact_container'; }
         if (str_contains($code, 'rail.group') || str_contains($code, 'schiene.group') || str_contains($blob, 'überbaustein schiene')) { return 'rail_container'; }
         if (str_contains($code, 'sea.group') || str_contains($code, 'seefracht.group') || str_contains($blob, 'überbaustein seefracht')) { return 'sea_container'; }
         if (str_contains($code, 'air.group') || str_contains($code, 'luftfracht.group') || str_contains($blob, 'überbaustein luftfracht')) { return 'air_container'; }
     
-        if (function_exists('offer_is_company_contact_pdf_block') && offer_is_company_contact_pdf_block($block)) { return 'contact_company'; }
-        if (function_exists('offer_is_contact_persons_pdf_block') && offer_is_contact_persons_pdf_block($block)) { return 'contact_persons'; }
-        if (function_exists('offer_is_booking_contact_pdf_block') && offer_is_booking_contact_pdf_block($block)) { return 'contact_booking'; }
+        if (method_exists(\App\Services\OfferContactBlockService::class, 'isCompany') && \App\Services\OfferContactBlockService::isCompany($block)) { return 'contact_company'; }
+        if (method_exists(\App\Services\OfferContactBlockService::class, 'isPersons') && \App\Services\OfferContactBlockService::isPersons($block)) { return 'contact_persons'; }
+        if (method_exists(\App\Services\OfferContactBlockService::class, 'isBooking') && \App\Services\OfferContactBlockService::isBooking($block)) { return 'contact_booking'; }
     
         if ((function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) {
             return 'road_freight';
@@ -626,11 +626,11 @@ final class OfferStructureService
             $parentArea = self::area($parentCandidate);
             if (!self::isSuperblockArea($parentArea)) { continue; }
     
-            $parentData = offer_block_effective_instance_data($parentCandidate);
+            $parentData = \App\Services\OfferBlockDataService::effectiveInstanceData($parentCandidate);
             $legacyIds = [];
             if (offer_is_logistics_group_block($parentCandidate)) {
                 $legacyIds = is_array($parentData['logistics_child_ids'] ?? null) ? $parentData['logistics_child_ids'] : [];
-            } elseif (offer_is_contact_group_block($parentCandidate)) {
+            } elseif (\App\Services\OfferContactBlockService::isGroup($parentCandidate)) {
                 $legacyIds = is_array($parentData['contact_child_ids'] ?? null) ? $parentData['contact_child_ids'] : [];
             }
             foreach ($legacyIds as $legacyChildId) {
@@ -994,7 +994,7 @@ final class OfferStructureService
             $parentId = (int)($parent['id'] ?? 0);
             if ($parentId <= 0) { continue; }
             $area = self::area($parent);
-            if ($area === 'front' || offer_block_is_numbering_exempt($parent)) {
+            if ($area === 'front' || \App\Services\OfferBlockNumberingService::isExempt($parent)) {
                 $numbers[$parentId] = '';
                 continue;
             }
@@ -1003,7 +1003,7 @@ final class OfferStructureService
                 $childId = (int)($child['id'] ?? 0);
                 if ($childId <= 0) { continue; }
                 $childArea = self::area($child);
-                $numbers[$childId] = offer_block_is_numbering_exempt($child)
+                $numbers[$childId] = \App\Services\OfferBlockNumberingService::isExempt($child)
                     ? ''
                     : self::numberForArea($childArea);
                 $parentsForChildren[$childId] = $parentId;
@@ -1149,7 +1149,7 @@ final class OfferStructureService
         foreach ($blocks as $block) {
             $area = self::area($block);
             $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? $block['library_code'] ?? '')));
-            $editor = strtolower(trim((string)(offer_block_config($block)['editor'] ?? '')));
+            $editor = strtolower(trim((string)(\App\Services\OfferBlockDataService::config($block)['editor'] ?? '')));
     
             if (str_starts_with($area, 'road_')) { $profiles['road'] = true; }
             if ($area === 'road_freight') { $profiles['road_freight'] = true; }

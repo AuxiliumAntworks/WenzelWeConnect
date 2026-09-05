@@ -27,7 +27,7 @@ final class OfferBlockTemplateController extends AbstractController
             return $this->handlePost($pdo);
         }
 
-        \offer_block_template_normalize_all($pdo);
+        \App\Services\OfferBlockOrderingService::normalizeAllTemplates($pdo);
 
         $editId = max(0, (int)($_GET['edit'] ?? 0));
         $edit = null;
@@ -63,7 +63,7 @@ final class OfferBlockTemplateController extends AbstractController
             .$sectorSelect.$structureSelect.' FROM offer_blocks b LEFT JOIN offer_block_categories c ON c.id=b.category_id '
             .'LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorJoin.' WHERE b.is_active=1 ORDER BY '.$order
         )->fetchAll() ?: [];
-        $blocks = \offer_sort_block_templates($blocks);
+        $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($blocks);
 
         return $this->render('settings/block-templates', [
             'edit' => $edit,
@@ -71,7 +71,7 @@ final class OfferBlockTemplateController extends AbstractController
             'templates' => $templates,
             'blocks' => $blocks,
             'selected' => $selected,
-            'templateNumberMap' => \offer_block_template_number_map($blocks),
+            'templateNumberMap' => \App\Services\OfferBlockNumberingService::templateNumberMap($blocks),
             'mandatoryCodes' => \wenzel_offer_mandatory_template_block_codes(),
         ]);
     }
@@ -324,7 +324,7 @@ final class OfferBlockTemplateController extends AbstractController
         $placeholders = implode(',', array_fill(0, count($blockIds), '?'));
         $statement = $pdo->prepare('SELECT * FROM offer_blocks WHERE id IN ('.$placeholders.') AND is_active=1');
         $statement->execute($blockIds);
-        $blocks = \offer_sort_block_templates($statement->fetchAll() ?: []);
+        $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($statement->fetchAll() ?: []);
         $blockIds = array_map(static fn(array $block): int => (int)$block['id'], $blocks);
 
         if (!isset($columns['template_id'], $columns['block_id'])) {

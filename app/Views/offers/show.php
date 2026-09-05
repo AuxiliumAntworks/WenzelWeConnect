@@ -433,9 +433,9 @@ use App\Views\OfferContactCardRenderer;
     // Freigabe-Details bleiben auf /admin/offers/approval?id=...; die Angebotsseite zeigt den kompakten Status direkt in der Aktionsfläche.
 
 
-    $processorContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'processor');
-    $salesContact = offer_wenzel_contact_assignment_by_role((int)$o['id'], 'sales');
-    $dispatcherContacts = offer_wenzel_contact_assignments_by_role((int)$o['id'], 'dispatcher');
+    $processorContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'processor');
+    $salesContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'sales');
+    $dispatcherContacts = \App\Services\OfferContactAssignmentService::contactsByRole((int)$o['id'], 'dispatcher');
     if (!$dispatcherContacts) {
         $spotDispatcherRecipients = wenzel_offer_spot_dispatcher_recipients($pdo, (int)$o['id']);
         foreach ($spotDispatcherRecipients as $spotDispatcherRecipient) {
@@ -610,12 +610,12 @@ use App\Views\OfferContactCardRenderer;
         echo '<div id="offer-blocks" class="uk-grid-small uk-margin-large-top" uk-grid>';
 
         echo '<div class="uk-width-2-3@m"><div class="uk-card uk-card-default w-card w-table-card '.($offerBlocksLocked ? 'w-blocks-locked-table' : '').'"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-card-title">Angebotsbausteine</h3><p class="w-card-subtitle">'.(int)$unfinishedBlockCount.' Baustein(e) noch nicht fertig.</p></div><div class="w-actions">'.(!$offerBlocksLocked&&$unfinishedBlockCount>0?'<form method="post" action="/admin/offers/blocks-finish-all" onsubmit="return confirm(&quot;Wirklich alle Bausteine dieses Angebots als fertig markieren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button w-primary uk-button-small" type="submit"><span uk-icon="check"></span> Alle als fertig markieren</button></form>':'').'</div></div><table class="uk-table uk-table-divider uk-table-hover"><thead><tr><th>Nr.</th><th>Baustein</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-        $logisticsOverviewNumberMap = offer_logistics_group_admin_number_map($blockInstances);
-        $contactOverviewNumberMap = offer_contact_group_admin_number_map($blockInstances);
+        $logisticsOverviewNumberMap = \App\Services\OfferBlockNumberingService::logisticsGroupNumberMap($blockInstances);
+        $contactOverviewNumberMap = \App\Services\OfferBlockNumberingService::contactGroupNumberMap($blockInstances);
         foreach ($blockInstances as $b) {
             $statusBadge = match($b['edit_status'] ?? 'open') { 'complete' => '<span class="uk-label w-badge-active">fertig</span>', 'skipped' => '<span class="uk-label w-badge-disabled">übersprungen</span>', default => '<span class="uk-label w-badge-locked">offen</span>' };
             $overviewTitle = trim((string)($b['title'] ?? ''));
-            $displayNumber = offer_block_is_numbering_exempt($b) ? '—' : (string)($b['display_number'] ?: '—');
+            $displayNumber = \App\Services\OfferBlockNumberingService::isExempt($b) ? '—' : (string)($b['display_number'] ?: '—');
             $childHint = '';
             $rowClass = '';
             $blockId = (int)($b['id'] ?? 0);

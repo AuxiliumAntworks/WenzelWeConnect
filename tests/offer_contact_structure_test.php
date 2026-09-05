@@ -7,9 +7,9 @@ $block=file_get_contents($root.'/app/Views/offers/block-edit.php');
 $blockSave=file_get_contents($root.'/app/Services/OfferBlockEditSaveService.php');
 $contacts=file_get_contents($root.'/app/Views/settings/contacts.php');
 $controller=file_get_contents($root.'/app/Http/Controller/ContactSettingsController.php');
-$legacy=file_get_contents($root.'/public/index.php');
+$areaService=file_get_contents($root.'/app/Services/OfferContactAreaService.php');
 $migration=file_get_contents($root.'/_database/migrations/275_offer_contacts_in_base_data_and_department_order_mail.sql');
-foreach (compact('form','block','blockSave','contacts','controller','legacy','migration') as $name=>$source) {
+foreach (compact('form','block','blockSave','contacts','controller','areaService','migration') as $name=>$source) {
     if (!is_string($source)) { throw new RuntimeException($name.' source missing'); }
 }
 foreach (['wenzel_contacts_present','Interne Ansprechpartner','data-offer-dispatcher','derivedAreaLeadContexts','derivedOrderMailContexts'] as $needle) {
@@ -18,18 +18,20 @@ foreach (['wenzel_contacts_present','Interne Ansprechpartner','data-offer-dispat
 foreach (['contact_output_roles_present','Ausgabe im PDF','Grunddaten'] as $needle) {
     if (!str_contains($block,$needle)) { throw new RuntimeException('contact block output UI incomplete: '.$needle); }
 }
-if (str_contains($block,'wenzel_offer_contact_assignment_editor_html')) {
+if (str_contains($block,'OfferContactRenderer::assignmentEditorHtml')) {
     throw new RuntimeException('contact assignment editor must no longer be rendered in the block');
 }
-if (!str_contains($blockSave,"['contact_output_roles']") || str_contains($blockSave,'wenzel_offer_contact_assignments_from_post')) {
+if (!str_contains($blockSave,"['contact_output_roles']") || str_contains($blockSave,'OfferContactAssignmentService::fromPost')) {
     throw new RuntimeException('contact block must save output settings only');
 }
 if (!str_contains($contacts,'Auftragsmail je Abteilung') || !str_contains($contacts,'order_mail_contact_id') || !str_contains($controller,'order_mail_contact_id')) {
     throw new RuntimeException('department order mail setting incomplete');
 }
-foreach (['wenzel_order_mail_contexts_for_dispatchers','offer_contact_output_roles'] as $needle) {
-    if (!str_contains($legacy,$needle)) { throw new RuntimeException('contact derivation helper missing: '.$needle); }
+foreach (['public static function orderMailContextsForDispatchers('] as $needle) {
+    if (!str_contains($areaService,$needle)) { throw new RuntimeException('contact derivation helper missing: '.$needle); }
 }
+$blockService=file_get_contents($root.'/app/Services/OfferContactBlockService.php');
+if (!str_contains($blockService, 'public static function outputRoles(')) { throw new RuntimeException('contact output role service missing'); }
 foreach (['order_mail_contact_id','contact_output_roles','INSERT INTO offer_contact_assignments','NOT EXISTS'] as $needle) {
     if (!str_contains($migration,$needle)) { throw new RuntimeException('legacy offer migration incomplete: '.$needle); }
 }

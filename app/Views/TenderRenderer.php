@@ -218,10 +218,10 @@ final class TenderRenderer
     public static function renderForm(PDO $pdo, array $tender=[]): void {
         if ((int)($tender['id'] ?? 0) <= 0) {
             if ((int)($tender['processor_contact_id'] ?? 0) <= 0) {
-                $tender['processor_contact_id'] = wenzel_current_user_processor_contact_id($pdo);
+                $tender['processor_contact_id'] = \App\Services\OfferContactDefaultService::userProcessorId($pdo, \current_user_id());
             }
             if ((int)($tender['sales_contact_id'] ?? 0) <= 0) {
-                $tender['sales_contact_id'] = wenzel_current_user_sales_contact_id($pdo);
+                $tender['sales_contact_id'] = \App\Services\OfferContactDefaultService::userSalesId($pdo, \current_user_id());
             }
         }
         [$customers,$customerContacts,$wenzelContacts,$users]=\App\Services\TenderRepository::formSelects($pdo);

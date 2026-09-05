@@ -27,7 +27,7 @@ $assert(!str_contains($service, 'w-services-shell'), 'Umfangreiches Seiten-Marku
 $assert(str_contains($view, 'w-services-shell'), 'Leistungsseiten-Markup fehlt in der View.');
 $assert(!str_contains($legacy, 'function wenzel_offer_services_settings_dispatch'), 'Legacy-Dispatcher ist noch in public/index.php vorhanden.');
 $assert(str_contains($catalog, "['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40]"), 'Kategorie Lager wird nicht initialisiert.');
-$assert(str_contains($legacy, 'offer_logistics_freight_type_for_child'), 'Frachtart-Auflösung für Logistik-Gruppen fehlt.');
+$assert(str_contains($options, 'OfferLogisticsContextService::freightTypeForChild'), 'Frachtart-Auflösung für Logistik-Gruppen fehlt.');
 $assert(str_contains($options, 'function filterServicesByType'), 'Filter für Laufzeiten und Zusatzleistungen fehlt.');
 $assert(str_contains($options, "\$services = self::filterServicesByType(\$services, \$isTransitTimeContext ? 'transit_time' : 'additional_service')"), 'Bausteine filtern Leistungen nicht nach Typkategorie.');
 $assert(str_contains($service, "':service_type'=>\$serviceType"), 'Typkategorie wird nicht gespeichert.');

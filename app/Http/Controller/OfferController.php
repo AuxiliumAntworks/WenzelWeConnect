@@ -551,7 +551,7 @@ final class OfferController extends AbstractController
     private function offerForm(): void
     {
         try{
-            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\wenzel_customer_default_offer_contacts_schema_ensure($pdo);\wenzel_offer_customer_contacts_schema_ensure($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
+            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\wenzel_offer_customer_contacts_schema_ensure($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
             $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
@@ -579,7 +579,7 @@ final class OfferController extends AbstractController
         $automaticIntroTemplateApplied = 0;
         $automaticIntroTemplateTitle = '';
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            $automaticIntroTemplateTitle = wenzel_offer_is_pure_daily_price_offer($pdo, $offerId) ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
+            $automaticIntroTemplateTitle = \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId) ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
             $automaticIntroTemplateApplied = wenzel_offer_apply_automatic_intro_template($pdo, $offerId);
         }
 
@@ -701,7 +701,7 @@ final class OfferController extends AbstractController
             (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
         }
 
-        $blockData = offer_block_instance_data($block);
+        $blockData = \App\Services\OfferBlockDataService::instanceData($block);
 
         $isFreightBlock = offer_is_freight_matrix_block($block);
         $freightMatrixPicker = [
@@ -718,9 +718,9 @@ final class OfferController extends AbstractController
         ];
         if ($isFreightBlock && \App\Services\FreightMatrixCatalogService::tariffReady()) {
             try {
-                $recipientCountry = offer_destination_recipient_country_for_freight_block((int)$offerId, (int)$blockInstanceId);
+                $recipientCountry = \App\Services\OfferLogisticsContextService::recipientCountryForFreightBlock((int)$offerId, (int)$blockInstanceId);
                 $freightSets = $pdo->query('SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, zm.sort_order AS zone_model_sort_order FROM freight_tariff_sets s LEFT JOIN freight_zone_models zm ON zm.id=s.zone_model_id WHERE s.is_active=1 ORDER BY s.is_default DESC, s.country_code, zm.sort_order, zm.name, s.pallet_type_name, s.max_weight_from_kg, s.max_weight_to_kg, s.name')->fetchAll();
-                $freightSets = offer_filter_freight_sets_by_destination_country($freightSets, $recipientCountry);
+                $freightSets = \App\Services\OfferLogisticsContextService::filterFreightSetsByDestinationCountry($freightSets, $recipientCountry);
                 $countryOptions = [];
                 foreach ($freightSets as $set) {
                     $country = strtoupper(trim((string)($set['country_code'] ?? '')));
@@ -732,7 +732,7 @@ final class OfferController extends AbstractController
                 $hasMatrixFilterInput = array_key_exists('country_code', $_GET) || array_key_exists('zone_model_id', $_GET) || array_key_exists('pallet_type_code', $_GET);
                 if ($selectedSetId <= 0 && !$hasMatrixFilterInput && $blockInstanceId > 0) {
                     try {
-                        $storedData = offer_block_instance_data(['data_json' => (string)($block['data_json'] ?? '')]);
+                        $storedData = \App\Services\OfferBlockDataService::instanceData(['data_json' => (string)($block['data_json'] ?? '')]);
                         $selectedSetId = (int)($storedData['freight_tariff_set_id'] ?? $storedData['tariff_set_id'] ?? 0);
                     } catch (Throwable) {}
                 }
@@ -820,7 +820,7 @@ final class OfferController extends AbstractController
 
         $navStmt = $pdo->prepare('SELECT id, display_number, document_sort_order, sort_order FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
         $navStmt->execute([':offer_id'=>$offerId]);
-        $navBlocks = offer_sort_block_instances($navStmt->fetchAll());
+        $navBlocks = \App\Services\OfferBlockOrderingService::sortInstances($navStmt->fetchAll());
         $prevId = 0;
         $nextId = 0;
         foreach ($navBlocks as $navIndex => $navBlock) {
@@ -831,7 +831,7 @@ final class OfferController extends AbstractController
             }
         }
 
-        $editorKind = offer_block_editor_kind($block);
+        $editorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
         $seaCustomerAddresses = [];
         $seaFreightCatalogs = [];
         if ($editorKind === 'sea_freight' && $offerCustomerIdForBlock > 0) {

@@ -13,7 +13,7 @@ $js = file_get_contents($root.'/public/assets/admin/offer-create-livesearch.js')
 foreach ([$service,$formData,$controller,$routes,$view,$form,$js] as $source) {
     if (!is_string($source)) { throw new RuntimeException('offer default sales source unavailable'); }
 }
-foreach (['NOT EXISTS (','assignment_role="sales"','default_sales_contact_id','wenzel_contact_is_valid_for_offer_role','beginTransaction','without_default'] as $needle) {
+foreach (['NOT EXISTS (','assignment_role="sales"','default_sales_contact_id','OfferContactRoleService::isValid','beginTransaction','without_default'] as $needle) {
     if (!str_contains($service, $needle)) { throw new RuntimeException('safe sales backfill missing: '.$needle); }
 }
 if (!str_contains($formData, '$default=$customerDefault?:')) {
@@ -51,13 +51,6 @@ function db_column_exists(string $table, string $column): bool
     }
     return false;
 }
-function wenzel_contact_is_valid_for_offer_role(PDO $pdo, int $contactId, string $role): bool
-{
-    if ($role !== 'sales') { return false; }
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM wenzel_contacts WHERE id=:id AND is_active=1 AND is_sales=1');
-    $stmt->execute([':id'=>$contactId]);
-    return (int)$stmt->fetchColumn() > 0;
-}
 
 $testPdo->exec('CREATE TABLE customers (id INTEGER PRIMARY KEY,default_sales_contact_id INTEGER NULL)');
 $testPdo->exec('CREATE TABLE offers (id INTEGER PRIMARY KEY,customer_id INTEGER NOT NULL)');
@@ -68,7 +61,7 @@ $testPdo->exec('INSERT INTO customers (id,default_sales_contact_id) VALUES (1,10
 $testPdo->exec('INSERT INTO offers (id,customer_id) VALUES (101,1),(102,2),(103,3),(104,4),(105,1)');
 $testPdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role) VALUES (102,11,'sales'),(105,12,'sales')");
 
-require_once $root.'/app/Services/OfferSalesAssignmentService.php';
+require_once $root.'/app/bootstrap.php';
 $result = (new App\Services\OfferSalesAssignmentService())->assignCustomerDefaultsToOffersWithoutSales($testPdo);
 if ($result !== ['missing'=>4,'assigned'=>2,'without_default'=>2]) {
     throw new RuntimeException('unexpected sales backfill result: '.json_encode($result));

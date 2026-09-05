@@ -1,74 +1,47 @@
 <?php
 declare(strict_types=1);
+require __DIR__.'/support/offer_contact_roles_bootstrap.php';
 
-$root = dirname(__DIR__);
-$source = file_get_contents($root.'/public/index.php');
-if ($source === false) {
-    throw new RuntimeException('public/index.php fehlt');
-}
+use App\Services\OfferContactRoleService as Role;
+use App\Services\OfferContactAssignmentService as Assignment;
 
-$functionBody = static function(string $name) use ($source): string {
-    $start = strpos($source, 'function '.$name.'(');
-    if ($start === false) {
-        throw new RuntimeException('Funktion fehlt: '.$name);
-    }
-    $next = strpos($source, "\nfunction ", $start + 1);
-    return substr($source, $start, $next === false ? null : $next - $start);
-};
+$pdo = $contactPdo;
+logisticsTestBlock(4500,'freight.spot',[],0,12);
+$pdo->exec('UPDATE offer_block_instances SET block_id=45 WHERE id=4500');
+contactRoleAssert(Role::isPureDailyPriceOffer($pdo,12),'Primary daily-price block not recognized.');
+logisticsTestBlock(4501,'logistics.group',[],0,12);
+logisticsTestBlock(4502,'wenzel.contact_persons',[],0,12);
+contactRoleAssert(Role::isPureDailyPriceOffer($pdo,12),'Supporting contact/group blocks cancelled the daily-price profile.');
+logisticsTestBlock(4503,'freight.matrix',[],0,12);
+contactRoleAssert(!Role::isPureDailyPriceOffer($pdo,12),'Mixed offer treated as pure daily price.');
+$pdo->exec('UPDATE offer_block_instances SET is_enabled=0 WHERE id=4503');
+contactRoleAssert(Role::isPureDailyPriceOffer($pdo,12),'Disabled freight block cancelled daily-price profile.');
+contactRoleAssert(!Assignment::initializeDailyPriceProcessor($pdo,11,101),'Non-daily offer was initialized.');
+contactRoleAssert(!Assignment::initializeDailyPriceProcessor($pdo,12,103),'User without processor role initialized the offer.');
 
-$pureDailyBody = $functionBody('wenzel_offer_block_counts_against_pure_daily_price');
-if (!str_contains($pureDailyBody, 'offer_is_logistics_group_block')) {
-    throw new RuntimeException('Logistik-Strukturgruppe hebt Tagespreisprofil weiterhin auf');
-}
+$pdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf) VALUES (12,2,'sales',0),(12,3,'dispatcher',0),(12,4,'area_lead',1)");
+contactRoleAssert(Assignment::initializeDailyPriceProcessor($pdo,12,104),'First daily-price initialization did not assign the explicit user.');
+orderingAssertSame(8,Assignment::contactByRole(12,'processor')['id'],'Daily-price prefill used the author instead of the current user.');
+orderingAssertSame(['sales','dispatcher','processor'],array_column(contactAssignmentRows(12),'assignment_role'),'Initialization lost existing contacts or retained area leads.');
+contactRoleAssert(!Assignment::initializeDailyPriceProcessor($pdo,12,101),'Repeated initialization overwrote a saved processor.');
 
-$currentProcessorBody = $functionBody('wenzel_current_user_processor_contact_id');
-foreach (['current_user_id', 'wenzel_contact_id', 'wenzel_contact_is_valid_for_offer_role', "'processor'"] as $needle) {
-    if (!str_contains($currentProcessorBody, $needle)) {
-        throw new RuntimeException('Angemeldeter Innendienst wird nicht rollengetreu ermittelt: '.$needle);
-    }
-}
-if (str_contains($currentProcessorBody, 'offer_author_wenzel_contact')) {
-    throw new RuntimeException('Tagespreis-Innendienst verwendet weiterhin den Angebotsersteller statt des angemeldeten Benutzers');
-}
+Assignment::saveAssignments($pdo,12,[['contact_id'=>1,'role'=>'processor','show_on_pdf'=>0],['contact_id'=>3,'role'=>'dispatcher','show_on_pdf'=>0]]);
+$manual = contactAssignmentRows(12);
+$state = Assignment::state($pdo,12,[],104);
+orderingAssertSame([1],$state['contacts']['processor'],'Display replaced a manual processor with the current user.');
+orderingAssertSame(0,$state['pdf']['processor'],'Display replaced manual PDF visibility.');
+orderingAssertSame([],$state['contacts']['area_lead'],'Daily-price display derived an area lead.');
+orderingAssertSame($manual,contactAssignmentRows(12),'Displaying state mutated manual assignments.');
+Assignment::saveAssignments($pdo,12,Assignment::fromPost($pdo,[],12));
+orderingAssertSame([],contactAssignmentRows(12),'Empty daily-price post restored the author/current user.');
+orderingAssertSame([],Assignment::state($pdo,12,[],104)['contacts']['processor'],'Empty daily-price state restored the author/current user.');
+orderingAssertSame(0,(int)$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn(),'Daily-price display ran author auto-assignment.');
 
-$initializerBody = $functionBody('wenzel_offer_initialize_daily_price_processor');
-foreach (['wenzel_current_user_processor_contact_id', "=== 'processor'", 'wenzel_offer_contact_assignments_save'] as $needle) {
-    if (!str_contains($initializerBody, $needle)) {
-        throw new RuntimeException('Einmalige Tagespreis-Vorbelegung ist unvollständig: '.$needle);
-    }
+// The request boundary must call the initializer only during first block setup.
+$action = (string)file_get_contents(__DIR__.'/../app/Services/OfferBlockActionService.php');
+foreach (['$isInitialOfferSetup', '$dailyPriceSelected', 'OfferContactAssignmentService::initializeDailyPriceProcessor', 'SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id'] as $needle) {
+    contactRoleAssert(str_contains($action,$needle),'First-setup integration missing: '.$needle);
 }
-
-$assignmentStateBody = $functionBody('wenzel_offer_contact_assignment_state');
-if (str_contains($assignmentStateBody, 'wenzel_current_user_processor_contact_id')) {
-    throw new RuntimeException('Tagespreis-Anzeige überschreibt manuelle Ansprechpartner');
-}
-if (!str_contains($assignmentStateBody, '&& !$isPureDailyPriceOffer')) {
-    throw new RuntimeException('Leerer manueller Innendienst wird bei Tagespreisen weiterhin automatisch ersetzt');
-}
-
-$saveBody = $functionBody('wenzel_offer_contact_assignments_save');
-if (str_contains($saveBody, 'wenzel_offer_initialize_daily_price_processor')
-    || str_contains($saveBody, 'wenzel_current_user_processor_contact_id')) {
-    throw new RuntimeException('Manuelles Speichern greift weiterhin in die Tagespreis-Vorbelegung ein');
-}
-
-$actionSource = file_get_contents($root.'/app/Services/OfferBlockActionService.php');
-if ($actionSource === false) {
-    throw new RuntimeException('OfferBlockActionService.php fehlt');
-}
-foreach (['$isInitialOfferSetup', '$dailyPriceSelected', 'wenzel_offer_initialize_daily_price_processor'] as $needle) {
-    if (!str_contains($actionSource, $needle)) {
-        throw new RuntimeException('Tagespreis-Vorbelegung ist nicht an die erstmalige Anlage gebunden: '.$needle);
-    }
-}
-if (!str_contains($actionSource, 'SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id')) {
-    throw new RuntimeException('Erstmalige Angebotsanlage wird nicht anhand fehlender Bausteininstanzen erkannt');
-}
-
-$assignmentServiceSource = file_get_contents($root.'/app/Services/OfferContactAssignmentService.php');
-if ($assignmentServiceSource === false
-    || !str_contains($assignmentServiceSource, '!$this->isPureDailyPriceOffer($pdo,$offerId)')) {
-    throw new RuntimeException('Formular-Fallback kann manuelle Tagespreis-Korrekturen weiterhin überschreiben');
-}
-
+$service = (string)file_get_contents(__DIR__.'/../app/Services/OfferContactAssignmentService.php');
+contactRoleAssert(str_contains($service,'!$this->isPureDailyPriceOffer($pdo,$offerId)'), 'Offer form save lost the daily-price fallback guard.');
 echo "offer daily price contact rules test passed\n";

@@ -16,7 +16,7 @@ final class OfferBlockCatalogActionService
                 $tplStmt = $pdo->query('SELECT b.id, b.code AS block_code, b.name AS library_name, b.block_type, b.default_display_number AS display_number, b.default_display_number, b.sort_order, b.group_code, g.default_number_prefix AS group_default_number_prefix, g.sort_order AS group_sort_order FROM offer_blocks b LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 ORDER BY b.default_display_number, COALESCE(g.sort_order,999999), b.sort_order, b.id');
                 $templateBlocks = $tplStmt ? $tplStmt->fetchAll() : [];
                 $orderedTemplateBlocks = \App\Services\OfferStructureService::sortBlocks($templateBlocks);
-                $newDisplayNumbers = offer_block_renumber_templates_contiguous($orderedTemplateBlocks);
+                $newDisplayNumbers = \App\Services\OfferBlockNumberingService::renumberTemplates($orderedTemplateBlocks);
     
                 $position = 1;
                 foreach ($orderedTemplateBlocks as $tplBlock) {
@@ -41,7 +41,7 @@ final class OfferBlockCatalogActionService
                 $tplStmt = $pdo->query('SELECT b.id, b.code AS block_code, b.name AS library_name, b.block_type, b.default_display_number AS display_number, b.default_display_number, b.sort_order, b.group_code, g.default_number_prefix AS group_default_number_prefix, g.sort_order AS group_sort_order FROM offer_blocks b LEFT JOIN offer_block_groups g ON g.code=b.group_code WHERE b.is_active=1 ORDER BY b.default_display_number, COALESCE(g.sort_order,999999), b.sort_order, b.id');
                 $templateBlocks = $tplStmt ? $tplStmt->fetchAll() : [];
                 $orderedTemplateBlocks = \App\Services\OfferStructureService::sortBlocks($templateBlocks);
-                $newDisplayNumbers = offer_block_renumber_templates_contiguous($orderedTemplateBlocks);
+                $newDisplayNumbers = \App\Services\OfferBlockNumberingService::renumberTemplates($orderedTemplateBlocks);
     
                 $position = 1;
                 foreach ($orderedTemplateBlocks as $tplBlock) {
@@ -110,7 +110,7 @@ final class OfferBlockCatalogActionService
                 }
                 $id = (int)($_POST['id'] ?? 0);
                 $newEditorKind = trim((string)($_POST['editor_kind'] ?? ''));
-                $allowedEditorKinds = array_keys(offer_block_editor_kind_options());
+                $allowedEditorKinds = array_keys(\App\Services\OfferBlockEditorRegistry::options());
                 if ($id <= 0 || !in_array($newEditorKind, $allowedEditorKinds, true)) {
                     redirect('/admin/offers/blocks/?edit='.$id.'&error=editor_kind');
                 }
@@ -120,9 +120,9 @@ final class OfferBlockCatalogActionService
                 if (!$blockForTypeChange) {
                     redirect('/admin/offers/blocks/?error=notfound');
                 }
-                $oldEditorKind = offer_block_editor_kind($blockForTypeChange);
-                $config = offer_block_config_with_editor($blockForTypeChange, $newEditorKind);
-                $defaultDataForNewKind = offer_block_default_data_with_editor($blockForTypeChange, $newEditorKind);
+                $oldEditorKind = \App\Services\OfferBlockEditorRegistry::kind($blockForTypeChange);
+                $config = \App\Services\OfferBlockDataService::configWithEditor($blockForTypeChange, $newEditorKind);
+                $defaultDataForNewKind = \App\Services\OfferBlockDataService::defaultDataWithEditor($blockForTypeChange, $newEditorKind, $_POST);
                 $newDefaultDataJson = json_encode($defaultDataForNewKind, JSON_UNESCAPED_UNICODE);
                 $pdo->prepare('UPDATE offer_blocks SET config_json=:config_json, default_data_json=:default_data_json, updated_by=:updated_by, updated_at=NOW() WHERE id=:id')->execute([
                     ':config_json'=>json_encode($config, JSON_UNESCAPED_UNICODE),
@@ -150,7 +150,7 @@ final class OfferBlockCatalogActionService
                             $instanceData['table_headers'] = $defaultDataForNewKind['table_headers'] ?? ['Spalte 1', 'Spalte 2', 'Spalte 3'];
                             $instanceData['table_rows'] = $defaultDataForNewKind['table_rows'] ?? [['', '', '']];
                         } elseif ($newEditorKind === 'destination' && empty($instanceData['destinations'])) {
-                            $instanceData['destinations'] = $defaultDataForNewKind['destinations'] ?? ['pickup' => offer_destination_empty_row('pickup'), 'delivery' => offer_destination_empty_row('delivery')];
+                            $instanceData['destinations'] = $defaultDataForNewKind['destinations'] ?? ['pickup' => \App\Services\OfferDestinationService::emptyRow('pickup'), 'delivery' => \App\Services\OfferDestinationService::emptyRow('delivery')];
                         } elseif ($newEditorKind === 'service_options' && empty($instanceData['service_options'])) {
                             $instanceData['service_options'] = $defaultDataForNewKind['service_options'] ?? [\App\Services\OfferServiceOptionsService::emptyItem()];
                         }
@@ -253,7 +253,7 @@ final class OfferBlockCatalogActionService
                 $maxSort = (int)$pdo->query('SELECT COALESCE(MAX(sort_order),500)+10 FROM offer_blocks')->fetchColumn();
                 $prefixStmt = $pdo->prepare('SELECT default_number_prefix FROM offer_block_groups WHERE code=:code LIMIT 1');
                 $prefixStmt->execute([':code' => $groupCode]);
-                $groupPrefix = offer_block_group_prefix($prefixStmt->fetchColumn() ?: '');
+                $groupPrefix = \App\Services\OfferBlockNumberingService::groupPrefix($prefixStmt->fetchColumn() ?: '');
                 $defaultDisplayNumber = '';
                 if ($groupPrefix !== '') {
                     $cntStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_blocks WHERE group_code=:group_code AND is_active=1');
@@ -266,7 +266,7 @@ final class OfferBlockCatalogActionService
                     'scale_rows' => $kind === 'scale' ? [['Stufe 1', '', '']] : [],
                     'table_headers' => $kind === 'table' ? ['Spalte 1', 'Spalte 2', 'Spalte 3'] : [],
                     'table_rows' => $kind === 'table' ? [['', '', '']] : [],
-                    'destinations' => $kind === 'destination' ? ['pickup' => offer_destination_empty_row('pickup'), 'delivery' => offer_destination_empty_row('delivery')] : [],
+                    'destinations' => $kind === 'destination' ? ['pickup' => \App\Services\OfferDestinationService::emptyRow('pickup'), 'delivery' => \App\Services\OfferDestinationService::emptyRow('delivery')] : [],
                     'service_options' => $kind === 'service_options' ? [\App\Services\OfferServiceOptionsService::emptyItem()] : [],
                     'text_align' => 'justify',
                     'page_break_mode' => 'none',
@@ -320,7 +320,7 @@ final class OfferBlockCatalogActionService
             // Ableitung (Editor-Art, Kategorie, bisherige Werte) geladen werden.
             // Zuvor wurde $editBlock erst im späteren GET-Rendering aufgebaut und war
             // im POST-Pfad nicht definiert. Das führte beim Speichern zu einem Fatal
-            // Error/HTTP 500 in offer_block_editor_kind().
+            // Error/HTTP 500 in \App\Services\OfferBlockEditorRegistry::kind().
             $editBlock = null;
             if ($id > 0) {
                 $editStmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE id=:id LIMIT 1');
@@ -331,7 +331,7 @@ final class OfferBlockCatalogActionService
                 redirect('/admin/offers/blocks/?error=notfound');
             }
     
-            $existingDefaultData = offer_block_default_data($editBlock);
+            $existingDefaultData = \App\Services\OfferBlockDataService::defaultData($editBlock);
             $defaultPageBreakMode = offer_normalize_page_break_mode($_POST['default_page_break_mode'] ?? 'none');
             $defaultPageBreakBefore = in_array($defaultPageBreakMode, ['before','before_after'], true) ? 1 : 0;
             $defaultPageBreakAfter = in_array($defaultPageBreakMode, ['after','before_after'], true) ? 1 : 0;
@@ -354,9 +354,9 @@ final class OfferBlockCatalogActionService
                 'table_headers' => isset($_POST['default_table_headers_text']) ? array_map('trim', explode('|', (string)$_POST['default_table_headers_text'])) : [],
                 'table_rows' => isset($_POST['default_table_rows_text']) ? parse_pipe_rows((string)$_POST['default_table_rows_text']) : [],
                 'destinations' => isset($_POST['default_pickup_label']) || isset($_POST['default_delivery_label']) ? [
-                    'pickup' => offer_destination_from_post('default_pickup', 'pickup'),
-                    'delivery' => offer_destination_from_post('default_delivery', 'delivery'),
-                ] : offer_normalize_destinations([]),
+                    'pickup' => \App\Services\OfferDestinationService::fromPost($_POST, 'default_pickup', 'pickup'),
+                    'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'default_delivery', 'delivery'),
+                ] : \App\Services\OfferDestinationService::normalize([]),
                 'service_options' => isset($_POST['default_service_title']) ? \App\Services\OfferServiceOptionsService::optionsFromPost($_POST, 'default_service') : [],
                 'selected_service_id' => isset($_POST['default_selected_service_id']) ? (int)$_POST['default_selected_service_id'] : null,
                 'post_content' => trim((string)($_POST['default_post_content'] ?? '')),
@@ -366,7 +366,7 @@ final class OfferBlockCatalogActionService
                 'loaded_from_block' => true,
                 'default_edit_status' => offer_block_normalize_edit_status($_POST['default_edit_status'] ?? 'open'),
             ];
-            if (offer_block_editor_kind($editBlock) === 'sea_freight') {
+            if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'sea_freight') {
                 $seaDefinitions = array_key_exists('sea_extra_definitions', $_POST)
                     ? SeaFreightOfferService::definitionsFromPost($_POST['sea_extra_definitions'])
                     : SeaFreightOfferService::definitionsFromBlock($editBlock);
@@ -414,7 +414,7 @@ final class OfferBlockCatalogActionService
                     redirect('/admin/offers/blocks/?edit='.$id.'&error=duplicate_code');
                 }
                 $postedGroupCode = trim((string)($_POST['group_code'] ?? ''));
-                $postedEditorKind = offer_block_editor_kind($editBlock);
+                $postedEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
                 $originalGroupCode = (string)($editBlock['group_code'] ?? '');
                 $requiredGroupCode = offer_block_required_group_code($postedEditorKind, $postedBlockCode);
                 $postedGroupCode = offer_block_normalize_group_code($pdo, $postedGroupCode, $postedEditorKind, $postedBlockCode);

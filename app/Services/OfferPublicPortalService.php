@@ -62,8 +62,8 @@ final class OfferPublicPortalService
             }
         }
     
-        $processorContact = offer_wenzel_contact_by_role((int)$offer['id'], 'processor');
-        $salesContact = offer_wenzel_contact_by_role((int)$offer['id'], 'sales');
+        $processorContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'processor');
+        $salesContact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int)$offer['id'], 'sales');
         $fmtDate = static function($value): string { $ts = strtotime((string)$value); return $ts ? date('d.m.Y', $ts) : '—'; };
         $fmtDateTime = static function($value): string { $ts = strtotime((string)$value); return $ts ? date('d.m.Y, H:i') . ' Uhr' : '—'; };
         $customerContactName = wenzel_offer_customer_contact_name($offer);

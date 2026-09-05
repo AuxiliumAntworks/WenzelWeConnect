@@ -1,0 +1,362 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Database;
+use Throwable;
+
+final class OfferLogisticsContextService
+{
+    public static function recipientCountryForOffer(int $offerId): string {
+        if ($offerId <= 0) { return ''; }
+        try {
+            $pdo = Database::pdo();
+            if (!db_table_exists($pdo, 'offer_block_instances')) { return ''; }
+            $stmt = $pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1 ORDER BY document_sort_order, sort_order, id');
+            $stmt->execute([':offer_id' => $offerId]);
+            foreach ($stmt->fetchAll() as $block) {
+                if (\App\Services\OfferBlockEditorRegistry::kind($block) !== 'destination') { continue; }
+                $country = \App\Services\OfferDestinationService::recipientCountryFromData(\App\Services\OfferBlockDataService::effectiveInstanceData($block));
+                if ($country !== '') { return $country; }
+            }
+        } catch (Throwable) {}
+        return '';
+    }
+
+    public static function parentForChild(array $blocks, int $childId): ?array {
+        if ($childId <= 0) { return null; }
+        foreach ($blocks as $child) {
+            if ((int)($child['id'] ?? 0) !== $childId) { continue; }
+            $parentId = (int)($child['structure_parent_id'] ?? 0);
+            if ($parentId <= 0) { break; }
+            foreach ($blocks as $parent) {
+                if ((int)($parent['id'] ?? 0) === $parentId && offer_is_logistics_group_block($parent)) {
+                    return $parent;
+                }
+            }
+            break;
+        }
+        foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
+            $parent = (array)($unit['parent'] ?? []);
+            if (!offer_is_logistics_group_block($parent)) { continue; }
+            foreach ((array)($unit['children'] ?? []) as $child) {
+                if ((int)($child['id'] ?? 0) === $childId) { return $parent; }
+            }
+        }
+        return null;
+    }
+
+    public static function freightTypeOptions(bool $includeGeneral = true): array {
+        $options = [
+            'piece_goods' => 'Stückgut',
+            'ltl' => 'LTL',
+            'ftl' => 'FTL',
+            'warehouse' => 'Lager',
+        ];
+        return $includeGeneral ? ['general' => 'Allgemeine Logistik'] + $options : $options;
+    }
+
+    public static function normalizeFreightType(mixed $value, string $default = 'general'): string {
+        $value = strtolower(trim((string)$value));
+        $aliases = [
+            'piecegoods' => 'piece_goods',
+            'piece_gut' => 'piece_goods',
+            'stueckgut' => 'piece_goods',
+            'stückgut' => 'piece_goods',
+            'lt' => 'ltl',
+            'lagerlogistik' => 'warehouse',
+            'lager' => 'warehouse',
+        ];
+        $value = $aliases[$value] ?? $value;
+        return array_key_exists($value, self::freightTypeOptions(true)) ? $value : $default;
+    }
+
+    public static function freightTypeLabel(mixed $value): string {
+        $type = self::normalizeFreightType($value);
+        return self::freightTypeOptions(true)[$type] ?? 'Allgemeine Logistik';
+    }
+
+    public static function freightTypeFromBlock(array $block): ?string {
+        $parts = [
+            $block['block_code'] ?? '',
+            $block['code'] ?? '',
+            $block['library_code'] ?? '',
+            $block['block_type'] ?? '',
+            $block['library_name'] ?? '',
+            $block['title'] ?? '',
+            $block['library_default_title'] ?? '',
+        ];
+        $haystack = mb_strtolower(implode(' ', array_map(static fn($value): string => trim((string)$value), $parts)), 'UTF-8');
+        $hasLtl = preg_match('/(^|[^a-z0-9])ltl([^a-z0-9]|$)/iu', $haystack) === 1;
+        $hasFtl = preg_match('/(^|[^a-z0-9])ftl([^a-z0-9]|$)/iu', $haystack) === 1;
+        if ($hasLtl xor $hasFtl) { return $hasLtl ? 'ltl' : 'ftl'; }
+        if (str_contains($haystack, 'stückgut') || str_contains($haystack, 'stueckgut') || str_contains($haystack, 'piece_goods')) {
+            return 'piece_goods';
+        }
+        return null;
+    }
+
+    public static function freightTypeFromParent(array $parent, array $blocks = []): string {
+        $data = \App\Services\OfferBlockDataService::effectiveInstanceData($parent);
+        $stored = trim((string)($data['freight_type'] ?? ''));
+        if ($blocks) {
+            $sections = self::groupSections($blocks, $parent);
+            // Die Frachtkosten-Tabelle ist die fachlich maßgebliche Definition.
+            // Dadurch steuert z. B. dort gespeichertes LTL auch die Geschwister-
+            // bausteine Laufzeiten und Zusatzleistungen derselben Logistik-Gruppe.
+            foreach ((array)($sections['freight'] ?? []) as $freightBlock) {
+                $blockType = self::freightTypeFromBlock((array)$freightBlock);
+                $freightData = \App\Services\OfferBlockDataService::effectiveInstanceData((array)$freightBlock);
+                $freightStored = trim((string)($freightData['freight_type'] ?? ''));
+                // Nur spezialisierte LTL-/FTL-Bausteine definieren die Art allein
+                // durch ihren Typ. Bei der allgemeinen Frachtkosten-Tabelle hat die
+                // gespeicherte Auswahl Vorrang vor historischen Stückgut-Namen.
+                if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
+                if ($freightStored !== '') {
+                    return self::normalizeFreightType($freightStored, 'piece_goods');
+                }
+                if ($blockType !== null) { return $blockType; }
+            }
+            if ($stored !== '') {
+                return self::normalizeFreightType($stored);
+            }
+            if (!empty($sections['freight'])) { return 'piece_goods'; }
+            if (!empty($sections['warehouse'])) { return 'warehouse'; }
+        }
+        if ($stored !== '') {
+            return self::normalizeFreightType($stored);
+        }
+        return 'general';
+    }
+
+    public static function freightTypeForChild(int $offerId, int $childId): string {
+        if ($offerId <= 0 || $childId <= 0) { return 'general'; }
+        $blocks = self::blocksForOffer($offerId);
+        if (!$blocks) { return 'general'; }
+        $parent = self::parentForChild($blocks, $childId);
+        $parentType = null;
+        if ($parent) {
+            $parentType = self::freightTypeFromParent($parent, $blocks);
+            $parentSections = self::groupSections($blocks, $parent);
+            // Bei sauber zugeordneten Gruppen bleibt die lokale Matrix maßgeblich.
+            // Historische Angebote können jedoch einen Laufzeiten-Baustein bereits
+            // einem Parent zuordnen, während die einzige Frachtmatrix noch ohne
+            // beziehungsweise mit einer alten Parent-Zuordnung gespeichert ist.
+            // Eine alte Stückgut-Vorgabe des Parents darf diese eindeutige Matrix
+            // dann nicht überstimmen; hierfür läuft unten der globale Eindeutigkeits-
+            // fallback weiter.
+            if (!empty($parentSections['freight'])
+                || !empty($parentSections['warehouse'])
+                || !in_array($parentType, ['general', 'piece_goods'], true)) {
+                return $parentType;
+            }
+        }
+        foreach ($blocks as $block) {
+            if ((int)($block['id'] ?? 0) !== $childId) { continue; }
+            $blockType = self::freightTypeFromBlock($block);
+            $data = \App\Services\OfferBlockDataService::effectiveInstanceData($block);
+            $stored = trim((string)($data['freight_type'] ?? ''));
+            if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
+            if ($stored !== '') { return self::normalizeFreightType($stored); }
+            if ($blockType !== null) { return $blockType; }
+            if (offer_is_freight_matrix_block($block)) { return 'piece_goods'; }
+            break;
+        }
+        $fallbackTypes = [];
+        foreach ($blocks as $freightBlock) {
+            if (!offer_is_freight_matrix_block((array)$freightBlock)) { continue; }
+            $type = self::freightTypeFromBlock((array)$freightBlock);
+            $freightData = \App\Services\OfferBlockDataService::effectiveInstanceData((array)$freightBlock);
+            $stored = trim((string)($freightData['freight_type'] ?? ''));
+            if (!in_array($type, ['ltl', 'ftl'], true) && $stored !== '') {
+                $type = self::normalizeFreightType($stored, 'piece_goods');
+            }
+            if ($type === null) { $type = 'piece_goods'; }
+            $fallbackTypes[$type] = true;
+        }
+        if (count($fallbackTypes) === 1) {
+            return (string)array_key_first($fallbackTypes);
+        }
+        return $parentType ?? 'general';
+    }
+
+    public static function recipientCountryForLogisticsChild(int $offerId, int $childId): string {
+        if ($offerId <= 0) { return ''; }
+        $blocks = self::blocksForOffer($offerId);
+        if (!$blocks) { return self::recipientCountryForOffer($offerId); }
+        $parent = self::parentForChild($blocks, $childId);
+        if ($parent) {
+            $sections = self::groupSections($blocks, $parent);
+            foreach ((array)($sections['destination'] ?? []) as $destinationBlock) {
+                $country = \App\Services\OfferDestinationService::recipientCountryFromData(\App\Services\OfferBlockDataService::effectiveInstanceData((array)$destinationBlock));
+                if ($country !== '') { return $country; }
+            }
+        }
+        return self::recipientCountryForOffer($offerId);
+    }
+
+    public static function selectedTransitServiceIdForLogisticsChild(int $offerId, int $childId): int {
+        if ($offerId <= 0) { return 0; }
+        $blocks = self::blocksForOffer($offerId);
+        if (!$blocks) { return \App\Services\OfferServiceCatalogService::selectedTransitServiceIdForOffer($offerId); }
+        $parent = self::parentForChild($blocks, $childId);
+        if ($parent) {
+            $sections = self::groupSections($blocks, $parent);
+            foreach ((array)($sections['transit'] ?? []) as $transitBlock) {
+                $selectedId = \App\Services\OfferServiceOptionsService::selectedServiceIdFromData(\App\Services\OfferBlockDataService::effectiveInstanceData((array)$transitBlock));
+                if ($selectedId > 0) { return $selectedId; }
+            }
+        }
+        return \App\Services\OfferServiceCatalogService::selectedTransitServiceIdForOffer($offerId);
+    }
+
+    public static function blocksForOffer(int $offerId): array {
+        if ($offerId <= 0) { return []; }
+        try {
+            $pdo = Database::pdo();
+            if (!db_table_exists($pdo, 'offer_block_instances')) { return []; }
+            $stmt = $pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.code AS library_code, ob.block_type, ob.config_json, ob.default_title AS library_default_title, ob.default_data_json, ob.default_text_align, ob.structure_area_key AS library_structure_area_key FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:offer_id AND obi.is_enabled=1 ORDER BY COALESCE(obi.document_sort_order, obi.sort_order), obi.sort_order, obi.id');
+            $stmt->execute([':offer_id'=>$offerId]);
+            return \App\Services\OfferBlockOrderingService::prepareInstances($stmt->fetchAll() ?: []);
+        } catch (Throwable $e) { return []; }
+    }
+
+    public static function recipientCountryForFreightBlock(int $offerId, int $freightBlockInstanceId): string {
+        if ($offerId <= 0 || $freightBlockInstanceId <= 0) { return self::recipientCountryForOffer($offerId); }
+        $blocks = self::blocksForOffer($offerId);
+        if (!$blocks) { return self::recipientCountryForOffer($offerId); }
+
+        // 1) Explizite Logistikgruppe: der Frachtbaustein gehoert zu genau diesem Gesamtbaustein.
+        foreach ($blocks as $candidateGroup) {
+            if (!offer_is_logistics_group_block($candidateGroup)) { continue; }
+            $selectedIds = self::selectedChildIds($candidateGroup);
+            if (!isset($selectedIds[$freightBlockInstanceId])) { continue; }
+            $sections = self::groupSections($blocks, $candidateGroup);
+            foreach (($sections['destination'] ?? []) as $destinationBlock) {
+                $country = \App\Services\OfferDestinationService::recipientCountryFromData(\App\Services\OfferBlockDataService::effectiveInstanceData($destinationBlock));
+                if ($country !== '') { return $country; }
+            }
+        }
+
+        // 2) Fallback bei alten Daten ohne explizite Auswahl: naechster vorangehender Logistikblock.
+        $freightIndex = null;
+        foreach ($blocks as $i => $block) {
+            if ((int)($block['id'] ?? 0) === $freightBlockInstanceId) { $freightIndex = $i; break; }
+        }
+        if ($freightIndex !== null) {
+            for ($i = $freightIndex; $i >= 0; $i--) {
+                if (!offer_is_logistics_group_block($blocks[$i])) { continue; }
+                $group = $blocks[$i];
+                $sections = self::groupSections($blocks, $group);
+                foreach (($sections['destination'] ?? []) as $destinationBlock) {
+                    $destinationId = (int)($destinationBlock['id'] ?? 0);
+                    $destinationIndex = null;
+                    foreach ($blocks as $j => $b) { if ((int)($b['id'] ?? 0) === $destinationId) { $destinationIndex = $j; break; } }
+                    if ($destinationIndex !== null && $destinationIndex <= $freightIndex) {
+                        $country = \App\Services\OfferDestinationService::recipientCountryFromData(\App\Services\OfferBlockDataService::effectiveInstanceData($destinationBlock));
+                        if ($country !== '') { return $country; }
+                    }
+                }
+                break;
+            }
+        }
+
+        return self::recipientCountryForOffer($offerId);
+    }
+
+    public static function filterFreightSetsByDestinationCountry(array $sets, string $recipientCountry): array {
+        $recipientCountry = strtoupper(trim($recipientCountry));
+        if ($recipientCountry === '') { return $sets; }
+        $filtered = [];
+        foreach ($sets as $set) {
+            $country = strtoupper(trim((string)($set['country_code'] ?? '')));
+            if ($country === '') { $country = 'AT'; }
+            if ($country === $recipientCountry) { $filtered[] = $set; }
+        }
+        return $filtered;
+    }
+
+    public static function selectedChildIds(array $logisticsBlock): array {
+        // v522: nur Legacy. Die Struktur-Engine ordnet Kinder regelbasiert zu.
+        $data = \App\Services\OfferBlockDataService::effectiveInstanceData($logisticsBlock);
+        $raw = $data['logistics_child_ids'] ?? [];
+        if (!is_array($raw)) { $raw = []; }
+        $ids = [];
+        foreach ($raw as $id) { $id=(int)$id; if ($id>0) { $ids[$id]=true; } }
+        return $ids;
+    }
+
+    public static function groupSections(array $blocks, array $logisticsBlock = []): array {
+        $sections = ['destination'=>[], 'freight'=>[], 'transit'=>[], 'additional'=>[], 'warehouse'=>[], 'payment'=>[], 'other'=>[]];
+        $targetParentId = (int)($logisticsBlock['id'] ?? 0);
+
+        // Wichtig bei mehreren Logistik-Überbausteinen:
+        // Nicht mehr alle road_* Children global sammeln. Es zählen nur die Children
+        // der konkreten sichtbaren Unit dieses einen Logistik-Blocks.
+        if ($targetParentId > 0) {
+            try {
+                foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
+                    $parent = $unit['parent'] ?? [];
+                    if ((int)($parent['id'] ?? 0) !== $targetParentId) { continue; }
+
+                    foreach (\App\Services\OfferStructureService::sortBlocks((array)($unit['children'] ?? [])) as $block) {
+                        $area = \App\Services\OfferStructureService::area($block);
+                        if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
+                        if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
+                        if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
+                        if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
+                        if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
+                        if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+                        if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+                    }
+                    return $sections;
+                }
+            } catch (Throwable $e) {
+                error_log('offer_logistics_group_sections unit lookup failed: '.$e->getMessage());
+            }
+        }
+
+        // Legacy-Fallback: explizit gespeicherte logistics_child_ids verwenden.
+        $selected = $targetParentId > 0 ? self::selectedChildIds($logisticsBlock) : [];
+        if ($selected) {
+            foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
+                $id = (int)($block['id'] ?? 0);
+                if ($id <= 0 || !isset($selected[$id])) { continue; }
+                $area = \App\Services\OfferStructureService::area($block);
+                if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
+                if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
+                if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
+                if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
+                if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
+                if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+                if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+            }
+            return $sections;
+        }
+
+        // Letzter Fallback nur für alte Angebote ohne Logistik-Parent.
+        // Bei konkretem Logistik-Block und mehreren Logistik-Blöcken darf dieser Fallback
+        // nicht alle Children in den ersten Parent ziehen.
+        $logisticsParentCount = 0;
+        foreach ($blocks as $b) {
+            if (offer_is_logistics_group_block($b)) { $logisticsParentCount++; }
+        }
+        if ($targetParentId > 0 && $logisticsParentCount > 1) {
+            return $sections;
+        }
+
+        foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
+            if (\App\Services\OfferStructureService::area($block) === 'road_container' || offer_is_logistics_group_block($block)) { continue; }
+            $area = \App\Services\OfferStructureService::area($block);
+            if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
+            if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
+            if ($area === 'road_transit') { $sections['transit'][] = $block; continue; }
+            if ($area === 'road_additional') { $sections['additional'][] = $block; continue; }
+            if ($area === 'warehouse_logistics' || \App\Services\OfferBlockEditorRegistry::kind($block) === 'warehouse_logistics') { $sections['warehouse'][] = $block; continue; }
+            if (wenzel_offer_is_payment_terms_block($block)) { continue; }
+            if (\App\Services\OfferStructureService::parentAreaForChild($area) === 'logistics_container') { $sections['other'][] = $block; continue; }
+        }
+        return $sections;
+    }
+}

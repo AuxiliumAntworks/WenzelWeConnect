@@ -103,11 +103,11 @@ final class OfferBlockCatalogDataService
         $sql .= ' ORDER BY '.($hasSectorTable ? 'COALESCE(s.sort_order,10),' : '').' COALESCE(g.sort_order,999999), b.default_display_number, b.sort_order, c.sort_order, b.name';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
-        $blocks = offer_sort_block_templates($stmt->fetchAll());
+        $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($stmt->fetchAll());
     
         $allBlocksWhere = (db_column_exists('offer_blocks', 'deleted_at') && $filterStatus !== 'deleted') ? ' WHERE b.deleted_at IS NULL' : '';
         $allBlocks=$pdo->query('SELECT b.*, c.name AS category_name'.$sectorSqlSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id'.$sectorSqlJoin.$allBlocksWhere.' ORDER BY b.default_display_number,b.sort_order,c.sort_order,b.name')->fetchAll();
-        $allBlocks=offer_sort_block_templates($allBlocks);
+        $allBlocks=\App\Services\OfferBlockOrderingService::sortTemplates($allBlocks);
         $totalBlocks = count($allBlocks);
         $activeBlocks = 0; $requiredBlocks = 0; $repeatableBlocks = 0; $standardBlocks = 0;
         foreach ($allBlocks as $metricBlock) {

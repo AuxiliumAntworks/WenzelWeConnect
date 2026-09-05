@@ -21,7 +21,7 @@ foreach ([
 
 foreach ([
     'assignCustomerDefaultSalesContact',
-    'wenzel_customer_default_offer_contact_ids',
+    'OfferContactDefaultService::customerContactIds',
     "!empty(\$saved['is_new'])",
     "'role'=>'sales'",
     "'show_on_pdf'=>1",

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 23962,
+    'public/index.php' => 19117,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -236,6 +236,286 @@ foreach ($removedServiceFunctions as $name) {
 }
 if (str_contains((string)file_get_contents($root.'/app/Services/OfferServiceOptionsService.php'), '$_POST')) {
     $fail('Der Leistungs-Service muss Formulardaten explizit erhalten.');
+}
+
+// Abgang/Ziel und Logistikkontext dürfen nicht in globale Helfer zurückfallen.
+foreach ([
+    'app/Services/OfferDestinationService.php',
+    'app/Services/OfferLogisticsContextService.php',
+    'app/Views/OfferDestinationRenderer.php',
+    'app/Views/offers/destination/address-form.php',
+    'app/Views/offers/destination/editor.php',
+    'app/Views/offers/destination/pdf.php',
+    'app/Views/offers/destination/address-pdf.php',
+    'public/assets/admin/offer-destination.js',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Destination-/Logistikbaustein fehlt: '.$relative); }
+}
+$appCallers = $frontController;
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if ($file->getExtension() === 'php') { $appCallers .= (string)file_get_contents($file->getPathname()); }
+}
+foreach ([
+    'offer_destination_empty_row',
+    'offer_destination_from_post',
+    'offer_normalize_destination_row',
+    'offer_normalize_destinations',
+    'offer_destination_recipient_country_from_data',
+    'offer_destination_yesno',
+    'offer_destination_country_label',
+    'offer_destination_place_country_line',
+    'offer_destination_address_line',
+    'offer_destination_rows_for_output',
+    'offer_destination_form_html',
+    'offer_destination_icon_asset_key',
+    'offer_destination_icon_fallback_glyph',
+    'offer_destination_icon_path',
+    'offer_destination_pdf_icon_html',
+    'offer_destination_recipient_country_for_offer',
+    'offer_logistics_parent_for_child',
+    'offer_logistics_freight_type_options',
+    'offer_logistics_freight_type_normalize',
+    'offer_logistics_freight_type_label',
+    'offer_logistics_freight_type_from_block',
+    'offer_logistics_freight_type_from_parent',
+    'offer_logistics_freight_type_for_child',
+    'offer_destination_recipient_country_for_logistics_child',
+    'offer_selected_transit_service_id_for_logistics_child',
+    'offer_blocks_for_context',
+    'offer_destination_recipient_country_for_freight_block',
+    'offer_filter_freight_sets_by_destination_country',
+    'offer_logistics_group_selected_child_ids',
+    'offer_logistics_group_sections',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)) {
+        $fail('Abgang/Ziel oder Logistikkontext verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+if (str_contains((string)file_get_contents($root.'/app/Services/OfferDestinationService.php'), '$_POST')) {
+    $fail('Der Destination-Service muss Formulardaten explizit erhalten.');
+}
+// Bausteindaten, Typ-Erkennung und Vorlagenübernahme verwenden benannte Klassen.
+foreach (['OfferBlockEditorRegistry', 'OfferBlockDataService', 'OfferBlockTemplateService'] as $class) {
+    $file = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($file)) { $fail('Extrahierter Baustein-Service fehlt: '.$class); }
+    $source = (string)file_get_contents($file);
+    if (str_contains($source, '$_POST') || str_contains($source, '$_SESSION') || str_contains($source, 'current_user_id(')) {
+        $fail('Baustein-Services müssen Formulardaten und Benutzer explizit erhalten: '.$class);
+    }
+}
+foreach ([
+    'offer_block_editor_kind',
+    'offer_block_editor_kind_label',
+    'offer_block_editor_kind_options',
+    'offer_is_fuel_surcharge_block',
+    'offer_is_contact_placeholder_block',
+    'offer_is_contact_group_block_raw',
+    'offer_contact_placeholder_default_source',
+    'offer_block_config',
+    'offer_block_config_with_editor',
+    'offer_block_default_data',
+    'offer_block_default_data_with_editor',
+    'offer_block_instance_data',
+    'offer_block_library_default_data_from_join',
+    'offer_block_effective_instance_data',
+    'offer_block_current_library_snapshot',
+    'offer_block_reload_instance_from_current_library',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)) {
+        $fail('Bausteindaten oder Vorlagenübernahme verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Nummerierung und Reihenfolge dürfen nicht wieder auf globale Helfer zurückfallen.
+foreach (['OfferBlockNumberingService', 'OfferBlockOrderingService'] as $class) {
+    $file = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($file)) { $fail('Extrahierter Nummerierungs-/Sortierservice fehlt: '.$class); }
+    $source = (string)file_get_contents($file);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Nummerierungs-/Sortierservices benötigen explizite Request-/Benutzerwerte: '.$class);
+    }
+}
+foreach ([
+    'offer_block_number_sort_key',
+    'offer_block_number_parts',
+    'offer_block_renumber_preserving_main',
+    'offer_block_group_prefix',
+    'offer_block_is_numbering_exempt',
+    'offer_block_group_sort_rank',
+    'offer_block_renumber_by_group_prefix',
+    'offer_block_template_number_map',
+    'offer_contact_group_admin_number_map',
+    'offer_logistics_group_admin_number_map',
+    'offer_logistics_child_id_lookup_for_blocks',
+    'offer_block_renumber_offer_instances_logistics_aware',
+    'offer_block_renumber_offer_instances_contiguous_visible',
+    'offer_block_renumber_templates_contiguous',
+    'offer_block_renumber_offer_instances_from_template_order',
+    'offer_renumber_offer_blocks_by_group_prefix',
+    'offer_block_sort_with_numbers',
+    'offer_block_instance_compare',
+    'offer_block_template_structure_rules',
+    'offer_block_template_structure_order_map',
+    'offer_block_template_compare',
+    'offer_sort_block_templates',
+    'offer_block_template_normalize_items',
+    'offer_block_template_normalize_all',
+    'offer_sort_block_instances_logistics_aware',
+    'offer_prepare_block_instances_canonical',
+    'offer_pdf_child_number_belongs_to_parent',
+    'offer_pdf_filter_children_by_visible_parent_number',
+    'offer_pdf_filter_section_rows_by_visible_parent_number',
+    'offer_block_sort_key_from_standard_number',
+    'offer_sort_block_instances',
+    'offer_block_is_library_numbering_exempt',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Nummerierung oder Reihenfolge verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Kontaktbausteine, Rollen und Zuordnungen verwenden Services und reine Views.
+foreach (['app/Services/OfferContactBlockService.php', 'app/Services/OfferContactDataService.php', 'app/Services/OfferContactAssignmentService.php', 'app/Services/OfferContactRoleService.php', 'app/Services/OfferContactAreaService.php', 'app/Services/OfferContactDefaultService.php', 'app/Services/OfferContactSchemaService.php', 'app/Views/OfferContactRenderer.php'] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Kontaktbaustein fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Kontaktservices benötigen explizite Requestwerte: '.$relative);
+    }
+}
+foreach (['company-pdf', 'persons-pdf', 'booking-pdf', 'group-pdf', 'assignment-editor', 'customer-default-cards'] as $view) {
+    $file = $root.'/app/Views/offers/contact/'.$view.'.php';
+    if (!is_file($file)) { $fail('Extrahierte Kontaktview fehlt: '.$view); }
+    $source = (string)file_get_contents($file);
+    if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b/', $source)) {
+        $fail('Kontaktviews dürfen keine Datenbank-/Requestverarbeitung enthalten: '.$view);
+    }
+}
+foreach ([
+    'offer_contact_output_roles',
+    'offer_is_contact_group_block',
+    'offer_contact_placeholder_source',
+    'offer_is_company_contact_pdf_block',
+    'offer_is_contact_persons_pdf_block',
+    'offer_is_booking_contact_pdf_block',
+    'offer_contact_group_child_ids',
+    'offer_contact_group_selected_child_ids',
+    'offer_contact_group_child_ids_assigned_elsewhere',
+    'offer_contact_placeholder_block_code_for_key',
+    'offer_contact_child_deleted_or_suppressed',
+    'offer_contact_group_sections',
+    'wenzel_company_contact_defaults',
+    'wenzel_company_contact_data',
+    'wenzel_company_contact_pdf_settings',
+    'wenzel_company_contact_save_pdf_settings',
+    'wenzel_company_contact_page_flow_mode',
+    'wenzel_company_contact_save',
+    'wenzel_booking_contacts_data',
+    'wenzel_booking_contacts_save',
+    'wenzel_offer_warehouse_booking_contacts',
+    'wenzel_offer_dispatcher_booking_contacts',
+    'wenzel_company_contact_pdf_html',
+    'offer_contact_persons_placeholder_pdf_html',
+    'wenzel_booking_contacts_pdf_html',
+    'wenzel_booking_contact_qr_value',
+    'wenzel_booking_contact_text_html',
+    'wenzel_booking_contact_text_plain',
+    'offer_normalize_contact_line_for_pdf',
+    'offer_contact_display_lines',
+    'offer_pdf_render_contact_child_html',
+    'offer_pdf_contact_group_html',
+    'wenzel_booking_contact_pdf_qr_value',
+    'wenzel_contact_role_conditions',
+    'wenzel_contact_role_id_for_code',
+    'wenzel_contact_is_valid_for_offer_role',
+    'wenzel_contact_options_for_offer_role',
+    'wenzel_contact_options_for_offer_role_safe',
+    'wenzel_contact_option_label',
+    'wenzel_offer_contact_role_config',
+    'wenzel_offer_daily_price_block_library_id',
+    'wenzel_offer_block_is_primary_daily_price',
+    'wenzel_offer_block_counts_against_pure_daily_price',
+    'wenzel_offer_is_pure_daily_price_offer',
+    'wenzel_customer_default_offer_contacts_schema_ensure',
+    'wenzel_contact_area_roles_ready',
+    'wenzel_contact_area_roles_schema_ensure',
+    'wenzel_offer_contact_assignments_schema_ensure',
+    'wenzel_offer_contact_assignment_supported_roles',
+    'wenzel_contact_area_role_rows',
+    'wenzel_dispatcher_area_ids',
+    'wenzel_area_lead_contexts_for_dispatchers',
+    'wenzel_order_mail_contexts_for_dispatchers',
+    'wenzel_contact_has_area_role',
+    'wenzel_contact_area_role_sync_primary',
+    'wenzel_contact_area_role_save',
+    'wenzel_contact_responsibilities_save',
+    'wenzel_offer_apply_area_lead_assignments',
+    'wenzel_customer_default_offer_contact_ids',
+    'offer_default_contact_for_role',
+    'offer_default_sales_contact',
+    'offer_default_processor_contact',
+    'wenzel_current_user_processor_contact_id',
+    'wenzel_current_user_has_offer_role',
+    'wenzel_current_user_sales_contact_id',
+    'offer_default_wenzel_contact',
+    'offer_author_wenzel_contact',
+    'wenzel_offer_contact_assignment_visible_sql',
+    'wenzel_offer_contact_assignment_state',
+    'wenzel_offer_contact_assignments_from_post',
+    'wenzel_offer_initialize_daily_price_processor',
+    'wenzel_offer_contact_assignments_save',
+    'offer_wenzel_contact_by_role',
+    'offer_wenzel_contact_assignments_by_role',
+    'offer_wenzel_contact_assignment_by_role',
+    'offer_ensure_author_processor_assignment',
+    'wenzel_offer_contact_assignment_editor_html',
+    'wenzel_customer_default_offer_contact_cards',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('Kontaktbausteine verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Angebotssignaturen erhalten ihre Daten explizit und rendern in eigenen Views.
+foreach (['app/Services/OfferSignatureService.php', 'app/Views/OfferSignatureRenderer.php'] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierte Signaturklasse fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Signaturklassen benötigen explizite Request-/Benutzerwerte: '.$relative);
+    }
+}
+foreach (['role','combined','graphic','text','contact'] as $view) {
+    $file = $root.'/app/Views/offers/signature/'.$view.'.php';
+    if (!is_file($file)) { $fail('Extrahierte Signaturview fehlt: '.$view); }
+    $source = (string)file_get_contents($file);
+    if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b|OfferSignatureService::/', $source)) {
+        $fail('Signaturviews dürfen keine Datenbank-/Requestverarbeitung enthalten: '.$view);
+    }
+}
+foreach ([
+    'offer_wenzel_contact_value',
+    'offer_wenzel_contact_for_signature_variable',
+    'wenzel_signature_text_preserve_lines',
+    'wenzel_signature_normalize_text',
+    'wenzel_user_signature_plain',
+    'wenzel_user_effective_signature_plain',
+    'wenzel_contact_linked_user_signature_plain',
+    'wenzel_contact_effective_signature_plain',
+    'offer_pdf_signature_text_font_size',
+    'wenzel_contact_signature_height_mm',
+    'wenzel_contact_signature_offset_y_mm',
+    'wenzel_contact_signature_height_px',
+    'offer_wenzel_signature',
+    'offer_wenzel_signature_for_role',
+    'offer_wenzel_signature_html_for_role',
+    'offer_wenzel_signature_html',
+    'offer_signature_display_lines',
+    'offer_pdf_signature_graphic_html',
+    'offer_pdf_signature_text_html',
+    'offer_pdf_contact_html',
+    'offer_pdf_detach_signature_html',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('Angebotssignaturen verwenden wieder einen globalen Helfer: '.$name);
+    }
 }
 if (str_contains($frontController, 'function offer_intermodal_')) {
     $fail('Intermodal-Funktionen dürfen nicht in public/index.php zurückkehren.');
