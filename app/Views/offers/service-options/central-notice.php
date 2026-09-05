@@ -1,0 +1,2 @@
+<?php
+            echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zentrale Leistungsdatenbasis</strong><br>Für Laufzeiten und Zusatzleistungen gibt es keine getrennte Pflege mehr. Leistungen und Aufpreise werden zentral unter <a href="/admin/offers/services">Angebote → Leistungen</a> verwaltet.</div></div>';

@@ -1,0 +1,27 @@
+<?php
+        $idx = (string)$index;
+        $title = htmlspecialchars((string)($item['title'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $priceValue = htmlspecialchars(\App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['price_value'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $minimumValue = htmlspecialchars(\App\Services\OfferServiceOptionsService::priceToTwoDecimals($item['minimum_value'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $description = htmlspecialchars((string)($item['description'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $transitTime = htmlspecialchars((string)($item['transit_time'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $scaleText = htmlspecialchars(\App\Services\OfferServiceOptionsService::scaleRowsToText($item['scale_rows'] ?? []), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $mode = (string)($item['price_mode'] ?? 'absolute');
+        $countryText = htmlspecialchars(implode(', ', array_values(array_filter(array_map(static fn($v) => strtoupper(trim((string)$v)), (array)($item['countries'] ?? [])), static fn($v) => $v !== ''))), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $categoryText = htmlspecialchars(implode(', ', \App\Services\OfferServiceCatalogService::categoryCodesFromDb($item['category_codes'] ?? [], $item['category_code'] ?? null)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $html = '<div class="w-service-option-row uk-card uk-card-default uk-card-body w-card uk-margin-small-top" data-service-row="1" style="height:auto!important;min-height:0;align-self:start;margin-top:0!important">';
+        $html .= '<div class="uk-flex uk-flex-between uk-flex-middle uk-margin-small-bottom">';
+        $html .= '<h4 class="uk-margin-remove">Leistung <span data-service-number="1"></span></h4>';
+        $html .= '<button type="button" class="uk-button uk-button-default uk-button-small" data-service-remove="1"><span uk-icon="trash"></span> Entfernen</button>';
+        $html .= '</div><div class="uk-grid-small" uk-grid>';
+        $html .= '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="'.$prefix.'_title['.$idx.']" value="'.$title.'" placeholder="z.B. Standardlaufzeit Österreich"></div>';
+        $html .= '<div class="uk-width-1-2@m"><label>Laufzeit</label><input class="uk-input" name="'.$prefix.'_transit_time['.$idx.']" value="'.$transitTime.'" placeholder="z.B. 24/48h oder 1–2 Werktage"></div>';
+        $html .= '<div class="uk-width-1-4@m"><label>Parameter</label><select class="uk-select" name="'.$prefix.'_price_mode['.$idx.']">'.\App\Views\OfferServiceOptionsRenderer::priceModeOptionsHtml($mode).'</select></div>';
+        $html .= '<div class="uk-width-1-4@m"><label>Aufpreis</label><input class="uk-input" name="'.$prefix.'_price_value['.$idx.']" value="'.$priceValue.'" placeholder="z.B. 25,00 oder 8,5"></div>';
+        $html .= '<div class="uk-width-1-4@m"><label>Mindestwert</label><input class="uk-input" name="'.$prefix.'_minimum_value['.$idx.']" value="'.$minimumValue.'" placeholder="z.B. 25,00"><div class="w-small w-muted uk-margin-small-top">Nur relevant bei „% der Frachtkostentabelle“.</div></div>';
+        $html .= '<div class="uk-width-1-1"><label>Beschreibender Text</label><textarea class="uk-textarea" data-editorjs="off" rows="3" name="'.$prefix.'_description['.$idx.']" placeholder="Beschreibung der Leistung, Bedingungen, Hinweise ...">'.$description.'</textarea></div>';
+        $html .= '<div class="uk-width-1-1"><label>Staffel-Datenbasis</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="'.$prefix.'_scale_rows['.$idx.']" placeholder="Bezeichnung | Laufzeit | Aufpreis/Hinweis | optionaler Hinweis">'.$scaleText.'</textarea><div class="w-small w-muted uk-margin-small-top">Eine Zeile je Staffel. Beispiel: Standard | 24/48h | kein Aufpreis.</div></div>';
+        $html .= '<div class="uk-width-1-1"><label>Gültig für Länder</label><input class="uk-input" name="'.$prefix.'_countries_text['.$idx.']" value="'.$countryText.'" placeholder="z.B. AT, DE, IT · leer = alle Länder"><div class="w-small w-muted uk-margin-small-top">Bitte ISO-Ländercodes mit Komma trennen. Leer bedeutet: gilt für alle Länder. Die kompakte Eingabe verhindert übergroße HTML-Ausgaben bei vielen Leistungen.</div></div>';
+        $html .= '<input type="hidden" name="'.$prefix.'_category_codes_text['.$idx.']" value="'.$categoryText.'">';
+        $html .= '</div></div>';
+        echo $html; return;

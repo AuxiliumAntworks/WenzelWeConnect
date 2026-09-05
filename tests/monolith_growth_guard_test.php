@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 24989,
+    'public/index.php' => 23962,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -151,6 +151,91 @@ if (preg_match('/\boffer_warehouse_[a-z0-9_]+\s*\(/i', $warehouseCallers)) {
 }
 if (str_contains((string)file_get_contents($root.'/app/Services/OfferWarehouseService.php'), '$_POST')) {
     $fail('Der Lagerlogistik-Service muss Formulardaten explizit erhalten.');
+}
+$serviceOptionsCallers = $frontController;
+foreach ([
+    'app/Services/OfferServiceCatalogService.php',
+    'app/Services/OfferServiceOptionsService.php',
+    'app/Views/OfferServiceOptionsRenderer.php',
+    'app/Views/offers/service-options/edit-form.php',
+    'app/Views/offers/service-options/row.php',
+    'app/Views/offers/service-options/transit-form.php',
+    'app/Views/offers/service-options/central-additional-form.php',
+    'app/Views/offers/service-options/central-notice.php',
+    'app/Views/offers/service-options/pdf.php',
+    'app/Views/offers/service-options/scale-pdf.php',
+    'public/assets/admin/offer-service-options.js',
+    'app/Services/OfferBlockEditSaveService.php',
+    'app/Services/OfferBlockCatalogActionService.php',
+    'app/Services/OfferServicesSettingsService.php',
+    'app/Http/Controller/OfferSettingsController.php',
+    'app/Views/offers/block-edit.php',
+    'app/Views/settings/blocks.php',
+    'app/Views/settings/services.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Leistungsbaustein fehlt: '.$relative); }
+    $serviceOptionsCallers .= (string)file_get_contents($root.'/'.$relative);
+}
+$removedServiceFunctions = [
+    'offer_service_sector_codes_from_db',
+    'offer_service_sector_label',
+    'offer_service_category_code_from_name',
+    'offer_service_categories_schema_ensure',
+    'offer_service_category_options',
+    'offer_service_category_allowed',
+    'offer_service_category_label',
+    'offer_service_category_codes_from_db',
+    'offer_service_category_labels',
+    'offer_service_matches_recipient_country',
+    'offer_filter_services_by_recipient_country',
+    'offer_service_price_modes',
+    'offer_service_price_mode_allowed',
+    'offer_service_price_mode_options_html',
+    'offer_service_empty_item',
+    'offer_normalize_service_item',
+    'offer_services_table_ready',
+    'offer_services_schema_ensure',
+    'offer_service_type_options',
+    'offer_service_type_normalize',
+    'offer_service_type_from_row',
+    'offer_filter_services_by_type',
+    'offer_additional_services_has_freight_matrix_context',
+    'offer_filter_services_for_additional_context',
+    'offer_is_transit_time_block',
+    'offer_is_additional_services_block',
+    'offer_service_countries_from_db',
+    'offer_service_scale_rows_normalize',
+    'offer_service_scale_rows_from_text',
+    'offer_service_scale_rows_to_text',
+    'offer_service_runtime_label',
+    'offer_service_scale_preview',
+    'offer_service_scale_rows_pdf_html',
+    'offer_service_description_html',
+    'offer_service_description_plain',
+    'offer_central_services',
+    'offer_service_by_id',
+    'offer_selected_service_id_from_data',
+    'offer_selected_transit_service_id_for_offer',
+    'offer_service_options_non_empty',
+    'offer_additional_services_use_offer_snapshot',
+    'offer_additional_services_snapshot_for_block',
+    'offer_service_output_items',
+    'offer_normalize_service_options',
+    'offer_service_options_from_post',
+    'offer_service_reference_label',
+    'offer_service_price_to_two_decimals',
+    'offer_service_price_display',
+    'offer_service_price_label',
+    'offer_service_countries_label',
+    'offer_service_options_form_html',
+];
+foreach ($removedServiceFunctions as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $serviceOptionsCallers)) {
+        $fail('Laufzeiten/Zusatzleistungen greifen wieder auf eine globale Funktion zu: '.$name);
+    }
+}
+if (str_contains((string)file_get_contents($root.'/app/Services/OfferServiceOptionsService.php'), '$_POST')) {
+    $fail('Der Leistungs-Service muss Formulardaten explizit erhalten.');
 }
 if (str_contains($frontController, 'function offer_intermodal_')) {
     $fail('Intermodal-Funktionen dürfen nicht in public/index.php zurückkehren.');

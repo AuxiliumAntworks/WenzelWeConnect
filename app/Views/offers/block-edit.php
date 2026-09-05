@@ -851,7 +851,7 @@ HTML;
         echo \App\Services\SeaFreightRenderer::formHtml($seaEditorData, $seaOfferValidUntil, $seaCostDefinitions, $seaCustomerAddresses ?? []);
     }
     if ($editorKind === 'service_options') {
-        echo offer_service_options_form_html($blockData['service_options'] ?? [], 'service', $block, $blockData);
+        echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($blockData['service_options'] ?? [], 'service', $block, $blockData);
     }
     if ($deferStructuredPostContent) {
         echo '<div class="uk-width-1-1" data-priority-step="4"><label>Ausleittext</label><textarea class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Erscheint im PDF nach den bausteinbezogenen Detailinformationen.</div></div>';

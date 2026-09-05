@@ -178,7 +178,7 @@
             echo '<div class="uk-width-1-1">'.offer_destination_form_html('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse').'</div>';
         }
         if ($defaultEditorKind === 'service_options') {
-            echo offer_service_options_form_html($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);
+            echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);
         }
         if ($defaultEditorKind === 'sea_freight') {
             $seaDefaults = isset($defaults['sea_freight']) && is_array($defaults['sea_freight']) ? $defaults['sea_freight'] : [];

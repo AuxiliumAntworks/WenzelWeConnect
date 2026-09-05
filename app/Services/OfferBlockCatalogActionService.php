@@ -152,7 +152,7 @@ final class OfferBlockCatalogActionService
                         } elseif ($newEditorKind === 'destination' && empty($instanceData['destinations'])) {
                             $instanceData['destinations'] = $defaultDataForNewKind['destinations'] ?? ['pickup' => offer_destination_empty_row('pickup'), 'delivery' => offer_destination_empty_row('delivery')];
                         } elseif ($newEditorKind === 'service_options' && empty($instanceData['service_options'])) {
-                            $instanceData['service_options'] = $defaultDataForNewKind['service_options'] ?? [offer_service_empty_item()];
+                            $instanceData['service_options'] = $defaultDataForNewKind['service_options'] ?? [\App\Services\OfferServiceOptionsService::emptyItem()];
                         }
                         $instanceData['loaded_from_block'] = $instanceData['loaded_from_block'] ?? true;
                         $instanceUpdate->execute([
@@ -267,7 +267,7 @@ final class OfferBlockCatalogActionService
                     'table_headers' => $kind === 'table' ? ['Spalte 1', 'Spalte 2', 'Spalte 3'] : [],
                     'table_rows' => $kind === 'table' ? [['', '', '']] : [],
                     'destinations' => $kind === 'destination' ? ['pickup' => offer_destination_empty_row('pickup'), 'delivery' => offer_destination_empty_row('delivery')] : [],
-                    'service_options' => $kind === 'service_options' ? [offer_service_empty_item()] : [],
+                    'service_options' => $kind === 'service_options' ? [\App\Services\OfferServiceOptionsService::emptyItem()] : [],
                     'text_align' => 'justify',
                     'page_break_mode' => 'none',
                     'keep_together' => false,
@@ -357,7 +357,7 @@ final class OfferBlockCatalogActionService
                     'pickup' => offer_destination_from_post('default_pickup', 'pickup'),
                     'delivery' => offer_destination_from_post('default_delivery', 'delivery'),
                 ] : offer_normalize_destinations([]),
-                'service_options' => isset($_POST['default_service_title']) ? offer_service_options_from_post('default_service') : [],
+                'service_options' => isset($_POST['default_service_title']) ? \App\Services\OfferServiceOptionsService::optionsFromPost($_POST, 'default_service') : [],
                 'selected_service_id' => isset($_POST['default_selected_service_id']) ? (int)$_POST['default_selected_service_id'] : null,
                 'post_content' => trim((string)($_POST['default_post_content'] ?? '')),
                 'freight_tariff_set_id' => (int)($_POST['default_freight_tariff_set_id'] ?? 0),

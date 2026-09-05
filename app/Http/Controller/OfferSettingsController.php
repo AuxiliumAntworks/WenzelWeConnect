@@ -226,12 +226,12 @@ final class OfferSettingsController extends AbstractController
 
     public function serviceCategories(): void
     {
-        require_offers_ready();$pdo=Database::pdo();offer_service_categories_schema_ensure();
+        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check();$action=(string)($_POST['action'] ?? 'save');$original=trim((string)($_POST['original_code'] ?? ''));
             if($action==='delete_category'&&$original!==''){$pdo->prepare('UPDATE offer_service_categories SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);redirect('/admin/settings/service-categories?saved=1');}
             $name=trim((string)($_POST['name'] ?? ''));if($name===''){redirect('/admin/settings/service-categories?error=name');}
-            $code=offer_service_category_code_from_name((string)($_POST['code'] ?? $name)) ?: offer_service_category_code_from_name($name);
+            $code=\App\Services\OfferServiceCatalogService::categoryCodeFromName((string)($_POST['code'] ?? $name)) ?: \App\Services\OfferServiceCatalogService::categoryCodeFromName($name);
             $params=[':code'=>$code,':name'=>$name,':description'=>trim((string)($_POST['description'] ?? '')),':sort_order'=>(int)($_POST['sort_order'] ?? 100),':is_active'=>isset($_POST['is_active'])?1:0];
             if($original!==''&&$original!==$code){
                 $check=$pdo->prepare('SELECT 1 FROM offer_service_categories WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/admin/settings/service-categories?edit='.rawurlencode($original).'&error=code');}

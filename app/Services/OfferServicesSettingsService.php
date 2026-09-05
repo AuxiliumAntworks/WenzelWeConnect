@@ -12,8 +12,8 @@ final class OfferServicesSettingsService
     {
     require_login(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
     offer_block_sectors_schema_ensure();
-    offer_service_categories_schema_ensure();
-    offer_services_schema_ensure();
+    \App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
+    \App\Services\OfferServiceCatalogService::schemaEnsure();
     $servicesReturnPath = ($path === '/admin/settings/services') ? '/admin/settings/services' : '/admin/offers/services';
     $filterFreightType = trim((string)($_GET['freight_type'] ?? ''));
     $filterServiceType = trim((string)($_GET['type_category'] ?? ''));
@@ -69,11 +69,11 @@ final class OfferServicesSettingsService
         $cleanCategories = [];
         foreach ($categoriesPosted as $code) {
             $code = trim((string)$code);
-            if ($code !== '' && offer_service_category_allowed($code)) { $cleanCategories[$code] = $code; }
+            if ($code !== '' && \App\Services\OfferServiceCatalogService::categoryAllowed($code)) { $cleanCategories[$code] = $code; }
         }
         $cleanCategories = array_values($cleanCategories);
-        $serviceType = offer_service_type_normalize($_POST['service_type'] ?? '');
-        if (!array_key_exists($serviceType, offer_service_type_options())) {
+        $serviceType = \App\Services\OfferServiceCatalogService::typeNormalize($_POST['service_type'] ?? '');
+        if (!array_key_exists($serviceType, \App\Services\OfferServiceCatalogService::typeOptions())) {
             redirect($filteredRedirect(['error'=>'service_type']));
         }
         $params = [
@@ -83,12 +83,12 @@ final class OfferServicesSettingsService
             ':service_type'=>$serviceType,
             ':category_code'=>($cleanCategories[0] ?? '') !== '' ? $cleanCategories[0] : null,
             ':category_codes_json'=>json_encode($cleanCategories, JSON_UNESCAPED_UNICODE),
-            ':price_mode'=>offer_service_price_mode_allowed((string)($_POST['price_mode'] ?? 'absolute')) ? (string)$_POST['price_mode'] : 'absolute',
+            ':price_mode'=>\App\Services\OfferServiceOptionsService::priceModeAllowed((string)($_POST['price_mode'] ?? 'absolute')) ? (string)$_POST['price_mode'] : 'absolute',
             ':price_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'on_request') ? null : $price,
             ':minimum_value'=>((string)($_POST['price_mode'] ?? 'absolute') === 'percent_freight') ? $minimum : null,
             ':linked_service_option_id'=>max(0, (int)($_POST['linked_service_option_id'] ?? 0)) ?: null,
             ':price_note'=>trim((string)($_POST['price_note'] ?? '')),
-            ':scale_json'=>json_encode(offer_service_scale_rows_from_text((string)($_POST['scale_rows_text'] ?? '')), JSON_UNESCAPED_UNICODE),
+            ':scale_json'=>json_encode(\App\Services\OfferServiceOptionsService::scaleRowsFromText((string)($_POST['scale_rows_text'] ?? '')), JSON_UNESCAPED_UNICODE),
             ':countries_json'=>json_encode(array_values($cleanCountries), JSON_UNESCAPED_UNICODE),
             ':sector_codes_json'=>json_encode(array_values($cleanSectors), JSON_UNESCAPED_UNICODE),
             ':is_active'=>isset($_POST['is_active']) ? 1 : 0,
@@ -114,10 +114,10 @@ final class OfferServicesSettingsService
     }
     $allRows = $pdo->query('SELECT * FROM offer_service_options ORDER BY is_active DESC, sort_order, title, id')->fetchAll();
     $countries = offer_country_options_for_checkboxes();
-    $selectedCountries = array_flip(offer_service_countries_from_db($edit['countries_json'] ?? ''));
+    $selectedCountries = array_flip(\App\Services\OfferServiceCatalogService::countriesFromDb($edit['countries_json'] ?? ''));
     $serviceSectors = offer_block_sector_options();
-    $selectedServiceSectors = array_flip(offer_service_sector_codes_from_db($edit['sector_codes_json'] ?? ''));
-    $serviceCategories = offer_service_category_options(false);
+    $selectedServiceSectors = array_flip(\App\Services\OfferServiceCatalogService::sectorCodesFromDb($edit['sector_codes_json'] ?? ''));
+    $serviceCategories = \App\Services\OfferServiceCatalogService::categoryOptions(false);
     $validFreightFilters = [];
     foreach ($serviceCategories as $category) {
         $code = trim((string)($category['code'] ?? ''));
@@ -126,7 +126,7 @@ final class OfferServicesSettingsService
     if ($filterFreightType !== '' && $filterFreightType !== '__none' && !isset($validFreightFilters[$filterFreightType])) {
         $filterFreightType = '';
     }
-    if ($filterServiceType !== '' && !array_key_exists($filterServiceType, offer_service_type_options())) {
+    if ($filterServiceType !== '' && !array_key_exists($filterServiceType, \App\Services\OfferServiceCatalogService::typeOptions())) {
         $filterServiceType = '';
     }
     $validSectorFilters = [];
@@ -138,16 +138,16 @@ final class OfferServicesSettingsService
         $filterSector = '';
     }
     $rows = array_values(array_filter($allRows, static function(array $row) use ($filterFreightType, $filterServiceType, $filterSector): bool {
-        if ($filterServiceType !== '' && offer_service_type_from_row($row) !== $filterServiceType) { return false; }
-        $categoryCodes = offer_service_category_codes_from_db($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
+        if ($filterServiceType !== '' && \App\Services\OfferServiceCatalogService::typeFromRow($row) !== $filterServiceType) { return false; }
+        $categoryCodes = \App\Services\OfferServiceCatalogService::categoryCodesFromDb($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
         if ($filterFreightType === '__none' && $categoryCodes) { return false; }
         if ($filterFreightType !== '' && $filterFreightType !== '__none' && !in_array($filterFreightType, $categoryCodes, true)) { return false; }
-        $sectorCodes = offer_service_sector_codes_from_db($row['sector_codes_json'] ?? '');
+        $sectorCodes = \App\Services\OfferServiceCatalogService::sectorCodesFromDb($row['sector_codes_json'] ?? '');
         if ($filterSector === '__all' && $sectorCodes) { return false; }
         if ($filterSector !== '' && $filterSector !== '__all' && $sectorCodes && !in_array($filterSector, $sectorCodes, true)) { return false; }
         return true;
     }));
-    $selectedServiceCategories = array_flip(offer_service_category_codes_from_db($edit['category_codes_json'] ?? '', $edit['category_code'] ?? null));
+    $selectedServiceCategories = array_flip(\App\Services\OfferServiceCatalogService::categoryCodesFromDb($edit['category_codes_json'] ?? '', $edit['category_code'] ?? null));
     $categoryCheckboxes = '';
     foreach ($serviceCategories as $category) {
         $code = (string)($category['code'] ?? '');
@@ -157,8 +157,8 @@ final class OfferServicesSettingsService
     $serviceStats = ['total'=>count($rows), 'active'=>0, 'transit_time'=>0, 'additional_service'=>0, 'piece_goods'=>0, 'ltl'=>0, 'ftl'=>0, 'uncategorized'=>0];
     foreach ($rows as $statRow) {
         if ((int)($statRow['is_active'] ?? 0)) { $serviceStats['active']++; }
-        $serviceStats[offer_service_type_from_row($statRow)]++;
-        $statCategories = offer_service_category_codes_from_db($statRow['category_codes_json'] ?? '', $statRow['category_code'] ?? null);
+        $serviceStats[\App\Services\OfferServiceCatalogService::typeFromRow($statRow)]++;
+        $statCategories = \App\Services\OfferServiceCatalogService::categoryCodesFromDb($statRow['category_codes_json'] ?? '', $statRow['category_code'] ?? null);
         if (!$statCategories) { $serviceStats['uncategorized']++; }
         foreach ($statCategories as $statCategory) {
             if (isset($serviceStats[$statCategory])) { $serviceStats[$statCategory]++; }

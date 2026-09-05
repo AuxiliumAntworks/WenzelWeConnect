@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 $viewPath = dirname(__DIR__).'/app/Views/offers/block-edit.php';
 $view = file_get_contents($viewPath);
-$legacy = file_get_contents(dirname(__DIR__).'/public/index.php');
-if (!is_string($view) || !is_string($legacy)) {
+$serviceViews = file_get_contents(dirname(__DIR__).'/app/Views/offers/service-options/transit-form.php')
+    .file_get_contents(dirname(__DIR__).'/app/Views/offers/service-options/central-additional-form.php');
+if (!is_string($view) || !is_string($serviceViews)) {
     throw new RuntimeException('offer block edit sources unavailable');
 }
 
@@ -54,21 +55,21 @@ foreach (['Status &amp; Prüfhinweis', 'name="required_hint"', 'Änderungen sich
     }
 }
 
-if (!str_contains($legacy, 'data-transit-time-info')
-    || str_contains($legacy, '<div class="uk-alert-primary" uk-alert><strong>Laufzeiten ·')) {
+if (!str_contains($serviceViews, 'data-transit-time-info')
+    || str_contains($serviceViews, '<div class="uk-alert-primary" uk-alert><strong>Laufzeiten ·')) {
     throw new RuntimeException('transit-time explanation must be available only through the compact info icon');
 }
 foreach (['data-transit-time-service-editor', 'data-transit-time-service-select', 'data-transit-time-service-preview'] as $previewInvariant) {
-    if (!str_contains($legacy, $previewInvariant) || !str_contains($view, $previewInvariant)) {
+    if (!str_contains($serviceViews, $previewInvariant) || !str_contains($view, $previewInvariant)) {
         throw new RuntimeException('reactive transit-time preview missing: '.$previewInvariant);
     }
 }
 
-if (!str_contains($legacy, 'data-additional-services-info')
-    || !str_contains($legacy, '<div class="uk-card-footer" data-additional-services-actions>')
-    || !str_contains($legacy, 'data-additional-services-actions><div class="w-actions">')
-    || str_contains($legacy, '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zusatzleistungen</strong>')
-    || str_contains($legacy, 'Leistungen übernehmen und bearbeiten</button><a class="uk-button uk-button-default uk-button-small"')) {
+if (!str_contains($serviceViews, 'data-additional-services-info')
+    || !str_contains($serviceViews, '<div class="uk-card-footer" data-additional-services-actions>')
+    || !str_contains($serviceViews, 'data-additional-services-actions><div class="w-actions">')
+    || str_contains($serviceViews, '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Zusatzleistungen</strong>')
+    || str_contains($serviceViews, 'Leistungen übernehmen und bearbeiten</button><a class="uk-button uk-button-default uk-button-small"')) {
     throw new RuntimeException('additional-services hint or action formatting is incorrect');
 }
 

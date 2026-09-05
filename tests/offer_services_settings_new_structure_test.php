@@ -5,6 +5,8 @@ $root = dirname(__DIR__);
 $controller = file_get_contents($root . '/app/Http/Controller/OfferSettingsController.php');
 $service = file_get_contents($root . '/app/Services/OfferServicesSettingsService.php');
 $view = file_get_contents($root . '/app/Views/settings/services.php');
+$catalog = file_get_contents($root.'/app/Services/OfferServiceCatalogService.php');
+$options = file_get_contents($root.'/app/Services/OfferServiceOptionsService.php');
 $legacy = file_get_contents($root . '/public/index.php');
 $migration = file_get_contents($root . '/_database/migrations/253_offer_service_type.sql');
 
@@ -24,10 +26,10 @@ $assert(str_contains($service, "render('settings/services', get_defined_vars())"
 $assert(!str_contains($service, 'w-services-shell'), 'Umfangreiches Seiten-Markup liegt noch im Service.');
 $assert(str_contains($view, 'w-services-shell'), 'Leistungsseiten-Markup fehlt in der View.');
 $assert(!str_contains($legacy, 'function wenzel_offer_services_settings_dispatch'), 'Legacy-Dispatcher ist noch in public/index.php vorhanden.');
-$assert(str_contains($legacy, "['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40]"), 'Kategorie Lager wird nicht initialisiert.');
+$assert(str_contains($catalog, "['warehouse','Lager','Lager-, Umschlag- und Kommissionierleistungen',40]"), 'Kategorie Lager wird nicht initialisiert.');
 $assert(str_contains($legacy, 'offer_logistics_freight_type_for_child'), 'Frachtart-Auflösung für Logistik-Gruppen fehlt.');
-$assert(str_contains($legacy, 'offer_filter_services_by_type'), 'Filter für Laufzeiten und Zusatzleistungen fehlt.');
-$assert(str_contains($legacy, "\$services = offer_filter_services_by_type(\$services, \$isTransitTimeContext ? 'transit_time' : 'additional_service')"), 'Bausteine filtern Leistungen nicht nach Typkategorie.');
+$assert(str_contains($options, 'function filterServicesByType'), 'Filter für Laufzeiten und Zusatzleistungen fehlt.');
+$assert(str_contains($options, "\$services = self::filterServicesByType(\$services, \$isTransitTimeContext ? 'transit_time' : 'additional_service')"), 'Bausteine filtern Leistungen nicht nach Typkategorie.');
 $assert(str_contains($service, "':service_type'=>\$serviceType"), 'Typkategorie wird nicht gespeichert.');
 $assert(str_contains($view, 'name="service_type"'), 'Auswahl der Typkategorie fehlt in der Leistungsverwaltung.');
 $assert(is_string($migration) && str_contains($migration, "ADD COLUMN service_type"), 'Migration für die Typkategorie fehlt.');

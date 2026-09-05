@@ -59,7 +59,7 @@ final class OfferBlockEditSaveService
             // veralteten Instanz-Kategorie abhängen.
             $saveEditorKind = offer_block_editor_kind($block);
     
-            $isAdditionalServicesSave = offer_is_additional_services_block($block);
+            $isAdditionalServicesSave = \App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block);
             $takeoverAdditionalServicesRequested = $isAdditionalServicesSave && (
                 isset($_POST['takeover_additional_services'])
                 || (string)($_POST['takeover_additional_services_marker'] ?? '') === '1'
@@ -77,7 +77,7 @@ final class OfferBlockEditSaveService
                 $rawExistingData = [];
                 $decodedExistingData = json_decode((string)($block['data_json'] ?? ''), true);
                 if (is_array($decodedExistingData)) { $rawExistingData = $decodedExistingData; }
-                $serviceOptionsPayload = offer_additional_services_snapshot_for_block($block);
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($block);
                 $snapshotData = array_replace($rawExistingData, [
                     'editor' => 'service_options',
                     'service_options' => $serviceOptionsPayload,
@@ -114,13 +114,13 @@ final class OfferBlockEditSaveService
                 redirect('/admin/offers/block-edit/?offer_id='.$offerId.'&id='.$blockInstanceId.'&saved=1&template_loaded=1');
             }
     
-            $existingAdditionalServicesSnapshot = $isAdditionalServicesSave && offer_additional_services_use_offer_snapshot($existingData);
+            $existingAdditionalServicesSnapshot = $isAdditionalServicesSave && \App\Services\OfferServiceOptionsService::additionalServicesUseOfferSnapshot($existingData);
             $additionalServicesSnapshotAfterSave = $existingAdditionalServicesSnapshot;
             if ($isAdditionalServicesSave && ((string)($_POST['takeover_additional_services_marker'] ?? '') === '1' || isset($_POST['takeover_additional_services']))) {
-                $serviceOptionsPayload = offer_additional_services_snapshot_for_block($block);
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::additionalServicesSnapshotForBlock($block);
                 $additionalServicesSnapshotAfterSave = true;
             } elseif (isset($_POST['service_title'])) {
-                $serviceOptionsPayload = offer_service_options_from_post();
+                $serviceOptionsPayload = \App\Services\OfferServiceOptionsService::optionsFromPost($_POST);
                 if ($isAdditionalServicesSave) { $additionalServicesSnapshotAfterSave = true; }
             } else {
                 $serviceOptionsPayload = $existingData['service_options'] ?? [];

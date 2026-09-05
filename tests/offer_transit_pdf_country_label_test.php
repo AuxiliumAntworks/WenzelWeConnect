@@ -1,25 +1,15 @@
 <?php
-
 declare(strict_types=1);
+require __DIR__.'/support/offer_service_options_fixture.php';
 
-$source = file_get_contents(dirname(__DIR__).'/public/index.php');
-if ($source === false) {
-    throw new RuntimeException('offer PDF source missing');
+$html = App\Views\OfferServiceOptionsRenderer::pdfHtml(
+    ['id'=>11, 'offer_id'=>1, 'block_code'=>'surcharge.transit_time'],
+    ['selected_service_id'=>1]
+);
+if (!str_contains($html, 'service-options-transit-clean') || !str_contains($html, 'Standard AT') || !str_contains($html, '24/48h')) {
+    throw new RuntimeException('Transit PDF is incomplete.');
 }
-
-$start = strpos($source, '// Laufzeiten: volle PDF-Breite ohne Tabellenoptik.');
-$end = $start === false ? false : strpos($source, "if (\$kind === 'service_options')", $start + 10);
-if ($start === false || $end === false || $end <= $start) {
-    throw new RuntimeException('transit-time PDF renderer not found');
+if (str_contains($html, 'Gültig für') || str_contains($html, 'Österreich') || str_contains($html, 'Aufpreis:')) {
+    throw new RuntimeException('Included transit PDF must not contain country validity or surcharge lines.');
 }
-
-$transitRenderer = substr($source, $start, $end - $start);
-if (str_contains($transitRenderer, 'Gültig für:') || str_contains($transitRenderer, 'offer_service_countries_label')) {
-    throw new RuntimeException('transit-time PDF still renders a country validity line');
-}
-if (!str_contains($transitRenderer, 'service-options-transit-clean')
-    || !str_contains($transitRenderer, 'offer_service_runtime_label')) {
-    throw new RuntimeException('transit-time PDF renderer incomplete');
-}
-
 echo "offer transit PDF country label test passed\n";
