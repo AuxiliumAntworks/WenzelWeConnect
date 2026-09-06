@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 18285,
+    'public/index.php' => 15782,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -600,6 +600,128 @@ foreach ([
     if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
         || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
         $fail('Kundenkontakte/Zahlungsbedingungen verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// Mustertexte, Profilvorbelegung und Textausrichtung bleiben in Klassen.
+foreach (['OfferTextTemplateService', 'OfferTextAlignmentService'] as $class) {
+    $relative = 'app/Services/'.$class.'.php';
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Textvorlagen-/Ausrichtungsservice fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('Textvorlagen-/Ausrichtungsservices benötigen explizite Request-/Benutzerwerte: '.$relative);
+    }
+}
+$settingsController = (string)file_get_contents($root.'/app/Http/Controller/OfferSettingsController.php');
+if (!preg_match('/public function textTemplates\(\): void\s*\{.*?(?=\n    public function)/s', $settingsController, $templateAction)
+    || preg_match('/->(?:query|prepare|execute)\s*\(/', $templateAction[0])) {
+    $fail('Die Mustertext-Verwaltung muss Datenbankzugriffe an ihre Services delegieren.');
+}
+foreach ([
+    'offer_text_templates_ready',
+    'offer_text_template_freight_types',
+    'offer_text_templates_for_block',
+    'wenzel_offer_automatic_intro_template',
+    'wenzel_offer_apply_automatic_intro_template',
+    'offer_allowed_text_aligns',
+    'offer_normalize_text_align',
+    'offer_apply_text_align_to_default_blocks',
+    'offer_apply_text_align_to_existing_offer_instances',
+    'offer_text_align_style',
+    'offer_text_align_css_value',
+    'offer_apply_text_align_to_content_html',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('Mustertexte/Textausrichtung verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+// PDF data, generation and presentation must stay outside the front controller.
+foreach ([
+    'app/Services/OfferLogisticsContextService.php',
+    'app/Services/OfferFreightPdfDataService.php',
+    'app/Views/OfferFreightPdfRenderer.php',
+    'app/Views/offers/freight/matrix-pdf.php',
+    'app/Views/offers/freight/empty-pdf.php',
+    'app/Services/OfferPdfSettingsService.php',
+    'app/Services/OfferPdfDocumentService.php',
+    'app/Services/OfferPdfDataService.php',
+    'app/Services/OfferPdfGenerationService.php',
+    'app/Services/OfferBlockPageFlowService.php',
+    'app/Views/OfferBlockRenderer.php',
+    'app/Views/OfferLogisticsPdfRenderer.php',
+    'app/Views/OfferPdfDocumentRenderer.php',
+    'app/Views/offers/blocks/table-pdf.php',
+    'app/Views/offers/blocks/additional-info.php',
+    'app/Views/offers/logistics/section-pdf.php',
+    'app/Views/offers/logistics/empty-group-pdf.php',
+    'app/Views/offers/logistics/empty-child-pdf.php',
+    'app/Views/offers/pdf/footer.php',
+    'app/Views/offers/pdf/toc.php',
+    'app/Views/offers/pdf/styles.php',
+    'app/Views/offers/pdf/cover.php',
+    'app/Views/offers/pdf/document.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Extrahierter PDF-Baustein fehlt: '.$relative); }
+    $source = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
+        $fail('PDF-Klassen und Views dürfen nicht vom aktuellen HTTP-Request abhängen: '.$relative);
+    }
+    if (str_starts_with($relative, 'app/Views/')
+        && preg_match('/Database::|->(?:query|prepare|execute)\s*\(|offer_setting_value\s*\(/', $source)) {
+        $fail('PDF-Views und Renderer benötigen vorbereitete Daten: '.$relative);
+    }
+    if (str_starts_with($relative, 'app/Views/offers/') && str_contains($source, 'Service::')) {
+        $fail('PDF-Templates dürfen keine Services selbst aufrufen: '.$relative);
+    }
+}
+foreach ([
+    'wenzel_freight_pdf_clean_row_label',
+    'wenzel_freight_pdf_row_mode',
+    'wenzel_freight_pdf_mode_label',
+    'offer_pdf_freight_rows_for_block',
+    'offer_pdf_any_freight_rows_for_offer',
+    'offer_pdf_has_any_freight_candidate',
+    'wenzel_freight_pdf_merge_offer_block_basis_data',
+    'wenzel_freight_pdf_offer_basis_data',
+    'wenzel_freight_pdf_customer_matrix_id',
+    'wenzel_freight_pdf_customer_matrix_rows',
+    'wenzel_freight_pdf_apply_offer_matrix_row_labels',
+    'wenzel_freight_pdf_apply_system_matrix_labels',
+    'offer_freight_matrix_groups',
+    'wenzel_freight_pdf_first_column_label',
+    'wenzel_freight_pdf_group_has_wp',
+    'wenzel_freight_pdf_wp_legend_item',
+    'wenzel_freight_pdf_price',
+    'wenzel_freight_pdf_meta_lines',
+    'wenzel_freight_pdf_meta_html',
+    'offer_pdf_freight_html',
+    'wenzel_freight_pdf_fill_missing_tariff_set_weight',
+    'offer_pdf_logistics_group_html', 'offer_pdf_render_logistics_child_html', 'offer_grouped_child_ids_for_pdf',
+    'offer_scale_headers_for_output', 'offer_scale_content_looks_like_only_rows',
+    'offer_normalize_scale_rows_for_output', 'offer_block_additional_info_items',
+    'offer_block_structured_html', 'offer_block_structured_plain',
+    'offer_block_content_should_render_in_pdf', 'offer_block_additional_info_html', 'offer_block_additional_info_plain',
+    'offer_block_bool_value', 'offer_page_break_mode_options', 'offer_normalize_page_break_mode',
+    'offer_default_keep_together_for_block', 'offer_block_page_flow_mode',
+    'offer_block_page_break_before', 'offer_block_page_break_after', 'offer_block_keep_together',
+    'offer_pdf_page_content_height_mm', 'offer_pdf_text_height_estimate_mm',
+    'offer_pdf_estimated_block_height_mm', 'offer_pdf_should_auto_page_break', 'offer_pdf_remaining_after_block',
+    'offer_pdf_rows', 'render_offer_pdf_mpdf',
+    'offer_mpdf_write_html_segmented', 'offer_mpdf_write_html_safely',
+    'offer_pdf_debug_logging_enabled', 'offer_pdf_debug_log',
+    'offer_pdf_unordered_list_icon_src', 'offer_pdf_unordered_list_icon_size_mm',
+    'offer_pdf_base_font_size', 'offer_pdf_description_font_size',
+    'offer_pdf_terms_font_size', 'offer_pdf_terms_list_icon_size_mm',
+    'offer_pdf_freight_matrix_row_padding_mm', 'offer_pdf_small_text_font_size',
+    'offer_pdf_block_title', 'offer_pdf_show_block_title', 'offer_is_intro_pdf_block',
+    'offer_cover_country_name', 'offer_cover_customer_lines', 'offer_cover_contact_lines',
+    'offer_pdf_footer_enabled', 'offer_pdf_footer_left_text', 'offer_pdf_footer_font_size',
+    'offer_pdf_footer_html', 'offer_pdf_footer_plain_left',
+    'offer_pdf_toc_enabled', 'offer_pdf_toc_entries', 'offer_pdf_toc_html',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $appCallers)
+        || str_contains($appCallers, "'".$name."'") || str_contains($appCallers, '"'.$name.'"')) {
+        $fail('PDF-Grundlagen verwenden wieder einen globalen Helfer: '.$name);
     }
 }
 if (str_contains($frontController, 'function offer_intermodal_')) {

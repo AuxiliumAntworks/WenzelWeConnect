@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/offer_block_ordering_bootstrap.php';
 
 // Real queries and writes against an isolated database. Adapt only MySQL DDL,
-// FIELD() and upsert syntax; keep all selection and visibility predicates intact.
+// FIELD(), joined UPDATEs and upsert syntax; keep all selection predicates intact.
 final class ContactTestPdo extends \Pdo\Sqlite
 {
     public string $assignmentRoleType = 'varchar(40)';
@@ -39,6 +39,8 @@ final class ContactTestPdo extends \Pdo\Sqlite
             $query = "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ".$match[1];
         } elseif (str_starts_with($query, 'SHOW COLUMNS FROM offer_contact_assignments')) {
             $query = 'SELECT '.$this->quote($this->assignmentRoleType).' AS Type';
+        } elseif (preg_match('/^SHOW COLUMNS FROM `?(\w+)`? LIKE (.+)$/', $query, $match)) {
+            $query = 'SELECT name FROM pragma_table_info('.$this->quote($match[1]).') WHERE name LIKE '.$match[2];
         } elseif (str_starts_with($query, 'SHOW INDEX ')) {
             $query = 'SELECT 1 WHERE 0';
         }
@@ -46,6 +48,12 @@ final class ContactTestPdo extends \Pdo\Sqlite
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false {
+        // SQLite expresses MySQL's joined UPDATE as an ID subquery. Preserve the
+        // original LEFT JOIN and every offer/enabled/status/classification filter.
+        if (preg_match('/^UPDATE offer_block_instances obi\s+LEFT JOIN offer_blocks ob ON ob.id=obi.block_id\s+SET (.*?)\s+WHERE (.*)$/s', $query, $match)) {
+            $query = 'UPDATE offer_block_instances SET '.str_replace('obi.', '', $match[1])
+                .' WHERE id IN (SELECT obi.id FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE '.$match[2].')';
+        }
         $query = str_replace('ON DUPLICATE KEY UPDATE area_key=area_key', 'ON CONFLICT(area_key) DO NOTHING', $query);
         if (str_contains($query, 'INSERT INTO offer_settings')) {
             $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT(setting_key) DO UPDATE SET', $query);
@@ -56,6 +64,9 @@ final class ContactTestPdo extends \Pdo\Sqlite
             $query = preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $query);
         }
         return parent::prepare(str_replace('INSERT IGNORE INTO', 'INSERT OR IGNORE INTO', $query), $options);
+    }
+    public function lastInsertIdForTable(string $table): string|false {
+        return $this->lastInsertId();
     }
 }
 $contactPdo = new ContactTestPdo();

@@ -359,4 +359,66 @@ final class OfferLogisticsContextService
         }
         return $sections;
     }
+
+    public static function pdfChildren(array $blocks, array $logisticsBlock = []): array {
+        /*
+         * v574: PDF-Ausgabe exakt nach der kanonischen Structure-Unit rendern.
+         * Der frühere Renderer gruppierte Children zuerst nach Typ (Destination/Fracht/Laufzeit/...) und
+         * erzeugte daraus künstliche Abschnittstitel. Dadurch konnte ein Spot-Frachtkostenbaustein als
+         * eigener Hauptpunkt erscheinen oder die Reihenfolge von Angebotsansicht und PDF abweichen.
+         * Jetzt gilt: ein sichtbarer Child-Baustein = ein sichtbarer PDF-Unterpunkt, in exakt derselben
+         * Reihenfolge und mit derselben Nummer wie in der Angebotsstruktur.
+         */
+        $targetParentId = (int)($logisticsBlock['id'] ?? 0);
+        $children = [];
+
+        if ($targetParentId > 0) {
+            try {
+                foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
+                    $parent = (array)($unit['parent'] ?? []);
+                    if ((int)($parent['id'] ?? 0) === $targetParentId) {
+                        $children = \App\Services\OfferStructureService::sortBlocks((array)($unit['children'] ?? []));
+                        break;
+                    }
+                }
+            } catch (Throwable $e) {
+                error_log('offer_pdf_logistics_group_html unit lookup failed: '.$e->getMessage());
+            }
+        }
+
+        // Legacy-Fallback nur für Altangebote ohne saubere Structure-Unit.
+        if (!$children) {
+            $sections = self::groupSections($blocks, $logisticsBlock);
+            foreach (['destination','freight','transit','additional','warehouse','payment','other'] as $key) {
+                foreach ((array)($sections[$key] ?? []) as $child) { $children[] = $child; }
+            }
+            $children = \App\Services\OfferStructureService::sortBlocks($children);
+        }
+
+        // v1064: Sicherheitsnetz für bereits vorhandene Lagerlogistik-Instanzen.
+        // Falls die Structure-Unit aus einem alten Lauf noch unvollständig ist, wird
+        // warehouse_logistics anhand der kanonischen Struktur und Parent-Zuordnung ergänzt.
+        $knownChildIds = [];
+        foreach ($children as $knownChild) {
+            $knownId = (int)($knownChild['id'] ?? 0);
+            if ($knownId > 0) { $knownChildIds[$knownId] = true; }
+        }
+        foreach ($blocks as $candidate) {
+            $candidateId = (int)($candidate['id'] ?? 0);
+            if ($candidateId <= 0 || isset($knownChildIds[$candidateId])) { continue; }
+            $candidateArea = \App\Services\OfferStructureService::area($candidate);
+            if ($candidateArea !== 'warehouse_logistics' && \App\Services\OfferBlockEditorRegistry::kind($candidate) !== 'warehouse_logistics') { continue; }
+            $candidateParentId = (int)($candidate['structure_parent_id'] ?? 0);
+            $candidateNumber = trim((string)($candidate['display_number'] ?? ''));
+            $parentNumber = trim((string)($logisticsBlock['display_number'] ?? ''));
+            if ($candidateParentId === $targetParentId || ($candidateParentId === 0 && $parentNumber !== '' && str_starts_with($candidateNumber, $parentNumber.'.'))) {
+                $children[] = $candidate;
+                $knownChildIds[$candidateId] = true;
+            }
+        }
+        $children = \App\Services\OfferStructureService::sortBlocks($children);
+        $children = \App\Services\OfferBlockOrderingService::filterChildrenByParentNumber($children, $logisticsBlock);
+
+        return $children;
+    }
 }

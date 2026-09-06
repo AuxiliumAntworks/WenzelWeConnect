@@ -26,7 +26,7 @@ page_start('Firmendaten', 'Unternehmensdaten für Angebotssignaturen sowie zentr
     echo '<div class="w-form-section"><h3 class="w-section-title">PDF-Ausgabe</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Bausteinname im PDF</label><input class="uk-input" name="pdf_title" value="'.e((string)($pdfSettings['title'] ?? 'Firmenkontaktdaten Wenzel')).'" placeholder="z.B. Firmenkontakt"></div>';
     echo '<div class="uk-width-1-2@m"><label>Seitenumbruch im PDF</label><select class="uk-select" name="page_break_mode">';
-    foreach (offer_page_break_mode_options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected((string)($pdfSettings['page_break_mode'] ?? 'none'),$modeKey).'>'.e($modeLabel).'</option>'; }
+    foreach (\App\Services\OfferBlockPageFlowService::options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected((string)($pdfSettings['page_break_mode'] ?? 'none'),$modeKey).'>'.e($modeLabel).'</option>'; }
     echo '</select><div class="w-small w-muted">Gilt nur für den Pflichtbaustein Firmenkontakt, nicht für normale Angebotsbausteine.</div></div>';
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Zentrale</h3><div class="uk-grid-small" uk-grid>';

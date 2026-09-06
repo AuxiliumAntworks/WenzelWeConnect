@@ -53,11 +53,11 @@ final class OfferServiceOptionsRenderer
         if ($description === '') { return ''; }
         if (function_exists('editorjs_is_json') && editorjs_is_json($description)) {
             $opts = $options;
-            if (!isset($opts['unordered_list_icon_src']) && function_exists('offer_pdf_unordered_list_icon_src')) {
-                $opts['unordered_list_icon_src'] = offer_pdf_unordered_list_icon_src();
+            if (!isset($opts['unordered_list_icon_src']) && function_exists('branding_asset_path')) {
+                $opts['unordered_list_icon_src'] = \App\Services\OfferPdfSettingsService::listIconSource();
             }
-            if (!isset($opts['unordered_list_icon_size_mm']) && function_exists('offer_pdf_unordered_list_icon_size_mm')) {
-                $opts['unordered_list_icon_size_mm'] = offer_pdf_unordered_list_icon_size_mm();
+            if (!isset($opts['unordered_list_icon_size_mm']) && function_exists('offer_setting_value')) {
+                $opts['unordered_list_icon_size_mm'] = \App\Services\OfferPdfSettingsService::listIconSizeMm();
             }
             return editorjs_html($description, $opts);
         }

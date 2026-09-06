@@ -42,24 +42,24 @@ final class OfferPdfService
         $letterheadPath = $useLetterhead ? OfferCompanyService::letterheadPath($pdo, $offer) : null;
         $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
     
-        $renderNativePdf = static function() use ($offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
+        $renderNativePdf = static function() use ($pdo, $offer, $id, $marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily, $pdfFontSizeBase, $pdfFontSizeHeading): string {
     
         $pdf = new SimplePdf($marginLeft, $marginRight, $marginTop, $marginBottom, $pdfFontFamily);
-            if (offer_pdf_footer_enabled() && method_exists($pdf, 'setFooter')) {
-                $pdf->setFooter(offer_pdf_footer_plain_left($offer), offer_pdf_footer_font_size());
+            if (\App\Services\OfferPdfSettingsService::footerEnabled() && method_exists($pdf, 'setFooter')) {
+                $pdf->setFooter(\App\Views\OfferPdfDocumentRenderer::footerPlainLeft($offer), \App\Services\OfferPdfSettingsService::footerFontSize());
             }
     
-            $rows = offer_pdf_rows($id);
+            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id);
             $nativeIntroSeparate = false;
             $nativeIntroParts = [];
             foreach (($rows['blocks'] ?? []) as $candidateBlock) {
-                if (!offer_is_intro_pdf_block($candidateBlock)) { continue; }
+                if (!\App\Services\OfferPdfDocumentService::isIntroBlock($candidateBlock)) { continue; }
                 $candidateData = \App\Services\OfferBlockDataService::effectiveInstanceData($candidateBlock);
-                if (offer_block_page_flow_mode($candidateBlock, $candidateData) !== 'none') { $nativeIntroSeparate = true; }
-                $candidateContent = offer_block_content_should_render_in_pdf($candidateBlock, $candidateData)
+                if (\App\Services\OfferBlockPageFlowService::mode($candidateBlock, $candidateData) !== 'none') { $nativeIntroSeparate = true; }
+                $candidateContent = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($candidateBlock, $candidateData)
                     ? \App\Views\OfferContentRenderer::plainForPdf(trim((string)($candidateBlock['content'] ?? '')), $offer, (int)$offer['id'], \current_user_id())
                     : '';
-                $candidateStructured = offer_block_structured_plain($candidateBlock, $candidateData);
+                $candidateStructured = \App\Views\OfferBlockRenderer::structuredPlain($candidateBlock, $candidateData);
                 $candidatePlain = trim($candidateContent."\n\n".$candidateStructured);
                 if ($candidatePlain !== '') { $nativeIntroParts[] = $candidatePlain; }
             }
@@ -94,11 +94,11 @@ final class OfferPdfService
                 $pdf->labelValue('Projekt', (string)$offer['project_name'], 8.8);
             }
             if (method_exists($pdf, 'labelValueLines')) {
-                $pdf->labelValueLines('Kunde', offer_cover_customer_lines($offer), 8.8);
+                $pdf->labelValueLines('Kunde', \App\Services\OfferPdfDocumentService::coverCustomerLines($offer), 8.8);
             } else {
-                $pdf->labelValue('Kunde', implode(' | ', offer_cover_customer_lines($offer)), 8.8);
+                $pdf->labelValue('Kunde', implode(' | ', \App\Services\OfferPdfDocumentService::coverCustomerLines($offer)), 8.8);
             }
-            $countryName = offer_cover_country_name($offer['country_code'] ?? '');
+            $countryName = \App\Services\OfferPdfDocumentService::coverCountryName($offer['country_code'] ?? '');
             $addressParts = array_filter([
                 trim((string)($offer['street'] ?? '')),
                 trim((string)($offer['street_addition'] ?? '')),
@@ -115,14 +115,14 @@ final class OfferPdfService
             $pdf->labelValue('Angebotsdatum', (string)($offer['offer_date'] ?: date('Y-m-d')), 8.8);
             $pdf->labelValue('Gültig bis', (string)($offer['valid_until'] ?: '-'), 8.8);
             if ($processorContact) {
-                $lines = offer_cover_contact_lines($processorContact);
+                $lines = \App\Services\OfferPdfDocumentService::coverContactLines($processorContact);
                 if ($lines) {
                     if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Innendienst', $lines, 8.8); }
                     else { $pdf->labelValue('Innendienst', implode(' | ', $lines), 8.8); }
                 }
             }
             if ($salesContact) {
-                $lines = offer_cover_contact_lines($salesContact);
+                $lines = \App\Services\OfferPdfDocumentService::coverContactLines($salesContact);
                 if ($lines) {
                     if (method_exists($pdf, 'labelValueLines')) { $pdf->labelValueLines('Außendienst', $lines, 8.8); }
                     else { $pdf->labelValue('Außendienst', implode(' | ', $lines), 8.8); }
@@ -153,36 +153,36 @@ final class OfferPdfService
             $groupedChildIdsForPdf = [];
             foreach (($rows['blocks'] ?? []) as $b) {
                 $code = (string)($b['block_code'] ?? '');
-                if ($code === 'cover.customer' || offer_is_intro_pdf_block($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
+                if ($code === 'cover.customer' || \App\Services\OfferPdfDocumentService::isIntroBlock($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
                     continue;
                 }
                 $blockInstanceIdForPdf = (int)($b['id'] ?? 0);
                 if ($blockInstanceIdForPdf > 0 && isset($groupedChildIdsForPdf[$blockInstanceIdForPdf])) {
                     continue;
                 }
-                if (offer_block_page_break_before($b)) {
+                if (\App\Services\OfferBlockPageFlowService::breakBefore($b)) {
                     $pdf->pageBreak();
                 }
                 if ($code === 'terms.conditions') {
                     $hasTermsBlock = true;
                 }
                 $hasAnyDocumentBlock = true;
-                $title = offer_pdf_block_title($b);
-                if ($title !== '' && offer_pdf_show_block_title($b)) {
+                $title = \App\Services\OfferPdfDocumentService::blockTitle($b);
+                if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
                     $pdf->heading($title, max(12, $pdfFontSizeHeading - 2));
                 }
                 if (offer_is_freight_matrix_block($b)) {
                     $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
-                    $freightRowsForBlock = offer_pdf_freight_rows_for_block($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
-                    $groups = offer_freight_matrix_groups($freightRowsForBlock, (int)$b['id']);
+                    $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
+                    $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($freightRowsForBlock, (int)$b['id']);
                     if ($groups) { $freightMatrixRendered = true;
                         foreach ($groups as $group) {
                             $meta = [];
                             if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
                             $meta = array_merge($meta, wenzel_freight_basis_meta_from_block_data($blockData, $group));
                             if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
-                            if ($meta) { foreach (wenzel_freight_pdf_meta_lines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
-                            $headers = [wenzel_freight_pdf_first_column_label($group, $blockData)];
+                            if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
+                            $headers = [\App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData)];
                             $zoneCount = max(1, count($group['zones']));
                             $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                             $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
@@ -211,8 +211,8 @@ final class OfferPdfService
                                 $tableRows[] = $tr;
                             }
                             $pdf->table($headers, $tableRows, $widths, 7.2);
-                            if (wenzel_freight_pdf_group_has_wp($group)) {
-                                $pdf->paragraph('Legende: '.wenzel_freight_pdf_wp_legend_item(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
+                            if (\App\Views\OfferFreightPdfRenderer::groupHasWp($group)) {
+                                $pdf->paragraph('Legende: '.\App\Views\OfferFreightPdfRenderer::wpLegendItem(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
                             }
                         }
                     } else {
@@ -227,7 +227,7 @@ final class OfferPdfService
                     if ($postContent !== '') {
                         $pdf->paragraph($postContent, $pdfFontSizeBase, $pdfFontSizeBase + 4);
                     }
-                    if (offer_block_page_break_after($b)) {
+                    if (\App\Services\OfferBlockPageFlowService::breakAfter($b)) {
                         $pdf->pageBreak();
                     }
                     continue;
@@ -237,12 +237,12 @@ final class OfferPdfService
                     ? \App\Services\OfferPaymentTermsService::contentTemplate()
                     : trim((string)($b['content'] ?? ''));
                 $blockContent = \App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms($blockContent, $b);
-                $content = offer_block_content_should_render_in_pdf($b, $blockData) ? \App\Views\OfferContentRenderer::plainForPdf($blockContent, $offer, (int)$offer['id'], \current_user_id()) : '';
-                $blockFontSize = \App\Services\OfferPaymentTermsService::usesTermsPdfTypography($b) ? offer_pdf_terms_font_size() : $pdfFontSizeBase;
+                $content = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($b, $blockData) ? \App\Views\OfferContentRenderer::plainForPdf($blockContent, $offer, (int)$offer['id'], \current_user_id()) : '';
+                $blockFontSize = \App\Services\OfferPaymentTermsService::usesTermsPdfTypography($b) ? \App\Services\OfferPdfSettingsService::termsFontSize() : $pdfFontSizeBase;
                 if ($content !== '') {
                     $pdf->paragraph($content, $blockFontSize, $blockFontSize + 4);
                 }
-                $structuredPlain = offer_block_structured_plain($b, $blockData);
+                $structuredPlain = \App\Views\OfferBlockRenderer::structuredPlain($b, $blockData);
                 if ($structuredPlain !== '') {
                     $pdf->paragraph($structuredPlain, $blockFontSize, $blockFontSize + 4);
                 }
@@ -250,16 +250,16 @@ final class OfferPdfService
                 if ($postContent !== '') {
                     $pdf->paragraph($postContent, $blockFontSize, $blockFontSize + 4);
                 }
-                if (offer_is_intro_pdf_block($b)) {
+                if (\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
                     // v202: Seite 2 nur Einleitung; Folgebausteine starten auf Folgeseite.
                     $pdf->pageBreak();
-                } elseif (offer_block_page_break_after($b)) {
+                } elseif (\App\Services\OfferBlockPageFlowService::breakAfter($b)) {
                     $pdf->pageBreak();
                 }
             }
-            if (!$freightMatrixRendered && offer_pdf_has_any_freight_candidate($rows, $rows['blocks'] ?? [])) {
-                $fallbackFreightRows = offer_pdf_any_freight_rows_for_offer($rows, $rows['blocks'] ?? [], (int)$offer['id']);
-                $groups = offer_freight_matrix_groups($fallbackFreightRows, null);
+            if (!$freightMatrixRendered && \App\Services\OfferFreightPdfDataService::hasAnyCandidate($rows, $rows['blocks'] ?? [])) {
+                $fallbackFreightRows = \App\Services\OfferFreightPdfDataService::anyRowsForOffer($rows, $rows['blocks'] ?? [], (int)$offer['id']);
+                $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($fallbackFreightRows, null);
                 if ($groups) {
                     $pdf->heading('Frachtkosten', max(12, $pdfFontSizeHeading - 2));
                     foreach ($groups as $group) {
@@ -270,8 +270,8 @@ final class OfferPdfService
                         // Stammmatrix/Tarifdaten angezeigt. Diese Werte sind nur zulässig,
                         // wenn sie als angebotsspezifische Matrix-Grunddaten vorhanden sind.
                         if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
-                        if ($meta) { foreach (wenzel_freight_pdf_meta_lines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
-                        $headers = [wenzel_freight_pdf_first_column_label($group)];
+                        if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
+                        $headers = [\App\Services\OfferFreightPdfDataService::firstColumnLabel($group)];
                         $zoneCount = max(1, count($group['zones']));
                         $usableWidth = 595.28 - ($marginLeft * 72 / 25.4) - ($marginRight * 72 / 25.4);
                         $firstWidth = min(90.0, max(58.0, $usableWidth * ($zoneCount >= 6 ? 0.16 : 0.20)));
@@ -289,8 +289,8 @@ final class OfferPdfService
                             $tableRows[] = $tr;
                         }
                         $pdf->table($headers, $tableRows, $widths, 7.2);
-                        if (wenzel_freight_pdf_group_has_wp($group)) {
-                            $pdf->paragraph('Legende: '.wenzel_freight_pdf_wp_legend_item(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
+                        if (\App\Views\OfferFreightPdfRenderer::groupHasWp($group)) {
+                            $pdf->paragraph('Legende: '.\App\Views\OfferFreightPdfRenderer::wpLegendItem(), max(7, $pdfFontSizeBase - 1.6), $pdfFontSizeBase + 1);
                         }
                     }
                     $hasAnyDocumentBlock = true;
@@ -341,8 +341,8 @@ final class OfferPdfService
     
         try {
             ob_start();
-            $rows = offer_pdf_rows($id);
-            $binary = render_offer_pdf_mpdf($offer, $rows, [
+            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id);
+            $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, [
                 'margin_left'=>$marginLeft,
                 'margin_right'=>$marginRight,
                 'margin_top'=>$marginTop,
@@ -350,7 +350,7 @@ final class OfferPdfService
                 'font_family'=>$pdfFontFamily,
                 'font_size_base'=>$pdfFontSizeBase,
                 'font_size_heading'=>$pdfFontSizeHeading,
-            ], $letterheadPath);
+            ], $letterheadPath, \current_user_id());
             $noise = ob_get_clean();
             if (trim((string)$noise) !== '') {
                 error_log('PDF mPDF pre-output offer '.$id.': '.substr((string)$noise, 0, 1200));

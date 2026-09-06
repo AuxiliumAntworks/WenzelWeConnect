@@ -472,11 +472,11 @@ final class OfferController extends AbstractController
             else{$stmt=$pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$id]);}
             $agreement=$stmt->fetch(); if(!$agreement){throw new \RuntimeException('Kooperationsvereinbarung nicht gefunden.');}
             $offer=\wenzel_cooperation_offer($pdo,(int)$agreement['offer_id']); if(!$offer){throw new \RuntimeException('Referenziertes Angebot nicht gefunden.');}
-            ob_start(); $rows=\offer_pdf_rows((int)$offer['id']); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
+            ob_start(); $rows=\App\Services\OfferPdfDataService::rows($pdo, (int)$offer['id']); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
             $settings['intro_override_html']=\App\Views\OfferContentRenderer::htmlForPdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id'], null, null, \current_user_id());
             $letterhead=\branding_asset_path('cooperation_letterhead_pdf') ?: \branding_asset_path('offer_letterhead_pdf');
             if(!class_exists('\\Mpdf\\Mpdf')){throw new \RuntimeException('mPDF ist nicht verfügbar.');}
-            $pdf=\render_offer_pdf_mpdf($offer,$rows,$settings,$letterhead); $noise=ob_get_clean();
+            $pdf=\App\Services\OfferPdfGenerationService::render($pdo, $offer,$rows,$settings,$letterhead, \current_user_id()); $noise=ob_get_clean();
             if(trim((string)$noise)!==''){error_log('Cooperation PDF pre-output agreement '.$id.': '.substr((string)$noise,0,1200));}
             $filename='kooperationsvereinbarung-'.preg_replace('/[^A-Za-z0-9_-]+/','-',(string)$agreement['agreement_number']).'.pdf';
             \wenzel_pdf_stream_clean($pdf,$filename,true);
@@ -580,7 +580,7 @@ final class OfferController extends AbstractController
         $automaticIntroTemplateTitle = '';
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             $automaticIntroTemplateTitle = \App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId) ? 'Einleitung * Tagespreis' : 'Einleitung * Standard';
-            $automaticIntroTemplateApplied = wenzel_offer_apply_automatic_intro_template($pdo, $offerId);
+            $automaticIntroTemplateApplied = \App\Services\OfferTextTemplateService::applyAutomaticIntro($pdo, $offerId, \current_user_id());
         }
 
         $defaultTextAlignSelect = db_column_exists('offer_blocks', 'default_text_align') ? ', ob.default_text_align, ob.default_text_align AS library_default_text_align' : ', NULL AS default_text_align, NULL AS library_default_text_align';
@@ -673,8 +673,8 @@ final class OfferController extends AbstractController
                 $coverOffer = $coverStmt->fetch() ?: [];
                 if ($coverOffer) {
                     $coverOffer = wenzel_offer_apply_recipient_address($pdo, $coverOffer);
-                    $coverCustomerLines = offer_cover_customer_lines($coverOffer);
-                    $coverCountryName = offer_cover_country_name((string)($coverOffer['country_code'] ?? ''));
+                    $coverCustomerLines = \App\Services\OfferPdfDocumentService::coverCustomerLines($coverOffer);
+                    $coverCountryName = \App\Services\OfferPdfDocumentService::coverCountryName((string)($coverOffer['country_code'] ?? ''));
                     $coverAddressParts = array_values(array_filter([
                         trim((string)($coverOffer['street'] ?? '')),
                         trim((string)($coverOffer['street_addition'] ?? '')),
@@ -845,7 +845,7 @@ final class OfferController extends AbstractController
             $seaFreightCatalogs = \App\Services\SeaFreightOfferService::catalogsForBlockInstance($block);
             $seaFreightCatalogs['load_equipment_options'] = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'sea_freight');
         }
-        $textTemplates = offer_text_templates_for_block((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
+        $textTemplates = \App\Services\OfferTextTemplateService::forBlock((int)($block['block_id'] ?? 0), (string)($block['sector_code'] ?? ''));
         $globalVariables = [];
         try {
             if (\App\Services\OfferTextVariableService::globalVariablesReady()) {

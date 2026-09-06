@@ -1,0 +1,232 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Views;
+
+use App\Services\OfferPdfDocumentService;
+use App\Services\OfferPdfSettingsService;
+
+final class OfferPdfDocumentRenderer
+{
+    public static function footerHtml(array $offer): string {
+        if (!OfferPdfSettingsService::footerEnabled()) { return ''; }
+        $left = OfferPdfDocumentService::footerLeftText($offer);
+        $accent = OfferPdfSettingsService::footerAccentColor();
+        $fontSize = OfferPdfSettingsService::footerFontSize();
+        return (new ViewRenderer())->render('offers/pdf/footer', compact('left', 'accent', 'fontSize'));
+    }
+
+    public static function tocHtml(array $entries): string {
+        if (!$entries) { return ''; }
+        return (new ViewRenderer())->render('offers/pdf/toc', compact('entries'));
+    }
+
+    public static function footerPlainLeft(array $offer): string {
+        return OfferPdfSettingsService::footerEnabled() ? OfferPdfDocumentService::footerLeftText($offer) : '';
+    }
+
+    public static function styles(array $settings): string {
+        $marginLeft = (float)($settings['margin_left'] ?? 15);
+        $marginRight = (float)($settings['margin_right'] ?? 15);
+        $fontFamily = (string)($settings['font_family'] ?? 'Helvetica');
+        $fontSizeBase = (float)($settings['font_size_base'] ?? 10);
+        $signatureTextFontSize = OfferSignatureRenderer::textFontSize();
+        $freightMatrixRowPadding = number_format(OfferPdfSettingsService::freightMatrixRowPaddingMm(), 2, '.', '');
+        return (new ViewRenderer())->render('offers/pdf/styles', compact('settings', 'marginLeft', 'marginRight', 'fontFamily', 'fontSizeBase', 'signatureTextFontSize', 'freightMatrixRowPadding'));
+    }
+
+    public static function documentHtml(string $css, string $body, string $loadSecuringHtml, string $appendSignatureHtml): string {
+        $appendix = $loadSecuringHtml !== '' ? OfferContentRenderer::pageBreakHtml().$loadSecuringHtml : '';
+        $html = (new ViewRenderer())->render('offers/pdf/document', compact('css', 'body', 'appendix', 'appendSignatureHtml'));
+        return OfferContentRenderer::normalizePageBreakHtml($html);
+    }
+
+    public static function bodyHtml(array $offer, array $rows, array $settings, ?int $userId): string {
+        $documentLabel = trim((string)($settings['document_label'] ?? 'Angebot')) ?: 'Angebot';
+        $documentNumber = trim((string)($settings['document_number'] ?? ($offer['offer_number'] ?? '')));
+        $referenceOfferNumber = trim((string)($settings['reference_offer_number'] ?? ''));
+        $introOverrideHtml = trim((string)($settings['intro_override_html'] ?? ''));
+        $introOverrideUsed = false;
+        [$processorContact, $salesContact] = \App\Services\OfferPdfDataService::coverContacts($offer);
+        // Deckblatt und Einleitung bleiben getrennte Bausteine, werden für die
+        // Standarddarstellung aber vor dem normalen Bausteinloop gemeinsam komponiert.
+        $introBlocksForCover = [];
+        foreach (($rows['blocks'] ?? []) as $candidateBlock) {
+            if (\App\Services\OfferPdfDocumentService::isIntroBlock($candidateBlock)) { $introBlocksForCover[] = $candidateBlock; }
+        }
+        $introSeparate = false;
+        $introContentHtml = '';
+        foreach ($introBlocksForCover as $introBlockForCover) {
+            $introBlockData = \App\Services\OfferBlockDataService::effectiveInstanceData($introBlockForCover);
+            if (\App\Services\OfferBlockPageFlowService::mode($introBlockForCover, $introBlockData) !== 'none') { $introSeparate = true; }
+            $introContent = trim((string)($introBlockForCover['content'] ?? ''));
+            $introPartHtml = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($introBlockForCover, $introBlockData)
+                ? \App\Views\OfferContentRenderer::htmlForPdf($introContent, $offer, (int)$offer['id'], null, null, $userId)
+                : '';
+            $introPartHtml .= \App\Views\OfferBlockRenderer::structuredHtml($introBlockForCover, $introBlockData);
+            if ($introOverrideHtml !== '' && !$introOverrideUsed) {
+                $introPartHtml = $introOverrideHtml;
+                $introOverrideUsed = true;
+            }
+            if ($introPartHtml !== '') {
+                $introContentHtml .= \App\Views\OfferContentRenderer::wrapHtmlBlock($introPartHtml, 'offer-intro-content', \App\Views\OfferContentRenderer::textAlignStyle((string)($introBlockData['text_align'] ?? 'left')));
+            }
+        }
+        if (!$introBlocksForCover && $introOverrideHtml !== '') {
+            $introContentHtml = \App\Views\OfferContentRenderer::wrapHtmlBlock($introOverrideHtml, 'offer-intro-content', \App\Views\OfferContentRenderer::textAlignStyle('left'));
+            $introOverrideUsed = true;
+        }
+        $combinedSignatureHtml = '';
+        if (!$introSeparate && $introContentHtml !== '') {
+            [$introContentHtml, $combinedSignatureHtml] = \App\Views\OfferSignatureRenderer::detachHtml($introContentHtml);
+        }
+
+        $coverData = \App\Services\OfferPdfDataService::coverData($offer, $processorContact, $salesContact);
+        $html = (new ViewRenderer())->render('offers/pdf/cover', $coverData + compact('offer', 'documentLabel', 'documentNumber', 'referenceOfferNumber', 'introSeparate', 'introContentHtml', 'combinedSignatureHtml') + ['pageBreak' => OfferContentRenderer::pageBreakHtml()]);
+        $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+        $tocEnabled = \App\Services\OfferPdfSettingsService::tocEnabled();
+        $tocHtml = $tocEnabled ? \App\Views\OfferPdfDocumentRenderer::tocHtml(\App\Services\OfferPdfDocumentService::tocEntries($rows['blocks'] ?? [])) : '';
+        $tocInserted = true;
+        if ($tocHtml !== '') { $html .= $tocHtml.\App\Views\OfferContentRenderer::pageBreakHtml(); }
+        $hasTermsBlock = false;
+        $hasAnyDocumentBlock = false;
+        $freightMatrixRendered = false;
+        $hasLogisticsGroupBlock = false;
+        $hasContactGroupBlock = false;
+        $hasIntroPdfBlock = !empty($introBlocksForCover);
+        foreach (($rows['blocks'] ?? []) as $candidateBlock) {
+            if (offer_is_logistics_group_block($candidateBlock)) { $hasLogisticsGroupBlock = true; }
+            if (\App\Services\OfferContactBlockService::isGroup($candidateBlock)) { $hasContactGroupBlock = true; }
+            if ($hasIntroPdfBlock && $hasLogisticsGroupBlock && $hasContactGroupBlock) { break; }
+        }
+        /*
+         * v576: Nur tatsaechlich in einer konkreten Structure-Unit gerenderte Children
+         * werden im Hauptloop uebersprungen. Die alte globale Sperrliste
+         * offer_logistics_group_child_ids() markierte bei vorhandenem Logistik-Container
+         * alle road_* Bausteine als bereits gruppiert. Dadurch verschwand z. B. der
+         * standalone Hauptbaustein "Zusatzleistungen" aus dem PDF, obwohl er in der
+         * Angebotsansicht korrekt als Punkt 2 sichtbar war. Die kanonische Sperrliste
+         * kommt jetzt ausschliesslich aus \App\Services\OfferPdfDocumentService::groupedChildIdsForPdf().
+         */
+        $groupedChildIdsForPdf = \App\Services\OfferPdfDocumentService::groupedChildIdsForPdf($rows['blocks'] ?? []);
+        foreach ($rows['blocks'] as $b) {
+            $code = (string)($b['block_code'] ?? '');
+            if ($code === 'cover.customer' || \App\Services\OfferPdfDocumentService::isIntroBlock($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
+                continue;
+            }
+            $blockInstanceIdForPdf = (int)($b['id'] ?? 0);
+            if ($blockInstanceIdForPdf > 0 && isset($groupedChildIdsForPdf[$blockInstanceIdForPdf])) {
+                continue;
+            }
+            $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
+            if (!$tocInserted && !\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
+                $tocInserted = true;
+                $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+            }
+            $pageFlowMode = \App\Services\OfferBlockPageFlowService::mode($b, $blockData);
+            if (in_array($pageFlowMode, ['before','before_after'], true)) {
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+            }
+            if ($code === 'terms.conditions') {
+                $hasTermsBlock = true;
+            }
+            $hasAnyDocumentBlock = true;
+            $title = \App\Services\OfferPdfDocumentService::blockTitle($b);
+            if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
+                $html .= '<h3>'.htmlspecialchars($title).'</h3>';
+            }
+            if (offer_is_logistics_group_block($b)) {
+                $html .= \App\Views\OfferLogisticsPdfRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b, $userId);
+                if (in_array($pageFlowMode, ['after','before_after'], true)) {
+                    $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                    $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+                }
+                continue;
+            }
+            if (\App\Services\OfferContactBlockService::isGroup($b)) {
+                $html .= \App\Views\OfferContactRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b);
+                if (in_array($pageFlowMode, ['after','before_after'], true)) {
+                    $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                    $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+                }
+                continue;
+            }
+            if (offer_is_freight_matrix_block($b)) {
+                $content = trim((string)($b['content'] ?? ''));
+                $contentHtml = \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, $userId);
+                $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));
+                if ($contentHtml !== '') {
+                    $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'freight-free-text freight-free-text-before', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
+                }
+                $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
+                $freightHtml = \App\Views\OfferFreightPdfRenderer::html(\App\Services\OfferFreightPdfDataService::prepare($freightRowsForBlock, (int)$b['id'], $blockData, (int)$offer['id']));
+                $html .= $freightHtml;
+                if ($freightRowsForBlock) { $freightMatrixRendered = true; }
+                $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], null, null, $userId);
+                $postContentHtml = \App\Views\OfferContentRenderer::applyTextAlign($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
+                if ($postContentHtml !== '') {
+                    $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'freight-free-text freight-free-text-after', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
+                }
+                if (in_array($pageFlowMode, ['after','before_after'], true)) {
+                    $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                    $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+                }
+                continue;
+            }
+            $content = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)
+                ? \App\Services\OfferPaymentTermsService::contentTemplate()
+                : trim((string)($b['content'] ?? ''));
+            $content = \App\Services\OfferPaymentTermsService::contentWithCustomerPaymentTerms($content, $b);
+            $isTermsConditions = \App\Services\OfferPaymentTermsService::usesTermsPdfTypography($b);
+            $termsFontSize = $isTermsConditions ? \App\Services\OfferPdfSettingsService::termsFontSize() : null;
+            $termsListIconSize = $isTermsConditions ? \App\Services\OfferPdfSettingsService::termsListIconSizeMm() : null;
+            $contentHtml = \App\Views\OfferBlockRenderer::contentShouldRenderInPdf($b, $blockData)
+                ? \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize, $userId)
+                : '';
+            $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));
+            $structuredHtml = \App\Views\OfferBlockRenderer::structuredHtml($b, $blockData);
+            if (\App\Services\OfferPdfDocumentService::isIntroBlock($b)) {
+                $introHtml = $contentHtml . $structuredHtml;
+                if ($introOverrideHtml !== '' && !$introOverrideUsed) {
+                    $introHtml = $introOverrideHtml;
+                    $introOverrideUsed = true;
+                }
+                if ($introHtml !== '') {
+                    // Seite 2 / Einleitung: kein zusätzlicher linker Innenabstand.
+                    // Der Text beginnt exakt am über die PDF-Einstellungen definierten Seitenrand.
+                    $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($introHtml, 'offer-intro-content', \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left')));
+                }
+            } else {
+                $blockTextStyle = \App\Views\OfferContentRenderer::textAlignStyle((string)($blockData['text_align'] ?? 'left'));
+                if ($isTermsConditions) {
+                    $blockTextStyle .= 'font-size:'.number_format((float)$termsFontSize, 2, '.', '').'pt;';
+                }
+                if ($contentHtml !== '') {
+                    $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($contentHtml, 'offer-text-block'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
+                }
+                if ($structuredHtml !== '') {
+                    $html .= $structuredHtml;
+                }
+                $postContentHtml = \App\Views\OfferContentRenderer::htmlForPdf(trim((string)($blockData['post_content'] ?? '')), $offer, (int)$offer['id'], $termsListIconSize, $termsFontSize, $userId);
+                $postContentHtml = \App\Views\OfferContentRenderer::applyTextAlign($postContentHtml, (string)($blockData['text_align'] ?? 'left'));
+                if ($postContentHtml !== '') {
+                    $html .= \App\Views\OfferContentRenderer::wrapHtmlBlock($postContentHtml, 'offer-text-block offer-text-block-after'.($isTermsConditions ? ' offer-terms-block' : ''), $blockTextStyle);
+                }
+            }
+            if (in_array($pageFlowMode, ['after','before_after'], true)) {
+                $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
+                $pdfRemainingMm = \App\Services\OfferBlockPageFlowService::pageContentHeightMm();
+            }
+        }
+        if (!$tocInserted) {
+            $html .= \App\Views\OfferContentRenderer::pageBreakHtml() . $tocHtml . \App\Views\OfferContentRenderer::pageBreakHtml();
+            $tocInserted = true;
+        }
+        if (!$hasAnyDocumentBlock) {
+            $html .= '<p>Noch keine Bausteine geladen.</p>';
+        }
+        return $html;
+    }
+}

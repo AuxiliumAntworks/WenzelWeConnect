@@ -50,7 +50,7 @@ final class OfferBlockEditSaveService
     
             // Zuschlags-/Zusatzfelder werden nicht mehr im Angebots-Baustein bearbeitet.
             // Vorhandene bzw. aus der Baustein-Bibliothek geladene Werte bleiben beim Speichern erhalten.
-            $pageBreakMode = offer_normalize_page_break_mode($_POST['page_break_mode'] ?? ($existingData['page_break_mode'] ?? 'none'));
+            $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode($_POST['page_break_mode'] ?? ($existingData['page_break_mode'] ?? 'none'));
             $pageBreakBefore = in_array($pageBreakMode, ['before','before_after'], true) ? 1 : 0;
             $pageBreakAfter = in_array($pageBreakMode, ['after','before_after'], true) ? 1 : 0;
             $keepTogether = isset($_POST['keep_together']) ? 1 : 0;
@@ -152,7 +152,7 @@ final class OfferBlockEditSaveService
                     'field_1' => isset($_POST['free_field_1']) ? trim((string)$_POST['free_field_1']) : ($existingData['free_fields']['field_1'] ?? ''),
                     'field_2' => isset($_POST['free_field_2']) ? trim((string)$_POST['free_field_2']) : ($existingData['free_fields']['field_2'] ?? ''),
                 ],
-                'scale_headers' => isset($_POST['scale_headers_text']) ? parse_pipe_headers((string)$_POST['scale_headers_text'], offer_scale_headers_for_output($existingData, $block)) : ($existingData['scale_headers'] ?? offer_scale_headers_for_output($existingData, $block)),
+                'scale_headers' => isset($_POST['scale_headers_text']) ? parse_pipe_headers((string)$_POST['scale_headers_text'], \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)) : ($existingData['scale_headers'] ?? \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)),
                 'scale_rows' => isset($_POST['scale_rows_text']) ? parse_pipe_rows((string)$_POST['scale_rows_text']) : ($existingData['scale_rows'] ?? []),
                 // v220: Wenn der User die Staffel im Angebotsbaustein bearbeitet und leer speichert,
                 // ist das eine bewusste leere Staffel. Dann darf nicht wieder aus Stammdaten oder
@@ -202,12 +202,12 @@ final class OfferBlockEditSaveService
                 'page_break_after' => (bool)$pageBreakAfter,
                 'page_break_mode' => $pageBreakMode,
                 'keep_together' => (bool)$keepTogether,
-                'text_align' => offer_normalize_text_align($_POST['text_align'] ?? ($existingData['text_align'] ?? ($block['default_text_align'] ?? 'left'))),
+                'text_align' => \App\Services\OfferTextAlignmentService::normalize($_POST['text_align'] ?? ($existingData['text_align'] ?? ($block['default_text_align'] ?? 'left'))),
                 'post_content' => trim((string)($_POST['post_content'] ?? ($existingData['post_content'] ?? ''))),
                 'loaded_from_block' => $existingData['loaded_from_block'] ?? null,
             ];
     
-            if (offer_is_intro_pdf_block($block)) {
+            if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
                 // Die automatische Standard-/Tagespreisvorlage darf eine anschließend
                 // manuell bearbeitete Einleitung beim Redirect nicht erneut überschreiben.
                 // \App\Services\OfferBlockDataService::instanceData() gibt diese technischen Merker bewusst nicht
@@ -390,7 +390,7 @@ final class OfferBlockEditSaveService
                 wenzel_offer_spot_dispatcher_save($pdo, (int)$offerId, (int)$dataJson['spot_dispatcher_user_id']);
             }
     
-            if (offer_is_intro_pdf_block($block)) {
+            if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
                 $verifyIntroStmt = $pdo->prepare('SELECT content, data_json FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
                 $verifyIntroStmt->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
                 $storedIntro = $verifyIntroStmt->fetch(PDO::FETCH_ASSOC) ?: [];

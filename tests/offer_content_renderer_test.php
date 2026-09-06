@@ -62,9 +62,9 @@ $mpdf=new class {
     public function WriteHTML(string $html,int $mode): void { $this->events[]=['html',$html,$mode]; }
     public function AddPage(): void { $this->page++;$this->events[]=['page']; }
 };
-offer_mpdf_write_html_segmented($mpdf,'<html><head><style>.x{color:red}</style></head><body><p>Before</p><pagebreak /><p>After</p></body></html>');
+\App\Services\OfferPdfGenerationService::writeHtmlSegmented($mpdf,'<html><head><style>.x{color:red}</style></head><body><p>Before</p><pagebreak /><p>After</p></body></html>');
 orderingAssertSame([['html','.x{color:red}',Mpdf\HTMLParserMode::HEADER_CSS],['html',"<p>Before</p>\n",Mpdf\HTMLParserMode::HTML_BODY],['page'],['html',"\n<p>After</p>",Mpdf\HTMLParserMode::HTML_BODY]],$mpdf->events,'mPDF boundary lost CSS, exact segment content or AddPage ordering.');
 $mpdf->events=[];
-offer_mpdf_write_html_segmented($mpdf,'');
+\App\Services\OfferPdfGenerationService::writeHtmlSegmented($mpdf,'');
 orderingAssertSame([['html','<p></p>',Mpdf\HTMLParserMode::HTML_BODY]],$mpdf->events,'Empty PDF body fallback changed.');
 echo "offer content renderer test passed\n";

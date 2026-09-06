@@ -12,7 +12,7 @@ final class OfferSignatureRenderer
     public static function textFontSize(): float {
         // v1301: Signaturtexte im PDF muessen die normale Angebots-Schriftgroesse verwenden.
         // Die Unterschrift-Grafik bleibt separat ueber signature_height_mm steuerbar.
-        return offer_pdf_base_font_size();
+        return \App\Services\OfferPdfSettingsService::baseFontSize();
     }
 
     public static function graphicHeightMm(?array $contact): float {

@@ -51,6 +51,7 @@ function db_column_exists(string $table, string $column): bool {
 }
 function selected(mixed $a, mixed $b): string { return (string)$a === (string)$b ? ' selected' : ''; }
 function offer_country_options_for_checkboxes(): array { return ['AT'=>'Österreich', 'DE'=>'Deutschland']; }
-function offer_pdf_base_font_size(): float { return 10.0; }
-function offer_pdf_description_font_size(): float { return 8.0; }
+// Settings and assets are external boundaries; PDF normalization uses the real service.
+function offer_setting_value(string $key, string $default = ''): string { return $GLOBALS['blockDataTestSettings'][$key] ?? $default; }
+function branding_asset_path(string $key): ?string { return $GLOBALS['pdfTestAssets'][$key] ?? null; }
 function offer_block_code_value(array $block): string { return strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? ''))); }

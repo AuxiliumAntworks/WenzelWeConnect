@@ -49,8 +49,8 @@ final class OfferBlockTemplateService
         $data['page_break_before'] = $before;
         $data['page_break_after'] = $after;
         $data['page_break_mode'] = $before && $after ? 'before_after' : ($before ? 'before' : ($after ? 'after' : 'none'));
-        $data['keep_together'] = offer_default_keep_together_for_block($libraryBlock);
-        $data['text_align'] = offer_normalize_text_align($libraryBlock['default_text_align'] ?? 'left');
+        $data['keep_together'] = \App\Services\OfferBlockPageFlowService::defaultKeepTogether($libraryBlock);
+        $data['text_align'] = \App\Services\OfferTextAlignmentService::normalize($libraryBlock['default_text_align'] ?? 'left');
 
         return $data;
     }

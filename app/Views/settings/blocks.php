@@ -109,14 +109,14 @@
         foreach (offer_block_edit_status_options() as $statusKey=>$statusLabel) { echo '<option value="'.e($statusKey).'"'.selected($defaultEditStatusForEdit,$statusKey).'>'.e($statusLabel).'</option>'; }
         echo '</select><div class="w-small w-muted">Vorgabe für den Bearbeitungsstatus, wenn dieser Baustein in ein Angebot geladen wird. Für fertige Systembausteine z. B. Deckblatt, Kontakt, Logistik-Überbaustein oder Bedingungen auf <strong>fertig</strong> setzen.</div></div>';
         echo '<div class="uk-width-1-2@m"><label class="uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="apply_default_edit_status_existing" value="1"> Diesen Status auch auf bereits vorhandene Angebotsbausteine dieses Stammdaten-Bausteins anwenden</label><div class="w-small w-muted">Nur bewusst verwenden. Bestehende Angebotsbausteine dieses Typs werden auf den hier gewählten Status gesetzt.</div></div>';
-        $defaultPageModeForEdit = offer_normalize_page_break_mode($defaults['page_break_mode'] ?? null);
+        $defaultPageModeForEdit = \App\Services\OfferBlockPageFlowService::normalizeMode($defaults['page_break_mode'] ?? null);
         if (empty($defaults['page_break_mode'])) {
-            $defaultBefore = offer_block_bool_value($editBlock, 'default_page_break_before', $defaults);
-            $defaultAfter = offer_block_bool_value($editBlock, 'default_page_break_after', $defaults);
+            $defaultBefore = \App\Services\OfferBlockPageFlowService::boolValue($editBlock, 'default_page_break_before', $defaults);
+            $defaultAfter = \App\Services\OfferBlockPageFlowService::boolValue($editBlock, 'default_page_break_after', $defaults);
             $defaultPageModeForEdit = $defaultBefore && $defaultAfter ? 'before_after' : ($defaultBefore ? 'before' : ($defaultAfter ? 'after' : 'none'));
         }
-        $defaultKeepTogetherForEdit = array_key_exists('keep_together', $defaults) ? (bool)$defaults['keep_together'] : offer_default_keep_together_for_block($editBlock);
-        if (offer_is_intro_pdf_block($editBlock)) {
+        $defaultKeepTogetherForEdit = array_key_exists('keep_together', $defaults) ? (bool)$defaults['keep_together'] : \App\Services\OfferBlockPageFlowService::defaultKeepTogether($editBlock);
+        if (\App\Services\OfferPdfDocumentService::isIntroBlock($editBlock)) {
             $introDefaultLayoutMode = $defaultPageModeForEdit === 'none' ? 'none' : 'before';
             echo '<div class="uk-width-1-2@m"><label>Standarddarstellung Deckblatt / Einleitung</label><select class="uk-select" name="default_page_break_mode">';
             echo '<option value="none"'.selected($introDefaultLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option>';
@@ -124,7 +124,7 @@
             echo '</select><div class="w-small w-muted">Wird beim Laden dieses Einleitungsbausteins in ein Angebot übernommen.</div></div>';
         } else {
             echo '<div class="uk-width-1-2@m"><label>Standard-Seitenumbruch im PDF</label><select class="uk-select" name="default_page_break_mode">';
-            foreach (offer_page_break_mode_options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($defaultPageModeForEdit,$modeKey).'>'.e($modeLabel).'</option>'; }
+            foreach (\App\Services\OfferBlockPageFlowService::options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($defaultPageModeForEdit,$modeKey).'>'.e($modeLabel).'</option>'; }
             echo '</select><div class="w-small w-muted">Wird beim Hinzufügen des Bausteins in neue Angebote übernommen. Keine automatische Umbruchlogik.</div></div>';
         }
         echo '</div></div>';
@@ -135,12 +135,12 @@
         echo '<div class="w-form-section"><h3 class="w-section-title">Text-Standard</h3><div class="uk-grid-small" uk-grid>';
         echo '<div class="uk-width-2-3@m"><label>Standard-Titel</label><input class="uk-input" name="default_title" value="'.e($editBlock['default_title']).'"></div>';
         echo '<div class="uk-width-1-3@m"><label>Standard-Textausrichtung PDF</label><select class="uk-select" name="default_text_align">';
-        $defaultAlignForEdit = offer_normalize_text_align($editBlock['default_text_align'] ?? ($defaults['text_align'] ?? 'left'));
-        foreach (offer_allowed_text_aligns() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($defaultAlignForEdit,$alignKey).'>'.e($alignLabel).'</option>'; }
+        $defaultAlignForEdit = \App\Services\OfferTextAlignmentService::normalize($editBlock['default_text_align'] ?? ($defaults['text_align'] ?? 'left'));
+        foreach (\App\Services\OfferTextAlignmentService::options() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($defaultAlignForEdit,$alignKey).'>'.e($alignLabel).'</option>'; }
         echo '</select><div class="w-small w-muted">Gilt automatisch für neu eingefügte Angebotsbausteine.</div></div>';
         echo '<div class="uk-width-1-1"><label><input class="uk-checkbox" type="checkbox" name="apply_default_text_align_existing" value="1"> Diese Textausrichtung auch auf bereits vorhandene Angebotsbausteine dieses Stammdaten-Bausteins anwenden</label><div class="w-small w-muted">Bestehende Inhalte bleiben unverändert; aktualisiert wird nur die PDF-Ausrichtung.</div></div>';
         echo '<div class="uk-width-1-1"><label>Einleitender Standardtext / Inhalt vor der Struktur</label><textarea class="uk-textarea" rows="7" name="default_content">'.e($editBlock['default_content']).'</textarea><div class="w-small w-muted">Dieser Text erscheint im Angebotsbaustein vor Matrix, Tabelle, Staffel oder anderen strukturierten Daten. Variablen: <code>{customer.name}</code>, <code>{offer.number}</code>, <code>{offer.valid_until}</code>, <code>{wenzel_signatur_innendienst}</code>, <code>{wenzel_signatur_aussendienst}</code>, <code>{customer_salutation}</code>, <code>{customer_salutation_formal}</code>, <code>{wenzel_signature}</code>. <code>{pdf_pagebreak}</code> erzeugt einen manuellen PDF-Seitenumbruch. Standard ist <code>{xyz}</code>; <code>{{xyz}}</code> bleibt kompatibel.</div></div>';
-        if (offer_is_intro_pdf_block($editBlock)) {
+        if (\App\Services\OfferPdfDocumentService::isIntroBlock($editBlock)) {
             $cooperationIntroTemplateForEdit = trim((string)($defaults['cooperation_intro_template'] ?? ''));
             if ($cooperationIntroTemplateForEdit === '') {
                 $cooperationIntroTemplateForEdit = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
@@ -163,7 +163,7 @@
             $defaultScaleHelp = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($editBlock)
                 ? 'Treibstoffzuschläge sind Staffelwerte. Spalten mit <code>|</code> trennen: Dieselpreis-Bereich | Zuschlag | Hinweis/Gültigkeit.'
                 : 'Eine Zeile je Staffel. Spalten mit <code>|</code> trennen: Bezeichnung | Wert | Hinweis.';
-            $defaultScaleHeadersForEdit = offer_scale_headers_for_output($defaults, $editBlock);
+            $defaultScaleHeadersForEdit = \App\Services\OfferBlockDataService::scaleHeadersForOutput($defaults, $editBlock);
             echo '<div class="uk-width-1-1"><label>Standard-Überschriften der Staffel-Tabelle</label><input class="uk-input" name="default_scale_headers_text" value="'.e(implode(' | ', $defaultScaleHeadersForEdit)).'" placeholder="Staffel | Wert | Hinweis"><div class="w-small w-muted">Diese Überschriften werden beim Hinzufügen des Bausteins in ein Angebot übernommen.</div></div>';
             echo '<div class="uk-width-1-1"><label>Standard-Staffel</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="default_scale_rows_text" placeholder="z.B. Dieselpreis € 1,50 bis € 1,60 | 12,50 % | gültig ab ...">'.e(pipe_rows_to_text($defaultScaleRowsForEdit)).'</textarea><div class="w-small w-muted">'.$defaultScaleHelp.'</div></div>';
         }

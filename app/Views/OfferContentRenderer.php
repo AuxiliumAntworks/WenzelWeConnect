@@ -187,8 +187,8 @@ final class OfferContentRenderer
         }
         $content = \App\Services\OfferTextVariableService::replace($content, $offer, $offerId, $userId);
         $html = editorjs_html($content, [
-            'unordered_list_icon_src' => offer_pdf_unordered_list_icon_src(),
-            'unordered_list_icon_size_mm' => $unorderedListIconSizeMm ?? offer_pdf_unordered_list_icon_size_mm(),
+            'unordered_list_icon_src' => \App\Services\OfferPdfSettingsService::listIconSource(),
+            'unordered_list_icon_size_mm' => $unorderedListIconSizeMm ?? \App\Services\OfferPdfSettingsService::listIconSizeMm(),
             'unordered_list_font_size_pt' => $unorderedListFontSizePt ?? 0,
         ]);
         if ($html === '') {
@@ -220,5 +220,37 @@ final class OfferContentRenderer
         }
         $content = self::markPageBreakPlaceholders($content);
         return self::removePageBreakTokensFromPlain(editorjs_plain_text(\App\Services\OfferTextVariableService::replace($content, $offer, $offerId, $userId)));
+    }
+
+    public static function textAlignStyle(string $align): string {
+        $align = \App\Services\OfferTextAlignmentService::normalize($align);
+        return match ($align) {
+            'justify' => 'text-align:justify;text-justify:inter-word;',
+            'center' => 'text-align:center;',
+            'right' => 'text-align:right;',
+            default => 'text-align:left;',
+        };
+    }
+
+    public static function textAlignCssValue(string $align): string {
+        return match (\App\Services\OfferTextAlignmentService::normalize($align)) {
+            'justify' => 'justify',
+            'center' => 'center',
+            'right' => 'right',
+            default => 'left',
+        };
+    }
+
+    public static function applyTextAlign(string $html, string $align): string {
+        $html = trim($html);
+        if ($html === '') {
+            return '';
+        }
+        $align = \App\Services\OfferTextAlignmentService::normalize($align);
+        $css = self::textAlignStyle($align);
+        // v185: mPDF übernimmt text-align nicht in jeder Konstellation zuverlässig vom
+        // Wrapper-DIV. Deshalb bekommen Absätze direkt den gewünschten Stil.
+        $html = preg_replace('/<p(\s[^>]*)?>/i', '<p$1 style="'.$css.'">', $html) ?? $html;
+        return $html;
     }
 }

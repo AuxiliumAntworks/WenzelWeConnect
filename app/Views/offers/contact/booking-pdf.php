@@ -6,7 +6,7 @@
     $intro = trim((string)($blockData['booking_intro_text'] ?? ''));
     $footer = trim((string)($blockData['booking_footer_text'] ?? ''));
     if ($headline === '') { $headline = 'Auftragsabwicklung'; }
-    $baseFontSize = offer_pdf_base_font_size();
+    $baseFontSize = \App\Services\OfferPdfSettingsService::baseFontSize();
     $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
     $labelFontSizeCss = number_format(max(6.6, $baseFontSize - 2.4), 2, '.', '').'pt';
     $smallFontSizeCss = number_format(max(7.4, $baseFontSize - 1.4), 2, '.', '').'pt';

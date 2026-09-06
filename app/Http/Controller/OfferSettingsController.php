@@ -274,20 +274,30 @@ final class OfferSettingsController extends AbstractController
 
     public function textTemplates(): void
     {
-        require_offers_ready();require_offer_blocks_ready();$pdo=Database::pdo();
-        if(!offer_text_templates_ready()){echo $this->render('settings/migration-required',['title'=>'Mustertexte noch nicht installiert','subtitle'=>'Die Mustertexte benötigen ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);return;}
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$action=(string)($_POST['action']??'save_template');$id=(int)($_POST['id']??0);
-            if($action==='delete_template'){if($id>0){$pdo->prepare('UPDATE offer_text_templates SET is_active=0,updated_by=:user,updated_at=NOW() WHERE id=:id')->execute([':user'=>current_user_id(),':id'=>$id]);}redirect('/admin/settings/text-templates?saved=1');}
-            if($action==='apply_justify_existing_texts'){$blocks=offer_apply_text_align_to_default_blocks(null,'justify');$instances=offer_apply_text_align_to_existing_offer_instances(null,'justify');Audit::log('offer.text_align.bulk_justify',current_user_id(),'offer_text_settings','bulk',['blocks'=>$blocks,'instances'=>$instances]);redirect('/admin/settings/text-templates?saved=1&bulk_justify=1&blocks='.$blocks.'&instances='.$instances);}
-            $freight=trim((string)($_POST['freight_type']??'general'));if(!array_key_exists($freight,offer_text_template_freight_types())){$freight='general';}$blockId=(int)($_POST['block_id']??0);
-            $params=[':block_id'=>$blockId>0?$blockId:null,':title'=>trim((string)($_POST['title']??''))?:'Neuer Mustertext',':freight_type'=>$freight,':content'=>trim((string)($_POST['content']??'')),':text_align'=>offer_normalize_text_align($_POST['text_align']??'left'),':is_default'=>isset($_POST['is_default'])?1:0,':is_active'=>isset($_POST['is_active'])?1:0,':sort_order'=>(int)($_POST['sort_order']??100),':updated_by'=>current_user_id()];
-            if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_text_templates SET block_id=:block_id,title=:title,freight_type=:freight_type,content=:content,text_align=:text_align,is_default=:is_default,is_active=:is_active,sort_order=:sort_order,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($params);}
-            else{$params[':created_by']=current_user_id();$pdo->prepare('INSERT INTO offer_text_templates (block_id,title,freight_type,content,text_align,is_default,is_active,sort_order,created_by,updated_by,created_at,updated_at) VALUES (:block_id,:title,:freight_type,:content,:text_align,:is_default,:is_active,:sort_order,:created_by,:updated_by,NOW(),NOW())')->execute($params);$id=(int)$pdo->lastInsertIdForTable('offer_text_templates');}
+        require_offers_ready();
+        require_offer_blocks_ready();
+        $pdo = Database::pdo();
+        if (!\App\Services\OfferTextTemplateService::ready()) {
+            echo $this->render('settings/migration-required', ['title'=>'Mustertexte noch nicht installiert','subtitle'=>'Die Mustertexte benötigen ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);
+            return;
+        }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            $action = (string)($_POST['action'] ?? 'save_template');
+            $id = (int)($_POST['id'] ?? 0);
+            $userId = current_user_id();
+            if ($action === 'delete_template') {
+                \App\Services\OfferTextTemplateService::deactivate($pdo, $id, $userId);
+                redirect('/admin/settings/text-templates?saved=1');
+            }
+            if ($action === 'apply_justify_existing_texts') {
+                $counts = \App\Services\OfferTextAlignmentService::justifyAll($userId);
+                redirect('/admin/settings/text-templates?saved=1&bulk_justify=1&blocks='.$counts['blocks'].'&instances='.$counts['instances']);
+            }
+            $id = \App\Services\OfferTextTemplateService::save($pdo, $id, $_POST, $userId);
             redirect('/admin/settings/text-templates?edit='.$id.'&saved=1');
         }
-        $edit=null;$editId=(int)($_GET['edit']??0);if($editId>0){$stmt=$pdo->prepare('SELECT * FROM offer_text_templates WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;}$form=$edit?:['id'=>0,'block_id'=>0,'title'=>'','freight_type'=>'general','content'=>'','text_align'=>'justify','is_default'=>0,'is_active'=>1,'sort_order'=>100];
-        echo $this->render('settings/text-templates',['edit'=>$edit,'form'=>$form,'freightTypes'=>offer_text_template_freight_types(),'alignments'=>offer_allowed_text_aligns(),'blocks'=>$pdo->query('SELECT id,name,code FROM offer_blocks WHERE is_active=1 ORDER BY sort_order,name')->fetchAll(),'rows'=>$pdo->query('SELECT t.*,b.name AS block_name,b.code AS block_code FROM offer_text_templates t LEFT JOIN offer_blocks b ON b.id=t.block_id ORDER BY t.is_active DESC,t.freight_type,t.sort_order,t.title')->fetchAll()]);
+        echo $this->render('settings/text-templates', \App\Services\OfferTextTemplateService::settingsData($pdo, (int)($_GET['edit'] ?? 0)));
     }
 
     public function intermodalTerminals(): void

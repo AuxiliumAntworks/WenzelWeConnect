@@ -207,7 +207,7 @@ HTML;
         if (!$relations) {
             return '';
         }
-        $baseFontSize = function_exists('offer_pdf_base_font_size') ? \offer_pdf_base_font_size() : 10.0;
+        $baseFontSize = function_exists('offer_setting_value') ? \App\Services\OfferPdfSettingsService::baseFontSize() : 10.0;
         $baseFontSizeCss = number_format($baseFontSize, 2, '.', '').'pt';
         $html = '';
         foreach ($relations as $index => $relation) {

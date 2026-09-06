@@ -1,7 +1,7 @@
 <?php
     // v1071: Der Ansprechpartner-Baustein verwendet die normale PDF-Schriftgröße.
     // Die kleine Signatur-/Beschreibungsschrift bleibt auf Deckblatt und Einleitung unverändert.
-    $contactFontSize = offer_pdf_base_font_size();
+    $contactFontSize = \App\Services\OfferPdfSettingsService::baseFontSize();
     $contactFontSizeCss = number_format($contactFontSize, 2, '.', '').'pt';
     $html = '<div class="wenzel-contact-persons" style="page-break-inside:avoid;margin:0 0 8px 0;font-size:'.$contactFontSizeCss.';line-height:1.32;">';
     foreach ($groups as $group) {

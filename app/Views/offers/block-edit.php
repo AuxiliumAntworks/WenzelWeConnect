@@ -219,21 +219,21 @@
         if ($areaLabel !== '') { $positionParts[] = $areaLabel; }
     } catch (Throwable) {}
     if (!$positionParts) { $positionParts[] = trim((string)($block['title'] ?: $block['library_name'])); }
-    $currentPageBreakMode = offer_block_page_flow_mode($block, $blockData);
-    $currentKeepTogether = offer_block_keep_together($block, $blockData);
+    $currentPageBreakMode = \App\Services\OfferBlockPageFlowService::mode($block, $blockData);
+    $currentKeepTogether = \App\Services\OfferBlockPageFlowService::keepTogether($block, $blockData);
     $introLayoutMode = $currentPageBreakMode;
-    if (offer_is_intro_pdf_block($block)) {
+    if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
         $introLayoutMode = $currentPageBreakMode === 'none' ? 'none' : 'before';
     }
 
     echo '<div class="w-form-section" data-priority-step="1"><h3 class="w-section-title">Position im Angebot</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-2-3@m"><label>Struktur</label><div class="uk-input uk-flex uk-flex-middle w-soft">'.e(implode(' → ', $positionParts)).'</div><div class="w-small w-muted">Wird zentral über die Strukturzuordnung des Bausteins gesteuert.</div></div>';
     echo '<div class="uk-width-1-3@m">';
-    if (offer_is_intro_pdf_block($block)) {
+    if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
         echo '<label>Deckblatt / Einleitung im PDF</label><select class="uk-select" name="page_break_mode"><option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option><option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option></select><div class="w-small w-muted">Steuert, ob Deckblatt und Einleitung gemeinsam oder getrennt ausgegeben werden.</div>';
     } else {
         echo '<label>Seitenumbruch im PDF</label><select class="uk-select" name="page_break_mode">';
-        foreach (offer_page_break_mode_options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
+        foreach (\App\Services\OfferBlockPageFlowService::options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
         echo '</select><div class="w-small w-muted">Steuert den Seitenbeginn dieses Bausteins.</div>';
     }
     echo '</div></div></div>';
@@ -241,7 +241,7 @@
     echo '<div class="w-form-section"><div class="uk-grid-small" uk-grid>';
     // v198: Seitenhinweis wird nicht mehr aktiv gepflegt. Der vorhandene Wert bleibt technisch erhalten, ist aber kein UI-Feld mehr.
     echo '<input type="hidden" name="page_hint" value="'.e((string)($block['page_hint'] ?? '')).'">';
-    $currentAlign = offer_normalize_text_align($blockData['text_align'] ?? ($block['default_text_align'] ?? 'left'));
+    $currentAlign = \App\Services\OfferTextAlignmentService::normalize($blockData['text_align'] ?? ($block['default_text_align'] ?? 'left'));
     $templateTargetHint = '';
     if ($textTemplates) {
         $templateTargetHint = ($editorKind === 'free_text' || $editorKind === 'text')
@@ -804,7 +804,7 @@ HTML;
         $scaleHelp = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)
             ? 'Treibstoffzuschläge werden als Staffelwerte gepflegt. Spalten mit <code>|</code> trennen: Dieselpreis-Bereich | Zuschlag | Hinweis/Gültigkeit.'
             : 'Eine Zeile je Staffel. Spalten mit <code>|</code> trennen: Bezeichnung | Wert | Hinweis.';
-        $scaleHeadersForEdit = offer_scale_headers_for_output($blockData, $block);
+        $scaleHeadersForEdit = \App\Services\OfferBlockDataService::scaleHeadersForOutput($blockData, $block);
         echo '<div class="uk-width-1-1"><label>Überschriften der Staffel-Tabelle</label><input class="uk-input" name="scale_headers_text" value="'.e(implode(' | ', $scaleHeadersForEdit)).'" placeholder="Staffel | Wert | Hinweis"><div class="w-small w-muted">Die Spaltenüberschriften gelten für diesen Angebotsbaustein und werden im PDF übernommen.</div></div>';
         echo '<div class="uk-width-1-1"><label>Staffel-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="z.B. Dieselpreis € 1,50 bis € 1,60 | 12,50 % | gültig ab ...">'.e(pipe_rows_to_text($scaleRowsForEdit)).'</textarea><div class="w-small w-muted">'.$scaleHelp.' Leer speichern bedeutet: keine Staffel im PDF.</div></div>';
         if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
@@ -850,7 +850,7 @@ HTML;
     echo '<details class="w-form-section" data-block-details="text-tools"><summary class="w-section-title">Texthilfen &amp; Variablen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
     if ($textTemplates) {
         echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body"><label><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select"><option value="">Mustertext wählen …</option>';
-        foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(offer_text_template_freight_types()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
+        foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(\App\Services\OfferTextTemplateService::freightTypes()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
         echo '</select></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default js-insert-text-template">Text einfügen</button></div></div><div class="w-small w-muted uk-margin-small-top">Mustertexte werden unter Einstellungen → Mustertexte administriert.</div></div></div>';
     }
     echo '<div class="uk-width-1-1"><strong>Variablen für Textbereiche</strong><div class="uk-margin-small-top">'; $chips=[]; foreach($globalVariables as $gv){ $chips[]='<code>{'.e($gv['variable_key']).'}</code>'; } foreach($systemVariableChips as $chip){ $chips[]='<code>'.e($chip).'</code>'; } echo implode(' ', array_unique($chips)).'</div></div>';
@@ -859,7 +859,7 @@ HTML;
     echo '<details class="w-form-section" data-block-details="advanced-settings"><summary class="w-section-title">Weitere Einstellungen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
     echo '<div class="uk-width-1-1"><label>Bausteintitel</label><input class="uk-input" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
     echo '<div class="uk-width-1-1"><label>PDF-Textausrichtung</label><select class="uk-select" name="text_align">';
-    foreach (offer_allowed_text_aligns() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
+    foreach (\App\Services\OfferTextAlignmentService::options() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
     echo '</select><div class="w-small w-muted">Gilt für den gesamten freien Text dieses Bausteins.</div></div>';
     echo '</div></details>';
 

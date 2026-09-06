@@ -62,7 +62,7 @@ final class OfferContactDataService
         if ($title === '') {
             $title = 'Firmenkontaktdaten Wenzel';
         }
-        $pageBreakMode = offer_normalize_page_break_mode((string)offer_setting_value('wenzel_company_contact_page_break_mode', 'none'));
+        $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode((string)offer_setting_value('wenzel_company_contact_page_break_mode', 'none'));
         return [
             'title' => $title,
             'page_break_mode' => $pageBreakMode,
@@ -72,7 +72,7 @@ final class OfferContactDataService
     public static function saveCompanyPdfSettings(string $title, string $pageBreakMode): void {
         $pdo = Database::pdo();
         $title = trim($title) !== '' ? trim($title) : 'Firmenkontaktdaten Wenzel';
-        $pageBreakMode = offer_normalize_page_break_mode($pageBreakMode);
+        $pageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode($pageBreakMode);
         $save = static function(string $key, string $value, string $type, string $label, string $description) use ($pdo): void {
             $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()');
             $stmt->execute([':k'=>$key, ':v'=>$value, ':t'=>$type, ':l'=>$label, ':d'=>$description]);

@@ -13,7 +13,7 @@ final class OfferContactRenderer
         $pdfSettings = \App\Services\OfferContactDataService::companyPdfSettings();
         $central = $data['central'];
         $branches = $data['branches'];
-        $baseFontSize = offer_pdf_base_font_size();
+        $baseFontSize = \App\Services\OfferPdfSettingsService::baseFontSize();
         $baseFont = rtrim(rtrim(number_format($baseFontSize, 2, '.', ''), '0'), '.').'pt';
 
         return (new ViewRenderer())->render('offers/contact/company-pdf', compact('central', 'branches', 'baseFont'));

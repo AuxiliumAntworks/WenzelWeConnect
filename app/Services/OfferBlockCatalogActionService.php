@@ -332,11 +332,11 @@ final class OfferBlockCatalogActionService
             }
     
             $existingDefaultData = \App\Services\OfferBlockDataService::defaultData($editBlock);
-            $defaultPageBreakMode = offer_normalize_page_break_mode($_POST['default_page_break_mode'] ?? 'none');
+            $defaultPageBreakMode = \App\Services\OfferBlockPageFlowService::normalizeMode($_POST['default_page_break_mode'] ?? 'none');
             $defaultPageBreakBefore = in_array($defaultPageBreakMode, ['before','before_after'], true) ? 1 : 0;
             $defaultPageBreakAfter = in_array($defaultPageBreakMode, ['after','before_after'], true) ? 1 : 0;
             $defaultKeepTogether = isset($_POST['default_keep_together']) ? 1 : 0;
-            $postedDefaultTextAlign = offer_normalize_text_align($_POST['default_text_align'] ?? 'left');
+            $postedDefaultTextAlign = \App\Services\OfferTextAlignmentService::normalize($_POST['default_text_align'] ?? 'left');
             $defaultData = [
                 'text_align' => $postedDefaultTextAlign,
                 'page_break_mode' => $defaultPageBreakMode,
@@ -419,7 +419,7 @@ final class OfferBlockCatalogActionService
                 $requiredGroupCode = offer_block_required_group_code($postedEditorKind, $postedBlockCode);
                 $postedGroupCode = offer_block_normalize_group_code($pdo, $postedGroupCode, $postedEditorKind, $postedBlockCode);
                 $postedBlockType = offer_block_derive_fachtyp($postedGroupCode, $postedEditorKind, $postedBlockCode);
-                if (offer_is_intro_pdf_block(array_merge($editBlock, [
+                if (\App\Services\OfferPdfDocumentService::isIntroBlock(array_merge($editBlock, [
                     'code' => $postedBlockCode,
                     'block_code' => $postedBlockCode,
                     'group_code' => $postedGroupCode,
@@ -527,7 +527,7 @@ final class OfferBlockCatalogActionService
                 }
                 $appliedExistingAlignCount = 0;
                 if (isset($_POST['apply_default_text_align_existing'])) {
-                    $appliedExistingAlignCount = offer_apply_text_align_to_existing_offer_instances($id, $postedDefaultTextAlign);
+                    $appliedExistingAlignCount = \App\Services\OfferTextAlignmentService::applyToExistingInstances($id, $postedDefaultTextAlign, \current_user_id());
                 }
                 $appliedExistingStatusCount = 0;
                 if (isset($_POST['apply_default_edit_status_existing'])) {

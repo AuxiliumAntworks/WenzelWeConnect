@@ -9,11 +9,8 @@ require_once __DIR__.'/offer_service_options_bootstrap.php';
 (static function(): void {
     $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
     foreach ([
-        'offer_allowed_text_aligns', 'offer_normalize_text_align',
-        'offer_page_break_mode_options', 'offer_normalize_page_break_mode',
-        'offer_default_keep_together_for_block', 'offer_scale_headers_for_output',
         'offer_scale_rows_from_text', 'offer_scale_rows_from_lines',
-        'offer_structured_text_lines', 'offer_normalize_currency_token', 'parse_pipe_headers',
+        'offer_structured_text_lines', 'offer_normalize_currency_token', 'parse_pipe_headers', 'parse_pipe_rows',
         'wenzel_ftl_loading_type_normalize', 'wenzel_ftl_loading_type_label',
     ] as $name) {
         if (!preg_match('/^function '.preg_quote($name, '/').'\([^\n]*\n.*?^}\n/ms', $source, $match)) {
@@ -23,7 +20,5 @@ require_once __DIR__.'/offer_service_options_bootstrap.php';
     }
 })();
 
-function offer_setting_value(string $key, string $default = ''): string { return $GLOBALS['blockDataTestSettings'][$key] ?? $default; }
-function offer_is_intro_pdf_block(array $block): bool { return ($block['block_code'] ?? '') === 'intro.signature'; }
 function offer_is_freight_matrix_block(array $block): bool { return str_starts_with((string)($block['block_code'] ?? ''), 'freight.') && !str_contains((string)$block['block_code'], 'spot'); }
 function offer_is_logistics_group_block(array $block): bool { return App\Services\OfferBlockEditorRegistry::kind($block) === 'logistics_group'; }

@@ -19,6 +19,9 @@ $actions = [
     '/admin/customers/default-offer-contacts' => 'saveDefaultOfferContacts',
     '/admin/customers/request-access/generate' => 'generateRequestAccess',
     '/admin/customers/request-access/update' => 'updateRequestAccess',
+    '/admin/customers/price-lists/generate' => 'generatePriceList',
+    '/admin/customers/price-lists/activate' => 'activatePriceList',
+    '/admin/customers/price-lists/configure-access' => 'configureFormPriceList',
 ];
 foreach ($actions as $path => $method) {
     $assert(str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit');"), 'Deklarative POST-Route fehlt: '.$path);
@@ -26,7 +29,20 @@ foreach ($actions as $path => $method) {
     $assert(str_contains($service, 'public function '.$method.'(): void'), 'Service-Methode fehlt: '.$method);
     $assert(!str_contains($legacy, "if (\$path === '".$path."')"), 'Legacy-Aktionsblock ist noch vorhanden: '.$path);
 }
-$assert(substr_count($service, 'csrf_check();') === 4, 'Jede mutierende Kundenaktion muss CSRF prüfen.');
 $assert(str_contains($service, "Auth::requirePermission('customers.edit')"), 'Berechtigungsprüfung fehlt im Kundenaktions-Service.');
+
+foreach ($actions as $path=>$method) {
+    foreach (['missing','invalid'] as $token) {
+        $process=proc_open([PHP_BINARY,__DIR__.'/support/customer_action_csrf_worker.php',$method,$path,$token],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
+        $assert(is_resource($process),'CSRF-Worker konnte nicht gestartet werden.');
+        $output=stream_get_contents($pipes[1]);$errors=stream_get_contents($pipes[2]);
+        fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
+        $result=json_decode($output,true);
+        $assert($exit===0 && is_array($result),'CSRF-Worker fehlgeschlagen: '.$method.' '.$errors.' '.$output);
+        $assert($result['status']===419 && str_contains($result['body'],'Formularsitzung ist nicht mehr gültig'),'Kundenaktion weist ungültiges CSRF-Token nicht ab: '.$method.' '.$token);
+        $assert($result['queries']===0,'Kundenaktion greift vor CSRF-Abweisung auf Daten zu: '.$method);
+        $assert(in_array('customers.edit',$result['permissions'],true),'Kundenaktion überspringt Berechtigungsprüfung: '.$method);
+    }
+}
 
 echo "customer actions new structure test passed\n";

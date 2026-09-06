@@ -1,0 +1,175 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Core\Database;
+use Throwable;
+use DateTime;
+
+final class OfferPdfDocumentService
+{
+    public static function blockTitle(array $block): string {
+        $nr = trim((string)($block['display_number'] ?? ''));
+        $title = trim((string)($block['title'] ?: ($block['library_name'] ?? '') ?: ($block['block_code'] ?? '')));
+        return trim(($nr !== '' ? $nr . ' ' : '') . $title);
+    }
+
+    public static function showBlockTitle(array $block): bool {
+        $code = (string)($block['block_code'] ?? '');
+        $group = (string)($block['group_code'] ?? '');
+        $type = (string)($block['block_type'] ?? '');
+        // Seite 2 / Einleitung soll ohne sichtbaren Baustein-Titel ausgegeben werden.
+        return !($code === 'intro.signature' || $group === 'intro' || $type === 'intro_text');
+    }
+
+    public static function isIntroBlock(array $block): bool {
+        $code = (string)($block['block_code'] ?? '');
+        $group = (string)($block['group_code'] ?? '');
+        $type = (string)($block['block_type'] ?? '');
+        return $code === 'intro.signature' || $group === 'intro' || $type === 'intro_text';
+    }
+
+    public static function coverCountryName(?string $code): string {
+        $label = trim(country_name_for_code($code));
+        if ($label === '') { return ''; }
+        $label = preg_replace('/\s*\([A-Z]{2}\)\s*$/u', '', $label) ?? $label;
+        return trim($label);
+    }
+
+    /** Firma, Namenszusatz, Hauptkontakt und weitere Angebotskontakte ohne doppelte IDs. */
+    public static function coverCustomerLines(array $offer): array {
+        $lines = [];
+        $customerName = trim((string)($offer['customer_name'] ?? ''));
+        if ($customerName !== '') { $lines[] = $customerName; }
+        $customerNameAddition = trim((string)($offer['customer_name_addition'] ?? ''));
+        if ($customerNameAddition !== '') { $lines[] = $customerNameAddition; }
+
+        $primaryContactId = (int)($offer['customer_contact_id'] ?? 0);
+        $primaryContactName = wenzel_offer_customer_contact_name($offer);
+        $includedContactIds = [];
+        if ($primaryContactName !== '') {
+            $lines[] = $primaryContactName;
+            if ($primaryContactId > 0) { $includedContactIds[$primaryContactId] = true; }
+        }
+
+        $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
+        if ($offerId <= 0) { return $lines; }
+
+        try {
+            foreach (\App\Services\OfferCustomerContactService::forOffer(Database::pdo(), $offerId) as $contact) {
+                $contactId = (int)($contact['id'] ?? 0);
+                if ($contactId > 0 && isset($includedContactIds[$contactId])) { continue; }
+
+                $contactName = trim(
+                    (trim((string)($contact['title'] ?? '')) !== '' ? trim((string)$contact['title']).' ' : '')
+                    .trim((string)($contact['first_name'] ?? '')).' '
+                    .trim((string)($contact['last_name'] ?? ''))
+                );
+                if ($contactName === '') { continue; }
+
+                $lines[] = $contactName;
+                if ($contactId > 0) { $includedContactIds[$contactId] = true; }
+            }
+        } catch (Throwable $e) {
+            error_log('Offer cover customer contacts failed for offer '.$offerId.': '.$e->getMessage());
+        }
+
+        return $lines;
+    }
+
+    public static function coverContactLines(?array $contact): array {
+        if (!$contact) { return []; }
+        $name = trim((string)($contact['name'] ?? ''));
+        $role = trim((string)($contact['function_title'] ?? ($contact['role_title'] ?? '')));
+        $email = trim((string)($contact['email'] ?? ''));
+        $phone = trim((string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? '')));
+        $lines = [];
+        $line1 = trim($name . ($role !== '' ? ', ' . $role : ''));
+        if ($line1 !== '') { $lines[] = $line1; }
+        $line2Parts = array_values(array_filter([$email, $phone], static fn($v) => trim((string)$v) !== ''));
+        if ($line2Parts) { $lines[] = implode(', ', $line2Parts); }
+        return $lines;
+    }
+
+    public static function footerLeftText(array $offer): string {
+        $template = trim((string)offer_setting_value('pdf_footer_left_template', '{offer_number} / {customer_name} / {offer_date}'));
+        if ($template === '') {
+            $template = '{offer_number} / {customer_name} / {offer_date}';
+        }
+        $date = trim((string)($offer['offer_date'] ?? ''));
+        if ($date === '') { $date = date('Y-m-d'); }
+        $dateDisplay = $date;
+        try {
+            $dt = new DateTime($date);
+            $dateDisplay = $dt->format('d.m.Y');
+        } catch (Throwable) {}
+        $map = [
+            '{{offer_number}}' => (string)($offer['offer_number'] ?? ''),
+            '{{angebotsnummer}}' => (string)($offer['offer_number'] ?? ''),
+            '{{customer_name}}' => (string)($offer['customer_name'] ?? ''),
+            '{{kunde}}' => (string)($offer['customer_name'] ?? ''),
+            '{{offer_date}}' => $dateDisplay,
+            '{{datum}}' => $dateDisplay,
+        ];
+        return trim(strtr($template, \App\Services\OfferTextVariableService::withBraceAliases($map)));
+    }
+
+    public static function tocEntries(array $blocks): array {
+        $entries = [];
+        $seen = [];
+        foreach ($blocks as $b) {
+            $code = (string)($b['block_code'] ?? '');
+            if ($code === 'cover.customer' || self::isIntroBlock($b) || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($b)) {
+                continue;
+            }
+            $data = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
+            if (!\App\Views\OfferBlockRenderer::contentShouldRenderInPdf($b, $data) && \App\Views\OfferBlockRenderer::structuredHtml($b, $data) === '' && !offer_is_freight_matrix_block($b)) {
+                continue;
+            }
+            $title = trim(self::blockTitle($b));
+            if ($title === '') {
+                $title = trim((string)($b['block_name'] ?? $b['name'] ?? ''));
+            }
+            if ($title === '') {
+                continue;
+            }
+            $key = mb_strtolower($title);
+            if (isset($seen[$key])) {
+                continue;
+            }
+            $seen[$key] = true;
+            $entries[] = $title;
+        }
+        return $entries;
+    }
+
+    public static function groupedChildIdsForPdf(array $blocks): array {
+        $ids = [];
+        try {
+            foreach ($blocks as $parent) {
+                if (offer_is_logistics_group_block($parent)) {
+                    $sections = \App\Services\OfferBlockOrderingService::filterSectionsByParentNumber(\App\Services\OfferLogisticsContextService::groupSections($blocks, $parent), $parent);
+                    foreach ($sections as $sectionRows) {
+                        foreach ((array)$sectionRows as $child) {
+                            $childId = (int)($child['id'] ?? 0);
+                            if ($childId > 0) { $ids[$childId] = true; }
+                        }
+                    }
+                }
+                if (\App\Services\OfferContactBlockService::isGroup($parent)) {
+                    $sections = \App\Services\OfferBlockOrderingService::filterSectionsByParentNumber(\App\Services\OfferContactBlockService::groupSections($blocks, $parent), $parent);
+                    foreach ($sections as $sectionRows) {
+                        foreach ((array)$sectionRows as $child) {
+                            $childId = (int)($child['id'] ?? 0);
+                            if ($childId > 0) { $ids[$childId] = true; }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('offer_grouped_child_ids_for_pdf failed: '.$e->getMessage());
+        }
+        return $ids;
+    }
+}

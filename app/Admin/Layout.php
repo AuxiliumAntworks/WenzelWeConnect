@@ -27,7 +27,8 @@ final class Layout
         ) ?? $html;
 
         $html = preg_replace('~>\s*<~', ">\n<", trim($html)) ?? trim($html);
-        $lines = preg_split('/\R/', $html) ?: [$html];
+        // UTF-8 continuation bytes (e.g. 0x85 in ą/Å) are not line breaks.
+        $lines = preg_split('/\R/u', $html) ?: [$html];
         $indent = 0;
         $formatted = [];
         $voidTags = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'];

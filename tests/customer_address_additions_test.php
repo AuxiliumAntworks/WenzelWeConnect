@@ -7,9 +7,10 @@ $coreSchema = file_get_contents($root.'/_database/migrations/002_customers.sql')
 $documentService = file_get_contents($root.'/app/Services/CustomerDocumentService.php');
 $customerShow = file_get_contents($root.'/app/Views/customers/show.php');
 $offerPdfService = file_get_contents($root.'/app/Services/OfferPdfService.php');
-$legacy = file_get_contents($root.'/public/index.php');
+$offerPdfDocumentService = file_get_contents($root.'/app/Services/OfferPdfDocumentService.php');
+$offerPdfDataService = file_get_contents($root.'/app/Services/OfferPdfDataService.php');
 
-foreach ([$migration, $coreSchema, $documentService, $customerShow, $offerPdfService, $legacy] as $source) {
+foreach ([$migration, $coreSchema, $documentService, $customerShow, $offerPdfService, $offerPdfDocumentService, $offerPdfDataService] as $source) {
     if (!is_string($source)) {
         throw new RuntimeException('customer address addition source unavailable');
     }
@@ -32,8 +33,8 @@ if (!str_contains($customerShow, "\$c['name_addition']")
 }
 if (!str_contains($offerPdfService, 'c.name_addition AS customer_name_addition')
     || !str_contains($offerPdfService, 'c.street_addition')
-    || !str_contains($legacy, "\$offer['customer_name_addition']")
-    || !str_contains($legacy, "\$offer['street_addition']")) {
+    || !str_contains($offerPdfDocumentService, "\$offer['customer_name_addition']")
+    || !str_contains($offerPdfDataService, "\$offer['street_addition']")) {
     throw new RuntimeException('offer PDF address does not render both customer additions');
 }
 

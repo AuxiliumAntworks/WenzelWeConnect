@@ -26,7 +26,7 @@ if (!str_contains($controller, 'csrf_check();')) {
 foreach ([
     'OfferValidationService::isCoverCustomerBlock($block)',
     'wenzel_offer_apply_recipient_address($pdo, $coverOffer)',
-    'offer_cover_customer_lines($coverOffer)',
+    'OfferPdfDocumentService::coverCustomerLines($coverOffer)',
     "'customer_lines'=>\$coverCustomerLines",
 ] as $coverCustomerLoadInvariant) {
     if (!str_contains($controller, $coverCustomerLoadInvariant)) {

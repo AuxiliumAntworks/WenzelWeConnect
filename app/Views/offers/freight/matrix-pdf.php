@@ -1,0 +1,59 @@
+<?php
+$html = "";
+if ($metaHtml !== '') {
+    $html .= '<p style="margin:10px 0 2px 0;font-weight:bold;">'.$metaHtml.'</p>';
+}
+if ($basisDescription !== '') {
+    $html .= '<p class="muted" style="margin:0 0 6px 0;">'.htmlspecialchars($basisDescription).'</p>';
+}
+$hasPlzRow = false;
+foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
+$zoneCount = max(1, count($group['zones']));
+// mPDF verteilt Spalten bei langen PLZ-/Zonentexten nicht immer exakt nach colgroup.
+// Daher werden feste Prozentbreiten zusätzlich direkt auf jede Kopf- und Datenzelle geschrieben.
+// Breite Matrizen werden zusätzlich typografisch verdichtet. Dadurch bleiben auch
+// vierstellige Preise wie 1.457,65 bei neun Zonen zuverlässig in einer Zeile.
+$firstColPct = $zoneCount >= 9 ? 12.0 : ($zoneCount >= 6 ? 14.0 : 16.0);
+$zoneColPct = round((100.0 - $firstColPct) / $zoneCount, 6);
+$matrixFontSizePt = $zoneCount >= 10 ? 7.6 : ($zoneCount >= 9 ? 8.2 : ($zoneCount >= 8 ? 8.6 : ($zoneCount >= 7 ? 9.0 : 0.0)));
+$matrixHorizontalPaddingMm = $zoneCount >= 10 ? 0.45 : ($zoneCount >= 9 ? 0.55 : ($zoneCount >= 8 ? 0.65 : ($zoneCount >= 7 ? 0.8 : 1.5)));
+$compactCellStyle = 'padding-left:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;padding-right:'.number_format($matrixHorizontalPaddingMm, 2, '.', '').'mm;'
+    .($matrixFontSizePt > 0 ? 'font-size:'.number_format($matrixFontSizePt, 1, '.', '').'pt;' : '');
+$singleLineValueStyle = 'white-space:nowrap;overflow-wrap:normal;word-wrap:normal;line-height:1.15;';
+$firstColStyle = 'width:'.number_format($firstColPct, 6, '.', '').'%;min-width:'.number_format($firstColPct, 6, '.', '').'%;max-width:'.number_format($firstColPct, 6, '.', '').'%;';
+$zoneColStyle = 'width:'.number_format($zoneColPct, 6, '.', '').'%;min-width:'.number_format($zoneColPct, 6, '.', '').'%;max-width:'.number_format($zoneColPct, 6, '.', '').'%;';
+$matrixColspan = $zoneCount + 1;
+$matrixRuleRow = '<tr><td colspan="'.$matrixColspan.'" style="padding:0;height:0.22mm;line-height:0.22mm;font-size:0;background:#9aa3af;border:0;">&nbsp;</td></tr>';
+$html .= '<table class="data freight-matrix" style="width:100%;table-layout:fixed;border-collapse:collapse;"><colgroup><col style="'.$firstColStyle.'">';
+foreach ($group['zones'] as $_zone) {
+    $html .= '<col style="'.$zoneColStyle.'">';
+}
+$html .= '</colgroup><thead><tr><th style="'.$firstColStyle.$compactCellStyle.'">'.htmlspecialchars($firstColumnLabel).'</th>';
+foreach ($group['zones'] as $zone) {
+    $label = trim((string)($zone['label'] ?? ''));
+    if ($label !== '' && !preg_match('/zone/i', $label)) { $label = 'Zone '.$label; }
+    $html .= '<th style="'.$zoneColStyle.$compactCellStyle.'text-align:right;">'.htmlspecialchars($label).'</th>';
+}
+$html .= '</tr>'.$matrixRuleRow;
+if ($hasPlzRow) {
+    $html .= '<tr><th style="'.$firstColStyle.$compactCellStyle.'font-weight:bold;color:#555;vertical-align:top;">PLZs</th>';
+    foreach ($group['zones'] as $zone) {
+        $html .= '<th style="'.$zoneColStyle.$compactCellStyle.'font-weight:normal;color:#555;font-size:8.5pt;text-align:right;vertical-align:top;">'.$zone['plz_html'].'</th>';
+    }
+    $html .= '</tr>';
+}
+$html .= '</thead><tbody>'.$matrixRuleRow;
+foreach ($group['rows'] as $rowId => $row) {
+    $rowLabel = (string)($row['label'] ?? '');
+    $html .= '<tr><td style="'.$firstColStyle.$compactCellStyle.$singleLineValueStyle.'"><strong>'.htmlspecialchars($rowLabel).'</strong></td>';
+    foreach ($group['zones'] as $zoneId => $zone) {
+        $cell = $group['cells'][$rowId][$zoneId] ?? null;
+        $html .= '<td style="'.$zoneColStyle.$compactCellStyle.$singleLineValueStyle.'text-align:right;">'.($cell === null ? '—' : htmlspecialchars($cell['display_price'])).'</td>';
+    }
+    $html .= '</tr>';
+}
+$html .= '</tbody></table>';
+if ($groupLegendItems) {
+    $html .= '<p class="muted" style="margin:2px 0 6px 0;font-size:8.4pt;">Legende: '.htmlspecialchars(implode(', ', $groupLegendItems)).'</p>';
+}
+echo $html;

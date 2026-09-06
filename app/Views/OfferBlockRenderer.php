@@ -1,0 +1,143 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Views;
+
+final class OfferBlockRenderer
+{
+    public static function structuredHtml(array $block, array $data): string {
+        $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($kind === 'warehouse_logistics') { return \App\Views\OfferWarehouseRenderer::pdfHtml($data); }
+        if ($kind === 'intermodal_route') { return \App\Services\IntermodalRenderer::pdfHtml($data['intermodal'] ?? $data); }
+        if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::pdfHtml($data['sea_freight'] ?? $data); }
+        if ($kind === 'contact_placeholder') {
+            $source = \App\Services\OfferContactBlockService::placeholderSource($block, $data);
+            if ($source === 'company_contact' && method_exists(\App\Views\OfferContactRenderer::class, 'companyPdfHtml')) {
+                return \App\Views\OfferContactRenderer::companyPdfHtml();
+            }
+            if ($source === 'contact_persons') {
+                return \App\Views\OfferContactRenderer::personsPdfHtml((int)($block['offer_id'] ?? 0), $data);
+            }
+            if ($source === 'booking_contact') {
+                return \App\Views\OfferContactRenderer::bookingPdfHtml((int)($block['offer_id'] ?? 0), $data);
+            }
+            return '';
+        }
+        if ($kind === 'freight_spot') {
+            return \App\Views\OfferFreightSpotRenderer::html($data);
+        }
+        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::pdfHtml($data); }
+        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::pdfHtml($block, $data); }
+        if ($kind === 'scale') {
+            $rows = $data['scale_rows'] ?? [];
+            // v221: Kein automatischer Treibstoff-Fallback in der PDF-Ausgabe.
+            // Wenn der Angebotsbaustein leer ist, bleibt die Staffel leer. Zentrale
+            // Treibstoffwerte werden nur beim Einfügen neuer Instanzen als Startwert kopiert.
+            $rows = is_array($rows) ? \App\Services\OfferBlockDataService::normalizeScaleRowsForOutput($rows) : [];
+            if (!$rows) {
+                return '';
+            }
+            $headers = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
+            $html = (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows'));
+            if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
+                $html .= self::additionalInfoHtml($data);
+            }
+            return $html;
+        }
+        if ($kind === 'table') {
+            $headers = $data['table_headers'] ?? [];
+            $rows = $data['table_rows'] ?? [];
+            if (!is_array($headers) || !$headers || !is_array($rows)) {
+                return '';
+            }
+            return (new ViewRenderer())->render('offers/blocks/table-pdf', compact('headers', 'rows'));
+        }
+        return '';
+    }
+
+    public static function structuredPlain(array $block, array $data): string {
+        $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($kind === 'sea_freight') { return \App\Services\SeaFreightRenderer::plain($data['sea_freight'] ?? $data); }
+        if ($kind === 'destination') { return \App\Views\OfferDestinationRenderer::plain($data); }
+        if ($kind === 'service_options') { return \App\Views\OfferServiceOptionsRenderer::plain($block, $data); }
+        if ($kind === 'scale') {
+            $rows = $data['scale_rows'] ?? [];
+            // v221: Kein automatischer Treibstoff-Fallback in Plain-/Suchtext-Ausgabe.
+            $rows = is_array($rows) ? \App\Services\OfferBlockDataService::normalizeScaleRowsForOutput($rows) : [];
+            if (!$rows) { return ''; }
+            $headers = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
+            $out = [implode(' | ', array_map('strval', $headers))];
+            foreach ($rows as $row) {
+                if (!is_array($row)) { continue; }
+                $line = [];
+                foreach ($headers as $i => $header) {
+                    $line[] = (string)($row[$i] ?? '');
+                }
+                $out[] = trim(implode(' | ', array_filter($line, fn($v) => trim($v) !== '')));
+            }
+            $plain = implode("\n", array_filter($out));
+            if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
+                $extra = self::additionalInfoPlain($data);
+                if ($extra !== '') { $plain .= "\n\n" . $extra; }
+            }
+            return $plain;
+        }
+        if ($kind === 'table') {
+            $headers = $data['table_headers'] ?? [];
+            $rows = $data['table_rows'] ?? [];
+            if (!is_array($headers) || !$headers || !is_array($rows)) { return ''; }
+            $out = [implode(' | ', array_map('strval', $headers))];
+            foreach ($rows as $row) {
+                if (is_array($row)) { $out[] = implode(' | ', array_map('strval', $row)); }
+            }
+            return implode("\n", $out);
+        }
+        return '';
+    }
+
+    public static function contentShouldRenderInPdf(array $block, array $data): bool {
+        $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($kind === 'contact_placeholder') {
+            return false;
+        }
+        if ($kind === 'free_text') {
+            return true;
+        }
+        $content = trim((string)($block['content'] ?? ''));
+        if ($content === '') {
+            return false;
+        }
+        // Wenn ein alter Freitext beim Datentypwechsel als strukturierte Daten übernommen wurde,
+        // soll er im PDF nicht zusätzlich vor der Tabelle/Struktur ausgegeben werden.
+        if ($kind === 'scale') {
+            // v218: Treibstoffzuschläge brauchen freien Einleitungs-/Ausleitungstext im PDF.
+            // Der Text darf nicht unterdrückt werden, nur weil der Baustein zusätzlich
+            // eine strukturierte Staffel-Tabelle hat. Unterdrückt wird nur reiner
+            // Pipe-Staffel-Importtext, damit keine doppelte Tabelle entsteht.
+            if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
+                return !\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content);
+            }
+            $rowsFromContent = offer_scale_rows_from_text($content);
+            if ($rowsFromContent && !empty($data['scale_rows']) && \App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static function additionalInfoHtml(array $data): string {
+        $items = \App\Services\OfferBlockDataService::additionalInfoItems($data);
+        if (!$items) { return ''; }
+        return (new ViewRenderer())->render('offers/blocks/additional-info', compact('items'));
+    }
+
+    public static function additionalInfoPlain(array $data): string {
+        $items = \App\Services\OfferBlockDataService::additionalInfoItems($data);
+        if (!$items) { return ''; }
+        $lines = [];
+        foreach ($items as $item) {
+            $lines[] = (string)$item[0] . ': ' . (string)$item[1];
+        }
+        return implode("\n", $lines);
+    }
+}

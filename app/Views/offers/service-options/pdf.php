@@ -2,8 +2,8 @@
         // Zusatzleistungen: PDF-kompakt mit 50:50-Aufteilung. Dadurch bleibt die Tabelle
         // schmal, ruhig und spart Höhe, ohne rechts einen zu engen Preisblock zu erzeugen.
         if (\App\Services\OfferServiceOptionsService::isAdditionalServicesBlock($block)) {
-            $pdfBaseFontSize = max(7.8, offer_pdf_base_font_size() - 0.3);
-            $pdfDescriptionFontSize = max(7.0, offer_pdf_description_font_size() - 0.2);
+            $pdfBaseFontSize = max(7.8, \App\Services\OfferPdfSettingsService::baseFontSize() - 0.3);
+            $pdfDescriptionFontSize = max(7.0, \App\Services\OfferPdfSettingsService::descriptionFontSize() - 0.2);
             $pdfCountryFontSize = max(5.0, $pdfDescriptionFontSize - 0.5);
             $html = '<table class="data service-options-compact" style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:'.htmlspecialchars((string)$pdfBaseFontSize, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'pt;line-height:1.25;margin:0 0 4px 0;">';
             $html .= '<thead><tr>';
@@ -40,8 +40,8 @@
 
         // Laufzeiten: volle PDF-Breite ohne Tabellenoptik. Der gewählte Service wird als
         // ruhiger Kopfbereich ausgegeben; Staffel-/Detaildaten darunter als 3-Spalten-Grid.
-        $pdfBaseFontSize = max(8.0, offer_pdf_base_font_size() - 0.15);
-        $pdfDescriptionFontSize = max(7.1, offer_pdf_description_font_size() - 0.2);
+        $pdfBaseFontSize = max(8.0, \App\Services\OfferPdfSettingsService::baseFontSize() - 0.15);
+        $pdfDescriptionFontSize = max(7.1, \App\Services\OfferPdfSettingsService::descriptionFontSize() - 0.2);
         $pdfMetaFontSize = max(6.4, $pdfDescriptionFontSize - 0.6);
         $html = '<div class="service-options-transit-clean" style="margin:0 0 6px 0;page-break-inside:auto;width:100%;">';
         foreach ($items as $item) {

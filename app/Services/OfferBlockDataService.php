@@ -187,7 +187,7 @@ final class OfferBlockDataService
                 'field_1' => (string)($freeFields['field_1'] ?? ''),
                 'field_2' => (string)($freeFields['field_2'] ?? ''),
             ],
-            'scale_headers' => (isset($data['scale_headers']) && is_array($data['scale_headers'])) ? $data['scale_headers'] : offer_scale_headers_for_output($data, $block),
+            'scale_headers' => (isset($data['scale_headers']) && is_array($data['scale_headers'])) ? $data['scale_headers'] : \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block),
             'scale_rows' => (isset($data['scale_rows']) && is_array($data['scale_rows'])) ? $data['scale_rows'] : [],
             'scale_rows_touched' => (bool)($data['scale_rows_touched'] ?? false),
             'table_headers' => (isset($data['table_headers']) && is_array($data['table_headers'])) ? $data['table_headers'] : [],
@@ -238,13 +238,13 @@ final class OfferBlockDataService
             'sea_freight' => \App\Services\SeaFreightOfferService::effectiveData($data['sea_freight'] ?? $data),
             'page_break_before' => !empty($data['page_break_before']),
             'page_break_after' => !empty($data['page_break_after']),
-            'page_break_mode' => offer_normalize_page_break_mode($data['page_break_mode'] ?? null),
-            'keep_together' => array_key_exists('keep_together', $data) ? (bool)$data['keep_together'] : offer_default_keep_together_for_block($block),
+            'page_break_mode' => \App\Services\OfferBlockPageFlowService::normalizeMode($data['page_break_mode'] ?? null),
+            'keep_together' => array_key_exists('keep_together', $data) ? (bool)$data['keep_together'] : \App\Services\OfferBlockPageFlowService::defaultKeepTogether($block),
             // v185: Textausrichtung ist Bestandteil der Instanzdaten.
             // In v184 wurde sie zwar gespeichert, beim erneuten Laden aber nicht mehr
             // zurückgegeben; dadurch war Blocksatz im bestehenden Angebot scheinbar
             // nicht auswählbar und die PDF-Ausgabe fiel wieder auf linksbündig zurück.
-            'text_align' => offer_normalize_text_align($data['text_align'] ?? ($block['default_text_align'] ?? 'left')),
+            'text_align' => \App\Services\OfferTextAlignmentService::normalize($data['text_align'] ?? ($block['default_text_align'] ?? 'left')),
             'post_content' => (string)($data['post_content'] ?? ''),
             'freight_tariff_set_id' => (int)($data['freight_tariff_set_id'] ?? $data['tariff_set_id'] ?? 0),
             'loaded_from_block' => (bool)($data['loaded_from_block'] ?? true),
@@ -268,10 +268,10 @@ final class OfferBlockDataService
         $data = self::instanceData($block);
         $defaults = self::libraryDefaultDataFromJoin($block);
         if (!isset($defaults['text_align']) && isset($block['default_text_align'])) {
-            $defaults['text_align'] = offer_normalize_text_align((string)$block['default_text_align']);
+            $defaults['text_align'] = \App\Services\OfferTextAlignmentService::normalize((string)$block['default_text_align']);
         }
         if (!isset($data['text_align'])) {
-            $data['text_align'] = offer_normalize_text_align($defaults['text_align'] ?? 'left');
+            $data['text_align'] = \App\Services\OfferTextAlignmentService::normalize($defaults['text_align'] ?? 'left');
         }
 
         $mergeMissing = static function (array $current, array $fallback, array $keys): array {
@@ -304,7 +304,7 @@ final class OfferBlockDataService
                 }
             }
             if (empty($data['scale_headers']) || !is_array($data['scale_headers'])) {
-                $data['scale_headers'] = offer_scale_headers_for_output($data, $block);
+                $data['scale_headers'] = \App\Services\OfferBlockDataService::scaleHeadersForOutput($data, $block);
             }
         } elseif ($kind === 'table') {
             $data = $mergeMissing($data, $defaults, ['table_headers', 'table_rows']);
@@ -352,8 +352,80 @@ final class OfferBlockDataService
             $data['placeholder_source'] = $data['placeholder_source'] ?? ($config['placeholder_source'] ?? $config['source'] ?? \App\Services\OfferBlockEditorRegistry::contactPlaceholderDefaultSource($block));
         }
 
-        $data['text_align'] = offer_normalize_text_align($data['text_align'] ?? ($defaults['text_align'] ?? ($block['default_text_align'] ?? 'left')));
+        $data['text_align'] = \App\Services\OfferTextAlignmentService::normalize($data['text_align'] ?? ($defaults['text_align'] ?? ($block['default_text_align'] ?? 'left')));
         $data['post_content'] = (string)($data['post_content'] ?? '');
         return $data;
+    }
+
+    public static function scaleHeadersForOutput(array $data, array $block = []): array {
+        $headers = $data['scale_headers'] ?? [];
+        if (is_string($headers)) {
+            $headers = parse_pipe_headers($headers);
+        }
+        if (!is_array($headers) || !$headers) {
+            if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
+                return ['Dieselpreis-Bereich', 'Zuschlag', 'Hinweis'];
+            }
+            return ['Staffel', 'Wert', 'Hinweis'];
+        }
+        $headers = array_values(array_filter(array_map(static fn($v) => trim((string)$v), $headers), static fn($v) => $v !== ''));
+        return $headers ?: ['Staffel', 'Wert', 'Hinweis'];
+    }
+
+    public static function scaleContentLooksLikeOnlyRows(string $content): bool {
+        $content = trim($content);
+        if ($content === '') { return false; }
+        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/u', $content) ?: []), static fn($v) => $v !== ''));
+        if (!$lines) { return false; }
+        $pipeLines = 0;
+        foreach ($lines as $line) {
+            if (str_contains($line, '|')) { $pipeLines++; }
+        }
+        // Nur dann als reine Staffeldaten behandeln, wenn praktisch jede Zeile eine Pipe-Spaltenstruktur hat.
+        return $pipeLines > 0 && $pipeLines >= max(1, count($lines) - 1);
+    }
+
+    public static function normalizeScaleRowsForOutput(array $rows): array {
+        $normalized = [];
+        foreach ($rows as $row) {
+            if (is_string($row)) {
+                $normalized = array_merge($normalized, parse_pipe_rows($row));
+                continue;
+            }
+            if (!is_array($row)) {
+                continue;
+            }
+            if (count($row) === 1 && isset($row[0]) && is_string($row[0]) && function_exists('editorjs_is_json') && editorjs_is_json($row[0])) {
+                $normalized = array_merge($normalized, parse_pipe_rows($row[0]));
+                continue;
+            }
+            $clean = [];
+            foreach ($row as $cell) {
+                if (is_array($cell)) {
+                    $cell = json_encode($cell, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
+                }
+                $clean[] = offer_normalize_currency_token((string)$cell);
+            }
+            if (implode('', $clean) !== '') {
+                $normalized[] = $clean;
+            }
+        }
+        return $normalized;
+    }
+
+    public static function additionalInfoItems(array $data): array {
+        $items = [];
+        $source = trim((string)($data['source_url'] ?? ''));
+        $timing = trim((string)($data['adjustment_timing'] ?? ''));
+        $freeFields = $data['free_fields'] ?? [];
+        if (!is_array($freeFields)) { $freeFields = []; }
+        $field1 = trim((string)($freeFields['field_1'] ?? ''));
+        $field2 = trim((string)($freeFields['field_2'] ?? ''));
+
+        if ($source !== '') { $items[] = ['Quelle', $source]; }
+        if ($timing !== '') { $items[] = ['Preisanpassung', $timing]; }
+        if ($field1 !== '') { $items[] = ['Zusatzinfo 1', $field1]; }
+        if ($field2 !== '') { $items[] = ['Zusatzinfo 2', $field2]; }
+        return $items;
     }
 }
