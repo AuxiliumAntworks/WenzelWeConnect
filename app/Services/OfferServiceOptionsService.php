@@ -102,12 +102,12 @@ final class OfferServiceOptionsService
         if ($parent) {
             $sections = \App\Services\OfferLogisticsContextService::groupSections($blocks, $parent);
             foreach ((array)($sections['freight'] ?? []) as $freightBlock) {
-                if (offer_is_freight_matrix_block((array)$freightBlock)) { return true; }
+                if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix((array)$freightBlock)) { return true; }
             }
             return false;
         }
         foreach ($blocks as $candidate) {
-            if (offer_is_freight_matrix_block((array)$candidate)) { return true; }
+            if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix((array)$candidate)) { return true; }
         }
         return false;
     }
@@ -130,12 +130,12 @@ final class OfferServiceOptionsService
     }
 
     public static function isTransitTimeBlock(array $block): bool {
-        $code = offer_block_code_value($block);
+        $code = \App\Services\OfferBlockEditorRegistry::codeValue($block);
         return in_array($code, ['surcharge.transit_time','transit_time'], true) || str_contains($code, 'transit_time') || str_contains($code, 'laufzeit');
     }
 
     public static function isAdditionalServicesBlock(array $block): bool {
-        $code = offer_block_code_value($block);
+        $code = \App\Services\OfferBlockEditorRegistry::codeValue($block);
         return in_array($code, ['surcharge.additional_services','additional_services'], true) || str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung');
     }
 

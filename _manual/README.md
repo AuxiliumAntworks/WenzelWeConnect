@@ -56,3 +56,5 @@ Dieses Handbuch gehört zum System. Eine Änderung muss im selben Arbeitspaket d
 - neue Adminbereiche, Rollen, kritische Betriebsabläufe oder Notfallmaßnahmen
 
 Dabei sind die betroffenen Kapitel und [CHANGELOG.md](CHANGELOG.md) zu aktualisieren. Keine echten Secrets, Tokens, personenbezogenen Zugangsdaten oder produktiven Kennwörter dokumentieren.
+
+- [Transportverwaltung und Trailerauslastung](18-transportverwaltung-trailerauslastung.md)

@@ -8,6 +8,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
 {
     public string $assignmentRoleType = 'varchar(40)';
     public bool $schemaDdlEnabled = true;
+    public array $freightSchemaStatements = [];
     public function __construct() {
         parent::__construct('sqlite::memory:');
         $this->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
@@ -18,6 +19,17 @@ final class ContactTestPdo extends \Pdo\Sqlite
         });
     }
     public function exec(string $statement): int|false {
+        if (preg_match('/^CREATE TABLE IF NOT EXISTS offer_freight_(matrices|matrix_rows|matrix_cells|price_adjustments) /', $statement)) {
+            $this->freightSchemaStatements[] = $statement;
+            $statement = str_replace('INT AUTO_INCREMENT PRIMARY KEY', 'INTEGER PRIMARY KEY AUTOINCREMENT', $statement);
+            $statement = preg_replace('/\n\s+KEY [^\n]+/', '', $statement);
+            $statement = preg_replace('/,\s*\)/', ')', $statement);
+            $statement = preg_replace('/ ENGINE=InnoDB.*$/s', '', $statement);
+        }
+        if (str_starts_with($statement, 'ALTER TABLE offer_freight_price_adjustments ADD COLUMN amount_value ')) {
+            $this->freightSchemaStatements[] = $statement;
+            return parent::exec(preg_replace('/ AFTER \w+$/', '', $statement));
+        }
         if (str_contains($statement, 'CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers')) {
             $statement = 'CREATE TABLE IF NOT EXISTS customer_payment_discount_tiers (id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL, sort_order INTEGER NOT NULL DEFAULT 10, days INTEGER NOT NULL, discount_percent REAL NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, UNIQUE(customer_id,sort_order))';
         }

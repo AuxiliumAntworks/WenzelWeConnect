@@ -16,10 +16,10 @@ final class OfferBlockTemplateController extends AbstractController
         \require_login();
         Auth::requirePermission('offers.edit');
         \require_offers_ready();
-        \require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
 
         $pdo = Database::pdo();
-        if (!\offer_block_template_sets_ready()) {
+        if (!\App\Services\OfferBlockReadinessService::templates($pdo)) {
             return $this->render('settings/block-templates-missing');
         }
 
@@ -50,7 +50,7 @@ final class OfferBlockTemplateController extends AbstractController
             .'FROM offer_block_template_sets t'.$where.' ORDER BY t.sort_order,t.name'
         )->fetchAll() ?: [];
 
-        $hasSector = \db_column_exists('offer_blocks', 'sector_code') && \db_table_exists($pdo, 'offer_block_sectors');
+        $hasSector = \App\Services\OfferBlockSectorSchemaService::hasLegacyColumn($pdo) && \App\Services\OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sectors');
         $sectorSelect = $hasSector ? ', b.sector_code, s.name AS sector_name' : ', \'general\' AS sector_code, \'Allgemein\' AS sector_name';
         $sectorJoin = $hasSector ? ' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code' : '';
         $structureSelect = \db_column_exists('offer_blocks', 'structure_area_key')
@@ -70,9 +70,10 @@ final class OfferBlockTemplateController extends AbstractController
             'form' => $form,
             'templates' => $templates,
             'blocks' => $blocks,
+            'blockSectors' => \App\Services\OfferBlockSectorService::forBlocks($pdo, $blocks),
             'selected' => $selected,
             'templateNumberMap' => \App\Services\OfferBlockNumberingService::templateNumberMap($blocks),
-            'mandatoryCodes' => \wenzel_offer_mandatory_template_block_codes(),
+            'mandatoryCodes' => \App\Services\OfferBlockTemplateService::mandatoryCodes(),
         ]);
     }
 
@@ -96,7 +97,7 @@ final class OfferBlockTemplateController extends AbstractController
         )));
 
         if (\db_table_exists($pdo, 'offer_blocks')) {
-            $mandatoryCodes = \wenzel_offer_mandatory_template_block_codes();
+            $mandatoryCodes = \App\Services\OfferBlockTemplateService::mandatoryCodes();
             $placeholders = implode(',', array_fill(0, count($mandatoryCodes), '?'));
             $statement = $pdo->prepare('SELECT id FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
             $statement->execute($mandatoryCodes);

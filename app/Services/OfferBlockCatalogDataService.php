@@ -10,12 +10,13 @@ final class OfferBlockCatalogDataService
     /** @return array<string, mixed> */
     public function load(PDO $pdo): array
     {
-        offer_block_sync_derived_fachtypen($pdo);
+        \App\Services\OfferBlockCategoryService::syncDerivedTypes($pdo);
         $cats=[]; // v281: Bausteinkategorien entfernt; Kategorien sind für die fachliche Gruppierung führend.
         $groups=$pdo->query('SELECT * FROM offer_block_groups WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
-        $sectors=offer_block_sector_options();
-        $hasSectorColumn=db_column_exists('offer_blocks', 'sector_code');
-        $hasSectorTable=db_table_exists($pdo, 'offer_block_sectors');
+        $sectors=\App\Services\OfferBlockSectorService::options($pdo);
+        $hasSectorColumn=OfferBlockSectorSchemaService::hasLegacyColumn($pdo);
+        $hasSectorTable=OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sectors');
+        $hasSectorJoin = $hasSectorColumn && $hasSectorTable;
     
         $filterQ = trim((string)($_GET['q'] ?? ''));
         $filterCategory = 0;
@@ -46,7 +47,7 @@ final class OfferBlockCatalogDataService
                 'g.code',
                 'g.description',
             ];
-            if ($hasSectorTable) {
+            if ($hasSectorJoin) {
                 $qFields[] = 's.name';
                 $qFields[] = 's.code';
                 $qFields[] = 's.description';
@@ -63,7 +64,7 @@ final class OfferBlockCatalogDataService
             $params[':group_code'] = $filterGroup;
         }
         if ($filterSector !== '') {
-            if (db_table_exists($pdo, 'offer_block_sector_map')) {
+            if (OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sector_map')) {
                 $where[] = '(EXISTS (SELECT 1 FROM offer_block_sector_map bsm WHERE bsm.block_id=b.id AND bsm.sector_code=:sector_code)'.($hasSectorColumn ? ' OR b.sector_code=:sector_code_old' : '').')';
                 $params[':sector_code'] = $filterSector;
                 if ($hasSectorColumn) { $params[':sector_code_old'] = $filterSector; }
@@ -94,13 +95,13 @@ final class OfferBlockCatalogDataService
         }
     
         $sectorSqlSelect = $hasSectorColumn ? ', b.sector_code' : ', \'general\' AS sector_code';
-        $sectorSqlSelect .= $hasSectorTable ? ', s.name AS sector_name' : ', \'Allgemein\' AS sector_name';
+        $sectorSqlSelect .= $hasSectorJoin ? ', s.name AS sector_name' : ', \'Allgemein\' AS sector_name';
         $sectorSqlJoin = ($hasSectorColumn && $hasSectorTable) ? ' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code' : '';
         $sql = 'SELECT b.*, c.name AS category_name, g.name AS group_name'.$sectorSqlSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id LEFT JOIN offer_block_groups g ON g.code=b.group_code'.$sectorSqlJoin;
         if ($where) { $sql .= ' WHERE ' . implode(' AND ', $where); }
         // Keine nicht vorhandene SQL-Funktion im ORDER BY verwenden. Die fachliche Sortierung
         // nach Hauptnummer/Nummerierung erfolgt anschließend stabil in PHP.
-        $sql .= ' ORDER BY '.($hasSectorTable ? 'COALESCE(s.sort_order,10),' : '').' COALESCE(g.sort_order,999999), b.default_display_number, b.sort_order, c.sort_order, b.name';
+        $sql .= ' ORDER BY '.($hasSectorJoin ? 'COALESCE(s.sort_order,10),' : '').' COALESCE(g.sort_order,999999), b.default_display_number, b.sort_order, c.sort_order, b.name';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($stmt->fetchAll());
@@ -126,7 +127,35 @@ final class OfferBlockCatalogDataService
             $editBlock = $stmtEdit->fetch() ?: null;
         }
 
+        $blockTypeLabels = [];
+        foreach ($blocks as $typeBlock) {
+            $blockTypeLabels[(int)$typeBlock['id']] = OfferBlockCategoryService::typeLabel((string)$typeBlock['block_type']);
+        }
+        $derivedFachtyp = '';
+        $derivedFachtypLabel = '';
+        $requiredGroupForEdit = '';
+        $requiredGroupName = '';
+        if ($editBlock) {
+            // The edit form has always used the detected editor, while sync
+            // derives the stored type from the raw configured editor value.
+            $editorKindForCategory = OfferBlockEditorRegistry::kind($editBlock);
+            $derivedFachtyp = OfferBlockCategoryService::deriveType((string)$editBlock['group_code'], $editorKindForCategory, (string)$editBlock['code']);
+            $derivedFachtypLabel = OfferBlockCategoryService::typeLabel($derivedFachtyp);
+            $requiredGroupForEdit = OfferBlockCategoryService::requiredGroupCode($editorKindForCategory, (string)$editBlock['code']);
+            $requiredGroupName = $requiredGroupForEdit;
+            if ($requiredGroupForEdit !== '') {
+                foreach ($groups as $group) {
+                    if ((string)$group['code'] === $requiredGroupForEdit) {
+                        $requiredGroupName = (string)$group['name'];
+                        break;
+                    }
+                }
+            }
+        }
+
+        $blockSectors = OfferBlockSectorService::forBlocks($pdo, $blocks);
+        $editSectorCodes = $editBlock ? OfferBlockSectorService::codes($pdo, (int)$editBlock['id'], (string)($editBlock['sector_code'] ?? 'general')) : [];
+
         return get_defined_vars();
     }
 }
-

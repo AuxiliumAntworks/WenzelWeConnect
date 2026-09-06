@@ -49,7 +49,7 @@ final class OfferPdfService
                 $pdf->setFooter(\App\Views\OfferPdfDocumentRenderer::footerPlainLeft($offer), \App\Services\OfferPdfSettingsService::footerFontSize());
             }
     
-            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id);
+            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id, \current_user_id());
             $nativeIntroSeparate = false;
             $nativeIntroParts = [];
             foreach (($rows['blocks'] ?? []) as $candidateBlock) {
@@ -171,7 +171,7 @@ final class OfferPdfService
                 if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
                     $pdf->heading($title, max(12, $pdfFontSizeHeading - 2));
                 }
-                if (offer_is_freight_matrix_block($b)) {
+                if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
                     $blockData = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
                     $freightRowsForBlock = \App\Services\OfferFreightPdfDataService::rowsForBlock($rows['freight'] ?? [], $b, $blockData, (int)$offer['id']);
                     $groups = \App\Services\OfferFreightPdfDataService::matrixGroups($freightRowsForBlock, (int)$b['id']);
@@ -179,7 +179,7 @@ final class OfferPdfService
                         foreach ($groups as $group) {
                             $meta = [];
                             if ($group['country'] !== '') { $meta[] = $group['country'] . ($group['country_scope'] !== '' ? ' · '.$group['country_scope'] : ''); }
-                            $meta = array_merge($meta, wenzel_freight_basis_meta_from_block_data($blockData, $group));
+                            $meta = array_merge($meta, \App\Services\FreightMatrixFormatService::basisMeta($blockData, $group));
                             if (!empty($group['title'])) { $pdf->paragraph((string)$group['title'], max(9, $pdfFontSizeBase), $pdfFontSizeBase + 3); }
                             if ($meta) { foreach (\App\Views\OfferFreightPdfRenderer::metaLines($meta) as $metaLine) { $pdf->paragraph($metaLine, max(8, $pdfFontSizeBase - 1), $pdfFontSizeBase + 2); } }
                             $headers = [\App\Services\OfferFreightPdfDataService::firstColumnLabel($group, $blockData)];
@@ -198,7 +198,7 @@ final class OfferPdfService
                             foreach ($group['zones'] as $zone) { if (trim((string)($zone['plz'] ?? '')) !== '') { $hasPlzRow = true; break; } }
                             if ($hasPlzRow) {
                                 $plzRow = ['PLZs'];
-                                foreach ($group['zones'] as $zone) { $plzRow[] = offer_plz_label_pdf_text((string)($zone['plz'] ?? '')); }
+                                foreach ($group['zones'] as $zone) { $plzRow[] = \App\Views\OfferFreightPdfRenderer::plzText((string)($zone['plz'] ?? '')); }
                                 $tableRows[] = $plzRow;
                             }
                             foreach ($group['rows'] as $rowId => $row) {
@@ -341,7 +341,7 @@ final class OfferPdfService
     
         try {
             ob_start();
-            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id);
+            $rows = \App\Services\OfferPdfDataService::rows($pdo, $id, \current_user_id());
             $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, [
                 'margin_left'=>$marginLeft,
                 'margin_right'=>$marginRight,

@@ -441,11 +441,15 @@ final class Layout
         ];
 
         $toolItems = [
+            ['/admin/tools/trailer-loading', 'Trailerauslastung', 'grid'],
             ['/admin/tools/fuel-table', 'Treibstofftabelle', 'bolt'],
             ['/admin/tools/exchange-rates', 'Währungs-Wechselkurse', 'refresh'],
             ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
         ];
+        if (Auth::can('transport.manage')) {
+            $toolItems[] = ['/admin/tools/transport-vehicles', 'Transportverwaltung', 'settings'];
+        }
         if (Auth::can('customer_reconciliation.view')) {
             $toolItems[] = ['/admin/tools/customer-reconciliation', 'Excel-Abgleich', 'upload'];
         }

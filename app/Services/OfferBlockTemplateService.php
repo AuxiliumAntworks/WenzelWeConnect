@@ -131,4 +131,24 @@ final class OfferBlockTemplateService
             'block_code' => (string)($block['library_code'] ?? $block['block_code'] ?? ''),
         ]);
     }
+
+    /** @return list<string> */
+    public static function mandatoryCodes(): array {
+        // Zahlungsbedingungen stammen direkt aus dem Kundenstamm und werden per
+        // Variable in die Offertbedingungen eingebettet; ein eigener Baustein ist nicht nötig.
+        return ['logistics.services'];
+    }
+
+    /** @param list<array<string,mixed>> $blocks @return list<array<string,mixed>> */
+    public static function withMandatoryBlocks(PDO $pdo, array $blocks): array {
+        $present = [];
+        foreach ($blocks as $block) { $present[(string)($block['code'] ?? $block['library_code'] ?? '')] = true; }
+        $missing = array_values(array_filter(self::mandatoryCodes(), static fn(string $code): bool => empty($present[$code])));
+        if (!$missing || !db_table_exists($pdo, 'offer_blocks')) { return $blocks; }
+        $placeholders = implode(',', array_fill(0, count($missing), '?'));
+        $stmt = $pdo->prepare('SELECT * FROM offer_blocks WHERE code IN ('.$placeholders.') AND is_active=1');
+        $stmt->execute($missing);
+        foreach ($stmt->fetchAll() ?: [] as $block) { $blocks[] = $block; }
+        return $blocks;
+    }
 }

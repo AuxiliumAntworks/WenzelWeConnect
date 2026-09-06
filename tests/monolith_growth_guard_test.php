@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 15782,
+    'public/index.php' => 14229,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -372,8 +372,15 @@ foreach ([
         $fail('Nummerierung oder Reihenfolge verwenden wieder einen globalen Helfer: '.$name);
     }
 }
+// Contact catalog and group maintenance use the caller's connection.
+foreach (['OfferContactCatalogService', 'OfferContactBlockService'] as $class) {
+    $source = (string)file_get_contents($root.'/app/Services/'.$class.'.php');
+    if (preg_match('/Database::|db_column_exists\s*\(/', $source)) {
+        $fail('Kontaktbaustein-Einrichtung benötigt eine explizite PDO-Verbindung: '.$class);
+    }
+}
 // Kontaktbausteine, Rollen und Zuordnungen verwenden Services und reine Views.
-foreach (['app/Services/OfferContactBlockService.php', 'app/Services/OfferContactDataService.php', 'app/Services/OfferContactAssignmentService.php', 'app/Services/OfferContactRoleService.php', 'app/Services/OfferContactAreaService.php', 'app/Services/OfferContactDefaultService.php', 'app/Services/OfferContactSchemaService.php', 'app/Views/OfferContactRenderer.php'] as $relative) {
+foreach (['app/Services/OfferContactCatalogService.php', 'app/Services/OfferContactBlockService.php', 'app/Services/OfferContactDataService.php', 'app/Services/OfferContactAssignmentService.php', 'app/Services/OfferContactRoleService.php', 'app/Services/OfferContactAreaService.php', 'app/Services/OfferContactDefaultService.php', 'app/Services/OfferContactSchemaService.php', 'app/Views/OfferContactRenderer.php'] as $relative) {
     if (!is_file($root.'/'.$relative)) { $fail('Extrahierter Kontaktbaustein fehlt: '.$relative); }
     $source = (string)file_get_contents($root.'/'.$relative);
     if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
@@ -389,6 +396,10 @@ foreach (['company-pdf', 'persons-pdf', 'booking-pdf', 'group-pdf', 'assignment-
     }
 }
 foreach ([
+    'ensure_contact_group_block_seed',
+    'ensure_booking_contact_placeholder_block_seed',
+    'ensure_contact_group_child_blocks_for_offer',
+    'offer_contact_group_apply_template_child_selection',
     'offer_contact_output_roles',
     'offer_is_contact_group_block',
     'offer_contact_placeholder_source',
@@ -635,10 +646,99 @@ foreach ([
         $fail('Mustertexte/Textausrichtung verwenden wieder einen globalen Helfer: '.$name);
     }
 }
+foreach ([
+    'offer_is_freight_matrix_block', 'offer_block_code_value',
+    'offer_is_logistics_group_block', 'offer_is_destination_pdf_block',
+    'offer_is_transit_time_pdf_block', 'offer_is_additional_services_pdf_block',
+    'offer_is_freight_spot_pdf_block', 'offer_logistics_child_type_label',
+    'offer_logistics_group_child_ids', 'offer_logistics_group_child_ids_assigned_elsewhere',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Bausteinerkennung und Logistik-Zuordnung verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach ([
+    'offer_structured_text_lines', 'offer_normalize_currency_token',
+    'offer_scale_rows_from_text', 'offer_scale_rows_from_lines',
+    'parse_pipe_rows', 'pipe_rows_to_text', 'parse_pipe_headers',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Staffel-/Tabellenverarbeitung verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach ([
+    'offer_block_derive_fachtyp', 'offer_block_required_group_code',
+    'offer_block_normalize_group_code', 'offer_block_sync_derived_fachtypen',
+    'offer_block_fachtyp_label',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Fachtyp-/Kategoriezuordnung verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+$categoryPath = $root.'/app/Services/OfferBlockCategoryService.php';
+foreach ([
+    'offer_block_sectors_ready', 'offer_block_sector_options', 'offer_block_sectors_schema_ensure',
+    'offer_sector_code_from_name', 'offer_block_sector_name', 'offer_block_sector_codes',
+    'offer_block_sector_names_for_codes', 'offer_block_sector_names_for_block', 'offer_block_save_sector_codes',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Spartenlogik verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach (['OfferBlockSectorService', 'OfferBlockSectorSchemaService'] as $class) {
+    $path = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($path)) { $fail('Ausgelagerter Spartenservice fehlt: '.$class); }
+    if (preg_match('/Database::|db_(?:table|column)_exists\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b/', (string)file_get_contents($path))) {
+        $fail('Spartenservices benötigen explizite Daten und eine explizite PDO-Verbindung.');
+    }
+}
+foreach (['settings/blocks', 'settings/block-templates', 'settings/services', 'offers/show'] as $view) {
+    $source = (string)file_get_contents($root.'/app/Views/'.$view.'.php');
+    if (preg_match('/OfferBlockSector(?:Schema)?Service::|::sector(?:CodesFromDb|Label)\s*\(/', $source)) {
+        $fail('Spartenwerte müssen vor dem Rendern vorbereitet werden: '.$view);
+    }
+}
+if (!is_file($categoryPath)) { $fail('Ausgelagerter Fachtyp-/Kategorieservice fehlt.'); }
+$categorySource = (string)file_get_contents($categoryPath);
+if (preg_match('/Database::|db_(?:table|column)_exists\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $categorySource)) {
+    $fail('Fachtyp-/Kategoriezuordnung benötigt explizite Daten und eine explizite PDO-Verbindung.');
+}
+$catalogView = (string)file_get_contents($root.'/app/Views/settings/blocks.php');
+if (str_contains($catalogView, 'OfferBlockCategoryService::')) {
+    $fail('Die Bibliotheksansicht benötigt vorbereitete Fachtypen und Kategorie-Vorgaben.');
+}
+$parserPath = $root.'/app/Services/OfferBlockTextParser.php';
+if (!is_file($parserPath)) { $fail('Ausgelagerter Staffel-/Tabellenparser fehlt.'); }
+$parser = (string)file_get_contents($parserPath);
+if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $parser)) {
+    $fail('Der Staffel-/Tabellenparser benötigt ausschließlich übergebene Daten.');
+}
+$registry = (string)file_get_contents($root.'/app/Services/OfferBlockEditorRegistry.php');
+if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(|\$_(?:POST|GET|REQUEST|SESSION)\b/', $registry)) {
+    $fail('Bausteinerkennung muss ausschließlich die übergebenen Bausteindaten verwenden.');
+}
+// Readiness presentation consumes prepared state and performs no schema checks.
+foreach (['offers/show', 'offers/load-block-check', 'settings/offer-blocks-missing', 'settings/offer-block-editor-missing'] as $view) {
+    $source = (string)file_get_contents($root.'/app/Views/'.$view.'.php');
+    if (preg_match('/OfferBlockReadinessService::|SHOW\s+(?:TABLES|COLUMNS)/i', $source)) {
+        $fail('Baustein-Views benötigen vorbereitete Bereitschaftswerte: '.$view);
+    }
+}
+if (!is_file($root.'/app/Http/OfferBlockPrerequisites.php')) {
+    $fail('HTTP-Voraussetzungsprüfung für Angebotsbausteine fehlt.');
+}
 // PDF data, generation and presentation must stay outside the front controller.
 foreach ([
     'app/Services/OfferLogisticsContextService.php',
     'app/Services/OfferFreightPdfDataService.php',
+    'app/Services/FreightZoneLabelService.php',
+    'app/Services/FreightMatrixFormatService.php',
+    'app/Services/FreightMatrixParser.php',
+    'app/Services/OfferFreightMatrixService.php',
+    'app/Services/OfferFreightMatrixSchemaService.php',
+    'app/Services/OfferBlockReadinessService.php',
+    'app/Services/OfferBlockInstanceService.php',
+    'app/Services/OfferBlockEditStatusService.php',
     'app/Views/OfferFreightPdfRenderer.php',
     'app/Views/offers/freight/matrix-pdf.php',
     'app/Views/offers/freight/empty-pdf.php',
@@ -666,15 +766,62 @@ foreach ([
     if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION)\b|current_user_id\s*\(/', $source)) {
         $fail('PDF-Klassen und Views dürfen nicht vom aktuellen HTTP-Request abhängen: '.$relative);
     }
-    if (str_starts_with($relative, 'app/Views/')
+    if ((str_starts_with($relative, 'app/Views/') || in_array($relative, ['app/Services/FreightMatrixFormatService.php','app/Services/FreightMatrixParser.php'], true))
         && preg_match('/Database::|->(?:query|prepare|execute)\s*\(|offer_setting_value\s*\(/', $source)) {
-        $fail('PDF-Views und Renderer benötigen vorbereitete Daten: '.$relative);
+        $fail('PDF-Darstellung und Formatierung benötigen vorbereitete Daten: '.$relative);
     }
     if (str_starts_with($relative, 'app/Views/offers/') && str_contains($source, 'Service::')) {
         $fail('PDF-Templates dürfen keine Services selbst aufrufen: '.$relative);
     }
+    if (in_array($relative, ['app/Services/OfferBlockReadinessService.php','app/Services/OfferFreightMatrixService.php','app/Services/OfferFreightMatrixSchemaService.php','app/Services/OfferBlockInstanceService.php','app/Services/OfferBlockEditStatusService.php'], true)
+        && preg_match('/Database::|db_column_exists\s*\(/', $source)) {
+        $fail('Angebotsmatrix-/Bausteinspeicherung und Schema benötigen eine explizite PDO-Verbindung: '.$relative);
+    }
+}
+$tariffMatrixView = (string)file_get_contents($root.'/app/Views/settings/tariff-matrix.php');
+if (preg_match('/FreightZoneLabelService::|syncCountryZonesToSet|FROM\s+freight_tariff_zones/i', $tariffMatrixView)) {
+    $fail('Die Tarifmatrix-View muss vorbereitete Zonen und PLZ-Daten erhalten.');
+}
+$freightView = (string)file_get_contents($root.'/app/Views/offers/freight.php');
+if (preg_match('/OfferBlockInstanceService::|wenzel_offer_block_data_/', $freightView) || !str_contains($freightView, '$freightBlockData')) {
+    $fail('Der Frachteditor muss vorbereitete Bausteindaten erhalten.');
 }
 foreach ([
+    'offer_blocks_ready',
+    'offer_block_editor_ready',
+    'offer_block_template_sets_ready',
+    'require_offer_blocks_ready',
+    'require_offer_block_editor_ready',
+    'wenzel_offer_mandatory_template_block_codes',
+    'wenzel_offer_template_with_mandatory_blocks',
+    'ensure_default_offer_blocks',
+    'wenzel_offer_block_data_set',
+    'wenzel_offer_block_data_get_all',
+    'insert_offer_block_instance_safe',
+    'offer_block_edit_status_options',
+    'offer_block_normalize_edit_status',
+    'offer_block_edit_status_label',
+    'offer_block_default_edit_status',
+    'offer_block_edit_status_badge',
+    'offer_apply_default_edit_status_to_existing_offer_instances',
+    'wenzel_rebuild_offer_matrix_line_sort',
+    'wenzel_offer_freight_line_count',
+    'wenzel_freight_offer_matrix_tables_ensure',
+    'wenzel_freight_decimal_or_null',
+    'wenzel_freight_generated_zone_model_name',
+    'wenzel_freight_generated_matrix_name',
+    'wenzel_freight_offer_matrix_snapshot_sync',
+    'wenzel_offer_freight_matrix_materialize',
+    'offer_normalize_plz_range_label',
+    'offer_zone_plz_labels',
+    'wenzel_freight_pallet_height_label',
+    'wenzel_freight_pallet_dimensions_label',
+    'wenzel_freight_stackable_label',
+    'wenzel_freight_basis_weight_label',
+    'wenzel_freight_basis_meta_from_block_data',
+    'offer_plz_label_pdf_lines',
+    'offer_plz_label_pdf_text',
+    'offer_plz_label_pdf_html',
     'wenzel_freight_pdf_clean_row_label',
     'wenzel_freight_pdf_row_mode',
     'wenzel_freight_pdf_mode_label',

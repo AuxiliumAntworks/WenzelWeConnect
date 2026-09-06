@@ -200,15 +200,15 @@ final class FreightMatrixImportService
         $loadUnitCode = strtoupper(trim((string)($basis['load_unit_code'] ?? '')));
         if ($loadUnitName === '') { $loadUnitName = $loadUnitCode !== '' ? $loadUnitCode : 'Lademittel'; }
         if ($loadUnitCode === '') { $loadUnitCode = preg_replace('/[^A-Z0-9]+/', '_', strtoupper($loadUnitName)) ?: 'LM'; }
-        $weightFrom = wenzel_freight_decimal_or_null($basis['weight_from'] ?? '');
-        $weightTo = wenzel_freight_decimal_or_null($basis['weight_to'] ?? '');
-        $length = wenzel_freight_decimal_or_null($basis['length_cm'] ?? '');
-        $width = wenzel_freight_decimal_or_null($basis['width_cm'] ?? '');
-        $height = wenzel_freight_decimal_or_null($basis['height_cm'] ?? '');
+        $weightFrom = \App\Services\FreightMatrixParser::decimalOrNull($basis['weight_from'] ?? '');
+        $weightTo = \App\Services\FreightMatrixParser::decimalOrNull($basis['weight_to'] ?? '');
+        $length = \App\Services\FreightMatrixParser::decimalOrNull($basis['length_cm'] ?? '');
+        $width = \App\Services\FreightMatrixParser::decimalOrNull($basis['width_cm'] ?? '');
+        $height = \App\Services\FreightMatrixParser::decimalOrNull($basis['height_cm'] ?? '');
         $stackable = trim((string)($basis['stackable'] ?? ''));
         $matrixName = trim((string)($basis['matrix_name'] ?? ''));
         if ($matrixName === '') {
-            $matrixName = wenzel_freight_generated_matrix_name([
+            $matrixName = \App\Services\FreightMatrixFormatService::generatedMatrixName([
                 'country_code'=>$countryCode,
                 'country_scope'=>$senderLocation,
                 'pallet_type_name'=>$loadUnitName,

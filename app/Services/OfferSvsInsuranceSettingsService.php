@@ -13,7 +13,7 @@ final class OfferSvsInsuranceSettingsService
         require_login();
         Auth::requirePermission('offers.blocks');
         require_offers_ready();
-        require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
 
         if (!svs_scale_ready()) {

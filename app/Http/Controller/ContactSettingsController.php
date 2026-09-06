@@ -12,7 +12,7 @@ final class ContactSettingsController extends AbstractController
 {
     public function index(): void
     {
-            require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
         
             // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
             // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax

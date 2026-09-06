@@ -58,7 +58,7 @@
         echo '<div class="uk-alert-warning" uk-alert><h3>Keine aktive Tarifmatrix vorhanden</h3><p>Bitte zuerst unter „Tarifmatrix verwalten“ einen aktiven Tarif anlegen.</p></div>';
     }
 
-    $assistantBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
+    $assistantBlockData = $freightBlockData;
     $assistantFreightBlockType = null;
     if ($blockInstanceId > 0) {
         foreach (\App\Services\OfferLogisticsContextService::blocksForOffer((int)$offerId) as $contextBlock) {
@@ -177,7 +177,7 @@
         echo '</section>';
     }
 
-    $assistantBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
+    $assistantBlockData = $freightBlockData;
     $assistantOrigin = (string)($assistantBlockData['freight_matrix_assistant_origin_label'] ?? 'AT');
     $assistantDestinationCountry = (string)($assistantBlockData['freight_matrix_assistant_destination_country'] ?? ($selectedCountry ?: ($recipientCountry ?: 'AT')));
     $assistantDestinationLabel = (string)($assistantBlockData['freight_matrix_assistant_destination_label'] ?? ($assistantDestinationCountry ?: 'AT'));
@@ -200,7 +200,7 @@
     echo '<div class="uk-width-1-6@m"><label>Breite cm</label><input class="uk-input" type="number" step="0.01" name="freight_width_cm" value="'.e($assistantWidth).'" placeholder="80"></div>';
     echo '<div class="uk-width-1-6@m"><label>Höhe cm</label><input class="uk-input" type="number" step="0.01" name="freight_height_cm" value="'.e($assistantHeight).'" placeholder="180"></div>';
     echo '<div class="uk-width-1-6@m"><label>Stapelbar</label><select class="uk-select" name="freight_stackable"><option value="">egal</option><option value="ja"'.selected($assistantStackable,'ja').'>Ja</option><option value="nein"'.selected($assistantStackable,'nein').'>Nein</option></select></div>';
-    echo '<div class="uk-width-expand@m"><label>Automatischer Name</label><div class="w-soft uk-padding-small">'.e(wenzel_freight_generated_zone_model_name($assistantOrigin ?: 'AT', $assistantDestinationLabel ?: $assistantDestinationCountry, count($zoneModelOptions) > 1 ? 0 : 0)).'</div></div>';
+    echo '<div class="uk-width-expand@m"><label>Automatischer Name</label><div class="w-soft uk-padding-small">'.e(\App\Services\FreightMatrixFormatService::generatedZoneModelName($assistantOrigin ?: 'AT', $assistantDestinationLabel ?: $assistantDestinationCountry, count($zoneModelOptions) > 1 ? 0 : 0)).'</div></div>';
     echo '<div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> Passende Matrix suchen</button></div>';
     echo '</form></details>';
 
@@ -273,7 +273,7 @@
         elseif (!in_array($basisStackable, ['', 'ja', 'nein'], true)) { $basisStackable = ''; }
         $basisValidFrom = (string)($selectedSet['valid_from'] ?? '');
         $basisValidTo = (string)($selectedSet['valid_to'] ?? '');
-        $basisBlockData = $blockInstanceId > 0 ? wenzel_offer_block_data_get_all($pdo, (int)$blockInstanceId) : [];
+        $basisBlockData = $freightBlockData;
         if ($basisBlockData) {
             if (array_key_exists('freight_matrix_basis_country_code', $basisBlockData)) { $basisCountry = (string)$basisBlockData['freight_matrix_basis_country_code']; }
             if (array_key_exists('freight_matrix_basis_zone_model_id', $basisBlockData)) { $basisZoneModelId = (int)$basisBlockData['freight_matrix_basis_zone_model_id']; }

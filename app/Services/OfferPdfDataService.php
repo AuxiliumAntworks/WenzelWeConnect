@@ -42,7 +42,7 @@ final class OfferPdfDataService
         }
     }
 
-    public static function rows(PDO $pdo, int $offerId): array {
+    public static function rows(PDO $pdo, int $offerId, ?int $actorId): array {
         $result = ['blocks'=>[], 'freight'=>[]];
 
         // v1159: PDF-Erzeugung gegen unvollständige ältere Kontakt-Gesamtbausteine absichern.
@@ -52,8 +52,8 @@ final class OfferPdfDataService
         // Kontakt-Child-Instanzen zum bestehenden Kontakt-Parent; andere Angebotsbereiche bleiben
         // unverändert.
         try {
-            if ($offerId > 0 && function_exists('ensure_contact_group_child_blocks_for_offer')) {
-                ensure_contact_group_child_blocks_for_offer($offerId);
+            if ($offerId > 0) {
+                OfferContactBlockService::ensureChildren($pdo, $offerId, $actorId);
             }
         } catch (Throwable) {}
 

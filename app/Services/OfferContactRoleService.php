@@ -156,7 +156,7 @@ final class OfferContactRoleService
         if (self::isPrimaryDailyPriceBlock($block)) { return false; }
         if (method_exists(\App\Services\OfferPaymentTermsService::class, 'isPaymentTermsBlock') && \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return false; }
         if (\App\Services\OfferValidationService::isDailyTermsBlock($block)) { return false; }
-        if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return false; }
+        if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) { return false; }
         $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
         $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? $block['library_group_code'] ?? '')));
         $kind = method_exists(\App\Services\OfferBlockEditorRegistry::class, 'kind') ? \App\Services\OfferBlockEditorRegistry::kind($block) : strtolower(trim((string)($block['editor'] ?? '')));
@@ -164,10 +164,10 @@ final class OfferContactRoleService
         $name = strtolower(trim((string)($block['library_name'] ?? $block['title'] ?? $block['name'] ?? '')));
         $blob = $code.' '.$group.' '.$kind.' '.$area.' '.$name;
         if (preg_match('/(?:contact|ansprechpartner|auftrag|company|firma|cover|deckblatt|intro|einleitung|terms|beding|signature|signatur|customer|kunde|container|gruppe|group|placeholder|platzhalter)/u', $blob)) { return false; }
-        if (function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) { return true; }
-        if (function_exists('offer_is_destination_pdf_block') && offer_is_destination_pdf_block($block)) { return true; }
-        if (function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) { return true; }
-        if (function_exists('offer_is_transit_time_pdf_block') && offer_is_transit_time_pdf_block($block)) { return true; }
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) { return true; }
+        if (\App\Services\OfferBlockEditorRegistry::isDestination($block)) { return true; }
+        if (\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block)) { return true; }
+        if (\App\Services\OfferBlockEditorRegistry::isTransitTime($block)) { return true; }
         if (in_array($kind, ['freight_matrix','destination','warehouse_logistics','intermodal_route','sea_freight'], true)) { return true; }
         return true;
     }

@@ -199,4 +199,92 @@ final class OfferBlockEditorRegistry
         }
         return 'free_text';
     }
+
+    public static function isFreightMatrix(array $block): bool {
+        // v229: Die Erkennung darf nicht an einem einzigen technischen Code hängen.
+        // In alten Angeboten/Bausteinen können Name, Titel, Gruppe oder Code unterschiedlich lauten.
+        $detectedKind = self::kind($block);
+        if ($detectedKind === 'destination' || $detectedKind === 'freight_spot') {
+            return false;
+        }
+
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? '')));
+        $blockType = strtolower(trim((string)($block['block_type'] ?? '')));
+        $groupCode = strtolower(trim((string)($block['group_code'] ?? $block['library_group_code'] ?? '')));
+        $libName = strtolower(trim((string)($block['library_name'] ?? '')));
+        $title = strtolower(trim((string)($block['title'] ?? '')));
+        $haystack = $code.' '.$blockType.' '.$groupCode.' '.$libName.' '.$title;
+
+        foreach ([
+            'freight.tariff_matrix',
+            'freight.table',
+            'freight.costs',
+            'freight_costs',
+            'freight_matrix',
+            'tariff_matrix',
+            'frachtkosten',
+            'frachtmatrix',
+            'fracht matrix',
+            'transportkosten'
+        ] as $needle) {
+            if (str_contains($haystack, $needle)) {
+                return true;
+            }
+        }
+
+        if (str_contains($haystack, 'freight') && (str_contains($haystack, 'tariff') || str_contains($haystack, 'matrix') || str_contains($haystack, 'cost'))) {
+            return true;
+        }
+        if (str_contains($haystack, 'fracht') && (str_contains($haystack, 'kosten') || str_contains($haystack, 'matrix') || str_contains($haystack, 'tarif'))) {
+            return true;
+        }
+
+        return false;
+    }
+
+    public static function codeValue(array $block): string {
+        // Keep the instance/code fallback used by service options; library_code
+        // is intentionally only considered by the classifiers that used it before.
+        return strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? '')));
+    }
+
+    public static function isLogisticsGroup(array $block): bool {
+        return self::kind($block) === 'logistics_group';
+    }
+
+    public static function isDestination(array $block): bool {
+        return self::kind($block) === 'destination';
+    }
+
+    public static function isTransitTime(array $block): bool {
+        if (self::kind($block) !== 'service_options') { return false; }
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
+        $name = strtolower(trim((string)(($block['library_name'] ?? '') . ' ' . ($block['title'] ?? ''))));
+        if ($group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung') || str_contains($name, 'zusatzleistung')) { return false; }
+        return in_array($code, ['surcharge.transit_time','transit_time'], true)
+            || $group === 'timetable'
+            || str_contains($code, 'transit_time')
+            || str_contains($code, 'laufzeit')
+            || str_contains($name, 'laufzeit');
+    }
+
+    public static function isAdditionalServices(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
+        $name = strtolower(trim((string)(($block['library_name'] ?? '') . ' ' . ($block['title'] ?? ''))));
+        if ($group === 'services_additioal' || $group === 'services_additional') { return true; }
+        if (in_array($code, ['surcharge.additional_services','additional_services'], true)) { return true; }
+        if (str_contains($code, 'additional_services') || str_contains($code, 'zusatzleistung') || str_contains($name, 'zusatzleistung')) { return true; }
+        return false;
+    }
+
+    public static function isFreightSpot(array $block): bool {
+        $code = strtolower(trim((string)($block['block_code'] ?? $block['library_code'] ?? $block['code'] ?? '')));
+        $group = strtolower(trim((string)($block['group_code'] ?? $block['resolved_group_code'] ?? '')));
+        if ($code === 'freight.spot' || $code === 'freight_costs.spot' || str_contains($code, 'freight.spot')) { return true; }
+        if ($group === 'freight_spot' || str_contains($group, 'freight_spot')) { return true; }
+        if (self::kind($block) === 'freight_spot') { return true; }
+        return false;
+    }
 }

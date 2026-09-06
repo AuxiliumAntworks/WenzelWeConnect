@@ -11,7 +11,7 @@ final class OfferBlockGroupSettingsService
 {
     public function handle(): void
     {
-        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
     
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();

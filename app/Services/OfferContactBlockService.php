@@ -154,4 +154,90 @@ final class OfferContactBlockService
 
         return $sections;
     }
+
+    public static function ensureChildren(PDO $pdo, int $offerId, ?int $actorId): void {
+        try {
+            if ($offerId <= 0) { return; }
+            OfferContactCatalogService::ensureContactGroup($pdo);
+            OfferContactCatalogService::ensureBookingPlaceholder($pdo);
+            $groupStmt=$pdo->prepare('SELECT id,data_json FROM offer_block_instances WHERE offer_id=:offer_id AND block_code="wenzel.contact_group" AND is_enabled=1 ORDER BY id DESC LIMIT 1');
+            $groupStmt->execute([':offer_id'=>$offerId]); $group=$groupStmt->fetch();
+            if (!$group) { return; }
+            $groupId=(int)$group['id'];
+            $codes=['wenzel.contact_placeholder','wenzel.contact_persons_placeholder','wenzel.booking_contact_placeholder'];
+            $data=json_decode((string)($group['data_json']??''),true); if(!is_array($data)){$data=[];}
+            $suppressedSources=array_map('strval', (array)($data['contact_child_suppressed_sources'] ?? []));
+            $childIds=[];
+            foreach($codes as $code){
+                $source=\App\Services\OfferBlockEditorRegistry::contactPlaceholderDefaultSource(['code'=>$code, 'block_code'=>$code]);
+                if ($source !== '' && in_array($source, $suppressedSources, true)) { continue; }
+                $st=$pdo->prepare('SELECT id FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND is_enabled=1 ORDER BY id ASC LIMIT 1');
+                $st->execute([':offer_id'=>$offerId, ':code'=>$code]); $iid=(int)$st->fetchColumn();
+                if(!$iid){
+                    // Wenn ein Child-Baustein bereits deaktiviert ist, wurde er im Angebot
+                    // bewusst entfernt. Die PDF-/Struktur-Sicherung darf ihn nicht wieder
+                    // automatisch anlegen.
+                    $disabled=$pdo->prepare('SELECT id FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND COALESCE(is_enabled,1)=0 ORDER BY updated_at DESC, id DESC LIMIT 1');
+                    $disabled->execute([':offer_id'=>$offerId, ':code'=>$code]);
+                    if ((int)$disabled->fetchColumn() > 0) { continue; }
+
+                    $b=$pdo->prepare('SELECT * FROM offer_blocks WHERE code=:code AND is_active=1 LIMIT 1'); $b->execute([':code'=>$code]); $block=$b->fetch();
+                    if($block){ $mx=$pdo->prepare('SELECT COALESCE(MAX(sort_order),0)+10 FROM offer_block_instances WHERE offer_id=:offer_id'); $mx->execute([':offer_id'=>$offerId]); \App\Services\OfferBlockInstanceService::create($pdo,$block,$offerId,(int)$mx->fetchColumn(),$actorId,null); $st->execute([':offer_id'=>$offerId, ':code'=>$code]); $iid=(int)$st->fetchColumn(); }
+                }
+                if($iid){ $childIds[]=$iid; }
+            }
+            $data['editor']='contact_group'; $data['loaded_from_block']=true; $data['contact_child_ids']=array_values(array_unique($childIds)); $data['contact_child_ids_touched']=true; $data['contact_child_suppressed_sources']=$suppressedSources;
+            $pdo->prepare('UPDATE offer_block_instances SET data_json=:j, updated_at=NOW() WHERE id=:id')->execute([':j'=>json_encode($data,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), ':id'=>$groupId]);
+        } catch (Throwable $e) {}
+    }
+
+    public static function applyTemplateSelection(PDO $pdo, int $offerId, array $templateBlocks): void {
+        if ($offerId <= 0 || !db_table_exists($pdo, 'offer_block_instances')) { return; }
+
+        $hasContactGroup = false;
+        $includedSources = [];
+        foreach ($templateBlocks as $block) {
+            $code = (string)($block['code'] ?? $block['block_code'] ?? '');
+            if ($code === 'wenzel.contact_group') { $hasContactGroup = true; }
+            if (in_array($code, ['wenzel.contact_placeholder','wenzel.contact_persons_placeholder','wenzel.booking_contact_placeholder'], true)) {
+                $src = \App\Services\OfferBlockEditorRegistry::contactPlaceholderDefaultSource(['code'=>$code, 'block_code'=>$code]);
+                if ($src !== '') { $includedSources[$src] = true; }
+            }
+        }
+        if (!$hasContactGroup) { return; }
+
+        $groupStmt = $pdo->prepare('SELECT id,data_json FROM offer_block_instances WHERE offer_id=:offer_id AND block_code="wenzel.contact_group" AND COALESCE(is_enabled,1)=1 ORDER BY id DESC LIMIT 1');
+        $groupStmt->execute([':offer_id'=>$offerId]);
+        $group = $groupStmt->fetch() ?: [];
+        if (!$group) { return; }
+
+        $sourceCodes = [
+            'company_contact' => 'wenzel.contact_placeholder',
+            'contact_persons' => 'wenzel.contact_persons_placeholder',
+            'booking_contact' => 'wenzel.booking_contact_placeholder',
+        ];
+        $childIds = [];
+        foreach ($sourceCodes as $source => $code) {
+            if (empty($includedSources[$source])) { continue; }
+            $st = $pdo->prepare('SELECT id FROM offer_block_instances WHERE offer_id=:offer_id AND block_code=:code AND COALESCE(is_enabled,1)=1 ORDER BY id ASC LIMIT 1');
+            $st->execute([':offer_id'=>$offerId, ':code'=>$code]);
+            $childId = (int)$st->fetchColumn();
+            if ($childId > 0) { $childIds[] = $childId; }
+        }
+        $suppressed = [];
+        foreach (array_keys($sourceCodes) as $source) {
+            if (empty($includedSources[$source])) { $suppressed[] = $source; }
+        }
+
+        $data = json_decode((string)($group['data_json'] ?? ''), true);
+        if (!is_array($data)) { $data = []; }
+        $data['editor'] = 'contact_group';
+        $data['loaded_from_block'] = true;
+        $data['contact_child_ids'] = array_values(array_unique($childIds));
+        $data['contact_child_ids_touched'] = true;
+        $data['contact_child_suppressed_sources'] = array_values(array_unique($suppressed));
+
+        $pdo->prepare('UPDATE offer_block_instances SET data_json=:j, updated_at=NOW() WHERE id=:id')
+            ->execute([':j'=>json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES), ':id'=>(int)$group['id']]);
+    }
 }

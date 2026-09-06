@@ -117,7 +117,7 @@ final class OfferBlockRenderer
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
                 return !\App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content);
             }
-            $rowsFromContent = offer_scale_rows_from_text($content);
+            $rowsFromContent = \App\Services\OfferBlockTextParser::rowsFromText($content);
             if ($rowsFromContent && !empty($data['scale_rows']) && \App\Services\OfferBlockDataService::scaleContentLooksLikeOnlyRows($content)) {
                 return false;
             }
@@ -139,5 +139,14 @@ final class OfferBlockRenderer
             $lines[] = (string)$item[0] . ': ' . (string)$item[1];
         }
         return implode("\n", $lines);
+    }
+
+    public static function editStatusBadge(?string $status): string {
+        $status = \App\Services\OfferBlockEditStatusService::normalize($status);
+        return match ($status) {
+            'complete' => '<span class="uk-label w-badge-active">fertig</span>',
+            'skipped' => '<span class="uk-label w-badge-disabled">übersprungen</span>',
+            default => '<span class="uk-label w-badge-locked">offen</span>',
+        };
     }
 }

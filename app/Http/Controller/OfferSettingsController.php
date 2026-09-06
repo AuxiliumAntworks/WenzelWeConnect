@@ -99,7 +99,7 @@ final class OfferSettingsController extends AbstractController
 
     public function weightClasses(): void
     {
-        require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+        require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
             csrf_check(); $id=(int)($_POST['id'] ?? 0); $code=strtoupper(trim((string)($_POST['code'] ?? ''))); $name=trim((string)($_POST['name'] ?? ''));
             if($code===''||$name===''){redirect('/admin/settings/weight-classes?error=missing');}
@@ -186,7 +186,7 @@ final class OfferSettingsController extends AbstractController
     public function packageSizes(): void
     {
         require_offers_ready();
-        require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
         FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
         $service = new LoadEquipmentCatalogService();
@@ -205,11 +205,11 @@ final class OfferSettingsController extends AbstractController
 
     public function sectors(): void
     {
-        require_offers_ready();$pdo=Database::pdo();offer_block_sectors_schema_ensure();
+        require_offers_ready();$pdo=Database::pdo();\App\Services\OfferBlockSectorSchemaService::ensure($pdo);
         if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$action=(string)($_POST['action'] ?? 'save_sector');$original=offer_sector_code_from_name((string)($_POST['original_code'] ?? ''));
+            csrf_check();$action=(string)($_POST['action'] ?? 'save_sector');$original=\App\Services\OfferBlockSectorService::codeFromName((string)($_POST['original_code'] ?? ''));
             if($action==='delete_sector'){if($original!==''){$pdo->prepare('UPDATE offer_block_sectors SET is_active=0,updated_at=NOW() WHERE code=:code')->execute([':code'=>$original]);}redirect('/admin/settings/sectors?saved=1');}
-            $name=trim((string)($_POST['name'] ?? ''));$code=offer_sector_code_from_name((string)(trim((string)($_POST['code'] ?? '')) ?: $name));
+            $name=trim((string)($_POST['name'] ?? ''));$code=\App\Services\OfferBlockSectorService::codeFromName((string)(trim((string)($_POST['code'] ?? '')) ?: $name));
             if($name===''||$code===''){redirect('/admin/settings/sectors?error=required');}
             try{
                 if($original!==''&&$code!==$original){$check=$pdo->prepare('SELECT 1 FROM offer_block_sectors WHERE code=:code LIMIT 1');$check->execute([':code'=>$code]);if($check->fetchColumn()){redirect('/admin/settings/sectors?error=duplicate');}}
@@ -219,7 +219,7 @@ final class OfferSettingsController extends AbstractController
             }catch(Throwable $e){error_log('sector save failed: '.$e->getMessage());redirect('/admin/settings/sectors?error=duplicate');}
             redirect('/admin/settings/sectors?saved=1');
         }
-        $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=offer_sector_code_from_name((string)($_GET['edit'] ?? ''));
+        $edit=['code'=>'','name'=>'','description'=>'','sort_order'=>100,'is_active'=>1];$editCode=\App\Services\OfferBlockSectorService::codeFromName((string)($_GET['edit'] ?? ''));
         if($editCode!==''){$stmt=$pdo->prepare('SELECT * FROM offer_block_sectors WHERE code=:code LIMIT 1');$stmt->execute([':code'=>$editCode]);$edit=$stmt->fetch() ?: $edit;}
         echo $this->render('settings/code-catalog',['pageTitle'=>'Sparten','subtitle'=>'Zentrale Sparten für Bausteine, Leistungen und Angebotslogik.','description'=>'Diese Liste wird für Bausteine und die Leistungsdatenbasis verwendet.','basePath'=>'/admin/settings/sectors','entityLabel'=>'Sparte','edit'=>$edit,'rows'=>$pdo->query('SELECT * FROM offer_block_sectors ORDER BY is_active DESC,sort_order,name,code')->fetchAll(),'deleteAction'=>'delete_sector']);
     }
@@ -275,7 +275,7 @@ final class OfferSettingsController extends AbstractController
     public function textTemplates(): void
     {
         require_offers_ready();
-        require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         if (!\App\Services\OfferTextTemplateService::ready()) {
             echo $this->render('settings/migration-required', ['title'=>'Mustertexte noch nicht installiert','subtitle'=>'Die Mustertexte benötigen ein Datenbankupdate.','migration'=>'047_text_templates_variables_alignment.sql']);
@@ -306,7 +306,7 @@ final class OfferSettingsController extends AbstractController
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             csrf_check();$id=(int)($_POST['id']??0);
             if(($_POST['action']??'')==='delete'){if($id<=0){redirect('/admin/settings/intermodal-terminals?error=delete');}try{$stmt=$pdo->prepare('SELECT name FROM offer_intermodal_terminals WHERE id=:id');$stmt->execute([':id'=>$id]);$name=(string)($stmt->fetchColumn()?:'');$pdo->prepare('DELETE FROM offer_intermodal_terminals WHERE id=:id LIMIT 1')->execute([':id'=>$id]);Audit::log('intermodal_terminal.deleted',current_user_id(),'offer_intermodal_terminals',(string)$id,['name'=>$name]);redirect('/admin/settings/intermodal-terminals?deleted=1');}catch(Throwable $e){error_log('intermodal terminal delete failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=delete');}}
-            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:offer_sector_code_from_name($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/admin/settings/intermodal-terminals?error=required');}
+            $name=trim((string)($_POST['name']??''));$code=trim((string)($_POST['code']??''))?:\App\Services\OfferBlockSectorService::codeFromName($name);$direction=trim((string)($_POST['direction']??'both'));if(!isset(\App\Services\IntermodalOfferService::directionOptions()[$direction])){$direction='both';}if($name===''){redirect('/admin/settings/intermodal-terminals?error=required');}
             $decimal=static fn(string $value): ?float=>is_numeric(str_replace(',','.',$value))?(float)str_replace(',','.',$value):null;
             $params=[':code'=>$code,':name'=>$name,':direction'=>$direction,':street'=>trim((string)($_POST['street']??'')),':zip'=>trim((string)($_POST['zip']??'')),':city'=>trim((string)($_POST['city']??'')),':country_code'=>strtoupper(substr(trim((string)($_POST['country_code']??'')),0,5)),':latitude'=>$decimal(trim((string)($_POST['latitude']??''))),':longitude'=>$decimal(trim((string)($_POST['longitude']??''))),':notes'=>trim((string)($_POST['notes']??'')),':sort_order'=>(int)($_POST['sort_order']??100),':is_active'=>isset($_POST['is_active'])?1:0];
             try{$check=$pdo->prepare('SELECT 1 FROM offer_intermodal_terminals WHERE code=:code'.($id>0?' AND id<>:id':'').' LIMIT 1');$checkParams=[':code'=>$code];if($id>0){$checkParams[':id']=$id;}$check->execute($checkParams);if($check->fetchColumn()){redirect('/admin/settings/intermodal-terminals?error=duplicate');}if($id>0){$params[':id']=$id;$pdo->prepare('UPDATE offer_intermodal_terminals SET code=:code,name=:name,direction=:direction,street=:street,zip=:zip,city=:city,country_code=:country_code,latitude=:latitude,longitude=:longitude,notes=:notes,sort_order=:sort_order,is_active=:is_active,updated_at=NOW() WHERE id=:id')->execute($params);}else{$pdo->prepare('INSERT INTO offer_intermodal_terminals (code,name,direction,street,zip,city,country_code,latitude,longitude,notes,sort_order,is_active,created_at,updated_at) VALUES (:code,:name,:direction,:street,:zip,:city,:country_code,:latitude,:longitude,:notes,:sort_order,:is_active,NOW(),NOW())')->execute($params);}}catch(Throwable $e){error_log('intermodal terminal save failed: '.$e->getMessage());redirect('/admin/settings/intermodal-terminals?error=save');}redirect('/admin/settings/intermodal-terminals?saved=1');
@@ -427,7 +427,7 @@ final class OfferSettingsController extends AbstractController
 
     public function freight(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); wenzel_freight_offer_matrix_tables_ensure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         try {
 
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
@@ -622,11 +622,11 @@ final class OfferSettingsController extends AbstractController
         // arbeiten damit ausschließlich auf gespeicherten Angebotsdaten.
         $autoMaterializedOfferMatrix = false;
         if (false && $selectedSetId > 0 && $blockInstanceId > 0 && $_SERVER['REQUEST_METHOD'] !== 'POST' && (int)($_GET['tariff_set_id'] ?? 0) > 0) {
-            $existingOfferMatrixRows = wenzel_offer_freight_line_count($pdo, $offerId, $selectedSetId, $blockInstanceId);
+            $existingOfferMatrixRows = \App\Services\OfferFreightMatrixService::lineCount($pdo, $offerId, $selectedSetId, $blockInstanceId);
             if ($existingOfferMatrixRows === 0) {
-                $insertedOfferMatrixRows = wenzel_offer_freight_matrix_materialize($pdo, $offerId, $selectedSetId, $blockInstanceId, false);
+                $insertedOfferMatrixRows = \App\Services\OfferFreightMatrixService::materialize($pdo, $offerId, $selectedSetId, $blockInstanceId, current_user_id(), false);
                 $autoMaterializedOfferMatrix = $insertedOfferMatrixRows > 0;
-                if ($autoMaterializedOfferMatrix) { wenzel_freight_offer_matrix_snapshot_sync($pdo, $offerId, $selectedSetId, $blockInstanceId); }
+                if ($autoMaterializedOfferMatrix) { \App\Services\OfferFreightMatrixService::syncSnapshot($pdo, $offerId, $selectedSetId, $blockInstanceId, current_user_id()); }
             }
         }
 
@@ -637,7 +637,7 @@ final class OfferSettingsController extends AbstractController
             $p=$pdo->prepare('SELECT * FROM freight_tariff_prices WHERE tariff_set_id=:set_id'); $p->execute([':set_id'=>$selectedSetId]);
             foreach($p->fetchAll() as $pr) { $prices[(int)$pr['price_row_id'].'_'.(int)$pr['zone_id']] = (float)$pr['net_price']; }
         }
-        $zonePlzMap = offer_zone_plz_labels(array_map(fn($z) => (int)$z['id'], $zones));
+        $zonePlzMap = \App\Services\FreightZoneLabelService::forZones($pdo, array_map(fn($z) => (int)$z['id'], $zones));
         $selectedSet = null;
         foreach ($sets as $candidateSet) {
             if ((int)$candidateSet['id'] === (int)$selectedSetId) { $selectedSet = $candidateSet; break; }
@@ -691,6 +691,7 @@ final class OfferSettingsController extends AbstractController
                 ?: ((int)($a['id'] ?? 0) <=> (int)($b['id'] ?? 0));
         });
 
+        $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {
@@ -712,7 +713,7 @@ final class OfferSettingsController extends AbstractController
         \require_login();
         Auth::requirePermission('offers.blocks');
         \require_offers_ready();
-        \require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo = Database::pdo();
         \App\Services\OfferStructureService::mappingSchemaEnsure($pdo);
         \App\Services\OfferStructureService::rulesSchemaEnsure($pdo);
@@ -737,7 +738,7 @@ final class OfferSettingsController extends AbstractController
     public function svsInsurance(): void { (new OfferSvsInsuranceSettingsService())->handle(); }
     public function surcharges(): void
     {
-        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); require_offer_blocks_ready();
+        require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks();
         $pdo=Database::pdo();
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             redirect('/admin/offers/surcharges?legacy_fuel_table_removed=1');
@@ -752,7 +753,7 @@ final class OfferSettingsController extends AbstractController
     public function tariffMatrix(): void
     {
         $path = '/admin/settings/tariff-matrix';
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             $setId = (int)($_GET['set_id'] ?? $_POST['set_id'] ?? 0);
             $matrixBasePath = ($path === '/admin/settings/tariff-matrix') ? '/admin/settings/tariff-matrix' : '/admin/offers/tariff-matrix';
@@ -1129,12 +1130,18 @@ final class OfferSettingsController extends AbstractController
                 $stmt->execute([':id'=>$setId]);
                 $set = $stmt->fetch() ?: null;
             }
+        $zones = []; $zonePlzMap = [];
+        if ($set) {
+            \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, $setId);
+            $zones = \App\Services\FreightMatrixCatalogService::zonesForSet($pdo, $setId);
+            $zonePlzMap = \App\Services\FreightZoneLabelService::forZones($pdo, array_map(fn($z) => (int)$z['id'], $zones));
+        }
         echo $this->render('settings/tariff-matrix', get_defined_vars());
     }
     public function legacyTariffMatrix(): never { $this->redirect('/admin/settings/tariff-matrix'); }
     public function matrixAdmin(): void
     {
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
 
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');

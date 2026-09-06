@@ -59,7 +59,7 @@ final class OfferBlockDataService
                 $data['scale_headers'] = ['Staffel', 'Wert', 'Hinweis'];
             }
             if (empty($data['scale_rows']) || !is_array($data['scale_rows'])) {
-                $rows = offer_scale_rows_from_text((string)($block['default_content'] ?? ''));
+                $rows = \App\Services\OfferBlockTextParser::rowsFromText((string)($block['default_content'] ?? ''));
                 $data['scale_rows'] = $rows ?: [['Stufe 1', '', '']];
             }
         } elseif ($editor === 'table') {
@@ -298,7 +298,7 @@ final class OfferBlockDataService
                 if ($sourceText === '') {
                     $sourceText = trim((string)($block['library_default_content'] ?? ''));
                 }
-                $rows = offer_scale_rows_from_text($sourceText);
+                $rows = \App\Services\OfferBlockTextParser::rowsFromText($sourceText);
                 if ($rows) {
                     $data['scale_rows'] = $rows;
                 }
@@ -360,7 +360,7 @@ final class OfferBlockDataService
     public static function scaleHeadersForOutput(array $data, array $block = []): array {
         $headers = $data['scale_headers'] ?? [];
         if (is_string($headers)) {
-            $headers = parse_pipe_headers($headers);
+            $headers = \App\Services\OfferBlockTextParser::headersFromText($headers);
         }
         if (!is_array($headers) || !$headers) {
             if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
@@ -389,14 +389,14 @@ final class OfferBlockDataService
         $normalized = [];
         foreach ($rows as $row) {
             if (is_string($row)) {
-                $normalized = array_merge($normalized, parse_pipe_rows($row));
+                $normalized = array_merge($normalized, \App\Services\OfferBlockTextParser::rowsFromText($row));
                 continue;
             }
             if (!is_array($row)) {
                 continue;
             }
             if (count($row) === 1 && isset($row[0]) && is_string($row[0]) && function_exists('editorjs_is_json') && editorjs_is_json($row[0])) {
-                $normalized = array_merge($normalized, parse_pipe_rows($row[0]));
+                $normalized = array_merge($normalized, \App\Services\OfferBlockTextParser::rowsFromText($row[0]));
                 continue;
             }
             $clean = [];
@@ -404,7 +404,7 @@ final class OfferBlockDataService
                 if (is_array($cell)) {
                     $cell = json_encode($cell, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '';
                 }
-                $clean[] = offer_normalize_currency_token((string)$cell);
+                $clean[] = \App\Services\OfferBlockTextParser::normalizeCurrencyToken((string)$cell);
             }
             if (implode('', $clean) !== '') {
                 $normalized[] = $clean;

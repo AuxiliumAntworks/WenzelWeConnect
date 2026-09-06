@@ -143,7 +143,7 @@ final class OfferBlockCatalogActionService
                         }
                         // Nur fehlende Struktur ergänzen: manuelle Werte im Angebot bleiben erhalten.
                         if ($newEditorKind === 'scale' && (empty($instanceData['scale_rows']) || !is_array($instanceData['scale_rows']))) {
-                            $rowsFromInstanceText = offer_scale_rows_from_text((string)($instanceRow['content'] ?? ''));
+                            $rowsFromInstanceText = \App\Services\OfferBlockTextParser::rowsFromText((string)($instanceRow['content'] ?? ''));
                             $instanceData['scale_headers'] = $defaultDataForNewKind['scale_headers'] ?? ['Staffel', 'Wert', 'Hinweis'];
                             $instanceData['scale_rows'] = $rowsFromInstanceText ?: ($defaultDataForNewKind['scale_rows'] ?? [['Stufe 1', '', '']]);
                         } elseif ($newEditorKind === 'table' && (empty($instanceData['table_rows']) || !is_array($instanceData['table_rows']))) {
@@ -245,11 +245,11 @@ final class OfferBlockCatalogActionService
                 if ($categoryId <= 0) { $categoryId = (int)$pdo->query('SELECT id FROM offer_block_categories ORDER BY sort_order,id LIMIT 1')->fetchColumn(); }
                 $groupCode = trim((string)($_POST['new_block_group_code'] ?? ''));
                 if ($groupCode === '') { $groupCode = $kind === 'contact_placeholder' ? 'company_contact' : ($kind === 'scale' ? 'surcharges' : 'terms'); }
-                $groupCode = offer_block_normalize_group_code($pdo, $groupCode, $kind, $code);
+                $groupCode = \App\Services\OfferBlockCategoryService::normalizeGroupCode($pdo, $groupCode, $kind, $code);
                 $sectorCodes = $_POST['new_block_sector_codes'] ?? [];
                 if (!is_array($sectorCodes)) { $sectorCodes = [$sectorCodes]; }
                 if (!$sectorCodes && isset($_POST['new_block_sector_code'])) { $sectorCodes = [(string)$_POST['new_block_sector_code']]; }
-                $sectorCode = offer_block_save_sector_codes(0, $sectorCodes, 'general');
+                $sectorCode = \App\Services\OfferBlockSectorService::saveCodes($pdo, 0, $sectorCodes, 'general');
                 $maxSort = (int)$pdo->query('SELECT COALESCE(MAX(sort_order),500)+10 FROM offer_blocks')->fetchColumn();
                 $prefixStmt = $pdo->prepare('SELECT default_number_prefix FROM offer_block_groups WHERE code=:code LIMIT 1');
                 $prefixStmt->execute([':code' => $groupCode]);
@@ -290,7 +290,7 @@ final class OfferBlockCatalogActionService
                     ':code'=>$code,
                     ':name'=>$name,
                     ':description'=>$kind === 'scale' ? 'Individuell angelegter Staffel-Baustein.' : ($kind === 'table' ? 'Individuell angelegter Tabellen-Baustein.' : ($kind === 'destination' ? 'Strukturierter Baustein für Abhol- und Lieferadresse.' : ($kind === 'service_options' ? 'Strukturierter Baustein für Laufzeiten und Leistungen.' : ($kind === 'contact_placeholder' ? 'Gesperrter Platzhalter-Baustein. Inhalt kommt aus Kontakt-/Firmendaten.' : 'Individuell angelegter Freitext-Baustein.')))),
-                    ':block_type'=>offer_block_derive_fachtyp($groupCode, $kind, $code),
+                    ':block_type'=>\App\Services\OfferBlockCategoryService::deriveType($groupCode, $kind, $code),
                     ':group_code'=>$groupCode,
                     ':default_display_number'=>$defaultDisplayNumber,
                     ':default_title'=>$name,
@@ -306,7 +306,7 @@ final class OfferBlockCatalogActionService
                 if (!db_column_exists('offer_blocks', 'default_text_align')) { unset($executeParams[':default_text_align']); }
                 $stmt->execute($executeParams);
                 $newId = (int)$pdo->lastInsertIdForTable('offer_blocks');
-                offer_block_save_sector_codes($newId, $sectorCodes, $sectorCode);
+                \App\Services\OfferBlockSectorService::saveCodes($pdo, $newId, $sectorCodes, $sectorCode);
                 Audit::log('offer.block.created', current_user_id(), 'offer_block', (string)$newId, ['code'=>$code, 'kind'=>$kind, 'sectors'=>$sectorCodes]);
                 redirect('/admin/offers/blocks/?edit='.$newId.'&saved=1');
             }
@@ -349,10 +349,10 @@ final class OfferBlockCatalogActionService
                     'field_1' => trim((string)($_POST['default_field_1'] ?? '')),
                     'field_2' => trim((string)($_POST['default_field_2'] ?? '')),
                 ],
-                'scale_headers' => isset($_POST['default_scale_headers_text']) ? parse_pipe_headers((string)$_POST['default_scale_headers_text']) : ['Staffel', 'Wert', 'Hinweis'],
-                'scale_rows' => isset($_POST['default_scale_rows_text']) ? parse_pipe_rows((string)$_POST['default_scale_rows_text']) : [],
+                'scale_headers' => isset($_POST['default_scale_headers_text']) ? \App\Services\OfferBlockTextParser::headersFromText((string)$_POST['default_scale_headers_text']) : ['Staffel', 'Wert', 'Hinweis'],
+                'scale_rows' => isset($_POST['default_scale_rows_text']) ? \App\Services\OfferBlockTextParser::rowsFromText((string)$_POST['default_scale_rows_text']) : [],
                 'table_headers' => isset($_POST['default_table_headers_text']) ? array_map('trim', explode('|', (string)$_POST['default_table_headers_text'])) : [],
-                'table_rows' => isset($_POST['default_table_rows_text']) ? parse_pipe_rows((string)$_POST['default_table_rows_text']) : [],
+                'table_rows' => isset($_POST['default_table_rows_text']) ? \App\Services\OfferBlockTextParser::rowsFromText((string)$_POST['default_table_rows_text']) : [],
                 'destinations' => isset($_POST['default_pickup_label']) || isset($_POST['default_delivery_label']) ? [
                     'pickup' => \App\Services\OfferDestinationService::fromPost($_POST, 'default_pickup', 'pickup'),
                     'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'default_delivery', 'delivery'),
@@ -364,7 +364,7 @@ final class OfferBlockCatalogActionService
                 'page_break_before' => (bool)$defaultPageBreakBefore,
                 'page_break_after' => (bool)$defaultPageBreakAfter,
                 'loaded_from_block' => true,
-                'default_edit_status' => offer_block_normalize_edit_status($_POST['default_edit_status'] ?? 'open'),
+                'default_edit_status' => \App\Services\OfferBlockEditStatusService::normalize($_POST['default_edit_status'] ?? 'open'),
             ];
             if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'sea_freight') {
                 $seaDefinitions = array_key_exists('sea_extra_definitions', $_POST)
@@ -416,9 +416,9 @@ final class OfferBlockCatalogActionService
                 $postedGroupCode = trim((string)($_POST['group_code'] ?? ''));
                 $postedEditorKind = \App\Services\OfferBlockEditorRegistry::kind($editBlock);
                 $originalGroupCode = (string)($editBlock['group_code'] ?? '');
-                $requiredGroupCode = offer_block_required_group_code($postedEditorKind, $postedBlockCode);
-                $postedGroupCode = offer_block_normalize_group_code($pdo, $postedGroupCode, $postedEditorKind, $postedBlockCode);
-                $postedBlockType = offer_block_derive_fachtyp($postedGroupCode, $postedEditorKind, $postedBlockCode);
+                $requiredGroupCode = \App\Services\OfferBlockCategoryService::requiredGroupCode($postedEditorKind, $postedBlockCode);
+                $postedGroupCode = \App\Services\OfferBlockCategoryService::normalizeGroupCode($pdo, $postedGroupCode, $postedEditorKind, $postedBlockCode);
+                $postedBlockType = \App\Services\OfferBlockCategoryService::deriveType($postedGroupCode, $postedEditorKind, $postedBlockCode);
                 if (\App\Services\OfferPdfDocumentService::isIntroBlock(array_merge($editBlock, [
                     'code' => $postedBlockCode,
                     'block_code' => $postedBlockCode,
@@ -445,7 +445,7 @@ final class OfferBlockCatalogActionService
                 $postedSectorCodes = $_POST['sector_codes'] ?? [];
                 if (!is_array($postedSectorCodes)) { $postedSectorCodes = [$postedSectorCodes]; }
                 if (!$postedSectorCodes && isset($_POST['sector_code'])) { $postedSectorCodes = [(string)$_POST['sector_code']]; }
-                $postedSectorCode = offer_block_save_sector_codes($id, $postedSectorCodes, 'general');
+                $postedSectorCode = \App\Services\OfferBlockSectorService::saveCodes($pdo, $id, $postedSectorCodes, 'general');
                 $setParts = [
                     'category_id=:category_id',
                     'code=:code',
@@ -531,7 +531,7 @@ final class OfferBlockCatalogActionService
                 }
                 $appliedExistingStatusCount = 0;
                 if (isset($_POST['apply_default_edit_status_existing'])) {
-                    $appliedExistingStatusCount = offer_apply_default_edit_status_to_existing_offer_instances($id, (string)($defaultData['default_edit_status'] ?? 'open'));
+                    $appliedExistingStatusCount = \App\Services\OfferBlockEditStatusService::applyDefaultToInstances($pdo, $id, (string)($defaultData['default_edit_status'] ?? 'open'), current_user_id());
                 }
                 Audit::log('offer.block.updated', current_user_id(), 'offer_block', (string)$id, [
                     'code'=>$postedBlockCode,

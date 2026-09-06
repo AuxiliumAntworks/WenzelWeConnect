@@ -95,14 +95,14 @@ final class OfferPdfDocumentRenderer
         $hasContactGroupBlock = false;
         $hasIntroPdfBlock = !empty($introBlocksForCover);
         foreach (($rows['blocks'] ?? []) as $candidateBlock) {
-            if (offer_is_logistics_group_block($candidateBlock)) { $hasLogisticsGroupBlock = true; }
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($candidateBlock)) { $hasLogisticsGroupBlock = true; }
             if (\App\Services\OfferContactBlockService::isGroup($candidateBlock)) { $hasContactGroupBlock = true; }
             if ($hasIntroPdfBlock && $hasLogisticsGroupBlock && $hasContactGroupBlock) { break; }
         }
         /*
          * v576: Nur tatsaechlich in einer konkreten Structure-Unit gerenderte Children
-         * werden im Hauptloop uebersprungen. Die alte globale Sperrliste
-         * offer_logistics_group_child_ids() markierte bei vorhandenem Logistik-Container
+         * werden im Hauptloop uebersprungen. Die fruehere Sperrliste anhand aller
+         * strukturell geeigneten Logistik-Children markierte bei vorhandenem Logistik-Container
          * alle road_* Bausteine als bereits gruppiert. Dadurch verschwand z. B. der
          * standalone Hauptbaustein "Zusatzleistungen" aus dem PDF, obwohl er in der
          * Angebotsansicht korrekt als Punkt 2 sichtbar war. Die kanonische Sperrliste
@@ -137,7 +137,7 @@ final class OfferPdfDocumentRenderer
             if ($title !== '' && \App\Services\OfferPdfDocumentService::showBlockTitle($b)) {
                 $html .= '<h3>'.htmlspecialchars($title).'</h3>';
             }
-            if (offer_is_logistics_group_block($b)) {
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($b)) {
                 $html .= \App\Views\OfferLogisticsPdfRenderer::groupPdfHtml($rows['blocks'] ?? [], $offer, $rows, $b, $userId);
                 if (in_array($pageFlowMode, ['after','before_after'], true)) {
                     $html .= \App\Views\OfferContentRenderer::pageBreakHtml();
@@ -153,7 +153,7 @@ final class OfferPdfDocumentRenderer
                 }
                 continue;
             }
-            if (offer_is_freight_matrix_block($b)) {
+            if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
                 $content = trim((string)($b['content'] ?? ''));
                 $contentHtml = \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, $userId);
                 $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));

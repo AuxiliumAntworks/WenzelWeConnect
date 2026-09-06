@@ -125,7 +125,7 @@ $selectedSet = array_flip($selected);
                                     <?php endif; ?>
                                 </td>
                                 <td><?= e((string)($block['group_name'] ?: ($block['group_code'] ?: '—'))) ?></td>
-                                <td><?= e(\offer_block_sector_names_for_block($block)) ?></td>
+                                <td><?= e($blockSectors[(int)$block['id']]['label']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if (!$blocks): ?>

@@ -2,14 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/offer_pdf_generation_bootstrap.php';
 
-// Only shared global formatting/PLZ/block-storage helpers remain in the front
-// controller. All extracted freight selection and rendering use real classes.
+// Only shared price/pallet-schema helpers remain in the front controller.
+// Freight selection, stored block data and rendering use real classes.
 (static function(): void {
     $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['format_price_number','wenzel_offer_block_data_get_all','wenzel_ensure_freight_pallet_short_label_column',
-        'wenzel_freight_pallet_height_label','wenzel_freight_pallet_dimensions_label','wenzel_freight_stackable_label',
-        'wenzel_freight_basis_weight_label','wenzel_freight_basis_meta_from_block_data',
-        'offer_normalize_plz_range_label','offer_zone_plz_labels','offer_plz_label_pdf_lines','offer_plz_label_pdf_text','offer_plz_label_pdf_html'] as $name) {
+    foreach (['format_price_number','wenzel_ensure_freight_pallet_short_label_column'] as $name) {
         if (function_exists($name)) { continue; }
         if (!preg_match('/^function '.preg_quote($name,'/').'\([^\n]*\n.*?^}\n/ms',$source,$match)) {
             throw new RuntimeException('Shared freight dependency missing: '.$name);
@@ -18,17 +15,8 @@ require_once __DIR__.'/offer_pdf_generation_bootstrap.php';
     }
 })();
 
-// MySQL compatibility DDL is the boundary: the isolated SQLite schema is
-// installed below, while every snapshot/catalog/label data query runs intact.
-function wenzel_freight_offer_matrix_tables_ensure(PDO $pdo): void {
-    foreach (['offer_freight_matrices','offer_freight_matrix_rows','offer_freight_matrix_cells'] as $table) {
-        if (!db_table_exists($pdo,$table)) { throw new RuntimeException('Missing fixture table: '.$table); }
-    }
-}
-
-$contactPdo->exec('CREATE TABLE offer_freight_matrices (id INTEGER PRIMARY KEY,offer_id INTEGER,block_instance_id INTEGER,source_tariff_set_id INTEGER,zone_model_id INTEGER,name TEXT,origin_label TEXT,destination_label TEXT,price_basis TEXT,load_unit_code TEXT,load_unit_name TEXT,height_cm TEXT,weight_from_kg TEXT,weight_to_kg TEXT,stackable TEXT,valid_from TEXT,valid_to TEXT,currency TEXT,updated_at TEXT)');
-$contactPdo->exec('CREATE TABLE offer_freight_matrix_rows (id INTEGER PRIMARY KEY,offer_matrix_id INTEGER,source_price_row_id INTEGER,row_label TEXT,pallet_count INTEGER,sort_order INTEGER)');
-$contactPdo->exec('CREATE TABLE offer_freight_matrix_cells (id INTEGER PRIMARY KEY,offer_matrix_id INTEGER,offer_matrix_row_id INTEGER,source_zone_id INTEGER,source_offer_line_id INTEGER,zone_no INTEGER,zone_label TEXT,price REAL,currency TEXT)');
+// Run the real schema service; ContactTestPdo adapts only MySQL DDL to SQLite.
+App\Services\OfferFreightMatrixSchemaService::ensure($contactPdo);
 $contactPdo->exec('CREATE TABLE freight_tariff_sets (id INTEGER PRIMARY KEY,zone_model_id INTEGER,max_weight_from_kg TEXT,max_weight_to_kg TEXT,max_weight_kg TEXT,pallet_length_cm TEXT,pallet_width_cm TEXT)');
 $contactPdo->exec('CREATE TABLE freight_tariff_price_rows (id INTEGER PRIMARY KEY,tariff_set_id INTEGER,row_label TEXT,pallet_count INTEGER,sort_order INTEGER,price REAL)');
 $contactPdo->exec('CREATE TABLE freight_tariff_zones (id INTEGER PRIMARY KEY,tariff_set_id INTEGER,zone_name TEXT,zone_number INTEGER,description TEXT,sort_order INTEGER)');

@@ -61,10 +61,10 @@ if ($rows) {
         $service = ['transit_time'=>$row['transit_time'] ?? '', 'category_code'=>$categoryCodes[0] ?? '', 'category_codes'=>$categoryCodes, 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>\App\Services\OfferServiceOptionsService::scaleRowsNormalize($row['scale_json'] ?? []), 'countries'=>\App\Services\OfferServiceCatalogService::countriesFromDb($row['countries_json'] ?? '')];
         $description = trim(\App\Views\OfferServiceOptionsRenderer::descriptionPlain((string)($row['description'] ?? '')));
         if (mb_strlen($description) > 210) { $description = mb_substr($description, 0, 207).'…'; }
-        $sectorCodes = \App\Services\OfferServiceCatalogService::sectorCodesFromDb($row['sector_codes_json'] ?? '');
+        $sectorNames = $serviceSectorNames[(int)$row['id']];
         $sectorBadges = '';
-        if (!$sectorCodes) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
-        else { foreach ($sectorCodes as $sectorCode) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e(offer_block_sector_name($sectorCode)).'</span>'; } }
+        if (!$sectorNames) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
+        else { foreach ($sectorNames as $sectorName) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e($sectorName).'</span>'; } }
         $categoryBadge = '';
         if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
         else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(\App\Services\OfferServiceCatalogService::categoryLabel($categoryCode)).'</span>'; } }
@@ -85,10 +85,10 @@ if ($rows) {
         $service = ['transit_time'=>$row['transit_time'] ?? '', 'category_code'=>$categoryCodes[0] ?? '', 'category_codes'=>$categoryCodes, 'price_mode'=>$row['price_mode'] ?? 'absolute','price_value'=>$row['price_value'] ?? '', 'minimum_value'=>$row['minimum_value'] ?? '', 'linked_service_option_id'=>(int)($row['linked_service_option_id'] ?? 0), 'price_note'=>(string)($row['price_note'] ?? ''), 'scale_rows'=>\App\Services\OfferServiceOptionsService::scaleRowsNormalize($row['scale_json'] ?? []), 'countries'=>\App\Services\OfferServiceCatalogService::countriesFromDb($row['countries_json'] ?? '')];
         $description = trim(\App\Views\OfferServiceOptionsRenderer::descriptionPlain((string)($row['description'] ?? '')));
         if (mb_strlen($description) > 180) { $description = mb_substr($description, 0, 177).'…'; }
-        $sectorCodes = \App\Services\OfferServiceCatalogService::sectorCodesFromDb($row['sector_codes_json'] ?? '');
+        $sectorNames = $serviceSectorNames[(int)$row['id']];
         $sectorBadges = '';
-        if (!$sectorCodes) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
-        else { foreach ($sectorCodes as $sectorCode) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e(offer_block_sector_name($sectorCode)).'</span>'; } }
+        if (!$sectorNames) { $sectorBadges = '<span class="w-services-badge is-muted">alle Sparten</span>'; }
+        else { foreach ($sectorNames as $sectorName) { $sectorBadges .= '<span class="w-services-badge is-sector">'.e($sectorName).'</span>'; } }
         $categoryBadge = '';
         if (!$categoryCodes) { $categoryBadge = '<span class="w-services-badge is-muted">Keine Kategorie</span>'; }
         else { foreach ($categoryCodes as $categoryCode) { $categoryBadge .= '<span class="w-services-badge is-category">'.e(\App\Services\OfferServiceCatalogService::categoryLabel($categoryCode)).'</span>'; } }

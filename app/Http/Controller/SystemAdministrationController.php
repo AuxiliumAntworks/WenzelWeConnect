@@ -1143,7 +1143,7 @@ final class SystemAdministrationController extends AbstractController
 
     public function tariffs(): void
     {
-            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); require_offer_blocks_ready(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
+            require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
         
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');

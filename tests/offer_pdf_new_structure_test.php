@@ -25,6 +25,9 @@ foreach (['preview'=>$service, 'cooperation'=>$controller, 'mail attachment'=>$l
     if (!str_contains($source, 'OfferPdfDataService::rows($pdo,')) {
         throw new RuntimeException('PDF caller does not use the shared data service: '.$caller);
     }
+    if (!preg_match('/OfferPdfDataService::rows\(\$pdo,[^;]*current_user_id\(\)\)/', $source)) {
+        throw new RuntimeException('PDF data caller does not pass its maintenance actor: '.$caller);
+    }
     if ($caller !== 'diagnostics' && !preg_match('/OfferPdfGenerationService::render\(\$pdo,[^;]*current_user_id\(\)\)/', $source)) {
         throw new RuntimeException('PDF caller does not pass its database and actor: '.$caller);
     }

@@ -34,7 +34,7 @@ final class OfferBlockPageFlowService
         }
         // Mehrseitige Tabellen-/Modulbausteine dürfen standardmäßig umbrechen.
         // Ein Keep-Together über den gesamten Inhalt kann mPDF in eine Shrink-Schleife bringen.
-        if (offer_is_freight_matrix_block($block) || in_array($kind, ['freight_spot','warehouse_logistics','sea_freight'], true)) {
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || in_array($kind, ['freight_spot','warehouse_logistics','sea_freight'], true)) {
             return false;
         }
         return in_array($kind, ['scale','table','destination','service_options','intermodal_route','logistics_group','contact_group','contact_placeholder'], true);
@@ -109,7 +109,7 @@ final class OfferBlockPageFlowService
             // Signaturblock realistisch, aber nicht überkonservativ schätzen.
             // Die vorige 48-mm-Pauschale erzeugte häufig eine künstlich leere Seite 2.
             $height += 34.0;
-        } elseif (offer_is_freight_matrix_block($block)) {
+        } elseif (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) {
             $height += 92.0;
         } else {
             $kind = \App\Services\OfferBlockEditorRegistry::kind($block);

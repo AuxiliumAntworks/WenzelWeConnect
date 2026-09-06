@@ -109,7 +109,7 @@ final class OfferFreightPdfDataService
     public static function anyRowsForOffer(array $rows, array $blocks, int $offerId): array {
         $freightBlocks = [];
         foreach ($blocks as $block) {
-            if (offer_is_freight_matrix_block($block)) { $freightBlocks[] = $block; }
+            if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) { $freightBlocks[] = $block; }
         }
         if (count($freightBlocks) === 1) {
             $block = $freightBlocks[0];
@@ -119,15 +119,15 @@ final class OfferFreightPdfDataService
     }
 
     public static function hasAnyCandidate(array $rows, array $blocks): bool {
-        return count(array_filter($blocks, static fn($block) => offer_is_freight_matrix_block($block))) === 1
+        return count(array_filter($blocks, static fn($block) => \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block))) === 1
             && !empty($rows['freight']);
     }
 
     public static function mergeOfferBlockBasisData(PDO $pdo, int $blockInstanceId, array $blockData): array {
-        if ($blockInstanceId <= 0 || !function_exists('wenzel_offer_block_data_get_all')) {
+        if ($blockInstanceId <= 0) {
             return $blockData;
         }
-        $stored = wenzel_offer_block_data_get_all($pdo, $blockInstanceId);
+        $stored = \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId);
         if (!$stored) { return $blockData; }
 
         foreach ($stored as $key => $value) {
@@ -229,7 +229,7 @@ final class OfferFreightPdfDataService
     public static function customerMatrixRows(PDO $pdo, int $offerId, int $blockInstanceId, int $tariffSetId): array {
         if ($offerId <= 0) { return []; }
         try {
-            wenzel_freight_offer_matrix_tables_ensure($pdo);
+            \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
             if (!db_table_exists($pdo, 'offer_freight_matrices') || !db_table_exists($pdo, 'offer_freight_matrix_rows') || !db_table_exists($pdo, 'offer_freight_matrix_cells')) {
                 return [];
             }
@@ -466,7 +466,7 @@ final class OfferFreightPdfDataService
                     'tariff_basis' => strtoupper(trim((string)($line['tariff_basis'] ?? 'PAL'))),
                     'pallet_code' => trim((string)(($line['pallet_type_code'] ?? '') ?: ($line['loading_equipment_code'] ?? ''))),
                     'pallet' => trim((string)(($line['pallet_type_name'] ?? '') ?: (($line['loading_equipment_name'] ?? '') ?: (($line['pallet_type_code'] ?? '') ?: ($line['loading_equipment_code'] ?? ''))))),
-                    'pallet_height' => wenzel_freight_pallet_height_label($line['pallet_height_cm'] ?? ''),
+                    'pallet_height' => \App\Services\FreightMatrixFormatService::palletHeightLabel($line['pallet_height_cm'] ?? ''),
                     'stackable' => '',
                     'weight' => $weight,
                     'tariff_set_id' => $setId,
@@ -556,7 +556,14 @@ final class OfferFreightPdfDataService
                 } catch (Throwable) {}
             }
         }
-        $plzMap = offer_zone_plz_labels($allZoneIds);
+        $plzMap = [];
+        if ($allZoneIds) {
+            try {
+                $plzMap = \App\Services\FreightZoneLabelService::forZones(Database::pdo(), $allZoneIds);
+            } catch (Throwable) {
+                // Wie bisher bleiben Matrixdaten auch bei fehlender PLZ-Verbindung nutzbar.
+            }
+        }
         foreach ($groups as $groupKey => &$g) {
             foreach ($g['zones'] as $zoneKey => &$zone) {
                 $resolvedZoneId = (int)($resolvedZoneIdsByKey[$groupKey.'::'.$zoneKey] ?? 0);

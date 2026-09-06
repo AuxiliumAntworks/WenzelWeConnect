@@ -273,7 +273,7 @@ final class OfferBlockNumberingService
     public static function legacyLogisticsChildIds(array $blocks): array {
         $lookup = [];
         foreach ($blocks as $block) {
-            if (!offer_is_logistics_group_block($block)) { continue; }
+            if (!\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) { continue; }
             foreach (OfferLogisticsContextService::selectedChildIds($block) as $childId => $_) {
                 $childId = (int)$childId;
                 if ($childId > 0) { $lookup[$childId] = true; }
@@ -347,7 +347,7 @@ final class OfferBlockNumberingService
 
         $labels = ['destination'=>'Destinationen', 'freight'=>'Frachtkosten', 'transit'=>'Laufzeiten', 'additional'=>'Zusatzleistungen', 'warehouse'=>'Lagerlogistik', 'payment'=>'Zahlungsbedingungen', 'other'=>'Weitere Logistik-Leistungen'];
         foreach ($topLevel as $parent) {
-            if (!offer_is_logistics_group_block($parent)) { continue; }
+            if (!\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($parent)) { continue; }
             $parentId = (int)($parent['id'] ?? 0);
             $parentNumber = trim((string)($result[$parentId] ?? ''));
             if ($parentNumber === '') { continue; }
@@ -534,7 +534,7 @@ final class OfferBlockNumberingService
     }
 
     public static function renumberOffer(PDO $pdo, int $offerId, ?int $userId): int {
-        if (!offer_blocks_ready() || !offer_block_editor_ready()) {
+        if (!\App\Services\OfferBlockReadinessService::blocks($pdo) || !\App\Services\OfferBlockReadinessService::editor($pdo)) {
             return 0;
         }
         $stmt = $pdo->prepare('SELECT

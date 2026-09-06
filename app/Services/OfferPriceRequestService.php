@@ -262,7 +262,7 @@ final class OfferPriceRequestService
 
     public function searchForSpot(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready();
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor();
         $pdo = Database::pdo();
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         $offerId = (int)($_GET['offer_id'] ?? 0);
@@ -299,7 +299,7 @@ final class OfferPriceRequestService
 
     public function applyToSpotBlock(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_block_editor_ready(); csrf_check();
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireEditor(); csrf_check();
         $pdo = Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         $blockInstanceId = (int)($_POST['block_instance_id'] ?? $_POST['id'] ?? 0);

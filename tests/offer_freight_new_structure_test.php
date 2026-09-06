@@ -41,7 +41,7 @@ if (!str_contains($view, 'name="freight_type"')
     throw new RuntimeException('freight import must offer the supported freight types');
 }
 if (!str_contains($saveService, 'OfferLogisticsContextService::parentForChild')
-    || !str_contains($saveService, "wenzel_offer_block_data_set(\$pdo, \$logisticsParentId, 'freight_type', \$freightType)")) {
+    || !str_contains($saveService, "OfferBlockInstanceService::setValue(\$pdo, \$logisticsParentId, 'freight_type', \$freightType)")) {
     throw new RuntimeException('freight import must persist the freight type on its logistics group');
 }
 if (str_contains($view, '<label>Matrixname</label>')

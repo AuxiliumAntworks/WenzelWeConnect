@@ -6,9 +6,7 @@ use App\Services\OfferBlockNumberingService as Numbering;
 use App\Services\OfferBlockOrderingService as Ordering;
 use App\Services\OfferStructureService as Structure;
 
-// MySQL SHOW TABLES/COLUMNS checks are outside this isolated SQLite fixture.
-function offer_blocks_ready(): bool { return true; }
-function offer_block_editor_ready(): bool { return true; }
+require __DIR__.'/support/offer_block_readiness_schema.php';
 
 $pdo = $serviceOptionsPdo;
 foreach (['group_code TEXT', 'default_display_number TEXT', 'sort_order INTEGER', 'is_active INTEGER'] as $column) {
@@ -20,6 +18,7 @@ foreach (['content TEXT', 'display_number TEXT', 'group_code TEXT', 'updated_by 
 $pdo->exec('CREATE TABLE offer_block_groups (code TEXT PRIMARY KEY, default_number_prefix TEXT, sort_order INTEGER)');
 $pdo->exec('CREATE TABLE offer_block_template_sets (id INTEGER PRIMARY KEY)');
 $pdo->exec('CREATE TABLE offer_block_template_items (template_id INTEGER, block_id INTEGER, sort_order INTEGER)');
+readinessTestSchema($pdo);
 $pdo->exec("INSERT INTO offer_block_groups VALUES ('terms', '5', 50)");
 $pdo->exec("INSERT INTO offer_blocks (id,code,name,group_code,default_display_number,sort_order,is_active,structure_area_key) VALUES
     (1,'cover.customer','Cover','cover','0',1,1,'front'),

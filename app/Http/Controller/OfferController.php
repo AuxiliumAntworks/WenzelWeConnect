@@ -93,6 +93,10 @@ final class OfferController extends AbstractController
         $items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge((array)($maintenance['errors']??[]),(array)($sections['sectionErrors']??[]));
         try{$customerPriceListUsage=\App\Services\CustomerPriceListService::usageForOffer($pdo,$id);}catch(Throwable){$customerPriceListUsage=[];}
 
+        $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo);
+        $blockEditorReady = \App\Services\OfferBlockReadinessService::editor($pdo);
+        $blockTemplatesReady = \App\Services\OfferBlockReadinessService::templates($pdo);
+
         echo $this->render('offers/show', get_defined_vars());
         exit;
     }
@@ -472,7 +476,7 @@ final class OfferController extends AbstractController
             else{$stmt=$pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$id]);}
             $agreement=$stmt->fetch(); if(!$agreement){throw new \RuntimeException('Kooperationsvereinbarung nicht gefunden.');}
             $offer=\wenzel_cooperation_offer($pdo,(int)$agreement['offer_id']); if(!$offer){throw new \RuntimeException('Referenziertes Angebot nicht gefunden.');}
-            ob_start(); $rows=\App\Services\OfferPdfDataService::rows($pdo, (int)$offer['id']); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
+            ob_start(); $rows=\App\Services\OfferPdfDataService::rows($pdo, (int)$offer['id'], \current_user_id()); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
             $settings['intro_override_html']=\App\Views\OfferContentRenderer::htmlForPdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id'], null, null, \current_user_id());
             $letterhead=\branding_asset_path('cooperation_letterhead_pdf') ?: \branding_asset_path('offer_letterhead_pdf');
             if(!class_exists('\\Mpdf\\Mpdf')){throw new \RuntimeException('mPDF ist nicht verfügbar.');}
@@ -567,7 +571,7 @@ final class OfferController extends AbstractController
 
     public function blockEdit(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); require_offer_blocks_ready(); require_offer_block_editor_ready(); $pdo=Database::pdo();
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
 
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
@@ -703,7 +707,7 @@ final class OfferController extends AbstractController
 
         $blockData = \App\Services\OfferBlockDataService::instanceData($block);
 
-        $isFreightBlock = offer_is_freight_matrix_block($block);
+        $isFreightBlock = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block);
         $freightMatrixPicker = [
             'ready' => false,
             'sets' => [],

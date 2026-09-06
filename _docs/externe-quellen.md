@@ -72,3 +72,7 @@ Treffer sind entweder zu lokalisieren oder in dieser Datei zu begruenden.
 - Technische Anwendung: identisch mit WeConnect; interner Einstieg `/mail`
 - Externe Abhängigkeit: Microsoft Graph für persönliche und freigegebene Postfächer
 - Infrastruktur: zusätzlicher DNS-/TLS-/Webserver-Host auf dasselbe `public/`-Verzeichnis; Root-Weiterleitung auf `/mail`
+
+## Ladungssicherungsplaner (06.09.2026)
+
+Die Quellen in [trailer-ladungssicherung-grundlagen.md](trailer-ladungssicherung-grundlagen.md) werden als anklickbare fachliche Referenzen im Tool angezeigt. Neue Linkziele: `www.ris.bka.gv.at`, `eur-lex.europa.eu`, `www.bg-verkehr.de`, `auva.at`. Keine serverseitigen Abrufe, keine externen Skripte, keine Übermittlung von Ladungs- oder Fahrzeugdaten; Links öffnen erst auf Benutzeraktion.

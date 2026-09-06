@@ -65,7 +65,7 @@ final class OfferLogisticsPdfRenderer
             // unteilbarer Block an mPDF gehen. Insbesondere freight_spot konnte durch
             // page-break-inside:avoid eine permanente Shrink-/Border-Neuberechnung auslösen.
             $childKind = \App\Services\OfferBlockEditorRegistry::kind($child);
-            $tableHeavyChild = offer_is_freight_matrix_block($child)
+            $tableHeavyChild = \App\Services\OfferBlockEditorRegistry::isFreightMatrix($child)
                 || in_array($childKind, ['freight_spot', 'warehouse_logistics', 'sea_freight'], true);
             $html .= self::sectionHtml($sectionTitle, $inner, true, !$tableHeavyChild);
             if (in_array($childPageFlowMode, ['after','before_after'], true)) {
@@ -78,7 +78,7 @@ final class OfferLogisticsPdfRenderer
 
     public static function childPdfHtml(array $b, array $blockData, array $offer, array $rows, ?int $userId): string {
         $html = '';
-        if (offer_is_freight_matrix_block($b)) {
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
             $content = trim((string)($b['content'] ?? ''));
             $contentHtml = \App\Views\OfferContentRenderer::htmlForPdf($content, $offer, (int)$offer['id'], null, null, $userId);
             $contentHtml = \App\Views\OfferContentRenderer::applyTextAlign($contentHtml, (string)($blockData['text_align'] ?? 'left'));

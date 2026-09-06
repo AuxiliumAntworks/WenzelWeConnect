@@ -3,20 +3,18 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 require __DIR__.'/support/offer_freight_pdf_bootstrap.php';
-$pdfSource = file_get_contents($root.'/public/index.php');
+$matrixSource = file_get_contents($root.'/app/Services/OfferFreightMatrixService.php');
 $rendererSource = file_get_contents($root.'/app/Views/OfferFreightPdfRenderer.php');
 $dataSource = file_get_contents($root.'/app/Services/OfferFreightPdfDataService.php');
 $saveSource = file_get_contents($root.'/app/Services/OfferFreightSaveService.php');
 $viewSource = file_get_contents($root.'/app/Views/offers/freight.php');
 
-if (!is_string($pdfSource) || !is_string($saveSource) || !is_string($viewSource)) {
+if (!is_string($matrixSource) || !is_string($saveSource) || !is_string($viewSource)) {
     throw new RuntimeException('freight dimension sources unavailable');
 }
 
 $pdfBlock = $rendererSource;
-$materializeStart = strpos($pdfSource, 'function wenzel_offer_freight_matrix_materialize');
-$materializeEnd = strpos($pdfSource, 'function wenzel_freight_pallet_height_label', $materializeStart);
-$materializeBlock = substr($pdfSource, $materializeStart, $materializeEnd - $materializeStart);
+$materializeBlock = $matrixSource;
 $mergeBlock = $dataSource;
 
 foreach (['freight_matrix_basis_pallet_length_cm', 'freight_matrix_basis_pallet_width_cm', 'Abmessungen:'] as $required) {

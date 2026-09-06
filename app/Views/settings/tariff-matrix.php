@@ -51,10 +51,6 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
         page_end();
     }
 
-    \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, $setId);
-    $zonesStmt = $pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY CAST(zone_number AS UNSIGNED) ASC, sort_order ASC, id ASC');
-    $zonesStmt->execute([':id'=>$setId]); $zones=$zonesStmt->fetchAll();
-
     $rowsStmt = $pdo->prepare('SELECT * FROM freight_tariff_price_rows WHERE tariff_set_id=:id ORDER BY sort_order, pallet_count');
     $rowsStmt->execute([':id'=>$setId]); $rows=$rowsStmt->fetchAll();
 
@@ -148,7 +144,6 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field().'<input type="hidden" name="set_id" value="'.(int)$setId.'"><input type="hidden" name="currency" value="'.e($set['currency']).'">';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Preismatrix</h2><p class="w-card-subtitle">Beliebig viele Zeilen anlegen, sortieren und direkt mit Preisen befüllen. Komma und Punkt werden akzeptiert.</p></div><div class="w-actions"><button class="uk-button uk-button-default" name="action" value="add_price_row" formnovalidate><span uk-icon="plus"></span> Zeile hinzufügen</button><button class="uk-button w-primary" name="action" value="save_prices"><span uk-icon="check"></span> Matrix speichern</button></div></div>';
 
-    $zonePlzMap = offer_zone_plz_labels(array_map(fn($z) => (int)$z['id'], $zones));
     if (!$zones || !$rows) {
         echo '<div class="w-empty">Für diese Matrix fehlen noch Zonen oder Palettenzeilen. Wenn Zonen vorhanden sind, lege über „Zeile hinzufügen“ die erste Palettenzeile an. Zonen werden unter „Länder & Zonen“ gepflegt.</div>';
     } else {

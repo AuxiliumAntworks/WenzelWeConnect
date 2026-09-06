@@ -4,13 +4,8 @@ require __DIR__.'/support/offer_pdf_generation_bootstrap.php';
 
 use App\Services\OfferPdfDataService as Data;
 
-// The existing contact-child maintenance is a separate boundary. Its failure
-// must not prevent either of the real data queries below.
-function ensure_contact_group_child_blocks_for_offer(int $offerId): void {
-    $GLOBALS['pdfDataMaintenance'][] = $offerId;
-    if (!empty($GLOBALS['pdfDataMaintenanceFailure'])) { throw new RuntimeException('Maintenance failed'); }
-}
-
+// Contact initialization runs through the real service; its write/failure cases
+// are covered by offer_contact_initialization_service_test.php.
 $pdo = $contactPdo;
 foreach (['default_content TEXT'] as $column) { $pdo->query('ALTER TABLE offer_blocks ADD COLUMN '.$column); }
 $pdo->exec('CREATE TABLE offer_block_groups (code TEXT PRIMARY KEY,default_number_prefix TEXT,sort_order INTEGER)');
@@ -36,7 +31,7 @@ $pdo->exec("INSERT INTO freight_tariff_zones (id,zone_name,zone_number) VALUES (
 $pdo->exec("INSERT INTO freight_tariff_price_rows (id,row_label) VALUES (701,'1 Palette')");
 $pdo->exec("INSERT INTO offer_freight_tariff_lines (id,offer_id,tariff_set_id,zone_id,price_row_id,sort_order) VALUES (801,10,501,601,701,20),(802,10,501,601,701,10),(803,11,501,601,701,10)");
 
-$rows = Data::rows($pdo,10);
+$rows = Data::rows($pdo,10,104);
 orderingAssertSame([402,401],array_column($rows['blocks'],'id'),'PDF data lost ordering/enabled filtering or included another offer.');
 orderingAssertSame('', $rows['blocks'][0]['display_number'], 'Cover acquired a section number.');
 orderingAssertSame('custom', $rows['blocks'][1]['group_code'], 'Library group fallback was lost.');
@@ -44,21 +39,18 @@ orderingAssertSame('justify', $rows['blocks'][1]['default_text_align'], 'Default
 orderingAssertSame([802,801],array_column($rows['freight'],'id'),'Freight rows lost their offer boundary or saved order.');
 orderingAssertSame('Testtarif', $rows['freight'][0]['tariff_name'], 'Freight join lost tariff metadata.');
 orderingAssertSame('Süd', $rows['freight'][0]['zone_name'], 'Freight join lost zone Unicode.');
-$GLOBALS['pdfDataMaintenanceFailure']=true;
-orderingAssertSame($rows,Data::rows($pdo,10),'Maintenance failure prevented PDF data loading.');
-orderingAssertSame([10,10],$GLOBALS['pdfDataMaintenance'],'Positive offer did not invoke existing contact maintenance.');
-orderingAssertSame(['blocks'=>[],'freight'=>[]],Data::rows($pdo,0),'Invalid offer returned data.');
-orderingAssertSame([10,10],$GLOBALS['pdfDataMaintenance'],'Invalid offer invoked maintenance.');
+orderingAssertSame($rows,Data::rows($pdo,10,104),'Repeated data loading with unavailable contact catalog changed the result.');
+orderingAssertSame(['blocks'=>[],'freight'=>[]],Data::rows($pdo,0,104),'Invalid offer returned data.');
 
 // Missing optional legacy columns must keep both reads operational.
 $pdo->query('ALTER TABLE offer_blocks DROP COLUMN default_text_align');
 $pdo->query('ALTER TABLE offer_block_instances DROP COLUMN document_sort_order');
-$legacy = Data::rows($pdo,10);
+$legacy = Data::rows($pdo,10,104);
 orderingAssertSame([402,401],array_column($legacy['blocks'],'id'),'Legacy schema lost canonical cover-first ordering.');
 orderingAssertSame(null,$legacy['blocks'][0]['default_text_align'],'Legacy schema did not expose a nullable alignment.');
 $pdo->exec('DROP TABLE freight_tariff_prices');
-orderingAssertSame([],Data::rows($pdo,10)['freight'],'Incomplete tariff schema still produced freight rows.');
-orderingAssertSame(2,count(Data::rows($pdo,10)['blocks']),'Tariff schema failure removed document blocks.');
+orderingAssertSame([],Data::rows($pdo,10,104)['freight'],'Incomplete tariff schema still produced freight rows.');
+orderingAssertSame(2,count(Data::rows($pdo,10,104)['blocks']),'Tariff schema failure removed document blocks.');
 
 $pdo->exec('CREATE TABLE customer_addresses (id INTEGER PRIMARY KEY,customer_id INTEGER,address_type TEXT,label TEXT,name TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT)');
 $pdo->exec("INSERT INTO customer_addresses VALUES (901,10,'branch','Zweigstelle','Åland Depot','Teststraße 2','22100','Mariehamn','AX'),(902,11,'branch','Fremd','Other','X','1','Y','DE'),(903,10,'billing','Rechnung','Billing','X','1','Y','AT')");
@@ -72,4 +64,22 @@ foreach([902,903,999] as $id) {
 }
 orderingAssertSame('',Data::loadSecuringHtml($pdo,$offer),'Disabled load securing produced an appendix.');
 contactRoleAssert(str_contains(Data::loadSecuringHtml($pdo,['show_load_securing'=>1,'load_securing_mode'=>'custom','load_securing_requirements'=>'Grüße & Schutz']+$offer),'Grüße &amp; Schutz'),'Load-securing appendix lost configured text or escaping.');
+// Exercise the actual contact maintenance before the real PDF data query.
+require_once __DIR__.'/support/offer_contact_initialization_bootstrap.php';
+$initPdo = contactInitTestPdo();
+contactInitTestCatalog($initPdo);
+contactInitTestInstance($initPdo,'wenzel.contact_group');
+$initialized = Data::rows($initPdo,10,42);
+orderingAssertSame(4,count($initialized['blocks']),'PDF data loading did not initialize missing contact children.');
+orderingAssertSame([7,42,42,42],array_column(instanceTestRows($initPdo),'created_by'),'PDF data loading lost its explicit maintenance actor.');
+$initializedState = contactInitTestState($initPdo);
+Data::rows($initPdo,0,42);
+orderingAssertSame($initializedState,contactInitTestState($initPdo),'Invalid offer invoked contact maintenance.');
+$initPdo->exec("DELETE FROM offer_block_instances WHERE block_code='wenzel.booking_contact_placeholder'");
+$insertAttempts = 0;
+$initPdo->createFunction('contact_insert_attempt',static function() use (&$insertAttempts): int { return ++$insertAttempts; });
+$initPdo->exec("CREATE TRIGGER reject_pdf_child BEFORE INSERT ON offer_block_instances BEGIN SELECT contact_insert_attempt(); SELECT RAISE(ABORT,'contact insertion unavailable'); END");
+$partial = Data::rows($initPdo,10,42);
+orderingAssertSame(1,$insertAttempts,'PDF data loading did not exercise the failing maintenance write.');
+orderingAssertSame(3,count($partial['blocks']),'Maintenance failure prevented loading the remaining PDF blocks.');
 echo "offer PDF data service test passed\n";

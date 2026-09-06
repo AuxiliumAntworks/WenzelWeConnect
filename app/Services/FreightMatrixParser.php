@@ -479,4 +479,10 @@ final class FreightMatrixParser
         ];
     }
 
+
+    public static function decimalOrNull($value): ?float {
+        $raw = trim((string)$value);
+        if ($raw === '') { return null; }
+        return (float)str_replace(',', '.', $raw);
+    }
 }

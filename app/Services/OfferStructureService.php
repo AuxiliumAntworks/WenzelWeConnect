@@ -438,9 +438,9 @@ final class OfferStructureService
         // da bestehende Instanzen häufig noch als general gespeichert sind.
         if ($kind === 'warehouse_logistics' || in_array($code, ['warehouse.logistics','logistics.warehouse','lagerlogistik'], true) || str_contains($group, 'warehouse_logistics') || str_contains($blob, 'lagerlogistik')) { return 'warehouse_logistics'; }
         if ($kind === 'freight_spot' || $code === 'freight.spot' || $code === 'freight_costs.spot' || str_contains($code, 'freight.spot') || str_contains($group, 'freight_spot') || str_contains($blob, 'frachtkosten spot')) { return 'road_freight'; }
-        if ((function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) { return 'road_freight'; }
-        if ($kind === 'destination' || (function_exists('offer_is_destination_pdf_block') && offer_is_destination_pdf_block($block)) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) { return 'road_destination'; }
-        if (($kind === 'service_options' && !(function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block))) || (function_exists('offer_is_transit_time_pdf_block') && offer_is_transit_time_pdf_block($block)) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) { return 'road_transit'; }
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) { return 'road_freight'; }
+        if ($kind === 'destination' || \App\Services\OfferBlockEditorRegistry::isDestination($block) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) { return 'road_destination'; }
+        if (($kind === 'service_options' && !\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block)) || \App\Services\OfferBlockEditorRegistry::isTransitTime($block) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) { return 'road_transit'; }
     
         // Mehrkosten und Zuschläge sind ausdrücklich KEINE Logistik-Unterpunkte.
         // Die Prüfung muss vor Zusatzleistungen erfolgen; insbesondere darf
@@ -453,7 +453,7 @@ final class OfferStructureService
         // Deshalb muss der konkrete Bausteintyp vor der allgemeinen Zuschlagsregel
         // erkannt werden. Andernfalls bleiben Altangebote fälschlich als
         // charges_surcharge/Hauptpunkt gespeichert und erhalten z. B. die Nummer 2.
-        if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
+        if (\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
     
         if (str_contains($blob, 'mautzuschlag') || str_contains($blob, 'treibstoff') || str_contains($blob, 'tauschgebühr') || str_contains($blob, 'tauschgebuehr') || str_contains($blob, 'längenzuschlag') || str_contains($blob, 'laengenzuschlag') || str_contains($blob, 'gefahrgut') || str_contains($blob, 'übermaß') || str_contains($blob, 'uebermass') || $group === 'surcharges' || str_contains($code, 'surcharge.')) { return 'charges_surcharge'; }
     
@@ -461,7 +461,7 @@ final class OfferStructureService
         // unbekannte Bausteintypen übernommen.
         if ($existing !== '' && !in_array($existing, ['road_additional','logistics_container','charges_container'], true)) { return $existing; }
     
-        if (function_exists('offer_is_logistics_group_block') && offer_is_logistics_group_block($block)) { return 'logistics_container'; }
+        if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) { return 'logistics_container'; }
         if (method_exists(\App\Services\OfferContactBlockService::class, 'isGroup') && \App\Services\OfferContactBlockService::isGroup($block)) { return 'contact_container'; }
         if (str_contains($code, 'rail.group') || str_contains($code, 'schiene.group') || str_contains($blob, 'überbaustein schiene')) { return 'rail_container'; }
         if (str_contains($code, 'sea.group') || str_contains($code, 'seefracht.group') || str_contains($blob, 'überbaustein seefracht')) { return 'sea_container'; }
@@ -471,16 +471,16 @@ final class OfferStructureService
         if (method_exists(\App\Services\OfferContactBlockService::class, 'isPersons') && \App\Services\OfferContactBlockService::isPersons($block)) { return 'contact_persons'; }
         if (method_exists(\App\Services\OfferContactBlockService::class, 'isBooking') && \App\Services\OfferContactBlockService::isBooking($block)) { return 'contact_booking'; }
     
-        if ((function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) {
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block) || str_contains($group, 'freight_cost') || str_contains($code, 'freight.table') || str_contains($blob, 'frachtkosten-tabelle')) {
             return 'road_freight';
         }
-        if ((function_exists('offer_is_destination_pdf_block') && offer_is_destination_pdf_block($block)) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) {
+        if (\App\Services\OfferBlockEditorRegistry::isDestination($block) || str_contains($group, 'destination') || str_contains($code, 'destination') || str_contains($blob, 'destinationen')) {
             return 'road_destination';
         }
-        if ((function_exists('offer_is_transit_time_pdf_block') && offer_is_transit_time_pdf_block($block)) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) {
+        if (\App\Services\OfferBlockEditorRegistry::isTransitTime($block) || str_contains($group, 'timetable') || str_contains($code, 'transit') || str_contains($blob, 'laufzeit')) {
             return 'road_transit';
         }
-        if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || str_contains($group, 'additional') || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) {
+        if (\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block) || str_contains($group, 'additional') || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) {
             return 'road_additional';
         }
     
@@ -491,7 +491,7 @@ final class OfferStructureService
     
         if (str_contains($blob, 'mehrkosten') || str_contains($code, 'additional_costs') || str_contains($group, 'costs_additional')) { return 'charges_extra'; }
         if (str_contains($blob, 'svs') || str_contains($blob, 'versicherung') || str_contains($code, 'surcharge.svs')) { return 'charges_insurance'; }
-        if ((function_exists('offer_is_additional_services_pdf_block') && offer_is_additional_services_pdf_block($block)) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
+        if (\App\Services\OfferBlockEditorRegistry::isAdditionalServices($block) || $group === 'services_additioal' || $group === 'services_additional' || str_contains($code, 'additional_services') || str_contains($blob, 'zusatzleistung')) { return 'road_additional'; }
         if (str_contains($blob, 'mautzuschlag') || str_contains($blob, 'treibstoff') || str_contains($blob, 'tauschgebühr') || str_contains($blob, 'tauschgebuehr') || str_contains($blob, 'längenzuschlag') || str_contains($blob, 'laengenzuschlag') || str_contains($blob, 'gefahrgut') || str_contains($blob, 'übermaß') || str_contains($blob, 'uebermass') || str_contains($group, 'surcharge') || str_contains($code, 'surcharge.')) { return 'charges_surcharge'; }
         if (str_contains($group, 'terms') || str_contains($code, 'terms') || str_contains($blob, 'bedingungen')) { return 'terms'; }
     
@@ -628,7 +628,7 @@ final class OfferStructureService
     
             $parentData = \App\Services\OfferBlockDataService::effectiveInstanceData($parentCandidate);
             $legacyIds = [];
-            if (offer_is_logistics_group_block($parentCandidate)) {
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($parentCandidate)) {
                 $legacyIds = is_array($parentData['logistics_child_ids'] ?? null) ? $parentData['logistics_child_ids'] : [];
             } elseif (\App\Services\OfferContactBlockService::isGroup($parentCandidate)) {
                 $legacyIds = is_array($parentData['contact_child_ids'] ?? null) ? $parentData['contact_child_ids'] : [];

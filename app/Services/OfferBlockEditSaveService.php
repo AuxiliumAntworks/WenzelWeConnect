@@ -152,14 +152,14 @@ final class OfferBlockEditSaveService
                     'field_1' => isset($_POST['free_field_1']) ? trim((string)$_POST['free_field_1']) : ($existingData['free_fields']['field_1'] ?? ''),
                     'field_2' => isset($_POST['free_field_2']) ? trim((string)$_POST['free_field_2']) : ($existingData['free_fields']['field_2'] ?? ''),
                 ],
-                'scale_headers' => isset($_POST['scale_headers_text']) ? parse_pipe_headers((string)$_POST['scale_headers_text'], \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)) : ($existingData['scale_headers'] ?? \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)),
-                'scale_rows' => isset($_POST['scale_rows_text']) ? parse_pipe_rows((string)$_POST['scale_rows_text']) : ($existingData['scale_rows'] ?? []),
+                'scale_headers' => isset($_POST['scale_headers_text']) ? \App\Services\OfferBlockTextParser::headersFromText((string)$_POST['scale_headers_text'], \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)) : ($existingData['scale_headers'] ?? \App\Services\OfferBlockDataService::scaleHeadersForOutput($existingData, $block)),
+                'scale_rows' => isset($_POST['scale_rows_text']) ? \App\Services\OfferBlockTextParser::rowsFromText((string)$_POST['scale_rows_text']) : ($existingData['scale_rows'] ?? []),
                 // v220: Wenn der User die Staffel im Angebotsbaustein bearbeitet und leer speichert,
                 // ist das eine bewusste leere Staffel. Dann darf nicht wieder aus Stammdaten oder
                 // zentraler Treibstofftabelle zurückgefüllt werden.
                 'scale_rows_touched' => isset($_POST['scale_rows_text']) ? true : (bool)($existingData['scale_rows_touched'] ?? false),
                 'table_headers' => isset($_POST['table_headers_text']) ? array_map('trim', explode('|', (string)$_POST['table_headers_text'])) : ($existingData['table_headers'] ?? []),
-                'table_rows' => isset($_POST['table_rows_text']) ? parse_pipe_rows((string)$_POST['table_rows_text']) : ($existingData['table_rows'] ?? []),
+                'table_rows' => isset($_POST['table_rows_text']) ? \App\Services\OfferBlockTextParser::rowsFromText((string)$_POST['table_rows_text']) : ($existingData['table_rows'] ?? []),
                 'destinations' => isset($_POST['pickup_label']) || isset($_POST['delivery_label']) ? [
                     'pickup' => \App\Services\OfferDestinationService::fromPost($_POST, 'pickup', 'pickup'),
                     'delivery' => \App\Services\OfferDestinationService::fromPost($_POST, 'delivery', 'delivery'),
@@ -276,7 +276,7 @@ final class OfferBlockEditSaveService
                 }
             }
     
-            if (offer_is_logistics_group_block($block)) {
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) {
                 $dataJson['editor'] = 'logistics_group';
                 $dataJson['loaded_from_block'] = true;
                 $dataJson['freight_type'] = \App\Services\OfferLogisticsContextService::normalizeFreightType(
@@ -440,7 +440,7 @@ final class OfferBlockEditSaveService
                 }
             }
     
-            if (offer_is_logistics_group_block($block) && isset($_POST['logistics_child_ids_marker'])) {
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block) && isset($_POST['logistics_child_ids_marker'])) {
                 \App\Services\OfferStructureService::syncSelectedChildren($pdo, (int)$offerId, (int)$blockInstanceId, 'logistics_container', (array)($dataJson['logistics_child_ids'] ?? []));
             }
             \App\Services\OfferStructureService::applyAuto($pdo, (int)$offerId, false);

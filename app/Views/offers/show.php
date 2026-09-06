@@ -199,8 +199,8 @@ use App\Views\OfferContactCardRenderer;
         echo '<div class="'.($sectionErrors?'uk-alert-warning':'uk-alert-primary').'" uk-alert><h3>Diagnose Angebotsdetailseite</h3>';
         echo '<ul>';
         echo '<li>Angebot-ID: '.(int)$id.'</li>';
-        echo '<li>Bausteine installiert: '.(offer_blocks_ready()?'ja':'nein').'</li>';
-        echo '<li>Baustein-Editor vollständig: '.(offer_block_editor_ready()?'ja':'nein').'</li>';
+        echo '<li>Bausteine installiert: '.($blocksReady?'ja':'nein').'</li>';
+        echo '<li>Baustein-Editor vollständig: '.($blockEditorReady?'ja':'nein').'</li>';
         echo '<li>Anzahl geladene Bausteine: '.count($blockInstances).'</li>';
         echo '<li>Anzahl Bibliotheksbausteine: '.count($availableBlocks).'</li>';
         echo '<li>Anzahl Frachtpositionen: '.count($freightLines).'</li>';
@@ -531,7 +531,7 @@ use App\Views\OfferContactCardRenderer;
 
     // Kommentare und Notizen werden bei Bedarf im rechten Offcanvas geöffnet.
 
-    if (offer_blocks_ready() && count($blockInstances) > 0) {
+    if ($blocksReady && count($blockInstances) > 0) {
         $validationStatus = (string)($check['status'] ?? ($check['ready'] ? 'green' : 'red'));
         $validationMeta = \App\Services\OfferValidationService::statusMeta($validationStatus);
         $issues = is_array($check['issues'] ?? null) ? $check['issues'] : [];
@@ -592,7 +592,7 @@ use App\Views\OfferContactCardRenderer;
         echo '</div>';
     }
 
-    if (offer_blocks_ready()) {
+    if ($blocksReady) {
         // v1226: Sicherheitsnetz direkt vor der Baustein-Ausgabe.
         $sentEditQuerySuffix = isset($sentEditQuerySuffix) ? (string)$sentEditQuerySuffix : '';
         $sentEditOverrideInput = isset($sentEditOverrideInput) ? (string)$sentEditOverrideInput : '';
@@ -630,12 +630,12 @@ use App\Views\OfferContactCardRenderer;
             }
             if ($offerBlocksLocked) {
                 $lockedActions = '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Gesperrt durch Angebotsstatus oder Kundenversand.">Bearbeiten gesperrt</span>';
-                if (offer_is_freight_matrix_block($b)) { $lockedActions .= '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Frachtbearbeitung gesperrt.">Fracht gesperrt</span>'; }
+                if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) { $lockedActions .= '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Frachtbearbeitung gesperrt.">Fracht gesperrt</span>'; }
                 $lockedActions .= '<span class="uk-button uk-button-default uk-button-small uk-disabled" title="Entfernen gesperrt.">Entfernen gesperrt</span>';
                 echo '<tr'.$rowClass.'><td><strong>'.e($displayNumber).'</strong></td><td><strong>'.e($b['library_name'] ?: $b['block_code']).'</strong><div class="w-small w-muted">'.e($overviewTitle !== '' ? $overviewTitle : 'Kein Bausteintitel gesetzt').'</div>'.$childHint.'<div class="w-small w-muted">Gesperrt: aktueller Angebotsstatus.</div></td><td>'.$statusBadge.'</td><td><div class="w-table-actions">'.$lockedActions.'</div></td></tr>';
             } else {
                 $moveButtons = '<a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach oben" href="/admin/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=up">↑</a><a class="uk-button uk-button-default uk-button-small" title="Im gleichen Bereich nach unten" href="/admin/offers/move-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].'&direction=down">↓</a>';
-                echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td><strong>'.e($b['library_name'] ?: $b['block_code']).'</strong><div class="w-small w-muted">'.e($overviewTitle !== '' ? $overviewTitle : 'Kein Bausteintitel gesetzt').'</div>'.$childHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/admin/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(offer_is_freight_matrix_block($b)?'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="/admin/offers/remove-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="trash"></span></a></div></td></tr>';
+                echo '<tr id="moved-'.(int)$b['id'].'"'.$rowClass.'><td class="w-offer-block-number"><strong>'.e($displayNumber).'</strong></td><td><strong>'.e($b['library_name'] ?: $b['block_code']).'</strong><div class="w-small w-muted">'.e($overviewTitle !== '' ? $overviewTitle : 'Kein Bausteintitel gesetzt').'</div>'.$childHint.'</td><td>'.$statusBadge.'</td><td class="w-offer-block-actions"><div class="w-table-actions">'.$moveButtons.'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein bearbeiten" aria-label="Baustein bearbeiten" href="/admin/offers/block-edit/?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="pencil"></span></a>'.(\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)?'<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/freight?offer_id='.(int)$o['id'].'&block_instance_id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'">Fracht</a>':'').'<a class="uk-button uk-button-default uk-button-small w-icon-button" title="Baustein entfernen" aria-label="Baustein entfernen" href="/admin/offers/remove-block?offer_id='.(int)$o['id'].'&id='.(int)$b['id'].($sentEditQuerySuffix ?? '').'"><span uk-icon="trash"></span></a></div></td></tr>';
             }
         }
         if (!$blockInstances) echo '<tr><td colspan="4"><div class="w-empty">Noch keine Bausteine geladen. Starte mit einer Vorlage oder der Bausteinauswahl rechts.</div></td></tr>';
@@ -643,7 +643,7 @@ use App\Views\OfferContactCardRenderer;
 
         echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card"><h2 class="w-card-title">Baustein laden</h2><p class="w-card-subtitle">Mehrstufige Auswahl: Sparte → Typ → Thema → konkreter Baustein. Reihenfolge und Nummerierung erfolgen automatisch nach Angebotsstruktur.</p>';
         if ($offerBlocksLocked) { echo '<div class="uk-alert-warning" uk-alert>Bausteine können nicht geladen oder geändert werden, solange das Angebot gesperrt ist. Status auf Entwurf/Kalkulation zurücksetzen oder eine neue Version anlegen.</div></div></div></div>'; } else {
-        if (offer_block_template_sets_ready()) {
+        if ($blockTemplatesReady) {
             try {
                 $tpls=$pdo->query('SELECT t.*, (SELECT COUNT(*) FROM offer_block_template_items i WHERE i.template_id=t.id) AS item_count FROM offer_block_template_sets t WHERE t.is_active=1 ORDER BY t.sort_order,t.name')->fetchAll();
             } catch (Throwable $e) { $tpls=[]; }
@@ -659,13 +659,7 @@ use App\Views\OfferContactCardRenderer;
             $blockPayload = [];
             $seenPickerBlocks = [];
             foreach ($availableBlocks as $block) {
-                $sectorCodesForPicker = offer_block_sector_codes((int)$block['id'], (string)($block['sector_code'] ?? 'general'));
-                $sectorNamesForPicker = [];
-                foreach ($sectorCodesForPicker as $sectorCode) {
-                    $sectorNamesForPicker[] = offer_block_sector_name($sectorCode);
-                }
-                $sectorNamesForPicker = array_values(array_unique(array_filter(array_map('trim', $sectorNamesForPicker))));
-                $sectorName = $sectorNamesForPicker ? implode(', ', $sectorNamesForPicker) : trim((string)($block['sector_name'] ?? 'Allgemein'));
+                $sectorName = $block['picker_sector_label'];
                 $typeCode = trim((string)($block['group_code'] ?? '')) ?: trim((string)($block['block_type'] ?? 'custom'));
                 $typeName = trim((string)($block['group_name'] ?? '')) ?: $typeCode;
                 $topic = trim((string)($block['default_title'] ?? '')) ?: trim((string)($block['name'] ?? ''));

@@ -9,7 +9,7 @@ use Throwable;
 
 final class OfferServiceCatalogService
 {
-    public static function sectorCodesFromDb($raw): array {
+    public static function sectorCodesFromDb(PDO $pdo, $raw): array {
         if (is_array($raw)) { $list = $raw; }
         else {
             $decoded = json_decode((string)$raw, true);
@@ -17,7 +17,7 @@ final class OfferServiceCatalogService
             else { $list = preg_split('/[,;\s]+/u', (string)$raw) ?: []; }
         }
         $valid = [];
-        foreach (offer_block_sector_options() as $sector) { $valid[(string)$sector['code']] = true; }
+        foreach (\App\Services\OfferBlockSectorService::options($pdo) as $sector) { $valid[(string)$sector['code']] = true; }
         $out = [];
         foreach ($list as $code) {
             $code = trim((string)$code);
@@ -26,10 +26,10 @@ final class OfferServiceCatalogService
         return array_values($out);
     }
 
-    public static function sectorLabel($raw): string {
-        $codes = self::sectorCodesFromDb($raw);
+    public static function sectorLabel(PDO $pdo, $raw): string {
+        $codes = self::sectorCodesFromDb($pdo, $raw);
         if (!$codes) { return 'Alle Sparten'; }
-        return offer_block_sector_names_for_codes($codes);
+        return \App\Services\OfferBlockSectorService::namesForCodes($pdo, $codes);
     }
 
     public static function categoryCodeFromName(string $name): string {

@@ -11,7 +11,7 @@ final class OfferServicesSettingsService
     public function handle(string $path): void
     {
     require_login(); Auth::requirePermission('offers.services'); require_offers_ready(); $pdo=Database::pdo();
-    offer_block_sectors_schema_ensure();
+    \App\Services\OfferBlockSectorSchemaService::ensure($pdo);
     \App\Services\OfferServiceCatalogService::categoriesSchemaEnsure();
     \App\Services\OfferServiceCatalogService::schemaEnsure();
     $servicesReturnPath = ($path === '/admin/settings/services') ? '/admin/settings/services' : '/admin/offers/services';
@@ -54,7 +54,7 @@ final class OfferServicesSettingsService
         $sectorsPosted = $_POST['sector_codes'] ?? [];
         if (!is_array($sectorsPosted)) { $sectorsPosted = [$sectorsPosted]; }
         $validServiceSectors = [];
-        foreach (offer_block_sector_options() as $sector) { $validServiceSectors[(string)$sector['code']] = true; }
+        foreach (\App\Services\OfferBlockSectorService::options($pdo) as $sector) { $validServiceSectors[(string)$sector['code']] = true; }
         $cleanSectors = [];
         foreach ($sectorsPosted as $code) {
             $code = trim((string)$code);
@@ -115,8 +115,8 @@ final class OfferServicesSettingsService
     $allRows = $pdo->query('SELECT * FROM offer_service_options ORDER BY is_active DESC, sort_order, title, id')->fetchAll();
     $countries = offer_country_options_for_checkboxes();
     $selectedCountries = array_flip(\App\Services\OfferServiceCatalogService::countriesFromDb($edit['countries_json'] ?? ''));
-    $serviceSectors = offer_block_sector_options();
-    $selectedServiceSectors = array_flip(\App\Services\OfferServiceCatalogService::sectorCodesFromDb($edit['sector_codes_json'] ?? ''));
+    $serviceSectors = \App\Services\OfferBlockSectorService::options($pdo);
+    $selectedServiceSectors = array_flip(\App\Services\OfferServiceCatalogService::sectorCodesFromDb($pdo, $edit['sector_codes_json'] ?? ''));
     $serviceCategories = \App\Services\OfferServiceCatalogService::categoryOptions(false);
     $validFreightFilters = [];
     foreach ($serviceCategories as $category) {
@@ -137,12 +137,12 @@ final class OfferServicesSettingsService
     if ($filterSector !== '' && $filterSector !== '__all' && !isset($validSectorFilters[$filterSector])) {
         $filterSector = '';
     }
-    $rows = array_values(array_filter($allRows, static function(array $row) use ($filterFreightType, $filterServiceType, $filterSector): bool {
+    $rows = array_values(array_filter($allRows, static function(array $row) use ($pdo, $filterFreightType, $filterServiceType, $filterSector): bool {
         if ($filterServiceType !== '' && \App\Services\OfferServiceCatalogService::typeFromRow($row) !== $filterServiceType) { return false; }
         $categoryCodes = \App\Services\OfferServiceCatalogService::categoryCodesFromDb($row['category_codes_json'] ?? '', $row['category_code'] ?? null);
         if ($filterFreightType === '__none' && $categoryCodes) { return false; }
         if ($filterFreightType !== '' && $filterFreightType !== '__none' && !in_array($filterFreightType, $categoryCodes, true)) { return false; }
-        $sectorCodes = \App\Services\OfferServiceCatalogService::sectorCodesFromDb($row['sector_codes_json'] ?? '');
+        $sectorCodes = \App\Services\OfferServiceCatalogService::sectorCodesFromDb($pdo, $row['sector_codes_json'] ?? '');
         if ($filterSector === '__all' && $sectorCodes) { return false; }
         if ($filterSector !== '' && $filterSector !== '__all' && $sectorCodes && !in_array($filterSector, $sectorCodes, true)) { return false; }
         return true;
@@ -164,6 +164,12 @@ final class OfferServicesSettingsService
             if (isset($serviceStats[$statCategory])) { $serviceStats[$statCategory]++; }
         }
     }
+
+        $serviceSectorNames = [];
+        foreach ($rows as $sectorRow) {
+            $codes = OfferServiceCatalogService::sectorCodesFromDb($pdo, $sectorRow['sector_codes_json'] ?? '');
+            $serviceSectorNames[(int)$sectorRow['id']] = array_map(static fn(string $code): string => OfferBlockSectorService::name($pdo, $code), $codes);
+        }
 
         echo (new \App\Views\ViewRenderer())->render('settings/services', get_defined_vars());
         return;

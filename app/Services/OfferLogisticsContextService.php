@@ -31,7 +31,7 @@ final class OfferLogisticsContextService
             $parentId = (int)($child['structure_parent_id'] ?? 0);
             if ($parentId <= 0) { break; }
             foreach ($blocks as $parent) {
-                if ((int)($parent['id'] ?? 0) === $parentId && offer_is_logistics_group_block($parent)) {
+                if ((int)($parent['id'] ?? 0) === $parentId && \App\Services\OfferBlockEditorRegistry::isLogisticsGroup($parent)) {
                     return $parent;
                 }
             }
@@ -39,7 +39,7 @@ final class OfferLogisticsContextService
         }
         foreach (\App\Services\OfferStructureService::units($blocks) as $unit) {
             $parent = (array)($unit['parent'] ?? []);
-            if (!offer_is_logistics_group_block($parent)) { continue; }
+            if (!\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($parent)) { continue; }
             foreach ((array)($unit['children'] ?? []) as $child) {
                 if ((int)($child['id'] ?? 0) === $childId) { return $parent; }
             }
@@ -160,12 +160,12 @@ final class OfferLogisticsContextService
             if (in_array($blockType, ['ltl', 'ftl'], true)) { return $blockType; }
             if ($stored !== '') { return self::normalizeFreightType($stored); }
             if ($blockType !== null) { return $blockType; }
-            if (offer_is_freight_matrix_block($block)) { return 'piece_goods'; }
+            if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) { return 'piece_goods'; }
             break;
         }
         $fallbackTypes = [];
         foreach ($blocks as $freightBlock) {
-            if (!offer_is_freight_matrix_block((array)$freightBlock)) { continue; }
+            if (!\App\Services\OfferBlockEditorRegistry::isFreightMatrix((array)$freightBlock)) { continue; }
             $type = self::freightTypeFromBlock((array)$freightBlock);
             $freightData = \App\Services\OfferBlockDataService::effectiveInstanceData((array)$freightBlock);
             $stored = trim((string)($freightData['freight_type'] ?? ''));
@@ -229,7 +229,7 @@ final class OfferLogisticsContextService
 
         // 1) Explizite Logistikgruppe: der Frachtbaustein gehoert zu genau diesem Gesamtbaustein.
         foreach ($blocks as $candidateGroup) {
-            if (!offer_is_logistics_group_block($candidateGroup)) { continue; }
+            if (!\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($candidateGroup)) { continue; }
             $selectedIds = self::selectedChildIds($candidateGroup);
             if (!isset($selectedIds[$freightBlockInstanceId])) { continue; }
             $sections = self::groupSections($blocks, $candidateGroup);
@@ -246,7 +246,7 @@ final class OfferLogisticsContextService
         }
         if ($freightIndex !== null) {
             for ($i = $freightIndex; $i >= 0; $i--) {
-                if (!offer_is_logistics_group_block($blocks[$i])) { continue; }
+                if (!\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($blocks[$i])) { continue; }
                 $group = $blocks[$i];
                 $sections = self::groupSections($blocks, $group);
                 foreach (($sections['destination'] ?? []) as $destinationBlock) {
@@ -340,14 +340,14 @@ final class OfferLogisticsContextService
         // nicht alle Children in den ersten Parent ziehen.
         $logisticsParentCount = 0;
         foreach ($blocks as $b) {
-            if (offer_is_logistics_group_block($b)) { $logisticsParentCount++; }
+            if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($b)) { $logisticsParentCount++; }
         }
         if ($targetParentId > 0 && $logisticsParentCount > 1) {
             return $sections;
         }
 
         foreach (\App\Services\OfferStructureService::sortBlocks($blocks) as $block) {
-            if (\App\Services\OfferStructureService::area($block) === 'road_container' || offer_is_logistics_group_block($block)) { continue; }
+            if (\App\Services\OfferStructureService::area($block) === 'road_container' || \App\Services\OfferBlockEditorRegistry::isLogisticsGroup($block)) { continue; }
             $area = \App\Services\OfferStructureService::area($block);
             if ($area === 'road_destination') { $sections['destination'][] = $block; continue; }
             if ($area === 'road_freight') { $sections['freight'][] = $block; continue; }
@@ -420,5 +420,34 @@ final class OfferLogisticsContextService
         $children = \App\Services\OfferBlockOrderingService::filterChildrenByParentNumber($children, $logisticsBlock);
 
         return $children;
+    }
+
+    public static function childTypeLabel(array $block): string {
+        $area = \App\Services\OfferStructureService::area($block);
+        $kind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($area === 'logistics_payment_terms' || \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) { return 'Zahlungsbedingungen'; }
+        if ($area === 'road_destination' || \App\Services\OfferBlockEditorRegistry::isDestination($block)) { return 'Destination'; }
+        if ($area === 'road_freight' || \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) { return 'Frachtkosten'; }
+        if (\App\Services\OfferBlockEditorRegistry::isFreightSpot($block)) { return 'Frachtkosten Spot'; }
+        if ($area === 'road_transit' || \App\Services\OfferBlockEditorRegistry::isTransitTime($block)) { return 'Laufzeiten'; }
+        if ($area === 'road_additional' || \App\Services\OfferBlockEditorRegistry::isAdditionalServices($block)) { return 'Zusatzleistungen'; }
+        if ($area === 'warehouse_logistics' || $kind === 'warehouse_logistics') { return 'Lagerlogistik'; }
+        if ($area === 'intermodal_delivery' || $kind === 'intermodal_route') { return 'Intermodale Zustellung'; }
+        $label = trim(\App\Services\OfferStructureService::childAreaLabel($area));
+        if ($label !== '' && $label !== $area) { return $label; }
+        return trim((string)($block['library_name'] ?? $block['title'] ?? 'Logistik-Baustein')) ?: 'Logistik-Baustein';
+    }
+
+    /** Structural eligibility only; actual PDF grouping uses concrete structure units. */
+    public static function childIds(array $blocks): array {
+        $ids = [];
+        foreach ($blocks as $block) {
+            $id = (int)($block['id'] ?? 0);
+            if ($id <= 0) { continue; }
+            if (\App\Services\OfferStructureService::parentAreaForChild(\App\Services\OfferStructureService::area($block)) === 'logistics_container') {
+                $ids[$id] = true;
+            }
+        }
+        return $ids;
     }
 }

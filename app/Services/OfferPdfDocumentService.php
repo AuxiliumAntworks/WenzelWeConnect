@@ -124,7 +124,7 @@ final class OfferPdfDocumentService
                 continue;
             }
             $data = \App\Services\OfferBlockDataService::effectiveInstanceData($b);
-            if (!\App\Views\OfferBlockRenderer::contentShouldRenderInPdf($b, $data) && \App\Views\OfferBlockRenderer::structuredHtml($b, $data) === '' && !offer_is_freight_matrix_block($b)) {
+            if (!\App\Views\OfferBlockRenderer::contentShouldRenderInPdf($b, $data) && \App\Views\OfferBlockRenderer::structuredHtml($b, $data) === '' && !\App\Services\OfferBlockEditorRegistry::isFreightMatrix($b)) {
                 continue;
             }
             $title = trim(self::blockTitle($b));
@@ -148,7 +148,7 @@ final class OfferPdfDocumentService
         $ids = [];
         try {
             foreach ($blocks as $parent) {
-                if (offer_is_logistics_group_block($parent)) {
+                if (\App\Services\OfferBlockEditorRegistry::isLogisticsGroup($parent)) {
                     $sections = \App\Services\OfferBlockOrderingService::filterSectionsByParentNumber(\App\Services\OfferLogisticsContextService::groupSections($blocks, $parent), $parent);
                     foreach ($sections as $sectionRows) {
                         foreach ((array)$sectionRows as $child) {

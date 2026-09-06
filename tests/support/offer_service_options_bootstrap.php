@@ -19,6 +19,12 @@ final class ServiceOptionsTestPdo extends \Pdo\Sqlite
         return parent::exec($statement);
     }
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false {
+        // Preserve MySQL metadata predicates while exercising real SQLite schema.
+        if (preg_match('/^SHOW TABLES LIKE (.+)$/', $query, $match)) {
+            $query = "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ".$match[1];
+        } elseif (preg_match('/^SHOW COLUMNS FROM (\w+) LIKE (.+)$/', $query, $match)) {
+            $query = 'SELECT name FROM pragma_table_info('.$this->quote($match[1]).') WHERE name LIKE '.$match[2];
+        }
         if (str_contains($query, 'FROM offer_service_options')) { $this->catalogReads++; }
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
@@ -54,4 +60,3 @@ function offer_country_options_for_checkboxes(): array { return ['AT'=>'Österre
 // Settings and assets are external boundaries; PDF normalization uses the real service.
 function offer_setting_value(string $key, string $default = ''): string { return $GLOBALS['blockDataTestSettings'][$key] ?? $default; }
 function branding_asset_path(string $key): ?string { return $GLOBALS['pdfTestAssets'][$key] ?? null; }
-function offer_block_code_value(array $block): string { return strtolower(trim((string)($block['block_code'] ?? $block['code'] ?? ''))); }

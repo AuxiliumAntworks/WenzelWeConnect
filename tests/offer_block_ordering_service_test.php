@@ -13,7 +13,7 @@ $blocks = [
     orderingTestBlock(130, 'surcharge.additional_services', 130, 100),
     orderingTestBlock(200, 'logistics.services', 200),
     orderingTestBlock(210, 'route.destinations', 210, 200),
-    orderingTestBlock(220, 'freight.ftl', 220, 200),
+    orderingTestBlock(220, 'freight.ftl', 220, 200, ['title'=>'Frachtkosten FTL']),
     orderingTestBlock(300, 'additional_costs', 300),
     orderingTestBlock(400, 'wenzel.contact_group', 400),
     orderingTestBlock(410, 'wenzel.contact_placeholder', 410, 400),

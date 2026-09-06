@@ -13,6 +13,8 @@ logisticsTestBlock(140, 'surcharge.additional_services', [], 100, 1, 5);
 logisticsTestBlock(200, 'logistics.services', [], 0, 1, 6);
 logisticsTestBlock(210, 'route.destinations', ['destinations'=>['delivery'=>['country'=>'DE']]], 200, 1, 7);
 logisticsTestBlock(220, 'freight.ftl', ['freight_type'=>'ltl'], 200, 1, 8);
+// Historical specialized codes require their real freight title for classification.
+$serviceOptionsPdo->exec("UPDATE offer_block_instances SET title='Frachtkosten FTL' WHERE id=220");
 logisticsTestBlock(230, 'surcharge.transit_time', ['selected_service_id'=>9], 200, 1, 9);
 logisticsTestBlock(240, 'surcharge.additional_services', [], 200, 1, 10);
 logisticsTestBlock(250, 'route.destinations', ['destinations'=>['delivery'=>['country'=>'CH']]], 200, 1, 0, 0);
@@ -48,6 +50,7 @@ logisticsTestBlock(10, 'surcharge.additional_services');
 logisticsTestBlock(20, 'freight.table', ['freight_type'=>'ltl']);
 $assert(Context::freightTypeForChild(1, 10) === 'ltl', 'Sole unparented matrix no longer supplies freight type.');
 logisticsTestBlock(30, 'freight.ftl');
+$serviceOptionsPdo->exec("UPDATE offer_block_instances SET title='Frachtkosten FTL' WHERE id=30");
 $assert(Context::freightTypeForChild(1, 10) === 'general', 'Conflicting unparented matrices chose an arbitrary type.');
 $assert(Context::freightTypeForChild(1, 30) === 'ftl', 'Specialized child no longer resolves its own type.');
 logisticsTestBlock(40, 'route.destinations', ['destinations'=>['delivery'=>['country'=>'CH']]]);

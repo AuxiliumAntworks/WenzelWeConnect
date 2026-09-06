@@ -63,12 +63,12 @@ final class OfferFreightPdfRenderer
         // der Tarifmatrix oder dem Lademittel werden hier bewusst nicht beigemischt.
         $basisPalletCode = trim((string)($blockData['freight_matrix_basis_pallet_type_code'] ?? ''));
         $basisPallet = trim((string)($blockData['freight_matrix_basis_pallet_type_name'] ?? ''));
-        $basisDimensions = wenzel_freight_pallet_dimensions_label(
+        $basisDimensions = \App\Services\FreightMatrixFormatService::palletDimensionsLabel(
             $blockData['freight_matrix_basis_pallet_length_cm'] ?? '',
             $blockData['freight_matrix_basis_pallet_width_cm'] ?? ''
         );
-        $basisHeight = wenzel_freight_pallet_height_label($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
-        $basisStackable = wenzel_freight_stackable_label($blockData['freight_matrix_basis_stackable'] ?? '');
+        $basisHeight = \App\Services\FreightMatrixFormatService::palletHeightLabel($blockData['freight_matrix_basis_pallet_height_cm'] ?? '');
+        $basisStackable = \App\Services\FreightMatrixFormatService::stackableLabel($blockData['freight_matrix_basis_stackable'] ?? '');
         $basisWeightFrom = trim((string)($blockData['freight_matrix_basis_weight_from'] ?? ''));
         $basisWeightTo = trim((string)($blockData['freight_matrix_basis_weight_to'] ?? ''));
         $basisDescription = trim((string)($blockData['freight_matrix_basis_description'] ?? ''));
@@ -112,7 +112,7 @@ final class OfferFreightPdfRenderer
             $metaHtml = self::metaHtml($meta);
             $firstColumnLabel = (string)$group['first_column_label'];
             foreach ($group['zones'] as &$zone) {
-                $zone['plz_html'] = offer_plz_label_pdf_html((string)($zone['plz'] ?? ''));
+                $zone['plz_html'] = self::plzHtml((string)($zone['plz'] ?? ''));
             }
             unset($zone);
             foreach ($group['cells'] as &$cells) {
@@ -127,5 +127,44 @@ final class OfferFreightPdfRenderer
             $html .= (new ViewRenderer())->render('offers/freight/matrix-pdf', compact('group', 'metaHtml', 'basisDescription', 'firstColumnLabel', 'groupLegendItems'));
         }
         return $html;
+    }
+    public static function plzLines(string $label, int $maxChars = 15): array {
+        $label = str_replace(["\r\n", "\r"], "\n", $label);
+        $label = preg_replace('~<br\s*/?>~i', "\n", $label) ?? $label;
+        $label = trim($label);
+        if ($label === '') { return ['']; }
+
+        $lines = [];
+        $sourceLines = preg_split('/\n+/u', $label) ?: [$label];
+        foreach ($sourceLines as $sourceLine) {
+            $sourceLine = trim(preg_replace('/[ \t]+/u', ' ', (string)$sourceLine) ?? (string)$sourceLine);
+            $sourceLine = trim($sourceLine, " \t,;:");
+            if ($sourceLine === '') { continue; }
+            $parts = array_values(array_filter(array_map(static function($part): string {
+                return trim((string)$part, " \t,;:");
+            }, explode(',', $sourceLine)), static fn($v) => $v !== ''));
+            if (!$parts) { $parts = [$sourceLine]; }
+            $line = '';
+            foreach ($parts as $part) {
+                $candidate = $line === '' ? $part : $line . ', ' . $part;
+                if ($line !== '' && mb_strlen($candidate) > $maxChars) {
+                    $lines[] = $line;
+                    $line = $part;
+                } else {
+                    $line = $candidate;
+                }
+            }
+            if ($line !== '') { $lines[] = $line; }
+        }
+        return $lines ?: [$label];
+    }
+
+    public static function plzText(string $label, int $maxChars = 15): string {
+        return implode("\n", self::plzLines($label, $maxChars));
+    }
+
+    public static function plzHtml(string $label, int $maxChars = 15): string {
+        $lines = self::plzLines($label, $maxChars);
+        return implode('<br>', array_map(static fn($line) => htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'), $lines));
     }
 }

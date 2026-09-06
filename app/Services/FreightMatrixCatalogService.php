@@ -12,6 +12,12 @@ use ZipArchive;
 
 final class FreightMatrixCatalogService
 {
+    public static function zonesForSet(PDO $pdo, int $setId): array {
+        $stmt = $pdo->prepare('SELECT * FROM freight_tariff_zones WHERE tariff_set_id=:id ORDER BY CAST(zone_number AS UNSIGNED) ASC, sort_order ASC, id ASC');
+        $stmt->execute([':id'=>$setId]);
+        return $stmt->fetchAll();
+    }
+
     public static function requireReady(): void
     {
         if (self::tariffReady()) {

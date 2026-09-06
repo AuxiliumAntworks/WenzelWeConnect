@@ -13,7 +13,7 @@ final class OfferTariffCountrySettingsService
         require_login();
         Auth::requirePermission('offers.tariffs');
         require_offers_ready();
-        require_offer_blocks_ready();
+        \App\Http\OfferBlockPrerequisites::requireBlocks();
         \App\Services\FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
 

@@ -674,7 +674,7 @@ HTML;
                 $label = trim((string)($candidate['library_name'] ?? $candidate['block_code'] ?? 'Baustein'));
                 $title = trim((string)($candidate['title'] ?? ''));
                 $number = trim((string)($candidate['display_number'] ?? ''));
-                $type = offer_logistics_child_type_label($candidate);
+                $type = \App\Services\OfferLogisticsContextService::childTypeLabel($candidate);
                 $explicitParentId = (int)($candidate['structure_parent_id'] ?? 0);
                 $hasExplicitSelection = !empty($blockData['logistics_child_ids_touched']);
                 $isDefaultPaymentTerms = \App\Services\OfferPaymentTermsService::isPaymentTermsBlock($candidate);
@@ -806,7 +806,7 @@ HTML;
             : 'Eine Zeile je Staffel. Spalten mit <code>|</code> trennen: Bezeichnung | Wert | Hinweis.';
         $scaleHeadersForEdit = \App\Services\OfferBlockDataService::scaleHeadersForOutput($blockData, $block);
         echo '<div class="uk-width-1-1"><label>Überschriften der Staffel-Tabelle</label><input class="uk-input" name="scale_headers_text" value="'.e(implode(' | ', $scaleHeadersForEdit)).'" placeholder="Staffel | Wert | Hinweis"><div class="w-small w-muted">Die Spaltenüberschriften gelten für diesen Angebotsbaustein und werden im PDF übernommen.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Staffel-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="z.B. Dieselpreis € 1,50 bis € 1,60 | 12,50 % | gültig ab ...">'.e(pipe_rows_to_text($scaleRowsForEdit)).'</textarea><div class="w-small w-muted">'.$scaleHelp.' Leer speichern bedeutet: keine Staffel im PDF.</div></div>';
+        echo '<div class="uk-width-1-1"><label>Staffel-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="6" name="scale_rows_text" placeholder="z.B. Dieselpreis € 1,50 bis € 1,60 | 12,50 % | gültig ab ...">'.e(\App\Services\OfferBlockTextParser::rowsToText($scaleRowsForEdit)).'</textarea><div class="w-small w-muted">'.$scaleHelp.' Leer speichern bedeutet: keine Staffel im PDF.</div></div>';
         if (\App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block)) {
             echo '<div class="uk-width-1-1"><div class="w-form-section" style="margin-top:10px;"><h3 class="w-section-title">Zusatzinfos Treibstoffzuschläge</h3><div class="uk-grid-small" uk-grid>';
             echo '<div class="uk-width-1-2@m"><label>Quelle / Link</label><input class="uk-input" name="source_url" value="'.e($blockData['source_url'] ?? '').'" placeholder="https://..."></div>';
@@ -819,7 +819,7 @@ HTML;
     }
     if ($editorKind === 'table') {
         echo '<div class="uk-width-1-1"><label>Tabellen-Kopfzeile</label><input class="uk-input" name="table_headers_text" value="'.e(implode(' | ', $blockData['table_headers'] ?? [])).'" placeholder="Spalte 1 | Spalte 2 | Spalte 3"></div>';
-        echo '<div class="uk-width-1-1"><label>Tabellen-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(pipe_rows_to_text($blockData['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
+        echo '<div class="uk-width-1-1"><label>Tabellen-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(\App\Services\OfferBlockTextParser::rowsToText($blockData['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
     }
     if ($editorKind === 'destination') {
         echo \App\Views\OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock);

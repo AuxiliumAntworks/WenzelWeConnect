@@ -79,7 +79,7 @@ final class OfferValidationService
     }
     
     public static function presentGroups(PDO $pdo, int $offerId): array {
-        if (!offer_block_editor_ready()) { return []; }
+        if (!\App\Services\OfferBlockReadinessService::editor($pdo)) { return []; }
         $stmt = $pdo->prepare('SELECT COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") AS group_code, COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"") AS block_code, COUNT(*) AS cnt FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id WHERE obi.offer_id=:id AND obi.is_enabled=1 GROUP BY COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),""), COALESCE(NULLIF(obi.block_code,""),NULLIF(ob.code,""),"")');
         $stmt->execute([':id'=>$offerId]);
         $out=[];
@@ -146,7 +146,7 @@ final class OfferValidationService
             return true;
         }
     
-        if (function_exists('offer_is_freight_matrix_block') && offer_is_freight_matrix_block($block)) {
+        if (\App\Services\OfferBlockEditorRegistry::isFreightMatrix($block)) {
             return ((int)($freightCountsByBlock[(int)$block['id']] ?? 0)) > 0;
         }
         if (str_contains($blockCode,'destination') || str_contains($groupCode,'destination') || $type === 'destination') {
@@ -500,8 +500,7 @@ final class OfferValidationService
     
     public static function isRegularFreightBlock(array $block): bool {
         return !self::isDailyPriceBlock($block)
-            && function_exists('offer_is_freight_matrix_block')
-            && offer_is_freight_matrix_block($block);
+            && \App\Services\OfferBlockEditorRegistry::isFreightMatrix($block);
     }
     
     public static function isDailyTermsBlock(array $block): bool {
@@ -670,13 +669,14 @@ final class OfferValidationService
     
     public static function checklist(int $offerId): array {
         $result = ['ready'=>false,'status'=>'red','required'=>[],'warnings'=>[],'issues'=>[],'missing_count'=>0,'red_count'=>0,'yellow_count'=>0,'green_count'=>0,'summary'=>'','modules'=>[],'module_labels'=>[]];
-        if (!offer_blocks_ready()) {
+        try { $pdo = Database::pdo(); $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo); }
+        catch (Throwable) { $blocksReady = false; }
+        if (!$blocksReady) {
             self::addIssue($result,'red','Bausteinsystem fehlt','Die Baustein-Migration ist nicht vollständig installiert.','/admin/offers/blocks','Bausteine öffnen');
             $result['summary']='Bausteinsystem nicht bereit.';
             return $result;
         }
     
-        $pdo=Database::pdo();
         OfferCompanyService::ensureSchema($pdo);
         $offerStmt=$pdo->prepare('SELECT o.*, c.name AS customer_name, oc.name AS offer_company_name, oc.service_scope AS offer_company_scope FROM offers o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN offer_companies oc ON oc.id=o.offer_company_id WHERE o.id=:id LIMIT 1');
         $offerStmt->execute([':id'=>$offerId]);
@@ -686,7 +686,7 @@ final class OfferValidationService
             return $result;
         }
     
-        $structureBlocks = offer_block_editor_ready() ? OfferStructureService::fetchBlocks($pdo, $offerId) : [];
+        $structureBlocks = \App\Services\OfferBlockReadinessService::editor($pdo) ? OfferStructureService::fetchBlocks($pdo, $offerId) : [];
         foreach ($structureBlocks as &$structureBlock) { $structureBlock['offer_id'] = $offerId; }
         unset($structureBlock);
         $context = self::structureContext($structureBlocks);
@@ -896,7 +896,7 @@ final class OfferValidationService
             foreach($stmt->fetchAll() as $row){ $freightCountsByBlock[(int)$row['block_instance_id']]=(int)$row['cnt']; }
         }
     
-        if(offer_block_editor_ready() && (self::ruleActive('required_block_complete') || self::ruleActive('required_block_content'))){
+        if(\App\Services\OfferBlockReadinessService::editor($pdo) && (self::ruleActive('required_block_complete') || self::ruleActive('required_block_content'))){
             $stmt=$pdo->prepare('SELECT obi.*, ob.name AS library_name, ob.block_type, ob.code AS library_code, ob.code AS block_code, COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") AS group_code, g.name AS group_name, COALESCE(g.is_required_offer,0) AS group_required_offer, COALESCE(g.is_required_pdf,0) AS group_required_pdf, COALESCE(g.is_validation_relevant,1) AS group_validation_relevant FROM offer_block_instances obi LEFT JOIN offer_blocks ob ON ob.id=obi.block_id LEFT JOIN offer_block_groups g ON g.code=COALESCE(NULLIF(obi.group_code,""),NULLIF(ob.group_code,""),"") WHERE obi.offer_id=:id AND obi.is_enabled=1 ORDER BY obi.document_sort_order, obi.sort_order, obi.id');
             $stmt->execute([':id'=>$offerId]);
             foreach($stmt->fetchAll() as $block){
