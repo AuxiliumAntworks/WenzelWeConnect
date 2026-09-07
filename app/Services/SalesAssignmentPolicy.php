@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 namespace App\Services;
-use App\Auth\Auth;
+use App\Core\Database;
 
 final class SalesAssignmentPolicy
 {
-    public const PERMISSION = 'sales.assignments.edit';
     public static function canManage(): bool
     {
-        return Auth::isSuperadmin() || Auth::can(self::PERMISSION);
+        $userId=(int)($_SESSION['user_id']??0);
+        return $userId>0 && SalesAssignmentSettingsService::allows(Database::pdo(),$userId);
     }
 }

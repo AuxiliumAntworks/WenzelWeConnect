@@ -30,6 +30,21 @@ final class SalesAssignmentController extends AbstractController
         $back='/admin/'.($type==='customer'?'customers':'offers').'/show?id='.$id;
         return (new ViewRenderer())->render('sales-assignment/request',compact('type','id','target','options','currentLabel','back','error','result'));
     }
+    public function userSettings(): string
+    {
+        \require_login();
+        if(!Auth::isSuperadmin()){http_response_code(403);return 'Zugriff verweigert.';}
+        Auth::requirePermission('users.manage');
+        \csrf_check();
+        $id=(int)($_POST['user_id']??0);
+        try {
+            \App\Services\SalesAssignmentUserService::save(Database::pdo(),$id,$_POST,(int)\current_user_id(),true,Auth::isSysadmin());
+        }catch(Throwable $error){
+            $_SESSION['sales_assignment_user_error']=$error->getMessage();
+            $this->redirect('/admin/users/edit?id='.$id.'#sales-assignment-access');
+        }
+        $this->redirect('/admin/users/edit?id='.$id.'&sales_assignment_saved=1#sales-assignment-access');
+    }
     public function settings(): string
     {
         \require_login();
@@ -38,17 +53,31 @@ final class SalesAssignmentController extends AbstractController
         if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
             \csrf_check();
             try {
-                if(($_POST['action']??'settings')==='settings')SalesAssignmentSettingsService::save($pdo,(int)($_POST['superadmin_id']??0),\current_user_id(),true);
-                else {
-                    $action=(string)$_POST['action'];if(!in_array($action,['approve','reject'],true))throw new \RuntimeException('Ungültige Aktion.');
-                    SalesAssignmentRequestService::decide($pdo,(int)($_POST['request_id']??0),$action==='approve',(string)($_POST['decision_note']??''),(int)\current_user_id(),true);
-                }
+                if(($_POST['action']??'settings')!=='settings')throw new \RuntimeException('Ungültige Aktion.');
+                SalesAssignmentSettingsService::save($pdo,(array)($_POST['user_ids']??[]),(int)($_POST['recipient_id']??0),\current_user_id(),true);
                 $saved=true;
             }catch(Throwable $e){$error=$e->getMessage();}
         }
-        $superadmins=SalesAssignmentSettingsService::superadmins($pdo);
-        $selected=(int)\App\Services\OfferSettingStore::get($pdo,SalesAssignmentSettingsService::RECIPIENT_KEY,'0');
+        $users=SalesAssignmentSettingsService::users($pdo);
+        $config=SalesAssignmentSettingsService::config($pdo);
+        return (new ViewRenderer())->render('sales-assignment/settings',compact('users','config','error','saved'));
+    }
+    public function review(): string
+    {
+        \require_login();
+        $pdo=Database::pdo();$actor=(int)\current_user_id();
+        if(!SalesAssignmentSettingsService::allows($pdo,$actor)){http_response_code(403);return 'Zugriff verweigert.';}
+        $error='';$saved=false;
+        if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+            \csrf_check();
+            try {
+                $action=(string)($_POST['action']??'');
+                if(!in_array($action,['approve','reject'],true))throw new \RuntimeException('Ungültige Aktion.');
+                SalesAssignmentRequestService::decide($pdo,(int)($_POST['request_id']??0),$action==='approve',(string)($_POST['decision_note']??''),$actor,true);
+                $saved=true;
+            }catch(Throwable $e){$error=$e->getMessage();}
+        }
         $requests=SalesAssignmentRequestService::rows($pdo);
-        return (new ViewRenderer())->render('sales-assignment/settings',compact('superadmins','selected','requests','error','saved'));
+        return (new ViewRenderer())->render('sales-assignment/review',compact('requests','error','saved'));
     }
 }

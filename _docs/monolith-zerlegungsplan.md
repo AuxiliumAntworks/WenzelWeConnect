@@ -1,6 +1,6 @@
 # Monolith-Zerlegung: Bestand und Arbeitsplan
 
-Stand: 07.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–12. Die Pakete 07–12 sind lokal geprüft und noch nicht eingecheckt; für diese Arbeiten ist kein Deployment erfolgt. Die Pakete 13–25 bleiben Planung. Zusätzlich ist die geschützte Außendienst-Zuordnung samt konfigurierbarem Benachrichtigungsempfänger lokal umgesetzt (Migration 310).
+Stand: 07.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–12. Die Pakete 07–12 sind lokal geprüft und noch nicht eingecheckt; für diese Arbeiten ist kein Deployment erfolgt. Die Pakete 13–25 bleiben Planung. Zusätzlich ist die geschützte Außendienst-Zuordnung samt konfigurierbaren Benutzerrechten und Benachrichtigungsempfänger in der Benutzerverwaltung lokal umgesetzt (Migration 310).
 
 Dieses Dokument führt die nächsten Schritte zusammen. Die [ursprüngliche Struktur-Roadmap](struktur-roadmap.md) bleibt als historische Beschreibung erhalten. Entwicklungsregeln stehen in [AGENTS.md](../AGENTS.md), der aktuelle Betriebsstand im [Systemüberblick](../_manual/01-systemueberblick.md).
 
@@ -23,10 +23,10 @@ Das Verschieben einer Funktion in eine andere große Datei allein erfüllt das Z
 | `public/index.php` | 9.391 Zeilen | Enthält überwiegend historische Helfer sowie Bootstrap und gemeinsame Laufzeitlogik. |
 | Benannte Funktionsdefinitionen darin | 437 | Enthält auch technische Helfer und kurze Weiterleitungen; nicht gleichbedeutend mit separaten Fachmodulen. |
 | Zeilen innerhalb dieser Definitionen | 8.674 | Einschließlich Leerzeilen/Kommentaren innerhalb der Funktionen; keine Aufwandsschätzung. |
-| Deklarativ registrierte Routen | 615 | 355 GET- und 260 POST-Einträge, einschließlich Aliasrouten; HEAD-Fallback ist nicht zusätzlich gezählt. |
+| Deklarativ registrierte Routen | 618 | 356 GET- und 262 POST-Einträge, einschließlich Aliasrouten; HEAD-Fallback ist nicht zusätzlich gezählt. |
 | Durch die Routentabelle referenzierte Controller | 60 | Die zentrale HTTP-Struktur ist bereits aufgebaut. |
-| Übergangs-Handler | 26 Dateien / 2.484 Zeilen | Unter `app/Services/RouteHandlers/`; noch zu ersetzen. |
-| PHP-Regressionstests | 321 Testdateien | Pakete 10–12 und Außendienst-Zuordnungen: alle erfolgreich. |
+| Übergangs-Handler | 26 Dateien / 2.331 Zeilen | Unter `app/Services/RouteHandlers/`; noch zu ersetzen. |
+| PHP-Regressionstests | 322 Testdateien | Pakete 10–12 und Außendienst-Zuordnungen: alle erfolgreich. |
 
 Zusätzliche Stellen für den Feinschnitt:
 

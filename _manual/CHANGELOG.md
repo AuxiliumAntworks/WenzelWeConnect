@@ -1,5 +1,13 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 07.09.2026 – Außendienst-Rechte je Benutzer, Administration getrennt
+
+- Korrektur der vorangegangenen Umsetzung: Ausschließlich explizit definierte aktive Benutzer ändern Außendienst-Zuordnungen, entscheiden Anforderungen und verwenden die Sammelübernahme. Superadmin/Sysadmin und `sales.assignments.edit` allein gewähren kein Änderungsrecht.
+- Pflege unter **Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen**: Änderungsrecht und Empfang von Änderungsanforderungen je Benutzer. Eigenes Formular und deklarative POST-Route, ausschließlich Superadmins/Sysadmin mit Benutzerverwaltung; der besondere Schutz für Sysadmin-Konten bleibt erhalten. Allgemeine Benutzerbearbeitung verändert diese Werte nicht.
+- Anforderungsbearbeitung unter `/admin/sales-assignment-requests` von der geschützten Konfiguration getrennt. Benachrichtigung geht an einen definierten berechtigten Benutzer; Entfernen/Sperren entzieht Zugriff, Entfernung des Empfängers löscht dessen Auswahl. JSON-Einstellwert `sales_assignment_access`; alte Superadmin-Auswahl und Rollenberechtigung werden nicht übernommen. Keine zusätzliche Migration; Migration 310 bleibt für die Anforderungstabelle erforderlich und unverändert.
+- Betroffene Benutzerdarstellung aus dem Übergangs-Handler in `UserEditPageService` und Views ausgelagert; Geräteabfragen vor der View. Neue Verarbeitung in benannten Services/Controller, keine neue Fachlogik im Frontcontroller oder Übergangs-Handler. Bestehende Geräte-/2FA-Darstellung und Benutzerformularziele bleiben erhalten.
+- Regressionen für unberechtigte Administratoren, definierte normale Benutzer, manipulierte Konfiguration, Sysadmin-Kontenschutz, Widerruf, gesperrte Konten, Empfängerwechsel, atomare Konfiguration und Benutzerformular ergänzt. Alle 322 Testdateien, Syntax-, Klassenimport- und Architekturprüfung erfolgreich. Lokal mit SQLite und kontrolliertem Versand geprüft, keine echten Mails und kein Deployment.
+
 ## 07.09.2026 – Geschützte Außendienst-Zuordnungen und Änderungsanforderungen
 
 - Neue Berechtigung `sales.assignments.edit`: Nur Super-/Sysadmins und ausdrücklich berechtigte Benutzer ändern Außendienst bei Kunden und Angeboten. Allgemeine Bearbeitungsrechte reichen nicht; deaktivierte Formulareingaben werden serverseitig abgesichert. Innendienst und andere Kontaktrollen bleiben separat bearbeitbar.

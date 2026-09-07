@@ -4,24 +4,48 @@ namespace App\Services;
 use PDO;
 use RuntimeException;
 use App\Core\Audit;
+
 final class SalesAssignmentSettingsService
 {
-    public const RECIPIENT_KEY='sales_assignment_request_superadmin_id';
-    public static function superadmins(PDO $pdo): array
+    public const CONFIG_KEY='sales_assignment_access';
+
+    public static function users(PDO $pdo): array
     {
-        return $pdo->query("SELECT DISTINCT u.id,u.name,u.email FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE u.status='active' AND (LOWER(r.code) IN ('superadmin','sysadmin') OR LOWER(r.name) IN ('superadmin','sysadmin')) ORDER BY u.name,u.id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return $pdo->query("SELECT id,name,email FROM users WHERE status='active' ORDER BY name,id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+    public static function config(PDO $pdo): array
+    {
+        $value=json_decode(OfferSettingStore::get($pdo,self::CONFIG_KEY,'{}'),true);
+        $ids=is_array($value)&&is_array($value['user_ids']??null)?$value['user_ids']:[];
+        $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn(int $id): bool=>$id>0)));
+        return ['user_ids'=>$ids,'recipient_id'=>is_array($value)?max(0,(int)($value['recipient_id']??0)):0];
+    }
+    public static function allows(PDO $pdo,int $userId): bool
+    {
+        if($userId<1 || !in_array($userId,self::config($pdo)['user_ids'],true))return false;
+        $stmt=$pdo->prepare("SELECT id FROM users WHERE id=:id AND status='active'");
+        $stmt->execute([':id'=>$userId]);return (bool)$stmt->fetchColumn();
     }
     public static function recipient(PDO $pdo,?int $id=null): ?array
     {
-        $id=$id??(int)OfferSettingStore::get($pdo,self::RECIPIENT_KEY,'0');
-        foreach(self::superadmins($pdo) as $user){if((int)$user['id']===$id && filter_var((string)$user['email'],FILTER_VALIDATE_EMAIL))return $user;}
+        $config=self::config($pdo);$id=$id??$config['recipient_id'];
+        if(!in_array($id,$config['user_ids'],true))return null;
+        foreach(self::users($pdo) as $user){if((int)$user['id']===$id && filter_var((string)$user['email'],FILTER_VALIDATE_EMAIL))return $user;}
         return null;
     }
-    public static function save(PDO $pdo,int $id,?int $actorId,bool $isSuperadmin): void
+    public static function save(PDO $pdo,array $userIds,int $recipientId,?int $actorId,bool $canConfigure): void
     {
-        if(!$isSuperadmin)throw new RuntimeException('Nur Superadmins dürfen den Empfänger festlegen.');
-        if(!self::recipient($pdo,$id))throw new RuntimeException('Bitte einen aktiven Superadmin mit gültiger E-Mail-Adresse auswählen.');
-        OfferSettingStore::save($pdo,self::RECIPIENT_KEY,(string)$id,'number','Außendienst-Änderungen: Superadmin','Empfänger für angeforderte Änderungen der Außendienst-Zuordnung.');
-        Audit::log('sales_assignment.recipient.updated',$actorId,'user',(string)$id);
+        if(!$canConfigure)throw new RuntimeException('Nur Superadmins und Sysadmins dürfen die Konfiguration ändern.');
+        $ids=array_values(array_unique(array_filter(array_map('intval',$userIds),static fn(int $id): bool=>$id>0)));
+        $users=array_column(self::users($pdo),null,'id');
+        foreach($ids as $id){if(!isset($users[$id]))throw new RuntimeException('Bitte ausschließlich aktive Benutzer auswählen.');}
+        if($recipientId>0 && (!in_array($recipientId,$ids,true)||!filter_var((string)($users[$recipientId]['email']??''),FILTER_VALIDATE_EMAIL))) {
+            throw new RuntimeException('Bitte einen der berechtigten Benutzer mit gültiger E-Mail-Adresse als Empfänger auswählen.');
+        }
+        if(!$ids && $recipientId!==0)throw new RuntimeException('Der Empfänger muss auch zur Änderung berechtigt sein.');
+        sort($ids);
+        // One setting keeps the allowed users and recipient consistent on every read.
+        OfferSettingStore::save($pdo,self::CONFIG_KEY,json_encode(['user_ids'=>$ids,'recipient_id'=>$recipientId],JSON_THROW_ON_ERROR),'json','Außendienst-Zuordnungen: Benutzer und Empfänger');
+        Audit::log('sales_assignment.configuration.updated',$actorId,'setting',self::CONFIG_KEY,['user_ids'=>$ids,'recipient_id'=>$recipientId]);
     }
 }

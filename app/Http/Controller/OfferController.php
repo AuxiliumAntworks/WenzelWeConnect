@@ -41,8 +41,8 @@ final class OfferController extends AbstractController
 {
     public function assignDefaultSalesContacts(): void
     {
-        \require_login();
-        if (!\current_user_is_superadmin()) { http_response_code(403); exit('Nicht berechtigt.'); }
+        \require_login(); Auth::requirePermission('offers.edit');
+        if (!\App\Services\SalesAssignmentPolicy::canManage()) { http_response_code(403); exit('Nicht berechtigt.'); }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { $this->redirect('/admin/offers'); }
         \csrf_check();
         \require_offers_ready();

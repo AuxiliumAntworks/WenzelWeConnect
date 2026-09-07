@@ -34,7 +34,7 @@ final class SalesAssignmentRequestService
             $pending=$pdo->prepare("SELECT * FROM sales_assignment_requests WHERE entity_type=:type AND entity_id=:id AND requested_by=:actor AND status='pending' ORDER BY id DESC LIMIT 1");
             $pending->execute([':type'=>$type,':id'=>$id,':actor'=>$actorId]);
             if($row=$pending->fetch(PDO::FETCH_ASSOC)){$pdo->commit();return $row;}
-            $key=bin2hex(random_bytes(16));$recipient=(int)OfferSettingStore::get($pdo,SalesAssignmentSettingsService::RECIPIENT_KEY,'0');
+            $key=bin2hex(random_bytes(16));$recipient=SalesAssignmentSettingsService::config($pdo)['recipient_id'];
             $stmt=$pdo->prepare("INSERT INTO sales_assignment_requests (request_key,entity_type,entity_id,previous_sales_json,requested_contact_id,reason,status,requested_by,notify_user_id,notification_status,created_at) VALUES (:key,:type,:id,:previous,:contact,:reason,'pending',:actor,:recipient,'pending',NOW())");
             $stmt->execute([':key'=>$key,':type'=>$type,':id'=>$id,':previous'=>json_encode($previous,JSON_THROW_ON_ERROR),':contact'=>$contactId?:null,':reason'=>$reason,':actor'=>$actorId,':recipient'=>$recipient?:null]);
             $stmt=$pdo->prepare('SELECT * FROM sales_assignment_requests WHERE request_key=:key');$stmt->execute([':key'=>$key]);$request=$stmt->fetch(PDO::FETCH_ASSOC);
@@ -48,13 +48,13 @@ final class SalesAssignmentRequestService
         $status='failed';$error='';
         try {
             $recipient=SalesAssignmentSettingsService::recipient($pdo,(int)($request['notify_user_id']??0));
-            if(!$recipient)throw new RuntimeException('Kein aktiver Superadmin als Benachrichtigungsempfänger konfiguriert.');
+            if(!$recipient)throw new RuntimeException('Kein aktiver berechtigter Benutzer als Benachrichtigungsempfänger konfiguriert.');
             $target=self::target($pdo,(string)$request['entity_type'],(int)$request['entity_id']);
             $subject='Außendienst-Änderung angefordert: '.(string)$target['label'];
             $requested=(int)($request['requested_contact_id']??0);
             $names=self::contactNames($pdo,[$requested]);
             $desired=$requested>0?($names[$requested]??('Kontakt #'.$requested)):'Zuordnung entfernen';
-            $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\wenzel_public_base_url(),'/').'/admin/settings/sales-assignments#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
+            $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\wenzel_public_base_url(),'/').'/admin/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
             [$from,$name,$reply]=MailSenderService::context([]);
             if(!MailDeliveryService::text((string)$recipient['email'],$subject,$body,$from,$name,$reply,'','',true,null,$transport))throw new RuntimeException('Benachrichtigung konnte nicht übergeben werden.');
             $status='sent';
@@ -62,9 +62,9 @@ final class SalesAssignmentRequestService
         $pdo->prepare('UPDATE sales_assignment_requests SET notification_status=:status,notification_error=:error WHERE id=:id')->execute([':status'=>$status,':error'=>$error?:null,':id'=>(int)$request['id']]);
         return array_replace($request,['notification_status'=>$status,'notification_error'=>$error]);
     }
-    public static function decide(PDO $pdo,int $id,bool $approve,string $note,int $actorId,bool $isSuperadmin): void
+    public static function decide(PDO $pdo,int $id,bool $approve,string $note,int $actorId,bool $canManage): void
     {
-        if(!$isSuperadmin||$actorId<1)throw new RuntimeException('Nur Superadmins dürfen Anforderungen entscheiden.');
+        if(!$canManage||!SalesAssignmentSettingsService::allows($pdo,$actorId))throw new RuntimeException('Nur definierte Benutzer dürfen Anforderungen entscheiden.');
         SalesAssignmentRequestSchema::ensure($pdo);$pdo->beginTransaction();
         try {
             $stmt=$pdo->prepare('SELECT * FROM sales_assignment_requests WHERE id=:id FOR UPDATE');$stmt->execute([':id'=>$id]);$r=$stmt->fetch(PDO::FETCH_ASSOC);

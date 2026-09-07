@@ -69,7 +69,7 @@ namespace {
                     'user_signature_values'=>'user_id,field_key', 'offer_statuses'=>'status_key', 'offer_settings'=>'setting_key', default=>'user_id',
                 };
                 $sql = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT('.$key.') DO UPDATE SET', $sql);
-                $sql = preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $sql);
+                $sql = preg_replace('/VALUES\((`?\w+`?)\)/', 'excluded.$1', $sql);
             }
             return $sql;
         }

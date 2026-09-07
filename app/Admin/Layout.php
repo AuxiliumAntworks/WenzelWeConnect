@@ -575,6 +575,7 @@ final class Layout
             ],
         ];
         if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/sales-assignments', 'Außendienst-Zuordnungen', 'users']; }
+        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/sales-assignment-requests', 'Außendienst-Änderungsanforderungen', 'users']; }
         if (Auth::can('customer_tags.manage')) {
             $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
         }

@@ -22,10 +22,10 @@ if (!str_contains($formData, '$default=$customerDefault?:')) {
 foreach (['assignDefaultSalesContacts','OfferSalesAssignmentService','offer.sales_defaults.assigned','csrf_check'] as $needle) {
     if (!str_contains($controller, $needle)) { throw new RuntimeException('superadmin sales action missing: '.$needle); }
 }
-if (!str_contains($routes, "'/admin/offers/assign-default-sales'") || !str_contains($routes, "[Router::SUPERADMIN, 'offers.edit']")) {
+if (!str_contains($routes, "'/admin/offers/assign-default-sales'") || !str_contains($routes, "[OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit'")) {
     throw new RuntimeException('sales backfill route must be declarative and superadmin-only');
 }
-foreach (['current_user_is_superadmin','Außendienst übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {
+foreach (['SalesAssignmentPolicy::canManage','Außendienst übernehmen','Bestehende aktive Zuordnungen bleiben unverändert'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('superadmin list action missing: '.$needle); }
 }
 foreach (['data-offer-id','data-offer-contact-role'] as $needle) {

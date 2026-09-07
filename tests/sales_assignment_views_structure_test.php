@@ -6,11 +6,14 @@ function page_end(): void {}
 $_SESSION=['_csrf'=>'isolated-csrf'];$_POST=[];
 $view=new App\Views\ViewRenderer();
 $request=['id'=>4,'entity_type'=>'customer','entity_id'=>1,'customer_name'=>'Müller <Söhne>','requester_name'=>'Jörg <Müller>','created_at'=>'2026-09-07','previous_sales_label'=>'Bisheriger <Außendienst>','requested_contact_name'=>'Özlem Groß','reason'=>'Bitte <ändern>','status'=>'pending','notification_status'=>'failed','notification_error'=>'Kein Empfänger'];
-$html=$view->render('sales-assignment/settings',['saved'=>false,'error'=>'','selected'=>7,'superadmins'=>[['id'=>7,'name'=>'Jörg Müller','email'=>'joerg@example.test']],'requests'=>[$request]]);
-mailCheck(str_contains($html,'value="7" selected'),'Configured Superadmin must be selected.');
+$html=$view->render('sales-assignment/settings',['saved'=>false,'error'=>'','config'=>['user_ids'=>[7],'recipient_id'=>7],'users'=>[['id'=>7,'name'=>'Jörg Müller','email'=>'joerg@example.test']]]);
+mailCheck(str_contains($html,'value="7" selected')&&str_contains($html,'value="7" checked'),'Configured user and recipient must be selected.');
+mailCheck(!str_contains($html,'value="approve"'),'Configuration must not offer decisions.');
+$html=$view->render('sales-assignment/review',['saved'=>false,'error'=>'','requests'=>[$request]]);
+mailCheck(!str_contains($html,'name="user_ids[]"')&&!str_contains($html,'name="recipient_id"'),'Review must not expose configuration.');
 foreach(['Müller &lt;Söhne&gt;','Bisheriger &lt;Außendienst&gt;','Özlem Groß','Bitte &lt;ändern&gt;','Kein Empfänger','value="approve"','value="reject"','name="_csrf"','id="request-4"'] as $text)mailCheck(str_contains($html,$text),'Request review missing escaped data/control: '.$text);
 $request['status']='approved';
-$html=$view->render('sales-assignment/settings',['saved'=>true,'error'=>'','selected'=>7,'superadmins'=>[],'requests'=>[$request]]);
+$html=$view->render('sales-assignment/review',['saved'=>true,'error'=>'','requests'=>[$request]]);
 mailCheck(!str_contains($html,'value="approve"')&&!str_contains($html,'value="reject"'),'Decided requests must not offer another decision.');
 $html=$view->render('sales-assignment/request',['type'=>'customer','id'=>1,'target'=>['label'=>'Müller & Söhne'],'options'=>[],'currentLabel'=>'Jörg Müller','back'=>'/admin/customers/show?id=1','error'=>'','result'=>null]);
 foreach(['Jörg Müller','Müller &amp; Söhne','name="reason"','name="contact_id"','name="_csrf"']as$text)mailCheck(str_contains($html,$text),'Request form missing: '.$text);
@@ -29,7 +32,7 @@ foreach(['customers/form.php','customers/show.php','offers/form.php','offers/con
     $source=file_get_contents($root.'/app/Views/'.$file);
     mailCheck(str_contains($source,'$canManageSales')&&str_contains($source,"' disabled'"),'Assignment inputs must respect prepared permission: '.$file);
 }
-foreach(['request','settings'] as $name){
+foreach(['request','settings','review'] as $name){
     $source=file_get_contents($root.'/app/Views/sales-assignment/'.$name.'.php');
     foreach(['Database::','->query(','->prepare(','::pdo('] as $sql)mailCheck(!str_contains($source,$sql),'New views must not query the database.');
 }

@@ -46,11 +46,13 @@ Deployment besteht aus Code, Composer-Abhängigkeiten, Datenbankmigrationen, bes
 
 ## Außendienst-Zuordnungen (07.09.2026)
 
-Mit dieser Weiterentwicklung `310_sales_assignment_requests.sql` über den regulären Migrationslauf ausführen. Die Migration erstellt die Anforderungstabelle und registriert `sales.assignments.edit`; bestehende Rollen erhalten diese Berechtigung nicht automatisch. Controller, Services, Views, Routentabelle und Navigation gemeinsam ausliefern. Bestehende Zuordnungen werden durch die Migration nicht verändert.
+`310_sales_assignment_requests.sql` weiterhin über den regulären Migrationslauf ausführen, sofern noch nicht angewendet. Die Anforderungstabelle wird weiter benötigt. Die darin historisch registrierte Rollenberechtigung `sales.assignments.edit` wird für Zuordnungsrechte nicht mehr ausgewertet; bestehende Migrationsdateien bleiben unverändert. Für die Korrektur auf explizite Benutzer ist keine weitere SQL-Migration nötig. Neue Services, Views, Routentabelle, Navigation und den verkleinerten Benutzer-Handler gemeinsam ausliefern.
 
-Anschließend als Superadmin unter **Einstellungen → Außendienst-Zuordnungen** den gewünschten aktiven Superadmin als Empfänger speichern. Falls weitere Benutzer unmittelbar zuordnen dürfen, die neue Berechtigung gezielt in deren Rollen vergeben. Systemmailversand muss eingerichtet sein. Ohne gültigen Empfänger bleiben Anforderungen mit Versandfehler zur Bearbeitung sichtbar.
+Als Superadmin/Sysadmin unter **Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen** die gewünschten aktiven Benutzer berechtigen. Bei einem davon zusätzlich **Änderungsanforderungen an diesen Benutzer senden** aktivieren. Die bisherige Superadmin-Auswahl wird nicht automatisch übernommen. Der neue Einstellwert `sales_assignment_access` enthält Benutzerliste und Empfänger gemeinsam. Systemmailversand muss eingerichtet sein. Ohne gültigen Empfänger bleiben Anforderungen mit Versandfehler zur Bearbeitung sichtbar.
 
-Funktionstest: Ein Innendienstbenutzer darf den Kunden-/Angebotsaußendienst nicht direkt ändern; ein neues Angebot und eine Kopie übernehmen den Kundenstandard. Eine begründete Änderungsanforderung bleibt bis zur Entscheidung unverändert und erscheint im Einstellungsbereich. Den Empfängerwechsel und eine Freigabe/Ablehnung mit kontrollierten Testdaten prüfen. Die lokale Regression verwendet isolierte SQLite-Datenbanken und kontrollierte Mailadapter; Live-MySQL, echter Mailversand und Deployment wurden dabei nicht ausgeführt.
+Prüfen: Ein nicht ausdrücklich ausgewählter Superadmin/Sysadmin kann konfigurieren, aber keine Zuordnung ändern oder Anforderung entscheiden. Ein ausgewählter normaler Benutzer kann zuordnen/entscheiden, aber keine Konfiguration ändern. Normale Benutzerverwalter dürfen auch per manipuliertem POST keine Rechte vergeben. Kundenstandards werden weiterhin auf neue Angebote, Kopien und Versionen übernommen. Benutzer sperren oder aus der Auswahl entfernen und den sofortigen Zugriffsentzug prüfen. Empfängerwechsel sowie Freigabe/Ablehnung mit kontrollierten Testdaten prüfen.
+
+Die lokale Regression verwendet isolierte SQLite-Datenbanken und kontrollierte Mailadapter; Live-MySQL, echter Mailversand und Deployment wurden dabei nicht ausgeführt.
 
 ## Migrationen
 

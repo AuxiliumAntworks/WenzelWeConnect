@@ -28,7 +28,7 @@ $limits = [
     'app/Services/RouteHandlers/profile.php' => 179,
     'app/Services/RouteHandlers/roles-edit.php' => 61,
     'app/Services/RouteHandlers/two-factor-redirect.php' => 25,
-    'app/Services/RouteHandlers/users-edit.php' => 646,
+    'app/Services/RouteHandlers/users-edit.php' => 493,
     'app/Services/RouteHandlers/users-invite.php' => 52,
     'app/Services/RouteHandlers/users-reassign-records.php' => 134,
 ];

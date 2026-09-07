@@ -63,6 +63,9 @@ use App\Http\Router;
 
 $router = new Router();
 
+$router->post('/admin/users/sales-assignment-access', [\App\Http\Controller\SalesAssignmentController::class, 'userSettings'], [Router::SUPERADMIN, 'users.manage']);
+$router->get('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);
+$router->post('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);
 $router->get('/admin/sales-assignment-requests/create', [\App\Http\Controller\SalesAssignmentController::class, 'request'], Router::LOGIN);
 $router->post('/admin/sales-assignment-requests/create', [\App\Http\Controller\SalesAssignmentController::class, 'request'], Router::LOGIN);
 $router->get('/admin/settings/sales-assignments', [\App\Http\Controller\SalesAssignmentController::class, 'settings'], Router::SUPERADMIN);
@@ -488,7 +491,7 @@ $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cl
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh'], 'customers.edit');
 $router->get('/admin/offers', [OfferController::class, 'index'], 'offers.view');
-$router->post('/admin/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], [Router::SUPERADMIN, 'offers.edit']);
+$router->post('/admin/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);
 $router->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC);
 $router->get('/admin/offers/show', [OfferController::class, 'show'], 'offers.view');
