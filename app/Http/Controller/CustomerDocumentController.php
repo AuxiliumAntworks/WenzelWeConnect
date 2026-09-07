@@ -662,7 +662,7 @@ final class CustomerDocumentController extends AbstractController
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { continue; }
             $html = '<div style="font-family:Montserrat,Arial,sans-serif"><p>'.nl2br(e($message)).'</p>'.$approvalDetailsHtml
                 .'<p><a href="'.e($adminUrl).'">Dokument im System öffnen</a></p><p>'.e((string)$document['document_number']).'</p></div>';
-            if (!wenzel_send_mail_with_attachments($to, $subject, $html, $fromEmail, $fromName, $replyTo, [], '', '', true)) {
+            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $html, $fromEmail, $fromName, $replyTo, [], '', '', true)) {
                 throw new RuntimeException('Interne Nachricht an '.$to.' konnte nicht versendet werden.');
             }
         }

@@ -19,7 +19,7 @@
                     trim((string)($contact['function_title'] ?? ($contact['role_title'] ?? ''))),
                     trim((string)($contact['email'] ?? '')),
                 ], static fn(string $v): bool => $v !== ''));
-                $html .= '<label class="w-contact-choice"><input class="uk-checkbox" type="checkbox" name="wenzel_contacts['.e($roleKey).'][]" value="'.$cid.'"'.(in_array($cid, $roleSelected, true) ? ' checked' : '').'><span><strong>'.e((string)($contact['name'] ?? 'Kontakt')).'</strong><span>'.e(implode(' · ', $meta)).'</span></span></label>';
+                $html .= '<label class="w-contact-choice"><input class="uk-checkbox" type="checkbox" name="wenzel_contacts['.e($roleKey).'][]" value="'.$cid.'"'.(in_array($cid, $roleSelected, true) ? ' checked' : '').($roleKey==='sales'&&!$canManageSales?' disabled':'').'><span><strong>'.e((string)($contact['name'] ?? 'Kontakt')).'</strong><span>'.e(implode(' · ', $meta)).'</span></span></label>';
             }
             $html .= '</div>';
         }

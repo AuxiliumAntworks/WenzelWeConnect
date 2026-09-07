@@ -12,7 +12,7 @@ foreach ([
     "Auth::requirePermission('customers.edit')" => $service,
     'csrf_check()' => $service,
     'wenzel_lead_import_outlook_message' => $service,
-    'wenzel_m365_mail_save_last_selection' => $service,
+    '\App\Services\M365SelectionService::saveLast' => $service,
     "\$importMode = 'eml'" => $service,
     "redirect(\$url.'#lead-documents')" => $service,
     'message_id' => $view,
@@ -26,7 +26,7 @@ foreach ([
 }
 foreach ([
     "['eml', 'mail_with_attachments', 'mail_only', 'attachments_only']",
-    "wenzel_graph_request_raw(\$base.'/messages/'",
+    "\App\Services\GraphClient::raw(\$base.'/messages/'",
     "'message/rfc822'",
     "],'outlook_mail')",
     "'eml'=>\$emlSaved",
@@ -48,7 +48,7 @@ if (str_contains($legacy, "if(\$path==='/admin/leads/email-import')") || str_con
     fwrite(STDERR, "Legacy lead email-import route remains active.\n");
     exit(1);
 }
-foreach (['wenzel_lead_import_outlook_message($pdo,$leadId', 'wenzel_m365_mail_render_selection($selection,$folders', 'Legacy reference; the active endpoint is handled by LeadEmailImportController'] as $needle) {
+foreach (['wenzel_lead_import_outlook_message($pdo,$leadId', '\App\Views\M365MailboxRenderer::selection($selection,$folders', 'Legacy reference; the active endpoint is handled by LeadEmailImportController'] as $needle) {
     if (str_contains($legacy, $needle)) {
         fwrite(STDERR, "Legacy lead email-import implementation remains: {$needle}\n");
         exit(1);

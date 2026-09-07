@@ -104,6 +104,8 @@ final class OfferCloneService
             $newId=(int)$resolve->fetchColumn();
             if ($newId<=0) { throw new RuntimeException('Neues Angebot wurde angelegt, seine ID konnte aber nicht ermittelt werden.'); }
 
+            SalesAssignmentService::fromOfferForm($pdo, $newId, (int)($src['customer_id'] ?? 0), [], false, true);
+
             if (DatabaseSchema::tableExists($pdo, 'offer_customer_contacts')) {
                 $copyCustomerContacts = $pdo->prepare('INSERT INTO offer_customer_contacts
                     (offer_id, customer_contact_id, is_primary, receive_email, sort_order, created_at, updated_at)

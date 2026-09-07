@@ -45,8 +45,11 @@ use App\Views\OfferContactCardRenderer;
         echo '</div>';
     }
     if (isset($_GET['pdf_archived'])) { echo '<div class="uk-alert-success" uk-alert>Der PDF-Originalstand wurde mit Datum und Uhrzeit am Host archiviert.</div>'; }
+    if (\App\Auth\Auth::can('offers.edit') && !\App\Services\SalesAssignmentPolicy::canManage()) { echo '<p><a class="uk-button uk-button-default uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Außendienst: Änderung anfordern</a></p>'; }
+    if (isset($_GET['mail_log_error'])) { echo '<div class="uk-alert-warning" uk-alert>Das Versandprotokoll konnte nicht gespeichert werden. Bitte den Versand prüfen, bevor die E-Mail erneut gesendet wird.</div>'; }
+    elseif (isset($_GET['mail_followup_error'])) { echo '<div class="uk-alert-warning" uk-alert>Die E-Mail wurde versendet. Ein nachgelagerter Verarbeitungsschritt konnte jedoch nicht abgeschlossen werden.</div>'; }
     if (isset($_GET['pdf_archive_error'])) { echo '<div class="uk-alert-danger" uk-alert>Der Vorgang wurde ausgeführt, der PDF-Originalstand konnte jedoch nicht archiviert werden. Bitte Migration 174 und die Schreibrechte für <code>storage/offer_pdf_archive</code> prüfen.</div>'; }
-    if(isset($_GET['blocks_cleared'])){ $clearedCount=(int)$_GET['blocks_cleared']; echo '<div class="uk-alert-success" uk-alert>Alle eingefügten Bausteine wurden aus diesem Angebot entfernt. Deaktivierte Bausteine: '.(int)$clearedCount.'.</div>'; } if(($_GET['mail_sent'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Angebot wurde per E-Mail versendet und protokolliert.</div>'; } if(($_GET['mail_error'] ?? '')==='1'){ echo '<div class="uk-alert-danger" uk-alert>Mailversand fehlgeschlagen. Details stehen im Versandprotokoll.</div>'; } if(($_GET['offer_comment_saved'] ?? '')==='1'){ $createdCommentLeadId=(int)($_GET['lead_id'] ?? 0); echo '<div class="uk-alert-success" uk-alert>Kommentar wurde als Lead zum Angebot und Kunden gespeichert.'.($createdCommentLeadId>0?' <a href="/admin/leads/show?id='.$createdCommentLeadId.'">Lead öffnen</a>':'').'</div>'; } if(($_GET['offer_comment_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst einen Kommentar eingeben.</div>'; } if(($_GET['offer_comment_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Kommentar konnte nicht als Lead gespeichert werden. Details stehen im PHP-Error-Log.</div>'; } if(($_GET['offer_note_saved'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Notiz wurde nur im Angebot gespeichert.</div>'; } if(($_GET['offer_note_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst eine Notiz eingeben.</div>'; } if(($_GET['offer_note_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Notiz konnte nicht gespeichert werden. Details stehen im PHP-Error-Log.</div>'; }
+    if(isset($_GET['blocks_cleared'])){ $clearedCount=(int)$_GET['blocks_cleared']; echo '<div class="uk-alert-success" uk-alert>Alle eingefügten Bausteine wurden aus diesem Angebot entfernt. Deaktivierte Bausteine: '.(int)$clearedCount.'.</div>'; } if(($_GET['mail_sent'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Angebot wurde per E-Mail versendet'.(isset($_GET['mail_log_error']) ? '' : ' und protokolliert').'.</div>'; } if(($_GET['mail_error'] ?? '')==='1'){ echo '<div class="uk-alert-danger" uk-alert>Mailversand fehlgeschlagen. Details stehen im Versandprotokoll.</div>'; } if(($_GET['offer_comment_saved'] ?? '')==='1'){ $createdCommentLeadId=(int)($_GET['lead_id'] ?? 0); echo '<div class="uk-alert-success" uk-alert>Kommentar wurde als Lead zum Angebot und Kunden gespeichert.'.($createdCommentLeadId>0?' <a href="/admin/leads/show?id='.$createdCommentLeadId.'">Lead öffnen</a>':'').'</div>'; } if(($_GET['offer_comment_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst einen Kommentar eingeben.</div>'; } if(($_GET['offer_comment_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Kommentar konnte nicht als Lead gespeichert werden. Details stehen im PHP-Error-Log.</div>'; } if(($_GET['offer_note_saved'] ?? '')==='1'){ echo '<div class="uk-alert-success" uk-alert>Notiz wurde nur im Angebot gespeichert.</div>'; } if(($_GET['offer_note_error'] ?? '')==='empty'){ echo '<div class="uk-alert-danger" uk-alert>Bitte zuerst eine Notiz eingeben.</div>'; } if(($_GET['offer_note_error'] ?? '')==='failed'){ echo '<div class="uk-alert-danger" uk-alert>Notiz konnte nicht gespeichert werden. Details stehen im PHP-Error-Log.</div>'; }
     if((int)($_GET['sales_notice_sent']??0)>0){echo '<div class="uk-alert-success" uk-alert>Der zugeordnete Außendienst wurde automatisch über den Angebotsversand informiert.</div>';}
     if((int)($_GET['sales_notice_already_informed']??0)>0){echo '<div class="uk-alert-primary" uk-alert>Der zugeordnete Außendienst war bereits Empfänger der Kundenmail und wurde nicht doppelt angeschrieben.</div>';}
     if((int)($_GET['sales_notice_failed']??0)>0){echo '<div class="uk-alert-warning" uk-alert>Das Angebot wurde erfolgreich an den Kunden versendet, aber mindestens eine Außendienst-Information ist fehlgeschlagen. Details stehen im Versandprotokoll.</div>';}
@@ -171,9 +174,9 @@ use App\Views\OfferContactCardRenderer;
     $deliveryStatus = trim($deliveredAt) !== '' ? 'Zugestellt' : 'Noch nicht zugestellt';
     $reminderStatus = $reminderDays <= 0 ? 'Deaktiviert' : (trim($reminderDueAt) !== '' ? 'Geplant' : (trim($reminderSentAt) !== '' ? 'Gesendet' : 'Nicht geplant'));
 
-    $approvalStatus = wenzel_offer_approval_status($o);
-    $approvalMeta = wenzel_offer_approval_status_meta($approvalStatus);
-    $approvalRows = wenzel_offer_approval_rows($pdo, (int)$o['id']);
+    $approvalStatus = \App\Services\OfferApprovalService::status($o);
+    $approvalMeta = \App\Services\OfferApprovalService::statusMeta($approvalStatus);
+    $approvalRows = \App\Services\OfferApprovalDataService::rows($pdo, (int)$o['id']);
     $approvalApproverNames = array_values(array_filter(array_map(
         static fn(array $row): string => trim((string)($row['approver_name'] ?? '')),
         $approvalRows
@@ -193,7 +196,7 @@ use App\Views\OfferContactCardRenderer;
         'archived'=>['tone'=>'muted','icon'=>'folder'],
     ];
     $currentStatusVisual = $statusVisualMap[$currentStatusKey] ?? ['tone'=>'neutral','icon'=>'tag'];
-    $offerCustomerSendAllowed = wenzel_offer_customer_send_allowed($o);
+    $offerCustomerSendAllowed = \App\Services\OfferApprovalService::customerSendAllowed($o);
     $offerRejectionReasonLabel = trim((string)($o['rejection_reason_label'] ?? ''));
     $offerRejectionNoteText = trim((string)($o['rejection_note'] ?? ''));
     $offerRejectionAt = trim((string)($o['rejected_at'] ?? ''));

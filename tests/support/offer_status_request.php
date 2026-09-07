@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace App\Auth {
     final class Auth {
+        public static function isSuperadmin(): bool { return false; }
+        public static function can(string $permission): bool { return false; }
         public static bool $allowed=true;
         public static bool $loggedIn=true;
         public static array $permissions=[];
@@ -18,6 +20,7 @@ namespace App\Http\Controller {
     }
 }
 namespace App\Services {
+    final class OfferApprovalSchemaService { public static function ensure(\PDO $pdo): void {} public static function ensureStatuses(\PDO $pdo): void {} }
     function redirect(string $url): never { $GLOBALS['statusRequestOutput']['redirect']=$url; \redirect($url); }
     final class OfferContactSchemaService { public static function ensureCustomerDefaults(\PDO $pdo): void {} }
     final class OfferCustomerContactService { public static function ensureSchema(\PDO $pdo): void {} }

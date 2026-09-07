@@ -89,7 +89,7 @@ return static function (): void {
     // v1323: Das Benutzerformular darf bei einem historisch abweichenden
     // Produktivschema nicht mit HTTP 500 abbrechen. Optionale Spalten werden
     // best-effort ergänzt und danach frisch aus der DB gelesen.
-    wenzel_user_mail_schema_ensure($pdo);
+    \App\Services\UserSignatureSchemaService::ensureUserMail($pdo);
     if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) {
         try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); }
         catch (Throwable $e) { error_log('User signature schema ensure failed: '.$e->getMessage()); }
@@ -364,8 +364,8 @@ return static function (): void {
                     $setValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
                     $setValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
                     $setValue('two_factor_secret_encrypted', $secret);
-                    $setValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
-                    $setValue('send_as_email', wenzel_valid_email_or_empty((string)$u['send_as_email']) ?: null);
+                    $setValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
+                    $setValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $setValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
                     $setValue('signature_text', (string)$u['signature_text']);
                     $setValue('wenzel_contact_id', $u['wenzel_contact_id']);
@@ -394,8 +394,8 @@ return static function (): void {
                     $addValue('two_factor_enabled', isset($_POST['two_factor_enabled']) ? 1 : 0);
                     $addValue('two_factor_secret_encrypted', $secret);
                     $addValue('device_pairing_required', isset($_POST['device_pairing_required']) ? 1 : 0);
-                    $addValue('reply_to_email', wenzel_valid_email_or_empty((string)$u['reply_to_email']) ?: null);
-                    $addValue('send_as_email', wenzel_valid_email_or_empty((string)$u['send_as_email']) ?: null);
+                    $addValue('reply_to_email', \App\Services\MailAddressService::validOrEmpty((string)$u['reply_to_email']) ?: null);
+                    $addValue('send_as_email', \App\Services\MailAddressService::validOrEmpty((string)$u['send_as_email']) ?: null);
                     $addValue('send_as_name', trim((string)$u['send_as_name']) ?: null);
                     $addValue('signature_text', (string)$u['signature_text']);
                     $addValue('wenzel_contact_id', $u['wenzel_contact_id']);

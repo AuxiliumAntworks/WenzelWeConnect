@@ -57,7 +57,7 @@ foreach ($offers as $offer) {
     $rowSearch = trim(implode(' ', array_filter([(string)($offer['offer_number'] ?? ''), (string)($offer['main_customer_number'] ?? ''), (string)($offer['customer_name'] ?? ''), (string)($offer['title'] ?? ''), (string)($offer['project_name'] ?? ''), (string)($offer['offer_date'] ?? ''), (string)($offer['valid_until'] ?? ''), (string)($offer['status'] ?? ''), (string)($statusOptions[(string)($offer['status'] ?? '')] ?? '')])));
     $approvalBadge = $approvalAction = '';
     if ($approvalScopeActive) {
-        $meta = wenzel_offer_approval_status_meta(wenzel_offer_approval_status($offer));
+        $meta = \App\Services\OfferApprovalService::statusMeta(\App\Services\OfferApprovalService::status($offer));
         $approvalBadge = '<div class="uk-margin-small-top"><span class="uk-label '.e((string)$meta['class']).'">Freigabe: '.e((string)$meta['label']).'</span></div>';
         $approvalAction = '<a class="uk-button uk-button-primary uk-button-small" href="/admin/offers/approval?id='.(int)$offer['id'].'"><span uk-icon="check"></span><span class="w-offer-list-desktop-label">Freigabe</span><span class="w-offer-list-mobile-label">Freigabe prüfen</span></a>';
     }

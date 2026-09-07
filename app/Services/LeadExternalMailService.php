@@ -22,7 +22,7 @@ final class LeadExternalMailService
         $pdo = Database::pdo();
         wenzel_leads_schema_ensure($pdo);
         wenzel_lead_documents_schema_ensure($pdo);
-        wenzel_m365_mail_schema_ensure($pdo);
+        \App\Services\M365ConnectionSchemaService::ensure($pdo);
 
         $mailLeadId = max(0, (int)($_GET['mail_lead_id'] ?? $_POST['mail_lead_id'] ?? 0));
         $draft = $mailLeadId > 0 ? wenzel_lead_full($pdo, $mailLeadId) : null;
@@ -37,7 +37,7 @@ final class LeadExternalMailService
         $parentLeadId = max(0, (int)($_POST['parent_lead_id'] ?? ($draft['parent_lead_id'] ?? ($_GET['id'] ?? 0))));
         $parentLead = $parentLeadId > 0 ? wenzel_lead_full($pdo, $parentLeadId) : null;
         $user = Auth::user() ?: [];
-        $testRecipientEmail = wenzel_valid_email_or_empty((string)($user['email'] ?? ''));
+        $testRecipientEmail = \App\Services\MailAddressService::validOrEmpty((string)($user['email'] ?? ''));
 
         $selectedCustomerId = max(0, (int)($_POST['customer_id'] ?? ($draft['customer_id'] ?? ($parentLead['customer_id'] ?? 0))));
         $selectedContactId = max(0, (int)($_POST['customer_contact_id'] ?? ($draft['customer_contact_id'] ?? ($parentLead['customer_contact_id'] ?? 0))));
@@ -45,19 +45,19 @@ final class LeadExternalMailService
         $ccDefault = (string)($_POST['cc_email'] ?? ($draftMetadata['cc_email'] ?? ''));
         $bccDefault = (string)($_POST['bcc_email'] ?? ($draftMetadata['bcc_email'] ?? ''));
         $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? ($draftMetadata['sender_mailbox_id'] ?? 0)));
-        $senderOptions = wenzel_m365_sender_options($pdo, (int)current_user_id());
-        $senderSelected = wenzel_m365_sender_selection($pdo, (int)current_user_id(), $senderMailboxId, false);
+        $senderOptions = \App\Services\M365SenderService::options($pdo, (int)current_user_id());
+        $senderSelected = \App\Services\M365SenderService::selection($pdo, (int)current_user_id(), $senderMailboxId, false);
 
         $subjectDefault = trim((string)($_POST['subject'] ?? ($draft['subject'] ?? '')));
         if ($subjectDefault === '' && $parentLead) {
             $subjectTemplate = offer_setting_value('lead_mail_external_subject', 'Nachricht zu {lead.subject}');
-            $subjectDefault = strtr($subjectTemplate, wenzel_lead_mail_template_map($parentLead, $user, ''));
+            $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($parentLead, $user, ''));
         }
         $bodyDefault = (string)($_POST['body'] ?? ($draft['description'] ?? ''));
         if ($bodyDefault === '') {
             $bodyDefault = offer_setting_value('lead_mail_external_body', "Guten Tag,\n\nanbei erhalten Sie meine Nachricht zu {lead.subject}.");
         }
-        $bodyDefault = wenzel_editorjs_to_html_mail($bodyDefault);
+        $bodyDefault = \App\Services\MailEditorService::html($bodyDefault);
         $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());
         $draftDocuments = $mailLeadId > 0 ? wenzel_lead_documents($pdo, $mailLeadId) : [];
         $formError = '';
@@ -113,7 +113,7 @@ final class LeadExternalMailService
         $contactId = max(0, (int)($_POST['customer_contact_id'] ?? 0));
         $subject = trim((string)($_POST['subject'] ?? ''));
         $bodyRaw = trim((string)($_POST['body'] ?? ''));
-        $bodyPlain = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</li>'], "\n", wenzel_editorjs_to_plain_text($bodyRaw))));
+        $bodyPlain = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />', '</p>', '</li>'], "\n", \App\Services\MailEditorService::plain($bodyRaw))));
         $cc = $this->recipientList((string)($_POST['cc_email'] ?? ''), 'CC');
         $bcc = $this->recipientList((string)($_POST['bcc_email'] ?? ''), 'BCC');
         $senderMailboxId = max(0, (int)($_POST['sender_mailbox_id'] ?? 0));
@@ -205,7 +205,7 @@ final class LeadExternalMailService
         $metadata = $this->metadata($draft['metadata_json'] ?? null);
         $cc = $this->recipientList((string)($metadata['cc_email'] ?? ''), 'CC');
         $manualBcc = $this->recipientList((string)($metadata['bcc_email'] ?? ''), 'BCC');
-        $bcc = wenzel_mail_csv_merge($manualBcc, trim((string)offer_setting_value('offer_mail_archive_bcc', '')));
+        $bcc = \App\Services\MailAddressService::merge($manualBcc, trim((string)offer_setting_value('offer_mail_archive_bcc', '')));
         $documents = wenzel_lead_documents($pdo, $mailLeadId);
         [$attachments, $attachmentNames] = $this->storedAttachments($documents);
 
@@ -215,7 +215,7 @@ final class LeadExternalMailService
             'contact_email' => $recipient['email'],
         ]);
         $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
-        [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+        [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
 
         $claim = $pdo->prepare('UPDATE leads SET status_code="planned",result_text="Versand wird ausgeführt.",updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id AND source="weconnect_mail_draft" AND status_code="open"');
         $claim->execute([':updated_by' => current_user_id() ?: null, ':lead_id' => $mailLeadId]);
@@ -224,7 +224,7 @@ final class LeadExternalMailService
         }
 
         try {
-            $sent = wenzel_send_mail_with_attachments($recipient['email'], $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender);
+            $sent = \App\Services\MailDeliveryService::attachments($recipient['email'], $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender);
         } catch (Throwable $exception) {
             $this->restoreDraftAfterSendFailure($pdo, $mailLeadId, $exception->getMessage());
             $this->logMail($pdo, $mailLeadId, $recipient['email'], $cc, $manualBcc, $subject, $bodyRaw, $attachmentNames, 'failed', $exception->getMessage(), $fromEmail, $m365Sender);
@@ -272,7 +272,7 @@ final class LeadExternalMailService
 
     private function sendTestMail(PDO $pdo, int $mailLeadId, array $user): void
     {
-        $testRecipient = wenzel_valid_email_or_empty((string)($user['email'] ?? ''));
+        $testRecipient = \App\Services\MailAddressService::validOrEmpty((string)($user['email'] ?? ''));
         if ($testRecipient === '') {
             throw new RuntimeException('Beim angemeldeten Benutzer ist keine gültige E-Mail-Adresse hinterlegt.');
         }
@@ -293,10 +293,10 @@ final class LeadExternalMailService
             'contact_email' => $recipient['email'],
         ]);
         $body = $this->infoMailBody($bodyRaw, $mailContext, $user, $pdo, (int)current_user_id());
-        [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
+        [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int)current_user_id(), (int)($metadata['sender_mailbox_id'] ?? 0), $user);
 
         try {
-            $sent = wenzel_send_mail_with_attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', '', true, $m365Sender);
+            $sent = \App\Services\MailDeliveryService::attachments($testRecipient, $subject, $body, $fromEmail, $fromName, $reply, $attachments, '', '', true, $m365Sender);
         } catch (Throwable $exception) {
             $this->logMail($pdo, $mailLeadId, $testRecipient, '', '', $subject, $bodyRaw, $attachmentNames, 'test_failed', $exception->getMessage(), $fromEmail, $m365Sender);
             Audit::log('lead.mail.customer.test_failed', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $testRecipient, 'error' => $exception->getMessage()]);
@@ -333,9 +333,9 @@ final class LeadExternalMailService
 
     private function infoMailBody(string $bodyRaw, array $mailContext, array $user, PDO $pdo, int $userId): string
     {
-        $content = wenzel_lead_mail_content_html($bodyRaw, $mailContext, $user, '');
+        $content = \App\Services\LeadMailTemplateService::contentHtml($bodyRaw, $mailContext, $user, '');
         $content = $this->applyPersonalSignature($content, $pdo, $userId);
-        $content = wenzel_mail_body_without_eyebrow($content);
+        $content = \App\Services\MailBadgeService::withoutBadge($content);
 
         return NewsletterService::infoMailFrameHtml($content);
     }
@@ -345,9 +345,9 @@ final class LeadExternalMailService
         if ($userId < 1) {
             return '';
         }
-        wenzel_signature_schema_ensure($pdo);
-        $values = wenzel_signature_effective_values($pdo, $userId);
-        $html = trim((string)wenzel_signature_render_html($values));
+        \App\Services\UserSignatureSchemaService::ensure($pdo);
+        $values = \App\Services\UserSignatureService::effectiveValues($pdo, $userId);
+        $html = trim((string)\App\Services\SignatureTemplateService::renderHtml(\App\Core\Database::pdo(), $values));
         if ($html === '') {
             return '';
         }
@@ -370,7 +370,7 @@ final class LeadExternalMailService
             return '<img'.$attributes.'>';
         }, $html) ?? $html;
 
-        return '<div class="w-user-mail-signature" style="'.wenzel_mail_signature_style().'">'.$html.'</div>';
+        return '<div class="w-user-mail-signature" style="'.\App\Services\MailStyleService::signature().'">'.$html.'</div>';
     }
 
     private function absoluteSignatureUrl(string $path): string
@@ -404,7 +404,7 @@ final class LeadExternalMailService
         if (!$row) {
             throw new RuntimeException('Der Ansprechpartner gehört nicht zum ausgewählten Unternehmen.');
         }
-        $email = wenzel_valid_email_or_empty((string)($row['email'] ?? ''));
+        $email = \App\Services\MailAddressService::validOrEmpty((string)($row['email'] ?? ''));
         if ($email === '') {
             throw new RuntimeException('Beim ausgewählten Ansprechpartner ist keine gültige E-Mail-Adresse hinterlegt.');
         }
@@ -420,7 +420,7 @@ final class LeadExternalMailService
             if ($candidate === '') {
                 continue;
             }
-            $email = wenzel_valid_email_or_empty($candidate);
+            $email = \App\Services\MailAddressService::validOrEmpty($candidate);
             if ($email === '') {
                 throw new RuntimeException($label.' enthält eine ungültige E-Mail-Adresse: '.$candidate);
             }

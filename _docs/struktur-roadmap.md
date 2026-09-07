@@ -2,7 +2,7 @@
 
 Historischer Ausgangsstand: 2026-07-20.
 
-**Aktueller Arbeitsplan:** [Monolith-Zerlegung: Bestand und Arbeitsplan](monolith-zerlegungsplan.md), Stand 06.09.2026. Dort stehen der gemessene Bestand, bereits umgesetzte Bereiche und die priorisierten nächsten Pakete. Die nachfolgenden Phasen und Wochenpläne beschreiben die ursprüngliche Planung; Router und mehrere der damals empfohlenen Auslagerungen sind inzwischen umgesetzt. Für neue Änderungen gelten die aktuellen Architekturregeln in `AGENTS.md`.
+**Aktueller Arbeitsplan:** [Monolith-Zerlegung: Bestand und Arbeitsplan](monolith-zerlegungsplan.md), Stand 07.09.2026. Pakete 01–12 sind lokal umgesetzt und geprüft; als Nächstes folgen Kundenportal, Reminder und Lead-Grundlagen (13–15). Dort stehen der gemessene Bestand, bereits umgesetzte Bereiche und die priorisierten nächsten Pakete. Die nachfolgenden Phasen und Wochenpläne beschreiben die ursprüngliche Planung; Router und mehrere der damals empfohlenen Auslagerungen sind inzwischen umgesetzt. Für neue Änderungen gelten die aktuellen Architekturregeln in `AGENTS.md`.
 
 Diese Roadmap beschreibt, wie die aktuelle Codebasis schrittweise in eine
 sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und

@@ -42,62 +42,6 @@ final class OfferLifecycleActionService
         }
     }
 
-    public function updateStatus(): void
-    {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
-        \App\Services\OfferRejectionSchemaService::ensure($pdo);
-        $offerId=(int)($_POST['offer_id'] ?? 0);
-        $newStatus=\App\Services\OfferStatusService::key((string)($_POST['status'] ?? ''));
-        $options=\App\Services\OfferStatusService::options($pdo);
-        if ($offerId <= 0 || !isset($options[$newStatus])) { redirect('/admin/offers/show?id='.$offerId.'&status_error=1'); }
-        $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $st->execute([':id'=>$offerId]); $offer=$st->fetch();
-        if (!$offer) { redirect('/admin/offers?status_error=missing'); }
-        $oldStatus=\App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
-        $rejectionReasonId=0; $rejectionReasonLabel=''; $rejectionNote='';
-        if ($newStatus === 'rejected') {
-            $rejectionReasonId=(int)($_POST['rejection_reason_id'] ?? 0);
-            $rejectionNote=trim((string)($_POST['rejection_note'] ?? ''));
-            $reasonRow=OfferRejectionService::activeReason($pdo, $rejectionReasonId);
-            if (!$reasonRow) { redirect('/admin/offers/show?id='.$offerId.'&status_error=rejection_reason#offer-rejection-modal'); }
-            $rejectionReasonLabel=trim((string)$reasonRow['label']);
-            if (mb_strlen($rejectionNote, 'UTF-8') > 4000) { $rejectionNote=mb_substr($rejectionNote,0,4000,'UTF-8'); }
-        }
-        $unlockingForEdit = \App\Services\OfferStatusService::isEditLocked($oldStatus) && !\App\Services\OfferStatusService::isEditLocked($newStatus);
-        $sets = ['status=:status','updated_by=:uid','updated_at=NOW()'];
-        $params = [':status'=>$newStatus,':uid'=>current_user_id(),':id'=>$offerId];
-        if ($newStatus === 'rejected') {
-            $sets[]='rejection_reason_id=:rejection_reason_id';
-            $sets[]='rejection_reason_label=:rejection_reason_label';
-            $sets[]='rejection_note=:rejection_note';
-            $sets[]='rejected_at=NOW()';
-            $sets[]='rejected_by=:rejected_by';
-            $params[':rejection_reason_id']=$rejectionReasonId;
-            $params[':rejection_reason_label']=$rejectionReasonLabel;
-            $params[':rejection_note']=$rejectionNote !== '' ? $rejectionNote : null;
-            $params[':rejected_by']=current_user_id();
-        } elseif ($oldStatus === 'rejected') {
-            $sets[]='rejection_reason_id=NULL'; $sets[]='rejection_reason_label=NULL'; $sets[]='rejection_note=NULL'; $sets[]='rejected_at=NULL'; $sets[]='rejected_by=NULL';
-        }
-        // Wird ein gesperrter/freigegebener Stand wieder zur Bearbeitung geöffnet,
-        // ist eine frühere Freigabe nicht mehr für den geänderten Inhalt gültig.
-        if ($unlockingForEdit) {
-            foreach (['approval_status'=>"'not_requested'",'approval_mode'=>"'all'",'approval_responsible_contact_id'=>'NULL','approval_requested_by'=>'NULL','approval_requested_at'=>'NULL','approval_decided_by'=>'NULL','approval_decided_at'=>'NULL','approval_note'=>'NULL'] as $column=>$valueSql) {
-                if (db_column_exists('offers', $column)) { $sets[] = '`'.$column.'`='.$valueSql; }
-            }
-        }
-        $pdo->prepare('UPDATE offers SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
-        if ($unlockingForEdit && db_table_exists($pdo, 'offer_approvals')) {
-            $pdo->prepare('DELETE FROM offer_approvals WHERE offer_id=:offer_id')->execute([':offer_id'=>$offerId]);
-        }
-        $archiveError='';
-        if ($newStatus === 'sent' && $oldStatus !== 'sent') {
-            try { \App\Services\OfferPdfArchiveService::snapshot($pdo, $offerId, 'sent', \current_user_id()); }
-            catch (Throwable $e) { $archiveError=$e->getMessage(); error_log('Manual sent status PDF archive failed: '.$archiveError); }
-        }
-        Audit::log('offer.status.changed', current_user_id(), 'offer', (string)$offerId, ['from'=>$oldStatus,'to'=>$newStatus,'edit_locked'=>\App\Services\OfferStatusService::isEditLocked($newStatus),'approval_reset'=>$unlockingForEdit,'rejection_reason_id'=>$rejectionReasonId ?: null,'rejection_reason'=>$rejectionReasonLabel ?: null,'rejection_note'=>$rejectionNote ?: null,'pdf_archive_error'=>$archiveError]);
-        redirect('/admin/offers/show?id='.$offerId.'&status_saved=1'.($archiveError!==''?'&pdf_archive_error=1':($newStatus==='sent'&&$oldStatus!=='sent'?'&pdf_archived=1':'')));
-    }
-
     public function createComment(): void
     {
         require_login();

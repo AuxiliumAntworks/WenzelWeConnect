@@ -366,7 +366,7 @@ echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bott
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
 foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
-echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label><select class="uk-select" name="default_sales_contact_id"><option value="0">Kein Standard-Außendienst</option>';
+echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.(!$canManageSales && $id>0 ? '<a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a>' : '').'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
 foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
 $loadSecuringText = (string)($loadSecuringProfile['text'] ?? '');

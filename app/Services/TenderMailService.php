@@ -53,7 +53,7 @@ final class TenderMailService
             $editorData=\App\Services\TenderMailService::priceRequestMailTemplateReplace($editorData, $editorVariables);
             $editorJson=json_encode($editorData, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
             if(is_string($editorJson)){
-                return wenzel_editorjs_to_html_mail($editorJson);
+                return \App\Services\MailEditorService::html($editorJson);
             }
         }
         return nl2br(e(strtr($template, $variables)));
@@ -85,7 +85,7 @@ final class TenderMailService
         }
         $customText=\App\Services\TenderMailService::priceRequestMailTextHtml($r,(string)($r['contact_name'] ?? ''),false);
         $updateNote=$isUpdate?'<p><strong>Hinweis:</strong> Die Preisanfrage wurde aktualisiert.</p>':'';
-        $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>'.$customText.'</p>'.$updateNote.'<p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'<br><strong>Art:</strong> '.e(\App\Services\TenderCatalogService::requestTypeLabel((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::requestStatusLabel((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Interne Antwortfrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').'</p><div style="margin:12px 0">'.\App\Views\TenderRenderer::richHtml((string)$r['description'], '').'</div>'.$docsHtml.'<p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Preisanfrage öffnen</a></p><p style="color:#667085;font-size:13px">Sie sehen über diesen Link nur Ihre Anfrage und die dafür freigegebenen Dokumente.</p></div>';
+        $body='<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>'.$customText.'</p>'.$updateNote.'<p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'<br><strong>Art:</strong> '.e(\App\Services\TenderCatalogService::requestTypeLabel((string)$r['request_type'])).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::requestStatusLabel((string)$r['status_code'])).(!empty($r['internal_due_at'])?'<br><strong>Interne Antwortfrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$r['internal_due_at']))):'').'</p><div style="margin:12px 0">'.\App\Views\TenderRenderer::richHtml((string)$r['description'], '').'</div>'.$docsHtml.'<p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Preisanfrage öffnen</a></p><p style="color:#667085;font-size:13px">Sie sehen über diesen Link nur Ihre Anfrage und die dafür freigegebenen Dokumente.</p></div>';
         if(!filter_var($to,FILTER_VALIDATE_EMAIL)){
             \App\Services\TenderMailService::sendMailLog($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,'failed','Keine gültige Empfänger-E-Mail beim Ansprechpartner hinterlegt.');
             \App\Services\TenderRepository::activity($pdo,(int)$r['tender_id'],'price_request.mail_failed','Mail an Ansprechpartner der Preisanfrage fehlgeschlagen',['request_id'=>$requestId,'to'=>$to,'link'=>$link,'error'=>'Keine gültige Empfänger-E-Mail beim Ansprechpartner hinterlegt.']);
@@ -96,9 +96,9 @@ final class TenderMailService
         $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $status='failed'; $error='';
         try{
-            [$fromEmail,$fromName,$reply,$m365Sender] = wenzel_m365_sender_context($pdo,(int)current_user_id(),0,$mailUser);
+            [$fromEmail,$fromName,$reply,$m365Sender] = \App\Services\M365SenderService::context($pdo,(int)current_user_id(),0,$mailUser);
             $mailTransport = (string)offer_setting_value('offer_mail_transport', 'php_mail');
-            if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true,$m365Sender)) {
+            if(!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true,$m365Sender)) {
                 if($m365Sender === null && $mailTransport === 'php_mail') {
                     throw new RuntimeException('Für den angemeldeten Benutzer ist kein versandfähiges Microsoft-Postfach mit Mail.Send verfügbar; der ersatzweise PHP-Mailversand wurde vom Server abgelehnt.');
                 }
@@ -127,7 +127,7 @@ final class TenderMailService
         $documents=$documentsStmt->fetchAll() ?: [];
         $documentLinksExpireAt=time() + \App\Services\TenderMailService::finalDocumentLinkValidDays() * 86400;
         $mailUser=Auth::user() ?: [];
-        try{ [$fromEmail,$fromName,$reply,$m365Sender]=wenzel_m365_sender_context($pdo,(int)current_user_id(),0,$mailUser); }
+        try{ [$fromEmail,$fromName,$reply,$m365Sender]=\App\Services\M365SenderService::context($pdo,(int)current_user_id(),0,$mailUser); }
         catch(Throwable $e){ return ['sent'=>0,'failed'=>count($contacts),'error'=>$e->getMessage()]; }
         $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $subject='Information zur Ausschreibung: '.(string)$tender['tender_title'];
@@ -147,12 +147,12 @@ final class TenderMailService
                 }
                 $documentsHtml.='</ul><p style="color:#667085;font-size:12px">Die Dokumentlinks sind bis '.e(date('d.m.Y H:i',$documentLinksExpireAt)).' gültig.</p>';
             }
-            $body='<div style="'.wenzel_mail_base_style('1.55').'"><div>'.$customText.'</div><p><strong>Ausschreibung:</strong> '.e((string)$tender['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$tender['customer_name']).(!empty($tender['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$tender['submission_deadline']))):'').'</p>'.$documentsHtml.'<p style="color:#667085;font-size:13px"><strong>Nur zur Information:</strong> Sie können die freigegebenen Dokumente lesen, erhalten aber keine Preisanfrage und können über diese Nachricht keine Preisantwort abgeben.</p></div>';
+            $body='<div style="'.\App\Services\MailStyleService::base('1.55').'"><div>'.$customText.'</div><p><strong>Ausschreibung:</strong> '.e((string)$tender['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$tender['customer_name']).(!empty($tender['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i',strtotime((string)$tender['submission_deadline']))):'').'</p>'.$documentsHtml.'<p style="color:#667085;font-size:13px"><strong>Nur zur Information:</strong> Sie können die freigegebenen Dokumente lesen, erhalten aber keine Preisanfrage und können über diese Nachricht keine Preisantwort abgeben.</p></div>';
             $status='failed'; $error='';
             if(!filter_var($to,FILTER_VALIDATE_EMAIL)){ $error='Keine gültige E-Mail-Adresse hinterlegt.'; }
             else{
                 try{
-                    if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true,$m365Sender)){ throw new RuntimeException('Der konfigurierte Mailversand hat die Info-Nachricht nicht angenommen.'); }
+                    if(!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true,$m365Sender)){ throw new RuntimeException('Der konfigurierte Mailversand hat die Info-Nachricht nicht angenommen.'); }
                     $status='sent'; $sent++;
                 }catch(Throwable $e){ $error=$e->getMessage(); }
             }
@@ -169,9 +169,9 @@ final class TenderMailService
         $to=trim((string)($r['contact_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)) return;
         $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
         $subject='Antwort übernommen: '.(string)$r['tender_title'];
-        $body='<div style="'.wenzel_mail_base_style('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
-        [$fromEmail,$fromName,$reply]=wenzel_mail_sender_context(Auth::user() ?: []); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
-        $status='failed'; $error=''; try{ if(!wenzel_send_mail_text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; }catch(Throwable $e){ $error=$e->getMessage(); error_log('Tender result mail failed: '.$error); }
+        $body='<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
+        [$fromEmail,$fromName,$reply]=\App\Services\MailSenderService::context(Auth::user() ?: []); $bcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));
+        $status='failed'; $error=''; try{ if(!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$reply,'',$bcc,true)) throw new RuntimeException('Mail konnte nicht übergeben werden.'); $status='sent'; }catch(Throwable $e){ $error=$e->getMessage(); error_log('Tender result mail failed: '.$error); }
         \App\Services\TenderMailService::sendMailLog($pdo,(int)$r['tender_id'],$requestId,$to,$subject,$body,$status,$error);
     }
 
@@ -282,17 +282,17 @@ final class TenderMailService
     }
 
     public static function finalDocumentsTemplateText(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {
-        $template = wenzel_editorjs_to_plain_text($template);
-        $template = wenzel_offer_mail_template_signature_linebreaks($template, "\n");
+        $template = \App\Services\MailEditorService::plain($template);
+        $template = \App\Services\MailEditorService::signatureLinebreaks($template, "\n");
         return strtr($template, \App\Services\TenderMailService::finalDocumentsTemplateMap($tender, $user, $downloadUrl, $expiresAt, $documents));
     }
 
     public static function finalDocumentsTemplateHtml(string $template, array $tender, array $user, string $downloadUrl, int $expiresAt, array $documents): string {
         $isEditorJson = function_exists('editorjs_is_json') && editorjs_is_json($template);
-        $template = wenzel_offer_mail_template_signature_linebreaks($template, $isEditorJson ? '<br>' : "\n");
-        $template = wenzel_editorjs_apply_template_map($template, \App\Services\TenderMailService::finalDocumentsTemplateMap($tender, $user, $downloadUrl, $expiresAt, $documents));
-        $html = '<div style="'.wenzel_mail_base_style().'">'.wenzel_editorjs_to_html_mail($template).'</div>';
-        return wenzel_mail_apply_global_signature($html, [], $user);
+        $template = \App\Services\MailEditorService::signatureLinebreaks($template, $isEditorJson ? '<br>' : "\n");
+        $template = \App\Services\MailEditorService::applyMap($template, \App\Services\TenderMailService::finalDocumentsTemplateMap($tender, $user, $downloadUrl, $expiresAt, $documents));
+        $html = '<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($template).'</div>';
+        return \App\Services\MailSignatureService::apply($html, [], $user);
     }
 
     public static function sendForApproval(PDO $pdo, int $tenderId, ?array $selectedEmails = null): array {
@@ -305,18 +305,18 @@ final class TenderMailService
         $to = \App\Services\TenderMailService::mailRecipientList($selectedEmails === null ? $defaultEmails : $selectedEmails);
         $subject = 'Ausschreibung zur Freigabe: ' . (string)$t['title'];
         $link = wenzel_absolute_admin_url('/admin/tenders/show?id=' . $tenderId);
-        $body = '<div style="'.wenzel_mail_base_style('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::statusLabel('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';
+        $body = '<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::statusLabel('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';
         if ($to === '') {
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, '', $subject, $body, 'failed', 'Keine gültigen internen Empfänger für die Freigabe hinterlegt.');
             \App\Services\TenderRepository::activity($pdo, $tenderId, 'tender.approval_failed', 'Freigabe konnte nicht gesendet werden: kein Empfänger');
             return ['sent'=>0, 'failed'=>1, 'reason'=>'no_recipients'];
         }
-        [$fromEmail,$fromName,$reply] = wenzel_mail_sender_context(Auth::user() ?: []);
+        [$fromEmail,$fromName,$reply] = \App\Services\MailSenderService::context(Auth::user() ?: []);
         $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $status = 'failed';
         $error = '';
         try {
-            if (!wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $reply, '', $bcc, true)) {
+            if (!\App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $reply, '', $bcc, true)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }
             $status = 'sent';
@@ -394,7 +394,7 @@ final class TenderMailService
         $bodyTemplate = (string)($bodyOverride ?? offer_setting_value('tender_final_documents_mail_body', $defaults['body']));
         if (trim($bodyTemplate) === '') { $bodyTemplate = $defaults['body']; }
         $subject = \App\Services\TenderMailService::finalDocumentsTemplateText($subjectTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents);
-        $body = wenzel_mail_body_with_eyebrow(\App\Services\TenderMailService::finalDocumentsTemplateHtml($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), wenzel_mail_template_eyebrow('tender_final_documents_mail_eyebrow'));
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\TenderMailService::finalDocumentsTemplateHtml($bodyTemplate, $t, $user, $downloadPageLink, $expiresAt, $documents), \App\Services\MailBadgeService::value('tender_final_documents_mail_eyebrow'));
         if ($to === '') {
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, $to, $subject, $body, 'failed', 'Keine gültige Kunden-E-Mail hinterlegt.');
             return ['sent'=>0, 'failed'=>1, 'documents'=>count($documents), 'reason'=>'no_customer_email'];
@@ -403,12 +403,12 @@ final class TenderMailService
             \App\Services\TenderMailService::sendMailLog($pdo, $tenderId, null, $to, $subject, $body, 'failed', 'Keine Ergebnisdokumente vorhanden.');
             return ['sent'=>0, 'failed'=>1, 'documents'=>0, 'reason'=>'no_documents'];
         }
-        [$fromEmail,$fromName,$reply] = wenzel_mail_sender_context(Auth::user() ?: []);
+        [$fromEmail,$fromName,$reply] = \App\Services\MailSenderService::context(Auth::user() ?: []);
         $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $status = 'failed';
         $error = '';
         try {
-            if (!wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $reply, $cc, $bcc, true)) {
+            if (!\App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $reply, $cc, $bcc, true)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }
             $status = 'sent';

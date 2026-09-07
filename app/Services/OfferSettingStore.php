@@ -57,4 +57,21 @@ final class OfferSettingStore
             return $default;
         }
     }
+    public static function normalizeType(string $type): string {
+    $type = strtolower(trim($type));
+    // Bestehende Installationen haben offer_settings.setting_type oft noch als ENUM('text','number','bool','json').
+    // Deshalb niemals UI-Typen wie email/select/password/textarea/boolean direkt speichern.
+    if ($type === 'boolean') { return 'bool'; }
+    if (in_array($type, ['text','number','bool','json'], true)) { return $type; }
+    return 'text';
+}
+
+    public static function save(PDO $pdo, string $key, string $value, string $type = 'text', string $label = '', string $description = ''): void {
+    if (!DatabaseSchema::tableExists($pdo, 'offer_settings')) { return; }
+    $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at)
+        VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW())
+        ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), updated_at=NOW()');
+    $stmt->execute([':k'=>$key, ':v'=>$value, ':t'=>self::normalizeType($type), ':l'=>($label ?: $key), ':d'=>$description]);
+}
+
 }

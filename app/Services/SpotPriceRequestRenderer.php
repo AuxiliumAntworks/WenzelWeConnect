@@ -6,9 +6,9 @@ namespace App\Services;
 final class SpotPriceRequestRenderer
 {
     public static function mailTemplateHtml(string $template, array $request, array $payload, array $user): string {
-        $template = wenzel_editorjs_apply_template_map($template, \App\Services\SpotPriceRequestService::mailTemplateMap($request, $payload, $user));
-        $body = wenzel_editorjs_to_html_mail($template);
-        return '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
+        $template = \App\Services\MailEditorService::applyMap($template, \App\Services\SpotPriceRequestService::mailTemplateMap($request, $payload, $user));
+        $body = \App\Services\MailEditorService::html($template);
+        return '<div style="'.\App\Services\MailStyleService::base().'">'.$body.'</div>';
     }
 
     public static function typeOptionsHtml(string $selected = 'ltl'): string {

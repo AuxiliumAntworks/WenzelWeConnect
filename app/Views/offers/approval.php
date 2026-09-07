@@ -72,7 +72,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
             <div class="w-small w-muted"><?= (int)$approvalCounts['approved'] ?> freigegeben · <?= (int)$approvalCounts['pending'] ?> offen</div>
         </div></div>
     </div>
-    <?php $approvalNoteHtml = wenzel_approval_note_html($offer['approval_note'] ?? ''); ?>
+    <?php $approvalNoteHtml = \App\Services\OfferApprovalService::noteHtml($offer['approval_note'] ?? ''); ?>
     <?php if ($approvalNoteHtml !== ''): ?><div class="uk-alert-primary uk-margin-top" uk-alert><strong>Letzte Rückmeldung:</strong><br><?= $approvalNoteHtml ?></div><?php endif; ?>
 </div>
 
@@ -88,7 +88,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
                     <td><strong><?= e((string)(($approvalRow['approver_name'] ?? '') ?: 'Kontakt #'.(int)$approvalRow['approver_contact_id'])) ?></strong><div class="w-small w-muted"><?= e((string)($approvalRow['approver_email'] ?? '')) ?></div></td>
                     <td><span class="uk-label <?= e($statusMeta[1]) ?>"><?= e($statusMeta[0]) ?></span></td>
                     <td><?= e($fmtDateTime($approvalRow['decided_at'] ?? '')) ?><div class="w-small w-muted"><?= e((string)($approvalRow['decided_by_name'] ?? '')) ?></div></td>
-                    <td><?= wenzel_approval_note_html($approvalRow['comment'] ?? '') ?: '<span class="w-muted">—</span>' ?></td>
+                    <td><?= \App\Services\OfferApprovalService::noteHtml($approvalRow['comment'] ?? '') ?: '<span class="w-muted">—</span>' ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -181,7 +181,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
     <?php if (!$logs): ?><div class="w-empty">Noch keine Freigabeereignisse vorhanden.</div>
     <?php else: ?><div class="uk-overflow-auto"><table class="uk-table uk-table-divider uk-table-small"><thead><tr><th>Zeit</th><th>Aktion</th><th>Benutzer</th><th>Freigebende Person</th><th>Rückmeldung</th></tr></thead><tbody>
     <?php foreach ($logs as $log): $logAction=(string)($log['action'] ?? ''); $logLabel=match($logAction){'requested'=>'Freigabe angefordert','approved'=>'Freigegeben','rejected'=>'Änderung angefordert','approved_partial'=>'Teilfreigabe','rejected_partial'=>'Teilablehnung',default=>$logAction}; ?>
-        <tr><td><?= e($fmtDateTime($log['created_at'] ?? '')) ?></td><td><strong><?= e($logLabel) ?></strong></td><td><?= e((string)(($log['user_name'] ?? '') ?: ($log['username'] ?? '—'))) ?></td><td><?= e((string)(($log['responsible_name'] ?? '') ?: '—')) ?></td><td><?= wenzel_approval_note_html($log['note'] ?? '') ?: '<span class="w-muted">—</span>' ?></td></tr>
+        <tr><td><?= e($fmtDateTime($log['created_at'] ?? '')) ?></td><td><strong><?= e($logLabel) ?></strong></td><td><?= e((string)(($log['user_name'] ?? '') ?: ($log['username'] ?? '—'))) ?></td><td><?= e((string)(($log['responsible_name'] ?? '') ?: '—')) ?></td><td><?= \App\Services\OfferApprovalService::noteHtml($log['note'] ?? '') ?: '<span class="w-muted">—</span>' ?></td></tr>
     <?php endforeach; ?></tbody></table></div><?php endif; ?>
 </div>
 

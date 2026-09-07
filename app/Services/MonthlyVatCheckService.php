@@ -979,7 +979,7 @@ final class MonthlyVatCheckService
             self::updateMailState($pdo, $runId, 'no_recipients', [], null, 'Keine gültigen Berichtsempfänger konfiguriert.');
             return ['ok'=>false,'status'=>'no_recipients','message'=>'Keine gültigen Berichtsempfänger konfiguriert.'];
         }
-        if (!function_exists('wenzel_send_mail_with_attachments')) {
+        if (!is_callable([\App\Services\MailDeliveryService::class, 'attachments'])) {
             $message = 'Die zentrale Mailfunktion ist nicht verfügbar.';
             self::updateMailState($pdo, $runId, 'failed', $recipients, null, $message);
             return ['ok'=>false,'status'=>'failed','message'=>$message];
@@ -1009,7 +1009,7 @@ final class MonthlyVatCheckService
         $replyTo = trim((string)($settings['offer_mail_reply_to_email'] ?? ($settings['offer_mail_reply_to'] ?? ''))) ?: $fromEmail;
         $bcc = trim((string)($settings['offer_mail_archive_bcc'] ?? ''));
         try {
-            $sent = \wenzel_send_mail_with_attachments(implode(', ', $recipients), $subject, $body, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true);
+            $sent = \App\Services\MailDeliveryService::attachments(implode(', ', $recipients), $subject, $body, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true);
             if (!$sent) { throw new RuntimeException('Die Mailfunktion hat den Versand nicht bestätigt.'); }
             self::updateMailState($pdo, $runId, 'sent', $recipients, date('Y-m-d H:i:s'), null);
             return ['ok'=>true,'status'=>'sent','recipients'=>$recipients];

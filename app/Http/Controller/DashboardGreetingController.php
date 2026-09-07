@@ -99,7 +99,7 @@ final class DashboardGreetingController extends AbstractController
                 'evening' => 'Abend',
             ];
             foreach ($settings as $scope => $value) {
-                \wenzel_offer_setting_save(
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(),
                     'dashboard_greeting_time_'.$scope.'_start',
                     $value,
                     'text',
@@ -112,11 +112,11 @@ final class DashboardGreetingController extends AbstractController
         }
 
         if ($action === 'save_ai_settings') {
-            \wenzel_offer_setting_save('dashboard_greeting_ai_endpoint', trim((string)($_POST['dashboard_greeting_ai_endpoint'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Endpunkt', 'OpenAI-kompatibler Chat-Completions-Endpunkt.');
-            \wenzel_offer_setting_save('dashboard_greeting_ai_model', trim((string)($_POST['dashboard_greeting_ai_model'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Modell', 'Modellname für die KI-Befüllung der Startseiten-Sprüche.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'dashboard_greeting_ai_endpoint', trim((string)($_POST['dashboard_greeting_ai_endpoint'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Endpunkt', 'OpenAI-kompatibler Chat-Completions-Endpunkt.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'dashboard_greeting_ai_model', trim((string)($_POST['dashboard_greeting_ai_model'] ?? '')), 'text', 'Startseiten-Begrüßung KI-Modell', 'Modellname für die KI-Befüllung der Startseiten-Sprüche.');
             $apiKey = trim((string)($_POST['dashboard_greeting_ai_api_key'] ?? ''));
             if ($apiKey !== '') {
-                \wenzel_offer_setting_save('dashboard_greeting_ai_api_key_encrypted', \wenzel_dashboard_greeting_ai_encrypt($apiKey), 'text', 'Startseiten-Begrüßung KI API-Key', 'Verschlüsselter API-Key für die KI-Befüllung.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'dashboard_greeting_ai_api_key_encrypted', \wenzel_dashboard_greeting_ai_encrypt($apiKey), 'text', 'Startseiten-Begrüßung KI API-Key', 'Verschlüsselter API-Key für die KI-Befüllung.');
             }
             Audit::log('dashboard.greetings.ai_settings_updated', \current_user_id(), 'offer_settings', 'dashboard_greetings_ai');
             $this->redirect('/admin/settings/dashboard-greetings?saved=1');

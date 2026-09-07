@@ -99,7 +99,7 @@ final class OfferCommentService
         if ($value === '') { return ''; }
         if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
             if (function_exists('editorjs_plain_text')) { return trim((string)editorjs_plain_text($value)); }
-            if (function_exists('wenzel_editorjs_to_plain_text')) { return trim((string)wenzel_editorjs_to_plain_text($value)); }
+            if (is_callable([\App\Services\MailEditorService::class, 'plain'])) { return trim((string)\App\Services\MailEditorService::plain($value)); }
         }
         $decoded = json_decode($value, true);
         if (is_array($decoded) && isset($decoded['blocks']) && is_array($decoded['blocks'])) {

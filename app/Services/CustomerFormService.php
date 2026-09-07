@@ -16,6 +16,7 @@ final class CustomerFormService
     ob_start();
     try {
     require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo(); $id=(int)($_GET['id'] ?? 0);
+    $canManageSales=SalesAssignmentPolicy::canManage();
     $hasCustomerRecovery=!empty($_SESSION['customer_form_recovery']) && is_array($_SESSION['customer_form_recovery']);
     $requestedNewsletterDeliveryId=max(0,(int)($_POST['newsletter_delivery_id'] ?? $_GET['newsletter_delivery_id'] ?? 0));
     $storedNewsletterDeliveryId=max(0,(int)($_SESSION['customer_form_newsletter_delivery_id'] ?? 0));
@@ -116,7 +117,7 @@ final class CustomerFormService
             'cas_notes'=>wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
             'parent_customer_id'=>(int)($_POST['parent_customer_id'] ?? 0) > 0 ? (int)$_POST['parent_customer_id'] : null,
             'default_processor_contact_id'=>\App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : null,
-            'default_sales_contact_id'=>\App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
+            'default_sales_contact_id'=>$canManageSales && \App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : null,
             'default_delivery_equipment'=>\App\Services\PublicRequestFormatter::equipmentNormalize((string)($_POST['default_delivery_equipment'] ?? '')),
             'default_loading_time_from'=>$loadingScheduleFirst['from'] ?: null,
             'default_loading_time_to'=>$loadingScheduleFirst['to'] ?: null,
@@ -125,6 +126,7 @@ final class CustomerFormService
             'created_by'=>current_user_id(),
             'updated_by'=>current_user_id(),
         ];
+        if (!$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
         $paymentTermsDaysRaw = trim((string)($_POST['payment_terms_days'] ?? ''));
         if ($paymentTermsDaysRaw !== '' && (!preg_match('/^\d+$/', $paymentTermsDaysRaw) || (int)$paymentTermsDaysRaw > 3650)) {
             $_SESSION['customer_upload_error'] = 'Das Netto-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.';
@@ -243,7 +245,7 @@ final class CustomerFormService
             $defaultProcessorId = \App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_processor_contact_id'] ?? 0), 'processor') ? (int)$_POST['default_processor_contact_id'] : 0;
             $defaultSalesId = \App\Services\OfferContactRoleService::isValid($pdo, (int)($_POST['default_sales_contact_id'] ?? 0), 'sales') ? (int)$_POST['default_sales_contact_id'] : 0;
             if (db_column_exists('customers','default_processor_contact_id')) { $defaultSets[] = 'default_processor_contact_id=:default_processor_contact_id'; $defaultParams[':default_processor_contact_id'] = $defaultProcessorId > 0 ? $defaultProcessorId : null; }
-            if (db_column_exists('customers','default_sales_contact_id')) { $defaultSets[] = 'default_sales_contact_id=:default_sales_contact_id'; $defaultParams[':default_sales_contact_id'] = $defaultSalesId > 0 ? $defaultSalesId : null; }
+            if ($canManageSales && db_column_exists('customers','default_sales_contact_id')) { $defaultSets[] = 'default_sales_contact_id=:default_sales_contact_id'; $defaultParams[':default_sales_contact_id'] = $defaultSalesId > 0 ? $defaultSalesId : null; }
             if ($defaultSets) { $pdo->prepare('UPDATE customers SET '.implode(', ', $defaultSets).' WHERE id=:id')->execute($defaultParams); }
         }
         if ($id > 0) {

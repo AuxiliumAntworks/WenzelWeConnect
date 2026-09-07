@@ -15,8 +15,6 @@ use App\Services\TrustedNetworkService;
 
 page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldung und persönliche Outlook-Kalender-Synchronisierung.');
     if (!empty($_GET['saved'])) { echo '<div class="uk-alert-success" uk-alert>Einstellungen gespeichert.</div>'; }
-    wenzel_lead_calendar_schema_ensure(Database::pdo());
-    $calendarConnection = wenzel_lead_m365_connection(Database::pdo(), current_user_id());
     if (isset($_GET['calendar_connected'])) { echo '<div class="uk-alert-success" uk-alert>Microsoft-Kalender wurde verbunden. Die Kalender <strong>Wenzel WeConnect</strong> und <strong>Wenzel WeLead</strong> wurden bereitgestellt.</div>'; }
     if (isset($_GET['calendar_pull_all'])) { echo '<div class="uk-alert-success" uk-alert>Outlook-Abgleich abgeschlossen: <strong>'.(int)($_GET['calendar_updated']??0).'</strong> aktualisiert, <strong>'.(int)($_GET['calendar_unchanged']??0).'</strong> unverändert, <strong>'.(int)($_GET['calendar_conflicts']??0).'</strong> Konflikte, <strong>'.(int)($_GET['calendar_deleted']??0).'</strong> in Outlook gelöscht, <strong>'.(int)($_GET['calendar_failed']??0).'</strong> Fehler.</div>'; }
     if (isset($_GET['calendar_disconnected'])) { echo '<div class="uk-alert-primary" uk-alert>Microsoft-Kalenderverbindung wurde getrennt.</div>'; }
@@ -34,7 +32,6 @@ page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldu
     echo '</div>';
     echo '<div class="w-small w-muted uk-margin-small-top">Aktuelle Domain: <code>'.e($m365CurrentBase).'</code> · Berechtigungen: <code>openid</code>, <code>email</code>, <code>profile</code>, <code>User.Read</code>. Kein Slash am Ende.</div>';
     echo '</div>';
-    $leadCalendarRedirectUri = wenzel_lead_m365_redirect_uri();
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove-bottom">Kalender-Synchronisierung</h3><p class="w-card-subtitle uk-margin-small-top">Persönliche Microsoft-365-Verbindung für zwei Lead-Kalender: <strong>Wenzel WeConnect</strong> für Termine und <strong>Wenzel WeLead</strong> für alle anderen Leads.</p></div><div>';
     echo $calendarConnection

@@ -491,10 +491,10 @@ final class ContactDataCompletionService
         $replyTo = self::setting('offer_mail_reply_to_email', $fromEmail);
         $bcc = trim(self::setting('offer_mail_archive_bcc', ''));
         $body = '<div style="'.self::mailBaseStyle().'">'.self::mailTextToHtml($bodyText).'</div>';
-        if (!function_exists('wenzel_send_mail_text')) {
-            throw new RuntimeException('Mailfunktion wenzel_send_mail_text ist nicht verfügbar.');
+        if (!is_callable([\App\Services\MailDeliveryService::class, 'text'])) {
+            throw new RuntimeException('Mailfunktion \App\Services\MailDeliveryService::text ist nicht verfügbar.');
         }
-        if (!wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
+        if (!\App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
             throw new RuntimeException('Mail konnte nicht übergeben werden.');
         }
     }

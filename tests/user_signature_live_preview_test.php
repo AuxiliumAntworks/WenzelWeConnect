@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $controller = (string)file_get_contents($root.'/app/Http/Controller/UserSignatureController.php');
+$controller .= file_get_contents($root.'/app/Views/users/signature.php');
 
 foreach ([
     'uk-grid-small w-signature-layout-grid',

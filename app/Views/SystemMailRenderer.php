@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Views;
+
+
+final class SystemMailRenderer
+{
+    public static function plainToHtml(string $body, string $baseStyle): string {
+        $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
+        if ($body === '') { return ''; }
+        $paragraphs = preg_split('/\n{2,}/', $body) ?: [];
+        $html = [];
+        foreach ($paragraphs as $paragraph) {
+            $lines = array_values(array_filter(array_map('trim', explode("\n", trim($paragraph))), static fn($line) => $line !== ''));
+            if (!$lines) { continue; }
+            $lineHtml = [];
+            foreach ($lines as $line) {
+                if (preg_match('~^https?://[^\s]+$~i', $line)) {
+                    $lineHtml[] = '<a href="'.e($line).'" style="color:#111429;font-weight:800;text-decoration:underline;">'.e($line).'</a>';
+                } else {
+                    $lineHtml[] = e($line);
+                }
+            }
+            $html[] = '<p style="'.$baseStyle.';margin:0 0 14px;color:#273044;">'.implode('<br>', $lineHtml).'</p>';
+        }
+        return implode('', $html);
+    }
+
+    public static function html(string $subject, string $bodyHtml, array $appearance): string {
+        extract($appearance, EXTR_SKIP);
+        $logoHtml = $logoUrl !== ''
+            ? '<img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
+            : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
+        $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div>' : '';
+        $subjectMarginTop = $eyebrow !== '' ? '18px' : '0';
+        return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;">'.$logoHtml.'</td></tr><tr><td style="padding:26px 28px 24px;">'.$eyebrowHtml.'<h1 style="font-size:24px;line-height:1.25;margin:'.$subjectMarginTop.' 0 16px;color:#111429;">'.e($subject).'</h1><div style="'.$baseStyle.';color:#273044;">'.$bodyHtml.'</div></td></tr>'.($footer !== '' ? '<tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">'.$footerHtml.'</td></tr>' : '').'</table></td></tr></table></div>';
+    }
+}

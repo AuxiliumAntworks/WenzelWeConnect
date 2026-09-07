@@ -25,6 +25,7 @@ final class OfferStatusTestPdo extends \Pdo\Sqlite
         } elseif (preg_match('/^SHOW COLUMNS FROM (\w+) LIKE (.+)$/', $query, $m)) {
             $query = 'SELECT name FROM pragma_table_info('.$this->quote($m[1]).') WHERE name LIKE '.$m[2];
         }
+        if(preg_match('/^SHOW COLUMNS FROM `?(\w+)`?$/',$query,$m)){$query='SELECT name AS Field FROM pragma_table_info('.$this->quote($m[1]).')';}
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false {
@@ -35,6 +36,7 @@ final class OfferStatusTestPdo extends \Pdo\Sqlite
             $query = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT(status_key) DO UPDATE SET', $query);
             $query = preg_replace('/VALUES\((\w+)\)/', 'excluded.$1', $query);
         }
+        $query=preg_replace('/ FOR UPDATE\b/','',$query);
         return parent::prepare($query, $options);
     }
     public function exec(string $statement): int|false {

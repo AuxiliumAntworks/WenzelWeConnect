@@ -62,6 +62,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
         return $fetchMode === null ? parent::query($query) : parent::query($query, $fetchMode, ...$fetchModeArgs);
     }
     public function prepare(string $query, array $options = []): PDOStatement|false {
+        $query=preg_replace('/ FOR UPDATE\b/', '', $query);
         // SQLite expresses MySQL's joined UPDATE as an ID subquery. Preserve the
         // original LEFT JOIN and every offer/enabled/status/classification filter.
         if (preg_match('/^UPDATE offer_block_instances obi\s+LEFT JOIN offer_blocks ob ON ob.id=obi.block_id\s+SET (.*?)\s+WHERE (.*)$/s', $query, $match)) {

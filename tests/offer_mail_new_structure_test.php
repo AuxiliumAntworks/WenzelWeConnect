@@ -16,15 +16,15 @@ foreach ([$controller, $legacy, $pageService, $sendService, $view] as $source) {
 if (str_contains($legacy, 'function wenzel_offer_send_mail_page_dispatch')) {
     throw new RuntimeException('legacy offer mail dispatcher must be removed');
 }
-foreach (['/admin/offers/send-mail', '/admin/offers/send-link-mail', '/admin/offers/send-internal-mail'] as $path) {
-    if (!str_contains($controller, "handle('".$path."')")) {
+foreach (['pdf', 'link', 'internal'] as $path) {
+    if (!str_contains($controller, "send('".$path."')")) {
         throw new RuntimeException('offer mail controller integration missing: '.$path);
     }
 }
 if (!str_contains($pageService, 'final class OfferMailPageService')
     || !str_contains($sendService, 'final class OfferMailSendService')
-    || !str_contains($sendService, 'OfferPdfArchiveService::snapshot(')
-    || !str_contains($view, 'wenzel_m365_sender_select_html(')) {
+    || !str_contains((string)file_get_contents($root.'/app/Services/OfferMailConsequenceService.php'), 'OfferPdfArchiveService::snapshot(')
+    || !str_contains($view, '\App\Views\M365MailboxRenderer::senderSelect(')) {
     throw new RuntimeException('offer mail page/service/view split incomplete');
 }
 

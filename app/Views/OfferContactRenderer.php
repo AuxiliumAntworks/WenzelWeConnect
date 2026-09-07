@@ -157,7 +157,8 @@ final class OfferContactRenderer
         $derivedAreaLeadContexts = $isPureDailyPriceOffer
             ? []
             : \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, (array)($selected['dispatcher'] ?? []));
-        return (new ViewRenderer())->render('offers/contact/assignment-editor', compact('roles','isPureDailyPriceOffer','selected','pdf','derivedAreaLeadContexts'));
+        $canManageSales=\App\Services\SalesAssignmentPolicy::canManage();
+        return (new ViewRenderer())->render('offers/contact/assignment-editor', compact('canManageSales','roles','isPureDailyPriceOffer','selected','pdf','derivedAreaLeadContexts'));
     }
 
     public static function customerDefaultCards(PDO $pdo, array $customer): string {

@@ -21,7 +21,7 @@ use App\Help\HelpService;
 
 return static function (): void {
     require_login();$pdo=Database::pdo();$userId=(int)(current_user_id()??0);$connectionId=(int)($_GET['connection_id']??0);
-    try{$connection=wenzel_m365_profile_connection($pdo,$userId,$connectionId);if(!$connection||(int)$connection['id']!==$connectionId)throw new RuntimeException('Microsoft-Verbindung nicht gefunden.');$access=wenzel_m365_mail_access_token($pdo,$userId,$connectionId);$photo=wenzel_graph_binary_request('https://graph.microsoft.com/v1.0/me/photo/%24value',$access);$mime=strtolower(trim(explode(';',(string)$photo['content_type'])[0]));if(!in_array($mime,['image/jpeg','image/png','image/gif','image/webp'],true))$mime='image/jpeg';header('Content-Type: '.$mime);header('Cache-Control: private, max-age=300');header('X-Content-Type-Options: nosniff');echo $photo['body'];exit;}
+    try{$connection=\App\Services\M365ProfileService::connection($pdo,$userId,$connectionId);if(!$connection||(int)$connection['id']!==$connectionId)throw new RuntimeException('Microsoft-Verbindung nicht gefunden.');$access=\App\Services\M365ConnectionTokenService::accessToken($pdo,$userId,$connectionId);$photo=\App\Services\GraphClient::binary('https://graph.microsoft.com/v1.0/me/photo/%24value',$access);$mime=strtolower(trim(explode(';',(string)$photo['content_type'])[0]));if(!in_array($mime,['image/jpeg','image/png','image/gif','image/webp'],true))$mime='image/jpeg';header('Content-Type: '.$mime);header('Cache-Control: private, max-age=300');header('X-Content-Type-Options: nosniff');echo $photo['body'];exit;}
     catch(Throwable $e){http_response_code(404);exit;}
 
 };

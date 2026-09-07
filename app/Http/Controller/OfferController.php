@@ -62,7 +62,7 @@ final class OfferController extends AbstractController
 
     private function offerShow(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); OfferVisibilitySchemaService::ensure($pdo); $id=(int)($_GET['id'] ?? 0);
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo); OfferVisibilitySchemaService::ensure($pdo); $id=(int)($_GET['id'] ?? 0);
         $debugShow = isset($_GET['debug']);
         $dataService=new OfferShowDataService();try{$o=$dataService->offer($pdo,$id);}catch(Throwable $e){http_response_code(str_contains($e->getMessage(),'nicht gefunden')?404:500);echo $this->render('offers/show-error',['message'=>$e->getMessage()]);return;}
         \App\Services\OfferEditSchemaService::ensure($pdo);\App\Http\OfferEditAccess::handleUnlock($pdo,(int)$o['id']);
@@ -132,7 +132,12 @@ final class OfferController extends AbstractController
 
     public function approval(): void
     {
-        (new OfferApprovalPageService())->handle();
+        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready();
+        $id = (int)($_GET['id'] ?? 0);
+        if ($id <= 0) { http_response_code(400); exit('id fehlt'); }
+        $data = (new OfferApprovalPageService())->data(Database::pdo(), $id, Auth::user() ?: [], Auth::isSuperadmin());
+        if ($data === null) { http_response_code(404); exit('Angebot nicht gefunden'); }
+        echo (new \App\Views\ViewRenderer())->render('offers/approval', $data);
     }
 
     public function pdf(): void
@@ -146,7 +151,7 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
-        \wenzel_offer_approval_schema_ensure($pdo);
+        \App\Services\OfferApprovalSchemaService::ensure($pdo);
         $offerId = (int)($_GET['id'] ?? 0);
 
         try {
@@ -176,7 +181,7 @@ final class OfferController extends AbstractController
             'archives' => $archives,
             'statusOptions' => $statusOptions,
             'statusLabel' => $statusOptions[$statusKey] ?? $statusKey,
-            'approvalMeta' => \wenzel_offer_approval_status_meta(\wenzel_offer_approval_status($offer)),
+            'approvalMeta' => \App\Services\OfferApprovalService::statusMeta(\App\Services\OfferApprovalService::status($offer)),
         ]);
     }
 
@@ -192,12 +197,12 @@ final class OfferController extends AbstractController
 
     public function sendMail(): void
     {
-        (new OfferMailPageService())->handle('/admin/offers/send-mail');
+        (new OfferMailController())->send('pdf');
     }
 
     public function sendLinkMail(): void
     {
-        (new OfferMailPageService())->handle('/admin/offers/send-link-mail');
+        (new OfferMailController())->send('link');
     }
 
     public function freightPdfCheck(): void
@@ -284,7 +289,16 @@ final class OfferController extends AbstractController
     public function customerSearch(): void { (new OfferLookupService())->customers(); }
     public function contactSearch(): void { (new OfferLookupService())->contacts(); }
     public function addressSearch(): void { (new OfferLookupService())->addresses(); }
-    public function statusUpdate(): void { (new OfferLifecycleActionService())->updateStatus(); }
+    public function statusUpdate(): void
+    {
+        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready(); \csrf_check();
+        $id = (int)($_POST['offer_id'] ?? 0);
+        $result = (new \App\Services\OfferStatusTransitionService())->update(Database::pdo(), $_POST, \current_user_id());
+        if ($result['error'] === 'missing') { $this->redirect('/admin/offers?status_error=missing'); }
+        if ($result['error'] === 'rejection_reason') { $this->redirect('/admin/offers/show?id='.$id.'&status_error=rejection_reason#offer-rejection-modal'); }
+        if ($result['error'] !== '') { $this->redirect('/admin/offers/show?id='.$id.'&status_error=1'); }
+        $this->redirect('/admin/offers/show?id='.$id.'&status_saved=1'.($result['archive_error'] !== '' ? '&pdf_archive_error=1' : ($result['archived'] ? '&pdf_archived=1' : '')));
+    }
     public function operationalDataUpdate(): void
     {
         \require_login();
@@ -444,106 +458,25 @@ final class OfferController extends AbstractController
 
     private function handleApprovalAction(string $action): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \wenzel_offer_approval_schema_ensure($pdo);
-        $offerId=(int)($_POST['offer_id'] ?? 0);
-        if($offerId<=0){http_response_code(400);echo 'offer_id fehlt';return;}
-        $note=\wenzel_approval_note_plain((string)($_POST['approval_note'] ?? ''));
+        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready(); \csrf_check();
+        $offerId = (int)($_POST['offer_id'] ?? 0);
+        if ($offerId <= 0) { http_response_code(400); echo 'offer_id fehlt'; return; }
         try {
-            if($action==='request'){
-                $approverIds=array_values(array_unique(array_filter(array_map('intval',(array)($_POST['approver_contact_ids'] ?? [])))));
-                if(!$approverIds){\redirect('/admin/offers/approval?id='.$offerId.'&approval_error=approvers');}
-                $approvalMode=(string)($_POST['approval_mode'] ?? 'all');
-                if(!in_array($approvalMode,['all','any'],true)){$approvalMode='all';}
-                $contactPlaceholders=[];$contactParams=[];
-                foreach($approverIds as $index=>$approverId){$key=':approver_'.$index;$contactPlaceholders[]=$key;$contactParams[$key]=$approverId;}
-                $contactStmt=$pdo->prepare('SELECT id FROM wenzel_contacts WHERE is_active=1 AND id IN ('.implode(',',$contactPlaceholders).')');
-                $contactStmt->execute($contactParams);
-                $validApproverIds=array_values(array_unique(array_map('intval',$contactStmt->fetchAll(\PDO::FETCH_COLUMN) ?: [])));
-                sort($approverIds);sort($validApproverIds);
-                if($validApproverIds!==$approverIds){\redirect('/admin/offers/approval?id='.$offerId.'&approval_error=approvers');}
-                $userId=\current_user_id();
-                $pdo->beginTransaction();
-                $lock=$pdo->prepare('SELECT id FROM offers WHERE id=:id FOR UPDATE');$lock->execute([':id'=>$offerId]);
-                if(!$lock->fetchColumn()){throw new \RuntimeException('Angebot wurde nicht gefunden.');}
-                $pdo->prepare('DELETE FROM offer_approvals WHERE offer_id=:offer_id')->execute([':offer_id'=>$offerId]);
-                $insert=$pdo->prepare('INSERT INTO offer_approvals (offer_id,approver_contact_id,status,created_at,updated_at) VALUES (:offer_id,:approver_id,"pending",NOW(),NOW())');
-                foreach($approverIds as $approverId){$insert->execute([':offer_id'=>$offerId,':approver_id'=>$approverId]);}
-                $stmt=$pdo->prepare('UPDATE offers SET status=IF(status IN ("accepted","rejected","expired","cancelled","archived"),status,"approval_pending"),approval_status="requested",approval_mode=:approval_mode,approval_responsible_contact_id=:legacy_approver,approval_requested_by=:requested_by,approval_requested_at=NOW(),approval_decided_by=NULL,approval_decided_at=NULL,approval_note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id');
-                $stmt->execute([':approval_mode'=>$approvalMode,':legacy_approver'=>$approverIds[0],':requested_by'=>$userId,':note'=>$note,':updated_by'=>$userId,':id'=>$offerId]);
-                $pdo->commit();
-                $mailErrors=[];
-                foreach($approverIds as $approverId){
-                    $mail=\wenzel_offer_approval_request_mail($pdo,$offerId,$approverId,$note);
-                    $logNote=$mail['ok']?$note:trim($note."\n\nMailversand Fehler: ".(string)($mail['error'] ?? ''));
-                    \wenzel_offer_approval_log($pdo,$offerId,'requested',$approverId,$logNote);
-                    if(!$mail['ok']){$mailErrors[]=(string)($mail['error'] ?? 'Unbekannter Mailfehler');}
-                }
-                Audit::log('offer.approval.requested',$userId,'offer',(string)$offerId,['approver_contact_ids'=>$approverIds,'approval_mode'=>$approvalMode,'mail_sent'=>!$mailErrors,'mail_errors'=>$mailErrors]);
-                \redirect('/admin/offers/approval?id='.$offerId.'&approval_requested=1'.(!$mailErrors?'&approval_mail_sent=1':'&approval_mail_error=1'));
-            }
-            if(!in_array($action,['approve','reject'],true)){throw new \RuntimeException('Unbekannte Freigabeaktion.');}
-            $userId=\current_user_id();
-            $contactIds=\wenzel_offer_current_user_approval_contact_ids($pdo,Auth::user() ?: []);
-            $superadminOverride=$action==='approve' && Auth::isSuperadmin($userId);
-            if(!$contactIds && !$superadminOverride){\redirect('/admin/offers/approval?id='.$offerId.'&approval_error=not_assigned');}
-            $pdo->beginTransaction();
-            $offerStmt=$pdo->prepare('SELECT id,approval_status,approval_mode,status FROM offers WHERE id=:id FOR UPDATE');
-            $offerStmt->execute([':id'=>$offerId]);$lockedOffer=$offerStmt->fetch();
-            if(!$lockedOffer){throw new \RuntimeException('Angebot wurde nicht gefunden.');}
-            if((string)$lockedOffer['approval_status']!=='requested'){$pdo->rollBack();\redirect('/admin/offers/approval?id='.$offerId.'&approval_already_decided=1');}
-            $approvalRow=null;
-            if(!$superadminOverride){
-                $decisionPlaceholders=[];$decisionParams=[':offer_id'=>$offerId];
-                foreach($contactIds as $index=>$contactId){$key=':decision_contact_'.$index;$decisionPlaceholders[]=$key;$decisionParams[$key]=$contactId;}
-                $decisionStmt=$pdo->prepare('SELECT * FROM offer_approvals WHERE offer_id=:offer_id AND status="pending" AND approver_contact_id IN ('.implode(',',$decisionPlaceholders).') ORDER BY id LIMIT 1 FOR UPDATE');
-                $decisionStmt->execute($decisionParams);$approvalRow=$decisionStmt->fetch();
-                if(!$approvalRow){$pdo->rollBack();\redirect('/admin/offers/approval?id='.$offerId.'&approval_error=not_assigned');}
-                $rowStatus=$action==='approve'?'approved':'rejected';
-                $pdo->prepare('UPDATE offer_approvals SET status=:status,decided_by_user_id=:user_id,comment=:comment,decided_at=NOW(),updated_at=NOW() WHERE id=:id')->execute([
-                    ':status'=>$rowStatus,':user_id'=>$userId,':comment'=>$note,':id'=>(int)$approvalRow['id'],
-                ]);
-            }
-            $mode=in_array((string)($lockedOffer['approval_mode'] ?? ''),['all','any'],true)?(string)$lockedOffer['approval_mode']:'all';
-            $pendingStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_approvals WHERE offer_id=:offer_id AND status="pending"');
-            $pendingStmt->execute([':offer_id'=>$offerId]);$pendingCount=(int)$pendingStmt->fetchColumn();
-            $finalStatus=null;
-            if($superadminOverride){$finalStatus='approved';}
-            elseif($mode==='any' && $action==='approve'){$finalStatus='approved';}
-            elseif($mode==='all' && $action==='reject'){$finalStatus='rejected';}
-            elseif($pendingCount===0){$finalStatus=$action==='approve'?'approved':'rejected';}
-            if($finalStatus!==null){
-                $offerStatusSql=$finalStatus==='approved'?'"approved"':'IF(status="approval_pending","review",status)';
-                $pdo->prepare('UPDATE offers SET status='.$offerStatusSql.',approval_status=:approval_status,approval_decided_by=:decided_by,approval_decided_at=NOW(),approval_note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([
-                    ':approval_status'=>$finalStatus,':decided_by'=>$userId,':note'=>$note,':updated_by'=>$userId,':id'=>$offerId,
-                ]);
-                $pdo->prepare('UPDATE offer_approvals SET status="not_required",updated_at=NOW() WHERE offer_id=:offer_id AND status="pending"')->execute([':offer_id'=>$offerId]);
-            }else{
-                $pdo->prepare('UPDATE offers SET approval_note=:note,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute([':note'=>$note,':updated_by'=>$userId,':id'=>$offerId]);
-            }
-            $pdo->commit();
-            $decisionContactId=$approvalRow ? (int)$approvalRow['approver_contact_id'] : null;
-            if($finalStatus===null){
-                $partialAction=$action==='approve'?'approved_partial':'rejected_partial';
-                \wenzel_offer_approval_log($pdo,$offerId,$partialAction,$decisionContactId,$note);
-                Audit::log('offer.approval.'.$partialAction,$userId,'offer',(string)$offerId,['approver_contact_id'=>$decisionContactId,'approval_mode'=>$mode,'pending_count'=>$pendingCount]);
-                \redirect('/admin/offers/approval?id='.$offerId.'&approval_decision_saved=1');
-            }
-            if($finalStatus==='rejected'){
-                \wenzel_offer_approval_log($pdo,$offerId,'rejected',$decisionContactId,$note);
-                Audit::log('offer.approval.rejected',$userId,'offer',(string)$offerId,['approver_contact_id'=>$decisionContactId,'approval_mode'=>$mode]);
-                \redirect('/admin/offers/show?id='.$offerId.'&approval_rejected=1');
-            }
-            $archiveError='';try{\App\Services\OfferPdfArchiveService::snapshot($pdo,$offerId,'approved', \current_user_id());}catch(\Throwable $e){$archiveError=$e->getMessage();error_log('Offer approval PDF archive failed: '.$archiveError);}
-            $mail=\wenzel_offer_approval_granted_mail($pdo,$offerId,$note);
-            $logNote=$mail['ok']?$note:trim($note."\n\nBenachrichtigung Fehler: ".(string)($mail['error'] ?? ''));
-            \wenzel_offer_approval_log($pdo,$offerId,'approved',$decisionContactId,$logNote);
-            Audit::log('offer.approval.approved',$userId,'offer',(string)$offerId,['approver_contact_id'=>$decisionContactId,'approval_mode'=>$mode,'superadmin_override'=>$superadminOverride,'notification_sent'=>$mail['ok'],'notification_to'=>$mail['to'] ?? '','notification_cc'=>$mail['cc'] ?? '','notification_recipients'=>$mail['recipients'] ?? [],'notification_error'=>$mail['error'] ?? '']);
-            \redirect('/admin/offers/show?id='.$offerId.'&approval_approved=1'.($mail['ok']?'&approval_notice_sent=1':'&approval_notice_error=1').($archiveError!==''?'&pdf_archive_error=1':'&pdf_archived=1'));
-        } catch(\Throwable $e) {
-            if($pdo->inTransaction()){$pdo->rollBack();}
-            $reference='APPROVAL-'.date('Ymd-His').'-'.substr(hash('sha256',$e->getMessage().microtime(true)),0,8);
-            error_log($reference.' '.$e->getMessage()."\n".$e->getTraceAsString());
-            \redirect('/admin/offers/approval?id='.$offerId.'&approval_action_error=1&ref='.urlencode($reference));
+            $result = (new \App\Services\OfferApprovalActionService())->execute(Database::pdo(), $offerId, $action, $_POST, Auth::user() ?: [], Auth::isSuperadmin());
+            $query = match ($result['outcome']) {
+                'approvers', 'not_assigned' => ['approval_error'=>$result['outcome']],
+                'requested' => ['approval_requested'=>1, $result['mail_ok'] ? 'approval_mail_sent' : 'approval_mail_error'=>1],
+                'already_decided' => ['approval_already_decided'=>1],
+                'partial' => ['approval_decision_saved'=>1],
+                'rejected' => ['approval_rejected'=>1],
+                'approved' => ['approval_approved'=>1, $result['mail_ok'] ? 'approval_notice_sent' : 'approval_notice_error'=>1, $result['archive_error'] !== '' ? 'pdf_archive_error' : 'pdf_archived'=>1],
+            };
+            $page = in_array($result['outcome'], ['approved','rejected'], true) ? 'show' : 'approval';
+            $this->redirect('/admin/offers/'.$page.'?'.http_build_query(['id'=>$offerId]+$query));
+        } catch (\Throwable $error) {
+            $reference = 'APPROVAL-'.date('Ymd-His').'-'.substr(hash('sha256', $error->getMessage().microtime(true)), 0, 8);
+            error_log($reference.' '.$error->getMessage()."\n".$error->getTraceAsString());
+            $this->redirect('/admin/offers/approval?id='.$offerId.'&approval_action_error=1&ref='.urlencode($reference));
         }
     }
 
@@ -601,7 +534,7 @@ final class OfferController extends AbstractController
 
     public function sendInternalMail(): void
     {
-        (new OfferMailPageService())->handle('/admin/offers/send-internal-mail');
+        (new OfferMailController())->send('internal');
     }
 
     public function publicPortal(): void
@@ -622,7 +555,7 @@ final class OfferController extends AbstractController
     private function offerForm(): void
     {
         try{
-            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
+            \require_offers_ready();$pdo=Database::pdo();\App\Services\OfferApprovalSchemaService::ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
             $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
@@ -630,8 +563,8 @@ final class OfferController extends AbstractController
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
             if ($id > 0 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && !\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft'))) { \App\Http\OfferEditAccess::handleUnlock($pdo, $id); }
             $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id]);return;}
-            $formData=(new OfferFormDataService())->load($pdo,$id,$offer);extract($formData,EXTR_SKIP);
-            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\wenzel_admin_url_with_query($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST);}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\wenzel_admin_url_with_query('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\wenzel_admin_url_with_query($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
+            $formData=(new OfferFormDataService())->load($pdo,$id,$offer,\App\Services\SalesAssignmentPolicy::canManage());extract($formData,EXTR_SKIP);
+            if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\wenzel_admin_url_with_query($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST,\App\Services\SalesAssignmentPolicy::canManage());}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\wenzel_admin_url_with_query('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\wenzel_admin_url_with_query($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
             $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
             $statusSelection = \App\Services\OfferStatusService::selection(\App\Services\OfferStatusService::options($pdo), (string)($offer['status'] ?? 'draft'));
             $offerFormStatusOptions = $statusSelection['options'];
@@ -1053,7 +986,7 @@ final class OfferController extends AbstractController
         $pdo = Database::pdo();
         OfferCompanyService::ensureSchema($pdo);
         OfferVisibilitySchemaService::ensure($pdo);
-        \wenzel_offer_approval_schema_ensure($pdo);
+        \App\Services\OfferApprovalSchemaService::ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
@@ -1077,7 +1010,7 @@ final class OfferController extends AbstractController
             $where[] = '('.implode(' OR ', $offerListScope['where']).')';
             $params = array_merge($params, $offerListScope['params']);
         } elseif ($approvalScopeActive) {
-            $approvalContactIds = \wenzel_offer_current_user_approval_contact_ids($pdo, Auth::user() ?: []);
+            $approvalContactIds = \App\Services\OfferApprovalDataService::userContactIds($pdo, Auth::user() ?: []);
             $approvalContactLabels = \wenzel_offer_contact_labels($pdo, $approvalContactIds);
             if ($approvalSchemaReady && $approvalContactIds) {
                 $placeholders = [];
@@ -1155,7 +1088,7 @@ final class OfferController extends AbstractController
     }
     private function cloneOffer(string $path): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); \App\Services\OfferApprovalSchemaService::ensure($pdo);
         $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
         if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
         try {

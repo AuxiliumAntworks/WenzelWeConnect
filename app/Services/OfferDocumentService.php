@@ -74,12 +74,12 @@ final class OfferDocumentService
         try {
             $offerStmt=$pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');$offerStmt->execute([':id'=>$offerId]);
             if(!$offerStmt->fetchColumn()||$messageId===''){throw new RuntimeException('Angebot oder Nachricht wurde nicht gefunden.');}
-            $selection=wenzel_m365_mail_selection($pdo,(int)(current_user_id() ?: 0),(int)($_GET['connection_id'] ?? 0),(int)($_GET['mailbox_id'] ?? 0),trim((string)($_GET['folder_id'] ?? '')));
+            $selection=\App\Services\M365SelectionService::selection($pdo,(int)(current_user_id() ?: 0),(int)($_GET['connection_id'] ?? 0),(int)($_GET['mailbox_id'] ?? 0),trim((string)($_GET['folder_id'] ?? '')));
             $mailbox=$selection['mailbox'] ?? null;if(!$mailbox){throw new RuntimeException('Das Quellpostfach ist nicht verfügbar.');}
-            $access=wenzel_m365_mail_access_token($pdo,(int)(current_user_id() ?: 0),(int)$selection['connection_id']);
-            $meta=wenzel_graph_request('GET',wenzel_m365_mail_message_url($mailbox,$messageId).'?%24select='.rawurlencode('subject'),$access);
-            $mime=wenzel_graph_request_raw(wenzel_m365_mail_message_url($mailbox,$messageId,'/$value'),$access,'message/rfc822');
-            $stored=wenzel_offer_store_source_mail($pdo,$offerId,$mime,(string)($meta['subject'] ?? 'Kundenmail'));
+            $access=\App\Services\M365ConnectionTokenService::accessToken($pdo,(int)(current_user_id() ?: 0),(int)$selection['connection_id']);
+            $meta=\App\Services\GraphClient::request('GET',\App\Services\M365MailboxService::messageUrl($mailbox,$messageId).'?%24select='.rawurlencode('subject'),$access);
+            $mime=\App\Services\GraphClient::raw(\App\Services\M365MailboxService::messageUrl($mailbox,$messageId,'/$value'),$access,'message/rfc822');
+            $stored=\App\Services\OfferSourceMailStorageService::store($pdo,$offerId,$mime,(string)($meta['subject'] ?? 'Kundenmail'), actorId: \current_user_id());
             Audit::log('offer.source_mail.saved',current_user_id(),'offer',(string)$offerId,['message_id'=>$messageId,'document_id'=>(int)$stored['id'],'sha256'=>(string)$stored['sha256'],'size'=>(int)$stored['size']]);
             redirect('/admin/offers/documents?id='.$offerId.'&mail_saved=1');
         } catch(Throwable $e) { redirect('/admin/offers/documents?id='.$offerId.'&mail_error='.rawurlencode($e->getMessage())); }

@@ -610,7 +610,7 @@ final class LeadController extends AbstractController
                     $pdo->prepare('UPDATE leads SET completed_at=CASE WHEN status_code IN ("completed","cancelled") THEN NULL ELSE completed_at END,status_code=CASE WHEN status_code IN ("completed","cancelled") THEN "open" ELSE status_code END,updated_at=NOW() WHERE id=:lead_id')->execute([':lead_id'=>$leadId]);
                 }
                 Audit::log('lead.entry.created',$entryUserId,'lead',(string)$leadId,['entry_length'=>mb_strlen($entryText),'result_code'=>$entryResultCode,'follow_up_at'=>$entryFollowUpAt]);
-                $entrySummary=wenzel_editorjs_to_plain_text($entryText);
+                $entrySummary=\App\Services\MailEditorService::plain($entryText);
                 wenzel_lead_notify_responsible($pdo,$leadId,$entryUserId,'Neuer Verlaufseintrag: '.mb_substr($entrySummary,0,450));
                 $calendarQuery='';
                 if($entryFollowUpAt!==null){
@@ -646,7 +646,7 @@ final class LeadController extends AbstractController
                 $pdo->prepare('INSERT INTO lead_entry_comments (lead_entry_id,lead_id,user_id,comment_text,created_at) VALUES (:entry_id,:lead_id,:user_id,:comment_text,NOW())')->execute([':entry_id'=>$entryId,':lead_id'=>$leadId,':user_id'=>$currentUid?:null,':comment_text'=>$commentText]);
                 $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$currentUid?:null,':lead_id'=>$leadId]);
                 Audit::log('lead.entry.comment.created',$currentUid?:null,'lead',(string)$leadId,['entry_id'=>$entryId,'comment_length'=>mb_strlen($commentText)]);
-                wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Kommentar ergänzt: '.mb_substr(wenzel_editorjs_to_plain_text($commentText),0,450));
+                wenzel_lead_notify_responsible($pdo,$leadId,$currentUid,'Kommentar ergänzt: '.mb_substr(\App\Services\MailEditorService::plain($commentText),0,450));
                 redirect('/admin/leads/show?id='.$leadId.'&comment_saved=1#lead-entry-'.$entryId);
             }
             $isEntryUpdateRequest =

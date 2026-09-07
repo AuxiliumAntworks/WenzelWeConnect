@@ -58,9 +58,8 @@ final class LeadCalendarIntegrationService
             $this->json(403, ['ok' => false, 'error' => 'forbidden', 'hint' => 'Der übergebene Schlüssel stimmt nicht mit dem System-Cron-Schlüssel überein.']);
         }
         $deadline = microtime(true) + 30.0;
-        $hadGraphDeadline = array_key_exists('wenzel_graph_request_deadline', $GLOBALS);
-        $previousGraphDeadline = $GLOBALS['wenzel_graph_request_deadline'] ?? null;
-        $GLOBALS['wenzel_graph_request_deadline'] = $deadline;
+        $previousGraphDeadline = GraphClient::deadline();
+        GraphClient::setDeadline($deadline);
         try {
             $result = wenzel_lead_calendar_auto_run(Database::pdo(), !empty($_GET['force']), $deadline);
             $status = 200;
@@ -69,11 +68,7 @@ final class LeadCalendarIntegrationService
             $status = 500;
             $payload = ['ok' => false, 'error' => $exception->getMessage()];
         } finally {
-            if ($hadGraphDeadline) {
-                $GLOBALS['wenzel_graph_request_deadline'] = $previousGraphDeadline;
-            } else {
-                unset($GLOBALS['wenzel_graph_request_deadline']);
-            }
+            GraphClient::setDeadline($previousGraphDeadline);
         }
         $this->json($status, $payload);
     }

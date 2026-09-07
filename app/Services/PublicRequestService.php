@@ -196,8 +196,7 @@ final class PublicRequestService
                 $leadId = $created['lead_id'];
             }catch(Throwable $e){$errors[]='Die Anfrage konnte nicht gespeichert werden. Bitte später erneut versuchen.';error_log('public request failed: '.$e->getMessage());}
             if(!$errors){
-                $configuredFromEmail=trim((string)offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com')) ?: 'angebote@wenzel-logistics.com';
-                $internalTo=trim((string)offer_setting_value('public_request_internal_to', offer_setting_value('offer_mail_reply_to_email', $configuredFromEmail)));
+                $internalTo=PublicRequestSettingsService::internalRecipient($requestKind);
                 $leadUrl=$baseUrl.'/admin/leads/show?id='.(int)($leadId ?? 0);
                 $map=['{request.token}'=>$token,'{request.kind}'=>$requestKindLabel,'{lead.url}'=>$leadUrl,'{customer.name}'=>$data['company_name'],'{customer.contact_name}'=>$data['contact_name'],'{customer.email}'=>$data['email'],'{customer.phone}'=>$data['phone'],'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel($data['service_type'])];
                 $archiveBcc=trim((string)offer_setting_value('offer_mail_archive_bcc',''));

@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $frontController = (string)file_get_contents($root.'/public/index.php');
+$frontController .= file_get_contents(dirname(__DIR__).'/app/Services/SystemMailTemplateService.php');
+
 $settingsView = (string)file_get_contents($root.'/app/Views/settings/mail.php');
 $migration = (string)file_get_contents($root.'/_database/migrations/301_system_mail_footer_website.sql');
 $oldFooter = 'Diese Nachricht wurde automatisch über Wenzel WeConnect versendet.';

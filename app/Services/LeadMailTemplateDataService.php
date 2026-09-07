@@ -1,0 +1,39 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+
+final class LeadMailTemplateDataService
+{
+    public static function values(array $lead, array $user, string $comment = ''): array {
+        $userName = (string)($user['name'] ?? $user['username'] ?? '');
+        $userEmail = (string)($user['email'] ?? '');
+        $userSignature = \App\Services\OfferSignatureService::effectiveUserPlain($user, \current_user_id());
+        $responsibleName = (string)($lead['user_name'] ?? $lead['responsible_user_name'] ?? '');
+        $responsibleEmail = (string)($lead['user_email'] ?? $lead['responsible_user_email'] ?? '');
+        $leadId = (int)($lead['id'] ?? 0);
+        $baseUrl = rtrim((string)offer_setting_value('app_base_url','https://weconnect.wenzel-logistics.com'), '/');
+        $leadUrl = $leadId > 0 ? $baseUrl.'/admin/leads/show?id='.$leadId : $baseUrl.'/admin/leads';
+        return [
+            '{lead.id}' => (string)$leadId,
+            '{lead.subject}' => (string)($lead['subject'] ?? ''),
+            '{lead.type}' => wenzel_lead_type_label((string)($lead['lead_type_code'] ?? '')),
+            '{lead.status}' => wenzel_lead_status_label((string)($lead['status_code'] ?? '')),
+            '{lead.url}' => $leadUrl,
+            '{lead.admin_url}' => $leadUrl,
+            '{lead.comment}' => $comment,
+            '{lead.change}' => $comment,
+            '{customer.name}' => (string)($lead['customer_name'] ?? ''),
+            '{customer.number}' => (string)($lead['main_customer_number'] ?? ''),
+            '{customer.contact_name}' => (string)($lead['contact_name'] ?? ''),
+            '{customer.email}' => (string)($lead['contact_email'] ?? ''),
+            '{offer.number}' => (string)($lead['offer_number'] ?? ''),
+            '{responsible.name}' => $responsibleName,
+            '{responsible.email}' => $responsibleEmail,
+            '{user.name}' => $userName,
+            '{user.email}' => $userEmail,
+            '{user.signature}' => $userSignature,
+        ];
+    }
+}

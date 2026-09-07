@@ -19,13 +19,6 @@ assertTrue(
     'CR und LF müssen entfernt werden, ohne einen neuen Header zu erzeugen.'
 );
 
-$source = (string)file_get_contents(__DIR__ . '/../public/index.php');
-assertTrue(
-    preg_match('/function wenzel_mail_build_multi_mime\(.*?(?=\nfunction wenzel_send_mail_with_attachments\()/s', $source, $match) === 1,
-    'Die MIME-Builder-Funktion wurde nicht gefunden.'
-);
-eval($match[0]);
-
 $fieldArguments = [
     'subject' => ['to@example.test', $payload, 'Body', 'from@example.test', 'Absender', 'reply@example.test', [], 'cc@example.test', 'bcc@example.test'],
     'fromName' => ['to@example.test', 'Betreff', 'Body', 'from@example.test', $payload, 'reply@example.test', [], 'cc@example.test', 'bcc@example.test'],
@@ -35,7 +28,7 @@ $fieldArguments = [
 ];
 
 foreach ($fieldArguments as $field => $arguments) {
-    [$headers] = wenzel_mail_build_multi_mime(...$arguments);
+    [$headers] = \App\Services\MailMimeBuilder::attachments(...$arguments);
     foreach ($headers as $header) {
         assertTrue(!str_contains($header, "\r") && !str_contains($header, "\n"), $field . ' darf keinen Headerumbruch enthalten.');
     }
@@ -44,7 +37,7 @@ foreach ($fieldArguments as $field => $arguments) {
 }
 
 assertTrue(
-    substr_count($source, "MailHeaderSanitizer::class, 'sanitize'") >= 2,
+    str_contains((string)file_get_contents(__DIR__.'/../app/Services/MailMimeBuilder.php'), "MailHeaderSanitizer::class, 'sanitize'") && str_contains((string)file_get_contents(__DIR__.'/../app/Services/MailDeliveryService.php'), "MailHeaderSanitizer::class, 'sanitize'"),
     'MIME-Builder und gemeinsamer Versandweg müssen die zentrale Bereinigung verwenden.'
 );
 

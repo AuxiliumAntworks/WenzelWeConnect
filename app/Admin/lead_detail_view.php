@@ -376,7 +376,7 @@ if ($leadIsDeleted) {
                                 $canEditEntry = current_user_is_admin() || (int)($entry['user_id'] ?? 0) === $currentUid;
                                 $canDeleteEntry = current_user_is_admin();
                                 $wasEdited = !empty($entry['updated_at']) && strtotime((string)$entry['updated_at']) > strtotime((string)$entry['created_at']) + 2;
-                                $searchSource = strip_tags(wenzel_editorjs_to_plain_text($entryRaw).' '.(string)($entry['user_name'] ?? '').' '.wenzel_lead_entry_result_label((string)($entry['result_code'] ?? '')));
+                                $searchSource = strip_tags(\App\Services\MailEditorService::plain($entryRaw).' '.(string)($entry['user_name'] ?? '').' '.wenzel_lead_entry_result_label((string)($entry['result_code'] ?? '')));
                                 $searchText = function_exists('mb_strtolower') ? mb_strtolower($searchSource, 'UTF-8') : strtolower($searchSource);
                                 $commentsForEntry = $leadEntryComments[$entryId] ?? [];
                             ?>

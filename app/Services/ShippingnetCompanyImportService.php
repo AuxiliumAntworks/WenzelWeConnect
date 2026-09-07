@@ -248,14 +248,14 @@ final class ShippingnetCompanyImportService
         $bcc = trim((string)($settings['offer_mail_archive_bcc'] ?? ''));
         $to = implode(', ', $recipients);
 
-        if (!function_exists('wenzel_send_mail_with_attachments')) {
+        if (!is_callable([\App\Services\MailDeliveryService::class, 'attachments'])) {
             $message = 'Die zentrale Mailfunktion ist im aktuellen Ausführungskontext nicht verfügbar.';
             self::updateReportMailState($pdo, $importId, 'failed', $recipients, null, $message);
             return ['ok'=>false,'status'=>'failed','message'=>$message];
         }
 
         try {
-            $sent = \wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true);
+            $sent = \App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, $attachments, '', $bcc, true);
             if (!$sent) { throw new RuntimeException('Die Mailfunktion hat den Versand nicht bestätigt.'); }
             self::updateReportMailState($pdo, $importId, 'sent', $recipients, date('Y-m-d H:i:s'), null);
             return ['ok'=>true,'status'=>'sent','recipients'=>$recipients,'message'=>'Importbericht wurde per E-Mail versendet.'];

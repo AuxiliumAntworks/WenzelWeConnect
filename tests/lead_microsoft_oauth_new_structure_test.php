@@ -4,7 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string) file_get_contents($root . '/app/Http/routes.php');
 $controller = (string) file_get_contents($root . '/app/Http/Controller/LeadMicrosoftOAuthController.php');
-$service = (string) file_get_contents($root . '/app/Services/LeadMicrosoftOAuthService.php');
+$service = $controller . file_get_contents($root.'/app/Services/M365ConnectionService.php');
 $legacy = (string) file_get_contents($root . '/public/index.php');
 
 $expectations = [
@@ -15,7 +15,7 @@ $expectations = [
     'function callback(): void' => $controller,
     'function disconnect(): void' => $controller,
     'hash_equals($expected,$state)' => $service,
-    'wenzel_lead_m365_scope_for_mode' => $service,
+    '\App\Services\M365ScopeService::forMode' => $service,
     'Es wurde ein anderes Microsoft-Konto ausgewählt.' => $service,
     'csrf_check()' => $service,
 ];

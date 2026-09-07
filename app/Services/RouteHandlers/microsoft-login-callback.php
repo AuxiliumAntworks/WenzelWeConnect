@@ -31,7 +31,7 @@ return static function (): void {
         $token = wenzel_auth_m365_exchange_code($code);
         $access = (string)($token['access_token'] ?? '');
         if ($access === '') { throw new RuntimeException('Microsoft hat kein Access Token geliefert.'); }
-        $me = wenzel_graph_request('GET', 'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', $access);
+        $me = \App\Services\GraphClient::request('GET', 'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', $access);
         $email = strtolower(trim((string)($me['mail'] ?? $me['userPrincipalName'] ?? '')));
         if ($email === '') { throw new RuntimeException('Microsoft hat keine E-Mail-Adresse geliefert.'); }
         if (!wenzel_auth_m365_allowed_domain($email)) { throw new RuntimeException('Diese Microsoft-Domain ist für den Login nicht freigegeben.'); }

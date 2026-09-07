@@ -99,6 +99,10 @@
         }
         $dispatcherDerivations[$dispatcherId] = ['area_leads'=>$leadLabels, 'order_mails'=>$mailLabels];
     }
+    if (!$canManageSales) {
+        echo '<p class="w-small w-muted">Der Kunden-Außendienst wird automatisch übernommen. Änderungen dürfen nur berechtigte Benutzer durchführen.</p>';
+        if ($id>0) { echo '<p><a class="uk-button uk-button-default uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=offer&amp;entity_id='.(int)$id.'">Außendienst: Änderung anfordern</a></p>'; }
+    }
     echo '<input type="hidden" name="wenzel_contacts_present" value="1"><div class="w-form-section w-offer-internal-contacts"><div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title">Interne Ansprechpartner</h3><p class="w-card-subtitle">Die Auswahl gilt für das gesamte Angebot. Der Baustein „Ansprechpartner“ regelt anschließend nur die PDF-Ausgabe.</p></div><a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts" target="_blank" rel="noopener"><span uk-icon="settings"></span> Ansprechpartner-Einstellungen</a></div>';
     echo '<style>.w-offer-contact-grid{display:grid;grid-template-columns:repeat(3,minmax(220px,1fr));gap:12px;margin-top:14px}.w-offer-contact-card{border:1px solid #e2e8f0;border-radius:10px;background:#fff;padding:12px}.w-offer-contact-card h4{margin:0 0 8px;font-size:.95rem}.w-offer-contact-choices{display:grid;gap:6px;max-height:210px;overflow:auto}.w-offer-contact-choice{display:flex;gap:8px;align-items:flex-start;border:1px solid #edf0f4;border-radius:8px;padding:8px;background:#fafbfc}.w-offer-contact-choice input{margin-top:3px}.w-offer-contact-choice strong,.w-offer-contact-choice small{display:block}.w-offer-contact-choice small{color:#64748b}.w-offer-derived-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.w-offer-derived-card{border:1px solid #cfe5aa;border-radius:10px;background:#f7fbef;padding:12px}.w-offer-derived-card h4{margin:0 0 7px}.w-offer-derived-list{display:grid;gap:5px}.w-offer-derived-item{border:1px solid #dceac6;border-radius:7px;background:#fff;padding:7px 9px}.w-offer-derived-empty{color:#64748b;font-size:.85rem}@media(max-width:900px){.w-offer-contact-grid{grid-template-columns:1fr}.w-offer-derived-grid{grid-template-columns:1fr}}</style><div class="w-offer-contact-grid">';
     foreach ($wenzelOfferContactRoles as $roleKey => $roleConfig) {
@@ -108,7 +112,7 @@
             $contactId = (int)($internalContact['id'] ?? 0);
             if ($contactId <= 0) { continue; }
             $meta = array_values(array_filter([trim((string)($internalContact['department_name'] ?? '')), trim((string)($internalContact['area_name'] ?? '')), trim((string)($internalContact['email'] ?? ''))], static fn(string $value): bool => $value !== ''));
-            echo '<label class="w-offer-contact-choice"><input class="uk-checkbox" type="checkbox" name="wenzel_contacts['.e($roleKey).'][]" value="'.$contactId.'" data-offer-contact-role="'.e($roleKey).'"'.(in_array($contactId,$selectedIds,true)?' checked':'').($roleKey==='dispatcher'?' data-offer-dispatcher':'').'><span><strong>'.e(wenzel_person_admin_name($internalContact) ?: (string)($internalContact['name'] ?? 'Kontakt')).'</strong><small>'.e(implode(' · ',$meta)).'</small></span></label>';
+            echo '<label class="w-offer-contact-choice"><input class="uk-checkbox" type="checkbox" name="wenzel_contacts['.e($roleKey).'][]" value="'.$contactId.'" data-offer-contact-role="'.e($roleKey).'"'.(in_array($contactId,$selectedIds,true)?' checked':'').($roleKey==='dispatcher'?' data-offer-dispatcher':'').($roleKey==='sales'&&!$canManageSales?' disabled':'').'><span><strong>'.e(wenzel_person_admin_name($internalContact) ?: (string)($internalContact['name'] ?? 'Kontakt')).'</strong><small>'.e(implode(' · ',$meta)).'</small></span></label>';
         }
         if (empty($roleConfig['contacts'])) { echo '<div class="w-offer-derived-empty">Keine aktiven Kontakte für diese Rolle gepflegt.</div>'; }
         echo '</div></section>';
@@ -285,7 +289,11 @@
       return false;
     }
     const changedProcessor = setSelectValue(processorSelect, processorId);
-    const changedSales = setSelectValue(salesSelect, salesId);
+    let changedSales = setSelectValue(salesSelect, salesId);
+    const salesInputs = Array.from(document.querySelectorAll("[data-offer-contact-role=\"sales\"]"));
+    if(force || (isCreateMode && salesId !== "0") || !salesInputs.some(input => input.checked)) {
+      salesInputs.forEach(function(input){ const checked = String(input.value) === String(salesId); if(input.checked !== checked) changedSales = true; input.checked = checked; });
+    }
     if((changedProcessor || changedSales) && window.UIkit && UIkit.notification){
       UIkit.notification({message:"Standard-Zuständigkeit des Kunden wurde übernommen.",status:"primary",pos:"bottom-right"});
     }
@@ -302,7 +310,7 @@
     if(selected && selected.hidden){ contact.value = ""; }
   }
   if(customer){
-    customer.addEventListener("change", function(){ filterContacts(); applyCustomerDefaultOfferContacts(isCreateMode); showCustomerInternalNote(true); });
+    customer.addEventListener("change", function(){ filterContacts(); applyCustomerDefaultOfferContacts(true); showCustomerInternalNote(true); });
     customer.addEventListener("input", function(){ filterContacts(); showCustomerInternalNote(true); });
     filterContacts();
     if(customer.value){ applyCustomerDefaultOfferContacts(false); }

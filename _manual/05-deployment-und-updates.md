@@ -44,6 +44,14 @@ Deployment besteht aus Code, Composer-Abhängigkeiten, Datenbankmigrationen, bes
 23. Migration `306_customer_form_price_lists_and_load_items.sql` ausführen. Danach bei einem Kunden aus einem Angebot eine Preislistenversion erzeugen, prüfen und aktivieren. Einen Anfrage- sowie Bestellzugang mit „Leistungen aus Preisliste“ testen und kontrollieren, dass gewählte Leistungen und mehrere Ladungspositionen im erzeugten Lead als Snapshot erscheinen. Bestehende Zugänge müssen weiterhin standardmäßig Zeitfenster verwenden.
 24. Migration `307_load_equipment_categories.sql` ausführen. Danach unter `/admin/settings/package-sizes` mindestens ein Lademittel mehreren Kategorien zuordnen und im Seefracht-Baustein prüfen, dass ausschließlich aktive Einträge der Kategorie „Seefracht“ angeboten werden. Ein bestehendes Angebot mit einem inzwischen deaktivierten Lademittel muss seine gespeicherte Bezeichnung weiterhin anzeigen.
 
+## Außendienst-Zuordnungen (07.09.2026)
+
+Mit dieser Weiterentwicklung `310_sales_assignment_requests.sql` über den regulären Migrationslauf ausführen. Die Migration erstellt die Anforderungstabelle und registriert `sales.assignments.edit`; bestehende Rollen erhalten diese Berechtigung nicht automatisch. Controller, Services, Views, Routentabelle und Navigation gemeinsam ausliefern. Bestehende Zuordnungen werden durch die Migration nicht verändert.
+
+Anschließend als Superadmin unter **Einstellungen → Außendienst-Zuordnungen** den gewünschten aktiven Superadmin als Empfänger speichern. Falls weitere Benutzer unmittelbar zuordnen dürfen, die neue Berechtigung gezielt in deren Rollen vergeben. Systemmailversand muss eingerichtet sein. Ohne gültigen Empfänger bleiben Anforderungen mit Versandfehler zur Bearbeitung sichtbar.
+
+Funktionstest: Ein Innendienstbenutzer darf den Kunden-/Angebotsaußendienst nicht direkt ändern; ein neues Angebot und eine Kopie übernehmen den Kundenstandard. Eine begründete Änderungsanforderung bleibt bis zur Entscheidung unverändert und erscheint im Einstellungsbereich. Den Empfängerwechsel und eine Freigabe/Ablehnung mit kontrollierten Testdaten prüfen. Die lokale Regression verwendet isolierte SQLite-Datenbanken und kontrollierte Mailadapter; Live-MySQL, echter Mailversand und Deployment wurden dabei nicht ausgeführt.
+
 ## Migrationen
 
 SQL-Dateien unter `_database/migrations/` werden lexikografisch nach vollständigem Dateinamen ausgeführt. Bereits angewendete Dateien niemals ändern, löschen oder umbenennen. Für jede Änderung eine neue, eindeutig benannte Migration erstellen.

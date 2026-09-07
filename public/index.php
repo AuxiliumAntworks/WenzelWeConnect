@@ -195,7 +195,6 @@ if (is_file($phase3RoutesFile)) {
     }
 }
 
-
 /** LEAD-001 bis LEAD-004: Grundschema, Stammdaten und automatische Mail-Aktivität. */
 function wenzel_leads_schema_ensure(\PDO $pdo): bool
 {
@@ -497,7 +496,6 @@ function wenzel_lead_entry_result_label(?string $code): string
     return $options[(string)$code] ?? 'Kein Ergebnis';
 }
 
-
 function wenzel_loading_schedule_days(): array {
     return ['mon'=>'Montag','tue'=>'Dienstag','wed'=>'Mittwoch','thu'=>'Donnerstag','fri'=>'Freitag'];
 }
@@ -618,7 +616,6 @@ function wenzel_vies_strip_wrapping_quotes(string $value): string
     }
     return $value;
 }
-
 
 /**
  * Einige nationale Register liefern bei einer gültigen UID für Name und/oder Adresse
@@ -1015,112 +1012,6 @@ function wenzel_customer_request_access_public_url(string $code): string
     return $base.'/anfrage?code='.rawurlencode(wenzel_customer_request_access_display($code));
 }
 
-function wenzel_system_mail_template_logo_url(): string {
-    $configured = trim((string)offer_setting_value('system_mail_template_logo_url', ''));
-    if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
-    return \App\Services\PublicRequestMailService::customerLogoUrl();
-}
-
-function wenzel_system_mail_template_primary(): string {
-    $primary = trim((string)offer_setting_value('system_mail_template_primary', ''));
-    if ($primary === '') { $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21')); }
-    return preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#82BC21';
-}
-
-function wenzel_system_mail_plain_to_html(string $body): string {
-    $body = trim(str_replace(["\r\n", "\r"], "\n", $body));
-    if ($body === '') { return ''; }
-    $paragraphs = preg_split('/\n{2,}/', $body) ?: [];
-    $html = [];
-    foreach ($paragraphs as $paragraph) {
-        $lines = array_values(array_filter(array_map('trim', explode("\n", trim($paragraph))), static fn($line) => $line !== ''));
-        if (!$lines) { continue; }
-        $lineHtml = [];
-        foreach ($lines as $line) {
-            if (preg_match('~^https?://[^\s]+$~i', $line)) {
-                $lineHtml[] = '<a href="'.e($line).'" style="color:#111429;font-weight:800;text-decoration:underline;">'.e($line).'</a>';
-            } else {
-                $lineHtml[] = e($line);
-            }
-        }
-        $html[] = '<p style="'.wenzel_mail_base_style('1.65').';margin:0 0 14px;color:#273044;">'.implode('<br>', $lineHtml).'</p>';
-    }
-    return implode('', $html);
-}
-
-function wenzel_mail_body_with_eyebrow(string $body, string $eyebrow): string {
-    $eyebrow = trim($eyebrow);
-    if ($eyebrow === '') { return $body; }
-    return '<!--wenzel-mail-eyebrow:'.base64_encode($eyebrow).'-->'.$body;
-}
-
-function wenzel_mail_body_without_eyebrow(string $body): string {
-    return '<!--wenzel-mail-eyebrow:'.base64_encode('__WENZEL_NO_BADGE__').'-->'.$body;
-}
-
-function wenzel_mail_extract_eyebrow(string &$body): string {
-    $eyebrow = '';
-    $body = (string)preg_replace_callback('/<!--wenzel-mail-eyebrow:([A-Za-z0-9+\/=]+)-->/u', static function (array $m) use (&$eyebrow): string {
-        $decoded = base64_decode((string)$m[1], true);
-        if (is_string($decoded) && trim($decoded) !== '') { $eyebrow = trim($decoded); }
-        return '';
-    }, $body, 1);
-    return $eyebrow;
-}
-
-function wenzel_mail_template_eyebrow(string $key, string $fallback = ''): string {
-    $fallback = trim($fallback);
-    if ($fallback === '') { $fallback = (string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect'); }
-    return trim((string)offer_setting_value($key, $fallback));
-}
-
-function wenzel_mail_template_eyebrow_settings(): array {
-    return [
-        'user_invitation_mail_eyebrow' => ['label'=>'Badge Benutzer-Einladung', 'default'=>'WENZEL WeConnect'],
-        'offer_mail_default_eyebrow' => ['label'=>'Badge PDF senden', 'default'=>'Angebot'],
-        'offer_mail_link_eyebrow' => ['label'=>'Badge Link senden', 'default'=>'Angebotslink'],
-        'offer_mail_internal_eyebrow' => ['label'=>'Badge Intern senden', 'default'=>'Interne Prüfung'],
-        'offer_sales_sent_notice_eyebrow' => ['label'=>'Badge Außendienst nach Versand', 'default'=>'Angebot versendet'],
-        'lead_mail_internal_eyebrow' => ['label'=>'Badge Lead intern senden', 'default'=>'Lead'],
-        'lead_mail_external_eyebrow' => ['label'=>'Badge Kundenmail aus Lead', 'default'=>'Kundenmail'],
-        'lead_responsible_update_eyebrow' => ['label'=>'Badge Lead-Neuerung', 'default'=>'Lead Update'],
-        'lead_introduction_eyebrow' => ['label'=>'Badge Vorstellung Kundenkontakt', 'default'=>'Vorstellung'],
-        'spot_price_request_mail_eyebrow' => ['label'=>'Badge Tagespreis-Preisanfrage', 'default'=>'Preisanfrage'],
-        'public_request_internal_mail_eyebrow' => ['label'=>'Badge Formular intern', 'default'=>'{request.token}'],
-        'public_request_customer_mail_eyebrow' => ['label'=>'Badge Formular Kundenbestätigung', 'default'=>'Referenz {request.token}'],
-        'tender_final_documents_mail_eyebrow' => ['label'=>'Badge Ausschreibung Ergebnisdokumente', 'default'=>'Ergebnisdokumente'],
-        'offer_customer_reminder_eyebrow' => ['label'=>'Badge Kunden-Reminder', 'default'=>'Reminder'],
-        'offer_sales_reminder_eyebrow' => ['label'=>'Badge Außendienst-Reminder', 'default'=>'Außendienst'],
-        'offer_approval_request_eyebrow' => ['label'=>'Badge Freigabeanforderung', 'default'=>'Freigabe'],
-        'offer_approval_granted_eyebrow' => ['label'=>'Badge Freigabe erteilt', 'default'=>'Freigabe erteilt'],
-    ];
-}
-
-function wenzel_system_mail_template_html(string $subject, string $bodyHtml, string $eyebrowOverride = ''): string {
-    $primary = wenzel_system_mail_template_primary();
-    $logoUrl = wenzel_system_mail_template_logo_url();
-    $logoHeight = max(28, min(140, (int)offer_setting_value('system_mail_template_logo_height', offer_setting_value('public_request_customer_mail_logo_height', '64'))));
-    $hideEyebrow = trim($eyebrowOverride) === '__WENZEL_NO_BADGE__';
-    $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect')));
-    $footer = trim((string)offer_setting_value('system_mail_template_footer', 'wenzel-logistics.com'));
-    $logoHtml = $logoUrl !== ''
-        ? '<img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;">'
-        : '<div style="color:#ffffff;font-weight:800;font-size:18px;letter-spacing:.02em;">Wenzel Logistics</div>';
-    $eyebrowHtml = $eyebrow !== '' ? '<div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div>' : '';
-    $subjectMarginTop = $eyebrow !== '' ? '18px' : '0';
-    return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;">'.$logoHtml.'</td></tr><tr><td style="padding:26px 28px 24px;">'.$eyebrowHtml.'<h1 style="font-size:24px;line-height:1.25;margin:'.$subjectMarginTop.' 0 16px;color:#111429;">'.e($subject).'</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$bodyHtml.'</div></td></tr>'.($footer !== '' ? '<tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">'.wenzel_editorjs_to_html_mail($footer).'</td></tr>' : '').'</table></td></tr></table></div>';
-}
-
-function wenzel_prepare_system_mail_body(string $subject, string $body, bool $html): array {
-    if (offer_setting_value('system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
-    $eyebrow = wenzel_mail_extract_eyebrow($body);
-    if (str_contains($body, '<html') || str_contains($body, 'max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px')) {
-        return [$body, true];
-    }
-    $bodyHtml = $html || $body !== strip_tags($body) ? $body : wenzel_system_mail_plain_to_html($body);
-    return [wenzel_system_mail_template_html($subject, $bodyHtml, $eyebrow), true];
-}
-
 function wenzel_lead_documents_schema_ensure(\PDO $pdo): void
 {
     // Tabellen werden auch vom allgemeinen Lead-Bootstrap angelegt. Diese Funktion
@@ -1227,7 +1118,6 @@ function wenzel_lead_documents(\PDO $pdo, int $leadId): array
     $st->execute([':lead_id'=>$leadId]);
     return $st->fetchAll();
 }
-
 
 function wenzel_lead_email_import_schema_ensure(\PDO $pdo): void
 {
@@ -1604,19 +1494,19 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
     $userId=(int)(current_user_id() ?: 0);
     $mailbox=null;
     if($connectionId>0&&$mailboxId>0){
-        $mailbox=wenzel_m365_mailbox($pdo,$userId,$mailboxId);
+        $mailbox=\App\Services\M365MailboxService::find($pdo,$userId,$mailboxId);
         if(!$mailbox||(int)$mailbox['connection_id']!==$connectionId||empty($mailbox['can_read']))throw new RuntimeException('Das ausgewählte Postfach ist nicht lesbar.');
-        $access=wenzel_m365_mail_access_token($pdo,$userId,$connectionId);
-        $base=wenzel_m365_mailbox_graph_base($mailbox);
+        $access=\App\Services\M365ConnectionTokenService::accessToken($pdo,$userId,$connectionId);
+        $base=\App\Services\M365MailboxService::graphBase($mailbox);
     }else{
-        $access=wenzel_lead_m365_access_token($pdo,$userId);$base='https://graph.microsoft.com/v1.0/me';
+        $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);$base='https://graph.microsoft.com/v1.0/me';
     }
     $select='id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments';
-    $message=wenzel_graph_request('GET',$base.'/messages/'.rawurlencode($messageId).'?%24select='.rawurlencode($select),$access);
+    $message=\App\Services\GraphClient::request('GET',$base.'/messages/'.rawurlencode($messageId).'?%24select='.rawurlencode($select),$access);
     if($importMode==='attachments_only'&&empty($message['hasAttachments'])){throw new InvalidArgumentException('Diese E-Mail enthält keine Anhänge.');}
     $emlBinary='';
     if($importEml){
-        $emlBinary=wenzel_graph_request_raw($base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/$value',$access,'message/rfc822');
+        $emlBinary=\App\Services\GraphClient::raw($base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/$value',$access,'message/rfc822');
         if($emlBinary==='')throw new RuntimeException('Die vollständige Originalmail konnte nicht geladen werden.');
     }
     $body=is_array($message['body']??null)?$message['body']:[];
@@ -1650,9 +1540,9 @@ function wenzel_lead_import_outlook_message(\PDO $pdo,int $leadId,string $messag
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
     $attachmentsSaved=0;$attachmentErrors=[];
     if($importAttachments&&!empty($message['hasAttachments'])){
-        try{$attList=wenzel_graph_request('GET',$base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/attachments?%24top=50',$access);foreach(($attList['value']??[]) as $att){
+        try{$attList=\App\Services\GraphClient::request('GET',$base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/attachments?%24top=50',$access);foreach(($attList['value']??[]) as $att){
             if((string)($att['@odata.type']??'')!=='#microsoft.graph.fileAttachment'||!empty($att['isInline']))continue;$attId=(string)($att['id']??'');$full=$att;
-            if(empty($full['contentBytes'])&&$attId!=='')$full=wenzel_graph_request('GET',$base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/attachments/'.rawurlencode($attId),$access);
+            if(empty($full['contentBytes'])&&$attId!=='')$full=\App\Services\GraphClient::request('GET',$base.'/messages/'.rawurlencode((string)($message['id']??$messageId)).'/attachments/'.rawurlencode($attId),$access);
             $bytes=(string)($full['contentBytes']??'');if($bytes==='')continue;$binary=base64_decode($bytes,true);if($binary===false)continue;
             try{wenzel_lead_store_document_bytes($pdo,$leadId,(string)($full['name']??'outlook_anhang'),(string)($full['contentType']??'application/octet-stream'),$binary,$userId,$emailImportId,['graph_attachment_id'=>$attId,'graph_message_id'=>(string)($message['id']??$messageId),'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress]);$attachmentsSaved++;}catch(Throwable $e){$attachmentErrors[]=$e->getMessage();}
         }$pdo->prepare('UPDATE lead_email_imports SET attachment_count=:cnt WHERE id=:id')->execute([':cnt'=>$attachmentsSaved,':id'=>$emailImportId]);}catch(Throwable $e){$attachmentErrors[]=$e->getMessage();}
@@ -1903,74 +1793,6 @@ function wenzel_lead_pdf_with_documents_binary(\PDO $pdo, int $leadId): array
     }
 }
 
-function wenzel_mail_extract_inline_data_images(string $html): array
-{
-    if ($html === '' || stripos($html, 'data:image/') === false) { return [$html, []]; }
-    $inline = [];
-    $totalBytes = 0;
-    $result = preg_replace_callback('~(<img\b[^>]*?\bsrc\s*=\s*["\'])data:image/(png|jpe?g|gif|webp);base64,([^"\']+)(["\'])~iu', static function (array $match) use (&$inline, &$totalBytes): string {
-        $encoded = preg_replace('/\s+/', '', html_entity_decode((string)$match[3], ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '';
-        $binary = base64_decode($encoded, true);
-        if ($binary === false || $binary === '') { throw new RuntimeException('Ein Bild im Mailinhalt enthält ungültige Bilddaten.'); }
-        $bytes = strlen($binary);
-        if ($bytes > 3 * 1024 * 1024) { throw new RuntimeException('Bilder im Mailinhalt dürfen jeweils maximal 3 MB groß sein.'); }
-        $hash = hash('sha256', $binary);
-        $mimePart = strtolower((string)$match[2]);
-        $mime = in_array($mimePart, ['jpg', 'jpeg'], true) ? 'image/jpeg' : 'image/'.$mimePart;
-        $extension = $mime === 'image/jpeg' ? 'jpg' : $mimePart;
-        if (!isset($inline[$hash])) {
-            if (count($inline) >= 10 || $totalBytes + $bytes > 15 * 1024 * 1024) { throw new RuntimeException('Die Bilder im Mailinhalt überschreiten die zulässige Gesamtgröße.'); }
-            $totalBytes += $bytes;
-            $contentId = 'wemail-inline-'.substr($hash, 0, 24).'@wenzel-logistics.com';
-            $inline[$hash] = ['name'=>'Inline-Bild-'.(count($inline) + 1).'.'.$extension, 'mime'=>$mime, 'content'=>$binary, 'inline'=>true, 'content_id'=>$contentId];
-        }
-        return (string)$match[1].'cid:'.$inline[$hash]['content_id'].(string)$match[4];
-    }, $html);
-    return [$result ?? $html, array_values($inline)];
-}
-
-function wenzel_mail_build_multi_mime(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $includeHeaders=true,bool $html=true): array
-{
-    $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
-    $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
-    $boundary='=_wenzel_multi_'.bin2hex(random_bytes(12)); $relatedBoundary='=_wenzel_related_'.bin2hex(random_bytes(12)); $headers=['MIME-Version: 1.0','From: '.mb_encode_mimeheader($fromName?:$fromEmail,'UTF-8').' <'.$fromEmail.'>','To: '.$to];
-    if($replyTo!=='')$headers[]='Reply-To: '.$replyTo;if($cc!=='')$headers[]='Cc: '.$cc;if($bcc!==''&&$includeHeaders)$headers[]='Bcc: '.$bcc;$headers[]='Subject: '.mb_encode_mimeheader($subject,'UTF-8');$headers[]='Date: '.date('r');$headers[]='Content-Type: multipart/mixed; boundary="'.$boundary.'"';
-    $message=implode("\r\n",array_values(array_filter($headers,static fn($h)=>$includeHeaders||!str_starts_with($h,'Bcc: '))))."\r\n\r\n";
-    $inlineAttachments=array_values(array_filter($attachments,static fn($a): bool=>!empty($a['inline'])&&!empty($a['content_id'])));
-    $fileAttachments=array_values(array_filter($attachments,static fn($a): bool=>empty($a['inline'])||empty($a['content_id'])));
-    if($inlineAttachments){
-        $message.='--'.$boundary."\r\nContent-Type: multipart/related; boundary=\"".$relatedBoundary."\"\r\n\r\n";
-        $message.='--'.$relatedBoundary."\r\nContent-Type: ".($html?'text/html':'text/plain')."; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
-        foreach($inlineAttachments as $a){$name=str_replace(['"',"\r","\n"],'_',basename((string)$a['name']));$mime=(string)($a['mime']?:'application/octet-stream');$cid=str_replace(['<','>',"\r","\n"],'',(string)$a['content_id']);$message.='--'.$relatedBoundary."\r\nContent-Type: ".$mime.'; name="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <".$cid.">\r\nContent-Disposition: inline; filename=\"".$name."\"\r\n\r\n".chunk_split(base64_encode((string)$a['content']))."\r\n";}
-        $message.='--'.$relatedBoundary."--\r\n";
-    }else{
-        $message.='--'.$boundary."\r\nContent-Type: ".($html?'text/html':'text/plain')."; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
-    }
-    foreach($fileAttachments as $a){$name=str_replace(['"',"\r","\n"],'_',basename((string)$a['name']));$mime=(string)($a['mime']?:'application/octet-stream');$message.='--'.$boundary."\r\nContent-Type: ".$mime.'; name="'.$name."\"\r\nContent-Transfer-Encoding: base64\r\nContent-Disposition: attachment; filename=\"".$name."\"\r\n\r\n".chunk_split(base64_encode((string)$a['content']))."\r\n";}
-    $message.='--'.$boundary."--\r\n";return[$headers,$message];
-}
-
-function wenzel_send_mail_with_attachments(string $to,string $subject,string $body,string $fromEmail,string $fromName,string $replyTo,array $attachments,string $cc='',string $bcc='',bool $html=true,?array $m365Sender=null): bool
-{
-    $sanitizeHeader = [\App\Services\MailHeaderSanitizer::class, 'sanitize'];
-    $to=$sanitizeHeader($to);$subject=$sanitizeHeader($subject);$fromEmail=$sanitizeHeader($fromEmail);$fromName=$sanitizeHeader($fromName);$replyTo=$sanitizeHeader($replyTo);$cc=$sanitizeHeader($cc);$bcc=$sanitizeHeader($bcc);
-    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
-    if ($html) { [$body, $inlineAttachments] = wenzel_mail_extract_inline_data_images($body); $attachments = array_merge($attachments, $inlineAttachments); }
-    $transport=offer_setting_value('offer_mail_transport','php_mail');
-    if($m365Sender!==null||$transport==='microsoft_graph_system'||$transport==='microsoft_graph_delegated'){
-        $message=['subject'=>$subject,'body'=>['contentType'=>$html?'HTML':'Text','content'=>$body],'toRecipients'=>wenzel_graph_recipients($to),'ccRecipients'=>wenzel_graph_recipients($cc),'bccRecipients'=>wenzel_graph_recipients($bcc),'attachments'=>[]];
-        foreach($attachments as $a){$graphAttachment=['@odata.type'=>'#microsoft.graph.fileAttachment','name'=>(string)$a['name'],'contentType'=>(string)($a['mime']?:'application/octet-stream'),'contentBytes'=>base64_encode((string)$a['content'])];if(!empty($a['inline'])&&!empty($a['content_id'])){$graphAttachment['isInline']=true;$graphAttachment['contentId']=(string)$a['content_id'];}$message['attachments'][]=$graphAttachment;}
-        wenzel_graph_apply_sender($message, $fromEmail, $fromName, $replyTo);
-        if($m365Sender!==null)return wenzel_m365_graph_send_message($message,$m365Sender);
-        wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/sendMail',wenzel_m365_access_token(),['message'=>$message,'saveToSentItems'=>true]);return true;
-    }
-    if($transport==='smtp'){
-        $host=trim((string)offer_setting_value('offer_mail_smtp_host',''));$port=(int)offer_setting_value('offer_mail_smtp_port','587');$enc=trim((string)offer_setting_value('offer_mail_smtp_encryption','tls'));$user=trim((string)offer_setting_value('offer_mail_smtp_username',''));$pass=(string)offer_setting_value('offer_mail_smtp_password','');$timeout=max(5,(int)offer_setting_value('offer_mail_smtp_timeout','20'));$helo=trim((string)offer_setting_value('offer_mail_smtp_helo','wenzel.auxilium.at'))?:'localhost';
-        if($host==='')throw new RuntimeException('SMTP-Host ist nicht gesetzt.');$remote=($enc==='ssl'?'ssl://':'tcp://').$host.':'.$port;$errno=0;$errstr='';$socket=@stream_socket_client($remote,$errno,$errstr,$timeout,STREAM_CLIENT_CONNECT);if(!$socket)throw new RuntimeException('SMTP-Verbindung fehlgeschlagen: '.$errstr);stream_set_timeout($socket,$timeout);
-        try{$g=wenzel_smtp_read($socket);if(substr($g,0,3)!=='220')throw new RuntimeException('SMTP-Gruß ungültig.');wenzel_smtp_command($socket,'EHLO '.$helo,['250']);if($enc==='tls'){wenzel_smtp_command($socket,'STARTTLS',['220']);if(!stream_socket_enable_crypto($socket,true,STREAM_CRYPTO_METHOD_TLS_CLIENT))throw new RuntimeException('STARTTLS fehlgeschlagen.');wenzel_smtp_command($socket,'EHLO '.$helo,['250']);}if($user!==''||$pass!==''){wenzel_smtp_command($socket,'AUTH LOGIN',['334']);wenzel_smtp_command($socket,base64_encode($user),['334']);wenzel_smtp_command($socket,base64_encode($pass),['235']);}[,$msg]=wenzel_mail_build_multi_mime($to,$subject,$body,$fromEmail,$fromName,$replyTo,$attachments,$cc,$bcc,false,$html);$rec=array_values(array_unique(array_merge(wenzel_mail_address_list($to),wenzel_mail_address_list($cc),wenzel_mail_address_list($bcc))));wenzel_smtp_command($socket,'MAIL FROM:<'.$fromEmail.'>',['250']);foreach($rec as $r)wenzel_smtp_command($socket,'RCPT TO:<'.$r.'>',['250','251']);wenzel_smtp_command($socket,'DATA',['354']);$msg=str_replace("\n.","\n..",str_replace("\r\n","\n",$msg));fwrite($socket,str_replace("\n","\r\n",$msg)."\r\n.\r\n");$resp=wenzel_smtp_read($socket);if(substr($resp,0,3)!=='250')throw new RuntimeException('SMTP DATA nicht angenommen: '.trim($resp));@wenzel_smtp_command($socket,'QUIT',['221','250']);fclose($socket);return true;}catch(Throwable $e){@fwrite($socket,"QUIT\r\n");@fclose($socket);throw $e;}
-    }
-    [$headers,$message]=wenzel_mail_build_multi_mime($to,$subject,$body,$fromEmail,$fromName,$replyTo,$attachments,$cc,$bcc,true,$html);$headers=array_values(array_filter($headers,static fn($h)=>!str_starts_with($h,'Subject: ')&&!str_starts_with($h,'To: ')));return mail($to,mb_encode_mimeheader($subject,'UTF-8'),preg_replace('/^.*?\r\n\r\n/s','',$message,1),implode("\r\n",$headers));
-}
 function wenzel_lead_create_mail_for_offer(\PDO $pdo, array $offer, array $user, string $to, string $subject, string $mailMode): void
 {
     if ($mailMode === 'internal') { return; }
@@ -1994,14 +1816,6 @@ function wenzel_lead_create_mail_for_offer(\PDO $pdo, array $offer, array $user,
         // nicht als fehlgeschlagen gelten. Der Cronlauf übernimmt den Nachlauf.
     }
 }
-
-
-
-
-
-
-
-
 
 function wenzel_offer_delete_related_table(PDO $pdo, string $table, int $offerId): int
 {
@@ -2133,7 +1947,6 @@ function wenzel_offer_delete(PDO $pdo, int $offerId, int $deletedBy = 0): array
     $stats['files_deleted'] = wenzel_offer_delete_unlink_files($documentFiles);
     return $stats;
 }
-
 
 // v399: Audit sofort am Request-Beginn starten.
 // Wichtig: Der Vorher-Stand muss VOR der eigentlichen Speicherlogik gelesen werden.
@@ -2416,7 +2229,6 @@ function wenzel_cas_notes_plain(mixed $value): string {
     return $text;
 }
 
-
 /**
  * Shipping.net-Nummern werden je konkreter interner Adresse gespeichert.
  * customer_address_id = NULL bezeichnet die Hauptadresse aus dem Kundenstamm.
@@ -2521,8 +2333,6 @@ function wenzel_customer_contacts_schema_ensure(PDO $pdo): void {
         if (!$idx || !$idx->fetch()) { $pdo->exec('ALTER TABLE customer_contacts ADD INDEX idx_contact_email (email)'); }
     } catch (Throwable) {}
 }
-
-
 
 /**
  * v1332: Gesellschaftsbeziehungen als schlanke Parent-Child-Hierarchie.
@@ -2734,8 +2544,6 @@ function wenzel_customer_company_tree_html(array $group, int $rootId, int $curre
     return '<ul class="w-company-tree">'.$render($rootId, 0, []).'</ul>';
 }
 
-
-
 /** Ermittelt ausschließlich die Bereiche der ausgewählten Disponenten. */
 
 /**
@@ -2748,18 +2556,6 @@ function wenzel_customer_company_tree_html(array $group, int $rootId, int $curre
  * Disponenten. Die Adresse wird bewusst live aus den Ansprechpartner-Einstellungen
  * gelesen und nicht als manuelle Angebotszuordnung gepflegt.
  */
-
-
-
-
-
-
-
-
-
-
-
-
 
 function wenzel_person_name_parts(string $name): array {
     $name = trim(preg_replace('/\s+/', ' ', $name) ?? $name);
@@ -2791,16 +2587,6 @@ function wenzel_person_admin_name(array $row, string $fallbackKey = 'name'): str
     return $fallback;
 }
 
-
-
-
-
-
-
-
-
-
-
 /**
  * Liefert den Wenzel-Kontakt des angemeldeten Benutzers nur dann, wenn dieser
  * Kontakt aktiv und tatsächlich als Innendienst klassifiziert ist.
@@ -2814,14 +2600,6 @@ function wenzel_person_admin_name(array $row, string $fallbackKey = 'name'): str
  * Belegt den Innendienst genau einmal beim erstmaligen Aufbau eines
  * Tagespreisangebots. Bestehende Zuordnungen werden niemals überschrieben.
  */
-
-
-
-
-
-
-
-
 
 function wenzel_phone_lookup_normalize(string $value): string {
     $digits = preg_replace('/\D+/', '', $value) ?? '';
@@ -2935,26 +2713,6 @@ function wenzel_customer_matches_by_phone(PDO $pdo, string $phone): array {
     }
     return $unique;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function db_has_column(PDO $pdo, string $table, string $column): bool {
     $cols = db_table_columns($pdo, $table);
@@ -3100,34 +2858,6 @@ function db_existing_order_by(PDO $pdo, string $table, array $parts): string {
     }
     return $safe ? (' ORDER BY ' . implode(', ', $safe)) : '';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function app_settings(): array { return Layout::settings(); }
 function val(array $row, string $key, mixed $default = ''): mixed { return $row[$key] ?? $default; }
@@ -3669,7 +3399,7 @@ function improvement_suggestion_send_reply(PDO $pdo, array $suggestion, string $
 
         $submitterName = trim((string)($suggestion['user_name'] ?? ''));
         $originalSubject = trim((string)($suggestion['subject'] ?? ''));
-        $mailBody = '<div style="'.wenzel_mail_base_style('1.55').';max-width:760px">'
+        $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
             .($submitterName !== '' ? '<p>Hallo '.e($submitterName).',</p>' : '')
             .'<div style="white-space:pre-wrap">'.nl2br(e($message)).'</div>'
             .'<p style="margin-top:24px;color:#667085"><strong>Ihre Meldung:</strong> #'.$suggestionId
@@ -3682,7 +3412,7 @@ function improvement_suggestion_send_reply(PDO $pdo, array $suggestion, string $
             ? $senderEmail
             : trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
         $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc', ''));
-        if (!wenzel_send_mail_text($recipient, $subject, $mailBody, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
+        if (!\App\Services\MailDeliveryService::text($recipient, $subject, $mailBody, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
             throw new RuntimeException('Der konfigurierte Mailversand hat die Antwort nicht angenommen.');
         }
 
@@ -3729,7 +3459,7 @@ function improvement_suggestion_notify_sysadmins(PDO $pdo, array $suggestion): a
         $referrerUrl = improvement_suggestion_safe_referrer_url((string)($suggestion['referrer_url'] ?? ''));
         $detailUrl = wenzel_absolute_admin_url('/admin/settings/improvement-suggestions/show?id='.$suggestionId);
         $mailSubject = '[WeConnect #'.$suggestionId.'] '.$categoryLabel.': '.$subjectText;
-        $mailBody = '<div style="'.wenzel_mail_base_style('1.55').';max-width:760px">'
+        $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
             .'<h2 style="margin-top:0">Neuer Verbesserungsvorschlag</h2>'
             .'<p><strong>Kategorie:</strong> '.e($categoryLabel).'<br><strong>Erfasst von:</strong> '.e($senderName).($senderEmail !== '' ? ' &lt;'.e($senderEmail).'&gt;' : '').'<br><strong>Formularseite:</strong> '.($pageUrl !== '' ? '<a href="'.e($pageUrl).'">'.e($pageUrl).'</a>' : '—').'<br><strong>Vorherige Seite:</strong> '.($referrerUrl !== '' ? '<a href="'.e($referrerUrl).'">'.e($referrerUrl).'</a>' : 'nicht vom Browser übermittelt').'</p>'
             .'<div style="padding:14px 16px;background:#f5f7f9;border-radius:12px"><strong>'.e($subjectText).'</strong><div style="margin-top:8px">'.nl2br(e((string)($suggestion['description'] ?? ''))).'</div></div>'
@@ -3741,7 +3471,7 @@ function improvement_suggestion_notify_sysadmins(PDO $pdo, array $suggestion): a
         $replyTo = filter_var($senderEmail, FILTER_VALIDATE_EMAIL)
             ? $senderEmail
             : trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
-        if (!wenzel_send_mail_text($recipientText, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true)) {
+        if (!\App\Services\MailDeliveryService::text($recipientText, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true)) {
             throw new RuntimeException('Der konfigurierte Mailversand hat die Nachricht nicht angenommen.');
         }
         $sent = true;
@@ -3789,7 +3519,7 @@ function improvement_suggestion_notify_submitter(PDO $pdo, array $suggestion): a
         $subjectText = trim((string)($suggestion['subject'] ?? 'Verbesserungsvorschlag'));
         $senderName = trim((string)($suggestion['user_name'] ?? ''));
         $mailSubject = '[WeConnect #'.$suggestionId.'] Eingangsbestätigung: '.$subjectText;
-        $mailBody = '<div style="'.wenzel_mail_base_style('1.55').';max-width:760px">'
+        $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
             .'<h2 style="margin-top:0">Vielen Dank für Ihren Verbesserungsvorschlag</h2>'
             .($senderName !== '' ? '<p>Hallo '.e($senderName).',</p>' : '')
             .'<p>Ihr Hinweis wurde erfolgreich in WeConnect erfasst und an die Systemadministration weitergeleitet.</p>'
@@ -3800,7 +3530,7 @@ function improvement_suggestion_notify_submitter(PDO $pdo, array $suggestion): a
         $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
         $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
         $replyTo = trim((string)offer_setting_value('offer_mail_reply_to', $fromEmail));
-        if (!wenzel_send_mail_text($recipient, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true)) {
+        if (!\App\Services\MailDeliveryService::text($recipient, $mailSubject, $mailBody, $fromEmail, $fromName, $replyTo, '', '', true)) {
             throw new RuntimeException('Der konfigurierte Mailversand hat die Eingangsbestätigung nicht angenommen.');
         }
         $sent = true;
@@ -3850,7 +3580,6 @@ function serve_login_logo_cropped_svg(string $file): void {
     exit;
 }
 
-
 function wenzel_auth_m365_redirect_uri(): string {
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -3884,7 +3613,7 @@ function wenzel_auth_m365_exchange_code(string $code): array {
     $clientId = trim((string)offer_setting_value('auth_m365_client_id', ''));
     $clientSecret = (string)offer_setting_value('auth_m365_client_secret', '');
     if ($clientId === '' || $clientSecret === '') { throw new RuntimeException('Microsoft Login ist nicht vollständig konfiguriert.'); }
-    return wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_auth_m365_tenant().'/oauth2/v2.0/token', [
+    return \App\Services\GraphClient::postForm('https://login.microsoftonline.com/'.wenzel_auth_m365_tenant().'/oauth2/v2.0/token', [
         'client_id' => $clientId,
         'client_secret' => $clientSecret,
         'grant_type' => 'authorization_code',
@@ -4001,7 +3730,7 @@ function wenzel_after_login_redirect_path(string $default = '/admin'): string {
         return $default;
     }
     try {
-        $mailStatus = wenzel_m365_mail_status(Database::pdo(), $userId, true);
+        $mailStatus = \App\Services\M365SelectionService::status(Database::pdo(), $userId, true);
         if (empty($mailStatus['ok'])) {
             return '/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason'] ?? 'required'));
         }
@@ -4010,7 +3739,6 @@ function wenzel_after_login_redirect_path(string $default = '/admin'): string {
     }
     return $default;
 }
-
 
 function wenzel_ensure_dashboard_cache_table(PDO $pdo): void {
     try {
@@ -4346,7 +4074,6 @@ function wenzel_render_dashboard_usd_eur_card(array $rateData, bool $canRefresh 
     echo '</div>';
 }
 
-
 function wenzel_fetch_ecb_exchange_rates(string $sourceUrl): array {
     $context = stream_context_create([
         'http' => [
@@ -4459,7 +4186,6 @@ function wenzel_render_exchange_rate_tools(array $rateData, bool $canRefresh = f
     $json = json_encode($rates, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
     echo '<script>(function(){const rates='.$json.';const amount=document.getElementById("wCurrencyAmount"),from=document.getElementById("wCurrencyFrom"),to=document.getElementById("wCurrencyTo"),result=document.getElementById("wCurrencyResult");function update(){const value=parseFloat(amount.value||"0"),fromRate=parseFloat(rates[from.value]||"0"),toRate=parseFloat(rates[to.value]||"0");if(!Number.isFinite(value)||fromRate<=0||toRate<=0){result.textContent="—";return;}const converted=(value/fromRate)*toRate;result.textContent=new Intl.NumberFormat("de-AT",{minimumFractionDigits:2,maximumFractionDigits:4}).format(converted)+" "+to.value;}[amount,from,to].forEach(function(el){el.addEventListener("input",update);el.addEventListener("change",update);});update();})();</script>';
 }
-
 
 function customer_vat_normalize(string $uid, string $fallbackCountry = ''): array {
     $raw = strtoupper(trim($uid));
@@ -4693,7 +4419,7 @@ function wenzel_hmrc_vat_clear_cached_token(): void {
         'hmrc_vat_access_token_expires_at',
         'hmrc_vat_access_token_client_hash',
     ] as $key) {
-        wenzel_offer_setting_save($key, '', 'text', 'HMRC VAT Token-Cache', 'Interner, automatisch verwalteter OAuth-Token-Cache. Nicht manuell ändern.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, '', 'text', 'HMRC VAT Token-Cache', 'Interner, automatisch verwalteter OAuth-Token-Cache. Nicht manuell ändern.');
     }
 }
 
@@ -4743,9 +4469,9 @@ function wenzel_hmrc_vat_access_token(PDO $pdo, array $config): array {
     $token = trim((string)$data['access_token']);
     $expiresIn = max(300, (int)($data['expires_in'] ?? 14400));
     $expiresAt = time() + $expiresIn - 120;
-    wenzel_offer_setting_save('hmrc_vat_access_token_encrypted', wenzel_hmrc_vat_encrypt($token), 'text', 'HMRC VAT Access Token', 'Verschlüsselter, automatisch erneuerter OAuth-Token. Nicht manuell ändern.');
-    wenzel_offer_setting_save('hmrc_vat_access_token_expires_at', (string)$expiresAt, 'number', 'HMRC VAT Token gültig bis', 'Interner Ablaufzeitpunkt des OAuth-Tokens.');
-    wenzel_offer_setting_save('hmrc_vat_access_token_client_hash', $cacheKey, 'text', 'HMRC VAT Token-Konfiguration', 'Interner Fingerprint der zugehörigen HMRC-Konfiguration.');
+    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_access_token_encrypted', wenzel_hmrc_vat_encrypt($token), 'text', 'HMRC VAT Access Token', 'Verschlüsselter, automatisch erneuerter OAuth-Token. Nicht manuell ändern.');
+    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_access_token_expires_at', (string)$expiresAt, 'number', 'HMRC VAT Token gültig bis', 'Interner Ablaufzeitpunkt des OAuth-Tokens.');
+    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_access_token_client_hash', $cacheKey, 'text', 'HMRC VAT Token-Konfiguration', 'Interner Fingerprint der zugehörigen HMRC-Konfiguration.');
     $runtimeCache[$cacheKey] = ['access_token'=>$token, 'expires_at'=>$expiresAt];
     return ['ok'=>true, 'access_token'=>$token, 'cached'=>false, 'expires_at'=>$expiresAt];
 }
@@ -4987,7 +4713,6 @@ function customer_vies_check(string $uid, string $fallbackCountry = ''): array {
     ];
 }
 
-
 function customer_vat_compare_normalize(string $value): string {
     $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     $value = mb_strtoupper(trim($value), 'UTF-8');
@@ -5069,7 +4794,6 @@ function customer_vat_compare_normalize_address(string $value): string {
     }
     return $normalized;
 }
-
 
 function customer_vat_compare_score(string $systemValue, string $viesValue): int {
     $a = customer_vat_compare_normalize($systemValue);
@@ -5324,7 +5048,6 @@ function customer_vat_comparison_overall_badge(string $status): string {
     };
 }
 
-
 function customer_vat_checks_schema_ensure(PDO $pdo): void {
     try {
         if (!db_table_exists($pdo, 'customer_vat_checks')) {
@@ -5442,13 +5165,11 @@ function customer_vat_check_badge(bool $ok, bool $valid): string {
     return '<span class="uk-label w-badge-disabled">nicht geprüft</span>';
 }
 
-
 function customer_vies_json_response(array $payload): void {
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
-
 
 /**
  * v586: Lead-Inhalte können historisch als Editor.js-JSON oder als Klartext
@@ -5562,7 +5283,6 @@ function wenzel_lead_content_text(?string $value): string {
 
     return trim(implode("\n", $lines));
 }
-
 
 // LEAD-005 / LEAD-006: benutzerspezifische Microsoft-365-Kalenderverbindung
 function wenzel_lead_calendar_schema_ensure(\PDO $pdo): void {
@@ -5854,653 +5574,9 @@ function wenzel_lead_attendees_sync_from_graph(PDO $pdo,int $leadId,array $atten
     foreach($rows as $email=>$r){$type='external';$ref=null;$name=$r['name'];$userFind->execute([':email'=>$email]);$u=$userFind->fetch();if($u){$type='internal_user';$ref=(int)$u['id'];if($name==='')$name=(string)$u['name'];}elseif($contactFind){$contactFind->execute([':email'=>$email]);$c=$contactFind->fetch();if($c){$type='customer_contact';$ref=(int)$c['id'];if($name==='')$name=(string)$c['name'];}}$ins->execute([':lead_id'=>$leadId,':type'=>$type,':ref'=>$ref,':name'=>$name,':email'=>$email,':status'=>$r['status']]);}
 }
 
-function wenzel_lead_m365_redirect_uri(): string {
-    $base=trim((string)offer_setting_value('app_url',''));
-    if($base===''){
-        $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http';
-        $base=$scheme.'://'.($_SERVER['HTTP_HOST']??'localhost');
-    }
-    return rtrim($base,'/').'/admin/leads/microsoft/callback';
-}
-function wenzel_lead_m365_scope_standard(): string {
-    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Calendars.ReadWrite MailboxSettings.ReadWrite';
-}
-function wenzel_lead_m365_scope_personal_mail(): string {
-    // Nur für bewusst verbundene zusätzliche persönliche Mailkonten.
-    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send';
-}
-function wenzel_lead_m365_scope_shared_mail(): string {
-    // Nur bei ausdrücklicher Aktivierung von Shared-Mailbox-Funktionen.
-    return 'openid profile email offline_access User.Read Mail.Read Mail.ReadWrite Mail.Send Mail.Read.Shared Mail.ReadWrite.Shared Mail.Send.Shared';
-}
-function wenzel_lead_m365_scope_for_mode(string $mode): string {
-    return match($mode) {
-        'profile' => 'openid profile email offline_access User.Read',
-        'contacts' => 'openid profile email offline_access User.Read Contacts.ReadWrite',
-        'mail', 'personal_mail' => wenzel_lead_m365_scope_personal_mail(),
-        'shared_mail' => wenzel_lead_m365_scope_shared_mail(),
-        default => wenzel_lead_m365_scope_standard(),
-    };
-}
-function wenzel_m365_scope_join(array $scopes): string {
-    $out=[];
-    foreach($scopes as $scope){
-        foreach(preg_split('/\s+/',trim((string)$scope))?:[] as $part){
-            $part=trim($part);if($part==='')continue;
-            $key=mb_strtolower($part,'UTF-8');if(!isset($out[$key]))$out[$key]=$part;
-        }
-    }
-    return implode(' ',array_values($out));
-}
-function wenzel_m365_reconnect_profile(PDO $pdo,int $userId,int $connectionId): array {
-    $connection=wenzel_m365_mail_connection($pdo,$userId,$connectionId);
-    if(!$connection)throw new RuntimeException('Die ausgewählte Microsoft-Verbindung wurde nicht gefunden.');
-    $scopes=['openid profile email offline_access User.Read'];
-    $needsCalendar=!empty($connection['is_default_calendar']);
-    if($needsCalendar)$scopes[]='Mail.Read Calendars.ReadWrite MailboxSettings.ReadWrite';
-    $st=$pdo->prepare('SELECT mailbox_type,can_read,can_send,is_enabled FROM user_m365_mailboxes WHERE connection_id=:connection_id');
-    $st->execute([':connection_id'=>$connectionId]);
-    $needsPersonalRead=false;$needsPersonalSend=false;$needsSharedRead=false;$needsSharedSend=false;
-    foreach($st->fetchAll()?:[] as $mailbox){
-        if(empty($mailbox['is_enabled']))continue;
-        $isShared=(string)($mailbox['mailbox_type']??'personal')==='shared';
-        if($isShared){
-            if(!empty($mailbox['can_read']))$needsSharedRead=true;
-            if(!empty($mailbox['can_send']))$needsSharedSend=true;
-        }else{
-            if(!empty($mailbox['can_read']))$needsPersonalRead=true;
-            if(!empty($mailbox['can_send']))$needsPersonalSend=true;
-        }
-    }
-    if($needsPersonalRead||$needsSharedRead)$scopes[]='Mail.Read Mail.ReadWrite';
-    if($needsPersonalSend||$needsSharedSend)$scopes[]='Mail.Send';
-    if($needsSharedRead)$scopes[]='Mail.Read.Shared Mail.ReadWrite.Shared';
-    if($needsSharedSend)$scopes[]='Mail.Send.Shared';
-    return [
-        'connection'=>$connection,
-        'scope'=>wenzel_m365_scope_join($scopes),
-        'sync_calendar'=>$needsCalendar,
-        'uses_shared'=>$needsSharedRead||$needsSharedSend,
-    ];
-}
-function wenzel_lead_m365_scope(): string { return wenzel_lead_m365_scope_standard(); }
-function wenzel_m365_scope_has(string $scopeList,string $required): bool {
-    $required=mb_strtolower(trim($required),'UTF-8');
-    if($required==='')return false;
-    $parts=preg_split('/\s+/',mb_strtolower(trim($scopeList),'UTF-8'))?:[];
-    return in_array($required,$parts,true);
-}
-function wenzel_lead_m365_client_id(): string { return trim((string)offer_setting_value('auth_m365_client_id','')); }
-function wenzel_lead_m365_client_secret(): string { return (string)offer_setting_value('auth_m365_client_secret',''); }
-function wenzel_lead_m365_tenant(): string { $v=trim((string)offer_setting_value('auth_m365_tenant_id','common')); return $v!==''?$v:'common'; }
-function wenzel_lead_m365_connection(\PDO $pdo,int $userId): ?array {
-    wenzel_lead_calendar_schema_ensure($pdo);
-    $st=$pdo->prepare('SELECT * FROM user_m365_calendar_connections WHERE user_id=:user_id LIMIT 1');
-    $st->execute([':user_id'=>$userId]); $r=$st->fetch(); return $r?:null;
-}
-function wenzel_lead_m365_save_connection(\PDO $pdo,int $userId,array $token,array $me): void {
-    $email=trim((string)($me['mail']??$me['userPrincipalName']??''));
-    $access=(string)($token['access_token']??''); $refresh=(string)($token['refresh_token']??'');
-    $expires=time()+(int)($token['expires_in']??3600)-120;
-    $sql='INSERT INTO user_m365_calendar_connections (user_id,microsoft_email,access_token,refresh_token,token_expires_at,connection_status,last_error,connected_at,created_at,updated_at) VALUES (:user_id,:email,:access,:refresh,:expires,"connected",NULL,NOW(),NOW(),NOW()) ON DUPLICATE KEY UPDATE microsoft_email=VALUES(microsoft_email),access_token=VALUES(access_token),refresh_token=IF(VALUES(refresh_token)<>"",VALUES(refresh_token),refresh_token),token_expires_at=VALUES(token_expires_at),connection_status="connected",last_error=NULL,connected_at=NOW(),updated_at=NOW()';
-    $pdo->prepare($sql)->execute([':user_id'=>$userId,':email'=>$email,':access'=>$access,':refresh'=>$refresh,':expires'=>$expires]);
-}
-function wenzel_lead_m365_access_token(\PDO $pdo,int $userId): string {
-    if(db_table_exists($pdo,'user_m365_connections')){
-        try{$st=$pdo->prepare('SELECT id FROM user_m365_connections WHERE user_id=:user_id AND is_default_calendar=1 AND connection_status IN ("connected","error") ORDER BY id ASC LIMIT 1');$st->execute([':user_id'=>$userId]);$connectionId=(int)($st->fetchColumn()?:0);if($connectionId>0)return wenzel_m365_mail_access_token($pdo,$userId,$connectionId);}catch(Throwable $e){error_log('Unified Microsoft token fallback: '.$e->getMessage());}
-    }
-    $c=wenzel_lead_m365_connection($pdo,$userId);
-    if(!$c) throw new RuntimeException('Für diesen Benutzer besteht keine Microsoft-Kalenderverbindung.');
-    if((string)$c['access_token']!=='' && (int)$c['token_expires_at']>time()+60) return (string)$c['access_token'];
-    $clientId=wenzel_lead_m365_client_id(); $secret=wenzel_lead_m365_client_secret(); $refresh=(string)($c['refresh_token']??'');
-    if($clientId===''||$secret===''||$refresh==='') throw new RuntimeException('Microsoft-Kalenderverbindung muss erneut hergestellt werden.');
-    // Scope bewusst nicht mitsenden: Microsoft erneuert damit nur die beim
-    // ursprünglichen Consent gewährten Berechtigungen und erweitert sie nicht.
-    $token=wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_lead_m365_tenant().'/oauth2/v2.0/token',[
-        'client_id'=>$clientId,'client_secret'=>$secret,'grant_type'=>'refresh_token','refresh_token'=>$refresh
-    ]);
-    $access=(string)($token['access_token']??''); if($access==='') throw new RuntimeException('Microsoft hat kein neues Access Token geliefert.');
-    $newRefresh=(string)($token['refresh_token']??$refresh); $expires=time()+(int)($token['expires_in']??3600)-120;
-    $pdo->prepare('UPDATE user_m365_calendar_connections SET access_token=:access,refresh_token=:refresh,token_expires_at=:expires,connection_status="connected",last_error=NULL,updated_at=NOW() WHERE user_id=:user_id')->execute([':access'=>$access,':refresh'=>$newRefresh,':expires'=>$expires,':user_id'=>$userId]);
-    return $access;
-}
-
-
 // v1352: mehrere Microsoft-Konten und lesbare Postfächer je WeConnect-Benutzer.
 // Kalenderverbindungen bleiben aus Rückwärtskompatibilitätsgründen in
 // user_m365_calendar_connections. Der Mailimport verwendet das getrennte Modell.
-function wenzel_m365_mail_schema_ensure(PDO $pdo): void {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS user_m365_connections (
-        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-        user_id BIGINT UNSIGNED NOT NULL,
-        tenant_id VARCHAR(100) NOT NULL DEFAULT '',
-        microsoft_user_id VARCHAR(190) NOT NULL,
-        microsoft_email VARCHAR(190) NOT NULL,
-        display_name VARCHAR(190) NULL,
-        access_token_cipher MEDIUMTEXT NULL,
-        refresh_token_cipher MEDIUMTEXT NULL,
-        token_expires_at INT UNSIGNED NOT NULL DEFAULT 0,
-        granted_scopes TEXT NULL,
-        connection_status VARCHAR(30) NOT NULL DEFAULT 'connected',
-        is_default_mail TINYINT(1) NOT NULL DEFAULT 0,
-        is_default_calendar TINYINT(1) NOT NULL DEFAULT 0,
-        last_error TEXT NULL,
-        connected_at DATETIME NULL,
-        last_used_at DATETIME NULL,
-        created_at DATETIME NOT NULL,
-        updated_at DATETIME NOT NULL,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_user_m365_connection_identity (user_id,tenant_id,microsoft_user_id),
-        KEY idx_user_m365_connections_user (user_id,connection_status,is_default_mail,is_default_calendar)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $connectionCols=db_table_columns($pdo,'user_m365_connections');
-    if(!isset($connectionCols['is_default_calendar'])){try{$pdo->exec('ALTER TABLE user_m365_connections ADD COLUMN is_default_calendar TINYINT(1) NOT NULL DEFAULT 0 AFTER is_default_mail');}catch(Throwable $e){error_log('user_m365_connections calendar flag migration: '.$e->getMessage());}}
-    $pdo->exec("CREATE TABLE IF NOT EXISTS user_m365_mailboxes (
-        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-        connection_id BIGINT UNSIGNED NOT NULL,
-        mailbox_address VARCHAR(190) NOT NULL,
-        graph_mailbox_id VARCHAR(190) NULL,
-        display_name VARCHAR(190) NULL,
-        mailbox_type VARCHAR(30) NOT NULL DEFAULT 'personal',
-        can_read TINYINT(1) NOT NULL DEFAULT 1,
-        can_read_attachments TINYINT(1) NOT NULL DEFAULT 1,
-        can_mark_read TINYINT(1) NOT NULL DEFAULT 0,
-        can_send TINYINT(1) NOT NULL DEFAULT 0,
-        send_mode VARCHAR(30) NOT NULL DEFAULT 'own',
-        is_default_sender TINYINT(1) NOT NULL DEFAULT 0,
-        reply_to_address VARCHAR(190) NULL,
-        last_send_at DATETIME NULL,
-        last_send_error TEXT NULL,
-        is_enabled TINYINT(1) NOT NULL DEFAULT 1,
-        verification_status VARCHAR(30) NOT NULL DEFAULT 'pending',
-        verified_at DATETIME NULL,
-        last_error TEXT NULL,
-        created_at DATETIME NOT NULL,
-        updated_at DATETIME NOT NULL,
-        PRIMARY KEY (id),
-        UNIQUE KEY uq_user_m365_mailbox (connection_id,mailbox_address),
-        KEY idx_user_m365_mailboxes_connection (connection_id,is_enabled,can_read)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $mailboxCols=db_table_columns($pdo,'user_m365_mailboxes');
-    foreach([
-        'can_send'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN can_send TINYINT(1) NOT NULL DEFAULT 0 AFTER can_mark_read',
-        'send_mode'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN send_mode VARCHAR(30) NOT NULL DEFAULT "own" AFTER can_send',
-        'is_default_sender'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN is_default_sender TINYINT(1) NOT NULL DEFAULT 0 AFTER send_mode',
-        'reply_to_address'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN reply_to_address VARCHAR(190) NULL AFTER is_default_sender',
-        'last_send_at'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN last_send_at DATETIME NULL AFTER reply_to_address',
-        'last_send_error'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN last_send_error TEXT NULL AFTER last_send_at',
-        'graph_mailbox_id'=>'ALTER TABLE user_m365_mailboxes ADD COLUMN graph_mailbox_id VARCHAR(190) NULL AFTER mailbox_address'
-    ] as $column=>$sql){if(!isset($mailboxCols[$column])){try{$pdo->exec($sql);}catch(Throwable $e){error_log('M365 mailbox schema '.$column.': '.$e->getMessage());}}}
-    // Persönliche Postfächer erhalten nur jene Fähigkeiten, die im konkreten
-    // OAuth-Token tatsächlich freigegeben wurden. Mail.Send.Shared darf nicht
-    // fälschlich als Mail.Send interpretiert werden.
-    try{$pdo->exec("UPDATE user_m365_mailboxes m INNER JOIN user_m365_connections c ON c.id=m.connection_id SET m.can_read=IF(FIND_IN_SET('Mail.Read',REPLACE(TRIM(COALESCE(c.granted_scopes,'')),' ',','))>0,1,0),m.can_read_attachments=IF(FIND_IN_SET('Mail.Read',REPLACE(TRIM(COALESCE(c.granted_scopes,'')),' ',','))>0,1,0),m.can_send=IF(FIND_IN_SET('Mail.Send',REPLACE(TRIM(COALESCE(c.granted_scopes,'')),' ',','))>0,1,0),m.send_mode='own' WHERE m.mailbox_type='personal'");}catch(Throwable $ignored){}
-    $pdo->exec("CREATE TABLE IF NOT EXISTS user_m365_mail_preferences (
-        user_id BIGINT UNSIGNED NOT NULL,
-        default_connection_id BIGINT UNSIGNED NULL,
-        default_mailbox_id BIGINT UNSIGNED NULL,
-        default_folder_id VARCHAR(255) NULL,
-        default_folder_name VARCHAR(190) NULL,
-        default_sender_mailbox_id BIGINT UNSIGNED NULL,
-        last_sender_mailbox_id BIGINT UNSIGNED NULL,
-        remember_last_selection TINYINT(1) NOT NULL DEFAULT 1,
-        last_connection_id BIGINT UNSIGNED NULL,
-        last_mailbox_id BIGINT UNSIGNED NULL,
-        last_folder_id VARCHAR(255) NULL,
-        last_folder_name VARCHAR(190) NULL,
-        created_at DATETIME NOT NULL,
-        updated_at DATETIME NOT NULL,
-        PRIMARY KEY (user_id)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    $prefCols=db_table_columns($pdo,'user_m365_mail_preferences');
-    if(!isset($prefCols['default_sender_mailbox_id'])){try{$pdo->exec('ALTER TABLE user_m365_mail_preferences ADD COLUMN default_sender_mailbox_id BIGINT UNSIGNED NULL AFTER default_folder_name');}catch(Throwable $e){error_log('M365 sender preference migration: '.$e->getMessage());}}
-    if(!isset($prefCols['last_sender_mailbox_id'])){try{$pdo->exec('ALTER TABLE user_m365_mail_preferences ADD COLUMN last_sender_mailbox_id BIGINT UNSIGNED NULL AFTER default_sender_mailbox_id');}catch(Throwable $e){error_log('M365 sender preference migration: '.$e->getMessage());}}
-    foreach(['offer_mail_log'=>['sender_connection_id'=>'BIGINT UNSIGNED NULL','sender_mailbox_id'=>'BIGINT UNSIGNED NULL','from_email'=>'VARCHAR(190) NULL'], 'lead_mail_log'=>['sender_connection_id'=>'BIGINT UNSIGNED NULL','sender_mailbox_id'=>'BIGINT UNSIGNED NULL','from_email'=>'VARCHAR(190) NULL']] as $table=>$columns){
-        if(!db_table_exists($pdo,$table))continue;$cols=db_table_columns($pdo,$table);
-        foreach($columns as $column=>$definition){if(!isset($cols[$column])){try{$pdo->exec('ALTER TABLE '.$table.' ADD COLUMN '.$column.' '.$definition);}catch(Throwable $e){error_log('M365 log schema '.$table.'.'.$column.': '.$e->getMessage());}}}
-    }
-}
-function wenzel_m365_token_key(): string {
-    return hash('sha256',wenzel_customer_request_access_crypto_key().'|wenzel-m365-token-v1',true);
-}
-function wenzel_m365_token_encrypt(string $plain): string {
-    if($plain==='')return '';
-    if(!function_exists('openssl_encrypt'))throw new RuntimeException('OpenSSL ist für Microsoft-Verbindungen erforderlich.');
-    $iv=random_bytes(12);$tag='';
-    $cipher=openssl_encrypt($plain,'aes-256-gcm',wenzel_m365_token_key(),OPENSSL_RAW_DATA,$iv,$tag,'wenzel-m365-token');
-    if($cipher===false)throw new RuntimeException('Microsoft-Token konnte nicht verschlüsselt werden.');
-    return 'v1.'.rtrim(strtr(base64_encode($iv.$tag.$cipher),'+/','-_'),'=');
-}
-function wenzel_m365_token_decrypt(string $payload): string {
-    if($payload==='')return '';
-    // Rückwärtskompatibilität für während der Migration übernommene Klartextwerte.
-    if(!str_starts_with($payload,'v1.'))return $payload;
-    $encoded=strtr(substr($payload,3),'-_','+/');$encoded.=str_repeat('=',(4-strlen($encoded)%4)%4);$raw=base64_decode($encoded,true);
-    if($raw===false||strlen($raw)<29)return '';
-    $iv=substr($raw,0,12);$tag=substr($raw,12,16);$cipher=substr($raw,28);
-    $plain=openssl_decrypt($cipher,'aes-256-gcm',wenzel_m365_token_key(),OPENSSL_RAW_DATA,$iv,$tag,'wenzel-m365-token');
-    return is_string($plain)?$plain:'';
-}
-function wenzel_offer_mail_m365_client_secret(): string {
-    $encrypted=trim((string)offer_setting_value('offer_mail_m365_client_secret_encrypted',''));
-    if($encrypted!==''){
-        $plain=wenzel_m365_token_decrypt($encrypted);
-        if($plain==='')throw new RuntimeException('Das verschlüsselte Microsoft-365-Client-Secret ist ungültig oder nicht mehr entschlüsselbar.');
-        return $plain;
-    }
-    // Nur als Übergang bis zur kontrollierten Ausführung des Migrationswerkzeugs.
-    return (string)offer_setting_value('offer_mail_m365_client_secret','');
-}
-function wenzel_m365_token_claims(string $access): array {
-    $parts=explode('.',$access);if(count($parts)<2)return [];
-    $body=$parts[1];$body.=str_repeat('=',(4-strlen($body)%4)%4);
-    $raw=base64_decode(strtr($body,'-_','+/'),true);$data=$raw!==false?json_decode($raw,true):null;
-    return is_array($data)?$data:[];
-}
-function wenzel_m365_mail_save_connection(PDO $pdo,int $userId,array $token,array $me,bool $makeDefault=false): int {
-    wenzel_m365_mail_schema_ensure($pdo);
-    $access=(string)($token['access_token']??'');$refresh=(string)($token['refresh_token']??'');
-    $claims=wenzel_m365_token_claims($access);
-    $tenant=trim((string)($claims['tid']??wenzel_lead_m365_tenant()));
-    $msId=trim((string)($me['id']??$claims['oid']??''));
-    $email=mb_strtolower(trim((string)($me['mail']??$me['userPrincipalName']??$claims['preferred_username']??'')),'UTF-8');
-    if($email===''||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Microsoft hat keine gültige Konto-E-Mail-Adresse geliefert.');
-    if($msId==='')$msId='email:'.$email;
-    $display=trim((string)($me['displayName']??$email));
-    $expires=time()+(int)($token['expires_in']??3600)-120;
-    $scope=trim((string)($token['scope']??$claims['scp']??''));
-    $find=$pdo->prepare('SELECT id,is_default_mail FROM user_m365_connections WHERE user_id=:user_id AND tenant_id=:tenant_id AND microsoft_user_id=:microsoft_user_id LIMIT 1');
-    $find->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$msId]);$existing=$find->fetch();
-    if(!$existing){$legacyFind=$pdo->prepare('SELECT id,is_default_mail FROM user_m365_connections WHERE user_id=:user_id AND LOWER(microsoft_email)=:email AND (microsoft_user_id LIKE "legacy:%" OR microsoft_user_id LIKE "email:%") ORDER BY id LIMIT 1');$legacyFind->execute([':user_id'=>$userId,':email'=>$email]);$existing=$legacyFind->fetch();}
-    if(!$existing){$countSt=$pdo->prepare('SELECT COUNT(*) FROM user_m365_connections WHERE user_id=:user_id');$countSt->execute([':user_id'=>$userId]);$makeDefault=$makeDefault||((int)$countSt->fetchColumn()===0);}
-    if($makeDefault)$pdo->prepare('UPDATE user_m365_connections SET is_default_mail=0 WHERE user_id=:user_id')->execute([':user_id'=>$userId]);
-    if($existing){
-        $id=(int)$existing['id'];
-        $sets=['tenant_id=:tenant_id','microsoft_user_id=:microsoft_user_id','microsoft_email=:email','display_name=:display_name','access_token_cipher=:access','token_expires_at=:expires','granted_scopes=:scopes','connection_status="connected"','last_error=NULL','connected_at=NOW()','updated_at=NOW()'];
-        $params=[':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>wenzel_m365_token_encrypt($access),':expires'=>$expires,':scopes'=>$scope,':id'=>$id];
-        if($refresh!==''){$sets[]='refresh_token_cipher=:refresh';$params[':refresh']=wenzel_m365_token_encrypt($refresh);}
-        if($makeDefault)$sets[]='is_default_mail=1';
-        $pdo->prepare('UPDATE user_m365_connections SET '.implode(',',$sets).' WHERE id=:id')->execute($params);
-    }else{
-        $st=$pdo->prepare('INSERT INTO user_m365_connections (user_id,tenant_id,microsoft_user_id,microsoft_email,display_name,access_token_cipher,refresh_token_cipher,token_expires_at,granted_scopes,connection_status,is_default_mail,last_error,connected_at,created_at,updated_at) VALUES (:user_id,:tenant_id,:microsoft_user_id,:email,:display_name,:access,:refresh,:expires,:scopes,"connected",:is_default,NULL,NOW(),NOW(),NOW())');
-        $st->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>wenzel_m365_token_encrypt($access),':refresh'=>wenzel_m365_token_encrypt($refresh),':expires'=>$expires,':scopes'=>$scope,':is_default'=>$makeDefault?1:0]);
-        $id=(int)$pdo->lastInsertId();
-    }
-    $canRead=wenzel_m365_scope_has($scope,'Mail.Read');
-    $canSend=wenzel_m365_scope_has($scope,'Mail.Send');
-    $verification=($canRead||$canSend)?'verified':'connected';
-    $mb=$pdo->prepare('INSERT INTO user_m365_mailboxes (connection_id,mailbox_address,display_name,mailbox_type,can_read,can_read_attachments,can_mark_read,can_send,send_mode,is_enabled,verification_status,verified_at,last_error,created_at,updated_at) VALUES (:connection_id,:address,:display_name,"personal",:can_read,:can_read_attachments,0,:can_send,"own",1,:verification,NOW(),NULL,NOW(),NOW()) ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),mailbox_type="personal",can_read=VALUES(can_read),can_read_attachments=VALUES(can_read_attachments),can_send=VALUES(can_send),send_mode="own",is_enabled=1,verification_status=VALUES(verification_status),verified_at=NOW(),last_error=NULL,updated_at=NOW()');
-    $mb->execute([':connection_id'=>$id,':address'=>$email,':display_name'=>$display,':can_read'=>$canRead?1:0,':can_read_attachments'=>$canRead?1:0,':can_send'=>$canSend?1:0,':verification'=>$verification]);
-    return $id;
-}
-function wenzel_m365_mail_migrate_legacy(PDO $pdo,int $userId): void {
-    wenzel_m365_mail_schema_ensure($pdo);
-    $legacy=wenzel_lead_m365_connection($pdo,$userId);if(!$legacy)return;
-    $email=mb_strtolower(trim((string)($legacy['microsoft_email']??'')),'UTF-8');if(!filter_var($email,FILTER_VALIDATE_EMAIL))return;
-    $exists=$pdo->prepare('SELECT id,microsoft_user_id FROM user_m365_connections WHERE user_id=:user_id AND LOWER(microsoft_email)=:email ORDER BY id LIMIT 1');$exists->execute([':user_id'=>$userId,':email'=>$email]);$existing=$exists->fetch();$existingId=(int)($existing['id']??0);
-    if($existingId>0){
-        if(str_starts_with((string)($existing['microsoft_user_id']??''),'legacy:')){
-            // v1352 hat bei der Legacy-Übernahme irrtümlich erweiterte Scopes
-            // eingetragen. Legacy-Verbindungen stammen sicher aus dem bewährten
-            // Standardprofil und werden hier entsprechend korrigiert.
-            $pdo->prepare('UPDATE user_m365_connections SET is_default_calendar=1,granted_scopes=:scopes WHERE id=:id')->execute([':scopes'=>wenzel_lead_m365_scope_standard(),':id'=>$existingId]);
-            $pdo->prepare('UPDATE user_m365_mailboxes SET can_read=1,can_read_attachments=1,can_send=0,send_mode="own" WHERE connection_id=:id AND mailbox_type="personal"')->execute([':id'=>$existingId]);
-        }else{$pdo->prepare('UPDATE user_m365_connections SET is_default_calendar=1 WHERE id=:id')->execute([':id'=>$existingId]);}
-        return;
-    }
-    $token=['access_token'=>(string)($legacy['access_token']??''),'refresh_token'=>(string)($legacy['refresh_token']??''),'expires_in'=>max(120,(int)($legacy['token_expires_at']??0)-time()+120),'scope'=>wenzel_lead_m365_scope_standard()];
-    $me=['id'=>'legacy:'.hash('sha256',$email),'mail'=>$email,'displayName'=>$email];
-    try{$id=wenzel_m365_mail_save_connection($pdo,$userId,$token,$me,false);$pdo->prepare('UPDATE user_m365_connections SET is_default_calendar=1 WHERE id=:id')->execute([':id'=>$id]);}catch(Throwable $e){error_log('M365 legacy mail migration: '.$e->getMessage());}
-}
-function wenzel_m365_mail_ensure_personal_mailboxes(PDO $pdo,int $userId): void {
-    $st=$pdo->prepare('SELECT id,microsoft_email,display_name,granted_scopes FROM user_m365_connections WHERE user_id=:user_id AND connection_status="connected"');
-    $st->execute([':user_id'=>$userId]);
-    $save=$pdo->prepare('INSERT INTO user_m365_mailboxes (connection_id,mailbox_address,display_name,mailbox_type,can_read,can_read_attachments,can_mark_read,can_send,send_mode,is_enabled,verification_status,verified_at,last_error,created_at,updated_at) VALUES (:connection_id,:address,:display_name,"personal",:can_read,:can_read_attachments,0,:can_send,"own",1,:verification,NOW(),NULL,NOW(),NOW()) ON DUPLICATE KEY UPDATE display_name=VALUES(display_name),mailbox_type="personal",can_read=VALUES(can_read),can_read_attachments=VALUES(can_read_attachments),can_send=VALUES(can_send),send_mode="own",is_enabled=1,verification_status=VALUES(verification_status),verified_at=NOW(),last_error=NULL,updated_at=NOW()');
-    foreach($st->fetchAll()?:[] as $connection){
-        $email=mb_strtolower(trim((string)($connection['microsoft_email']??'')),'UTF-8');if(!filter_var($email,FILTER_VALIDATE_EMAIL))continue;
-        $scopes=(string)($connection['granted_scopes']??'');$canRead=wenzel_m365_scope_has($scopes,'Mail.Read');$canSend=wenzel_m365_scope_has($scopes,'Mail.Send');
-        if(!$canRead&&!$canSend)continue;
-        $display=trim((string)($connection['display_name']??''));if($display==='')$display=$email;
-        $save->execute([':connection_id'=>(int)$connection['id'],':address'=>$email,':display_name'=>$display,':can_read'=>$canRead?1:0,':can_read_attachments'=>$canRead?1:0,':can_send'=>$canSend?1:0,':verification'=>($canRead||$canSend)?'verified':'connected']);
-    }
-}
-function wenzel_m365_mail_connections(PDO $pdo,int $userId): array {
-    wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    wenzel_m365_mail_ensure_personal_mailboxes($pdo,$userId);
-    $st=$pdo->prepare('SELECT * FROM user_m365_connections WHERE user_id=:user_id ORDER BY is_default_mail DESC,display_name,microsoft_email,id');$st->execute([':user_id'=>$userId]);return $st->fetchAll()?:[];
-}
-function wenzel_m365_mailboxes(PDO $pdo,int $userId,int $connectionId=0): array {
-    wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    wenzel_m365_mail_ensure_personal_mailboxes($pdo,$userId);
-    $sql='SELECT m.*,c.user_id,c.microsoft_email connection_email,c.display_name connection_name,c.connection_status,c.granted_scopes FROM user_m365_mailboxes m INNER JOIN user_m365_connections c ON c.id=m.connection_id WHERE c.user_id=:user_id';$params=[':user_id'=>$userId];
-    if($connectionId>0){$sql.=' AND c.id=:connection_id';$params[':connection_id']=$connectionId;}
-    $sql.=' ORDER BY c.is_default_mail DESC,c.display_name,m.mailbox_type="personal" DESC,m.display_name,m.mailbox_address';
-    $st=$pdo->prepare($sql);$st->execute($params);return $st->fetchAll()?:[];
-}
-function wenzel_m365_mailbox_can_read(array $mailbox): bool {
-    if((string)($mailbox['connection_status']??'')!=='connected'||empty($mailbox['is_enabled'])||empty($mailbox['can_read']))return false;
-    $scopes=(string)($mailbox['granted_scopes']??'');$type=(string)($mailbox['mailbox_type']??'personal');
-    if($type==='shared')return wenzel_m365_scope_has($scopes,'Mail.Read.Shared');
-    return wenzel_m365_scope_has($scopes,'Mail.Read');
-}
-function wenzel_m365_mail_connection(PDO $pdo,int $userId,int $connectionId): ?array {
-    wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    $st=$pdo->prepare('SELECT * FROM user_m365_connections WHERE id=:id AND user_id=:user_id LIMIT 1');$st->execute([':id'=>$connectionId,':user_id'=>$userId]);$r=$st->fetch();return $r?:null;
-}
-function wenzel_m365_mailbox(PDO $pdo,int $userId,int $mailboxId): ?array {
-    $st=$pdo->prepare('SELECT m.*,c.user_id,c.microsoft_email connection_email,c.display_name connection_name,c.connection_status,c.granted_scopes FROM user_m365_mailboxes m INNER JOIN user_m365_connections c ON c.id=m.connection_id WHERE m.id=:id AND c.user_id=:user_id LIMIT 1');$st->execute([':id'=>$mailboxId,':user_id'=>$userId]);$r=$st->fetch();return $r?:null;
-}
-function wenzel_m365_mail_access_token(PDO $pdo,int $userId,int $connectionId): string {
-    $c=wenzel_m365_mail_connection($pdo,$userId,$connectionId);if(!$c)throw new RuntimeException('Das ausgewählte Microsoft-Konto ist nicht verfügbar.');
-    $access=wenzel_m365_token_decrypt((string)($c['access_token_cipher']??''));
-    if($access!==''&&(int)$c['token_expires_at']>time()+60){$pdo->prepare('UPDATE user_m365_connections SET last_used_at=NOW() WHERE id=:id')->execute([':id'=>$connectionId]);return $access;}
-    $refresh=wenzel_m365_token_decrypt((string)($c['refresh_token_cipher']??''));
-    if($refresh==='')throw new RuntimeException('Das Microsoft-Konto muss erneut verbunden werden.');
-    try{
-        // Kein scope-Parameter beim Refresh: exakt die bereits gewährten Rechte behalten.
-        $token=wenzel_http_post_form('https://login.microsoftonline.com/'.($c['tenant_id']?:wenzel_lead_m365_tenant()).'/oauth2/v2.0/token',['client_id'=>wenzel_lead_m365_client_id(),'client_secret'=>wenzel_lead_m365_client_secret(),'grant_type'=>'refresh_token','refresh_token'=>$refresh]);
-        $access=(string)($token['access_token']??'');if($access==='')throw new RuntimeException('Microsoft hat kein neues Access Token geliefert.');
-        $newRefresh=(string)($token['refresh_token']??$refresh);$expires=time()+(int)($token['expires_in']??3600)-120;
-        $pdo->prepare('UPDATE user_m365_connections SET access_token_cipher=:access,refresh_token_cipher=:refresh,token_expires_at=:expires,granted_scopes=:scopes,connection_status="connected",last_error=NULL,last_used_at=NOW(),updated_at=NOW() WHERE id=:id')->execute([':access'=>wenzel_m365_token_encrypt($access),':refresh'=>wenzel_m365_token_encrypt($newRefresh),':expires'=>$expires,':scopes'=>(string)($token['scope']??$c['granted_scopes']??''),':id'=>$connectionId]);
-        return $access;
-    }catch(Throwable $e){$pdo->prepare('UPDATE user_m365_connections SET connection_status="error",last_error=:error,updated_at=NOW() WHERE id=:id')->execute([':error'=>mb_substr($e->getMessage(),0,2000),':id'=>$connectionId]);throw $e;}
-}
-function wenzel_m365_profile_connections(PDO $pdo,int $userId): array {
-    wenzel_m365_mail_schema_ensure($pdo);
-    wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    $st=$pdo->prepare('SELECT * FROM user_m365_connections WHERE user_id=:user_id ORDER BY connection_status="connected" DESC,is_default_calendar DESC,is_default_mail DESC,display_name,microsoft_email,id');
-    $st->execute([':user_id'=>$userId]);
-    return $st->fetchAll()?:[];
-}
-function wenzel_m365_profile_connection(PDO $pdo,int $userId,int $connectionId=0): ?array {
-    $connections=wenzel_m365_profile_connections($pdo,$userId);
-    if($connectionId>0){foreach($connections as $connection){if((int)$connection['id']===$connectionId)return $connection;}}
-    foreach($connections as $connection){if((string)($connection['connection_status']??'')==='connected'&&!empty($connection['is_default_calendar']))return $connection;}
-    foreach($connections as $connection){if((string)($connection['connection_status']??'')==='connected'&&!empty($connection['is_default_mail']))return $connection;}
-    foreach($connections as $connection){if((string)($connection['connection_status']??'')==='connected')return $connection;}
-    return $connections[0]??null;
-}
-function wenzel_m365_profile_read(PDO $pdo,int $userId,int $connectionId=0): array {
-    $connection=wenzel_m365_profile_connection($pdo,$userId,$connectionId);
-    if(!$connection)throw new RuntimeException('Für dieses Benutzerkonto ist noch kein Microsoft-365-Konto verbunden.');
-    if((string)($connection['connection_status']??'')!=='connected')throw new RuntimeException('Die gewählte Microsoft-365-Verbindung ist nicht aktiv und muss erneuert werden.');
-    $scopes=(string)($connection['granted_scopes']??'');
-    if(!wenzel_m365_scope_has($scopes,'User.Read'))throw new RuntimeException('Der Microsoft-Verbindung fehlt die Berechtigung User.Read.');
-    $access=wenzel_m365_mail_access_token($pdo,$userId,(int)$connection['id']);
-    $fields=['id','displayName','givenName','surname','jobTitle','department','companyName','mail','userPrincipalName','businessPhones','mobilePhone','faxNumber','officeLocation','streetAddress','postalCode','city','state','country','preferredLanguage','employeeId','employeeType','mySite','aboutMe'];
-    $url='https://graph.microsoft.com/v1.0/me?%24select='.rawurlencode(implode(',',$fields));
-    $profile=wenzel_graph_request('GET',$url,$access);
-    $photoAvailable=false;$photoError='';$photo=[];
-    try{$photo=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/photo',$access);$photoAvailable=!empty($photo['id'])||isset($photo['height'])||isset($photo['width']);}
-    catch(Throwable $e){$message=$e->getMessage();if(stripos($message,'ImageNotFound')===false&&stripos($message,'photo')===false&&stripos($message,'404')===false)$photoError=$message;}
-    return ['connection'=>$connection,'profile'=>$profile,'photo_available'=>$photoAvailable,'photo'=>$photo,'photo_error'=>$photoError,'loaded_at'=>date('Y-m-d H:i:s')];
-}
-function wenzel_m365_profile_save_connection(PDO $pdo,int $userId,array $token,array $me): int {
-    wenzel_m365_mail_schema_ensure($pdo);
-    $access=(string)($token['access_token']??'');$claims=wenzel_m365_token_claims($access);
-    $tenant=trim((string)($claims['tid']??wenzel_lead_m365_tenant()));
-    $microsoftId=trim((string)($me['id']??$claims['oid']??''));
-    $email=mb_strtolower(trim((string)($me['mail']??$me['userPrincipalName']??$claims['preferred_username']??'')),'UTF-8');
-    if($email===''||!filter_var($email,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Microsoft hat keine gültige Konto-E-Mail-Adresse geliefert.');
-    $existing=null;
-    if($microsoftId!==''){$st=$pdo->prepare('SELECT * FROM user_m365_connections WHERE user_id=:user_id AND tenant_id=:tenant_id AND microsoft_user_id=:microsoft_user_id LIMIT 1');$st->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$microsoftId]);$existing=$st->fetch()?:null;}
-    if(!$existing){$st=$pdo->prepare('SELECT * FROM user_m365_connections WHERE user_id=:user_id AND LOWER(microsoft_email)=:email ORDER BY connection_status="connected" DESC,id LIMIT 1');$st->execute([':user_id'=>$userId,':email'=>$email]);$existing=$st->fetch()?:null;}
-    if($existing){
-        $hasExtendedScope=false;
-        foreach(preg_split('/\s+/',trim((string)($existing['granted_scopes']??'')))?:[] as $scope){$scopeLower=mb_strtolower(trim($scope),'UTF-8');if($scopeLower===''||in_array($scopeLower,['openid','profile','email','offline_access','user.read'],true))continue;$hasExtendedScope=true;break;}
-        if($hasExtendedScope){
-            // Eine reine Profilfreigabe darf vorhandene Mail-/Kalender-Tokens nicht ersetzen.
-            $pdo->prepare('UPDATE user_m365_connections SET microsoft_email=:email,display_name=:display_name,updated_at=NOW() WHERE id=:id AND user_id=:user_id')->execute([':email'=>$email,':display_name'=>trim((string)($me['displayName']??$email)),':id'=>(int)$existing['id'],':user_id'=>$userId]);
-            return (int)$existing['id'];
-        }
-    }
-    return wenzel_m365_mail_save_connection($pdo,$userId,$token,$me,false);
-}
-function wenzel_graph_binary_request(string $url,string $accessToken): array {
-    if(!function_exists('curl_init'))throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.');
-    $ch=curl_init($url);curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$accessToken,'Accept: image/*'],CURLOPT_TIMEOUT=>30]);
-    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$contentType=(string)(curl_getinfo($ch,CURLINFO_CONTENT_TYPE)?:'');$error=curl_error($ch);
-    if($body===false)throw new RuntimeException('Graph-HTTP-Fehler: '.$error);
-    if($status<200||$status>=300){$json=json_decode((string)$body,true);$message=is_array($json)?(string)($json['error']['message']??$json['error_description']??'Microsoft Graph Fehler'):'Microsoft Graph Fehler';throw new RuntimeException($message,$status);}
-    return ['body'=>(string)$body,'content_type'=>$contentType!==''?$contentType:'image/jpeg','status'=>$status];
-}
-function wenzel_m365_profile_text(mixed $value): string {
-    if(is_array($value)){$parts=[];foreach($value as $item){$item=trim((string)$item);if($item!=='')$parts[]=$item;}return implode(', ',$parts);}
-    return trim((string)$value);
-}
-function wenzel_m365_profile_address(array $profile): string {
-    $line1=wenzel_m365_profile_text($profile['streetAddress']??'');$line2=trim(wenzel_m365_profile_text($profile['postalCode']??'').' '.wenzel_m365_profile_text($profile['city']??''));$line3=wenzel_m365_profile_text($profile['state']??'');$line4=wenzel_m365_profile_text($profile['country']??'');
-    return implode(', ',array_values(array_filter([$line1,$line2,$line3,$line4],static fn(string $v): bool=>$v!=='')));
-}
-
-function wenzel_m365_mailbox_graph_base(array $mailbox): string {
-    $type=(string)($mailbox['mailbox_type']??'personal');$address=trim((string)($mailbox['graph_mailbox_id']??''));if($address==='')$address=trim((string)($mailbox['mailbox_address']??''));
-    return $type==='personal'?'https://graph.microsoft.com/v1.0/me':'https://graph.microsoft.com/v1.0/users/'.rawurlencode($address);
-}
-function wenzel_m365_graph_filter_string(string $value): string {
-    return str_replace("'", "''", $value);
-}
-function wenzel_m365_shared_mailbox_resolve(string $access,string $address): array {
-    $address=mb_strtolower(trim($address),'UTF-8');
-    if(!filter_var($address,FILTER_VALIDATE_EMAIL))throw new RuntimeException('Bitte eine gültige Shared-Mailbox-Adresse eingeben.');
-    $select='id,displayName,mail,userPrincipalName';
-    try{
-        $direct=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/users/'.rawurlencode($address).'?%24select='.rawurlencode($select),$access);
-        if(!empty($direct['id']))return $direct;
-    }catch(Throwable $ignored){}
-    $quoted=wenzel_m365_graph_filter_string($address);
-    $filter="mail eq '".$quoted."' or userPrincipalName eq '".$quoted."' or proxyAddresses/any(p:p eq 'SMTP:".$quoted."' or p eq 'smtp:".$quoted."')";
-    try{
-        $res=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/users?%24top=5&%24select='.rawurlencode($select).'&%24filter='.rawurlencode($filter),$access);
-        $rows=is_array($res['value']??null)?$res['value']:[];
-        foreach($rows as $row){if(!is_array($row)||empty($row['id']))continue;return $row;}
-    }catch(Throwable $ignored){}
-    return ['id'=>$address,'displayName'=>'','mail'=>$address,'userPrincipalName'=>$address];
-}
-function wenzel_m365_shared_mailbox_verify_read(string $access,string $address): array {
-    $resolved=wenzel_m365_shared_mailbox_resolve($access,$address);
-    $identifiers=[];
-    foreach([(string)($resolved['id']??''),(string)($resolved['userPrincipalName']??''),(string)($resolved['mail']??''),$address] as $identifier){
-        $identifier=trim($identifier);
-        if($identifier!==''&&!in_array($identifier,$identifiers,true))$identifiers[]=$identifier;
-    }
-    if(!$identifiers)throw new RuntimeException('Microsoft Graph hat keine eindeutige ID für diese Shared Mailbox geliefert.');
-    $errors=[];
-    foreach($identifiers as $identifier){
-        $base='https://graph.microsoft.com/v1.0/users/'.rawurlencode($identifier);
-        foreach([
-            $base.'/mailFolders/inbox?%24select=id,displayName,totalItemCount,unreadItemCount',
-            $base.'/messages?%24top=1&%24select=id,subject,receivedDateTime',
-            $base.'/mailFolders?%24top=1&%24select=id,displayName,totalItemCount,unreadItemCount',
-        ] as $url){
-            try{
-                wenzel_graph_request('GET',$url,$access);
-                $resolved['id']=$identifier;
-                return $resolved;
-            }catch(Throwable $e){
-                $errors[]=$e->getMessage();
-            }
-        }
-    }
-    $message=implode(' | ',array_values(array_unique(array_filter($errors))));
-    if($message==='')$message='Microsoft Graph hat den Mail-Store nicht geöffnet.';
-    $profile='';
-    foreach([(string)($resolved['displayName']??''),(string)($resolved['mail']??''),(string)($resolved['userPrincipalName']??''),$address] as $candidate){$candidate=trim($candidate);if($candidate!==''){$profile=$candidate;break;}}
-    if($profile==='')$profile=$address;
-    throw new RuntimeException('Shared Mailbox „'.$profile.'“ wurde in Graph gefunden, aber Exchange gibt den Mail-Store für das verbundene Microsoft-Konto nicht frei. Bitte prüfen Sie Full Access für genau dieses Konto, ob die Berechtigung bereits repliziert ist und ob die Mailbox in Exchange Online vollständig bereitgestellt ist. Graph-Meldung: '.$message);
-}
-function wenzel_m365_mail_preferences(PDO $pdo,int $userId): array {
-    wenzel_m365_mail_schema_ensure($pdo);$st=$pdo->prepare('SELECT * FROM user_m365_mail_preferences WHERE user_id=:user_id LIMIT 1');$st->execute([':user_id'=>$userId]);$r=$st->fetch();return $r?:[];
-}
-function wenzel_m365_mail_selection(PDO $pdo,int $userId,int $connectionId=0,int $mailboxId=0,string $folderId=''): array {
-    $connections=wenzel_m365_mail_connections($pdo,$userId);$mailboxes=wenzel_m365_mailboxes($pdo,$userId);$pref=wenzel_m365_mail_preferences($pdo,$userId);
-    if($connectionId<1)$connectionId=(int)(($pref['remember_last_selection']??1)?($pref['last_connection_id']??0):($pref['default_connection_id']??0));
-    if($connectionId<1){foreach($connections as $c){if(!empty($c['is_default_mail'])){$connectionId=(int)$c['id'];break;}}}
-    if($connectionId<1&&$connections)$connectionId=(int)$connections[0]['id'];
-    if($mailboxId<1)$mailboxId=(int)(($pref['remember_last_selection']??1)?($pref['last_mailbox_id']??0):($pref['default_mailbox_id']??0));
-    $selectedMailbox=null;foreach($mailboxes as $m){if((int)$m['id']===$mailboxId&&(int)$m['connection_id']===$connectionId&&wenzel_m365_mailbox_can_read($m)){$selectedMailbox=$m;break;}}
-    if(!$selectedMailbox){foreach($mailboxes as $m){if((int)$m['connection_id']===$connectionId&&wenzel_m365_mailbox_can_read($m)){$selectedMailbox=$m;$mailboxId=(int)$m['id'];break;}}}
-    if(!$selectedMailbox){foreach($mailboxes as $m){if(wenzel_m365_mailbox_can_read($m)){$selectedMailbox=$m;$mailboxId=(int)$m['id'];$connectionId=(int)$m['connection_id'];break;}}}
-    if($folderId==='')$folderId=(string)(($pref['remember_last_selection']??1)?($pref['last_folder_id']??''):($pref['default_folder_id']??''));
-    if($folderId==='')$folderId='inbox';
-    return ['connections'=>$connections,'mailboxes'=>$mailboxes,'preferences'=>$pref,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'folder_id'=>$folderId,'mailbox'=>$selectedMailbox];
-}
-function wenzel_m365_mail_status(PDO $pdo,int $userId,bool $verifyToken=false): array {
-    wenzel_m365_mail_schema_ensure($pdo);wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    $connections=wenzel_m365_mail_connections($pdo,$userId);
-    if(!$connections)return ['ok'=>false,'reason'=>'missing','message'=>'Für Ihr Benutzerkonto ist noch kein Microsoft-Mailkonto verbunden. Bitte verbinden Sie Ihr Microsoft-Konto, damit E-Mail-Eingang und Versand funktionieren.'];
-    $connected=[];$errorConnections=[];
-    foreach($connections as $connection){if((string)($connection['connection_status']??'')==='connected')$connected[]=$connection;else $errorConnections[]=$connection;}
-    if(!$connected){
-        $lastError='';foreach($errorConnections as $connection){$lastError=trim((string)($connection['last_error']??''));if($lastError!=='')break;}
-        return ['ok'=>false,'reason'=>'reconnect','message'=>'Ihre Microsoft-Mailverbindung ist nicht aktiv und muss erneuert werden.'.($lastError!==''?' Letzter Fehler: '.$lastError:'')];
-    }
-    $hasMailScope=false;
-    foreach($connected as $connection){
-        $scopes=(string)($connection['granted_scopes']??'');
-        if(wenzel_m365_scope_has($scopes,'Mail.Read')||wenzel_m365_scope_has($scopes,'Mail.Send')||wenzel_m365_scope_has($scopes,'Mail.Read.Shared')||wenzel_m365_scope_has($scopes,'Mail.Send.Shared')){$hasMailScope=true;break;}
-    }
-    if(!$hasMailScope)return ['ok'=>false,'reason'=>'permissions','message'=>'Die Microsoft-Verbindung ist vorhanden, aber die Mail-Berechtigungen fehlen. Bitte geben Sie das Mailkonto erneut frei.'];
-    $mailboxes=wenzel_m365_mailboxes($pdo,$userId);$readableMailbox=null;
-    foreach($mailboxes as $mailbox){
-        if(!wenzel_m365_mailbox_can_read($mailbox))continue;
-        $readableMailbox=$mailbox;break;
-    }
-    if(!$readableMailbox)return ['ok'=>false,'reason'=>'mailbox','message'=>'Die Verbindung ist vorhanden, aber es ist kein lesbares Postfach eingerichtet. Bitte verbinden oder aktivieren Sie ein Postfach für den E-Mail-Eingang.'];
-    if($verifyToken){
-        try{wenzel_m365_mail_access_token($pdo,$userId,(int)$readableMailbox['connection_id']);}
-        catch(Throwable $e){return ['ok'=>false,'reason'=>'reconnect','message'=>'Ihre Microsoft-Mailverbindung muss erneuert werden. '.$e->getMessage()];}
-    }
-    return ['ok'=>true,'reason'=>'ok','message'=>'Microsoft-Mailverbindung ist aktiv.'];
-}
-function wenzel_m365_mail_save_last_selection(PDO $pdo,int $userId,int $connectionId,int $mailboxId,string $folderId,string $folderName): void {
-    $st=$pdo->prepare('INSERT INTO user_m365_mail_preferences (user_id,remember_last_selection,last_connection_id,last_mailbox_id,last_folder_id,last_folder_name,created_at,updated_at) VALUES (:user_id,1,:connection_id,:mailbox_id,:folder_id,:folder_name,NOW(),NOW()) ON DUPLICATE KEY UPDATE last_connection_id=VALUES(last_connection_id),last_mailbox_id=VALUES(last_mailbox_id),last_folder_id=VALUES(last_folder_id),last_folder_name=VALUES(last_folder_name),updated_at=NOW()');
-    $st->execute([':user_id'=>$userId,':connection_id'=>$connectionId,':mailbox_id'=>$mailboxId,':folder_id'=>$folderId,':folder_name'=>$folderName]);
-}
-function wenzel_m365_mail_folder_page_values(string $url,string $access): array {
-    $values=[];$next=$url;$guard=0;
-    while($next!==''&&$guard<20){
-        $page=wenzel_graph_request('GET',$next,$access);
-        foreach(($page['value']??[]) as $row){if(is_array($row))$values[]=$row;}
-        $next=(string)($page['@odata.nextLink']??'');$guard++;
-    }
-    return $values;
-}
-function wenzel_m365_mail_folder_children(string $base,string $access,string $parentId,string $parentLabel,array &$seen,int $depth=0): array {
-    if($parentId===''||$depth>=8||isset($seen[$parentId]))return [];
-    $seen[$parentId]=true;
-    $url=$base.'/mailFolders/'.rawurlencode($parentId).'/childFolders?%24top=100&%24select=id,displayName,totalItemCount,unreadItemCount,childFolderCount';
-    try{$children=wenzel_m365_mail_folder_page_values($url,$access);}catch(Throwable){return [];}
-    usort($children,static fn(array $a,array $b): int=>strcasecmp((string)($a['displayName']??''),(string)($b['displayName']??'')));
-    $out=[];
-    foreach($children as $child){
-        $id=(string)($child['id']??'');$name=(string)($child['displayName']??'');
-        if($id===''||$name==='')continue;
-        $label=$parentLabel.' / '.$name;
-        $out[]=['id'=>$id,'displayName'=>$label,'totalItemCount'=>(int)($child['totalItemCount']??0),'unreadItemCount'=>(int)($child['unreadItemCount']??0)];
-        if((int)($child['childFolderCount']??0)>0)$out=array_merge($out,wenzel_m365_mail_folder_children($base,$access,$id,$label,$seen,$depth+1));
-    }
-    return $out;
-}
-function wenzel_m365_mail_folders_cache_key(array $mailbox): int {
-    return (int)($mailbox['id']??0);
-}
-function wenzel_m365_mail_folders_invalidate_cache(int $mailboxId): void {
-    if($mailboxId>0 && isset($_SESSION['wemail_folder_cache'][$mailboxId]))unset($_SESSION['wemail_folder_cache'][$mailboxId]);
-}
-function wenzel_m365_mail_folders(PDO $pdo,int $userId,array $mailbox,bool $forceRefresh=false): array {
-    $cacheKey=wenzel_m365_mail_folders_cache_key($mailbox);
-    $cacheTtl=90;
-    if(!$forceRefresh && $cacheKey>0 && isset($_SESSION['wemail_folder_cache'][$cacheKey])){
-        $cached=$_SESSION['wemail_folder_cache'][$cacheKey];
-        if(is_array($cached) && isset($cached['data']) && is_array($cached['data']) && (time()-(int)($cached['ts']??0))<$cacheTtl){
-            return $cached['data'];
-        }
-        unset($_SESSION['wemail_folder_cache'][$cacheKey]);
-    }
-    $access=wenzel_m365_mail_access_token($pdo,$userId,(int)$mailbox['connection_id']);
-    $base=wenzel_m365_mailbox_graph_base($mailbox);$folders=[];$inboxGraphId='';
-    $seen=[];
-    try{$inbox=wenzel_graph_request('GET',$base.'/mailFolders/inbox?%24select=id,displayName,totalItemCount,unreadItemCount,childFolderCount',$access);$inboxGraphId=(string)($inbox['id']??'');$inboxLabel=(string)($inbox['displayName']??'Posteingang');$folders[]=['id'=>'inbox','displayName'=>$inboxLabel,'totalItemCount'=>(int)($inbox['totalItemCount']??0),'unreadItemCount'=>(int)($inbox['unreadItemCount']??0)];if($inboxGraphId!=='')$folders=array_merge($folders,wenzel_m365_mail_folder_children($base,$access,$inboxGraphId,$inboxLabel,$seen));}catch(Throwable $ignored){$folders[]=['id'=>'inbox','displayName'=>'Posteingang','totalItemCount'=>0,'unreadItemCount'=>0];}
-    $topFolders=wenzel_m365_mail_folder_page_values($base.'/mailFolders?%24top=100&%24select=id,displayName,totalItemCount,unreadItemCount,childFolderCount',$access);$other=[];
-    foreach($topFolders as $f){$id=(string)($f['id']??'');if($id===''||($inboxGraphId!==''&&$id===$inboxGraphId))continue;$other[]=$f;}
-    usort($other,static fn(array $a,array $b): int=>strcasecmp((string)($a['displayName']??''),(string)($b['displayName']??'')));
-    foreach($other as $folder){
-        $id=(string)($folder['id']??'');$name=(string)($folder['displayName']??'');
-        if($id===''||$name==='')continue;
-        $folders[]=['id'=>$id,'displayName'=>$name,'totalItemCount'=>(int)($folder['totalItemCount']??0),'unreadItemCount'=>(int)($folder['unreadItemCount']??0)];
-        if((int)($folder['childFolderCount']??0)>0)$folders=array_merge($folders,wenzel_m365_mail_folder_children($base,$access,$id,$name,$seen));
-    }
-    if($cacheKey>0)$_SESSION['wemail_folder_cache'][$cacheKey]=['ts'=>time(),'data'=>$folders];
-    return $folders;
-}
-function wenzel_m365_mail_message_url(array $mailbox,string $messageId,string $suffix=''): string {
-    return wenzel_m365_mailbox_graph_base($mailbox).'/messages/'.rawurlencode($messageId).$suffix;
-}
-function wenzel_m365_mail_render_selection(array $selection,array $folders,string $q,bool $onlyAttachments,string $action,string $extraHidden=''): string {
-    $connectionId=(int)$selection['connection_id'];$mailboxId=(int)$selection['mailbox_id'];$folderId=(string)$selection['folder_id'];
-    $html='<form method="get" action="'.e($action).'" class="uk-card uk-card-default uk-card-body w-card uk-margin"><div class="uk-grid-small uk-flex-bottom" uk-grid>'.$extraHidden;
-    $html.='<div class="uk-width-1-3@m"><label>Microsoft-Konto</label><select class="uk-select" name="connection_id" id="m365MailConnection">';
-    foreach($selection['connections'] as $c){$label=trim((string)($c['display_name']??''));if($label==='')$label=(string)$c['microsoft_email'];$html.='<option value="'.(int)$c['id'].'"'.selected($connectionId,(int)$c['id']).'>'.e($label.' · '.$c['microsoft_email']).'</option>';}
-    $html.='</select></div><div class="uk-width-1-3@m"><label>Postfach</label><select class="uk-select" name="mailbox_id" id="m365MailMailbox">';
-    foreach($selection['mailboxes'] as $m){$label=trim((string)($m['display_name']??''));if($label==='')$label=(string)$m['mailbox_address'];$kind=(string)$m['mailbox_type']==='shared'?'Shared Mailbox':'Persönlich';$html.='<option value="'.(int)$m['id'].'" data-connection="'.(int)$m['connection_id'].'"'.selected($mailboxId,(int)$m['id']).'>'.e($label.' · '.$kind).'</option>';}
-    $html.='</select></div><div class="uk-width-1-3@m"><label>Ordner</label><select class="uk-select" name="folder_id">';
-    if(!$folders)$html.='<option value="inbox">Posteingang</option>';else foreach($folders as $f){$fid=(string)$f['id'];$name=(string)($f['displayName']??$fid);$html.='<option value="'.e($fid).'"'.selected($folderId,$fid).'>'.e($name).'</option>';}
-    $html.='</select></div><div class="uk-width-expand@m"><label>Outlook durchsuchen</label><input class="uk-input" name="q" value="'.e($q).'" placeholder="Betreff, Absender oder Inhalt …"></div><div class="uk-width-auto@m"><label class="uk-display-block"><input class="uk-checkbox" type="checkbox" name="has_attachments" value="1"'.($onlyAttachments?' checked':'').'> nur mit Anhängen</label></div><div class="uk-width-auto@m"><button class="uk-button w-primary"><span uk-icon="search"></span> E-Mails laden</button></div></div></form>';
-    $html.='<script>(function(){var c=document.getElementById("m365MailConnection"),m=document.getElementById("m365MailMailbox");if(!c||!m)return;function filter(){var first=null;Array.from(m.options).forEach(function(o){var show=o.dataset.connection===c.value;o.hidden=!show;o.disabled=!show;if(show&&!first)first=o;});if(!m.selectedOptions.length||m.selectedOptions[0].disabled){if(first)first.selected=true;}}c.addEventListener("change",function(){filter();this.form.submit();});m.addEventListener("change",function(){this.form.submit();});filter();})();</script>';
-    return $html;
-}
-
-function wenzel_m365_sender_options(PDO $pdo,int $userId): array {
-    wenzel_m365_mail_schema_ensure($pdo);wenzel_m365_mail_migrate_legacy($pdo,$userId);
-    $st=$pdo->prepare('SELECT m.*,c.microsoft_email connection_email,c.display_name connection_name,c.connection_status,c.granted_scopes FROM user_m365_mailboxes m INNER JOIN user_m365_connections c ON c.id=m.connection_id WHERE c.user_id=:user_id AND c.connection_status="connected" AND m.is_enabled=1 AND m.can_send=1 ORDER BY m.is_default_sender DESC,c.is_default_mail DESC,c.display_name,m.mailbox_type="personal" DESC,m.display_name,m.mailbox_address');
-    $st->execute([':user_id'=>$userId]);$rows=$st->fetchAll()?:[];
-    return array_values(array_filter($rows,static function(array $row): bool {
-        $scopes=(string)($row['granted_scopes']??'');
-        if(!wenzel_m365_scope_has($scopes,'Mail.Send'))return false;
-        return (string)($row['mailbox_type']??'personal')!=='shared'||wenzel_m365_scope_has($scopes,'Mail.Send.Shared');
-    }));
-}
-function wenzel_m365_sender_selection(PDO $pdo,int $userId,int $mailboxId=0,bool $withToken=false): ?array {
-    $options=wenzel_m365_sender_options($pdo,$userId);$pref=wenzel_m365_mail_preferences($pdo,$userId);
-    if($mailboxId<1)$mailboxId=(int)($pref['last_sender_mailbox_id']??$pref['default_sender_mailbox_id']??0);
-    $sender=null;foreach($options as $option){if((int)$option['id']===$mailboxId){$sender=$option;break;}}
-    if(!$sender){foreach($options as $option){if(!empty($option['is_default_sender'])){$sender=$option;break;}}}
-    if(!$sender&&$options)$sender=$options[0];
-    if(!$sender)return null;
-    if($withToken){$sender['access_token']=wenzel_m365_mail_access_token($pdo,$userId,(int)$sender['connection_id']);}
-    return $sender;
-}
-function wenzel_m365_sender_save_last(PDO $pdo,int $userId,int $mailboxId): void {
-    $pdo->prepare('INSERT INTO user_m365_mail_preferences (user_id,last_sender_mailbox_id,created_at,updated_at) VALUES (:user_id,:mailbox_id,NOW(),NOW()) ON DUPLICATE KEY UPDATE last_sender_mailbox_id=VALUES(last_sender_mailbox_id),updated_at=NOW()')->execute([':user_id'=>$userId,':mailbox_id'=>$mailboxId]);
-}
-function wenzel_m365_sender_select_html(array $options,?array $selected,string $name='sender_mailbox_id'): string {
-    if(!$options)return '<div class="uk-alert-warning" uk-alert>Kein Microsoft-Absender verfügbar. <a href="/admin/leads/mail-accounts">Microsoft-Mailkonten verwalten</a>.</div>';
-    $selectedId=(int)($selected['id']??0);$html='<label>Absender / Microsoft-Postfach</label><select class="uk-select" name="'.e($name).'" required>';
-    foreach($options as $option){$label=trim((string)($option['display_name']??''))?:((string)$option['mailbox_address']);$kind=(string)$option['mailbox_type']==='shared'?'Shared Mailbox':'Persönliches Postfach';$account=(string)($option['connection_email']??'');$html.='<option value="'.(int)$option['id'].'"'.selected($selectedId,(int)$option['id']).'>'.e($label.' <'.$option['mailbox_address'].'> · '.$kind.' · Konto '.$account).'</option>';}
-    return $html.'</select><div class="w-small w-muted uk-margin-small-top">Das gelesene Postfach und der Versandabsender sind unabhängig voneinander.</div>';
-}
-function wenzel_m365_sender_context(PDO $pdo,int $userId,int $mailboxId,array $user=[]): array {
-    $sender=wenzel_m365_sender_selection($pdo,$userId,$mailboxId,true);
-    if(!$sender&&$mailboxId>0)throw new RuntimeException('Der ausgewählte Microsoft-Absender ist nicht verfügbar oder nicht zum Versand freigegeben.');
-    if(!$sender){[$email,$name,$reply]=wenzel_mail_sender_context($user);return [$email,$name,$reply,null];}
-    $email=(string)$sender['mailbox_address'];$name=trim((string)($sender['display_name']??''))?:$email;
-    $reply=wenzel_valid_email_or_empty((string)($sender['reply_to_address']??''));if($reply==='')$reply=wenzel_offer_default_reply_to($user);
-    wenzel_m365_sender_save_last($pdo,$userId,(int)$sender['id']);return [$email,$name,$reply,$sender];
-}
-function wenzel_m365_graph_send_message(array $message,array $sender): bool {
-    $access=(string)($sender['access_token']??'');if($access==='')throw new RuntimeException('Microsoft-Zugriffstoken für den Absender fehlt.');
-    $address=wenzel_valid_email_or_empty((string)($sender['mailbox_address']??''));if($address==='')throw new RuntimeException('Die Absenderadresse ist ungültig.');
-    $scopes=(string)($sender['granted_scopes']??'');
-    if(!wenzel_m365_scope_has($scopes,'Mail.Send'))throw new RuntimeException('Für dieses persönliche Microsoft-Konto wurde die optionale Berechtigung Mail.Send noch nicht freigegeben.');
-    if((string)($sender['mailbox_type']??'personal')==='shared'&&!wenzel_m365_scope_has($scopes,'Mail.Send.Shared'))throw new RuntimeException('Für diese Shared Mailbox wurde Mail.Send.Shared noch nicht freigegeben.');
-    if((string)($sender['mailbox_type']??'personal')==='shared'){$message['from']=['emailAddress'=>['address'=>$address,'name'=>(string)($sender['display_name']??$address)]];}
-    try{
-        wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/sendMail',$access,['message'=>$message,'saveToSentItems'=>true]);
-        try{Database::pdo()->prepare('UPDATE user_m365_mailboxes SET last_send_at=NOW(),last_send_error=NULL,updated_at=NOW() WHERE id=:id')->execute([':id'=>(int)$sender['id']]);}catch(Throwable $ignored){}
-        return true;
-    }catch(Throwable $e){try{Database::pdo()->prepare('UPDATE user_m365_mailboxes SET last_send_error=:error,updated_at=NOW() WHERE id=:id')->execute([':error'=>mb_substr($e->getMessage(),0,2000),':id'=>(int)$sender['id']]);}catch(Throwable $ignored){}throw new RuntimeException('Versand über '.(string)$sender['mailbox_address'].' fehlgeschlagen: '.$e->getMessage(),0,$e);}
-}
 
 function wenzel_lead_calendar_name_for_bucket(string $bucket): string {
     return $bucket === 'appointments' ? 'Wenzel WeConnect' : 'Wenzel WeLead';
@@ -6519,12 +5595,12 @@ function wenzel_lead_graph_calendar_find_by_name(array $calendars,string $name):
     return null;
 }
 function wenzel_lead_graph_calendar_create(string $access,string $name): string {
-    $created=wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/calendars',$access,['name'=>$name]);
+    $created=\App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/calendars',$access,['name'=>$name]);
     return (string)($created['id']??'');
 }
 function wenzel_lead_m365_calendar_ids(\PDO $pdo,int $userId,bool $forceRefresh=false): array {
     wenzel_lead_calendar_schema_ensure($pdo);
-    $c=wenzel_lead_m365_connection($pdo,$userId); $access=wenzel_lead_m365_access_token($pdo,$userId);
+    $c=\App\Services\M365LegacyCalendarConnectionService::find($pdo,$userId); $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
     $appointmentName=wenzel_lead_calendar_name_for_bucket('appointments');
     $leadName=wenzel_lead_calendar_name_for_bucket('leads');
     $appointmentId=trim((string)($c['appointment_calendar_id']??''));
@@ -6532,7 +5608,7 @@ function wenzel_lead_m365_calendar_ids(\PDO $pdo,int $userId,bool $forceRefresh=
     if(!$forceRefresh && $appointmentId!=='' && $leadId!==''){
         return ['appointments'=>$appointmentId,'leads'=>$leadId,'appointment_name'=>$appointmentName,'lead_name'=>$leadName];
     }
-    $list=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/calendars?$select=id,name',$access);
+    $list=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars?$select=id,name',$access);
     $calendars=is_array($list['value']??null)?$list['value']:[];
     $appointmentCal=wenzel_lead_graph_calendar_find_by_name($calendars,$appointmentName);
     $leadCal=wenzel_lead_graph_calendar_find_by_name($calendars,$leadName);
@@ -6542,14 +5618,14 @@ function wenzel_lead_m365_calendar_ids(\PDO $pdo,int $userId,bool $forceRefresh=
     if(!$leadCal && $legacyLeads){
         $leadCal=$legacyLeads;
         if(!empty($leadCal['id'])){
-            try{ wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode((string)$leadCal['id']),$access,['name'=>$leadName]); $leadCal['name']=$leadName; }
+            try{ \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode((string)$leadCal['id']),$access,['name'=>$leadName]); $leadCal['name']=$leadName; }
             catch(Throwable $e){ Audit::log('lead.outlook.calendar_rename_failed',current_user_id(),'outlook_calendar',(string)$leadCal['id'],['from'=>'Wenzel Leads','to'=>$leadName,'error'=>$e->getMessage()]); }
         }
     }
     if(!$leadCal && $legacyOffer){
         $leadCal=$legacyOffer;
         if(!empty($leadCal['id'])){
-            try{ wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode((string)$leadCal['id']),$access,['name'=>$leadName]); $leadCal['name']=$leadName; }
+            try{ \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode((string)$leadCal['id']),$access,['name'=>$leadName]); $leadCal['name']=$leadName; }
             catch(Throwable $e){ Audit::log('lead.outlook.calendar_rename_failed',current_user_id(),'outlook_calendar',(string)$leadCal['id'],['from'=>'Wenzel Offer','to'=>$leadName,'error'=>$e->getMessage()]); }
         }
     }
@@ -6624,16 +5700,16 @@ function wenzel_lead_calendar_category_ensure(string $access,string $name,string
     $allowed=array_merge(['none'],array_map(static fn($i)=>'preset'.$i,range(0,24)));
     if(!in_array($color,$allowed,true))$color='preset0';
     try{
-        $list=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/outlook/masterCategories?%24top=100',$access);
+        $list=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/outlook/masterCategories?%24top=100',$access);
         foreach(($list['value']??[]) as $row){
             if(mb_strtolower(trim((string)($row['displayName']??'')),'UTF-8')===mb_strtolower($name,'UTF-8')){
                 if((string)($row['color']??'')!==$color && !empty($row['id'])){
-                    wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/me/outlook/masterCategories/'.rawurlencode((string)$row['id']),$access,['color'=>$color]);
+                    \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/outlook/masterCategories/'.rawurlencode((string)$row['id']),$access,['color'=>$color]);
                 }
                 return;
             }
         }
-        wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/outlook/masterCategories',$access,['displayName'=>$name,'color'=>$color]);
+        \App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/outlook/masterCategories',$access,['displayName'=>$name,'color'=>$color]);
     }catch(Throwable $e){
         // Die Termin-Synchronisierung darf bei fehlender Kategorie-Berechtigung nicht blockieren.
         Audit::log('lead.outlook.category_failed',current_user_id(),'outlook_category',$name,['error'=>$e->getMessage()]);
@@ -6665,7 +5741,6 @@ function wenzel_lead_iso_to_db(?string $value): ?string {
     try{$dt=new DateTime($value);$dt->setTimezone(new DateTimeZone(wenzel_lead_app_timezone_name()));return $dt->format('Y-m-d H:i:s');}catch(Throwable $e){return null;}
 }
 
-
 function wenzel_lead_calendar_auto_enabled(): bool { return wenzel_lead_calendar_setting('lead_calendar_auto_sync_enabled','1')==='1'; }
 function wenzel_lead_calendar_delta_minutes(): int { return max(5,min(1440,(int)wenzel_lead_calendar_setting('lead_calendar_delta_interval_minutes','10'))); }
 function wenzel_lead_calendar_conflict_minutes(): int { return max(0,min(1440,(int)wenzel_lead_calendar_setting('lead_calendar_conflict_minutes','5'))); }
@@ -6676,17 +5751,17 @@ function wenzel_lead_calendar_webhook_url(): string {
 }
 function wenzel_lead_calendar_subscription_ensure(\PDO $pdo,int $userId,bool $force=false): array {
     wenzel_lead_calendar_schema_ensure($pdo);
-    $calendarId=wenzel_lead_m365_calendar_id($pdo,$userId); $access=wenzel_lead_m365_access_token($pdo,$userId);
+    $calendarId=wenzel_lead_m365_calendar_id($pdo,$userId); $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
     $st=$pdo->prepare('SELECT * FROM lead_calendar_subscriptions WHERE user_id=:uid LIMIT 1');$st->execute([':uid'=>$userId]);$row=$st->fetch()?:null;
     if(!$force && $row && (string)$row['status']==='active' && !empty($row['expiration_at']) && strtotime((string)$row['expiration_at'])>time()+86400) return $row;
     $expiration=(new DateTime('now',new DateTimeZone('UTC')))->modify('+2 days')->format('Y-m-d\\TH:i:s\\Z');
     $clientState=$row && !empty($row['client_state'])?(string)$row['client_state']:bin2hex(random_bytes(24));
     try{
         if($row && !empty($row['subscription_id'])){
-            $res=wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/subscriptions/'.rawurlencode((string)$row['subscription_id']),$access,['expirationDateTime'=>$expiration]);
+            $res=\App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/subscriptions/'.rawurlencode((string)$row['subscription_id']),$access,['expirationDateTime'=>$expiration]);
             $subId=(string)($res['id']??$row['subscription_id']);
         }else{
-            $res=wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/subscriptions',$access,[
+            $res=\App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/subscriptions',$access,[
                 'changeType'=>'created,updated,deleted','notificationUrl'=>wenzel_lead_calendar_webhook_url(),
                 'resource'=>'/me/calendars/'.$calendarId.'/events','expirationDateTime'=>$expiration,'clientState'=>$clientState,
                 'latestSupportedTlsVersion'=>'v1_2'
@@ -6722,14 +5797,14 @@ function wenzel_lead_calendar_apply_delta(\PDO $pdo,int $userId,bool $forceFull=
     // bestehender Leads erkannt. Manuelle Abrufe funktionieren auch bei
     // deaktivierter Automatik.
     if(!$manual && !wenzel_lead_calendar_auto_enabled())return $result;
-    $calendarId=wenzel_lead_m365_calendar_id($pdo,$userId);$access=wenzel_lead_m365_access_token($pdo,$userId);
+    $calendarId=wenzel_lead_m365_calendar_id($pdo,$userId);$access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
     $st=$pdo->prepare('SELECT * FROM lead_calendar_sync_states WHERE user_id=:uid LIMIT 1');$st->execute([':uid'=>$userId]);$state=$st->fetch()?:null;
     if($state && (string)($state['calendar_id']??'')!==$calendarId){$state['delta_link']=null;$forceFull=true;}
     $start=(new DateTime('now',new DateTimeZone('UTC')))->modify('-30 days');$end=(new DateTime('now',new DateTimeZone('UTC')))->modify('+365 days');
     $url=(!$forceFull && $state && !empty($state['delta_link']))?(string)$state['delta_link']:'https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/calendarView/delta?startDateTime='.rawurlencode($start->format('Y-m-d\\TH:i:s\\Z')).'&endDateTime='.rawurlencode($end->format('Y-m-d\\TH:i:s\\Z')).'&$select=id,subject,start,end,bodyPreview,location,categories,lastModifiedDateTime,isCancelled';
     $deltaLink='';$guard=0;$seenEventIds=[];
     do{
-        $page=wenzel_graph_request('GET',$url,$access);$guard++;
+        $page=\App\Services\GraphClient::request('GET',$url,$access);$guard++;
         foreach(($page['value']??[]) as $event){$eventId=(string)($event['id']??'');if($eventId==='')continue;$result['processed']++;
             if(empty($event['@removed']) && empty($event['isCancelled'])) $seenEventIds[$eventId]=true;
             $q=$pdo->prepare('SELECT id FROM leads WHERE responsible_user_id=:uid AND outlook_calendar_id=:cid AND outlook_event_id=:eid LIMIT 1');$q->execute([':uid'=>$userId,':cid'=>$calendarId,':eid'=>$eventId]);$leadId=(int)($q->fetchColumn()?:0);
@@ -6737,7 +5812,7 @@ function wenzel_lead_calendar_apply_delta(\PDO $pdo,int $userId,bool $forceFull=
                 if(!empty($event['@removed']) || !empty($event['isCancelled'])) continue;
                 $full=$event;
                 if(empty($full['start']) || empty($full['end'])){
-                    try{$full=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,subject,start,end,bodyPreview,location,categories,lastModifiedDateTime,isCancelled',$access);}catch(Throwable $ignored){$result['failed']++;continue;}
+                    try{$full=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,subject,start,end,bodyPreview,location,categories,lastModifiedDateTime,isCancelled',$access);}catch(Throwable $ignored){$result['failed']++;continue;}
                 }
                 if(wenzel_lead_calendar_inbox_upsert($pdo,$userId,$calendarId,$eventId,$full))$result['imported']++;
                 continue;
@@ -6891,7 +5966,7 @@ function wenzel_lead_follow_up_calendar_sources(PDO $pdo,array $lead): array {
             try{$entryDate=new DateTimeImmutable($at,new DateTimeZone('Europe/Vienna'));}catch(Throwable $e){continue;}
             if($entryDate<$now) continue;
         }
-        $excerpt=trim(wenzel_editorjs_to_plain_text((string)($entry['entry_text']??'')));
+        $excerpt=trim(\App\Services\MailEditorService::plain((string)($entry['entry_text']??'')));
         if($excerpt!=='') $excerpt=mb_substr($excerpt,0,500);
         $sources['entry:'.$entryId]=[
             'source_type'=>'entry','source_id'=>$entryId,'follow_up_at'=>$at,
@@ -6906,7 +5981,7 @@ function wenzel_lead_follow_up_calendar_delete_row(PDO $pdo,array $row,bool $thr
         $calendarId=trim((string)($row['calendar_id']??''));
         $eventId=trim((string)($row['outlook_event_id']??''));
         if($eventId!=='' && $calendarId!=='' && $userId>0){
-            $access=wenzel_lead_m365_access_token($pdo,$userId);
+            $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
             wenzel_lead_calendar_delete_event_if_exists($access,$calendarId,$eventId);
         }
         $pdo->prepare('DELETE FROM lead_follow_up_outlook_events WHERE id=:id')->execute([':id'=>(int)$row['id']]);
@@ -6942,7 +6017,7 @@ function wenzel_lead_follow_up_calendar_sync(PDO $pdo,int $leadId,bool $throw=fa
         if(!$sources) return $ok;
         $userId=(int)($lead['responsible_user_id']??0);
         if($userId<1) throw new RuntimeException('Für die Wiedervorlage ist kein verantwortlicher Benutzer zugeordnet.');
-        $access=wenzel_lead_m365_access_token($pdo,$userId);
+        $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
         $calendarId=wenzel_lead_m365_calendar_id_for_bucket($pdo,$userId,'leads');
         if($calendarId==='') throw new RuntimeException('Der Outlook-Kalender „Wenzel WeLead“ konnte nicht ermittelt werden.');
         $base=trim((string)offer_setting_value('app_url',''));
@@ -6986,18 +6061,18 @@ function wenzel_lead_follow_up_calendar_sync(PDO $pdo,int $leadId,bool $throw=fa
                 $created=[];
                 if($eventId!==''){
                     try{
-                        wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
+                        \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
                     }catch(Throwable $patchError){
                         if(wenzel_graph_error_is_missing_object($patchError->getMessage())) $eventId=''; else throw $patchError;
                     }
                 }
                 if($eventId===''){
-                    $created=wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events',$access,$payload);
+                    $created=\App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events',$access,$payload);
                     $eventId=trim((string)($created['id']??''));
                     if($eventId==='') throw new RuntimeException('Microsoft hat keine Termin-ID für die Wiedervorlage geliefert.');
                 }
                 $eventState=$created;
-                try{$eventState=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime',$access);}catch(Throwable $ignored){}
+                try{$eventState=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime',$access);}catch(Throwable $ignored){}
                 $eventModified=wenzel_lead_iso_to_db((string)($eventState['lastModifiedDateTime']??''));
                 $sql='INSERT INTO lead_follow_up_outlook_events (lead_id,source_type,source_id,responsible_user_id,follow_up_at,calendar_id,outlook_event_id,outlook_event_modified_at,sync_status,sync_error,last_synced_at,created_at,updated_at) VALUES (:lead_id,:source_type,:source_id,:user_id,:follow_up_at,:calendar_id,:event_id,:event_modified,"synced",NULL,NOW(),NOW(),NOW()) ON DUPLICATE KEY UPDATE lead_id=VALUES(lead_id),responsible_user_id=VALUES(responsible_user_id),follow_up_at=VALUES(follow_up_at),calendar_id=VALUES(calendar_id),outlook_event_id=VALUES(outlook_event_id),outlook_event_modified_at=VALUES(outlook_event_modified_at),sync_status="synced",sync_error=NULL,last_synced_at=NOW(),updated_at=NOW()';
                 $pdo->prepare($sql)->execute([
@@ -7057,7 +6132,7 @@ function wenzel_lead_calendar_sync(\PDO $pdo,int $leadId,bool $throw=false,bool 
         $duration=wenzel_lead_calendar_default_duration($leadType);
         $end=!empty($lead['end_at'])?new DateTime((string)$lead['end_at'],new DateTimeZone('Europe/Vienna')):(clone $start)->modify('+'.$duration.' minutes');
         if($end<=$start) $end=(clone $start)->modify('+'.$duration.' minutes');
-        $access=wenzel_lead_m365_access_token($pdo,$userId); $calendarBucket=wenzel_lead_calendar_bucket_for_lead($lead); $calendarId=wenzel_lead_m365_calendar_id_for_bucket($pdo,$userId,$calendarBucket);
+        $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId); $calendarBucket=wenzel_lead_calendar_bucket_for_lead($lead); $calendarId=wenzel_lead_m365_calendar_id_for_bucket($pdo,$userId,$calendarBucket);
         $base=trim((string)offer_setting_value('app_url','')); if($base==='') $base=((!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http').'://'.($_SERVER['HTTP_HOST']??'localhost');
         if($isOfferSent){
             $offerNumber=trim((string)($lead['offer_number']??''));
@@ -7119,7 +6194,7 @@ function wenzel_lead_calendar_sync(\PDO $pdo,int $leadId,bool $throw=false,bool 
         }
         if($eventId!==''){
             try{
-                wenzel_graph_request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
+                \App\Services\GraphClient::request('PATCH','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access,$payload);
             }catch(Throwable $patchError){
                 $message=$patchError->getMessage();
                 if(wenzel_graph_error_is_missing_object($message)){
@@ -7134,11 +6209,11 @@ function wenzel_lead_calendar_sync(\PDO $pdo,int $leadId,bool $throw=false,bool 
         }
         $created=[];
         if($eventId===''){
-            $created=wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events',$access,$payload);
+            $created=\App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events',$access,$payload);
             $eventId=(string)($created['id']??''); if($eventId==='') throw new RuntimeException('Microsoft hat keine Termin-ID geliefert.');
         }
         $eventState=$created;
-        try{$eventState=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime,isOnlineMeeting,onlineMeeting,onlineMeetingUrl',$access);}catch(Throwable $ignored){}
+        try{$eventState=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,lastModifiedDateTime,isOnlineMeeting,onlineMeeting,onlineMeetingUrl',$access);}catch(Throwable $ignored){}
         $eventModified=wenzel_lead_iso_to_db((string)($eventState['lastModifiedDateTime']??''));
         $teamsJoinUrl=trim((string)($eventState['onlineMeeting']['joinUrl']??$eventState['onlineMeetingUrl']??$lead['teams_join_url']??''));
         $teamsMeetingId=trim((string)($eventState['onlineMeeting']['conferenceId']??$lead['teams_online_meeting_id']??''));
@@ -7152,7 +6227,6 @@ function wenzel_lead_calendar_sync(\PDO $pdo,int $leadId,bool $throw=false,bool 
     }
 }
 
-
 function wenzel_lead_calendar_pull(\PDO $pdo,int $leadId,bool $throw=false): string {
     try{
         wenzel_lead_calendar_schema_ensure($pdo);
@@ -7163,9 +6237,9 @@ function wenzel_lead_calendar_pull(\PDO $pdo,int $leadId,bool $throw=false): str
         $eventId=trim((string)($lead['outlook_event_id']??''));$calendarId=trim((string)($lead['outlook_calendar_id']??''));
         if($eventId===''||$calendarId==='') return 'not_linked';
         $userId=(int)($lead['responsible_user_id']??0);if($userId<1) throw new RuntimeException('Kein verantwortlicher Benutzer zugeordnet.');
-        $access=wenzel_lead_m365_access_token($pdo,$userId);
+        $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
         try{
-            $event=wenzel_graph_request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,subject,start,end,lastModifiedDateTime,isCancelled,attendees,location,isOnlineMeeting,onlineMeeting,onlineMeetingUrl',$access);
+            $event=\App\Services\GraphClient::request('GET','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'?%24select=id,subject,start,end,lastModifiedDateTime,isCancelled,attendees,location,isOnlineMeeting,onlineMeeting,onlineMeetingUrl',$access);
         }catch(Throwable $e){
             $msg=$e->getMessage();
             if(wenzel_graph_error_is_missing_object($msg)){
@@ -7221,7 +6295,7 @@ function wenzel_lead_calendar_delete_event_if_exists(string $access,string $cale
     $calendarId=trim($calendarId); $eventId=trim($eventId);
     if($calendarId==='' || $eventId==='') return false;
     try{
-        wenzel_graph_request('DELETE','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access);
+        \App\Services\GraphClient::request('DELETE','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId),$access);
         return true;
     }catch(Throwable $e){
         if(wenzel_graph_error_is_missing_object($e->getMessage())) return false;
@@ -7235,7 +6309,7 @@ function wenzel_lead_calendar_cancel_event_if_exists(string $access,string $cale
     $comment=trim($comment);
     if($comment==='') $comment='Der Termin wurde abgesagt.';
     try{
-        wenzel_graph_request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'/cancel',$access,['comment'=>$comment]);
+        \App\Services\GraphClient::request('POST','https://graph.microsoft.com/v1.0/me/calendars/'.rawurlencode($calendarId).'/events/'.rawurlencode($eventId).'/cancel',$access,['comment'=>$comment]);
         return true;
     }catch(Throwable $cancelError){
         if(wenzel_graph_error_is_missing_object($cancelError->getMessage())) return false;
@@ -7260,7 +6334,7 @@ function wenzel_lead_calendar_cancel_sync(\PDO $pdo,int $leadId,bool $throw=fals
         if($calendarId!=='' && $eventId!==''){
             $userId=(int)($lead['responsible_user_id']??0);
             if($userId<1) throw new RuntimeException('Kein verantwortlicher Benutzer zugeordnet.');
-            $access=wenzel_lead_m365_access_token($pdo,$userId);
+            $access=\App\Services\M365LegacyCalendarConnectionService::accessToken($pdo,$userId);
             $comment='Der Termin wurde in Wenzel WeConnect abgesagt.';
             $subject=trim((string)($lead['subject']??''));
             if($subject!=='') $comment.="\n\n".$subject;
@@ -7594,9 +6668,7 @@ function wenzel_route_distance_customer_section(PDO $pdo, int $customerId): void
     echo '</tbody></table></div></div>';
 }
 
-
 /** Rendert die Kundendetailseite für den zentralen Router und den Legacy-Fallback. */
-
 
 function offers_tables_ready(): bool {
     try {
@@ -7636,13 +6708,6 @@ function offer_setting(string $key, string $default = ''): string {
     }
 }
 
-
-
-
-
-
-
-
 function customer_number_preview(string $format = '', ?int $next = null, ?DateTimeInterface $date = null): string {
     $date = $date ?: new DateTimeImmutable('now');
     $prefix = trim((string)offer_setting('customer_number_prefix', 'K'));
@@ -7676,7 +6741,6 @@ function customer_number_preview(string $format = '', ?int $next = null, ?DateTi
     $out = preg_replace('/-+/', '-', $out) ?? $out;
     return trim((string)$out, '-_.') ?: ($prefix . $number);
 }
-
 
 function resolve_created_customer_id(PDO $pdo, int $lastInsertId, string $customerNumber = '', string $customerName = ''): int {
     if (!db_table_exists($pdo, 'customers')) { return 0; }
@@ -7735,7 +6799,6 @@ function customer_number_format_with_dynamic_number(string $format, int $next, ?
     }, $format) ?? $format;
     return customer_number_preview($format, $next, $date);
 }
-
 
 function customer_number_exists(PDO $pdo, string $number, int $excludeId = 0): bool {
     $number = trim($number);
@@ -7814,26 +6877,9 @@ function reserve_customer_number(PDO $pdo): string {
     }
 }
 
-
-
-
-
-
-
-
-
 function wenzel_contact_display_name(array $row): string {
     return trim((string)($row['name'] ?? '')) ?: trim((string)($row['title'] ?? '').' '.(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
 }
-
-
-
-
-
-
-
-
-
 
 function dashboard_offer_scope(PDO $pdo, array $user, string $offerAlias = 'o'): array {
     $userId = (int)($user['id'] ?? current_user_id() ?? 0);
@@ -7957,7 +7003,7 @@ function wenzel_system_cron_key(bool $create = false): string {
     $key = trim((string)offer_setting_value('system_cron_key', ''));
     if ($key === '' && $create) {
         $key = bin2hex(random_bytes(32));
-        wenzel_offer_setting_save(
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(),
             'system_cron_key',
             $key,
             'text',
@@ -7983,7 +7029,7 @@ function wenzel_cron_status_record(string $name, array $payload): void {
     if ($name === '') { return; }
     $payload = ['recorded_at'=>date('Y-m-d H:i:s'), 'build'=>defined('WENZEL_BUILD_ID') ? WENZEL_BUILD_ID : null] + $payload;
     try {
-        wenzel_offer_setting_save(
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(),
             'cron_status_'.$name,
             json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}',
             'json',
@@ -8465,13 +7511,6 @@ function format_price_number(float $value): string {
     return number_format($value, 2, ',', '.');
 }
 
-
-
-
-
-
-
-
 function branding_asset_path(string $key): ?string {
     try {
         $stmt = Database::pdo()->prepare('SELECT file_path FROM branding_assets WHERE asset_key=:k AND is_active=1 LIMIT 1');
@@ -8512,9 +7551,6 @@ function wenzel_contact_asset_url(?array $contact, string $type): string {
     return '/admin/offers/contact-asset?id=' . $id . '&type=' . $type;
 }
 
-
-
-
 function save_wenzel_contact_upload(array $file, string $kind, int $maxBytes = 5242880): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
         return null;
@@ -8540,7 +7576,6 @@ function save_wenzel_contact_upload(array $file, string $kind, int $maxBytes = 5
     }
     return 'storage/contacts/' . $kind . '/' . $filename;
 }
-
 
 function save_customer_logo_upload(array $file, int $maxBytes = 5242880): ?string {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
@@ -8609,7 +7644,6 @@ function customer_logo_url(int $customerId): string {
 
 /** Liefert alle aktiven Ansprechpartner einer Angebotsrolle. */
 
-
 /**
  * Liefert den Verfasser eines Angebots als Wenzel-Ansprechpartner.
  * Ein verknüpfter Ansprechpartner ist führend; ohne Verknüpfung werden die
@@ -8639,493 +7673,6 @@ function wenzel_offer_contact_card_html(string $label, ?array $contact, int $off
     }
     return '<div class="uk-card uk-card-default uk-card-body w-card w-offer-info-card"><div class="w-kpi-label">'.e($label).'</div><div class="w-card-title">Nicht ausgewählt</div><div class="w-small w-muted"><a href="/admin/offers/edit?id='.(int)$offerId.'">Jetzt festlegen</a></div></div>';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function wenzel_editorjs_to_plain_text(string $value): string {
-    $value = trim($value);
-    if ($value === '') { return ''; }
-    $decoded = json_decode($value, true);
-    if (!is_array($decoded) || !isset($decoded['blocks']) || !is_array($decoded['blocks'])) {
-        return $value;
-    }
-    $lines = [];
-    foreach ($decoded['blocks'] as $block) {
-        $type = (string)($block['type'] ?? 'paragraph');
-        $data = is_array($block['data'] ?? null) ? $block['data'] : [];
-        if ($type === 'list' && isset($data['items']) && is_array($data['items'])) {
-            foreach ($data['items'] as $item) {
-                $text = is_array($item) ? (string)($item['content'] ?? '') : (string)$item;
-                $text = function_exists('editorjs_multiline_plain_text')
-                    ? editorjs_multiline_plain_text($text)
-                    : trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $text)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                if ($text !== '') { $lines[] = '• ' . $text; }
-            }
-            continue;
-        }
-        $text = (string)($data['text'] ?? '');
-        $text = function_exists('editorjs_multiline_plain_text')
-            ? editorjs_multiline_plain_text($text)
-            : trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $text)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-        if ($text !== '') { $lines[] = $text; }
-    }
-    return implode("\n\n", $lines);
-}
-
-
-function wenzel_offer_mail_template_map(array $offer, array $user): array {
-    $userName = (string)($user['name'] ?? $user['username'] ?? '');
-    $userEmail = (string)($user['email'] ?? '');
-    $userSignature = \App\Services\OfferSignatureService::effectiveUserPlain($user, \current_user_id());
-    $contactName = trim((string)(($offer['first_name'] ?? $offer['contact_first_name'] ?? '') . ' ' . ($offer['last_name'] ?? $offer['contact_last_name'] ?? '')));
-    $offerId = (int)($offer['id'] ?? 0);
-    $signatureWebsite = wenzel_signature_website_values();
-    $globalCompanyContact = \App\Services\OfferContactDataService::companyData();
-    $globalCompanyCentral = is_array($globalCompanyContact['central'] ?? null) ? $globalCompanyContact['central'] : [];
-    $companySignatureValues = wenzel_offer_company_signature_values($offer, [
-        'company'=>offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
-        'website'=>$signatureWebsite['website'],
-        'url'=>$signatureWebsite['url'],
-        'logo_url'=>offer_setting_value('signature_logo_url', ''),
-        'office'=>'',
-        'extra'=>'',
-        'company_phone'=>(string)($globalCompanyCentral['phone'] ?? ''),
-        'company_uid'=>(string)($globalCompanyCentral['uid'] ?? ''),
-        'company_register'=>(string)($globalCompanyCentral['company_register'] ?? ''),
-        'company_court'=>(string)($globalCompanyCentral['court'] ?? ''),
-        'company_legal_notes'=>(string)($globalCompanyCentral['legal_notes'] ?? ''),
-        'company_certifications'=>(string)($globalCompanyCentral['certifications'] ?? ''),
-    ]);
-    $userId = (int)($user['id'] ?? 0);
-    if ($offerId > 0 && $userId > 0) {
-        try {
-            $signatureValues = wenzel_signature_effective_values(Database::pdo(), $userId);
-            $userSignature = wenzel_signature_render_plain(wenzel_offer_company_signature_values($offer, $signatureValues));
-        } catch (Throwable $e) {
-            error_log('Offer company signature values failed for offer '.$offerId.': '.$e->getMessage());
-        }
-    }
-    $portalUrl = ($offerId > 0 && function_exists('wenzel_offer_portal_url')) ? wenzel_offer_portal_url($offerId) : '';
-    $processorContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', \current_user_id()) : null;
-    $salesContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', \current_user_id()) : null;
-    $processorSignature = $offerId > 0 ? \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, \current_user_id()) : '';
-    $salesSignature = $offerId > 0 ? \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'sales', false, \current_user_id()) : '';
-    $map = [
-        '{{offer_number}}' => (string)($offer['offer_number'] ?? ''),
-        '{{offer.number}}' => (string)($offer['offer_number'] ?? ''),
-        '{{customer_name}}' => (string)($offer['customer_name'] ?? ''),
-        '{{customer.name}}' => (string)($offer['customer_name'] ?? ''),
-        '{{offer_title}}' => (string)($offer['title'] ?? ''),
-        '{{offer.title}}' => (string)($offer['title'] ?? ''),
-        '{{offer_portal_url}}' => $portalUrl,
-        '{{offer.portal_url}}' => $portalUrl,
-        '{{offer_admin_url}}' => wenzel_offer_admin_url($offerId),
-        '{{offer.admin_url}}' => wenzel_offer_admin_url($offerId),
-        '{{offer_url}}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
-        '{{offer.url}}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
-        '{{user_name}}' => $userName,
-        '{{user.name}}' => $userName,
-        '{{user_email}}' => $userEmail,
-        '{{user.email}}' => $userEmail,
-        '{{user_signature}}' => $userSignature,
-        '{{user.signature}}' => $userSignature,
-        '{{customer_contact}}' => $contactName,
-        '{{customer.contact_name}}' => $contactName,
-        '{{customer_briefanrede}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{{customer_letter_salutation}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{{customer.briefanrede}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{{customer.letter_salutation}}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{{customer_salutation_formal}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
-        '{{customer.salutation_formal}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
-        '{customer_salutation_formal}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
-        '{{customer_salutation_formal_comma}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
-        '{{customer.salutation_formal_comma}}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
-        '{customer_salutation_formal_comma}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
-        '{{customer_salutation_short}}' => \App\Services\OfferTextVariableService::salutationShort($offer),
-        '{{customer.salutation_short}}' => \App\Services\OfferTextVariableService::salutationShort($offer),
-        '{{customer_lastname}}' => \App\Services\OfferTextVariableService::contactLastName($offer),
-        '{{customer.lastname}}' => \App\Services\OfferTextVariableService::contactLastName($offer),
-        '{offer.number}' => (string)($offer['offer_number'] ?? ''),
-        '{offer.title}' => (string)($offer['title'] ?? ''),
-        '{offer.valid_until}' => (string)($offer['valid_until'] ?? ''),
-        '{offer.url}' => $portalUrl !== '' ? $portalUrl : wenzel_offer_admin_url($offerId),
-        '{offer.admin_url}' => wenzel_offer_admin_url($offerId),
-        '{offer.portal_url}' => $portalUrl,
-        '{customer.name}' => (string)($offer['customer_name'] ?? ''),
-        '{customer.email}' => (string)(($offer['contact_email'] ?? '') ?: ($offer['customer_email'] ?? '')),
-        '{customer.contact_name}' => $contactName,
-        '{customer.briefanrede}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{customer.letter_salutation}' => \App\Services\OfferTextVariableService::letterSalutation($offer),
-        '{customer.salutation_formal}' => \App\Services\OfferTextVariableService::salutationFormal($offer, false),
-        '{customer.salutation_formal_comma}' => \App\Services\OfferTextVariableService::salutationFormal($offer, true),
-        '{customer.salutation_short}' => \App\Services\OfferTextVariableService::salutationShort($offer),
-        '{customer.lastname}' => \App\Services\OfferTextVariableService::contactLastName($offer),
-        '{user.name}' => $userName,
-        '{user.email}' => $userEmail,
-        '{user.signature}' => $userSignature,
-        '{company}' => (string)($companySignatureValues['company'] ?? ''),
-        '{company.name}' => (string)($companySignatureValues['company'] ?? ''),
-        '{company.website}' => (string)($companySignatureValues['website'] ?? ''),
-        '{company.url}' => (string)($companySignatureValues['url'] ?? ''),
-        '{company.address}' => (string)($companySignatureValues['office'] ?? ''),
-        '{company.logo_url}' => (string)($companySignatureValues['logo_url'] ?? ''),
-        '{company.extra}' => (string)($companySignatureValues['extra'] ?? ''),
-        '{company.phone}' => (string)($companySignatureValues['company_phone'] ?? ''),
-        '{company.uid}' => (string)($companySignatureValues['company_uid'] ?? ''),
-        '{company.register}' => (string)($companySignatureValues['company_register'] ?? ''),
-        '{company.court}' => (string)($companySignatureValues['company_court'] ?? ''),
-        '{company.legal_notes}' => (string)($companySignatureValues['company_legal_notes'] ?? ''),
-        '{company.certifications}' => (string)($companySignatureValues['company_certifications'] ?? ''),
-        '{wenzel.signatur.innendienst}' => $processorSignature,
-        '{wenzel.innendienst.signatur}' => $processorSignature,
-        '{{wenzel_signatur_innendienst}}' => $processorSignature,
-        '{{wenzel_innendienst_signatur}}' => $processorSignature,
-        '{{wenzel.signatur.innendienst}}' => $processorSignature,
-        '{{wenzel.innendienst.signatur}}' => $processorSignature,
-        '{wenzel.signature.processor}' => $processorSignature,
-        '{{wenzel_signature_processor}}' => $processorSignature,
-        '{wenzel.signatur.aussendienst}' => $salesSignature,
-        '{wenzel.aussendienst.signatur}' => $salesSignature,
-        '{{wenzel_signatur_aussendienst}}' => $salesSignature,
-        '{{wenzel_aussendienst_signatur}}' => $salesSignature,
-        '{{wenzel.signatur.aussendienst}}' => $salesSignature,
-        '{{wenzel.aussendienst.signatur}}' => $salesSignature,
-        '{wenzel.signature.sales}' => $salesSignature,
-        '{{wenzel_signature_sales}}' => $salesSignature,
-        '{wenzel_innendienst_name}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'name'),
-        '{wenzel_innendienst_funktion}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'role_title'),
-        '{wenzel_innendienst_email}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'email'),
-        '{wenzel_innendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($processorContact, 'phone'),
-        '{wenzel_aussendienst_name}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'name'),
-        '{wenzel_aussendienst_funktion}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'role_title'),
-        '{wenzel_aussendienst_email}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'email'),
-        '{wenzel_aussendienst_telefon}' => \App\Services\OfferSignatureService::contactValue($salesContact, 'phone'),
-    ];
-    return \App\Services\OfferTextVariableService::withBraceAliases($map);
-}
-
-
-function wenzel_mail_template_value_for_editor_block(string $value, bool $isSignature = false): string {
-    $value = trim(str_replace(["\r\n", "\r"], "\n", $value));
-    if ($value === '') { return ''; }
-    $lines = explode("\n", $value);
-    $safeLines = [];
-    foreach ($lines as $line) {
-        $safeLines[] = htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
-    $joined = implode('<br>', $safeLines);
-    // Signaturen werden fachlich als Block verstanden. So wird aus
-    // "Mit freundlichen Grüßen {user.signature}" keine zusammengeklebte Zeile.
-    return $isSignature ? '<br>' . $joined : $joined;
-}
-
-function wenzel_editorjs_apply_template_map(string $template, array $map): string {
-    $template = trim($template);
-    if ($template === '') { return ''; }
-    if (!function_exists('editorjs_is_json') || !editorjs_is_json($template)) {
-        return strtr($template, $map);
-    }
-
-    $signatureKeys = ['{user.signature}', '{{user_signature}}', '{wenzel.signatur.innendienst}', '{wenzel.innendienst.signatur}', '{{wenzel.signatur.innendienst}}', '{{wenzel.innendienst.signatur}}', '{{wenzel_signatur_innendienst}}', '{{wenzel_innendienst_signatur}}', '{wenzel.signature.processor}', '{{wenzel_signature_processor}}', '{wenzel.signatur.aussendienst}', '{wenzel.aussendienst.signatur}', '{{wenzel.signatur.aussendienst}}', '{{wenzel.aussendienst.signatur}}', '{{wenzel_signatur_aussendienst}}', '{{wenzel_aussendienst_signatur}}', '{wenzel.signature.sales}', '{{wenzel_signature_sales}}'];
-    $signatureKeys = array_keys(\App\Services\OfferTextVariableService::withBraceAliases(array_fill_keys($signatureKeys, true)));
-    $blockMap = [];
-    foreach ($map as $key => $value) {
-        $blockMap[(string)$key] = wenzel_mail_template_value_for_editor_block((string)$value, in_array((string)$key, $signatureKeys, true));
-    }
-
-    $data = json_decode($template, true);
-    if (!is_array($data) || !isset($data['blocks']) || !is_array($data['blocks'])) {
-        return strtr($template, $map);
-    }
-
-    $replaceText = static function (&$text) use ($blockMap): void {
-        if (is_string($text) && $text !== '') {
-            $text = strtr($text, $blockMap);
-        }
-    };
-
-    $walkItems = static function (&$items) use (&$walkItems, $replaceText): void {
-        if (!is_array($items)) { return; }
-        foreach ($items as &$item) {
-            if (is_array($item)) {
-                if (isset($item['content'])) { $replaceText($item['content']); }
-                if (isset($item['text'])) { $replaceText($item['text']); }
-                if (isset($item['data']['text'])) { $replaceText($item['data']['text']); }
-                if (isset($item['items'])) { $walkItems($item['items']); }
-            } elseif (is_string($item)) {
-                $replaceText($item);
-            }
-        }
-        unset($item);
-    };
-
-    $newBlocks = [];
-    foreach ($data['blocks'] as &$block) {
-        if (!is_array($block)) { continue; }
-
-        $textRef = $block['data']['text'] ?? null;
-        $signatureKey = null;
-        if (is_string($textRef)) {
-            foreach ($signatureKeys as $candidateKey) {
-                if (array_key_exists($candidateKey, $map) && strpos($textRef, $candidateKey) !== false) {
-                    $signatureKey = $candidateKey;
-                    break;
-                }
-            }
-        }
-
-        // Mehrzeilige User-Signaturen nicht als <br>-Kette in einen Editor.js-Absatz drücken.
-        // Editor.js normalisiert solche Absätze später teilweise und klebt dann Zeilen wie
-        // Telefon/E-Mail/Web zusammen. Deshalb wird der Signatur-Platzhalter in eigene
-        // Absatzblöcke aufgelöst. So entspricht {user.signature} dem gespeicherten Text.
-        if ($signatureKey !== null && is_string($textRef)) {
-            $parts = explode($signatureKey, $textRef, 2);
-            $prefix = strtr((string)($parts[0] ?? ''), array_diff_key($blockMap, array_flip($signatureKeys)));
-            $suffix = strtr((string)($parts[1] ?? ''), array_diff_key($blockMap, array_flip($signatureKeys)));
-            $makeParagraph = static function (string $text): array {
-                return [
-                    'id' => substr('sig'.bin2hex(random_bytes(8)), 0, 12),
-                    'type' => 'paragraph',
-                    'data' => ['text' => $text],
-                ];
-            };
-            $prefixClean = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "
-", $prefix)));
-            if ($prefixClean !== '') { $newBlocks[] = $makeParagraph($prefix); }
-            $signatureText = method_exists(\App\Services\OfferSignatureService::class, 'preserveLines')
-                ? \App\Services\OfferSignatureService::preserveLines((string)($map[$signatureKey] ?? ''))
-                : trim((string)($map[$signatureKey] ?? ''));
-            foreach (explode("
-", str_replace(["
-", "
-"], "
-", $signatureText)) as $line) {
-                $line = trim($line);
-                if ($line === '') { continue; }
-                $newBlocks[] = $makeParagraph(htmlspecialchars($line, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-            }
-            $suffixClean = trim(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "
-", $suffix)));
-            if ($suffixClean !== '') { $newBlocks[] = $makeParagraph($suffix); }
-            continue;
-        }
-
-        if (isset($block['data']['text'])) { $replaceText($block['data']['text']); }
-        if (isset($block['data']['caption'])) { $replaceText($block['data']['caption']); }
-        if (isset($block['data']['items'])) { $walkItems($block['data']['items']); }
-        $newBlocks[] = $block;
-    }
-    unset($block);
-    $data['blocks'] = $newBlocks;
-
-    return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-}
-
-function wenzel_editorjs_to_html_mail(string $value): string {
-    $value = trim($value);
-    if ($value === '') { return ''; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
-        $html = function_exists('editorjs_html') ? editorjs_html($value) : '';
-        if (trim($html) !== '') { return $html; }
-        return nl2br(e(editorjs_plain_text($value)));
-    }
-    if ($value !== strip_tags($value)) { return $value; }
-    return nl2br(e($value));
-}
-
-function wenzel_mail_font_size_pt(): float {
-    $raw = str_replace(',', '.', trim((string)offer_setting_value('offer_mail_font_size_pt', '10.5')));
-    $value = is_numeric($raw) ? (float)$raw : 10.5;
-    return max(8.0, min(14.0, $value));
-}
-
-function wenzel_mail_font_size_css(): string {
-    $value = number_format(wenzel_mail_font_size_pt(), 1, '.', '');
-    return rtrim(rtrim($value, '0'), '.').'pt';
-}
-
-function wenzel_mail_base_style(string $lineHeight = '1.58'): string {
-    return 'font-family:Montserrat,Arial,sans-serif;font-size:'.wenzel_mail_font_size_css().';line-height:'.$lineHeight.';color:#111429';
-}
-
-function wenzel_mail_signature_style(): string {
-    $signatureSize = max(8.0, wenzel_mail_font_size_pt() - 1.0);
-    $value = rtrim(rtrim(number_format($signatureSize, 1, '.', ''), '0'), '.').'pt';
-    return 'margin-top:26px;padding-top:16px;border-top:1px solid #dfe5ec;font-family:Montserrat,Arial,sans-serif;color:#111429;font-size:'.$value.';line-height:1.45;';
-}
-
-function wenzel_offer_mail_template_signature_linebreaks(string $template, string $break): string {
-    if ($template === '') { return $template; }
-    return (string)preg_replace_callback('/(Freundliche\s+Grüße|Mit\s+freundlichen\s+Grüßen)\s*((?:\{\{[^}]+\}\})|(?:\{[^}]+\}))/u', static function (array $m) use ($break): string {
-        $key = (string)($m[2] ?? '');
-        if (preg_match('/(?:user|wenzel|signatur|signature)/iu', $key) !== 1) {
-            return (string)$m[0];
-        }
-        return trim((string)$m[1]) . $break . $key;
-    }, $template);
-}
-
-function wenzel_offer_mail_template_html(string $template, array $offer, array $user): string {
-    $isEditorJson = function_exists('editorjs_is_json') && editorjs_is_json($template);
-    $template = wenzel_offer_mail_template_signature_linebreaks($template, $isEditorJson ? '<br>' : "
-");
-    $template = strtr($template, wenzel_offer_mail_template_map($offer, $user));
-    $body = wenzel_editorjs_to_html_mail($template);
-    $html = '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
-    return wenzel_mail_apply_global_signature($html, $offer, $user);
-}
-
-function wenzel_offer_mail_mode_eyebrow(string $mailMode): string {
-    return match ($mailMode) {
-        'link' => wenzel_mail_template_eyebrow('offer_mail_link_eyebrow'),
-        'internal' => wenzel_mail_template_eyebrow('offer_mail_internal_eyebrow'),
-        default => wenzel_mail_template_eyebrow('offer_mail_default_eyebrow'),
-    };
-}
-
-
-function wenzel_mail_signature_html(array $offer = [], array $user = []): string {
-    $enabled = offer_setting_value('offer_mail_signature_enabled', '1') === '1';
-    if (!$enabled) { return ''; }
-
-    $textRaw = trim((string)offer_setting_value('offer_mail_signature_text', ''));
-    $logoUrl = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
-    $companySignatureValues = wenzel_offer_company_signature_values($offer, []);
-    if (trim((string)($companySignatureValues['logo_url'] ?? '')) !== '') {
-        $logoUrl = trim((string)$companySignatureValues['logo_url']);
-    }
-    $logoHeight = max(20, min(180, (int)offer_setting_value('offer_mail_signature_logo_height', '52')));
-
-    $textHtml = '';
-    if ($textRaw !== '') {
-        $textRaw = strtr($textRaw, wenzel_offer_mail_template_map($offer, $user));
-        $textHtml = wenzel_editorjs_to_html_mail($textRaw);
-    }
-
-    if ($textHtml === '' && $logoUrl === '') { return ''; }
-
-    $html = '<div class="w-mail-signature" style="'.wenzel_mail_signature_style().'">';
-    if ($logoUrl !== '') {
-        $html .= '<div style="margin:0 0 10px 0;"><img src="'.htmlspecialchars($logoUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" alt="Wenzel" style="height:'.(int)$logoHeight.'px;max-width:260px;width:auto;display:block;border:0;outline:none;text-decoration:none;"></div>';
-    }
-    if ($textHtml !== '') {
-        $html .= '<div style="color:#111429;">'.$textHtml.'</div>';
-    }
-    $html .= '</div>';
-    return $html;
-}
-
-function wenzel_mail_apply_global_signature(string $html, array $offer = [], array $user = []): string {
-    $signature = wenzel_mail_signature_html($offer, $user);
-    if ($signature === '') { return $html; }
-    if (stripos($html, 'w-mail-signature') !== false) { return $html; }
-    return rtrim($html) . $signature;
-}
-
-function wenzel_offer_mail_template_plain_from_html(string $html): string {
-    return trim(html_entity_decode(strip_tags(str_replace(['<br>','<br/>','<br />','</p>','</li>'], ["\n","\n","\n","\n","\n"], $html)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-}
-
-function wenzel_offer_mail_template(string $template, array $offer, array $user): string {
-    $template = wenzel_editorjs_to_plain_text($template);
-    $template = wenzel_offer_mail_template_signature_linebreaks($template, "
-");
-    return strtr($template, wenzel_offer_mail_template_map($offer, $user));
-}
-
-function wenzel_lead_mail_template_map(array $lead, array $user, string $comment = ''): array {
-    $userName = (string)($user['name'] ?? $user['username'] ?? '');
-    $userEmail = (string)($user['email'] ?? '');
-    $userSignature = \App\Services\OfferSignatureService::effectiveUserPlain($user, \current_user_id());
-    $responsibleName = (string)($lead['user_name'] ?? $lead['responsible_user_name'] ?? '');
-    $responsibleEmail = (string)($lead['user_email'] ?? $lead['responsible_user_email'] ?? '');
-    $leadId = (int)($lead['id'] ?? 0);
-    $baseUrl = rtrim((string)offer_setting_value('app_base_url','https://weconnect.wenzel-logistics.com'), '/');
-    $leadUrl = $leadId > 0 ? $baseUrl.'/admin/leads/show?id='.$leadId : $baseUrl.'/admin/leads';
-    return [
-        '{lead.id}' => (string)$leadId,
-        '{lead.subject}' => (string)($lead['subject'] ?? ''),
-        '{lead.type}' => wenzel_lead_type_label((string)($lead['lead_type_code'] ?? '')),
-        '{lead.status}' => wenzel_lead_status_label((string)($lead['status_code'] ?? '')),
-        '{lead.url}' => $leadUrl,
-        '{lead.admin_url}' => $leadUrl,
-        '{lead.comment}' => $comment,
-        '{lead.change}' => $comment,
-        '{customer.name}' => (string)($lead['customer_name'] ?? ''),
-        '{customer.number}' => (string)($lead['main_customer_number'] ?? ''),
-        '{customer.contact_name}' => (string)($lead['contact_name'] ?? ''),
-        '{customer.email}' => (string)($lead['contact_email'] ?? ''),
-        '{offer.number}' => (string)($lead['offer_number'] ?? ''),
-        '{responsible.name}' => $responsibleName,
-        '{responsible.email}' => $responsibleEmail,
-        '{user.name}' => $userName,
-        '{user.email}' => $userEmail,
-        '{user.signature}' => $userSignature,
-    ];
-}
-
-function wenzel_lead_mail_content_html(string $template, array $lead, array $user, string $comment = ''): string {
-    $template = wenzel_editorjs_apply_template_map($template, wenzel_lead_mail_template_map($lead, $user, $comment));
-    return wenzel_editorjs_to_html_mail($template);
-}
-
-function wenzel_lead_mail_template_html(string $template, array $lead, array $user, string $comment = ''): string {
-    return '<div style="'.wenzel_mail_base_style().'">'.wenzel_lead_mail_content_html($template, $lead, $user, $comment).'</div>';
-}
-
 
 function wenzel_customer_contact_display_name(array $contact): string {
     $name = trim((string)(($contact['title'] ?? '') !== '' ? (string)$contact['title'].' ' : '') . (string)($contact['first_name'] ?? '') . ' ' . (string)($contact['last_name'] ?? ''));
@@ -9169,15 +7716,15 @@ function wenzel_customer_contact_introduction_template_map(array $contact, array
 }
 
 function wenzel_customer_contact_introduction_subject(string $template, array $contact, array $user): string {
-    $subject = trim(strtr(wenzel_editorjs_to_plain_text($template), wenzel_customer_contact_introduction_template_map($contact, $user)));
+    $subject = trim(strtr(\App\Services\MailEditorService::plain($template), wenzel_customer_contact_introduction_template_map($contact, $user)));
     return $subject !== '' ? $subject : 'Vorstellung Wenzel Logistics';
 }
 
 function wenzel_customer_contact_introduction_body_html(string $template, array $contact, array $user): string {
-    $template = wenzel_editorjs_apply_template_map($template, wenzel_customer_contact_introduction_template_map($contact, $user));
-    $body = wenzel_editorjs_to_html_mail($template);
-    $html = '<div style="'.wenzel_mail_base_style().'">'.$body.'</div>';
-    return wenzel_mail_body_with_eyebrow(wenzel_mail_apply_global_signature($html, [], $user), wenzel_mail_template_eyebrow('lead_introduction_eyebrow'));
+    $template = \App\Services\MailEditorService::applyMap($template, wenzel_customer_contact_introduction_template_map($contact, $user));
+    $body = \App\Services\MailEditorService::html($template);
+    $html = '<div style="'.\App\Services\MailStyleService::base().'">'.$body.'</div>';
+    return \App\Services\MailBadgeService::withBadge(\App\Services\MailSignatureService::apply($html, [], $user), \App\Services\MailBadgeService::value('lead_introduction_eyebrow'));
 }
 
 function wenzel_customer_contact_intro_defaults(): array {
@@ -9199,12 +7746,12 @@ function wenzel_customer_contact_send_introduction(PDO $pdo, int $contactId, str
     $userId = (int)(current_user_id() ?: 0);
     $subject = wenzel_customer_contact_introduction_subject($subjectInput, $contact, $user);
     $bodyHtml = wenzel_customer_contact_introduction_body_html($bodyInput, $contact, $user);
-    [$fromEmail, $fromName, $replyTo] = wenzel_mail_sender_context($user);
+    [$fromEmail, $fromName, $replyTo] = \App\Services\MailSenderService::context($user);
     $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc', ''));
     $status = 'failed';
     $error = '';
     try {
-        if (!wenzel_send_mail_text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
+        if (!\App\Services\MailDeliveryService::text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, '', $bcc, true)) {
             throw new RuntimeException('Mail konnte nicht übergeben werden.');
         }
         $status = 'sent';
@@ -9248,7 +7795,7 @@ function wenzel_customer_contact_send_introduction(PDO $pdo, int $contactId, str
         $entry->execute([':lead_id'=>$leadId, ':user_id'=>$userId ?: null, ':entry_text'=>$entryText, ':result_code'=>'offer']);
         if (db_table_exists($pdo, 'lead_mail_log')) {
             $log = $pdo->prepare('INSERT INTO lead_mail_log (lead_id,sent_by,to_email,cc_email,subject,body,attachment_names,status,error_message,created_at) VALUES (:lead_id,:sent_by,:to_email,:cc_email,:subject,:body,:attachments,:status,:error,NOW())');
-            $log->execute([':lead_id'=>$leadId, ':sent_by'=>$userId ?: null, ':to_email'=>$to, ':cc_email'=>'', ':subject'=>$subject, ':body'=>wenzel_offer_mail_template_plain_from_html($bodyHtml), ':attachments'=>'', ':status'=>$status, ':error'=>$error]);
+            $log->execute([':lead_id'=>$leadId, ':sent_by'=>$userId ?: null, ':to_email'=>$to, ':cc_email'=>'', ':subject'=>$subject, ':body'=>\App\Services\MailEditorService::plainFromHtml($bodyHtml), ':attachments'=>'', ':status'=>$status, ':error'=>$error]);
         }
         Audit::log('customer_contact.introduction.sent', $userId, 'lead', (string)$leadId, ['contact_id'=>$contactId,'to'=>$to]);
         $pdo->commit();
@@ -9290,17 +7837,17 @@ Lead im System: {lead.url}
 Freundliche Grüße
 Wenzel Kalkulation');
 
-        $map = wenzel_lead_mail_template_map($lead, $actor, $changeText);
-        $subject = trim(strtr(wenzel_editorjs_to_plain_text($subjectTemplate), $map));
+        $map = \App\Services\LeadMailTemplateDataService::values($lead, $actor, $changeText);
+        $subject = trim(strtr(\App\Services\MailEditorService::plain($subjectTemplate), $map));
         if ($subject === '') { $subject = 'Neuerung bei Lead: '.(string)($lead['subject'] ?? ('#'.$leadId)); }
-        $body = wenzel_mail_body_with_eyebrow(wenzel_lead_mail_template_html($bodyTemplate, $lead, $actor, $changeText), wenzel_mail_template_eyebrow('lead_responsible_update_eyebrow'));
-        $body = wenzel_offer_mail_template_plain_from_html($body);
-        [$fromEmail, $fromName, $reply] = wenzel_mail_sender_context($actor);
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyTemplate, $lead, $actor, $changeText), \App\Services\MailBadgeService::value('lead_responsible_update_eyebrow'));
+        $body = \App\Services\MailEditorService::plainFromHtml($body);
+        [$fromEmail, $fromName, $reply] = \App\Services\MailSenderService::context($actor);
         $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc', ''));
         $status = 'failed';
         $error = '';
         try {
-            if (!wenzel_send_mail_text($responsibleEmail, $subject, $body, $fromEmail, $fromName, $reply, '', $bcc, true)) {
+            if (!\App\Services\MailDeliveryService::text($responsibleEmail, $subject, $body, $fromEmail, $fromName, $reply, '', $bcc, true)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }
             $status = 'sent';
@@ -9317,1157 +7864,8 @@ Wenzel Kalkulation');
         // Benachrichtigung darf den fachlichen Lead-Speichervorgang nie blockieren.
     }
 }
-function wenzel_mail_csv_merge(string ...$parts): string {
-    $all = [];
-    foreach ($parts as $part) {
-        foreach (preg_split('/[,;]+/', (string)$part) ?: [] as $mail) {
-            $mail = trim($mail);
-            if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) {
-                $all[strtolower($mail)] = $mail;
-            }
-        }
-    }
-    return implode(', ', array_values($all));
-}
-
-function wenzel_user_mail_schema_ensure(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'users')) { return; }
-    try {
-        if (!db_column_exists('users', 'reply_to_email')) {
-            $pdo->exec("ALTER TABLE users ADD COLUMN reply_to_email VARCHAR(190) NULL AFTER email");
-        }
-    } catch (Throwable) {}
-    try {
-        if (!db_column_exists('users', 'send_as_email')) {
-            $pdo->exec("ALTER TABLE users ADD COLUMN send_as_email VARCHAR(190) NULL AFTER reply_to_email");
-        }
-    } catch (Throwable) {}
-    try {
-        if (!db_column_exists('users', 'send_as_name')) {
-            $pdo->exec("ALTER TABLE users ADD COLUMN send_as_name VARCHAR(190) NULL AFTER send_as_email");
-        }
-    } catch (Throwable) {}
-}
-
-function wenzel_signature_schema_ensure(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'users')) { return; }
-    try {
-        if (!db_column_exists('users', 'signature_text')) {
-            $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name");
-        }
-    } catch (Throwable) {}
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS user_signature_values (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            user_id INT NOT NULL,
-            field_key VARCHAR(80) NOT NULL,
-            value_text TEXT NULL,
-            pending_ad_value TEXT NULL,
-            ad_status VARCHAR(40) NOT NULL DEFAULT 'local',
-            ad_error_text TEXT NULL,
-            updated_by INT NULL,
-            updated_at DATETIME NOT NULL,
-            created_at DATETIME NOT NULL,
-            UNIQUE KEY uniq_user_signature_field (user_id, field_key),
-            KEY idx_user_signature_status (ad_status),
-            KEY idx_user_signature_user (user_id)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    } catch (Throwable) {}
-    try {
-        if (db_table_exists($pdo, 'user_signature_values') && !db_column_exists('user_signature_values', 'ad_error_text')) {
-            $pdo->exec("ALTER TABLE user_signature_values ADD COLUMN ad_error_text TEXT NULL AFTER ad_status");
-        }
-    } catch (Throwable) {}
-}
-
-function wenzel_signature_field_definitions(): array {
-    return [
-        'name' => ['label'=>'Name', 'source'=>'ad', 'ad_attribute'=>'displayName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'position' => ['label'=>'Position', 'source'=>'ad', 'ad_attribute'=>'jobTitle', 'editable'=>true, 'writeback'=>true, 'approval'=>true],
-        'email' => ['label'=>'E-Mail', 'source'=>'ad', 'ad_attribute'=>'mail', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'phone' => ['label'=>'Telefon', 'source'=>'ad', 'ad_attribute'=>'businessPhones', 'editable'=>true, 'writeback'=>true, 'approval'=>false],
-        'mobile' => ['label'=>'Mobil', 'source'=>'ad', 'ad_attribute'=>'mobilePhone', 'editable'=>true, 'writeback'=>true, 'approval'=>false],
-        'office' => ['label'=>'Standort', 'source'=>'ad', 'ad_attribute'=>'officeLocation', 'editable'=>true, 'writeback'=>true, 'approval'=>true],
-        'company' => ['label'=>'Firma', 'source'=>'system', 'ad_attribute'=>'companyName', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'website' => ['label'=>'Website', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'url' => ['label'=>'Website-URL', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'logo_url' => ['label'=>'Logo-URL', 'source'=>'system', 'ad_attribute'=>'', 'editable'=>false, 'writeback'=>false, 'approval'=>false],
-        'extra' => ['label'=>'Zusatzzeile', 'source'=>'weconnect', 'ad_attribute'=>'', 'editable'=>true, 'writeback'=>false, 'approval'=>false],
-        'photo_url' => ['label'=>'Profilbild-URL', 'source'=>'weconnect', 'ad_attribute'=>'photo', 'editable'=>true, 'writeback'=>false, 'approval'=>true],
-    ];
-}
-
-function wenzel_signature_default_template_html(): string {
-    return '<table cellpadding="0" cellspacing="0" border="0" style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#111429;">
-  <tr>
-    <td style="padding:0;vertical-align:top;">
-      <img src="{logo_url:70}" alt="Wenzel Logistics" height="70" style="display:block;height:70px;width:auto;max-width:none;border:0;margin:0 0 12px 0;">
-      <div style="font-size:15px;font-weight:bold;color:#111429;">{name}</div>
-      <div style="color:#657080;">{position}</div>
-      <div style="margin-top:8px;color:#111429;">{company}</div>
-      <div style="margin-top:8px;">
-        <span style="color:#657080;">T</span> {phone}<br>
-        <span style="color:#657080;">M</span> {mobile}<br>
-        <span style="color:#657080;">E</span> <a href="mailto:{email}" style="color:#111429;text-decoration:none;">{email}</a><br>
-        <span style="color:#657080;">W</span> <a href="{url}" style="color:#111429;text-decoration:none;">{website}</a>
-      </div>
-      <div style="margin-top:8px;color:#657080;">{office}</div>
-      <div style="margin-top:8px;color:#657080;">{extra}</div>
-    </td>
-  </tr>
-</table>';
-}
-
-function wenzel_signature_field_rules(): array {
-    $defs = wenzel_signature_field_definitions();
-    $stored = json_decode(offer_setting_value('signature_field_rules_json', ''), true);
-    if (!is_array($stored)) { $stored = []; }
-    $rules = [];
-    foreach ($defs as $key => $def) {
-        $row = is_array($stored[$key] ?? null) ? $stored[$key] : [];
-        $rules[$key] = [
-            'label' => (string)$def['label'],
-            'source' => (string)($row['source'] ?? $def['source']),
-            'ad_attribute' => (string)($row['ad_attribute'] ?? $def['ad_attribute']),
-            'editable' => !empty($row) ? !empty($row['editable']) : !empty($def['editable']),
-            'writeback' => !empty($row) ? !empty($row['writeback']) : !empty($def['writeback']),
-            'approval' => !empty($row) ? !empty($row['approval']) : !empty($def['approval']),
-        ];
-    }
-    return $rules;
-}
-
-function wenzel_signature_save_field_rules(array $input): void {
-    $defs = wenzel_signature_field_definitions();
-    $rules = [];
-    foreach ($defs as $key => $def) {
-        $row = is_array($input[$key] ?? null) ? $input[$key] : [];
-        $rules[$key] = [
-            'source' => in_array((string)($row['source'] ?? $def['source']), ['ad','weconnect','system','manual'], true) ? (string)($row['source'] ?? $def['source']) : (string)$def['source'],
-            'ad_attribute' => trim((string)($row['ad_attribute'] ?? $def['ad_attribute'])),
-            'editable' => !empty($row['editable']),
-            'writeback' => !empty($row['writeback']),
-            'approval' => !empty($row['approval']),
-        ];
-    }
-    wenzel_offer_setting_save('signature_field_rules_json', json_encode($rules, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'json', 'Signatur Feldrechte', 'Bearbeitbarkeit und AD-Writeback je Signaturfeld.');
-}
-
-function wenzel_signature_logo_options(): array {
-    $options = [
-        '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo' => 'Design: Logo Standard',
-        '/admin/asset?key=main_logo_dark&fallback=%2Fasset%2Fpublic-logo-dark' => 'Design: Logo dunkle Navbar',
-        '/asset/portal-logo' => 'Design: Kundenportal-Logo',
-        '/asset/public-logo' => 'Fallback: Public Logo',
-        '/asset/public-logo-dark' => 'Fallback: Public Logo dunkel',
-    ];
-    $mailLogo = trim((string)offer_setting_value('offer_mail_signature_logo_url', ''));
-    if ($mailLogo !== '') {
-        $options[$mailLogo] = 'Maileinstellungen: Signaturlogo';
-    }
-    return $options;
-}
-
-function wenzel_signature_template_html(): string {
-    return wenzel_signature_normalize_template_html(offer_setting_value('signature_template_html', wenzel_signature_default_template_html()));
-}
-
-function wenzel_signature_save_template_html(string $html): void {
-    $html = trim($html);
-    if ($html === '') { $html = wenzel_signature_default_template_html(); }
-    wenzel_offer_setting_save('signature_template_html', wenzel_signature_normalize_template_html($html), 'text', 'Signatur HTML-Template', 'Outlook-kompatibles HTML-Template mit Platzhaltern.');
-}
-
-function wenzel_signature_style_attribute(string $attrs, string $appendStyle): string {
-    if (preg_match('/\sstyle\s*=\s*"([^"]*)"/i', $attrs, $match)) {
-        $style = rtrim(trim((string)$match[1]), ';');
-        if (stripos($style, 'margin:0 0 8px 0') !== false || stripos($style, 'margin: 0 0 8px 0') !== false) {
-            return $attrs;
-        }
-        return preg_replace('/\sstyle\s*=\s*"[^"]*"/i', ' style="'.$style.'; '.$appendStyle.'"', $attrs, 1) ?? $attrs;
-    }
-    if (preg_match("/\sstyle\s*=\s*'([^']*)'/i", $attrs, $match)) {
-        $style = rtrim(trim((string)$match[1]), ';');
-        if (stripos($style, 'margin:0 0 8px 0') !== false || stripos($style, 'margin: 0 0 8px 0') !== false) {
-            return $attrs;
-        }
-        return preg_replace("/\sstyle\s*=\s*'[^']*'/i", ' style="'.$style.'; '.$appendStyle.'"', $attrs, 1) ?? $attrs;
-    }
-    return $attrs.' style="'.$appendStyle.'"';
-}
-
-function wenzel_signature_prepare_outlook_html(string $html): string {
-    $html = trim($html);
-    if ($html === '') { return ''; }
-    $html = str_replace(["\r\n", "\r"], "\n", $html);
-    $html = preg_replace('~<p\b([^>]*)>\s*(?:<br\s*/?>)?\s*</p>~i', '<div style="height:8px;line-height:8px;">&nbsp;</div>', $html) ?? $html;
-    $html = preg_replace_callback('~<p\b([^>]*)>~i', static function(array $m): string {
-        $attrs = wenzel_signature_style_attribute((string)$m[1], 'margin:0 0 8px 0; line-height:1.45;');
-        return '<p'.$attrs.'>';
-    }, $html) ?? $html;
-    $html = preg_replace('~<hr\b[^>]*>~i', '<div style="height:1px;line-height:1px;border-top:1px solid #dfe5ec;margin:10px 0;">&nbsp;</div>', $html) ?? $html;
-    $html = preg_replace('~(<br\s*/?>\s*){3,}~i', '<br><br>', $html) ?? $html;
-    return trim($html);
-}
-
-
-function wenzel_signature_normalize_template_html(string $template): string {
-    $template = trim($template);
-    if ($template === '') { return wenzel_signature_default_template_html(); }
-    $plainProbe = trim(strip_tags(str_replace(['&nbsp;', "\xc2\xa0"], ' ', $template)));
-    preg_match_all('/\{([a-z0-9_]+)(?::\d{1,3})?\}/i', $template, $placeholderMatches);
-    $placeholders = array_unique($placeholderMatches[1] ?? []);
-    $contentPlaceholders = array_diff($placeholders, ['logo_url', 'photo_url']);
-    if ($plainProbe === '' && !$contentPlaceholders) {
-        return wenzel_signature_default_template_html();
-    }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($template)) {
-        $plain = \App\Services\OfferSignatureService::normalizeText(wenzel_editorjs_to_plain_text($template));
-        return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
-    }
-    if ($template === strip_tags($template)) {
-        $plain = \App\Services\OfferSignatureService::normalizeText($template);
-        return wenzel_signature_prepare_outlook_html('<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#111429;">'.nl2br(e($plain)).'</div>');
-    }
-    return wenzel_signature_prepare_outlook_html($template);
-}
-
-function wenzel_signature_user_defaults(PDO $pdo, int $userId): array {
-    $cols = db_table_columns($pdo, 'users');
-    $select = ['id'];
-    foreach (['name','email','m365_display_name'] as $col) {
-        if (isset($cols[$col])) { $select[] = $col; }
-    }
-    $stmt = $pdo->prepare('SELECT '.implode(',', $select).' FROM users WHERE id=:id LIMIT 1');
-    $stmt->execute([':id'=>$userId]);
-    $user = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-    $name = trim((string)($user['m365_display_name'] ?? '')) ?: trim((string)($user['name'] ?? ''));
-    $email = trim((string)($user['email'] ?? ''));
-    $website = wenzel_signature_website_values();
-    return [
-        'name' => $name,
-        'position' => '',
-        'email' => $email,
-        'phone' => '',
-        'mobile' => '',
-        'office' => '',
-        'company' => offer_setting_value('signature_company_name', offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')),
-        'website' => $website['website'],
-        'url' => $website['url'],
-        'logo_url' => offer_setting_value('signature_logo_url', '/admin/asset?key=main_logo&fallback=%2Fasset%2Fpublic-logo'),
-        'extra' => '',
-        'photo_url' => offer_setting_value('signature_default_photo_url', ''),
-    ];
-}
-
-function wenzel_signature_user_values(PDO $pdo, int $userId): array {
-    wenzel_signature_schema_ensure($pdo);
-    if ($userId < 1 || !db_table_exists($pdo, 'user_signature_values')) { return []; }
-    $stmt = $pdo->prepare('SELECT field_key,value_text,pending_ad_value,ad_status,ad_error_text FROM user_signature_values WHERE user_id=:user_id');
-    $stmt->execute([':user_id'=>$userId]);
-    $rows = [];
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
-        $rows[(string)$row['field_key']] = $row;
-    }
-    return $rows;
-}
-
-function wenzel_signature_effective_values(PDO $pdo, int $userId): array {
-    $values = wenzel_signature_user_defaults($pdo, $userId);
-    foreach (wenzel_signature_user_values($pdo, $userId) as $key => $row) {
-        $value = (string)($row['value_text'] ?? '');
-        if ($value !== '') { $values[$key] = $value; }
-    }
-    return $values;
-}
-
-function wenzel_signature_save_user_values(PDO $pdo, int $userId, array $values, array $adRequests, int $actorId): void {
-    wenzel_signature_schema_ensure($pdo);
-    $rules = wenzel_signature_field_rules();
-    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,ad_error_text,updated_by,created_at,updated_at)
-        VALUES (:user_id,:field_key,:value_text,:pending_ad_value,:ad_status,NULL,:updated_by,NOW(),NOW())
-        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), pending_ad_value=VALUES(pending_ad_value), ad_status=VALUES(ad_status), ad_error_text=NULL, updated_by=VALUES(updated_by), updated_at=NOW()');
-    foreach ($rules as $key => $rule) {
-        if (empty($rule['editable'])) { continue; }
-        $value = trim((string)($values[$key] ?? ''));
-        $adRequested = !empty($adRequests[$key]) && !empty($rule['writeback']) && (string)($rule['ad_attribute'] ?? '') !== '';
-        $stmt->execute([
-            ':user_id'=>$userId,
-            ':field_key'=>$key,
-            ':value_text'=>$value,
-            ':pending_ad_value'=>$adRequested ? $value : null,
-            ':ad_status'=>$adRequested ? (!empty($rule['approval']) ? 'pending_approval' : 'pending_sync') : 'local',
-            ':updated_by'=>$actorId ?: null,
-        ]);
-    }
-    $plain = wenzel_signature_render_plain(wenzel_signature_effective_values($pdo, $userId));
-    try {
-        $pdo->prepare('UPDATE users SET signature_text=:signature_text WHERE id=:id')->execute([':signature_text'=>$plain, ':id'=>$userId]);
-    } catch (Throwable) {}
-}
-
-function wenzel_signature_values_from_m365_profile(array $profile): array {
-    $businessPhones = $profile['businessPhones'] ?? [];
-    $phone = '';
-    if (is_array($businessPhones)) {
-        foreach ($businessPhones as $candidate) {
-            $candidate = trim((string)$candidate);
-            if ($candidate !== '') { $phone = $candidate; break; }
-        }
-    } else {
-        $phone = trim((string)$businessPhones);
-    }
-    return [
-        'name' => trim((string)($profile['displayName'] ?? '')),
-        'position' => trim((string)($profile['jobTitle'] ?? '')),
-        'email' => trim((string)($profile['mail'] ?? $profile['userPrincipalName'] ?? '')),
-        'phone' => $phone,
-        'mobile' => trim((string)($profile['mobilePhone'] ?? '')),
-        'office' => trim((string)($profile['officeLocation'] ?? '')),
-        'company' => trim((string)($profile['companyName'] ?? '')),
-    ];
-}
-
-function wenzel_signature_import_m365_profile(PDO $pdo, int $userId, array $profile, int $actorId): int {
-    wenzel_signature_schema_ensure($pdo);
-    $rules = wenzel_signature_field_rules();
-    $values = wenzel_signature_values_from_m365_profile($profile);
-    $stmt = $pdo->prepare('INSERT INTO user_signature_values (user_id,field_key,value_text,pending_ad_value,ad_status,ad_error_text,updated_by,created_at,updated_at)
-        VALUES (:user_id,:field_key,:value_text,NULL,:ad_status,NULL,:updated_by,NOW(),NOW())
-        ON DUPLICATE KEY UPDATE value_text=VALUES(value_text), ad_status=VALUES(ad_status), ad_error_text=NULL, updated_by=VALUES(updated_by), updated_at=NOW()');
-    $count = 0;
-    foreach ($values as $key => $value) {
-        if ($value === '') { continue; }
-        $rule = $rules[$key] ?? null;
-        if (!$rule || (string)($rule['source'] ?? '') !== 'ad') { continue; }
-        $stmt->execute([
-            ':user_id'=>$userId,
-            ':field_key'=>$key,
-            ':value_text'=>$value,
-            ':ad_status'=>'ad_imported',
-            ':updated_by'=>$actorId ?: null,
-        ]);
-        $count++;
-    }
-    $plain = wenzel_signature_render_plain(wenzel_signature_effective_values($pdo, $userId));
-    try {
-        $pdo->prepare('UPDATE users SET signature_text=:signature_text WHERE id=:id')->execute([':signature_text'=>$plain, ':id'=>$userId]);
-    } catch (Throwable) {}
-    return $count;
-}
-
-function wenzel_signature_ad_writeback_attributes(): array {
-    return [
-        'jobTitle' => ['type' => 'string', 'roles' => ['User.ReadWrite.All','User.ReadUpdate.All','Directory.ReadWrite.All']],
-        'businessPhones' => ['type' => 'string_array', 'roles' => ['User-Phone.ReadWrite.All','Directory.ReadWrite.All']],
-        'mobilePhone' => ['type' => 'string', 'roles' => ['User-Phone.ReadWrite.All','Directory.ReadWrite.All']],
-        'officeLocation' => ['type' => 'string', 'roles' => ['User.ReadWrite.All','User.ReadUpdate.All','Directory.ReadWrite.All']],
-    ];
-}
-
-function wenzel_signature_ad_writeback_payload(string $attribute, string $value): array {
-    $attributes = wenzel_signature_ad_writeback_attributes();
-    if (!isset($attributes[$attribute])) {
-        throw new RuntimeException('Das AD-Attribut '.$attribute.' ist fuer den Signatur-Writeback nicht freigegeben.');
-    }
-    $value = trim($value);
-    if (($attributes[$attribute]['type'] ?? 'string') === 'string_array') {
-        return [$attribute => $value !== '' ? [$value] : []];
-    }
-    return [$attribute => $value];
-}
-
-function wenzel_signature_graph_system_access_token(bool $forceRefresh = false): string {
-    $token = (string)offer_setting_value('signature_graph_system_access_token', '');
-    $expires = (int)offer_setting_value('signature_graph_system_token_expires_at', '0');
-    if (!$forceRefresh && $token !== '' && $expires > time() + 60) { return $token; }
-    $clientId = wenzel_lead_m365_client_id();
-    $clientSecret = wenzel_lead_m365_client_secret();
-    $tenant = trim(rawurldecode(wenzel_lead_m365_tenant()));
-    if ($clientId === '' || $clientSecret === '') {
-        throw new RuntimeException('Microsoft Client ID oder Client Secret fehlt.');
-    }
-    if ($tenant === '' || strcasecmp($tenant, 'common') === 0 || strcasecmp($tenant, 'organizations') === 0) {
-        throw new RuntimeException('Fuer Client-Credentials muss eine konkrete Microsoft Tenant-ID konfiguriert sein.');
-    }
-    $response = wenzel_http_post_form('https://login.microsoftonline.com/'.rawurlencode($tenant).'/oauth2/v2.0/token', [
-        'client_id' => $clientId,
-        'client_secret' => $clientSecret,
-        'grant_type' => 'client_credentials',
-        'scope' => 'https://graph.microsoft.com/.default',
-    ]);
-    $access = (string)($response['access_token'] ?? '');
-    if ($access === '') { throw new RuntimeException('Microsoft hat kein System-Access-Token geliefert.'); }
-    wenzel_offer_setting_save('signature_graph_system_access_token', $access, 'text', 'Signatur Graph System Token', 'Kurzlebiges Application-Access-Token fuer Signatur-Writeback.');
-    wenzel_offer_setting_save('signature_graph_system_token_expires_at', (string)(time() + (int)($response['expires_in'] ?? 3600) - 120), 'number', 'Signatur Graph System Token Ablauf', 'Unix timestamp.');
-    return $access;
-}
-
-function wenzel_signature_graph_system_roles(string $accessToken): array {
-    $claims = wenzel_m365_token_claims($accessToken);
-    $roles = $claims['roles'] ?? [];
-    if (!is_array($roles)) { return []; }
-    return array_values(array_filter(array_map('strval', $roles), static fn(string $role): bool => $role !== ''));
-}
-
-function wenzel_signature_graph_system_has_role(array $roles, array $allowed): bool {
-    $lookup = array_fill_keys(array_map(static fn(string $role): string => mb_strtolower($role, 'UTF-8'), $roles), true);
-    foreach ($allowed as $role) {
-        if (isset($lookup[mb_strtolower((string)$role, 'UTF-8')])) { return true; }
-    }
-    return false;
-}
-
-function wenzel_signature_graph_user_identifier(PDO $pdo, int $userId): string {
-    $connection = wenzel_m365_profile_connection($pdo, $userId);
-    if ($connection) {
-        $microsoftId = trim((string)($connection['microsoft_user_id'] ?? ''));
-        if ($microsoftId !== '' && !str_starts_with($microsoftId, 'legacy:') && !str_starts_with($microsoftId, 'email:')) {
-            return $microsoftId;
-        }
-        $mail = mb_strtolower(trim((string)($connection['microsoft_email'] ?? '')), 'UTF-8');
-        if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) { return $mail; }
-    }
-    $cols = db_table_columns($pdo, 'users');
-    if (isset($cols['email'])) {
-        $stmt = $pdo->prepare('SELECT email FROM users WHERE id=:id LIMIT 1');
-        $stmt->execute([':id' => $userId]);
-        $mail = mb_strtolower(trim((string)($stmt->fetchColumn() ?: '')), 'UTF-8');
-        if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) { return $mail; }
-    }
-    throw new RuntimeException('Fuer diesen Benutzer wurde keine Microsoft-ID oder E-Mail-Adresse gefunden.');
-}
-
-function wenzel_signature_writeback_to_ad(PDO $pdo, int $userId, string $fieldKey, string $value, array $rule): array {
-    wenzel_signature_schema_ensure($pdo);
-    if ($userId < 1) { throw new RuntimeException('Ungueltiger Benutzer fuer AD-Writeback.'); }
-    if (empty($rule['writeback'])) { throw new RuntimeException('AD-Writeback ist fuer dieses Feld nicht aktiviert.'); }
-    $attribute = trim((string)($rule['ad_attribute'] ?? ''));
-    if ($attribute === '') { throw new RuntimeException('Fuer dieses Feld ist kein AD-Attribut hinterlegt.'); }
-    $payload = wenzel_signature_ad_writeback_payload($attribute, $value);
-    $access = wenzel_signature_graph_system_access_token();
-    $roles = wenzel_signature_graph_system_roles($access);
-    $attributeInfo = wenzel_signature_ad_writeback_attributes()[$attribute] ?? [];
-    $requiredRoles = is_array($attributeInfo['roles'] ?? null) ? $attributeInfo['roles'] : [];
-    if ($roles && $requiredRoles && !wenzel_signature_graph_system_has_role($roles, $requiredRoles)) {
-        $access = wenzel_signature_graph_system_access_token(true);
-        $roles = wenzel_signature_graph_system_roles($access);
-        if ($roles && !wenzel_signature_graph_system_has_role($roles, $requiredRoles)) {
-            throw new RuntimeException('Dem Microsoft-Systemtoken fehlt eine passende Application Permission fuer '.$attribute.'. Erwartet: '.implode(', ', $requiredRoles).'.');
-        }
-    }
-    $identifier = wenzel_signature_graph_user_identifier($pdo, $userId);
-    wenzel_graph_request('PATCH', 'https://graph.microsoft.com/v1.0/users/'.rawurlencode($identifier), $access, $payload);
-    return [
-        'mode' => 'client_credentials',
-        'target' => $identifier,
-        'field_key' => $fieldKey,
-        'attribute' => $attribute,
-    ];
-}
-
-function wenzel_signature_render_html(array $values, ?string $template = null): string {
-    $template = $template ?? wenzel_signature_template_html();
-    $website = wenzel_signature_website_values((string)($values['url'] ?? $values['website'] ?? ''));
-    $values['website'] = $website['website'];
-    $values['url'] = $website['url'];
-    $template = preg_replace('/href=("|\')\{website\}\1/i', 'href=$1{url}$1', $template) ?? $template;
-    $logoUrl = e((string)($values['logo_url'] ?? ''));
-    $template = preg_replace_callback(
-        '~<img\b([^>]*?)src\s*=\s*(["\'])\{logo_url:(\d{1,3})\}\2([^>]*)>~i',
-        static function(array $match) use ($logoUrl): string {
-            $height = max(10, min(300, (int)$match[3]));
-            $attrs = (string)$match[1].(string)$match[4];
-            $attrs = preg_replace('~\s(?:width|height)\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)~i', '', $attrs) ?? $attrs;
-            $hasStyle = false;
-            $attrs = preg_replace_callback('~\sstyle\s*=\s*(["\'])(.*?)\1~is', static function(array $styleMatch) use ($height, &$hasStyle): string {
-                $hasStyle = true;
-                $style = preg_replace('~(?:^|;)\s*(?:width|height|max-width)\s*:[^;]*~i', '', (string)$styleMatch[2]) ?? (string)$styleMatch[2];
-                $style = trim($style, " ;\t\n\r\0\x0B");
-                return ' style="'.($style !== '' ? $style.';' : '').'height:'.$height.'px;width:auto;max-width:none;"';
-            }, $attrs, 1) ?? $attrs;
-            if (!$hasStyle) {
-                $attrs .= ' style="height:'.$height.'px;width:auto;max-width:none;"';
-            }
-            return '<img'.$attrs.' src="'.$logoUrl.'" height="'.$height.'">';
-        },
-        $template
-    ) ?? $template;
-    $template = preg_replace('/\{logo_url:\d{1,3}\}/i', $logoUrl, $template) ?? $template;
-    $replace = [];
-    foreach (wenzel_signature_field_definitions() as $key => $_def) {
-        $replace['{'.$key.'}'] = e((string)($values[$key] ?? ''));
-    }
-    return strtr($template, $replace);
-}
 
 /** @return array{website:string,url:string} */
-function wenzel_signature_website_values(string $configured = ''): array {
-    $configured = trim($configured !== '' ? $configured : (string)offer_setting_value('signature_website_url', 'https://wenzel-logistics.com'));
-    if (!preg_match('~^https?://~i', $configured)) { $configured = 'https://'.ltrim($configured, '/'); }
-    $parts = parse_url($configured);
-    $host = strtolower(trim((string)($parts['host'] ?? '')));
-    $host = preg_replace('/^www\./i', '', $host) ?? $host;
-    if ($host === '' || !filter_var('https://'.$host, FILTER_VALIDATE_URL)) { $host = 'wenzel-logistics.com'; }
-    $path = (string)($parts['path'] ?? '');
-    $path = $path === '/' ? '' : '/'.ltrim($path, '/');
-    $query = isset($parts['query']) && (string)$parts['query'] !== '' ? '?'.(string)$parts['query'] : '';
-    return ['website'=>$host, 'url'=>'https://'.$host.$path.$query];
-}
-
-function wenzel_signature_render_plain(array $values): string {
-    $lines = [];
-    foreach (['name','position','company','phone','mobile','email','website','office','extra'] as $key) {
-        $value = trim((string)($values[$key] ?? ''));
-        if ($value !== '') { $lines[] = $value; }
-    }
-    return \App\Services\OfferSignatureService::normalizeText(trim(implode("\n", $lines)));
-}
-
-function wenzel_offer_company_signature_values(array $offer, array $fallbackValues = []): array {
-    $values = $fallbackValues;
-    $offerId = (int)($offer['id'] ?? $offer['offer_id'] ?? 0);
-    $companyId = (int)($offer['offer_company_id'] ?? 0);
-    if ($companyId <= 0 && $offerId > 0) {
-        try {
-            $stmt = Database::pdo()->prepare('SELECT offer_company_id FROM offers WHERE id=:id LIMIT 1');
-            $stmt->execute([':id'=>$offerId]);
-            $companyId = (int)($stmt->fetchColumn() ?: 0);
-        } catch (Throwable $e) {
-            error_log('Offer company lookup failed for signature of offer '.$offerId.': '.$e->getMessage());
-        }
-    }
-    if ($companyId <= 0) { return $values; }
-
-    try {
-        $company = \App\Services\OfferCompanyService::find(Database::pdo(), $companyId);
-        if (!$company) { return $values; }
-
-        $companyName = trim((string)($company['name'] ?? ''));
-        if ($companyName !== '') { $values['company'] = $companyName; }
-
-        $websiteUrl = trim((string)($company['signature_website_url'] ?? ''));
-        if ($websiteUrl !== '') {
-            $website = wenzel_signature_website_values($websiteUrl);
-            $values['website'] = $website['website'];
-            $values['url'] = $website['url'];
-        }
-
-        $logoUrl = trim((string)($company['signature_logo_url'] ?? ''));
-        if ($logoUrl !== '') {
-            if (str_starts_with($logoUrl, '/')) {
-                $logoUrl = rtrim(wenzel_public_base_url(), '/').'/'.ltrim($logoUrl, '/');
-            }
-            $values['logo_url'] = $logoUrl;
-        }
-
-        $address = trim((string)(($company['signature_address'] ?? '') ?: ($company['sender_address'] ?? '')));
-        if ($address !== '') { $values['office'] = $address; }
-
-        $extra = trim((string)($company['signature_extra'] ?? ''));
-        if ($extra !== '') { $values['extra'] = $extra; }
-
-        foreach ([
-            'signature_phone'=>'company_phone',
-            'signature_uid'=>'company_uid',
-            'signature_company_register'=>'company_register',
-            'signature_court'=>'company_court',
-            'signature_legal_notes'=>'company_legal_notes',
-            'signature_certifications'=>'company_certifications',
-        ] as $column=>$key) {
-            $value = trim((string)($company[$column] ?? ''));
-            if ($value !== '') { $values[$key] = $value; }
-        }
-    } catch (Throwable $e) {
-        error_log('Offer company signature resolution failed for company '.$companyId.': '.$e->getMessage());
-    }
-    return $values;
-}
-
-function wenzel_signature_ad_status_label(string $status): string {
-    return [
-        'local'=>'Nur lokale Signatur',
-        'pending_approval'=>'AD-Änderung wartet auf Freigabe',
-        'pending_sync'=>'AD-Sync vorgemerkt',
-        'ad_imported'=>'Aus AD eingelesen',
-        'synced'=>'Ins AD geschrieben',
-        'failed'=>'AD-Sync fehlgeschlagen',
-    ][$status] ?? $status;
-}
-
-function wenzel_valid_email_or_empty(string $email): string {
-    $email = trim($email);
-    return ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) ? $email : '';
-}
-
-function wenzel_offer_default_reply_to(array $user): string {
-    $mode = offer_setting_value('offer_mail_reply_to_mode', 'user');
-    if ($mode === 'fixed') {
-        return trim((string)offer_setting_value('offer_mail_reply_to_email', ''));
-    }
-    if ($mode === 'empty') {
-        return '';
-    }
-    $userReply = wenzel_valid_email_or_empty((string)($user['reply_to_email'] ?? ''));
-    if ($userReply !== '') { return $userReply; }
-    return trim((string)($user['email'] ?? ''));
-}
-
-function wenzel_user_send_as_email(array $user): string {
-    $transport = offer_setting_value('offer_mail_transport', 'php_mail');
-    if (!in_array($transport, ['microsoft_graph_system','microsoft_graph_delegated'], true)) {
-        return '';
-    }
-    return wenzel_valid_email_or_empty((string)($user['send_as_email'] ?? ''));
-}
-
-function wenzel_mail_sender_context(array $user = []): array {
-    $systemEmail = trim((string)offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'));
-    $systemName = trim((string)offer_setting_value('offer_mail_from_name','Wenzel Logistics'));
-    $sendAs = wenzel_user_send_as_email($user);
-    if ($sendAs !== '') {
-        $sendAsName = trim((string)($user['send_as_name'] ?? ''));
-        return [$sendAs, ($sendAsName !== '' ? $sendAsName : (trim((string)($user['name'] ?? '')) ?: $systemName)), wenzel_offer_default_reply_to($user)];
-    }
-    return [$systemEmail, $systemName, wenzel_offer_default_reply_to($user)];
-}
-
-function wenzel_graph_apply_sender(array &$message, string $fromEmail, string $fromName, string $replyTo): void {
-    if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
-        $message['replyTo'] = wenzel_graph_recipients($replyTo);
-    }
-    $connected = trim((string)offer_setting_value('offer_mail_m365_connected_email', ''));
-    $fromEmail = wenzel_valid_email_or_empty($fromEmail);
-    if ($fromEmail !== '' && ($connected === '' || strcasecmp($connected, $fromEmail) !== 0)) {
-        $message['from'] = ['emailAddress' => ['address' => $fromEmail]];
-        if (trim($fromName) !== '') { $message['from']['emailAddress']['name'] = trim($fromName); }
-    }
-}
-
-function wenzel_offer_mail_transport_label(): string {
-    return match (offer_setting_value('offer_mail_transport', 'php_mail')) {
-        'smtp' => 'SMTP',
-        'microsoft_graph_system' => 'Microsoft Graph OAuth / Systemmail-Adresse',
-        'microsoft_graph_delegated' => 'Microsoft Graph OAuth / Systemmail-Adresse',
-        'smtp_oauth' => 'SMTP OAuth vorbereitet',
-        default => 'PHP mail() / Systemmail',
-    };
-}
-
-
-
-
-
-
-
-
-function wenzel_mail_address_list(string $csv): array {
-    $out = [];
-    foreach (preg_split('/[,;]+/', $csv) ?: [] as $mail) {
-        $mail = trim($mail);
-        if ($mail !== '' && filter_var($mail, FILTER_VALIDATE_EMAIL)) {
-            $out[strtolower($mail)] = $mail;
-        }
-    }
-    return array_values($out);
-}
-
-function wenzel_mail_build_mime_message(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $filename, string $pdfBinary, string $cc = '', string $bcc = '', bool $includeHeaders = true, bool $html = false): array {
-    $boundary = '=_wenzel_' . bin2hex(random_bytes(12));
-    $headers = [];
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'From: ' . mb_encode_mimeheader($fromName ?: $fromEmail, 'UTF-8') . ' <' . $fromEmail . '>';
-    $headers[] = 'To: ' . $to;
-    if ($replyTo !== '') { $headers[] = 'Reply-To: ' . $replyTo; }
-    if ($cc !== '') { $headers[] = 'Cc: ' . $cc; }
-    if ($bcc !== '' && $includeHeaders) { $headers[] = 'Bcc: ' . $bcc; }
-    $headers[] = 'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8');
-    $headers[] = 'Date: ' . date('r');
-    $headers[] = 'Content-Type: multipart/mixed; boundary="' . $boundary . '"';
-
-    $message = '';
-    if ($includeHeaders) {
-        $message .= implode("\r\n", $headers) . "\r\n";
-    } else {
-        $bodyHeaders = $headers;
-        $bodyHeaders = array_values(array_filter($bodyHeaders, static fn($h) => !str_starts_with($h, 'Bcc: ')));
-        $message .= implode("\r\n", $bodyHeaders) . "\r\n";
-    }
-    $message .= "\r\n";
-    $message .= '--'.$boundary."\r\n";
-    $message .= 'Content-Type: '.($html ? 'text/html' : 'text/plain').'; charset=UTF-8'."\r\nContent-Transfer-Encoding: 8bit\r\n\r\n".$body."\r\n";
-    $message .= '--'.$boundary."\r\n";
-    $message .= 'Content-Type: application/pdf; name="'.addslashes($filename).'"' . "\r\n";
-    $message .= 'Content-Transfer-Encoding: base64' . "\r\n";
-    $message .= 'Content-Disposition: attachment; filename="'.addslashes($filename).'"' . "\r\n\r\n";
-    $message .= chunk_split(base64_encode($pdfBinary)) . "\r\n";
-    $message .= '--'.$boundary.'--' . "\r\n";
-    return [$headers, $message];
-}
-
-function wenzel_smtp_read($socket): string {
-    $data = '';
-    while (!feof($socket)) {
-        $line = fgets($socket, 2048);
-        if ($line === false) { break; }
-        $data .= $line;
-        if (preg_match('/^\d{3}\s/', $line)) { break; }
-    }
-    return $data;
-}
-
-function wenzel_smtp_command($socket, string $command, array $expectedCodes = ['250']): string {
-    fwrite($socket, $command . "\r\n");
-    $response = wenzel_smtp_read($socket);
-    $code = substr($response, 0, 3);
-    if (!in_array($code, $expectedCodes, true)) {
-        throw new RuntimeException('SMTP-Fehler bei "'.$command.'": '.trim($response));
-    }
-    return $response;
-}
-
-function wenzel_send_mail_smtp(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $filename, string $pdfBinary, string $cc = '', string $bcc = '', bool $html = false): bool {
-    $host = trim((string)offer_setting_value('offer_mail_smtp_host', ''));
-    $port = (int)offer_setting_value('offer_mail_smtp_port', '587');
-    $encryption = trim((string)offer_setting_value('offer_mail_smtp_encryption', 'tls'));
-    $username = trim((string)offer_setting_value('offer_mail_smtp_username', ''));
-    $password = (string)offer_setting_value('offer_mail_smtp_password', '');
-    $timeout = max(5, (int)offer_setting_value('offer_mail_smtp_timeout', '20'));
-    $helo = trim((string)offer_setting_value('offer_mail_smtp_helo', 'wenzel.auxilium.at')) ?: 'localhost';
-
-    if ($host === '') { throw new RuntimeException('SMTP-Host ist nicht gesetzt.'); }
-    if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('SMTP-Absenderadresse ist ungültig.'); }
-
-    $remote = ($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-    $errno = 0; $errstr = '';
-    $socket = @stream_socket_client($remote, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT);
-    if (!$socket) { throw new RuntimeException('SMTP-Verbindung fehlgeschlagen: '.$errstr.' ('.$errno.')'); }
-    stream_set_timeout($socket, $timeout);
-
-    try {
-        $greeting = wenzel_smtp_read($socket);
-        if (substr($greeting, 0, 3) !== '220') { throw new RuntimeException('SMTP-Server meldet keinen 220-Gruß: '.trim($greeting)); }
-        wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-        if ($encryption === 'tls') {
-            wenzel_smtp_command($socket, 'STARTTLS', ['220']);
-            if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new RuntimeException('SMTP STARTTLS konnte nicht aktiviert werden.');
-            }
-            wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-        }
-        if ($username !== '' || $password !== '') {
-            wenzel_smtp_command($socket, 'AUTH LOGIN', ['334']);
-            wenzel_smtp_command($socket, base64_encode($username), ['334']);
-            wenzel_smtp_command($socket, base64_encode($password), ['235']);
-        }
-
-        [, $message] = wenzel_mail_build_mime_message($to, $subject, $body, $fromEmail, $fromName, $replyTo, $filename, $pdfBinary, $cc, $bcc, false, $html);
-        $recipients = array_merge(wenzel_mail_address_list($to), wenzel_mail_address_list($cc), wenzel_mail_address_list($bcc));
-        $recipients = array_values(array_unique($recipients));
-        if (!$recipients) { throw new RuntimeException('Keine gültigen SMTP-Empfänger.'); }
-
-        wenzel_smtp_command($socket, 'MAIL FROM:<'.$fromEmail.'>', ['250']);
-        foreach ($recipients as $recipient) {
-            wenzel_smtp_command($socket, 'RCPT TO:<'.$recipient.'>', ['250','251']);
-        }
-        wenzel_smtp_command($socket, 'DATA', ['354']);
-        $smtpMessage = str_replace("\n.", "\n..", str_replace("\r\n", "\n", $message));
-        $smtpMessage = str_replace("\n", "\r\n", $smtpMessage);
-        fwrite($socket, $smtpMessage . "\r\n.\r\n");
-        $response = wenzel_smtp_read($socket);
-        if (!in_array(substr($response,0,3), ['250'], true)) {
-            throw new RuntimeException('SMTP DATA wurde nicht angenommen: '.trim($response));
-        }
-        @wenzel_smtp_command($socket, 'QUIT', ['221','250']);
-        fclose($socket);
-        return true;
-    } catch (Throwable $e) {
-        @fwrite($socket, "QUIT\r\n");
-        @fclose($socket);
-        throw $e;
-    }
-}
-
-
-function wenzel_offer_setting_type(string $type): string {
-    $type = strtolower(trim($type));
-    // Bestehende Installationen haben offer_settings.setting_type oft noch als ENUM('text','number','bool','json').
-    // Deshalb niemals UI-Typen wie email/select/password/textarea/boolean direkt speichern.
-    if ($type === 'boolean') { return 'bool'; }
-    if (in_array($type, ['text','number','bool','json'], true)) { return $type; }
-    return 'text';
-}
-
-function wenzel_offer_setting_save(string $key, string $value, string $type = 'text', string $label = '', string $description = ''): void {
-    $pdo = Database::pdo();
-    if (!db_table_exists($pdo, 'offer_settings')) { return; }
-    $stmt = $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at)
-        VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW())
-        ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), updated_at=NOW()');
-    $stmt->execute([':k'=>$key, ':v'=>$value, ':t'=>wenzel_offer_setting_type($type), ':l'=>($label ?: $key), ':d'=>$description]);
-}
-
-function wenzel_m365_tenant(): string {
-    $tenant = trim((string)offer_setting_value('offer_mail_m365_tenant_hint', 'common'));
-    return $tenant !== '' ? rawurlencode($tenant) : 'common';
-}
-
-function wenzel_m365_redirect_uri(): string {
-    $base = trim((string)offer_setting_value('app_url', ''));
-    if ($base === '') {
-        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $host = (string)($_SERVER['HTTP_HOST'] ?? 'localhost');
-        $base = $scheme . '://' . $host;
-    }
-    return rtrim($base, '/') . '/admin/settings/mail/oauth/callback';
-}
-
-function wenzel_m365_scope(): string {
-    return 'openid email offline_access User.Read Mail.Send Mail.Send.Shared';
-}
-
-function wenzel_http_post_form(string $url, array $data): array {
-    if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph OAuth erforderlich.'); }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => http_build_query($data),
-        CURLOPT_HTTPHEADER => ['Content-Type: application/x-www-form-urlencoded'],
-        CURLOPT_TIMEOUT => 30,
-    ]);
-    $body = curl_exec($ch);
-    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    if ($body === false) { throw new RuntimeException('OAuth-HTTP-Fehler: '.$error); }
-    $json = json_decode((string)$body, true);
-    if (!is_array($json)) { throw new RuntimeException('OAuth-Antwort ist kein gültiges JSON: '.mb_substr((string)$body,0,500)); }
-    if ($status < 200 || $status >= 300) {
-        $msg = (string)($json['error_description'] ?? $json['error']['message'] ?? $json['error'] ?? 'Microsoft OAuth Fehler');
-        throw new RuntimeException('Microsoft OAuth Fehler: '.$msg);
-    }
-    return $json;
-}
-
-function wenzel_graph_request(string $method, string $url, string $accessToken, ?array $payload = null): array {
-    if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.'); }
-    $timeout=30;
-    $deadline=$GLOBALS['wenzel_graph_request_deadline']??null;
-    if(is_numeric($deadline)){
-        $remaining=(float)$deadline-microtime(true);
-        if($remaining<=0)throw new RuntimeException('Zeitbudget des Kalender-Cronlaufs ausgeschöpft; Fortsetzung beim nächsten Lauf.');
-        $timeout=max(1,min(30,(int)ceil($remaining)));
-    }
-    $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
-    if (strpos($url, '/events') !== false || strpos($url, '/calendar') !== false || strpos($url, '/calendars') !== false) {
-        $headers[] = 'Prefer: outlook.timezone="'.wenzel_lead_graph_timezone_name().'"';
-    }
-    static $ch = null;
-    if ($ch === null) { $ch = curl_init(); } else { curl_reset($ch); }
-    if ($ch === false) { $ch = null; throw new RuntimeException('Microsoft Graph konnte keine HTTP-Verbindung initialisieren.'); }
-    curl_setopt($ch, CURLOPT_URL, $url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => strtoupper($method), CURLOPT_CONNECTTIMEOUT => min(8,$timeout), CURLOPT_TIMEOUT => $timeout]);
-    if ($payload !== null) {
-        $headers[] = 'Content-Type: application/json';
-        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-    }
-    curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
-    $body = curl_exec($ch);
-    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    if ($body === false) { throw new RuntimeException('Graph-HTTP-Fehler: '.$error); }
-    if ($status < 200 || $status >= 300) {
-        $json = json_decode((string)$body, true);
-        $msg = is_array($json) ? (string)($json['error']['message'] ?? $json['error_description'] ?? $body) : (string)$body;
-        throw new RuntimeException('Microsoft Graph Fehler: '.$msg);
-    }
-    if (trim((string)$body) === '') { return []; }
-    $json = json_decode((string)$body, true);
-    return is_array($json) ? $json : [];
-}
-
-function wenzel_graph_request_multi_get(array $urls, string $accessToken): array {
-    if (!$urls) { return []; }
-    if (!function_exists('curl_multi_init')) {
-        $out = [];
-        foreach ($urls as $key => $url) {
-            try { $out[$key] = ['ok'=>true, 'data'=>wenzel_graph_request('GET', $url, $accessToken)]; }
-            catch (Throwable $e) { $out[$key] = ['ok'=>false, 'error'=>$e->getMessage()]; }
-        }
-        return $out;
-    }
-    $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
-    $mh = curl_multi_init();
-    if ($mh === false) {
-        $out = [];
-        foreach ($urls as $key => $url) {
-            try { $out[$key] = ['ok'=>true, 'data'=>wenzel_graph_request('GET', $url, $accessToken)]; }
-            catch (Throwable $e) { $out[$key] = ['ok'=>false, 'error'=>$e->getMessage()]; }
-        }
-        return $out;
-    }
-    $handles = [];
-    foreach ($urls as $key => $url) {
-        $ch = curl_init($url);
-        if ($ch === false) { $handles[$key] = null; continue; }
-        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPGET => true, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_TIMEOUT => 30, CURLOPT_HTTPHEADER => $headers]);
-        curl_multi_add_handle($mh, $ch);
-        $handles[$key] = $ch;
-    }
-    $running = null;
-    do {
-        $status = curl_multi_exec($mh, $running);
-        if ($running) {
-            $selected = curl_multi_select($mh, 1.0);
-            if ($selected === -1) { usleep(1000); }
-        }
-    } while ($running > 0 && $status === CURLM_OK);
-    $out = [];
-    foreach ($handles as $key => $ch) {
-        if ($ch === null) { $out[$key] = ['ok'=>false, 'error'=>'Microsoft Graph konnte keine parallele HTTP-Verbindung initialisieren.']; continue; }
-        $body = curl_multi_getcontent($ch);
-        $httpStatus = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        $error = curl_error($ch);
-        curl_multi_remove_handle($mh, $ch);
-        if ($body === false || $body === null) { $out[$key] = ['ok'=>false, 'error'=>'Graph-HTTP-Fehler: '.$error]; continue; }
-        if ($httpStatus < 200 || $httpStatus >= 300) {
-            $json = json_decode((string)$body, true);
-            $msg = is_array($json) ? (string)($json['error']['message'] ?? $json['error_description'] ?? $body) : (string)$body;
-            $out[$key] = ['ok'=>false, 'error'=>'Microsoft Graph Fehler: '.$msg];
-            continue;
-        }
-        $json = trim((string)$body) === '' ? [] : json_decode((string)$body, true);
-        $out[$key] = ['ok'=>true, 'data'=>is_array($json) ? $json : []];
-    }
-    curl_multi_close($mh);
-    return $out;
-}
-
-function wenzel_graph_request_raw(string $url, string $accessToken, string $accept='application/octet-stream'): string {
-    if (!function_exists('curl_init')) { throw new RuntimeException('PHP-cURL ist für Microsoft Graph erforderlich.'); }
-    $ch=curl_init($url);
-    curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_HTTPGET=>true,CURLOPT_TIMEOUT=>60,CURLOPT_HTTPHEADER=>['Authorization: Bearer '.$accessToken,'Accept: '.$accept]]);
-    $body=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);$error=curl_error($ch);
-    if($body===false){throw new RuntimeException('Graph-HTTP-Fehler: '.$error);}
-    if($status<200||$status>=300){throw new RuntimeException('Microsoft Graph MIME-Export fehlgeschlagen (HTTP '.$status.').');}
-    if((string)$body===''){throw new RuntimeException('Microsoft Graph hat eine leere MIME-Datei geliefert.');}
-    return (string)$body;
-}
-
-function wenzel_offer_store_source_mail(PDO $pdo,int $offerId,string $mime,string $subject=''): array {
-    if($offerId<1||$mime===''){throw new RuntimeException('Originalmail kann nicht gespeichert werden.');}
-    if(!db_table_exists($pdo,'offer_documents')){throw new RuntimeException('Tabelle offer_documents fehlt.');}
-    $now=new DateTimeImmutable('now',new DateTimeZone('Europe/Vienna'));
-    $safeSubject=preg_replace('/[^A-Za-z0-9ÄÖÜäöüß_-]+/u','-',trim($subject)) ?: 'Kundenmail';
-    $safeSubject=trim(mb_substr($safeSubject,0,80,'UTF-8'),'-_');
-    $hash=hash('sha256',$mime);$filename=$now->format('Ymd-His').'-'.$safeSubject.'-'.substr($hash,0,10).'.eml';
-    $relative='storage/offer_mail_originals/'.$now->format('Y/m').'/'.$offerId.'/'.$filename;
-    $absolute=dirname(__DIR__).'/'.$relative;$dir=dirname($absolute);
-    if(!is_dir($dir)&&!@mkdir($dir,0770,true)&&!is_dir($dir)){throw new RuntimeException('Ablageordner für Originalmails konnte nicht erstellt werden.');}
-    $tmp=$absolute.'.tmp-'.bin2hex(random_bytes(5));
-    if(file_put_contents($tmp,$mime,LOCK_EX)!==strlen($mime)){@unlink($tmp);throw new RuntimeException('Originalmail konnte nicht vollständig geschrieben werden.');}
-    if(!@rename($tmp,$absolute)){@unlink($tmp);throw new RuntimeException('Originalmail konnte nicht finalisiert werden.');}
-    try{
-        $cols=db_table_columns($pdo,'offer_documents');
-        $data=['offer_id'=>$offerId,'document_type'=>'attachment','file_name'=>$filename,'file_path'=>$relative,'mime_type'=>'message/rfc822','file_size'=>strlen($mime),'sha256'=>$hash,'is_immutable'=>1,'created_by'=>(int)(current_user_id() ?: 0) ?: null];
-        $keys=array_values(array_intersect(array_keys($data),array_keys($cols)));$sqlCols=[];$sqlVals=[];$params=[];
-        foreach($keys as $key){$sqlCols[]='`'.$key.'`';$sqlVals[]=':'.$key;$params[':'.$key]=$data[$key];}
-        if(isset($cols['created_at'])){$sqlCols[]='`created_at`';$sqlVals[]='NOW()';}
-        $pdo->prepare('INSERT INTO offer_documents ('.implode(',',$sqlCols).') VALUES ('.implode(',',$sqlVals).')')->execute($params);
-        return ['id'=>(int)$pdo->lastInsertId(),'file_name'=>$filename,'file_path'=>$relative,'sha256'=>$hash,'size'=>strlen($mime)];
-    }catch(Throwable $e){@unlink($absolute);throw $e;}
-}
-
-function wenzel_m365_exchange_code(string $code): array {
-    $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-    $clientSecret = wenzel_offer_mail_m365_client_secret();
-    if ($clientId === '' || $clientSecret === '') { throw new RuntimeException('Client ID und Client Secret müssen gespeichert sein.'); }
-    return wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/token', [
-        'client_id' => $clientId,
-        'client_secret' => $clientSecret,
-        'grant_type' => 'authorization_code',
-        'code' => $code,
-        'redirect_uri' => wenzel_m365_redirect_uri(),
-        'scope' => wenzel_m365_scope(),
-    ]);
-}
-
-function wenzel_m365_refresh_token(): string {
-    $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-    $clientSecret = wenzel_offer_mail_m365_client_secret();
-    $refresh = (string)offer_setting_value('offer_mail_m365_refresh_token', '');
-    if ($clientId === '' || $clientSecret === '' || $refresh === '') { throw new RuntimeException('Microsoft Graph OAuth ist nicht vollständig verbunden.'); }
-    $token = wenzel_http_post_form('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/token', [
-        'client_id' => $clientId,
-        'client_secret' => $clientSecret,
-        'grant_type' => 'refresh_token',
-        'refresh_token' => $refresh,
-        'scope' => wenzel_m365_scope(),
-    ]);
-    if (!empty($token['access_token'])) {
-        wenzel_offer_setting_save('offer_mail_m365_access_token', (string)$token['access_token'], 'text', 'Microsoft Graph Access Token', 'Kurzlebiges Access Token.');
-        wenzel_offer_setting_save('offer_mail_m365_token_expires_at', (string)(time() + (int)($token['expires_in'] ?? 3600) - 120), 'number', 'Microsoft Graph Token läuft ab', 'Unix timestamp.');
-    }
-    if (!empty($token['refresh_token'])) {
-        wenzel_offer_setting_save('offer_mail_m365_refresh_token', (string)$token['refresh_token'], 'text', 'Microsoft Graph Refresh Token', 'Refresh Token für Systemmail-Adresse.');
-    }
-    return (string)($token['access_token'] ?? '');
-}
-
-function wenzel_m365_access_token(): string {
-    $token = (string)offer_setting_value('offer_mail_m365_access_token', '');
-    $expires = (int)offer_setting_value('offer_mail_m365_token_expires_at', '0');
-    if ($token !== '' && $expires > time() + 60) { return $token; }
-    return wenzel_m365_refresh_token();
-}
-
-function wenzel_graph_recipients(string $csv): array {
-    $out = [];
-    foreach (wenzel_mail_address_list($csv) as $email) {
-        $out[] = ['emailAddress' => ['address' => $email]];
-    }
-    return $out;
-}
-
-function wenzel_send_mail_graph_text(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
-    $connected = trim((string)offer_setting_value('offer_mail_m365_connected_email', ''));
-    if ($m365Sender === null && $connected === '') { throw new RuntimeException('Microsoft Graph ist nicht verbunden. Bitte Systemmail-Adresse verbinden.'); }
-    $message = [
-        'subject' => $subject,
-        'body' => ['contentType' => ($html ? 'HTML' : 'Text'), 'content' => $body],
-        'toRecipients' => wenzel_graph_recipients($to),
-        'ccRecipients' => wenzel_graph_recipients($cc),
-        'bccRecipients' => wenzel_graph_recipients($bcc),
-    ];
-    wenzel_graph_apply_sender($message, $fromEmail, $fromName, $replyTo);
-    if($m365Sender!==null)return wenzel_m365_graph_send_message($message,$m365Sender);
-    wenzel_graph_request('POST', 'https://graph.microsoft.com/v1.0/me/sendMail', wenzel_m365_access_token(), ['message'=>$message, 'saveToSentItems'=>true]);
-    return true;
-}
-
-function wenzel_send_mail_graph_pdf(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $filename, string $pdfBinary, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
-    $connected = trim((string)offer_setting_value('offer_mail_m365_connected_email', ''));
-    if ($m365Sender === null && $connected === '') { throw new RuntimeException('Microsoft Graph ist nicht verbunden. Bitte Systemmail-Adresse verbinden.'); }
-    $message = [
-        'subject' => $subject,
-        'body' => ['contentType' => ($html ? 'HTML' : 'Text'), 'content' => $body],
-        'toRecipients' => wenzel_graph_recipients($to),
-        'ccRecipients' => wenzel_graph_recipients($cc),
-        'bccRecipients' => wenzel_graph_recipients($bcc),
-        'attachments' => [[
-            '@odata.type' => '#microsoft.graph.fileAttachment',
-            'name' => $filename,
-            'contentType' => 'application/pdf',
-            'contentBytes' => base64_encode($pdfBinary),
-        ]],
-    ];
-    wenzel_graph_apply_sender($message, $fromEmail, $fromName, $replyTo);
-    if($m365Sender!==null)return wenzel_m365_graph_send_message($message,$m365Sender);
-    wenzel_graph_request('POST', 'https://graph.microsoft.com/v1.0/me/sendMail', wenzel_m365_access_token(), ['message'=>$message, 'saveToSentItems'=>true]);
-    return true;
-}
-
-function wenzel_send_mail_with_pdf(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $filename, string $pdfBinary, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
-    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
-    $transport = offer_setting_value('offer_mail_transport', 'php_mail');
-    if ($m365Sender !== null || $transport === 'microsoft_graph_system' || $transport === 'microsoft_graph_delegated') {
-        return wenzel_send_mail_graph_pdf($to, $subject, $body, $fromEmail, $fromName, $replyTo, $filename, $pdfBinary, $cc, $bcc, $html, $m365Sender);
-    }
-    if ($transport === 'smtp') {
-        return wenzel_send_mail_smtp($to, $subject, $body, $fromEmail, $fromName, $replyTo, $filename, $pdfBinary, $cc, $bcc, $html);
-    }
-    [$headers, $message] = wenzel_mail_build_mime_message($to, $subject, $body, $fromEmail, $fromName, $replyTo, $filename, $pdfBinary, $cc, $bcc, true, $html);
-    // mail() bekommt Subject separat; Subject-Header wird daher entfernt, um Doppelheader zu vermeiden.
-    $headers = array_values(array_filter($headers, static fn($h) => !str_starts_with($h, 'Subject: ') && !str_starts_with($h, 'To: ')));
-    return mail($to, mb_encode_mimeheader($subject, 'UTF-8'), preg_replace('/^.*?\r\n\r\n/s', '', $message, 1), implode("\r\n", $headers));
-}
-
-function wenzel_mail_build_text_message(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $includeHeaders = true, bool $html = false): array {
-    $headers = [];
-    $headers[] = 'MIME-Version: 1.0';
-    $headers[] = 'From: ' . mb_encode_mimeheader($fromName ?: $fromEmail, 'UTF-8') . ' <' . $fromEmail . '>';
-    $headers[] = 'To: ' . $to;
-    if ($replyTo !== '') { $headers[] = 'Reply-To: ' . $replyTo; }
-    if ($cc !== '') { $headers[] = 'Cc: ' . $cc; }
-    if ($bcc !== '' && $includeHeaders) { $headers[] = 'Bcc: ' . $bcc; }
-    $headers[] = 'Subject: ' . mb_encode_mimeheader($subject, 'UTF-8');
-    $headers[] = 'Date: ' . date('r');
-    $headers[] = 'Content-Type: '.($html ? 'text/html' : 'text/plain').'; charset=UTF-8';
-    $headers[] = 'Content-Transfer-Encoding: 8bit';
-    $message = ($includeHeaders ? implode("\r\n", $headers) . "\r\n\r\n" : implode("\r\n", array_values(array_filter($headers, static fn($h) => !str_starts_with($h, 'Bcc: ')))) . "\r\n\r\n") . $body . "\r\n";
-    return [$headers, $message];
-}
-
-function wenzel_send_mail_smtp_text(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $html = false): bool {
-    $host = trim((string)offer_setting_value('offer_mail_smtp_host', ''));
-    $port = (int)offer_setting_value('offer_mail_smtp_port', '587');
-    $encryption = trim((string)offer_setting_value('offer_mail_smtp_encryption', 'tls'));
-    $username = trim((string)offer_setting_value('offer_mail_smtp_username', ''));
-    $password = (string)offer_setting_value('offer_mail_smtp_password', '');
-    $timeout = max(5, (int)offer_setting_value('offer_mail_smtp_timeout', '20'));
-    $helo = trim((string)offer_setting_value('offer_mail_smtp_helo', 'wenzel.auxilium.at')) ?: 'localhost';
-
-    if ($host === '') { throw new RuntimeException('SMTP-Host ist nicht gesetzt.'); }
-    if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('SMTP-Absenderadresse ist ungültig.'); }
-
-    $remote = ($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-    $errno = 0; $errstr = '';
-    $socket = @stream_socket_client($remote, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT);
-    if (!$socket) { throw new RuntimeException('SMTP-Verbindung fehlgeschlagen: '.$errstr.' ('.$errno.')'); }
-    stream_set_timeout($socket, $timeout);
-
-    try {
-        $greeting = wenzel_smtp_read($socket);
-        if (substr($greeting, 0, 3) !== '220') { throw new RuntimeException('SMTP-Server meldet keinen 220-Gruß: '.trim($greeting)); }
-        wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-        if ($encryption === 'tls') {
-            wenzel_smtp_command($socket, 'STARTTLS', ['220']);
-            if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new RuntimeException('SMTP STARTTLS konnte nicht aktiviert werden.');
-            }
-            wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-        }
-        if ($username !== '' || $password !== '') {
-            wenzel_smtp_command($socket, 'AUTH LOGIN', ['334']);
-            wenzel_smtp_command($socket, base64_encode($username), ['334']);
-            wenzel_smtp_command($socket, base64_encode($password), ['235']);
-        }
-        [, $message] = wenzel_mail_build_text_message($to, $subject, $body, $fromEmail, $fromName, $replyTo, $cc, $bcc, false, $html);
-        $recipients = array_merge(wenzel_mail_address_list($to), wenzel_mail_address_list($cc), wenzel_mail_address_list($bcc));
-        if (!$recipients) { throw new RuntimeException('Keine gültigen Empfänger für SMTP-Testmail.'); }
-        wenzel_smtp_command($socket, 'MAIL FROM:<'.$fromEmail.'>', ['250']);
-        foreach ($recipients as $recipient) {
-            wenzel_smtp_command($socket, 'RCPT TO:<'.$recipient.'>', ['250','251']);
-        }
-        wenzel_smtp_command($socket, 'DATA', ['354']);
-        $smtpMessage = str_replace("\n.", "\n..", str_replace("\r\n", "\n", $message));
-        $smtpMessage = str_replace("\n", "\r\n", $smtpMessage);
-        fwrite($socket, $smtpMessage . "\r\n.\r\n");
-        $response = wenzel_smtp_read($socket);
-        if (!in_array(substr($response, 0, 3), ['250'], true)) { throw new RuntimeException('SMTP DATA fehlgeschlagen: '.trim($response)); }
-        @wenzel_smtp_command($socket, 'QUIT', ['221','250']);
-        fclose($socket);
-        return true;
-    } catch (Throwable $e) {
-        @fclose($socket);
-        throw $e;
-    }
-}
-
-function wenzel_send_mail_text(string $to, string $subject, string $body, string $fromEmail, string $fromName, string $replyTo, string $cc = '', string $bcc = '', bool $html = false, ?array $m365Sender = null): bool {
-    [$body, $html] = wenzel_prepare_system_mail_body($subject, $body, $html);
-    $transport = offer_setting_value('offer_mail_transport', 'php_mail');
-    if ($m365Sender !== null || $transport === 'microsoft_graph_system' || $transport === 'microsoft_graph_delegated') {
-        return wenzel_send_mail_graph_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, $cc, $bcc, $html, $m365Sender);
-    }
-    if ($transport === 'smtp') {
-        return wenzel_send_mail_smtp_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, $cc, $bcc, $html);
-    }
-    [$headers, $message] = wenzel_mail_build_text_message($to, $subject, $body, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, $html);
-    $headers = array_values(array_filter($headers, static fn($h) => !str_starts_with($h, 'Subject: ') && !str_starts_with($h, 'To: ')));
-    return mail($to, mb_encode_mimeheader($subject, 'UTF-8'), preg_replace('/^.*?\r\n\r\n/s', '', $message, 1), implode("\r\n", $headers));
-}
-
 
 function wenzel_absolute_admin_url(string $path): string {
     $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
@@ -10529,12 +7927,12 @@ function wenzel_user_invitation_template_map(array $user, string $link): array {
 function wenzel_user_invitation_body_html(array $user, string $link): string {
     $template = wenzel_user_invitation_template_sanitize((string)offer_setting_value('user_invitation_mail_body', "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics"));
     $template = str_replace('Der Link ist 7 Tage gültig.', 'Der Link ist {invite.expires_days} Tage gültig.', $template);
-    $template = wenzel_editorjs_apply_template_map($template, wenzel_user_invitation_template_map($user, $link));
-    return wenzel_mail_body_with_eyebrow('<div style="'.wenzel_mail_base_style().'">'.wenzel_editorjs_to_html_mail($template).'</div>', wenzel_mail_template_eyebrow('user_invitation_mail_eyebrow'));
+    $template = \App\Services\MailEditorService::applyMap($template, wenzel_user_invitation_template_map($user, $link));
+    return \App\Services\MailBadgeService::withBadge('<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($template).'</div>', \App\Services\MailBadgeService::value('user_invitation_mail_eyebrow'));
 }
 
 function wenzel_user_invitation_body(array $user, string $link): string {
-    return wenzel_offer_mail_template_plain_from_html(wenzel_user_invitation_body_html($user, $link));
+    return \App\Services\MailEditorService::plainFromHtml(wenzel_user_invitation_body_html($user, $link));
 }
 
 function wenzel_send_user_invitation(PDO $pdo, int $userId): void {
@@ -10566,9 +7964,9 @@ function wenzel_send_user_invitation(PDO $pdo, int $userId): void {
     $body = wenzel_user_invitation_body_html($user, $link);
     $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
     $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'));
-    $replyTo = wenzel_offer_default_reply_to(Auth::user() ?: []);
+    $replyTo = \App\Services\MailSenderService::replyTo(Auth::user() ?: []);
     if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Technische Absenderadresse ist nicht korrekt gesetzt.'); }
-    if (!wenzel_send_mail_text($email, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true)) { throw new RuntimeException('Mailversand wurde nicht bestätigt.'); }
+    if (!\App\Services\MailDeliveryService::text($email, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true)) { throw new RuntimeException('Mailversand wurde nicht bestätigt.'); }
     Audit::log('user.invitation.sent', current_user_id(), 'user', (string)$userId, ['email'=>$email, 'expires_at'=>$expiresAt]);
 }
 
@@ -10903,7 +8301,7 @@ function wenzel_offer_portal_notify(array $offer, string $action, string $reason
     if ($reason !== '') { $body .= "Nachricht / Grund:\n" . $reason . "\n\n"; }
     $body .= "Direkt zum Angebot: " . wenzel_public_base_url() . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
     foreach ($recipients as $to) {
-        try { wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
+        try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
     }
 }
 
@@ -11033,7 +8431,6 @@ function wenzel_offer_portal_public_foot(): void {
     echo '</div><script src="/vendor/uikit/uikit.min.js"></script><script src="/vendor/uikit/uikit-icons.min.js"></script></body></html>';
 }
 
-
 function wenzel_offer_delivery_expr_sql(string $offerAlias = 'o'): string {
     $a = preg_replace('/[^a-zA-Z0-9_]/', '', $offerAlias);
     if ($a === '') { $a = 'o'; }
@@ -11048,9 +8445,6 @@ function wenzel_offer_delivery_expr_sql(string $offerAlias = 'o'): string {
     if (!$parts) { return 'NULL'; }
     return 'COALESCE('.implode(',', $parts).')';
 }
-
-
-
 
 function wenzel_offer_reminder_status_sql(string $reminderType, string $offerAlias = 'o'): string {
     $a = preg_replace('/[^a-zA-Z0-9_]/', '', $offerAlias);
@@ -11110,7 +8504,7 @@ function wenzel_sales_reminder_due_sql(int $days): string {
 }
 
 function wenzel_offer_sales_reminder_template(string $template, array $offer, array $user = [], array $sales = []): string {
-    $text = wenzel_offer_mail_template($template, $offer, $user);
+    $text = \App\Services\OfferMailTemplateService::plain($template, $offer, $user);
     $map = [
         '{sales.name}' => (string)($sales['name'] ?? $offer['sales_name'] ?? ''),
         '{sales.email}' => (string)($sales['email'] ?? $offer['sales_email'] ?? ''),
@@ -11132,7 +8526,7 @@ function wenzel_offer_admin_url(int $offerId): string {
 }
 
 function wenzel_offer_customer_reminder_template(string $template, array $offer, array $user = []): string {
-    $text = wenzel_offer_mail_template($template, $offer, $user);
+    $text = \App\Services\OfferMailTemplateService::plain($template, $offer, $user);
     $map = [
         '{offer.sent_at}' => (string)($offer['sent_at'] ?? ''),
         '{offer.reminder_days}' => (string)($offer['customer_reminder_days'] ?? ''),
@@ -11235,17 +8629,6 @@ function wenzel_schedule_offer_reminders(int $offerId): void {
     wenzel_schedule_offer_customer_reminder($offerId);
 }
 
-function wenzel_mark_offer_delivered(int $offerId): void {
-    $pdo = Database::pdo();
-    $hasDeliveredAt = db_column_exists('offers', 'delivered_at');
-    if ($hasDeliveredAt) {
-        $pdo->prepare('UPDATE offers SET status=IF(status="accepted",status,"sent"), delivered_at=COALESCE(delivered_at,NOW()), sent_at=COALESCE(sent_at,NOW()), updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>current_user_id(), ':id'=>$offerId]);
-    } else {
-        $pdo->prepare('UPDATE offers SET status=IF(status="accepted",status,"sent"), sent_at=COALESCE(sent_at,NOW()), updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>current_user_id(), ':id'=>$offerId]);
-    }
-    wenzel_schedule_offer_reminders($offerId);
-}
-
 function wenzel_mark_offer_pdf_downloaded(int $offerId): void {
     $pdo = Database::pdo();
     $hasDeliveredAt = db_column_exists('offers', 'delivered_at');
@@ -11256,7 +8639,6 @@ function wenzel_mark_offer_pdf_downloaded(int $offerId): void {
     $pdo->prepare('UPDATE offers SET '.implode(',', $sets).' WHERE id=:id')->execute([':uid'=>current_user_id(), ':id'=>$offerId]);
     wenzel_schedule_offer_reminders($offerId);
 }
-
 
 function wenzel_offer_sales_contact_for_reminder(int $offerId): array {
     $pdo = Database::pdo();
@@ -11286,7 +8668,6 @@ function wenzel_offer_sales_contact_for_reminder(int $offerId): array {
     }
     return [];
 }
-
 
 function wenzel_offer_status_allowed_for_reminder_value(string $status, string $reminderType): bool {
     $statusRaw = trim($status);
@@ -11502,8 +8883,8 @@ function wenzel_process_due_sales_reminders(int $limit = 25): array {
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Außendienst-E-Mail fehlt oder ist ungültig.'); }
             if (!$sales) { $sales = ['name'=>'Außendienst','email'=>$to]; }
             $subject = wenzel_offer_sales_reminder_template($subjectTemplate, $offer, [], $sales);
-            $body = wenzel_mail_body_with_eyebrow(wenzel_offer_sales_reminder_template($bodyTemplate, $offer, [], $sales), wenzel_mail_template_eyebrow('offer_sales_reminder_eyebrow'));
-            $ok = wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '');
+            $body = \App\Services\MailBadgeService::withBadge(wenzel_offer_sales_reminder_template($bodyTemplate, $offer, [], $sales), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow'));
+            $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '');
             if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
 
             // v462: Ab hier ist die Mail fachlich versendet.
@@ -11579,8 +8960,8 @@ function wenzel_process_due_customer_reminders(int $limit = 25): array {
             if ($offerId <= 0) { throw new RuntimeException('Angebots-ID fehlt.'); }
             if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Kunden-E-Mail fehlt oder ist ungültig.'); }
             $subject = wenzel_offer_customer_reminder_template($subjectTemplate, $offer, []);
-            $body = wenzel_mail_body_with_eyebrow(wenzel_offer_customer_reminder_template($bodyTemplate, $offer, []), wenzel_mail_template_eyebrow('offer_customer_reminder_eyebrow'));
-            $ok = wenzel_send_mail_text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '');
+            $body = \App\Services\MailBadgeService::withBadge(wenzel_offer_customer_reminder_template($bodyTemplate, $offer, []), \App\Services\MailBadgeService::value('offer_customer_reminder_eyebrow'));
+            $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '');
             if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
 
             // v462: Mail wurde versendet; nachgelagerte Persistenzfehler nicht als Versandfehler zaehlen.
@@ -11777,44 +9158,6 @@ function wenzel_recent_test_mails(int $limit = 10): array {
     }
 }
 
-function wenzel_mail_transport_label(string $transport): string {
-    return match ($transport) {
-        'smtp' => 'SMTP',
-        'php_mail' => 'PHP mail() / Systemmail',
-        'microsoft_graph_delegated' => 'Microsoft Graph vorbereitet',
-        'smtp_oauth' => 'SMTP OAuth vorbereitet',
-        default => $transport,
-    };
-}
-
-
-
-
-function wenzel_offer_current_user_approval_contact_ids(PDO $pdo, array $user): array {
-    $ids = [];
-    $linked = (int)($user['wenzel_contact_id'] ?? 0);
-    if ($linked > 0) { $ids[] = $linked; }
-    if (db_table_exists($pdo, 'wenzel_contacts')) {
-        $emails = [];
-        foreach (['email','username'] as $field) {
-            $value = trim((string)($user[$field] ?? ''));
-            if ($value !== '' && filter_var($value, FILTER_VALIDATE_EMAIL)) { $emails[] = mb_strtolower($value); }
-        }
-        $emails = array_values(array_unique($emails));
-        if ($emails) {
-            try {
-                $ph = [];
-                $params = [];
-                foreach ($emails as $i => $email) { $key=':approval_email_'.$i; $ph[]=$key; $params[$key]=$email; }
-                $stmt = $pdo->prepare('SELECT id FROM wenzel_contacts WHERE is_active=1 AND LOWER(email) IN ('.implode(',', $ph).')');
-                $stmt->execute($params);
-                foreach (($stmt->fetchAll(PDO::FETCH_COLUMN) ?: []) as $id) { $ids[] = (int)$id; }
-            } catch (Throwable $e) {}
-        }
-    }
-    return array_values(array_unique(array_filter(array_map('intval', $ids))));
-}
-
 function wenzel_offer_contact_labels(PDO $pdo, array $ids): array {
     $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
     if (!$ids || !db_table_exists($pdo, 'wenzel_contacts')) { return []; }
@@ -11833,12 +9176,10 @@ function wenzel_offer_contact_labels(PDO $pdo, array $ids): array {
     } catch (Throwable $e) { return []; }
 }
 
-
 /**
  * v1428: Serverseitige Livesuche für die Angebotsanlage.
  * Die Endpunkte liefern bewusst nur kleine, strukturierte Ergebnismengen.
  */
-
 
 /**
  * v1335: Stellt die Angebotsstati fuer den Freigabeprozess technisch bereit.
@@ -11847,218 +9188,6 @@ function wenzel_offer_contact_labels(PDO $pdo, array $ids): array {
  * unverändert übernommen; approval_pending und approved werden direkt vor sent ergänzt.
  * Bei VARCHAR-Spalten ist keine Strukturänderung erforderlich.
  */
-function wenzel_offer_waiting_approval_status_schema_ensure(PDO $pdo): void {
-    try {
-        if (!db_table_exists($pdo, 'offers')) { return; }
-        $columnStmt = $pdo->query("SHOW COLUMNS FROM offers LIKE 'status'");
-        $column = $columnStmt ? $columnStmt->fetch() : null;
-        $type = strtolower(trim((string)($column['Type'] ?? '')));
-        if ($type !== '' && str_starts_with($type, 'enum(') && (!str_contains($type, "'approval_pending'") || !str_contains($type, "'approved'"))) {
-            preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", (string)($column['Type'] ?? ''), $matches);
-            $values = [];
-            foreach (($matches[1] ?? []) as $rawValue) {
-                $value = stripcslashes((string)$rawValue);
-                if ($value !== '' && !in_array($value, $values, true)) { $values[] = $value; }
-            }
-            $sentIndex = array_search('sent', $values, true);
-            $insertIndex = $sentIndex === false ? count($values) : (int)$sentIndex;
-            foreach (['approval_pending', 'approved'] as $approvalStatus) {
-                if (!in_array($approvalStatus, $values, true)) {
-                    array_splice($values, $insertIndex, 0, [$approvalStatus]);
-                    $insertIndex++;
-                }
-            }
-            if ($values) {
-                $enumSql = implode(',', array_map(static fn(string $value): string => "'".str_replace(["\\", "'"], ["\\\\", "\\'"], $value)."'", $values));
-                $nullSql = strtoupper((string)($column['Null'] ?? 'NO')) === 'YES' ? ' NULL' : ' NOT NULL';
-                $default = $column['Default'] ?? null;
-                $defaultSql = $default === null ? '' : ' DEFAULT '.$pdo->quote((string)$default);
-                $pdo->exec('ALTER TABLE offers MODIFY COLUMN status ENUM('.$enumSql.')'.$nullSql.$defaultSql);
-            }
-        }
-
-        if (db_table_exists($pdo, 'offer_statuses')) {
-            $pdo->exec("INSERT INTO offer_statuses (status_key,label,sort_order,is_active,is_final,reminder_customer_enabled,reminder_sales_enabled,created_at,updated_at)
-                VALUES ('approval_pending','Warte auf Freigabe',25,1,0,0,0,NOW(),NOW())
-                ON DUPLICATE KEY UPDATE label=VALUES(label), sort_order=VALUES(sort_order), is_active=1, is_final=0, reminder_customer_enabled=0, reminder_sales_enabled=0, updated_at=NOW()");
-            $pdo->exec("INSERT INTO offer_statuses (status_key,label,sort_order,is_active,is_final,reminder_customer_enabled,reminder_sales_enabled,created_at,updated_at)
-                VALUES ('approved','Freigegeben',28,1,0,0,0,NOW(),NOW())
-                ON DUPLICATE KEY UPDATE label=VALUES(label), sort_order=VALUES(sort_order), is_active=1, is_final=0, reminder_customer_enabled=0, reminder_sales_enabled=0, updated_at=NOW()");
-        }
-    } catch (Throwable $e) {
-        error_log('Offer waiting approval status schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_offer_approval_schema_ensure(PDO $pdo): void {
-    wenzel_offer_waiting_approval_status_schema_ensure($pdo);
-    \App\Services\OfferRejectionSchemaService::ensure($pdo);
-    try {
-        if (!db_table_exists($pdo, 'offers')) { return; }
-        if (!db_column_exists('offers','approval_status')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_status VARCHAR(40) NOT NULL DEFAULT 'not_requested' AFTER status"); }
-        if (!db_column_exists('offers','approval_mode')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_mode ENUM('all','any') NOT NULL DEFAULT 'all' AFTER approval_status"); }
-        if (!db_column_exists('offers','approval_responsible_contact_id')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_responsible_contact_id INT UNSIGNED NULL AFTER approval_status"); }
-        if (!db_column_exists('offers','approval_requested_by')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_requested_by INT UNSIGNED NULL AFTER approval_responsible_contact_id"); }
-        if (!db_column_exists('offers','approval_requested_at')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_requested_at DATETIME NULL AFTER approval_requested_by"); }
-        if (!db_column_exists('offers','approval_decided_by')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_decided_by INT UNSIGNED NULL AFTER approval_requested_at"); }
-        if (!db_column_exists('offers','approval_decided_at')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_decided_at DATETIME NULL AFTER approval_decided_by"); }
-        if (!db_column_exists('offers','approval_note')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_note TEXT NULL AFTER approval_decided_at"); }
-        if (!db_table_exists($pdo, 'offer_approval_log')) {
-            $pdo->exec("CREATE TABLE IF NOT EXISTS offer_approval_log (
-                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                offer_id INT UNSIGNED NOT NULL,
-                action VARCHAR(60) NOT NULL,
-                responsible_contact_id INT UNSIGNED NULL,
-                user_id INT UNSIGNED NULL,
-                note TEXT NULL,
-                created_at DATETIME NOT NULL,
-                INDEX idx_offer_approval_log_offer (offer_id),
-                INDEX idx_offer_approval_log_action (action)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        }
-        if (!db_table_exists($pdo, 'offer_approvals')) {
-            $pdo->exec("CREATE TABLE IF NOT EXISTS offer_approvals (
-                id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-                offer_id INT UNSIGNED NOT NULL,
-                approver_contact_id INT UNSIGNED NOT NULL,
-                status ENUM('pending','approved','rejected','not_required') NOT NULL DEFAULT 'pending',
-                decided_by_user_id INT UNSIGNED NULL,
-                comment TEXT NULL,
-                decided_at DATETIME NULL,
-                created_at DATETIME NOT NULL,
-                updated_at DATETIME NOT NULL,
-                UNIQUE KEY uq_offer_approver (offer_id, approver_contact_id),
-                KEY idx_offer_approvals_contact (approver_contact_id, status),
-                KEY idx_offer_approvals_offer (offer_id, status)
-            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-        }
-        if (db_table_exists($pdo, 'offer_approvals')) {
-            $pdo->exec("INSERT IGNORE INTO offer_approvals
-                (offer_id,approver_contact_id,status,decided_by_user_id,comment,decided_at,created_at,updated_at)
-                SELECT id,approval_responsible_contact_id,
-                    CASE approval_status WHEN 'approved' THEN 'approved' WHEN 'rejected' THEN 'rejected' ELSE 'pending' END,
-                    approval_decided_by,approval_note,approval_decided_at,
-                    COALESCE(approval_requested_at,created_at,NOW()),
-                    COALESCE(approval_decided_at,approval_requested_at,updated_at,NOW())
-                FROM offers
-                WHERE approval_responsible_contact_id IS NOT NULL
-                  AND approval_responsible_contact_id>0
-                  AND approval_status IN ('requested','approved','rejected')");
-        }
-    } catch (Throwable $e) {}
-}
-
-function wenzel_offer_approval_rows(PDO $pdo, int $offerId): array {
-    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_approvals')) { return []; }
-    try {
-        $stmt = $pdo->prepare('SELECT oa.*,wc.name AS approver_name,wc.email AS approver_email,u.name AS decided_by_name
-            FROM offer_approvals oa
-            LEFT JOIN wenzel_contacts wc ON wc.id=oa.approver_contact_id
-            LEFT JOIN users u ON u.id=oa.decided_by_user_id
-            WHERE oa.offer_id=:offer_id
-            ORDER BY wc.name,oa.id');
-        $stmt->execute([':offer_id'=>$offerId]);
-        return $stmt->fetchAll() ?: [];
-    } catch (Throwable $e) {
-        return [];
-    }
-}
-
-function wenzel_offer_approval_status_meta(string $status): array {
-    return match ($status) {
-        'requested' => ['label'=>'Freigabe angefordert','class'=>'uk-label-warning','icon'=>'clock','ok'=>false],
-        'approved' => ['label'=>'Freigegeben','class'=>'w-badge-active','icon'=>'check','ok'=>true],
-        'rejected' => ['label'=>'Abgelehnt','class'=>'uk-label-danger','icon'=>'ban','ok'=>false],
-        default => ['label'=>'Nicht angefordert','class'=>'w-badge-disabled','icon'=>'lock','ok'=>false],
-    };
-}
-
-function wenzel_offer_approval_status(array $offer): string {
-    return trim((string)($offer['approval_status'] ?? '')) ?: 'not_requested';
-}
-
-function wenzel_offer_customer_send_allowed(array $offer): bool {
-    // Die Bearbeitungssperre schützt ausschließlich den Angebotsinhalt und darf den Versand nicht blockieren.
-    // Fachlich freigegebene Angebote dürfen gesendet werden. Ein bereits auf "Gesendet" stehendes Angebot
-    // darf ebenfalls erneut versendet werden, auch wenn historische Datensätze keinen Approval-Status enthalten.
-    $status = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
-    return wenzel_offer_approval_status($offer) === 'approved' || in_array($status, ['approved','sent'], true);
-}
-
-function wenzel_offer_approval_log(PDO $pdo, int $offerId, string $action, ?int $responsibleContactId = null, string $note = ''): void {
-    try {
-        if (!db_table_exists($pdo, 'offer_approval_log')) { return; }
-        $pdo->prepare('INSERT INTO offer_approval_log (offer_id, action, responsible_contact_id, user_id, note, created_at) VALUES (:offer_id,:action,:responsible_contact_id,:user_id,:note,NOW())')->execute([
-            ':offer_id'=>$offerId,
-            ':action'=>$action,
-            ':responsible_contact_id'=>$responsibleContactId,
-            ':user_id'=>current_user_id(),
-            ':note'=>$note,
-        ]);
-    } catch (Throwable $e) {}
-}
-
-
-function wenzel_offer_approval_url(int $offerId): string {
-    return str_replace('/admin/offers/show?id=', '/admin/offers/approval?id=', wenzel_offer_admin_url($offerId));
-}
-
-function wenzel_offer_approval_request_mail(PDO $pdo, int $offerId, int $responsibleContactId, string $note = ''): array {
-    $result = ['ok'=>false, 'to'=>'', 'error'=>''];
-    try {
-        if ($offerId <= 0 || $responsibleContactId <= 0) { throw new RuntimeException('Angebot oder Freigabeverantwortlicher fehlt.'); }
-        $offerStmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.email AS customer_email, cc.email AS contact_email, cc.first_name, cc.last_name FROM offers o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id WHERE o.id=:id LIMIT 1');
-        $offerStmt->execute([':id'=>$offerId]);
-        $offer = $offerStmt->fetch();
-        if (!$offer) { throw new RuntimeException('Angebot für Freigabemail nicht gefunden.'); }
-        if (!db_table_exists($pdo, 'wenzel_contacts')) { throw new RuntimeException('Ansprechpartner-Tabelle fehlt.'); }
-        $contactStmt = $pdo->prepare('SELECT * FROM wenzel_contacts WHERE id=:id LIMIT 1');
-        $contactStmt->execute([':id'=>$responsibleContactId]);
-        $contact = $contactStmt->fetch();
-        if (!$contact) { throw new RuntimeException('Freigabeverantwortlicher wurde nicht gefunden.'); }
-        $to = trim((string)($contact['email'] ?? ''));
-        $result['to'] = $to;
-        if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Freigabeverantwortlicher hat keine gültige E-Mail-Adresse.'); }
-
-        $user = Auth::user() ?: [];
-        $fromEmail = trim((string)offer_setting_value('offer_mail_from_email','angebote@wenzel-logistics.com'));
-        $fromName = trim((string)offer_setting_value('offer_mail_from_name','Wenzel Logistics'));
-        $replyTo = wenzel_offer_default_reply_to($user);
-        // Wichtig: Absender und Empfänger dürfen gleich sein. Kein Self-Send-Block.
-        $approvalUrl = wenzel_offer_approval_url($offerId);
-        $subjectTpl = offer_setting_value('offer_approval_request_subject', 'Freigabe erforderlich: Angebot {offer.number}');
-        $bodyTpl = offer_setting_value('offer_approval_request_body', "Hallo,\n\nfür das Angebot {offer.number} ist eine Freigabe erforderlich.\n\nKunde: {customer.name}\nAngebot: {offer.title}\n\nFreigabeseite: {approval.url}\n\nNachricht:\n{approval.note}\n\nFreundliche Grüße\n{user.name}");
-        $map = [
-            '{approval.url}' => $approvalUrl,
-            '{approval.note}' => $note !== '' ? $note : '—',
-            '{approval.responsible.name}' => (string)($contact['name'] ?? ''),
-            '{approval.responsible.email}' => $to,
-        ];
-        $subject = strtr(wenzel_offer_mail_template($subjectTpl, $offer, $user), $map);
-        $bodyHtml = wenzel_mail_body_with_eyebrow(strtr(wenzel_offer_mail_template_html($bodyTpl, $offer, $user), $map), wenzel_mail_template_eyebrow('offer_approval_request_eyebrow'));
-        $ok = wenzel_send_mail_text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, '', '', true);
-        if (!$ok) { throw new RuntimeException('Mail konnte nicht an den Freigabeverantwortlichen übergeben werden.'); }
-        if (db_table_exists($pdo, 'offer_mail_log')) {
-            try {
-                $pdo->prepare('INSERT INTO offer_mail_log (offer_id,sent_by,to_email,cc_email,bcc_email,reply_to_email,subject,body,attachment_filename,status,error_message,created_at) VALUES (:offer_id,:sent_by,:to_email,"","",:reply_to,:subject,:body,NULL,"sent","",NOW())')->execute([
-                    ':offer_id'=>$offerId, ':sent_by'=>current_user_id(), ':to_email'=>$to, ':reply_to'=>$replyTo, ':subject'=>$subject, ':body'=>$bodyHtml
-                ]);
-            } catch (Throwable $ignore) {}
-        }
-        $result['ok'] = true;
-        return $result;
-    } catch (Throwable $e) {
-        $result['error'] = $e->getMessage();
-        if (db_table_exists($pdo, 'offer_mail_log')) {
-            try {
-                $pdo->prepare('INSERT INTO offer_mail_log (offer_id,sent_by,to_email,cc_email,bcc_email,reply_to_email,subject,body,attachment_filename,status,error_message,created_at) VALUES (:offer_id,:sent_by,:to_email,"","","","Freigabeanforderung","",NULL,"failed",:error,NOW())')->execute([
-                    ':offer_id'=>$offerId, ':sent_by'=>current_user_id(), ':to_email'=>$result['to'], ':error'=>$result['error']
-                ]);
-            } catch (Throwable $ignore) {}
-        }
-        return $result;
-    }
-}
 
 /**
  * v1336: Informiert nach erteilter Freigabe den Anforderer und den im Angebot
@@ -12066,150 +9195,6 @@ function wenzel_offer_approval_request_mail(PDO $pdo, int $offerId, int $respons
  * Der Mailversand ist bewusst nachgelagert: Eine technische Mailstörung darf
  * die bereits fachlich erteilte Freigabe nicht zurücknehmen.
  */
-function wenzel_offer_approval_granted_mail(PDO $pdo, int $offerId, string $note = ''): array {
-    $result = ['ok'=>false, 'to'=>'', 'cc'=>'', 'recipients'=>[], 'error'=>''];
-    try {
-        if ($offerId <= 0) { throw new RuntimeException('Angebot fehlt.'); }
-
-        $offerStmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.email AS customer_email, cc.email AS contact_email, cc.first_name, cc.last_name, req.name AS approval_requester_name, req.email AS approval_requester_email FROM offers o LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id LEFT JOIN users req ON req.id=o.approval_requested_by WHERE o.id=:id LIMIT 1');
-        $offerStmt->execute([':id'=>$offerId]);
-        $offer = $offerStmt->fetch();
-        if (!$offer) { throw new RuntimeException('Angebot für Freigabebenachrichtigung nicht gefunden.'); }
-
-        $recipients = [];
-        $addRecipient = static function(string $email, string $name, string $role) use (&$recipients): void {
-            $email = trim($email);
-            if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) { return; }
-            $key = strtolower($email);
-            if (!isset($recipients[$key])) {
-                $recipients[$key] = ['email'=>$email, 'name'=>trim($name), 'roles'=>[$role]];
-                return;
-            }
-            if (!in_array($role, $recipients[$key]['roles'], true)) { $recipients[$key]['roles'][] = $role; }
-            if ($recipients[$key]['name'] === '' && trim($name) !== '') { $recipients[$key]['name'] = trim($name); }
-        };
-
-        $requesterName = trim((string)($offer['approval_requester_name'] ?? ''));
-        $requesterEmail = trim((string)($offer['approval_requester_email'] ?? ''));
-        $addRecipient($requesterEmail, $requesterName, 'requester');
-
-        $sales = \App\Services\OfferContactAssignmentService::contactByRole($offerId, 'sales');
-        $salesName = trim((string)($sales['name'] ?? ''));
-        $salesEmail = trim((string)($sales['email'] ?? ''));
-        $addRecipient($salesEmail, $salesName, 'sales');
-
-        if (!$recipients) {
-            throw new RuntimeException('Weder der Anforderer noch der zugeordnete Außendienst hat eine gültige E-Mail-Adresse.');
-        }
-
-        $recipientRows = array_values($recipients);
-        $to = (string)$recipientRows[0]['email'];
-        $cc = implode(', ', array_map(static fn(array $row): string => (string)$row['email'], array_slice($recipientRows, 1)));
-        $result['to'] = $to;
-        $result['cc'] = $cc;
-        $result['recipients'] = array_map(static fn(array $row): array => [
-            'email'=>(string)$row['email'],
-            'name'=>(string)$row['name'],
-            'roles'=>array_values($row['roles']),
-        ], $recipientRows);
-
-        $approver = Auth::user() ?: [];
-        [$fromEmail, $fromName, $replyTo] = wenzel_mail_sender_context($approver);
-        if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
-            throw new RuntimeException('Technische Absenderadresse ist nicht korrekt gesetzt.');
-        }
-        $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc', ''));
-        $approvalUrl = wenzel_offer_approval_url($offerId);
-        $subjectTpl = offer_setting_value('offer_approval_granted_subject', 'Freigabe erteilt: Angebot {offer.number}');
-        $bodyTpl = offer_setting_value('offer_approval_granted_body', "Hallo,\n\ndas Angebot {offer.number} wurde freigegeben und kann nun an den Kunden versendet werden.\n\nKunde: {customer.name}\nAngebot: {offer.title}\nFreigegeben von: {approval.approved_by.name}\n\nFreigabekommentar:\n{approval.note}\n\nAngebot und Freigabe öffnen:\n{approval.url}\n\nFreundliche Grüße\nWenzel WeConnect");
-        $map = [
-            '{approval.url}' => $approvalUrl,
-            '{approval.note}' => $note !== '' ? $note : '—',
-            '{approval.approved_by.name}' => trim((string)($approver['name'] ?? $approver['username'] ?? '')),
-            '{approval.approved_by.email}' => trim((string)($approver['email'] ?? '')),
-            '{approval.requester.name}' => $requesterName,
-            '{approval.requester.email}' => $requesterEmail,
-            '{sales.name}' => $salesName,
-            '{sales.email}' => $salesEmail,
-        ];
-        $subject = trim(strtr(wenzel_offer_mail_template($subjectTpl, $offer, $approver), $map));
-        if ($subject === '') { $subject = 'Freigabe erteilt: Angebot '.(string)($offer['offer_number'] ?? ''); }
-        $htmlMap = [];
-        foreach ($map as $placeholder => $value) {
-            $htmlMap[$placeholder] = $placeholder === '{approval.note}'
-                ? nl2br(e((string)$value))
-                : e((string)$value);
-        }
-        $bodyHtml = wenzel_mail_body_with_eyebrow(strtr(wenzel_offer_mail_template_html($bodyTpl, $offer, $approver), $htmlMap), wenzel_mail_template_eyebrow('offer_approval_granted_eyebrow'));
-
-        if (!wenzel_send_mail_text($to, $subject, $bodyHtml, $fromEmail, $fromName, $replyTo, $cc, $bcc, true)) {
-            throw new RuntimeException('Freigabebenachrichtigung konnte nicht an den Mailserver übergeben werden.');
-        }
-
-        if (db_table_exists($pdo, 'offer_mail_log')) {
-            try {
-                $pdo->prepare('INSERT INTO offer_mail_log (offer_id,sent_by,to_email,cc_email,bcc_email,reply_to_email,subject,body,attachment_filename,status,error_message,created_at) VALUES (:offer_id,:sent_by,:to_email,:cc_email,:bcc_email,:reply_to,:subject,:body,NULL,"sent","",NOW())')->execute([
-                    ':offer_id'=>$offerId,
-                    ':sent_by'=>current_user_id(),
-                    ':to_email'=>$to,
-                    ':cc_email'=>$cc,
-                    ':bcc_email'=>$bcc,
-                    ':reply_to'=>$replyTo,
-                    ':subject'=>$subject,
-                    ':body'=>$bodyHtml,
-                ]);
-            } catch (Throwable $ignore) {}
-        }
-
-        $result['ok'] = true;
-        return $result;
-    } catch (Throwable $e) {
-        $result['error'] = $e->getMessage();
-        if (db_table_exists($pdo, 'offer_mail_log')) {
-            try {
-                $pdo->prepare('INSERT INTO offer_mail_log (offer_id,sent_by,to_email,cc_email,bcc_email,reply_to_email,subject,body,attachment_filename,status,error_message,created_at) VALUES (:offer_id,:sent_by,:to_email,:cc_email,"","","Freigabe erteilt","",NULL,"failed",:error,NOW())')->execute([
-                    ':offer_id'=>$offerId,
-                    ':sent_by'=>current_user_id(),
-                    ':to_email'=>$result['to'],
-                    ':cc_email'=>$result['cc'],
-                    ':error'=>$result['error'],
-                ]);
-            } catch (Throwable $ignore) {}
-        }
-        return $result;
-    }
-}
-
-function wenzel_offer_approval_contacts(PDO $pdo): array {
-    try {
-        if (!db_table_exists($pdo, 'wenzel_contacts')) { return []; }
-        return $pdo->query('SELECT wc.*, COALESCE(ca.name,d.name,"Allgemein") AS area_name, cr.name AS role_name FROM wenzel_contacts wc LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id LEFT JOIN wenzel_contact_areas ca ON ca.id=wc.area_id LEFT JOIN wenzel_contact_roles cr ON cr.id=wc.role_id WHERE wc.is_active=1 ORDER BY COALESCE(ca.sort_order,d.sort_order,999), COALESCE(ca.name,d.name,"Allgemein"), COALESCE(cr.sort_order,999), wc.name')->fetchAll() ?: [];
-    } catch (Throwable $e) { return []; }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function db_column_exists(string $table, string $column): bool {
     try {
@@ -12219,23 +9204,6 @@ function db_column_exists(string $table, string $column): bool {
         return false;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 function wenzel_qr_svg_data_uri(string $value, int $size = 116): string {
     $value = trim($value);
@@ -12255,39 +9223,11 @@ function wenzel_qr_svg_data_uri(string $value, int $size = 116): string {
     return '';
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function offer_bool_from_post(string $name): bool {
     $value = $_POST[$name] ?? '0';
     if (is_array($value)) { $value = reset($value); }
     return in_array((string)$value, ['1','yes','ja','true','on'], true);
 }
-
 
 function offer_country_options_for_checkboxes(): array {
     try {
@@ -12321,59 +9261,6 @@ function offer_country_options_for_checkboxes(): array {
     ];
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function wenzel_current_user_has_role(string $codeOrName): bool {
     $uid = (int)(current_user_id() ?: 0);
     if ($uid <= 0) { return false; }
@@ -12386,24 +9273,9 @@ function wenzel_current_user_has_role(string $codeOrName): bool {
     } catch (Throwable) { return false; }
 }
 
-
-
-
-
 /** Der Bearbeiter der Preisantwort ist führend; ältere Anfragen fallen auf ihre Disponentenliste zurück. */
 
-
-
-
 function wenzel_yes_no_label(mixed $value): string { return ((string)$value === '1' || $value === 1 || $value === true || (string)$value === 'yes') ? 'Ja' : 'Nein'; }
-
-
-
-
-
-
-
-
 
 function slugify_offer_block_name(string $name): string {
     $map = ['ä'=>'ae','ö'=>'oe','ü'=>'ue','ß'=>'ss','Ä'=>'Ae','Ö'=>'Oe','Ü'=>'Ue'];
@@ -12412,86 +9284,6 @@ function slugify_offer_block_name(string $name): string {
     $slug = trim((string)$slug, '_');
     return $slug !== '' ? $slug : 'baustein';
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 /**
  * v522: Strukturregelbasierte Angebots-Engine
@@ -12507,29 +9299,6 @@ function slugify_offer_block_name(string $name): string {
  * Gespeicherte Child-IDs bleiben nur noch als Legacy-Information erhalten,
  * steuern aber nicht mehr primär die Angebotsstruktur.
  */
-
-function wenzel_approval_note_plain(?string $value): string {
-    $raw = trim((string)$value);
-    if ($raw === '') { return ''; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($raw)) {
-        $plain = trim(editorjs_plain_text($raw));
-        return $plain;
-    }
-    return $raw;
-}
-
-function wenzel_approval_note_html(?string $value): string {
-    $plain = wenzel_approval_note_plain($value);
-    if ($plain === '') { return ''; }
-    return nl2br(e($plain));
-}
-
-
-
-
-
-
-
 
 function wenzel_mail_settings_storage_ready(): array {
     $result = [
@@ -12610,90 +9379,6 @@ function wenzel_mail_smtp_credentials_change_requested(): bool {
     return false;
 }
 
-
-function wenzel_mail_template_textarea_value(string $value): string {
-    $value = trim($value);
-    if ($value === '') { return ''; }
-    $decoded = json_decode($value, true);
-    if (is_array($decoded) && isset($decoded['blocks']) && is_array($decoded['blocks'])) {
-        return json_encode($decoded, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    }
-    return $value;
-}
-
-
-function wenzel_smtp_connection_test(): array {
-    $started = microtime(true);
-    $host = trim((string)offer_setting_value('offer_mail_smtp_host', ''));
-    $port = (int)offer_setting_value('offer_mail_smtp_port', '587');
-    $encryption = trim((string)offer_setting_value('offer_mail_smtp_encryption', 'tls'));
-    $username = trim((string)offer_setting_value('offer_mail_smtp_username', ''));
-    $password = (string)offer_setting_value('offer_mail_smtp_password', '');
-    $timeout = max(5, (int)offer_setting_value('offer_mail_smtp_timeout', '20'));
-    $helo = trim((string)offer_setting_value('offer_mail_smtp_helo', 'wenzel.auxilium.at')) ?: 'localhost';
-
-    if ($host === '') { throw new RuntimeException('SMTP-Host ist nicht gesetzt.'); }
-    $remote = ($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port;
-    $errno = 0; $errstr = '';
-    $socket = @stream_socket_client($remote, $errno, $errstr, $timeout, STREAM_CLIENT_CONNECT);
-    if (!$socket) { throw new RuntimeException('SMTP-Verbindung fehlgeschlagen: '.$errstr.' ('.$errno.')'); }
-    stream_set_timeout($socket, $timeout);
-
-    $steps = [];
-    try {
-        $greeting = wenzel_smtp_read($socket);
-        $steps[] = 'Server-Gruß: '.trim($greeting);
-        if (substr($greeting, 0, 3) !== '220') { throw new RuntimeException('SMTP-Server meldet keinen 220-Gruß: '.trim($greeting)); }
-
-        $ehlo = wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-        $steps[] = 'EHLO OK';
-
-        if ($encryption === 'tls') {
-            wenzel_smtp_command($socket, 'STARTTLS', ['220']);
-            $steps[] = 'STARTTLS OK';
-            if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
-                throw new RuntimeException('SMTP STARTTLS konnte nicht aktiviert werden.');
-            }
-            wenzel_smtp_command($socket, 'EHLO '.$helo, ['250']);
-            $steps[] = 'EHLO nach STARTTLS OK';
-        }
-
-        if ($username !== '' || $password !== '') {
-            wenzel_smtp_command($socket, 'AUTH LOGIN', ['334']);
-            wenzel_smtp_command($socket, base64_encode($username), ['334']);
-            wenzel_smtp_command($socket, base64_encode($password), ['235']);
-            $steps[] = 'SMTP AUTH OK';
-        } else {
-            $steps[] = 'Keine SMTP-Authentifizierung konfiguriert.';
-        }
-
-        @wenzel_smtp_command($socket, 'QUIT', ['221','250']);
-        @fclose($socket);
-
-        return [
-            'ok' => true,
-            'message' => 'SMTP-Verbindung erfolgreich geprüft.',
-            'duration_ms' => (int)round((microtime(true) - $started) * 1000),
-            'steps' => $steps,
-        ];
-    } catch (Throwable $e) {
-        @fclose($socket);
-        throw $e;
-    }
-}
-
-
-
-
-
-
-
-
-
-
-
-
-
 function svs_scale_ready(): bool {
     try {
         $stmt = Database::pdo()->query("SHOW TABLES LIKE " . Database::pdo()->quote('offer_svs_insurance_scale'));
@@ -12702,45 +9387,5 @@ function svs_scale_ready(): bool {
         return false;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 http_response_code(404); view_header('Nicht gefunden'); echo '<main class="uk-container uk-margin-large-top"><div class="uk-alert-warning" uk-alert>Seite nicht gefunden.</div><a href="/admin">Zum Admin-Bereich</a></main>'; view_footer();

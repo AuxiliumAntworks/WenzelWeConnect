@@ -574,6 +574,7 @@ final class Layout
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
         ];
+        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/sales-assignments', 'Außendienst-Zuordnungen', 'users']; }
         if (Auth::can('customer_tags.manage')) {
             $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
         }

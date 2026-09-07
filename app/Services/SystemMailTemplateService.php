@@ -1,0 +1,48 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+
+final class SystemMailTemplateService
+{
+    public static function plainToHtml(string $body): string
+    {
+        return \App\Views\SystemMailRenderer::plainToHtml($body, MailStyleService::base('1.65'));
+    }
+
+    public static function logoUrl(): string {
+        $configured = trim((string)offer_setting_value('system_mail_template_logo_url', ''));
+        if ($configured !== '' && !str_contains($configured, '<') && !str_contains($configured, '>')) { return $configured; }
+        return \App\Services\PublicRequestMailService::customerLogoUrl();
+    }
+
+    public static function primary(): string {
+        $primary = trim((string)offer_setting_value('system_mail_template_primary', ''));
+        if ($primary === '') { $primary = trim((string)offer_setting_value('public_request_customer_mail_primary', '#82BC21')); }
+        return preg_match('/^#[0-9a-fA-F]{6}$/', $primary) ? $primary : '#82BC21';
+    }
+
+    public static function html(string $subject, string $bodyHtml, string $eyebrowOverride = ''): string
+    {
+        $primary = \App\Services\SystemMailTemplateService::primary();
+        $logoUrl = \App\Services\SystemMailTemplateService::logoUrl();
+        $logoHeight = max(28, min(140, (int)offer_setting_value('system_mail_template_logo_height', offer_setting_value('public_request_customer_mail_logo_height', '64'))));
+        $hideEyebrow = trim($eyebrowOverride) === '__WENZEL_NO_BADGE__';
+        $eyebrow = $hideEyebrow ? '' : (trim($eyebrowOverride) !== '' ? trim($eyebrowOverride) : trim((string)offer_setting_value('system_mail_template_eyebrow', 'WENZEL WeConnect')));
+        $footer = trim((string)offer_setting_value('system_mail_template_footer', 'wenzel-logistics.com'));
+        $baseStyle = MailStyleService::base('1.65');
+        $footerHtml = MailEditorService::html($footer);
+        return \App\Views\SystemMailRenderer::html($subject, $bodyHtml, compact('primary', 'logoUrl', 'logoHeight', 'eyebrow', 'footer', 'footerHtml', 'baseStyle'));
+    }
+
+    public static function prepare(string $subject, string $body, bool $html): array {
+        if (offer_setting_value('system_mail_template_enabled', '1') !== '1') { return [$body, $html]; }
+        $eyebrow = \App\Services\MailBadgeService::extract($body);
+        if (str_contains($body, '<html') || str_contains($body, 'max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px')) {
+            return [$body, true];
+        }
+        $bodyHtml = $html || $body !== strip_tags($body) ? $body : \App\Views\SystemMailRenderer::plainToHtml($body, MailStyleService::base('1.65'));
+        return [self::html($subject, $bodyHtml, $eyebrow), true];
+    }
+}

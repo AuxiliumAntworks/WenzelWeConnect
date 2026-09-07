@@ -39,7 +39,7 @@ orderingAssertSame([1,2,3,5,4],array_column($rows,'contact_id'),'Post parsing lo
 orderingAssertSame([1,1,0,0,1],array_column($rows,'show_on_pdf'),'Checkbox presence semantics changed.');
 $pdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf) VALUES (10,2,'signature',0),(10,5,'contact',1)");
 $foreign = contactAssignmentRows(2);
-Assignment::saveAssignments($pdo,10,$rows);
+Assignment::saveAssignments($pdo,10,$rows,true);
 $saved = contactAssignmentRows(10);
 orderingAssertSame($foreign,contactAssignmentRows(2),'Assignment save touched another offer.');
 contactRoleAssert(count($saved) === 7 && count(array_filter($saved,static fn($row)=>in_array($row['assignment_role'],['signature','contact'],true))) === 2,'Assignment replacement removed unrelated roles.');
@@ -62,7 +62,7 @@ orderingAssertSame([['contact_id'=>1,'role'=>'processor','show_on_pdf'=>1]],Assi
 
 // Schema restrictions on older installations filter unsupported roles.
 $pdo->assignmentRoleType = "enum('processor','sales','contact','signature')";
-Assignment::saveAssignments($pdo,10,$rows);
+Assignment::saveAssignments($pdo,10,$rows,true);
 orderingAssertSame(['processor','sales','contact','signature'],array_column(contactAssignmentRows(10),'assignment_role'),'Legacy ENUM accepted unsupported roles or removed unrelated roles.');
 orderingAssertSame(['processor'=>true,'sales'=>true,'contact'=>true,'signature'=>true],Schema::supportedAssignmentRoles($pdo),'Legacy supported roles changed.');
 $pdo->assignmentRoleType = 'varchar(40)';

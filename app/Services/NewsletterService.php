@@ -108,24 +108,24 @@ final class NewsletterService
         $companyPresentationSubject=mb_substr(trim((string)($input['company_presentation_subject'] ?? '')),0,255);
         $companyPresentationBody=$this->sanitizeRichText((string)($input['company_presentation_body'] ?? ''));
         if ($companyPresentationSubject==='' || trim(strip_tags($companyPresentationBody))==='') { throw new RuntimeException('Bitte Betreff und Inhalt der Unternehmensvorstellung vollständig ausfüllen.'); }
-        \wenzel_offer_setting_save('newsletter_send_limit_per_hour', (string)$hourlyLimit, 'number', 'Newsletter-Mails pro Stunde', 'Globales Versandlimit innerhalb eines rollierenden 60-Minuten-Fensters.');
-        \wenzel_offer_setting_save('newsletter_send_batch_size', (string)$batchSize, 'number', 'Newsletter-Batchgröße', 'Maximale Anzahl E-Mails pro Queue-Lauf.');
-        \wenzel_offer_setting_save('newsletter_mail_width',(string)$mailWidth,'number','Breite der Newsletter-Mail','Maximale Inhaltsbreite von Newsletter und Info-Mail in Pixel.');
-        \wenzel_offer_setting_save('newsletter_column_gap',(string)$columnGap,'number','Spaltenabstand im Newsletter','Horizontaler Abstand zwischen den beiden Inhalten eines 2-Spalten-Bausteins in Pixel.');
-        \wenzel_offer_setting_save('newsletter_two_column_background_color',$twoColumnBackgroundColor,'color','Hintergrundfarbe des 2-Spalten-Bausteins','Wird verwendet, wenn im Baustein „Hellgrauer Hintergrund“ gewählt ist.');
-        \wenzel_offer_setting_save('newsletter_two_column_ratios',$twoColumnRatios,'text','Verteilungen des 2-Spalten-Bausteins','Kommagetrennte Auswahlwerte; beide Anteile müssen zusammen 100 ergeben.');
-        \wenzel_offer_setting_save('newsletter_two_column_text_padding_top',(string)$twoColumnTextPaddingTop,'number','Textabstand oben im 2-Spalten-Baustein','Innenabstand oben bei aktiviertem Hintergrund.');
-        \wenzel_offer_setting_save('newsletter_two_column_text_padding_bottom',(string)$twoColumnTextPaddingBottom,'number','Textabstand unten im 2-Spalten-Baustein','Innenabstand unten bei aktiviertem Hintergrund.');
-        \wenzel_offer_setting_save('newsletter_two_column_text_padding_outer',(string)$twoColumnTextPaddingOuter,'number','Äußerer Textabstand im 2-Spalten-Baustein','Rechts bei rechter Textspalte, links bei linker Textspalte; an der inneren Spaltenkante gilt 0 Pixel.');
-        \wenzel_offer_setting_save('newsletter_queue_status_recipient_email',$statusRecipientEmail,'text','Empfänger der Newsletter-Statusmail','Erhält nach Abschluss oder Abbruch einer Newsletter-Queue eine einmalige Zusammenfassung.');
-        \wenzel_offer_setting_save('newsletter_show_logo', $showLogo ? '1' : '0', 'bool', 'Logo im Newsletter-Header', 'Zeigt das zentral gepflegte Logo im Newsletter-Header.');
-        \wenzel_offer_setting_save('newsletter_header_title', $headerTitle, 'text', 'Newsletter-Header Titel', 'Grundtitel für klassische und kompakte Newsletter.');
-        \wenzel_offer_setting_save('newsletter_header_text', $headerText, 'text', 'Newsletter-Header Zusatztext', 'Optionaler Zusatztext im Newsletter-Header.');
-        \wenzel_offer_setting_save('newsletter_footer_text', $footerText, 'text', 'Newsletter-Footer', 'Text oberhalb des technisch verpflichtenden Abmeldelinks.');
-        \wenzel_offer_setting_save('newsletter_info_header_text', $infoHeaderText, 'text', 'Info-Mail Header', 'Optionaler schlichter Kopftext für Info-Mails.');
-        \wenzel_offer_setting_save('newsletter_info_footer_text', $infoFooterText, 'text', 'Info-Mail Footer', 'Optionaler zentraler Zusatz unterhalb des kampagnenbezogenen Signaturbausteins.');
-        \wenzel_offer_setting_save('newsletter_company_presentation_subject',$companyPresentationSubject,'text','Unternehmensvorstellung Betreff','Zentraler Betreff für den Versand einer Unternehmensvorstellung aus einem Lead.');
-        \wenzel_offer_setting_save('newsletter_company_presentation_body',$companyPresentationBody,'html','Unternehmensvorstellung Inhalt','Zentraler Rich-Text-Inhalt für den Versand einer Unternehmensvorstellung aus einem Lead.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_send_limit_per_hour', (string)$hourlyLimit, 'number', 'Newsletter-Mails pro Stunde', 'Globales Versandlimit innerhalb eines rollierenden 60-Minuten-Fensters.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_send_batch_size', (string)$batchSize, 'number', 'Newsletter-Batchgröße', 'Maximale Anzahl E-Mails pro Queue-Lauf.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_mail_width',(string)$mailWidth,'number','Breite der Newsletter-Mail','Maximale Inhaltsbreite von Newsletter und Info-Mail in Pixel.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_column_gap',(string)$columnGap,'number','Spaltenabstand im Newsletter','Horizontaler Abstand zwischen den beiden Inhalten eines 2-Spalten-Bausteins in Pixel.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_two_column_background_color',$twoColumnBackgroundColor,'color','Hintergrundfarbe des 2-Spalten-Bausteins','Wird verwendet, wenn im Baustein „Hellgrauer Hintergrund“ gewählt ist.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_two_column_ratios',$twoColumnRatios,'text','Verteilungen des 2-Spalten-Bausteins','Kommagetrennte Auswahlwerte; beide Anteile müssen zusammen 100 ergeben.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_two_column_text_padding_top',(string)$twoColumnTextPaddingTop,'number','Textabstand oben im 2-Spalten-Baustein','Innenabstand oben bei aktiviertem Hintergrund.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_two_column_text_padding_bottom',(string)$twoColumnTextPaddingBottom,'number','Textabstand unten im 2-Spalten-Baustein','Innenabstand unten bei aktiviertem Hintergrund.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_two_column_text_padding_outer',(string)$twoColumnTextPaddingOuter,'number','Äußerer Textabstand im 2-Spalten-Baustein','Rechts bei rechter Textspalte, links bei linker Textspalte; an der inneren Spaltenkante gilt 0 Pixel.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_queue_status_recipient_email',$statusRecipientEmail,'text','Empfänger der Newsletter-Statusmail','Erhält nach Abschluss oder Abbruch einer Newsletter-Queue eine einmalige Zusammenfassung.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_show_logo', $showLogo ? '1' : '0', 'bool', 'Logo im Newsletter-Header', 'Zeigt das zentral gepflegte Logo im Newsletter-Header.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_header_title', $headerTitle, 'text', 'Newsletter-Header Titel', 'Grundtitel für klassische und kompakte Newsletter.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_header_text', $headerText, 'text', 'Newsletter-Header Zusatztext', 'Optionaler Zusatztext im Newsletter-Header.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_footer_text', $footerText, 'text', 'Newsletter-Footer', 'Text oberhalb des technisch verpflichtenden Abmeldelinks.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_info_header_text', $infoHeaderText, 'text', 'Info-Mail Header', 'Optionaler schlichter Kopftext für Info-Mails.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_info_footer_text', $infoFooterText, 'text', 'Info-Mail Footer', 'Optionaler zentraler Zusatz unterhalb des kampagnenbezogenen Signaturbausteins.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_company_presentation_subject',$companyPresentationSubject,'text','Unternehmensvorstellung Betreff','Zentraler Betreff für den Versand einer Unternehmensvorstellung aus einem Lead.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'newsletter_company_presentation_body',$companyPresentationBody,'html','Unternehmensvorstellung Inhalt','Zentraler Rich-Text-Inhalt für den Versand einer Unternehmensvorstellung aus einem Lead.');
         return ['hourly_limit'=>$hourlyLimit,'batch_size'=>$batchSize,'mail_width'=>$mailWidth,'column_gap'=>$columnGap,'two_column_background_color'=>$twoColumnBackgroundColor,'two_column_ratios'=>$twoColumnRatios,'two_column_ratio_options'=>$twoColumnRatioOptions,'two_column_text_padding_top'=>$twoColumnTextPaddingTop,'two_column_text_padding_bottom'=>$twoColumnTextPaddingBottom,'two_column_text_padding_outer'=>$twoColumnTextPaddingOuter,'status_recipient_email'=>$statusRecipientEmail,'show_logo'=>$showLogo];
     }
 
@@ -1498,7 +1498,7 @@ final class NewsletterService
             $statusLabel=['sent'=>'Versendet','failed'=>'Fehlgeschlagen','cancelled'=>'Abgebrochen'][$status] ?? $status;
             $settings=$this->settings();
             $recipient=(string)$settings['status_recipient_email'];
-            [$fromEmail,$fromName,$replyTo]=\wenzel_mail_sender_context([]);
+            [$fromEmail,$fromName,$replyTo]=\App\Services\MailSenderService::context([]);
             $campaignUrl=$this->absoluteMailUrl('/admin/newsletters/campaigns/edit?id='.$id);
             $subject='Newsletter-Queue '.$statusLabel.': '.trim((string)$campaign['title']);
             $rows=[
@@ -1510,7 +1510,7 @@ final class NewsletterService
             $details='';
             foreach ($rows as $label=>$value) { $details.='<tr><th align="left" style="padding:7px 14px 7px 0;color:#697080;font-weight:400">'.htmlspecialchars($label,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</th><td style="padding:7px 0"><strong>'.htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</strong></td></tr>'; }
             $html='<!doctype html><html><body style="font-family:Arial,sans-serif;color:#252a35"><div style="max-width:680px"><h2 style="color:#111429">Newsletter-Queue '.htmlspecialchars($statusLabel,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</h2><table role="presentation" cellspacing="0" cellpadding="0">'.$details.'</table><p style="margin-top:24px"><a href="'.htmlspecialchars($campaignUrl,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'" style="display:inline-block;padding:11px 18px;background:#82bc21;color:#111429;text-decoration:none;font-weight:700;border-radius:4px">Kampagne öffnen</a></p></div></body></html>';
-            if (!\wenzel_send_mail_text($recipient,$subject,$html,$fromEmail,$fromName,$replyTo,'','',true)) { throw new RuntimeException('Die Queue-Statusmail konnte nicht an den Mailserver übergeben werden.'); }
+            if (!\App\Services\MailDeliveryService::text($recipient,$subject,$html,$fromEmail,$fromName,$replyTo,'','',true)) { throw new RuntimeException('Die Queue-Statusmail konnte nicht an den Mailserver übergeben werden.'); }
             $done=$this->pdo->prepare('UPDATE newsletter_campaigns SET completion_notified_at=NOW(),completion_notification_claimed_at=NULL,completion_notification_error=NULL WHERE id=:id');
             $done->execute([':id'=>$id]);
         } catch (Throwable $exception) {
@@ -1837,8 +1837,8 @@ final class NewsletterService
         $bcc=$test ? '' : (string)($campaign['bcc_recipients'] ?? '');
         $attachments = !empty($campaign['attachments_as_links']) ? [] : $this->mailAttachments((int)$campaign['id']);
         $sent = $attachments
-            ? \wenzel_send_mail_with_attachments((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $attachments, $cc, $bcc, true, $m365Sender)
-            : \wenzel_send_mail_text((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, $m365Sender);
+            ? \App\Services\MailDeliveryService::attachments((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $attachments, $cc, $bcc, true, $m365Sender)
+            : \App\Services\MailDeliveryService::text((string)$recipient['email'], $subject, $html, $fromEmail, $fromName, $replyTo, $cc, $bcc, true, $m365Sender);
         if (!$sent) {
             throw new RuntimeException('Die E-Mail konnte nicht an den Mailserver übergeben werden.');
         }
@@ -1962,9 +1962,9 @@ final class NewsletterService
                 }
             } catch (Throwable $exception) { error_log('Newsletter configured sender context fallback: '.$exception->getMessage()); }
         }
-        if (function_exists('wenzel_mail_sender_context')) {
+        if (is_callable([\App\Services\MailSenderService::class, 'context'])) {
             try {
-                [$email,$name,$replyTo]=\wenzel_mail_sender_context($user);
+                [$email,$name,$replyTo]=\App\Services\MailSenderService::context($user);
                 return ['mail_from_email'=>$this->normalizeEmail($email),'mail_from_name'=>trim((string)$name),'mail_reply_to'=>$this->normalizeEmail($replyTo)];
             } catch (Throwable $exception) { error_log('Newsletter shared mail sender context failed: '.$exception->getMessage()); }
         }
@@ -1987,9 +1987,9 @@ final class NewsletterService
         } elseif ($mode === 'contact') {
             $userId=$this->linkedUserIdForContact((int)($campaign['sender_contact_id'] ?? 0));
         }
-        if ($userId < 1 || !function_exists('wenzel_m365_sender_context')) { return $fallback; }
+        if ($userId < 1 || !is_callable([\App\Services\M365SenderService::class, 'context'])) { return $fallback; }
         try {
-            [$email,$name,$replyTo,$m365Sender]=\wenzel_m365_sender_context($this->pdo,$userId,0,$identity);
+            [$email,$name,$replyTo,$m365Sender]=\App\Services\M365SenderService::context($this->pdo,$userId,0,$identity);
             if (is_array($m365Sender)) {
                 return [
                     'mail_from_email'=>$this->normalizeEmail($email),
@@ -2021,12 +2021,12 @@ final class NewsletterService
     private function signatureValues(array $identity, int $userId = 0): array
     {
         $values=[];
-        if ($userId > 0 && function_exists('wenzel_signature_effective_values')) {
-            try { $values=(array)\wenzel_signature_effective_values($this->pdo,$userId); }
+        if ($userId > 0 && is_callable('\App\Services\UserSignatureService::effectiveValues')) {
+            try { $values=(array)\App\Services\UserSignatureService::effectiveValues($this->pdo,$userId); }
             catch (Throwable $exception) { error_log('Newsletter signature variables fallback: '.$exception->getMessage()); }
         }
-        $websiteValues=function_exists('wenzel_signature_website_values')
-            ? (array)\wenzel_signature_website_values()
+        $websiteValues=is_callable('\App\Services\SignatureTemplateService::websiteValues')
+            ? (array)\App\Services\SignatureTemplateService::websiteValues(\App\Core\Database::pdo())
             : ['website'=>'wenzel-logistics.com','url'=>'https://wenzel-logistics.com'];
         $fallback=[
             'name'=>trim((string)($identity['name'] ?? '')),
@@ -2050,8 +2050,8 @@ final class NewsletterService
 
     private function centralSignatureHtml(array $values): string
     {
-        if (!function_exists('wenzel_signature_render_html')) { return ''; }
-        try { $html=(string)\wenzel_signature_render_html($values); }
+        if (!is_callable('\App\Services\SignatureTemplateService::renderHtml')) { return ''; }
+        try { $html=(string)\App\Services\SignatureTemplateService::renderHtml(\App\Core\Database::pdo(), $values); }
         catch (Throwable $exception) {
             error_log('Newsletter central signature render failed: '.$exception->getMessage());
             return '';

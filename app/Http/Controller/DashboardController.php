@@ -13,7 +13,7 @@ final class DashboardController extends AbstractController
     public function index(): void
     {
         $pdo=Database::pdo();$user=Auth::user()?:[];$userId=(int)($user['id']??current_user_id()??0);
-        if($userId>0&&Auth::can('customers.edit')){$mailStatus=\wenzel_m365_mail_status($pdo,$userId,true);if(empty($mailStatus['ok'])){$this->redirect('/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason']??'required')));}}
+        if($userId>0&&Auth::can('customers.edit')){$mailStatus=\App\Services\M365SelectionService::status($pdo,$userId,true);if(empty($mailStatus['ok'])){$this->redirect('/admin/leads/mail-accounts?mail_status='.rawurlencode((string)($mailStatus['reason']??'required')));}}
         $dashboard=(new DashboardService())->load($pdo,$user);
         $dashboard['user']=$user;$dashboard['title']='Dashboard'.(trim((string)($user['name']??$user['username']??''))!==''?' '.trim((string)($user['name']??$user['username'])):'');
         $dashboard['isSuperadmin']=current_user_is_superadmin();

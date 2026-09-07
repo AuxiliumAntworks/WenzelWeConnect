@@ -93,8 +93,36 @@ Vor Aktivierung klären:
 
 ## Empfänger des externen Formulars
 
-Unter **Einstellungen → Maileinstellungen → Externes Formular → Empfänger-Adresse bearbeiten** lässt sich die interne Benachrichtigungsadresse pflegen. Der Link führt zu **Mailvorlagen → Externes Formular**. Erforderlich ist die Berechtigung `settings.mail`.
+Unter **Einstellungen → Maileinstellungen → Externes Formular → Empfänger-Adressen bearbeiten** lassen sich die internen Benachrichtigungsadressen getrennt pflegen. Der Link führt zu **Mailvorlagen → Externes Formular**. Erforderlich ist die Berechtigung `settings.mail`.
 
-In „Empfänger-Adresse des Formulars“ eine einzelne gültige E-Mail-Adresse eintragen und **Vorlagen speichern** wählen. Neue Anfragen und Aufträge aus dem öffentlichen Formular werden an diese Adresse gesendet. Die Kundenbestätigung geht weiterhin an die im Formular angegebene Kundenadresse. Ungültige Adressen verhindern das Speichern; die eingegebenen Formularwerte bleiben zur Korrektur sichtbar.
+- **Empfänger-Adresse für Anfragen**: erhält neue Anfragen (`request`).
+- **Empfänger-Adresse für Bestellungen**: erhält neue Bestellungen (`order`), einschließlich Bestellungen über den Kundenzugang.
 
-Die bestehende Einstellung `public_request_internal_to` in `offer_settings` wird weiterverwendet. Ein leeres Feld verwendet wie bisher die fixe Reply-To-Adresse (`offer_mail_reply_to_email`), ersatzweise die technische Absenderadresse (`offer_mail_from_email`). Es ist keine Datenbankmigration erforderlich. Der bestehende Systemmail-Transport bleibt maßgeblich; den Versandstatus im Lead-Mailprotokoll prüfen.
+Je Feld eine einzelne gültige E-Mail-Adresse eintragen und **Vorlagen speichern** wählen. Die Kundenbestätigung geht weiterhin an die im Formular angegebene Kundenadresse. Ungültige Adressen verhindern sämtliche Schreibzugriffe des Formulars; die eingegebenen Werte bleiben zur Korrektur sichtbar. Die Fehlermeldung nennt Anfragen oder Bestellungen.
+
+Gespeichert werden `public_request_request_internal_to` und `public_request_order_internal_to` in `offer_settings`. Bleibt ein Feld leer, verwendet diese Formularart die bisherige gemeinsame Einstellung `public_request_internal_to`, danach die fixe Reply-To-Adresse (`offer_mail_reply_to_email`), danach die technische Absenderadresse (`offer_mail_from_email`, zuletzt deren bisheriger Standard). Die Adresse der anderen Formularart wird nicht als Rückfall verwendet. Die bisherige gemeinsame Einstellung bleibt für Bestandsinstallationen erhalten; für die getrennte Zustellung beide neuen Felder pflegen.
+
+Es ist keine Datenbankmigration erforderlich. Der bestehende Systemmail-Transport bleibt maßgeblich; den Versandstatus im Lead-Mailprotokoll prüfen.
+
+## Gemeinsamer Mailversand nach Paket 09 (07.09.2026)
+
+`MailDeliveryService` bereitet Text-, PDF- und Anhangsnachrichten auf und verwendet `MailTransportFactory` / `MailTransport`. `MailMessage` enthält Empfänger und Inhalt; `MailMimeBuilder` übernimmt MIME einschließlich UTF-8 und Inline-CIDs. `PhpMailTransport`, `SmtpMailTransport` und `GraphMailTransport` führen den ausgewählten Versand aus. SMTP verwendet eine getrennte `SmtpConnection`; Graph die gemeinsame HTTP-Grenze aus dem [Microsoft-Kapitel](03-microsoft-365.md).
+
+Die bisherigen Transportwerte, Einstellungen und Absender-/Reply-To-Regeln bleiben gültig. Ein ausdrücklich gewählter Microsoft-Absender verwendet weiterhin Graph. Versandfehler werden zum aufrufenden Ablauf zurückgegeben; sie lösen keinen automatischen Wechsel des Versandwegs aus. BCC bleibt im SMTP-Umschlag und entfällt aus der übertragenen MIME-Kopfzeile; PHP mail erhält BCC als Header, Graph als Empfängerliste. Der SMTP-Ablauf dedupliziert To/CC/BCC gemeinsam, behandelt TLS/Antwortcodes und schließt die Verbindung auch bei Fehlern. Der Verbindungstest prüft den Handshake ohne Nachricht.
+
+Vorlagen verwenden getrennte Daten-, Aufbereitungs- und Darstellungsdienste. Angebots-/Signaturvorlagen mit Editor.js ersetzen Platzhalter strukturell; Firmennamen mit Anführungszeichen, Entities, Umlaute und mehrzeilige Signaturen bleiben darstellbar. Die getrennten Empfänger-Einstellungen für Anfragen und Bestellungen samt Rückfallregeln bleiben wirksam.
+
+Sieben neue Kommunikationstests, die vorhandenen Versandregressionen und die vollständige Suite (310 Dateien) bestehen. SMTP, Graph und PHP mail wurden ausschließlich mit kontrollierten Adaptern geprüft; keine echte Mail wurde versendet. Keine neue Migration, Einstellung, Runtime-URL oder produktive Auslieferung. Zum Deployment neue Dienste/Renderer und alle umgestellten Aufrufer einschließlich `public/index.php` zusammen ausliefern; bei Rücknahme den gesamten Codebestand dieses Pakets gemeinsam zurücksetzen. Daten- und Tokenformate benötigen dafür keine Rückmigration.
+
+
+## Freigabe und Angebotsversand nach Paketen 11–12 (07.09.2026)
+
+Freigabeanforderungen berücksichtigen aktive Ansprechpartner und deduplizieren Mehrfachauswahlen. Im Modus „Alle“ müssen alle gewählten Personen zustimmen; im Modus „1 von X“ reicht eine Zustimmung. Abgeschlossene Entscheidungen werden nicht erneut ausgeführt. Die bestehende Superadmin-Freigabe und der Übergang historischer Einzelzuordnungen bleiben erhalten. Beim Öffnen eines gesperrten Angebots zur Bearbeitung werden Status und bisherige Freigaben gemeinsam in einer Transaktion zurückgesetzt. Entscheidung, Archiv und Benachrichtigung sind technisch getrennt; ein Mail-/Archivfehler hebt die erfolgte Entscheidung nicht auf.
+
+PDF-, Link- und interner Versand verwenden weiter dieselben Zugriffsrechte, Absender-/Postfachauswahl, Reply-To-, CC-/BCC-Regeln und Vorlagen. Kundenversand benötigt eine Freigabe beziehungsweise einen bereits freigegebenen/gesendeten Status; interner Versand setzt keinen Kundenversandstatus und erzeugt keine Außendienstinformation. Der Hauptversand hat genau einen Transportversuch. Nach erfolgreicher Übergabe wird zuerst der Hauptversand protokolliert; Benutzerkopie und Außendienstinformation erhalten eigene Protokolle.
+
+Fehler beim Archivieren, Erzeugen eines Mail-Leads oder bei der Benutzerkopie senden die Kundenmail nicht nochmals. Eine Kopierfehlermeldung steht in deren eigenem Protokoll. Archivfehler behalten ihren bisherigen Hinweis; zusätzliche Protokoll-/Verarbeitungsfehler werden in der Angebotsansicht angezeigt und im Serverprotokoll erfasst. Bei fehlendem Versandprotokoll vor erneutem Senden den tatsächlichen Versand im gewählten Postfach beziehungsweise Mailserver prüfen. PDF-Mails archivieren die tatsächlich gesendeten Bytes; Linkmails erzeugen weiterhin einen PDF-Archivstand, haben aber keinen Dateianhang in ihrem Versandprotokoll.
+
+`OfferSourceMailStorageService` legt importierte Originalmails weiterhin unter `storage/offer_mail_originals/JJJJ/MM/<Angebots-ID>/` ab. Verzeichnisrechte bleiben 0770 bei Neuanlage; der PHP-Prozess benötigt Schreibrechte. Eindeutige Dateinamen und exklusives Anlegen verhindern Überschreiben. MIME-Inhalt, SHA-256 und Unveränderlichkeitskennzeichen bleiben erhalten. Scheitert der Dokumenteintrag, wird nur die neue Datei entfernt. Dokument-IDs werden aus der gespeicherten Dateizuordnung ermittelt und bleiben unabhängig von Audit-Inserts.
+
+Sieben neue Tests prüfen Signaturen/Writeback, Freigaben/Status, Benachrichtigungen, drei Versandarten, Fehlerfolgen, Originaldateien und HTTP-Zugriff. Die vollständige Suite umfasst 317 erfolgreiche Testdateien. Lokal mit SQLite und kontrollierten Adaptern geprüft; kein Live-MySQL-/Microsoft-Test, echter Mailversand oder Deployment. Keine neue Migration, Konfiguration oder Runtime-URL. Bestehende Portal-, Reminder-, Lead- und allgemeine Einstellungshilfen sind Grenzen der folgenden Pakete. Neue Klassen, Views und sämtliche Aufrufer gemeinsam ausliefern.

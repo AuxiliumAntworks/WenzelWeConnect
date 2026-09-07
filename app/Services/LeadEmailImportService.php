@@ -16,7 +16,7 @@ final class LeadEmailImportService
         Auth::requirePermission('customers.edit');
         $pdo = Database::pdo();
         wenzel_lead_email_import_schema_ensure($pdo);
-        wenzel_m365_mail_schema_ensure($pdo);
+        \App\Services\M365ConnectionSchemaService::ensure($pdo);
         $userId = (int) current_user_id();
         $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
         try {
@@ -32,7 +32,7 @@ final class LeadEmailImportService
         $connectionId = (int) ($_GET['connection_id'] ?? $_POST['connection_id'] ?? 0);
         $mailboxId = (int) ($_GET['mailbox_id'] ?? $_POST['mailbox_id'] ?? 0);
         $folderId = trim((string) ($_GET['folder_id'] ?? $_POST['folder_id'] ?? ''));
-        $selection = wenzel_m365_mail_selection($pdo, $userId, $connectionId, $mailboxId, $folderId);
+        $selection = \App\Services\M365SelectionService::selection($pdo, $userId, $connectionId, $mailboxId, $folderId);
         $connectionId = (int) $selection['connection_id'];
         $mailboxId = (int) $selection['mailbox_id'];
         $folderId = (string) $selection['folder_id'];
@@ -68,8 +68,8 @@ final class LeadEmailImportService
             if (!$mailbox) {
                 throw new RuntimeException('Noch kein lesbares Microsoft-Postfach eingerichtet.');
             }
-            $access = wenzel_m365_mail_access_token($pdo, $userId, $connectionId);
-            $folders = wenzel_m365_mail_folders($pdo, $userId, $mailbox);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, $userId, $connectionId);
+            $folders = \App\Services\M365FolderService::folders($pdo, $userId, $mailbox);
             $folderValid = false;
             foreach ($folders as $folder) {
                 if ((string) $folder['id'] === $folderId) {
@@ -84,21 +84,21 @@ final class LeadEmailImportService
             }
             $connected = true;
             $select = 'id,subject,from,toRecipients,receivedDateTime,bodyPreview,hasAttachments,internetMessageId,conversationId';
-            $base = wenzel_m365_mailbox_graph_base($mailbox);
+            $base = \App\Services\M365MailboxService::graphBase($mailbox);
             if ($query !== '') {
                 $safe = str_replace('"', '', $query);
                 $url = $base.'/messages?%24search='.rawurlencode('"'.$safe.'"').'&%24top=25&%24select='.rawurlencode($select);
             } else {
                 $url = $base.'/mailFolders/'.rawurlencode($folderId).'/messages?%24top=25&%24orderby=receivedDateTime%20desc&%24select='.rawurlencode($select);
             }
-            $response = wenzel_graph_request('GET', $url, $access);
+            $response = \App\Services\GraphClient::request('GET', $url, $access);
             foreach ($response['value'] ?? [] as $message) {
                 if ($onlyAttachments && empty($message['hasAttachments'])) {
                     continue;
                 }
                 $rows[] = $message;
             }
-            wenzel_m365_mail_save_last_selection($pdo, $userId, $connectionId, $mailboxId, $folderId, $folderName);
+            \App\Services\M365SelectionService::saveLast($pdo, $userId, $connectionId, $mailboxId, $folderId, $folderName);
         } catch (Throwable $exception) {
             $error = $exception->getMessage();
         }

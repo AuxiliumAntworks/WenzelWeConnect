@@ -28,9 +28,9 @@ final class LeadInternalMailService
         $docs = wenzel_lead_documents($pdo, $leadId);
         $user = Auth::user() ?: [];
         $toDefault = trim((string) ($user['email'] ?? ''));
-        wenzel_m365_mail_schema_ensure($pdo);
-        $senderOptions = wenzel_m365_sender_options($pdo, (int) current_user_id());
-        $senderSelected = wenzel_m365_sender_selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
+        \App\Services\M365ConnectionSchemaService::ensure($pdo);
+        $senderOptions = \App\Services\M365SenderService::options($pdo, (int) current_user_id());
+        $senderSelected = \App\Services\M365SenderService::selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
         $contactRecipients = wenzel_internal_contact_recipients($pdo);
         $contactRecipientMap = [];
         foreach ($contactRecipients as $recipient) {
@@ -38,8 +38,8 @@ final class LeadInternalMailService
         }
         $subjectTemplate = offer_setting_value('lead_mail_internal_subject', 'Lead intern: {customer.name} · {lead.subject}');
         $bodyTemplate = offer_setting_value('lead_mail_internal_body', "Hallo,\n\nbitte den folgenden Lead prüfen bzw. bearbeiten.\n\nKunde: {customer.name}\nLead: {lead.subject}\nTyp: {lead.type}\nStatus: {lead.status}\n\nLead im System: {lead.url}\n\nFreundliche Grüße\n{user.name}");
-        $subjectDefault = strtr($subjectTemplate, wenzel_lead_mail_template_map($lead, $user, ''));
-        $bodyDefault = wenzel_mail_template_textarea_value($bodyTemplate);
+        $subjectDefault = strtr($subjectTemplate, \App\Services\LeadMailTemplateDataService::values($lead, $user, ''));
+        $bodyDefault = \App\Services\MailEditorService::textareaValue($bodyTemplate);
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $this->send($pdo, $leadId, $lead, $docs, $user, $contactRecipientMap);
@@ -60,14 +60,14 @@ final class LeadInternalMailService
                 }
             }
         }
-        foreach (wenzel_mail_address_list(trim((string) ($_POST['to_email'] ?? ''))) as $email) {
+        foreach (\App\Services\MailAddressService::parse(trim((string) ($_POST['to_email'] ?? ''))) as $email) {
             $toList[mb_strtolower($email, 'UTF-8')] = $email;
         }
         $to = implode(', ', array_values($toList));
         $cc = trim((string) ($_POST['cc_email'] ?? ''));
         $subject = trim((string) ($_POST['subject'] ?? ''));
         $bodyRaw = (string) ($_POST['body'] ?? '');
-        $body = wenzel_mail_body_with_eyebrow(wenzel_lead_mail_template_html($bodyRaw, $lead, $user, ''), wenzel_mail_template_eyebrow('lead_mail_internal_eyebrow'));
+        $body = \App\Services\MailBadgeService::withBadge(\App\Services\LeadMailTemplateService::html($bodyRaw, $lead, $user, ''), \App\Services\MailBadgeService::value('lead_mail_internal_eyebrow'));
         $status = 'failed';
         $error = '';
         $names = [];
@@ -98,9 +98,9 @@ final class LeadInternalMailService
                     $names[] = $document['original_name'];
                 }
             }
-            [$fromEmail, $fromName, $reply, $m365Sender] = wenzel_m365_sender_context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
+            [$fromEmail, $fromName, $reply, $m365Sender] = \App\Services\M365SenderService::context($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), $user);
             $bcc = trim((string) offer_setting_value('offer_mail_archive_bcc', ''));
-            if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender)) {
+            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $reply, $attachments, $cc, $bcc, true, $m365Sender)) {
                 throw new RuntimeException('Mail konnte nicht übergeben werden.');
             }
             $status = 'sent';

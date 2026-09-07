@@ -63,6 +63,11 @@ use App\Http\Router;
 
 $router = new Router();
 
+$router->get('/admin/sales-assignment-requests/create', [\App\Http\Controller\SalesAssignmentController::class, 'request'], Router::LOGIN);
+$router->post('/admin/sales-assignment-requests/create', [\App\Http\Controller\SalesAssignmentController::class, 'request'], Router::LOGIN);
+$router->get('/admin/settings/sales-assignments', [\App\Http\Controller\SalesAssignmentController::class, 'settings'], Router::SUPERADMIN);
+$router->post('/admin/settings/sales-assignments', [\App\Http\Controller\SalesAssignmentController::class, 'settings'], Router::SUPERADMIN);
+
 $router->get('/robots.txt', [PublicAssetController::class, 'robots'], Router::PUBLIC);
 $router->get('/storage/fonts/*', [PublicAssetController::class, 'font'], Router::PUBLIC);
 

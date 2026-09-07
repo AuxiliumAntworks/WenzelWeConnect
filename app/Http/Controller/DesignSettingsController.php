@@ -156,7 +156,7 @@ final class DesignSettingsController extends AbstractController
                 if (!preg_match('/^#[0-9A-F]{6}$/', $value)) {
                     $value = $fallback;
                 }
-                \wenzel_offer_setting_save($key, $value, 'text', $labels[$key][0], $labels[$key][1]);
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, $value, 'text', $labels[$key][0], $labels[$key][1]);
             }
             Audit::log('design.project_colors.updated', \current_user_id(), 'settings', 'project-colors');
             $this->redirect('/admin/settings/project-colors?saved=1');
@@ -555,7 +555,7 @@ final class DesignSettingsController extends AbstractController
             }
             try {
                 $path = CustomerDocumentService::$method($file);
-                \wenzel_offer_setting_save($settingKey, $path, 'text', $label, $description);
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $settingKey, $path, 'text', $label, $description);
             } catch (Throwable $exception) {
                 $errors[] = $label.': '.$exception->getMessage();
             }

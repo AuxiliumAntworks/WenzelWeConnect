@@ -64,7 +64,7 @@ final class BackupReportController
         $replyTo = trim((string) \offer_setting_value('offer_mail_reply_to', ''));
 
         try {
-            $sent = \wenzel_send_mail_text(self::RECIPIENT, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true);
+            $sent = \App\Services\MailDeliveryService::text(self::RECIPIENT, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', true);
             if (!$sent) {
                 throw new \RuntimeException('Der konfigurierte Mailtransport hat die Nachricht nicht angenommen.');
             }

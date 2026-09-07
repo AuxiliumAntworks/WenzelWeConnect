@@ -29,7 +29,7 @@ final class CommunicationSettingsController extends AbstractController
                 ['customer_portal_footer_imprint_label', trim((string)($_POST['customer_portal_footer_imprint_label'] ?? 'Impressum')), 'text', 'Kundenportal: Impressum-Linktext', 'Linktext für das Impressum in der Kundenportal-Fußzeile.'],
                 ['customer_portal_footer_imprint_url', trim((string)($_POST['customer_portal_footer_imprint_url'] ?? '')), 'url', 'Kundenportal: Impressum-URL', 'URL zum Impressum in der Kundenportal-Fußzeile.'],
             ];
-            foreach ($settings as $setting) { \wenzel_offer_setting_save(...$setting); }
+            foreach ($settings as $setting) { \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), ...$setting); }
             Audit::log('customer_portal.settings.updated', \current_user_id(), 'offer_settings', 'customer_portal');
             $this->redirect('/admin/settings/customer-portal?saved=1');
         }
@@ -67,7 +67,7 @@ final class CommunicationSettingsController extends AbstractController
                 ['contact_data_completion_superadmin_body', trim((string)($_POST['superadmin_body'] ?? '')) ?: ContactDataCompletionService::defaultSuperadminBody(), 'text', 'Kontaktdaten-Prüfung: Superadmin-Text'],
                 ['contact_data_completion_report_recipients', implode(', ', $selected), 'text', 'Kontaktdaten-Prüfung: Berichtsempfänger'],
             ];
-            foreach ($values as $value) { \wenzel_offer_setting_save($value[0], $value[1], $value[2], $value[3]); }
+            foreach ($values as $value) { \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $value[0], $value[1], $value[2], $value[3]); }
             Audit::log('contact_data_completion.settings.updated', \current_user_id(), 'offer_settings', 'contact_data_completion', ['enabled'=>isset($_POST['enabled']), 'day'=>$day, 'report_recipients'=>array_values($selected)]);
             $this->redirect('/admin/settings/contact-data-completion?saved=1');
         }

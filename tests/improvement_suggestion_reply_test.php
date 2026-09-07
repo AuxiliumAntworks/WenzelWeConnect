@@ -23,7 +23,7 @@ $checks = [
     [$migration, "ENUM('pending','sent','failed')", 'reply delivery states'],
     [$index, 'function improvement_suggestion_send_reply', 'central reply sender'],
     [$index, 'filter_var($recipient, FILTER_VALIDATE_EMAIL)', 'fixed recipient validation'],
-    [$index, 'wenzel_send_mail_text($recipient, $subject, $mailBody', 'configured mail delivery'],
+    [$index, '\App\Services\MailDeliveryService::text($recipient, $subject, $mailBody', 'configured mail delivery'],
     [$index, "'improvement_suggestion.reply_sent'", 'reply audit event'],
     [$controller, "\$action === 'reply'", 'reply form action'],
     [$controller, '$newStatus !== $oldStatus', 'status change deduplication'],

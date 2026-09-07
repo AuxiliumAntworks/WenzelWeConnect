@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 $root=dirname(__DIR__);
 $controller=(string)file_get_contents($root.'/app/Http/Controller/UserSignatureController.php');
+$controller .= file_get_contents($root.'/app/Views/users/signature.php');
 
 foreach ([
     'Auth::isSuperadmin($userId)' => 'Superadmin-Prüfung',
     "\$_POST['action'] ?? '') === 'save_layout'" => 'Layout-Speicheraktion',
     'if (!$isSuperadmin)' => 'serverseitige Berechtigungsprüfung',
-    'wenzel_signature_save_template_html' => 'zentrale Layoutspeicherung',
+    'App\Services\SignatureTemplateService::saveTemplateHtml' => 'zentrale Layoutspeicherung',
     'signature.layout.updated' => 'Audit-Eintrag',
     'id="signature-layout"' => 'Layouteditor',
     'js-signature-layout-editor' => 'Rich-Text-Editor',
@@ -18,7 +19,7 @@ foreach ([
 }
 
 $guard=strpos($controller,'if (!$isSuperadmin)');
-$save=strpos($controller,'\\wenzel_signature_save_template_html');
+$save=strpos($controller,'\\App\\Services\\SignatureTemplateService::saveTemplateHtml');
 if ($guard === false || $save === false || $guard > $save) {
     throw new RuntimeException('Das zentrale Signaturlayout wird vor der Superadmin-Prüfung gespeichert.');
 }

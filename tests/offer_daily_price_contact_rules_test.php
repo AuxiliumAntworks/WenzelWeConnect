@@ -22,7 +22,7 @@ contactRoleAssert(!Assignment::initializeDailyPriceProcessor($pdo,12,103),'User 
 $pdo->exec("INSERT INTO offer_contact_assignments (offer_id,contact_id,assignment_role,show_on_pdf) VALUES (12,2,'sales',0),(12,3,'dispatcher',0),(12,4,'area_lead',1)");
 contactRoleAssert(Assignment::initializeDailyPriceProcessor($pdo,12,104),'First daily-price initialization did not assign the explicit user.');
 orderingAssertSame(8,Assignment::contactByRole(12,'processor')['id'],'Daily-price prefill used the author instead of the current user.');
-orderingAssertSame(['sales','dispatcher','processor'],array_column(contactAssignmentRows(12),'assignment_role'),'Initialization lost existing contacts or retained area leads.');
+orderingAssertSame(['dispatcher','processor','sales'],array_column(contactAssignmentRows(12),'assignment_role'),'Initialization lost existing contacts or retained area leads.');
 contactRoleAssert(!Assignment::initializeDailyPriceProcessor($pdo,12,101),'Repeated initialization overwrote a saved processor.');
 
 Assignment::saveAssignments($pdo,12,[['contact_id'=>1,'role'=>'processor','show_on_pdf'=>0],['contact_id'=>3,'role'=>'dispatcher','show_on_pdf'=>0]]);
@@ -33,7 +33,7 @@ orderingAssertSame(0,$state['pdf']['processor'],'Display replaced manual PDF vis
 orderingAssertSame([],$state['contacts']['area_lead'],'Daily-price display derived an area lead.');
 orderingAssertSame($manual,contactAssignmentRows(12),'Displaying state mutated manual assignments.');
 Assignment::saveAssignments($pdo,12,Assignment::fromPost($pdo,[],12));
-orderingAssertSame([],contactAssignmentRows(12),'Empty daily-price post restored the author/current user.');
+orderingAssertSame(['sales'],array_column(contactAssignmentRows(12),'assignment_role'),'Empty daily-price post must preserve protected sales only.');
 orderingAssertSame([],Assignment::state($pdo,12,[],104)['contacts']['processor'],'Empty daily-price state restored the author/current user.');
 orderingAssertSame(0,(int)$pdo->query('SELECT COUNT(*) FROM audit_logs')->fetchColumn(),'Daily-price display ran author auto-assignment.');
 

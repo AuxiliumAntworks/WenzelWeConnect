@@ -33,9 +33,9 @@ final class LeadMailInboxController extends AbstractController
         $message = [];
         $formError = '';
         try {
-            $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
             $select = 'id,subject,from,replyTo,toRecipients,ccRecipients,receivedDateTime,body,hasAttachments';
-            $message = \wenzel_graph_request('GET', \wenzel_m365_mail_message_url($mailbox, $messageId).'?%24select='.\rawurlencode($select), $access);
+            $message = \App\Services\GraphClient::request('GET', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'?%24select='.\rawurlencode($select), $access);
         } catch (Throwable $exception) {
             $this->redirect($this->mailReturnUrl($context, ['message_id'=>$messageId, 'mail_error'=>'Nachricht konnte nicht für die Mailaktion geladen werden: '.$exception->getMessage()]));
         }
@@ -99,21 +99,21 @@ final class LeadMailInboxController extends AbstractController
                 if (!$to) { throw new RuntimeException('Mindestens ein Empfänger ist erforderlich.'); }
                 $subjectValue = trim($subjectValue);
                 if ($subjectValue === '') { throw new RuntimeException('Betreff fehlt.'); }
-                $bodyValue = trim((string)\wenzel_editorjs_to_html_mail($bodyValue));
+                $bodyValue = trim((string)\App\Services\MailEditorService::html($bodyValue));
                 if (stripos($bodyValue, 'w-user-mail-signature') === false && $signatureHtml !== '') {
                     $marker = stripos($bodyValue, '<div class="wemail-original-message"');
                     $bodyValue = $marker === false ? $bodyValue.$signatureHtml : substr($bodyValue, 0, $marker).$signatureHtml.substr($bodyValue, $marker);
                 }
-                [$bodyValue, $inlineAttachments] = \wenzel_mail_extract_inline_data_images($bodyValue);
+                [$bodyValue, $inlineAttachments] = \App\Services\MailMimeBuilder::extractInlineImages($bodyValue);
                 if (trim(strip_tags($bodyValue)) === '') { throw new RuntimeException('Nachrichtentext fehlt.'); }
                 $attachments = $this->composeUploads($_FILES['attachments'] ?? null);
 
                 $createAction = ['reply'=>'createReply', 'reply_all'=>'createReplyAll', 'forward'=>'createForward'][$action];
-                $draft = \wenzel_graph_request('POST', \wenzel_m365_mail_message_url($mailbox, $messageId).'/'.$createAction, $access);
+                $draft = \App\Services\GraphClient::request('POST', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'/'.$createAction, $access);
                 $draftId = trim((string)($draft['id'] ?? ''));
                 if ($draftId === '') { throw new RuntimeException('Microsoft hat keinen Mailentwurf zurückgegeben.'); }
-                $draftUrl = \wenzel_m365_mail_message_url($mailbox, $draftId);
-                \wenzel_graph_request('PATCH', $draftUrl, $access, [
+                $draftUrl = \App\Services\M365MailboxService::messageUrl($mailbox, $draftId);
+                \App\Services\GraphClient::request('PATCH', $draftUrl, $access, [
                     'subject'=>$subjectValue,
                     'body'=>['contentType'=>'HTML', 'content'=>$bodyValue],
                     'toRecipients'=>$this->graphRecipientPayload($to),
@@ -121,23 +121,23 @@ final class LeadMailInboxController extends AbstractController
                     'bccRecipients'=>$this->graphRecipientPayload($bcc),
                 ]);
                 foreach ($attachments as $attachment) {
-                    \wenzel_graph_request('POST', $draftUrl.'/attachments', $access, [
+                    \App\Services\GraphClient::request('POST', $draftUrl.'/attachments', $access, [
                         '@odata.type'=>'#microsoft.graph.fileAttachment', 'name'=>$attachment['name'], 'contentType'=>$attachment['mime'], 'contentBytes'=>base64_encode($attachment['content']),
                     ]);
                 }
                 foreach ($inlineAttachments as $attachment) {
-                    \wenzel_graph_request('POST', $draftUrl.'/attachments', $access, [
+                    \App\Services\GraphClient::request('POST', $draftUrl.'/attachments', $access, [
                         '@odata.type'=>'#microsoft.graph.fileAttachment', 'name'=>$attachment['name'], 'contentType'=>$attachment['mime'], 'contentBytes'=>base64_encode($attachment['content']), 'isInline'=>true, 'contentId'=>$attachment['content_id'],
                     ]);
                 }
                 $sendAttempted = true;
-                \wenzel_graph_request('POST', $draftUrl.'/send', $access);
+                \App\Services\GraphClient::request('POST', $draftUrl.'/send', $access);
                 Audit::log('wemail.message.'.$action.'.sent', (int)$context['user_id'], 'mail', $messageId, ['to'=>$to, 'cc'=>$cc, 'bcc_count'=>count($bcc), 'attachments'=>array_column($attachments, 'name'), 'inline_images'=>count($inlineAttachments), 'mailbox_id'=>(int)$context['selection']['mailbox_id']]);
                 $notice = ['reply'=>'Antwort gesendet.', 'reply_all'=>'Antwort an alle gesendet.', 'forward'=>'Nachricht weitergeleitet.'][$action];
                 $this->redirect($this->mailReturnUrl($context, ['message_id'=>$messageId, 'mail_notice'=>$notice]));
             } catch (Throwable $exception) {
                 if ($draftId !== '' && !$sendAttempted) {
-                    try { \wenzel_graph_request('DELETE', \wenzel_m365_mail_message_url($mailbox, $draftId), $access); } catch (Throwable) {}
+                    try { \App\Services\GraphClient::request('DELETE', \App\Services\M365MailboxService::messageUrl($mailbox, $draftId), $access); } catch (Throwable) {}
                 }
                 Audit::log('wemail.message.'.$action.'.failed', (int)$context['user_id'], 'mail', $messageId, ['error'=>$exception->getMessage(), 'draft_id'=>$draftId]);
                 $formError = $exception->getMessage().($sendAttempted ? ' Der Outlook-Entwurf bleibt zur Kontrolle im Postfach erhalten.' : '');
@@ -164,9 +164,9 @@ final class LeadMailInboxController extends AbstractController
             exit('Anhang nicht gefunden.');
         }
         try {
-            $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
-            $url = \wenzel_m365_mail_message_url($mailbox, $messageId).'/attachments/'.\rawurlencode($attachmentId);
-            $attachment = \wenzel_graph_request('GET', $url, $access);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+            $url = \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'/attachments/'.\rawurlencode($attachmentId);
+            $attachment = \App\Services\GraphClient::request('GET', $url, $access);
             $binary = base64_decode((string)($attachment['contentBytes'] ?? ''), true);
             if ($binary === false || $binary === '') {
                 throw new RuntimeException('Der Anhang enthält keine direkt herunterladbaren Dateidaten.');
@@ -199,14 +199,14 @@ final class LeadMailInboxController extends AbstractController
             $this->redirect('/mail?mail_error='.\rawurlencode('Nachricht oder Zielordner fehlt.'));
         }
         try {
-            $folders = \wenzel_m365_mail_folders($context['pdo'], (int)$context['user_id'], $mailbox);
+            $folders = \App\Services\M365FolderService::folders($context['pdo'], (int)$context['user_id'], $mailbox);
             $allowed = false;
             foreach ($folders as $folder) {
                 if ((string)($folder['id'] ?? '') === $destinationId) { $allowed = true; break; }
             }
             if (!$allowed) { throw new RuntimeException('Der Zielordner ist nicht verfügbar.'); }
-            $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
-            \wenzel_graph_request('POST', \wenzel_m365_mail_message_url($mailbox, $messageId).'/move', $access, ['destinationId'=>$destinationId]);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+            \App\Services\GraphClient::request('POST', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'/move', $access, ['destinationId'=>$destinationId]);
             Audit::log('wemail.message.moved', (int)$context['user_id'], 'mail', $messageId, ['destination_folder_id'=>$destinationId, 'mailbox_id'=>(int)$context['selection']['mailbox_id']]);
             $this->redirect($this->mailReturnUrl($context, ['mail_notice'=>'Nachricht verschoben.']));
         } catch (Throwable $exception) {
@@ -228,7 +228,7 @@ final class LeadMailInboxController extends AbstractController
 
         $folderName = '» ERLEDIGT';
         try {
-            $folders = \wenzel_m365_mail_folders($context['pdo'], (int)$context['user_id'], $mailbox);
+            $folders = \App\Services\M365FolderService::folders($context['pdo'], (int)$context['user_id'], $mailbox);
             $folder = null;
             foreach ($folders as $candidate) {
                 $candidateName = trim((string)($candidate['displayName'] ?? ''));
@@ -240,15 +240,15 @@ final class LeadMailInboxController extends AbstractController
 
             $created = false;
             if (!$folder) {
-                $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+                $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
                 try {
-                    $folder = \wenzel_graph_request('POST', \wenzel_m365_mailbox_graph_base($mailbox).'/mailFolders', $access, ['displayName'=>$folderName]);
+                    $folder = \App\Services\GraphClient::request('POST', \App\Services\M365MailboxService::graphBase($mailbox).'/mailFolders', $access, ['displayName'=>$folderName]);
                     $created = true;
-                    \wenzel_m365_mail_folders_invalidate_cache((int)$context['selection']['mailbox_id']);
+                    \App\Services\M365FolderService::invalidateCache((int)$context['selection']['mailbox_id']);
                     Audit::log('wemail.folder.created', (int)$context['user_id'], 'mail_folder', (string)($folder['id'] ?? ''), ['display_name'=>$folderName, 'mailbox_id'=>(int)$context['selection']['mailbox_id']]);
                 } catch (Throwable $createException) {
                     // Ein paralleles WeMail-Fenster kann den Ordner unmittelbar zuvor angelegt haben.
-                    foreach (\wenzel_m365_mail_folders($context['pdo'], (int)$context['user_id'], $mailbox, true) as $candidate) {
+                    foreach (\App\Services\M365FolderService::folders($context['pdo'], (int)$context['user_id'], $mailbox, true) as $candidate) {
                         $candidateName = trim((string)($candidate['displayName'] ?? ''));
                         if (!str_contains($candidateName, '/') && mb_strtolower($candidateName, 'UTF-8') === mb_strtolower($folderName, 'UTF-8')) {
                             $folder = $candidate;
@@ -289,8 +289,8 @@ final class LeadMailInboxController extends AbstractController
             ]));
         }
         try {
-            $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
-            \wenzel_graph_request('DELETE', \wenzel_m365_mail_message_url($mailbox, $messageId), $access);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+            \App\Services\GraphClient::request('DELETE', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId), $access);
             Audit::log('wemail.message.deleted', (int)$context['user_id'], 'mail', $messageId, ['mailbox_id'=>(int)$context['selection']['mailbox_id']]);
             $this->redirect($this->mailReturnUrl($context, ['mail_notice'=>'Nachricht gelöscht.']));
         } catch (Throwable $exception) {
@@ -352,8 +352,8 @@ final class LeadMailInboxController extends AbstractController
 
         [$customers] = \wenzel_lead_mail_form_master_data($pdo);
         $leads = $pdo->query('SELECT l.id,l.subject,l.status_code,c.name AS customer_name FROM leads l JOIN customers c ON c.id=l.customer_id ORDER BY l.updated_at DESC,l.id DESC LIMIT 300')->fetchAll() ?: [];
-        $access = \wenzel_m365_mail_access_token($pdo, (int)$context['user_id'], (int)$context['selection']['connection_id']);
-        $message = \wenzel_graph_request('GET', \wenzel_m365_mail_message_url($mailbox, $messageId).'?%24select='.\rawurlencode('id,subject,hasAttachments'), $access);
+        $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, (int)$context['user_id'], (int)$context['selection']['connection_id']);
+        $message = \App\Services\GraphClient::request('GET', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'?%24select='.\rawurlencode('id,subject,hasAttachments'), $access);
         ob_start();
         $contentLabel = $content === 'mail' ? 'Mail' : 'Anhang';
         $targetLabel = $target === 'customer' ? 'Unternehmen' : 'Lead';
@@ -413,8 +413,8 @@ final class LeadMailInboxController extends AbstractController
             if (!$mailbox) {
                 throw new RuntimeException('Noch kein lesbares Microsoft-Postfach eingerichtet.');
             }
-            $access = \wenzel_m365_mail_access_token($pdo, $currentUserId, $connectionId);
-            $folders = \wenzel_m365_mail_folders($pdo, $currentUserId, $mailbox, !empty($_GET['refresh']));
+            $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, $currentUserId, $connectionId);
+            $folders = \App\Services\M365FolderService::folders($pdo, $currentUserId, $mailbox, !empty($_GET['refresh']));
             if ($isWeMail) {
                 $hiddenFolderNames = ['synchronisierungsprobleme', 'sync issues'];
                 $folders = array_values(array_filter($folders, static function (array $folder) use ($hiddenFolderNames): bool {
@@ -448,7 +448,7 @@ final class LeadMailInboxController extends AbstractController
                 }
             }
             $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,receivedDateTime,bodyPreview,hasAttachments,isRead';
-            $base = \wenzel_m365_mailbox_graph_base($mailbox);
+            $base = \App\Services\M365MailboxService::graphBase($mailbox);
             $top = (int)$pagination['per_page'] + 1;
             $skip = (int)$pagination['offset'];
             if ($q !== '') {
@@ -457,7 +457,7 @@ final class LeadMailInboxController extends AbstractController
             } else {
                 $url = $base.'/mailFolders/'.\rawurlencode($folderId).'/messages?%24top='.$top.'&%24orderby=receivedDateTime%20desc&%24select='.\rawurlencode($select).($skip > 0 ? '&%24skip='.$skip : '');
             }
-            $result = \wenzel_graph_request('GET', $url, $access);
+            $result = \App\Services\GraphClient::request('GET', $url, $access);
             foreach (($result['value'] ?? []) as $message) {
                 if ($onlyAttachments && empty($message['hasAttachments'])) {
                     continue;
@@ -475,7 +475,7 @@ final class LeadMailInboxController extends AbstractController
             } elseif (!empty($result['@odata.nextLink'])) {
                 $hasNextPage = true;
             }
-            \wenzel_m365_mail_save_last_selection($pdo, $currentUserId, $connectionId, $mailboxId, $folderId, $folderName);
+            \App\Services\M365SelectionService::saveLast($pdo, $currentUserId, $connectionId, $mailboxId, $folderId, $folderName);
         } catch (Throwable $e) {
             $error = $e->getMessage();
         }
@@ -498,7 +498,7 @@ final class LeadMailInboxController extends AbstractController
         $mailInboxReturn = '/admin/leads/mail-inbox?'.http_build_query(array_filter(['target'=>$targetOffer ? $target : null, 'offer_id'=>$targetOfferId ?: null, 'customer_id'=>$requestedCustomerId ?: null]));
         $backUrl = $targetOfferId > 0 ? '/admin/offers/documents?id='.$targetOfferId : ($targetOffer ? '/admin/offers/create' : '/admin/leads/create'.($requestedCustomerId > 0 ? '?customer_id='.$requestedCustomerId : ''));
         echo '<div class="w-actionbar"><div><h2 class="w-card-title">'.($targetOffer ? 'Kundenmail für Angebot auswählen' : 'Neuen Lead aus E-Mail erstellen').'</h2><p class="w-card-subtitle">Mehrere Microsoft-Konten und Shared Mailboxes können als Quelle gewählt werden.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="'.\e($backUrl).'"><span uk-icon="arrow-left"></span> '.($targetOfferId > 0 ? 'Zu den Dokumenten' : ($targetOffer ? 'Zur Angebotserfassung' : 'Zur Lead-Erfassung')).'</a><a class="uk-button uk-button-default" href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Mailkonten verwalten</a><a class="uk-button w-primary" href="/admin/leads/microsoft/connect?mode=personal_mail&return='.\rawurlencode($mailInboxReturn).'"><span uk-icon="plus"></span> Konto verbinden</a></div></div>';
-        echo \wenzel_m365_mail_render_selection($selection, $folders, $q, $onlyAttachments, '/admin/leads/mail-inbox', '<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'">'.($targetOffer ? '<input type="hidden" name="target" value="'.\e($target).'">' : '').($targetOfferId > 0 ? '<input type="hidden" name="offer_id" value="'.$targetOfferId.'">' : '').($requestedCustomerId > 0 ? '<input type="hidden" name="customer_id" value="'.$requestedCustomerId.'">' : ''));
+        echo \App\Views\M365MailboxRenderer::selection($selection, $folders, $q, $onlyAttachments, '/admin/leads/mail-inbox', '<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'">'.($targetOffer ? '<input type="hidden" name="target" value="'.\e($target).'">' : '').($targetOfferId > 0 ? '<input type="hidden" name="offer_id" value="'.$targetOfferId.'">' : '').($requestedCustomerId > 0 ? '<input type="hidden" name="customer_id" value="'.$requestedCustomerId.'">' : ''));
         if ($connected) {
             echo $this->paginationControls($pagination, $hasNextPage);
             echo '<style>.w-mail-inbox-table{table-layout:fixed}.w-mail-inbox-table th:nth-child(1){width:58%}.w-mail-inbox-table th:nth-child(2){width:150px}.w-mail-inbox-table th:nth-child(3){width:92px}.w-mail-inbox-table th:nth-child(4){width:170px}.w-mail-inbox-from{font-weight:800;color:#111429;margin-bottom:3px}.w-mail-inbox-subject{font-weight:650;color:#273044;line-height:1.35}.w-mail-inbox-preview{color:#687080;line-height:1.45;margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.w-mail-inbox-date{font-weight:700;color:#273044}.w-mail-inbox-attachment{white-space:nowrap}.w-mail-inbox-actions{white-space:nowrap}</style>';
@@ -557,18 +557,18 @@ final class LeadMailInboxController extends AbstractController
         $access = '';
         if ($selectedMessage && $selectedMessageId !== '' && $mailbox) {
             try {
-                $access = \wenzel_m365_mail_access_token(Database::pdo(), (int)(\current_user_id() ?: 0), $connectionId);
+                $access = \App\Services\M365ConnectionTokenService::accessToken(Database::pdo(), (int)(\current_user_id() ?: 0), $connectionId);
             } catch (Throwable $exception) {
                 $messageLoadError = $exception->getMessage();
             }
             if ($access !== '') {
                 $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments,isRead';
                 $requests = [
-                    'message' => \wenzel_m365_mail_message_url($mailbox, $selectedMessageId).'?%24select='.\rawurlencode($select),
+                    'message' => \App\Services\M365MailboxService::messageUrl($mailbox, $selectedMessageId).'?%24select='.\rawurlencode($select),
                     // hasAttachments ist bei reinen Inline-Bildern laut Graph nicht zuverlässig wahr; daher immer parallel abfragen.
-                    'attachments' => \wenzel_m365_mail_message_url($mailbox, $selectedMessageId).'/attachments?%24top=50&%24select='.\rawurlencode('id,name,contentType,size,isInline'),
+                    'attachments' => \App\Services\M365MailboxService::messageUrl($mailbox, $selectedMessageId).'/attachments?%24top=50&%24select='.\rawurlencode('id,name,contentType,size,isInline'),
                 ];
-                $results = \wenzel_graph_request_multi_get($requests, $access);
+                $results = \App\Services\GraphClient::multiGet($requests, $access);
                 if (isset($results['message'])) {
                     if ($results['message']['ok'] && !empty($results['message']['data']['id'])) {
                         $selectedMessage = array_replace($selectedMessage, $results['message']['data']);
@@ -595,9 +595,9 @@ final class LeadMailInboxController extends AbstractController
                         if ($inlineCandidates) {
                             $inlineRequests = [];
                             foreach ($inlineCandidates as $index => $attachment) {
-                                $inlineRequests['inline_'.$index] = \wenzel_m365_mail_message_url($mailbox, $selectedMessageId).'/attachments/'.\rawurlencode((string)$attachment['id']);
+                                $inlineRequests['inline_'.$index] = \App\Services\M365MailboxService::messageUrl($mailbox, $selectedMessageId).'/attachments/'.\rawurlencode((string)$attachment['id']);
                             }
-                            $inlineResults = \wenzel_graph_request_multi_get($inlineRequests, $access);
+                            $inlineResults = \App\Services\GraphClient::multiGet($inlineRequests, $access);
                             $inlineTotal = 0;
                             foreach ($inlineCandidates as $index => $attachment) {
                                 $result = $inlineResults['inline_'.$index] ?? null;
@@ -827,9 +827,9 @@ final class LeadMailInboxController extends AbstractController
             if (!$mailbox) {
                 throw new RuntimeException('Bitte zuerst ein Microsoft-Konto und Postfach auswählen.');
             }
-            $access = \wenzel_m365_mail_access_token($pdo, $currentUserId, $connectionId);
+            $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, $currentUserId, $connectionId);
             $select = 'id,internetMessageId,conversationId,subject,from,toRecipients,ccRecipients,receivedDateTime,bodyPreview,body,hasAttachments';
-            $message = \wenzel_graph_request('GET', \wenzel_m365_mail_message_url($mailbox, $messageId).'?%24select='.\rawurlencode($select), $access);
+            $message = \App\Services\GraphClient::request('GET', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'?%24select='.\rawurlencode($select), $access);
             $sender = \wenzel_graph_mail_address_parts(is_array($message['from'] ?? null) ? $message['from'] : null);
             $sourceReference = \wenzel_lead_mail_source_reference($currentUserId, $message, $mailboxId, (string)$mailbox['mailbox_address']);
             $duplicate = $pdo->prepare('SELECT id FROM leads WHERE source="outlook_mail" AND source_reference=:source_reference LIMIT 1');
@@ -1178,16 +1178,16 @@ final class LeadMailInboxController extends AbstractController
     {
         $mailbox = $context['selection']['mailbox'];
         if (!$mailbox) { throw new RuntimeException('Das Postfach ist nicht verfügbar.'); }
-        $access = \wenzel_m365_mail_access_token($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
-        $base = \wenzel_m365_mail_message_url($mailbox, $messageId).'/attachments';
-        $result = \wenzel_graph_request('GET', $base.'?%24top=50', $access);
+        $access = \App\Services\M365ConnectionTokenService::accessToken($context['pdo'], (int)$context['user_id'], (int)$context['selection']['connection_id']);
+        $base = \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'/attachments';
+        $result = \App\Services\GraphClient::request('GET', $base.'?%24top=50', $access);
         $files = [];
         foreach ((array)($result['value'] ?? []) as $attachment) {
             if (!is_array($attachment) || (string)($attachment['@odata.type'] ?? '') !== '#microsoft.graph.fileAttachment' || !empty($attachment['isInline'])) { continue; }
             $attachmentId = (string)($attachment['id'] ?? '');
             if ($attachmentId === '') { continue; }
             $full = $attachment;
-            if (empty($full['contentBytes'])) { $full = \wenzel_graph_request('GET', $base.'/'.\rawurlencode($attachmentId), $access); }
+            if (empty($full['contentBytes'])) { $full = \App\Services\GraphClient::request('GET', $base.'/'.\rawurlencode($attachmentId), $access); }
             $binary = base64_decode((string)($full['contentBytes'] ?? ''), true);
             if ($binary === false || $binary === '') { continue; }
             $files[] = ['name'=>(string)($full['name'] ?? 'Mailanhang'), 'mime'=>(string)($full['contentType'] ?? 'application/octet-stream'), 'binary'=>$binary];
@@ -1201,8 +1201,8 @@ final class LeadMailInboxController extends AbstractController
         if (!$bodyCidKeys) { return $html; }
 
         try {
-            $base = \wenzel_m365_mail_message_url($mailbox, $messageId).'/attachments';
-            $list = \wenzel_graph_request('GET', $base.'?%24top=50&%24select='.\rawurlencode('id,name,contentType,size,isInline'), $access);
+            $base = \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'/attachments';
+            $list = \App\Services\GraphClient::request('GET', $base.'?%24top=50&%24select='.\rawurlencode('id,name,contentType,size,isInline'), $access);
             $candidates = [];
             foreach ((array)($list['value'] ?? []) as $attachment) {
                 if (!is_array($attachment) || empty($attachment['id'])) { continue; }
@@ -1218,7 +1218,7 @@ final class LeadMailInboxController extends AbstractController
             foreach ($candidates as $index => $attachment) {
                 $requests['preview_inline_'.$index] = $base.'/'.\rawurlencode((string)$attachment['id']);
             }
-            $results = \wenzel_graph_request_multi_get($requests, $access);
+            $results = \App\Services\GraphClient::multiGet($requests, $access);
             $inlineImages = [];
             $inlineTotal = 0;
             foreach ($candidates as $index => $attachment) {
@@ -1363,12 +1363,12 @@ final class LeadMailInboxController extends AbstractController
         $pdo = Database::pdo();
         \wenzel_leads_schema_ensure($pdo);
         \wenzel_lead_email_import_schema_ensure($pdo);
-        \wenzel_m365_mail_schema_ensure($pdo);
+        \App\Services\M365ConnectionSchemaService::ensure($pdo);
         $currentUserId = (int)(\current_user_id() ?: 0);
         $connectionId = (int)($_GET['connection_id'] ?? $_POST['connection_id'] ?? 0);
         $mailboxId = (int)($_GET['mailbox_id'] ?? $_POST['mailbox_id'] ?? 0);
         $folderId = trim((string)($_GET['folder_id'] ?? $_POST['folder_id'] ?? ''));
-        $selection = \wenzel_m365_mail_selection($pdo, $currentUserId, $connectionId, $mailboxId, $folderId);
+        $selection = \App\Services\M365SelectionService::selection($pdo, $currentUserId, $connectionId, $mailboxId, $folderId);
         return ['pdo' => $pdo, 'user_id' => $currentUserId, 'selection' => $selection];
     }
 
@@ -1384,7 +1384,7 @@ final class LeadMailInboxController extends AbstractController
         $scopes = (string)($connection['granted_scopes'] ?? '');
 
         return [
-            'allowed'=>$connection !== null && \wenzel_m365_scope_has($scopes, $requiredScope),
+            'allowed'=>$connection !== null && \App\Services\M365ScopeService::has($scopes, $requiredScope),
             'connection_id'=>$connectionId,
             'email'=>trim((string)($connection['microsoft_email'] ?? '')),
             'required_scope'=>$requiredScope,

@@ -9,6 +9,9 @@ $settings = (string)file_get_contents($root.'/app/Views/settings/company-contact
 $numbering = (string)file_get_contents($root.'/app/Views/settings/offer-numbering.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/CompanyContactSettingsController.php');
 $frontController = (string)file_get_contents($root.'/public/index.php');
+$frontController .= file_get_contents(dirname(__DIR__).'/app/Services/OfferMailTemplateDataService.php');
+$frontController .= file_get_contents($root.'/app/Services/OfferCompanySignatureService.php');
+
 
 foreach (['signature_website_url','signature_logo_url','signature_address','signature_extra'] as $column) {
     if (!str_contains($migration, $column) || !str_contains($service, $column) || !str_contains($settings, $column)) {
@@ -30,7 +33,7 @@ if (str_contains($numbering, 'company_signature_website_url') || str_contains($n
 }
 
 foreach ([
-    'function wenzel_offer_company_signature_values',
+    'function values(PDO $pdo, array $offer',
     'offer_company_id FROM offers',
     "'{company.website}'",
     "'{company.logo_url}'",
@@ -40,7 +43,7 @@ foreach ([
     "'{company.court}'",
     "'{company.legal_notes}'",
     "'{company.certifications}'",
-    'wenzel_signature_render_plain(wenzel_offer_company_signature_values',
+    'App\Views\UserSignatureRenderer::plain(\App\Services\OfferCompanySignatureService::values',
     "rtrim(wenzel_public_base_url(), '/')",
 ] as $needle) {
     if (!str_contains($frontController, $needle)) {

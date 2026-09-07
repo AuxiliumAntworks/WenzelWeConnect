@@ -44,7 +44,7 @@ $backUrl = $parentLeadId > 0 ? '/admin/leads/show?id='.(int)$parentLeadId : '/ad
             <div class="w-small w-muted uk-margin-small-top">Es können nur Ansprechpartner mit gültiger E-Mail-Adresse übernommen werden.</div>
         </div>
 
-        <div class="uk-width-1-1"><?= wenzel_m365_sender_select_html($senderOptions, $senderSelected) ?></div>
+        <div class="uk-width-1-1"><?= \App\Views\M365MailboxRenderer::senderSelect($senderOptions, $senderSelected) ?></div>
         <div class="uk-width-1-2@m"><label for="leadMailCc">CC</label><textarea class="uk-textarea" id="leadMailCc" name="cc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="cc@firma.at; weitere@firma.at"><?= e($ccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">Mehrere Adressen mit Komma, Semikolon oder Zeilenumbruch trennen.</div></div>
         <div class="uk-width-1-2@m"><label for="leadMailBcc">BCC</label><textarea class="uk-textarea" id="leadMailBcc" name="bcc_email" rows="2" data-editorjs="off" data-plain-text="1" placeholder="bcc@firma.at; weitere@firma.at"><?= e($bccDefault) ?></textarea><div class="w-small w-muted uk-margin-small-top">BCC bleibt für die übrigen Empfänger unsichtbar. Das zentrale Archiv-BCC wird zusätzlich ergänzt.</div></div>
         <div class="uk-width-1-1"><label for="leadExternalSubject">Betreff *</label><input class="uk-input" id="leadExternalSubject" name="subject" value="<?= e($subjectDefault) ?>" required></div>

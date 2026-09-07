@@ -175,7 +175,7 @@ final class OfferSettingsController extends AbstractController
                 $level=strtolower(trim((string)($_POST['level'][$key] ?? $rule['level'])));if(!in_array($level,['red','yellow'],true)){$level=(string)$rule['level'];}
                 $save[$key]=['active'=>isset($_POST['active'][$key])?1:0,'level'=>$level];
             }
-            wenzel_offer_setting_save('offer_validation_base_rules_json',json_encode($save,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'json','Angebotsprüfung: Grundprüfungen','Aktivierung und Schweregrad der globalen Angebots-Grundprüfungen.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_validation_base_rules_json',json_encode($save,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES),'json','Angebotsprüfung: Grundprüfungen','Aktivierung und Schweregrad der globalen Angebots-Grundprüfungen.');
             Audit::log('settings.offer_validation.updated',current_user_id(),'settings','offer_validation',['action'=>$action,'rules'=>$save]);
             redirect('/admin/settings/offer-validation?saved=1');
         }
@@ -254,7 +254,7 @@ final class OfferSettingsController extends AbstractController
     {
         require_offers_ready();
         $pdo = Database::pdo();
-        wenzel_offer_waiting_approval_status_schema_ensure($pdo);
+        \App\Services\OfferApprovalSchemaService::ensureStatuses($pdo);
         \App\Services\OfferStatusSchemaService::seed($pdo);
         \App\Services\OfferRejectionSchemaService::ensure($pdo);
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {

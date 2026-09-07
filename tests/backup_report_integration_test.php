@@ -15,7 +15,7 @@ foreach ([
     [$controller, "hash('sha256', \$appKey.self::TOKEN_CONTEXT)"],
     [$controller, "['success', 'failure']"],
     [$controller, "preg_match('/^\\d{6}_\\d{8}$/', \$backupPrefix)"],
-    [$controller, 'wenzel_send_mail_text'],
+    [$controller, '\App\Services\MailDeliveryService::text'],
     [$controller, "wenzel_cron_status_record('backup_report'"],
     [$script, 'BACKUP_REPORT_URL'],
     [$script, 'notify_backup "$report_status"'],

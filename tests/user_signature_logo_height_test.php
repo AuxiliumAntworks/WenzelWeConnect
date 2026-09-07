@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$frontController = (string)file_get_contents($root.'/public/index.php');
-$controller = (string)file_get_contents($root.'/app/Http/Controller/UserSignatureController.php');
+$frontController = (string)file_get_contents($root.'/app/Views/UserSignatureRenderer.php');
+$controller = (string)file_get_contents($root.'/app/Views/users/signature.php');
 
 foreach ([
     '{logo_url:70}',

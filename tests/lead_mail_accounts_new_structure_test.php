@@ -29,10 +29,10 @@ foreach ($actions as $suffix => $method) {
     $assert(str_contains($routes, "\$router->post('".$path."', [LeadMailAccountController::class, '".$method."'], 'customers.edit');"), 'POST-Route fehlt: '.$path);
     $assert(str_contains($controller, 'public function '.$method.'(): void'), 'Controller-Methode fehlt: '.$method);
 }
-$assert(substr_count($service, 'csrf_check();') === 6, 'Jede mutierende Mailkonto-Aktion muss CSRF prüfen.');
-$assert(str_contains($service, 'wenzel_m365_shared_mailbox_verify_read'), 'Shared-Mailbox-Verifikation fehlt.');
-$assert(str_contains($service, "Auth::requirePermission('customers.edit')"), 'Berechtigungsprüfung fehlt.');
-$assert(str_contains($service, "render('leads/mail-accounts', get_defined_vars())"), 'Mailkonten-Service rendert die neue View nicht.');
+$assert(str_contains($controller, '\csrf_check();') && substr_count($controller, '$this->mutate(') === 6, 'Jede mutierende Mailkonto-Aktion muss CSRF prüfen.');
+$assert(str_contains($service, '\App\Services\M365SharedMailboxService::verifyRead'), 'Shared-Mailbox-Verifikation fehlt.');
+$assert(str_contains($controller, "Auth::requirePermission('customers.edit')"), 'Berechtigungsprüfung fehlt.');
+$assert(str_contains($controller, "render('leads/mail-accounts', LeadMailAccountService::pageData"), 'Mailkonten-Service rendert die neue View nicht.');
 $assert(!str_contains($service, 'Microsoft-Konten und Postfächer'), 'Mailkonten-Markup liegt noch im Service.');
 $assert(str_contains($view, 'Microsoft-Konten und Postfächer'), 'Mailkonten-Markup fehlt in der View.');
 $assert(!str_contains($legacy, "if(in_array(\$path,['/admin/leads/mail-accounts'"), 'Legacy-Mailkontenblock ist noch vorhanden.');

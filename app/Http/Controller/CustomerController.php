@@ -60,7 +60,16 @@ final class CustomerController extends AbstractController
 
     public function saveDefaultOfferContacts(): void
     {
-        (new CustomerActionService())->saveDefaultOfferContacts();
+        \require_login(); Auth::requirePermission('customers.edit'); \csrf_check();
+        $id=(int)($_POST['customer_id']??0);
+        try {
+            \App\Services\CustomerOfferContactService::save(Database::pdo(),$id,$_POST,\App\Services\SalesAssignmentPolicy::canManage(),\current_user_id());
+        } catch (\Throwable $error) {
+            error_log('Customer offer contacts save failed: '.$error->getMessage());
+            $_SESSION['customer_offer_contacts_error']='Die Zuständigkeit konnte nicht gespeichert werden. Bitte die aktiven Ansprechpartner prüfen.';
+            $this->redirect('/admin/customers/show?id='.$id.'#customer-offer-contact-defaults');
+        }
+        $this->redirect('/admin/customers/show?id='.$id.'&saved=1#customer-offer-contact-defaults');
     }
 
     public function generateRequestAccess(): void

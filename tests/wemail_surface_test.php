@@ -4,7 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/LeadMailInboxController.php');
-$oauthService = (string)file_get_contents($root.'/app/Services/LeadMicrosoftOAuthService.php');
+$oauthService = (string)file_get_contents($root.'/app/Http/Controller/LeadMicrosoftOAuthController.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $css = (string)file_get_contents($root.'/public/assets/admin/wemail.css');
 $resizableCss = (string)file_get_contents($root.'/public/assets/admin/wemail-resizable.css');
@@ -80,7 +80,7 @@ foreach ([
     'aria-label="Anhang herunterladen"' => $controller,
     'renderWeMailSurface' => $controller,
     'bodyPreview,body,hasAttachments,isRead' => $controller,
-    'wenzel_m365_mail_message_url($mailbox, $selectedMessageId)' => $controller,
+    '\App\Services\M365MailboxService::messageUrl($mailbox, $selectedMessageId)' => $controller,
     'class="wemail-reader__frame"' => $controller,
     'data-wemail-folders-toggle' => $controller,
     'data-wemail-folders-close' => $controller,
@@ -109,7 +109,7 @@ foreach ([
     'function compose(): string' => $controller,
     "['reply'=>'createReply', 'reply_all'=>'createReplyAll', 'forward'=>'createForward']" => $controller,
     "'/attachments', \$access" => $controller,
-    'wenzel_mail_extract_inline_data_images' => $controller,
+    '\App\Services\MailMimeBuilder::extractInlineImages' => $controller,
     "'isInline'=>true" => $controller,
     "'contentId'=>\$attachment['content_id']" => $controller,
     "'/send', \$access" => $controller,
@@ -193,19 +193,18 @@ foreach ([
     "'image'" => $composeScript,
     'insertImageAsBase64URI: true' => $composeScript,
     'public function personalSignatureHtml' => $externalMailService,
-    'function wenzel_m365_mail_folders(PDO $pdo,int $userId,array $mailbox,bool $forceRefresh=false)' => $legacy,
-    "\$cacheTtl=90" => $legacy,
-    "\$_SESSION['wemail_folder_cache'][\$cacheKey]" => $legacy,
-    'function wenzel_m365_mail_folders_invalidate_cache' => $legacy,
-    'static $ch = null' => $legacy,
-    'curl_reset($ch)' => $legacy,
-    'function wenzel_graph_request_multi_get' => $legacy,
-    'curl_multi_exec($mh, $running)' => $legacy,
-    'if ($selected === -1) { usleep(1000); }' => $legacy,
+    'public static function folders(PDO $pdo,int $userId,array $mailbox,bool $forceRefresh=false)' => file_get_contents($root.'/app/Services/M365FolderService.php'),
+    "\$cacheTtl=90" => file_get_contents($root.'/app/Services/M365FolderService.php'),
+    'public static function invalidateCache' => file_get_contents($root.'/app/Services/M365FolderService.php'),
+    'private mixed $handle = null' => file_get_contents($root.'/app/Services/CurlGraphHttpTransport.php'),
+    'curl_reset($this->handle)' => file_get_contents($root.'/app/Services/CurlGraphHttpTransport.php'),
+    'public static function multiGet' => file_get_contents($root.'/app/Services/GraphClient.php'),
+    'curl_multi_exec($multi, $running)' => file_get_contents($root.'/app/Services/CurlGraphHttpTransport.php'),
+    'usleep(1000)' => file_get_contents($root.'/app/Services/CurlGraphHttpTransport.php'),
     "!empty(\$_GET['refresh'])" => $controller,
     "'refresh'=>1" => $controller,
-    'wenzel_m365_mail_folders_invalidate_cache' => $controller,
-    'wenzel_graph_request_multi_get($requests, $access)' => $controller,
+    '\App\Services\M365FolderService::invalidateCache' => $controller,
+    '\App\Services\GraphClient::multiGet($requests, $access)' => $controller,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {
         fwrite(STDERR, "Missing WeMail surface invariant: {$needle}\n");

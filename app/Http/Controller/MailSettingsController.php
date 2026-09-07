@@ -20,7 +20,7 @@ final class MailSettingsController extends AbstractController
     {
         $this->requireOAuthAdministration();
         $clientId = trim((string) offer_setting_value('offer_mail_m365_client_id', ''));
-        $clientSecret = wenzel_offer_mail_m365_client_secret();
+        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret();
         if ($clientId === '' || $clientSecret === '') {
             $this->redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
         }
@@ -29,13 +29,13 @@ final class MailSettingsController extends AbstractController
         $params = [
             'client_id' => $clientId,
             'response_type' => 'code',
-            'redirect_uri' => wenzel_m365_redirect_uri(),
+            'redirect_uri' => \App\Services\M365SystemConnectionService::redirectUri($_SERVER),
             'response_mode' => 'query',
-            'scope' => wenzel_m365_scope(),
+            'scope' => \App\Services\M365SystemConnectionService::scope(),
             'state' => $state,
             'prompt' => 'select_account',
         ];
-        $this->redirect('https://login.microsoftonline.com/'.wenzel_m365_tenant().'/oauth2/v2.0/authorize?'.http_build_query($params));
+        $this->redirect('https://login.microsoftonline.com/'.\App\Services\M365SystemConnectionService::tenant().'/oauth2/v2.0/authorize?'.http_build_query($params));
     }
 
     public function oauthCallback(): never
@@ -54,18 +54,18 @@ final class MailSettingsController extends AbstractController
             if ($code === '') {
                 throw new RuntimeException('Microsoft hat keinen Autorisierungscode geliefert.');
             }
-            $token = wenzel_m365_exchange_code($code);
+            $token = \App\Services\M365SystemConnectionService::exchangeCode($code, $_SERVER);
             $accessToken = (string) ($token['access_token'] ?? '');
             if ($accessToken === '') {
                 throw new RuntimeException('Microsoft hat kein Access Token geliefert.');
             }
-            $profile = wenzel_graph_request('GET', 'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', $accessToken);
+            $profile = \App\Services\GraphClient::request('GET', 'https://graph.microsoft.com/v1.0/me?$select=mail,userPrincipalName,displayName', $accessToken);
             $email = trim((string) ($profile['mail'] ?? $profile['userPrincipalName'] ?? ''));
-            wenzel_offer_setting_save('offer_mail_m365_access_token', $accessToken, 'text', 'Microsoft Graph Access Token', 'Kurzlebiges Access Token.');
-            wenzel_offer_setting_save('offer_mail_m365_refresh_token', (string) ($token['refresh_token'] ?? ''), 'text', 'Microsoft Graph Refresh Token', 'Refresh Token für Systemmail-Adresse.');
-            wenzel_offer_setting_save('offer_mail_m365_token_expires_at', (string) (time() + (int) ($token['expires_in'] ?? 3600) - 120), 'number', 'Microsoft Graph Token läuft ab', 'Unix timestamp.');
-            wenzel_offer_setting_save('offer_mail_m365_connected_email', $email, 'email', 'Verbundenes Microsoft-Konto', 'Systemmail-Adresse für Graph-Versand.');
-            wenzel_offer_setting_save('offer_mail_transport', 'microsoft_graph_system', 'select', 'Mailversand-Art', 'Microsoft Graph OAuth / Systemmail-Adresse.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_m365_access_token', $accessToken, 'text', 'Microsoft Graph Access Token', 'Kurzlebiges Access Token.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_m365_refresh_token', (string) ($token['refresh_token'] ?? ''), 'text', 'Microsoft Graph Refresh Token', 'Refresh Token für Systemmail-Adresse.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_m365_token_expires_at', (string) (time() + (int) ($token['expires_in'] ?? 3600) - 120), 'number', 'Microsoft Graph Token läuft ab', 'Unix timestamp.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_m365_connected_email', $email, 'email', 'Verbundenes Microsoft-Konto', 'Systemmail-Adresse für Graph-Versand.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'offer_mail_transport', 'microsoft_graph_system', 'select', 'Mailversand-Art', 'Microsoft Graph OAuth / Systemmail-Adresse.');
             Audit::log('offer.mail_settings.m365_connected', current_user_id(), 'offer_settings', 'mail', ['email' => $email]);
             $this->redirect('/admin/settings/mail?oauth_connected=1');
         } catch (Throwable $error) {
@@ -78,7 +78,7 @@ final class MailSettingsController extends AbstractController
     {
         $this->requireOAuthAdministration();
         foreach (['offer_mail_m365_access_token', 'offer_mail_m365_refresh_token', 'offer_mail_m365_token_expires_at', 'offer_mail_m365_connected_email'] as $key) {
-            wenzel_offer_setting_save($key, '', 'text', $key, 'Zurückgesetzt.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), $key, '', 'text', $key, 'Zurückgesetzt.');
         }
         Audit::log('offer.mail_settings.m365_disconnected', current_user_id(), 'offer_settings', 'mail');
         $this->redirect('/admin/settings/mail?saved=1&oauth_disconnected=1');
@@ -108,7 +108,7 @@ final class MailSettingsController extends AbstractController
                 }
                 $save = function(string $key, string $value, string $type, string $label, string $description='') use ($pdo) {
                     $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES (:k,:v,:t,:l,:d,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), setting_type=VALUES(setting_type), label=VALUES(label), description=VALUES(description), is_active=1, updated_at=NOW()')
-                        ->execute([':k'=>$key, ':v'=>$value, ':t'=>wenzel_offer_setting_type($type), ':l'=>$label, ':d'=>$description]);
+                        ->execute([':k'=>$key, ':v'=>$value, ':t'=>\App\Services\OfferSettingStore::normalizeType($type), ':l'=>$label, ':d'=>$description]);
                 };
                 $save('offer_mail_transport', (string)($_POST['offer_mail_transport'] ?? 'php_mail'), 'select', 'Mailversand-Art', 'php_mail, smtp oder microsoft_graph_system.');
                 $save('offer_mail_from_email', trim((string)($_POST['offer_mail_from_email'] ?? '')), 'email', 'Technische Absenderadresse', 'Absenderadresse bei Systemmail-Versand.');
@@ -122,7 +122,7 @@ final class MailSettingsController extends AbstractController
                 $save('system_mail_template_logo_url', trim((string)($_POST['system_mail_template_logo_url'] ?? '')), 'text', 'Allgemeine Mailvorlage Logo-URL', 'Öffentlich erreichbare absolute Logo-URL für den Mailkopf.');
                 $save('system_mail_template_logo_height', (string)max(28, min(140, (int)($_POST['system_mail_template_logo_height'] ?? 64))), 'number', 'Allgemeine Mailvorlage Logo-Höhe', 'Logo-Höhe im Mailkopf in Pixel.');
                 $save('system_mail_template_primary', $systemMailPrimary, 'text', 'Allgemeine Mailvorlage Akzentfarbe', 'HEX-Farbe für Badge und Akzente.');
-                $save('system_mail_template_footer', wenzel_mail_template_textarea_value((string)($_POST['system_mail_template_footer'] ?? '')), 'textarea', 'Allgemeine Mailvorlage Fußzeile', 'Fußzeile im globalen Mailrahmen.');
+                $save('system_mail_template_footer', \App\Services\MailEditorService::textareaValue((string)($_POST['system_mail_template_footer'] ?? '')), 'textarea', 'Allgemeine Mailvorlage Fußzeile', 'Fußzeile im globalen Mailrahmen.');
                 $save('offer_mail_reply_to_mode', (string)($_POST['offer_mail_reply_to_mode'] ?? 'user'), 'select', 'Reply-To-Vorbelegung', 'user, fixed oder empty.');
                 $save('offer_mail_reply_to_email', trim((string)($_POST['offer_mail_reply_to_email'] ?? '')), 'email', 'Fixe Reply-To-Adresse', 'Wird verwendet, wenn Reply-To-Modus fixed ist.');
                 $save('offer_mail_archive_bcc', trim((string)($_POST['offer_mail_archive_bcc'] ?? '')), 'email', 'Archiv-BCC-Adresse', 'Wird jeder Angebotsmail automatisch als BCC ergänzt.');
@@ -141,7 +141,7 @@ final class MailSettingsController extends AbstractController
                 $save('offer_mail_m365_client_id', trim((string)($_POST['offer_mail_m365_client_id'] ?? '')), 'text', 'Microsoft 365 Client ID', 'Microsoft Entra App Registration / Application Client ID.');
                 $postedM365Secret = (string)($_POST['offer_mail_m365_client_secret'] ?? '');
                 if ($postedM365Secret !== '') {
-                    $save('offer_mail_m365_client_secret_encrypted', wenzel_m365_token_encrypt($postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
+                    $save('offer_mail_m365_client_secret_encrypted', \App\Services\M365TokenCipher::encrypt($postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
                     $save('offer_mail_m365_client_secret', '', 'text', 'Microsoft 365 Client Secret (veraltet)', 'Klartextfeld nach erfolgreicher Verschlüsselung geleert.');
                 } elseif (offer_setting_value('offer_mail_m365_client_secret_encrypted', '') === ''
                     && offer_setting_value('offer_mail_m365_client_secret', '') === '') {
@@ -169,7 +169,7 @@ final class MailSettingsController extends AbstractController
                         if (offer_setting_value('offer_mail_transport', 'php_mail') !== 'smtp') {
                             throw new RuntimeException('SMTP-Verbindungstest ist nur möglich, wenn als Versandart SMTP gewählt ist.');
                         }
-                        $diag = wenzel_smtp_connection_test();
+                        $diag = \App\Services\SmtpMailTransport::connectionTest();
                         Audit::log('offer.mail_settings.smtp_connection_ok', current_user_id(), 'offer_settings', 'mail', $diag);
                         redirect('/admin/settings/mail?saved=1&smtp_test_ok=1&smtp_ms='.(int)$diag['duration_ms']);
                     } catch (Throwable $e) {
@@ -182,12 +182,12 @@ final class MailSettingsController extends AbstractController
                     $testTo = trim((string)($_POST['offer_mail_test_to'] ?? ''));
                     $testSubject = trim((string)($_POST['offer_mail_test_subject'] ?? 'Testmail aus Wenzel Kalkulation'));
                     $testBodyRaw = (string)($_POST['offer_mail_test_body'] ?? "Dies ist eine Testmail aus den Wenzel-Maileinstellungen.\n\nWenn diese Mail angekommen ist, funktioniert der aktuell gewählte Versandweg technisch.");
-                    $testBodyHtml = wenzel_mail_apply_global_signature('<div style="'.wenzel_mail_base_style().'">'.wenzel_editorjs_to_html_mail($testBodyRaw).'</div>', [], Auth::user() ?: []);
-                    $testBody = wenzel_offer_mail_template_plain_from_html($testBodyHtml);
+                    $testBodyHtml = \App\Services\MailSignatureService::apply('<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($testBodyRaw).'</div>', [], Auth::user() ?: []);
+                    $testBody = \App\Services\MailEditorService::plainFromHtml($testBodyHtml);
                     $fromEmail = trim((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
                     $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics'));
                     $replyTo = trim((string)($_POST['offer_mail_test_reply_to'] ?? ''));
-                    if ($replyTo === '') { $replyTo = wenzel_offer_default_reply_to(Auth::user() ?: []); }
+                    if ($replyTo === '') { $replyTo = \App\Services\MailSenderService::replyTo(Auth::user() ?: []); }
                     try {
                         if ($testTo === '' || !filter_var($testTo, FILTER_VALIDATE_EMAIL)) {
                             throw new RuntimeException('Bitte eine gültige Empfängeradresse für die Testmail angeben.');
@@ -195,7 +195,7 @@ final class MailSettingsController extends AbstractController
                         if ($fromEmail === '' || !filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
                             throw new RuntimeException('Bitte eine gültige technische Absenderadresse speichern.');
                         }
-                        $ok = wenzel_send_mail_text($testTo, $testSubject, $testBodyHtml, $fromEmail, $fromName, $replyTo);
+                        $ok = \App\Services\MailDeliveryService::text($testTo, $testSubject, $testBodyHtml, $fromEmail, $fromName, $replyTo);
                         if (!$ok) { throw new RuntimeException('Die Versandfunktion meldete keinen erfolgreichen Versand.'); }
                         wenzel_log_test_mail(current_user_id(), $testTo, $testSubject, $testBodyHtml, $replyTo, 'sent', '');
                         Audit::log('offer.mail_settings.test_sent', current_user_id(), 'offer_settings', 'mail', ['to'=>$testTo, 'transport'=>offer_setting_value('offer_mail_transport', 'php_mail')]);
@@ -208,6 +208,9 @@ final class MailSettingsController extends AbstractController
                 }
                 redirect('/admin/settings/mail?saved=1');
             }
+        $systemMailRedirectUri = \App\Services\M365SystemConnectionService::redirectUri($_SERVER);
+        $systemMailPreview = \App\Services\SystemMailTemplateService::html('Beispielmail aus WeConnect', '<p style="'.\App\Services\MailStyleService::base('1.65').';margin:0;color:#273044;">So werden allgemeine Systemmails künftig formatiert.</p>');
+        $signaturePreview = \App\Services\MailSignatureService::html([], Auth::user() ?: []);
         echo $this->render('settings/mail', get_defined_vars());
     }
 }

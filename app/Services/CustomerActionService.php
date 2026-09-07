@@ -101,34 +101,6 @@ final class CustomerActionService
     customer_vies_json_response($result);
     }
 
-    public function saveDefaultOfferContacts(): void
-    {
-    require_login(); Auth::requirePermission('customers.edit'); $pdo=Database::pdo();
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') { redirect('/admin/customers'); }
-    csrf_check();
-    \App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);
-    $customerId = (int)($_POST['customer_id'] ?? 0);
-    if ($customerId <= 0) { redirect('/admin/customers'); }
-    $stmt = $pdo->prepare('SELECT id FROM customers WHERE id=:id LIMIT 1');
-    $stmt->execute([':id'=>$customerId]);
-    if (!$stmt->fetchColumn()) { http_response_code(404); exit('Kunde nicht gefunden.'); }
-    $processorId = (int)($_POST['default_processor_contact_id'] ?? 0);
-    $salesId = (int)($_POST['default_sales_contact_id'] ?? 0);
-    if (!\App\Services\OfferContactRoleService::isValid($pdo, $processorId, 'processor')) { $processorId = 0; }
-    if (!\App\Services\OfferContactRoleService::isValid($pdo, $salesId, 'sales')) { $salesId = 0; }
-    $sets = [];
-    $params = [':id'=>$customerId];
-    if (db_column_exists('customers','default_processor_contact_id')) { $sets[] = 'default_processor_contact_id=:processor_id'; $params[':processor_id'] = $processorId > 0 ? $processorId : null; }
-    if (db_column_exists('customers','default_sales_contact_id')) { $sets[] = 'default_sales_contact_id=:sales_id'; $params[':sales_id'] = $salesId > 0 ? $salesId : null; }
-    if (db_column_exists('customers','updated_by')) { $sets[] = 'updated_by=:uid'; $params[':uid'] = current_user_id(); }
-    if (db_column_exists('customers','updated_at')) { $sets[] = 'updated_at=NOW()'; }
-    if ($sets) {
-        $pdo->prepare('UPDATE customers SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
-        try { Audit::log('customer.default_offer_contacts.updated', current_user_id(), 'customer', (string)$customerId, ['processor_contact_id'=>$processorId,'sales_contact_id'=>$salesId]); } catch (Throwable $e) { error_log('Customer default offer contacts audit failed: '.$e->getMessage()); }
-    }
-    redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-offer-contact-defaults');
-    }
-
     public function generateRequestAccess(): void
     {
     require_login(); Auth::requirePermission('customers.edit'); csrf_check();

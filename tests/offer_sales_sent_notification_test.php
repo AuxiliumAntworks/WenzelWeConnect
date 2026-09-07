@@ -2,28 +2,27 @@
 declare(strict_types=1);
 
 $root=dirname(__DIR__);
-$service=(string)file_get_contents($root.'/app/Services/OfferMailSendService.php');
-$templates=(string)file_get_contents($root.'/app/Http/Controller/MailTemplateSettingsController.php');
+$service=(string)file_get_contents($root.'/app/Services/OfferSalesNotificationService.php');
+$templates=(string)file_get_contents($root.'/app/Services/MailTemplateSettingsService.php');
 $legacy=(string)file_get_contents($root.'/public/index.php');
+$legacy .= file_get_contents(dirname(__DIR__).'/app/Services/MailBadgeService.php');
+
 $view=(string)file_get_contents($root.'/app/Views/offers/show.php');
 $migration=(string)file_get_contents($root.'/_database/migrations/256_offer_sales_sent_notification.sql');
 $titleMigration=(string)file_get_contents($root.'/_database/migrations/257_offer_sales_sent_notification_title.sql');
 
 foreach([
-    'private function notifyAssignedSales',
+    'public function notify',
     'oca.assignment_role="sales"',
     'offer_sales_sent_notice_subject',
     'offer_sales_sent_notice_body',
     "Audit::log('offer.mail.sales_notified'",
     "Audit::log('offer.mail.sales_notification_failed'",
-    'sales_notice_sent=',
-    'sales_notice_failed=',
 ] as $needle){
     if(!str_contains($service,$needle)){throw new RuntimeException('sales notification send flow incomplete: '.$needle);}
 }
-if(!str_contains($service,"if (\$mailMode !== 'internal')")||!str_contains($service,'$salesNotice=$this->notifyAssignedSales')){
-    throw new RuntimeException('sales notification is not limited to successful customer delivery');
-}
+$sendService=(string)file_get_contents($root.'/app/Services/OfferMailSendService.php');
+if(!str_contains($sendService,"if (\$mailMode !== 'internal')") || !str_contains($sendService,"\$status === 'sent'")){throw new RuntimeException('Sales notices require successful customer delivery');}
 foreach(['offer_sales_sent_notice_subject','offer_sales_sent_notice_body'] as $needle){
     if(!str_contains($templates,$needle)||!str_contains($migration,$needle)){throw new RuntimeException('sales notification template missing: '.$needle);}
 }

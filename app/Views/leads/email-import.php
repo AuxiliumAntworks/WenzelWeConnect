@@ -10,7 +10,7 @@ if ($error !== '') {
 }
 ?>
 <div class="w-actionbar"><div><h2 class="w-card-title">E-Mail zum Lead hinzufügen</h2><p class="w-card-subtitle"><?= e((string) $lead['customer_name']) ?> · <?= e((string) $lead['subject']) ?></p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/show?id=<?= (int) $leadId ?>"><span uk-icon="arrow-left"></span> Zurück</a><a class="uk-button uk-button-default" href="/admin/leads/mail-accounts"><span uk-icon="settings"></span> Mailkonten</a></div></div>
-<?= wenzel_m365_mail_render_selection($selection, $folders, $query, $onlyAttachments, '/admin/leads/email-import', '<input type="hidden" name="id" value="'.(int) $leadId.'">') ?>
+<?= \App\Views\M365MailboxRenderer::selection($selection, $folders, $query, $onlyAttachments, '/admin/leads/email-import', '<input type="hidden" name="id" value="'.(int) $leadId.'">') ?>
 <?php if ($connected): ?>
 <div class="uk-card uk-card-default uk-card-body w-card">
     <div class="uk-flex uk-flex-between uk-flex-middle"><h3 class="uk-margin-remove"><?= e((string) $mailbox['mailbox_address']) ?> · <?= e($folderName) ?></h3><span class="uk-label"><?= count($rows) ?> Treffer</span></div>

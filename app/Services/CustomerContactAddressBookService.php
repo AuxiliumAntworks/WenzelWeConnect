@@ -34,7 +34,7 @@ final class CustomerContactAddressBookService
             $queue = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
         }
 
-        $connections = \wenzel_m365_profile_connections($pdo, $userId);
+        $connections = \App\Services\M365ProfileService::connections($pdo, $userId);
         $connected = null;
         $capable = null;
         $mappedConnectionId = (int)($mapping['connection_id'] ?? 0);
@@ -45,7 +45,7 @@ final class CustomerContactAddressBookService
             $connected ??= $connection;
             if (
                 (int)($connection['id'] ?? 0) === $mappedConnectionId
-                && \wenzel_m365_scope_has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
+                && \App\Services\M365ScopeService::has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
             ) {
                 $capable = $connection;
                 break;
@@ -55,7 +55,7 @@ final class CustomerContactAddressBookService
             foreach ($connections as $connection) {
                 if (
                     (string)($connection['connection_status'] ?? '') === 'connected'
-                    && \wenzel_m365_scope_has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
+                    && \App\Services\M365ScopeService::has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
                 ) {
                     $capable = $connection;
                     break;
@@ -125,10 +125,10 @@ final class CustomerContactAddressBookService
         $created = $graphContactId === '';
 
         try {
-            $accessToken = \wenzel_m365_mail_access_token($pdo, $userId, $connectionId);
+            $accessToken = \App\Services\M365ConnectionTokenService::accessToken($pdo, $userId, $connectionId);
             if ($graphContactId !== '') {
                 try {
-                    \wenzel_graph_request(
+                    \App\Services\GraphClient::request(
                         'PATCH',
                         'https://graph.microsoft.com/v1.0/me/contacts/'.rawurlencode($graphContactId),
                         $accessToken,
@@ -144,7 +144,7 @@ final class CustomerContactAddressBookService
             }
 
             if ($graphContactId === '') {
-                $createdContact = \wenzel_graph_request(
+                $createdContact = \App\Services\GraphClient::request(
                     'POST',
                     'https://graph.microsoft.com/v1.0/me/contacts',
                     $accessToken,
@@ -549,7 +549,7 @@ final class CustomerContactAddressBookService
             $eligibleCustomerIds = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN) ?: []);
         }
 
-        $connections = \wenzel_m365_profile_connections($pdo, $userId);
+        $connections = \App\Services\M365ProfileService::connections($pdo, $userId);
         $connected = null;
         $capable = null;
         foreach ($connections as $connection) {
@@ -557,7 +557,7 @@ final class CustomerContactAddressBookService
                 continue;
             }
             $connected ??= $connection;
-            if (\wenzel_m365_scope_has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')) {
+            if (\App\Services\M365ScopeService::has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')) {
                 $capable = $connection;
                 break;
             }
@@ -896,7 +896,7 @@ final class CustomerContactAddressBookService
     /** @return array<string,mixed> */
     private function contactsConnection(PDO $pdo, int $userId, int $contactId): array
     {
-        $connections = \wenzel_m365_profile_connections($pdo, $userId);
+        $connections = \App\Services\M365ProfileService::connections($pdo, $userId);
         $mapped = $pdo->prepare('SELECT connection_id FROM customer_contact_address_book_sync WHERE customer_contact_id=:contact_id AND user_id=:user_id ORDER BY synced_at DESC, id DESC LIMIT 1');
         $mapped->execute([':contact_id' => $contactId, ':user_id' => $userId]);
         $mappedConnectionId = (int)($mapped->fetchColumn() ?: 0);
@@ -904,7 +904,7 @@ final class CustomerContactAddressBookService
             if (
                 (int)($connection['id'] ?? 0) === $mappedConnectionId
                 && (string)($connection['connection_status'] ?? '') === 'connected'
-                && \wenzel_m365_scope_has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
+                && \App\Services\M365ScopeService::has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
             ) {
                 return $connection;
             }
@@ -912,7 +912,7 @@ final class CustomerContactAddressBookService
         foreach ($connections as $connection) {
             if (
                 (string)($connection['connection_status'] ?? '') === 'connected'
-                && \wenzel_m365_scope_has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
+                && \App\Services\M365ScopeService::has((string)($connection['granted_scopes'] ?? ''), 'Contacts.ReadWrite')
             ) {
                 return $connection;
             }

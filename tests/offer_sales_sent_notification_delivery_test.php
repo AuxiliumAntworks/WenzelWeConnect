@@ -7,8 +7,30 @@ namespace App\Core {
     }
 }
 
+namespace App\Services {
+    final class OfferMailTemplateService {
+        public static function plain(string $template, array $offer, array $user): string {
+            return strtr($template, ['{offer.number}'=>(string)($offer['offer_number']??''), '{offer.title}'=>(string)($offer['title']??''), '{customer.name}'=>(string)($offer['customer_name']??''), '{user.name}'=>(string)($user['name']??''), '{offer.admin_url}'=>'https://example.test/admin/offers/show?id='.(int)($offer['id']??0)]);
+        }
+        public static function html(string $template, array $offer, array $user): string { return self::plain($template, $offer, $user); }
+    }
+    final class MailBadgeService {
+        public static function withBadge(string $body, string $eyebrow): string { return $eyebrow.': '.$body; }
+        public static function value(string $key, string $fallback=''): string { return $fallback; }
+    }
+    final class MailDeliveryService {
+        public static function text(string $to,mixed ...$args): bool {
+        global $sentMails,$sentMailPayloads,$failingRecipient;
+        $sentMails[]=$to;
+        $sentMailPayloads[]=['to'=>$to,'subject'=>(string)($args[0]??''),'body'=>(string)($args[1]??'')];
+        return strtolower($to)!==strtolower($failingRecipient);
+    }
+
+    }
+}
+
 namespace {
-    use App\Services\OfferMailSendService;
+    use App\Services\OfferSalesNotificationService;
 
     $sentMails=[];
     $sentMailPayloads=[];
@@ -20,24 +42,18 @@ namespace {
         return (int)$stmt->fetchColumn()>0;
     }
     function offer_setting_value(string $key,string $fallback=''): string {return $fallback;}
-    function wenzel_offer_mail_template(string $template,array $offer,array $user): string {
-        return strtr($template,['{offer.number}'=>(string)($offer['offer_number']??''),'{offer.title}'=>(string)($offer['title']??''),'{customer.name}'=>(string)($offer['customer_name']??''),'{user.name}'=>(string)($user['name']??''),'{offer.admin_url}'=>'https://example.test/admin/offers/show?id='.(int)($offer['id']??0)]);
-    }
-    function wenzel_offer_mail_template_html(string $template,array $offer,array $user): string {return wenzel_offer_mail_template($template,$offer,$user);}
-    function wenzel_mail_body_with_eyebrow(string $body,string $eyebrow): string {return $eyebrow.': '.$body;}
-    function wenzel_mail_template_eyebrow(string $key,string $fallback=''): string {return $fallback;}
     function e(mixed $value): string {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
     function current_user_id(): int {return 17;}
-    function wenzel_send_mail_text(string $to,mixed ...$args): bool {
-        global $sentMails,$sentMailPayloads,$failingRecipient;
-        $sentMails[]=$to;
-        $sentMailPayloads[]=['to'=>$to,'subject'=>(string)($args[0]??''),'body'=>(string)($args[1]??'')];
-        return strtolower($to)!==strtolower($failingRecipient);
-    }
+    require_once dirname(__DIR__).'/app/Services/OfferSalesNotificationService.php';
+    require_once dirname(__DIR__).'/app/Core/DatabaseSchema.php';
+    require_once dirname(__DIR__).'/app/Services/OfferSettingStore.php';
 
-    require_once dirname(__DIR__).'/app/Services/OfferMailSendService.php';
-
-    $pdo=class_exists(\Pdo\Sqlite::class)?new \Pdo\Sqlite('sqlite::memory:'):new PDO('sqlite::memory:');
+    $pdo=new class('sqlite::memory:') extends \Pdo\Sqlite {
+        public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false {
+            if(preg_match('/^SHOW TABLES LIKE (.+)$/',$query,$m)){$query="SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ".$m[1];}
+            return $fetchMode===null?parent::query($query):parent::query($query,$fetchMode,...$args);
+        }
+    };
     $pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
     if(method_exists($pdo,'createFunction')){$pdo->createFunction('NOW',static fn():string=>date('Y-m-d H:i:s'));}
     else{$pdo->sqliteCreateFunction('NOW',static fn():string=>date('Y-m-d H:i:s'));}
@@ -47,8 +63,8 @@ namespace {
     $pdo->exec("INSERT INTO wenzel_contacts VALUES (1,'Sales A','sales-a@example.test',1,10),(2,'Sales ohne Mail','',1,20),(3,'Sales bereits CC','sales-cc@example.test',1,30)");
     $pdo->exec("INSERT INTO offer_contact_assignments VALUES (183,1,'sales'),(183,2,'sales'),(183,3,'sales')");
 
-    $service=new OfferMailSendService();
-    $method=new ReflectionMethod($service,'notifyAssignedSales');
+    $service=new OfferSalesNotificationService();
+    $method=new ReflectionMethod($service,'notify');
     $offer=['id'=>183,'offer_number'=>'AN-183','title'=>'Kontraktlogistik 2026','customer_name'=>'Testkunde'];
     $user=['name'=>'Versender'];
     $result=$method->invoke($service,$pdo,183,$offer,$user,'kunde@example.test','sales-cc@example.test','','Kundenbetreff','from@example.test','Wenzel','reply@example.test',null);

@@ -173,7 +173,7 @@ final class TenderRenderer
             $html = function_exists('editorjs_html') ? trim((string)editorjs_html($value)) : '';
             if ($html !== '') { return '<div class="w-editor-content">'.$html.'</div>'; }
             $plain = function_exists('editorjs_plain_text') ? trim((string)editorjs_plain_text($value)) : '';
-            if ($plain === '' && function_exists('wenzel_editorjs_to_plain_text')) { $plain = trim((string)wenzel_editorjs_to_plain_text($value)); }
+            if ($plain === '' && is_callable([\App\Services\MailEditorService::class, 'plain'])) { $plain = trim((string)\App\Services\MailEditorService::plain($value)); }
             return $plain !== '' ? '<div class="w-editor-content">'.nl2br(e($plain)).'</div>' : $emptyHtml;
         }
         return '<div class="w-editor-content">'.nl2br(e($value)).'</div>';
@@ -185,7 +185,7 @@ final class TenderRenderer
         $decoded = json_decode($value, true);
         if (is_array($decoded) && isset($decoded['blocks']) && is_array($decoded['blocks'])) {
             if (function_exists('editorjs_plain_text')) { return trim((string)editorjs_plain_text($value)); }
-            if (function_exists('wenzel_editorjs_to_plain_text')) { return trim((string)wenzel_editorjs_to_plain_text($value)); }
+            if (is_callable([\App\Services\MailEditorService::class, 'plain'])) { return trim((string)\App\Services\MailEditorService::plain($value)); }
         }
         return trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $value)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
     }

@@ -55,29 +55,29 @@ final class PublicRequestMailService
         $eyebrow = strtr(trim((string)offer_setting_value('public_request_customer_mail_eyebrow', 'Referenz {request.token}')), ['{request.token}'=>$token, '{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))]);
         $bodyTemplate = trim((string)offer_setting_value('public_request_customer_body', 'Sehr geehrte Damen und Herren,<br><br>vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten und prüfen die Transportdetails.<br><br>Ihre übermittelten Angaben finden Sie unten zusammengefasst.'));
         $map=['{request.token}'=>$token,'{request.kind}'=>\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request')),'{lead.url}'=>'','{lead.admin_url}'=>'','{customer.name}'=>(string)($data['company_name']??''),'{customer.contact_name}'=>(string)($data['contact_name']??''),'{customer.email}'=>(string)($data['email']??''),'{customer.phone}'=>(string)($data['phone']??''),'{request.service}'=>\App\Services\PublicRequestFormatter::serviceLabel((string)($data['service_type']??''))];
-        $body = wenzel_editorjs_to_html_mail(strtr($bodyTemplate, $map));
+        $body = \App\Services\MailEditorService::html(strtr($bodyTemplate, $map));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
-        return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;"><img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;"></td></tr><tr><td style="padding:26px 28px 8px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 12px;color:#111429;">Ihre '.e(\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))).' wurde übermittelt</h1><div style="'.wenzel_mail_base_style('1.65').';color:#273044;">'.$body.'</div></td></tr><tr><td style="padding:10px 28px 24px;">'.$summary.'</td></tr><tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">Bei Rückfragen nennen Sie bitte die Referenz <strong>'.e($token).'</strong>.</td></tr></table></td></tr></table></div>';
+        return '<div style="margin:0;padding:0;background:#eef2f6;font-family:Montserrat,Arial,sans-serif;color:#111429;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eef2f6;padding:24px 0;"><tr><td align="center"><table role="presentation" width="760" cellspacing="0" cellpadding="0" style="max-width:760px;width:100%;background:#ffffff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><tr><td style="padding:24px 28px;background:#111429;"><img src="'.e($logoUrl).'" alt="Wenzel Logistics" style="height:'.(int)$logoHeight.'px;width:auto;max-width:280px;display:block;border:0;"></td></tr><tr><td style="padding:26px 28px 8px;"><div style="display:inline-block;background:'.e($primary).';color:#111429;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;">'.e($eyebrow).'</div><h1 style="font-size:24px;line-height:1.25;margin:18px 0 12px;color:#111429;">Ihre '.e(\App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'))).' wurde übermittelt</h1><div style="'.\App\Services\MailStyleService::base('1.65').';color:#273044;">'.$body.'</div></td></tr><tr><td style="padding:10px 28px 24px;">'.$summary.'</td></tr><tr><td style="padding:18px 28px;background:#f7f9fb;color:#657084;font-size:13px;line-height:1.5;border-top:1px solid #dfe5ec;">Bei Rückfragen nennen Sie bitte die Referenz <strong>'.e($token).'</strong>.</td></tr></table></td></tr></table></div>';
     }
 
     public static function internalHtml(array $data, string $token, string $leadUrl): string {
         $requestKind = \App\Services\PublicRequestFormatter::kindLabel((string)($data['request_kind']??'request'));
         $summary = \App\Services\PublicRequestMailService::customerSummaryHtml($data);
         $eyebrow = strtr(trim((string)offer_setting_value('public_request_internal_mail_eyebrow', '{request.token}')), ['{request.token}'=>$token, '{request.kind}'=>$requestKind]);
-        return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($eyebrow).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="'.wenzel_mail_base_style('1.6').';margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
+        return '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429;background:#eef2f6;padding:22px;"><div style="max-width:760px;margin:0 auto;background:#fff;border:1px solid #dfe5ec;border-radius:18px;overflow:hidden;"><div style="padding:22px 26px;background:#111429;color:#fff;"><div style="font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#bde58a;">'.e($eyebrow).'</div><h1 style="font-size:22px;line-height:1.25;margin:8px 0 0;color:#fff;">Neue '.e($requestKind).' über öffentliches Formular</h1></div><div style="padding:22px 26px;"><p style="'.\App\Services\MailStyleService::base('1.6').';margin:0 0 16px;color:#273044;">Eine neue '.e($requestKind).' wurde über das öffentliche Formular erfasst.</p>'.$summary.'<p style="margin:20px 0 0;"><a href="'.e($leadUrl).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;border-radius:999px;padding:10px 16px;font-weight:800;">Lead im System öffnen</a></p></div></div></div>';
     }
 
     public static function senderContext(): array {
-        $fromEmail = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
+        $fromEmail = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_from_email', 'angebote@wenzel-logistics.com'));
         $fromName = trim((string)offer_setting_value('offer_mail_from_name', 'Wenzel Logistics')) ?: 'Wenzel Logistics';
-        $replyTo = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_reply_to_email', ''));
+        $replyTo = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_reply_to_email', ''));
         if ($replyTo === '') { $replyTo = $fromEmail; }
         $transport = trim((string)offer_setting_value('offer_mail_transport', 'php_mail'));
         if (in_array($transport, ['microsoft_graph_system', 'microsoft_graph_delegated'], true)) {
             // Systemmails müssen vom tatsächlich verbundenen Graph-Postfach kommen.
             // Ein abweichender frei konfigurierter From-Header führt bei Microsoft zu
             // SendAsDenied und ließ bisher beide Formularmails unbemerkt ausfallen.
-            $connectedEmail = wenzel_valid_email_or_empty((string)offer_setting_value('offer_mail_m365_connected_email', ''));
+            $connectedEmail = \App\Services\MailAddressService::validOrEmpty((string)offer_setting_value('offer_mail_m365_connected_email', ''));
             if ($connectedEmail === '') {
                 throw new RuntimeException('Microsoft Graph ist für Systemmails nicht vollständig verbunden.');
             }
@@ -93,9 +93,9 @@ final class PublicRequestMailService
         $fromEmail = '';
         try {
             [$fromEmail, $fromName, $replyTo] = \App\Services\PublicRequestMailService::senderContext();
-            $replyToOverride = wenzel_valid_email_or_empty($replyToOverride);
+            $replyToOverride = \App\Services\MailAddressService::validOrEmpty($replyToOverride);
             if ($replyToOverride !== '') { $replyTo = $replyToOverride; }
-            if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', $bcc, true)) {
+            if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', $bcc, true)) {
                 throw new RuntimeException('Mailtransport hat die Nachricht nicht übernommen.');
             }
             $status = 'sent';

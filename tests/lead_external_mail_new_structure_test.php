@@ -9,7 +9,7 @@ $view = (string) file_get_contents($root.'/app/Views/leads/send-external.php');
 $detail = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $list = (string) file_get_contents($root.'/app/Views/leads/index.php');
 $composeScript = (string) file_get_contents($root.'/public/assets/admin/lead-mail-compose.js');
-$settings = (string) file_get_contents($root.'/app/Http/Controller/MailTemplateSettingsController.php');
+$settings = (string) file_get_contents($root.'/app/Services/MailTemplateSettingsService.php');
 $frontController = (string) file_get_contents($root.'/public/index.php');
 $newsletterService = (string) file_get_contents($root.'/app/Services/NewsletterService.php');
 $migration = (string) file_get_contents($root.'/_database/migrations/300_lead_customer_mail_drafts.sql');
@@ -22,15 +22,15 @@ foreach ([
     "Auth::requirePermission('offers.mail')" => $service,
     "Auth::requirePermission('customers.edit')" => $service,
     'csrf_check()' => $service,
-    'wenzel_valid_email_or_empty' => $service,
+    '\App\Services\MailAddressService::validOrEmpty' => $service,
     'customer_contact_id' => $service,
-    'wenzel_send_mail_with_attachments' => $service,
-    'wenzel_signature_effective_values' => $service,
-    'wenzel_signature_render_html' => $service,
+    '\App\Services\MailDeliveryService::attachments' => $service,
+    'App\Services\UserSignatureService::effectiveValues' => $service,
+    'App\Services\SignatureTemplateService::renderHtml' => $service,
     'w-user-mail-signature' => $service,
     'absoluteSignatureUrl' => $service,
-    'wenzel_mail_body_without_eyebrow' => $service,
-    'wenzel_lead_mail_content_html' => $service,
+    '\App\Services\MailBadgeService::withoutBadge' => $service,
+    '\App\Services\LeadMailTemplateService::contentHtml' => $service,
     'NewsletterService::infoMailFrameHtml' => $service,
     'public static function infoMailFrameHtml' => $newsletterService,
     '<!doctype html><html>' => $newsletterService,
@@ -38,7 +38,7 @@ foreach ([
     'lead.mail.customer.sent' => $service,
     'lead.mail.customer.draft_saved' => $service,
     'lead.mail.customer.test_sent' => $service,
-    "wenzel_send_mail_with_attachments(\$testRecipient, \$subject, \$body, \$fromEmail, \$fromName, \$reply, \$attachments, '', ''" => $service,
+    "\App\Services\MailDeliveryService::attachments(\$testRecipient, \$subject, \$body, \$fromEmail, \$fromName, \$reply, \$attachments, '', ''" => $service,
     "'[TEST] '" => $service,
     'INSERT INTO leads' => $service,
     '"mail","open"' => $service,
@@ -76,10 +76,10 @@ foreach ([
     'window.Jodit.make' => $composeScript,
     'lead_mail_external_subject' => $settings,
     'lead_mail_external_body' => $settings,
-    'lead_mail_external_eyebrow' => $frontController,
+    'lead_mail_external_eyebrow' => file_get_contents($root.'/app/Services/MailBadgeService.php'),
     'function wenzel_lead_content_sanitize_html' => $frontController,
     "return '<div class=\"w-editor-content\">'.wenzel_lead_content_sanitize_html(\$value).'</div>';" => $frontController,
-    'function wenzel_lead_mail_content_html' => $frontController,
+    'public static function contentHtml' => file_get_contents($root.'/app/Services/LeadMailTemplateService.php'),
     'ADD COLUMN IF NOT EXISTS bcc_email' => $migration,
 ] as $needle => $source) {
     if (!str_contains($source, $needle)) {
@@ -98,7 +98,7 @@ if (str_contains($service, 'TESTMAIL · Kundenmail an')) {
     exit(1);
 }
 
-if (str_contains($service, "wenzel_mail_template_eyebrow('lead_mail_external_eyebrow'")) {
+if (str_contains($service, "\App\Services\MailBadgeService::value('lead_mail_external_eyebrow'")) {
     fwrite(STDERR, "Customer lead mail must not render the KUNDENMAIL badge.\n");
     exit(1);
 }

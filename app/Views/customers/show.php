@@ -226,12 +226,13 @@ $customerOfferContactsManageLink = Auth::can('offers.blocks')
     ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a>'
     : '';
 echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Außendienst für neue Angebote dieses Kunden.</div></div>'.$customerOfferContactsManageLink.'</div><div class="uk-margin-small-top">'.\App\Views\OfferContactRenderer::customerDefaultCards($pdo, $c).'</div>';
+if ($customerOfferContactsError!=='') { echo '<div class="uk-alert-danger" uk-alert>'.e($customerOfferContactsError).'</div>'; }
 if (Auth::can('customers.edit')) {
     echo '<form method="post" action="/admin/customers/default-offer-contacts" class="uk-margin-top"><input type="hidden" name="_csrf" value="'.e(csrf_token()).'"><input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
     foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select></div>';
-    echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label><select class="uk-select" name="default_sales_contact_id"><option value="0">Kein Standard-Außendienst</option>';
+    echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.(!$canManageSales && $id>0 ? '<a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a>' : '').'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
     foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
 }

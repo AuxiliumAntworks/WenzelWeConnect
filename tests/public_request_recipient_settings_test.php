@@ -19,8 +19,6 @@ namespace {
     function csrf_field(): string { return '<input name="csrf" value="test">'; }
     function db_table_exists(...$args): bool { return true; }
     function wenzel_customer_contact_intro_defaults(): array { return []; }
-    function wenzel_mail_template_eyebrow_settings(): array { return []; }
-    function wenzel_mail_template_textarea_value(string $value): string { return $value; }
     function wenzel_user_invitation_template_sanitize(string $value): string { return $value; }
     function current_user_id(): int { return 1; }
     function offer_setting_value(string $key, string $default = ''): string { return $GLOBALS['saved'][$key] ?? $default; }
@@ -31,43 +29,77 @@ namespace {
     function check(bool $ok, string $message): void { if (!$ok) { throw new RuntimeException($message); } }
     final class RecipientPdo extends PDO {
         public function __construct() {}
-        public function prepare(string $query, array $options = []): PDOStatement|false { return new RecipientStatement(); }
+        public function quote(string $value, int $type = PDO::PARAM_STR): string|false { return "'".str_replace("'", "''", $value)."'"; }
+        public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false { return new RecipientStatement($query); }
+        public function prepare(string $query, array $options = []): PDOStatement|false { return new RecipientStatement($query); }
     }
     final class RecipientStatement extends PDOStatement {
-        public function __construct() {}
-        public function execute(?array $params = null): bool { $GLOBALS['saved'][$params['key']] = $params['value']; return true; }
+        private array $params = [];
+        public function __construct(private string $query) {}
+        public function execute(?array $params = null): bool {
+            $this->params = $params ?? [];
+            if (str_starts_with($this->query, 'INSERT')) { $GLOBALS['saved'][$params['key']] = $params['value']; }
+            return true;
+        }
+        public function fetchColumn(int $column = 0): mixed { return str_starts_with($this->query, 'SHOW') ? 'offer_settings' : ($GLOBALS['saved'][$this->params[':k'] ?? ''] ?? false); }
     }
     $GLOBALS['pdo'] = new RecipientPdo();
     $GLOBALS['saved'] = [];
     $controller = new App\Http\Controller\MailTemplateSettingsController();
     if (($argv[1] ?? '') === 'save') {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_POST = ['public_request_internal_to'=>'  intake@example.com  '];
+        $_POST = ['public_request_request_internal_to'=>'  intake@example.com  ', 'public_request_order_internal_to'=>'  orders@example.com  '];
         register_shutdown_function(function () use ($controller): void {
-            check(($GLOBALS['saved']['public_request_internal_to'] ?? '') === 'intake@example.com', 'Recipient was not saved and trimmed');
+            check(($GLOBALS['saved']['public_request_request_internal_to'] ?? '') === 'intake@example.com', 'Recipient was not saved and trimmed');
+            check(($GLOBALS['saved']['public_request_order_internal_to'] ?? '') === 'orders@example.com', 'Order recipient was not saved');
             check($GLOBALS['csrf_checked'] ?? false, 'CSRF check missing');
             $_SERVER['REQUEST_METHOD'] = 'GET';
             $html = $controller->index();
             check(str_contains($html, 'value="intake@example.com"'), 'Saved recipient not displayed');
+            check(str_contains($html, 'value="orders@example.com"'), 'Saved order recipient not displayed');
+            check(App\Services\PublicRequestSettingsService::internalRecipient('request') === 'intake@example.com', 'Request must use saved request recipient');
+            check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'orders@example.com', 'Order must use saved order recipient');
             echo "saved and reloaded\n";
         });
         $controller->index();
     }
+    foreach (['public_request_request_internal_to', 'public_request_order_internal_to'] as $recipientKey) {
     foreach (['invalid', 'one@example.com,two@example.com', "a@example.com\r\nBcc: b@example.com", ['a@example.com']] as $invalid) {
         $_SERVER['REQUEST_METHOD'] = 'POST';
-        $_POST = ['public_request_internal_to'=>$invalid, 'offer_mail_default_subject'=>'Preserve <draft>'];
+        $_POST = [$recipientKey=>$invalid, 'offer_mail_default_subject'=>'Preserve <draft>'];
         $html = $controller->index();
         check(http_response_code() === 422, 'Invalid recipient must return 422');
         check($GLOBALS['saved'] === [], 'Invalid recipient must prevent all writes');
         check(str_contains($html, 'gültige Empfänger-Adresse'), 'Validation message missing');
         check(str_contains($html, 'Preserve &lt;draft&gt;'), 'Draft not preserved safely');
     }
+    }
     check(App\Services\PublicRequestSettingsService::validateRecipient('  ') === '', 'Empty recipient must retain fallback');
     check(App\Services\PublicRequestSettingsService::validateRecipient('  intake@example.com ') === 'intake@example.com', 'Valid recipient');
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $html = $controller->index();
     check(str_contains($html, 'id="external-form-settings"'), 'Direct settings link target missing');
-    check(str_contains($html, 'type="email" id="public_request_internal_to"'), 'Email input missing');
+    foreach (['public_request_request_internal_to', 'public_request_order_internal_to'] as $key) {
+        check(str_contains($html, 'type="email" id="'.$key.'"'), 'Email input missing: '.$key);
+    }
+    $GLOBALS['saved'] = ['public_request_internal_to'=>'legacy@example.com', 'offer_mail_reply_to_email'=>'reply@example.com', 'offer_mail_from_email'=>'sender@example.com'];
+    foreach (['request', 'order'] as $kind) {
+        check(App\Services\PublicRequestSettingsService::internalRecipient($kind) === 'legacy@example.com', 'Legacy recipient must remain effective');
+    }
+    $GLOBALS['saved']['public_request_request_internal_to'] = 'inquiry@example.com';
+    $GLOBALS['saved']['public_request_order_internal_to'] = 'orders@example.com';
+    check(App\Services\PublicRequestSettingsService::internalRecipient('request') === 'inquiry@example.com', 'Request routing');
+    check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'orders@example.com', 'Order routing');
+    $GLOBALS['saved']['public_request_order_internal_to'] = ' ';
+    check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'legacy@example.com', 'Empty order recipient must not use request recipient');
+    $GLOBALS['saved']['public_request_internal_to'] = '';
+    check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'reply@example.com', 'Reply-To fallback');
+    $GLOBALS['saved']['offer_mail_reply_to_email'] = '';
+    check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'sender@example.com', 'Sender fallback');
+    $GLOBALS['saved'] = [];
+    check(App\Services\PublicRequestSettingsService::internalRecipient('order') === 'angebote@wenzel-logistics.com', 'Default fallback');
+    $source = file_get_contents(dirname(__DIR__).'/app/Services/PublicRequestService.php');
+    check(str_contains($source, 'PublicRequestSettingsService::internalRecipient($requestKind)'), 'Submission must route by normalized request kind');
     exec(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__FILE__).' save 2>&1', $output, $status);
     check($status === 0 && in_array('saved and reloaded', $output, true), 'Save/reload failed: '.implode("\n", $output));
     echo "public request recipient settings test passed\n";

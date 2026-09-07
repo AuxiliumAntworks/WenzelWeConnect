@@ -226,6 +226,9 @@ final class CustomerShowService
     }
     $customerOfferStatusLabels = \App\Services\OfferStatusService::options($pdo);
     $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels);
+    $customerOfferContactsError=(string)($_SESSION['customer_offer_contacts_error']??'');
+    unset($_SESSION['customer_offer_contacts_error']);
+    $canManageSales=\App\Services\SalesAssignmentPolicy::canManage();
     echo (new \App\Views\ViewRenderer())->render('customers/show', get_defined_vars());
     return (string)ob_get_clean();
     } catch (Throwable $e) {

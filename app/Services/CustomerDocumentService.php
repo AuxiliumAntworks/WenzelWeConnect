@@ -696,17 +696,17 @@ final class CustomerDocumentService
         }
         if (
             $userId < 1
-            || !function_exists('wenzel_signature_effective_values')
-            || !function_exists('wenzel_signature_render_html')
-            || !function_exists('wenzel_signature_template_html')
+            || !is_callable('\App\Services\UserSignatureService::effectiveValues')
+            || !is_callable('\App\Services\SignatureTemplateService::renderHtml')
+            || !is_callable('\App\Services\SignatureTemplateService::templateHtml')
         ) {
             return '';
         }
         try {
-            $template = (string)wenzel_signature_template_html();
+            $template = (string)\App\Services\SignatureTemplateService::templateHtml(\App\Core\Database::pdo());
             $template = preg_replace('/<img\b(?=[^>]*\{logo_url\})[^>]*>/isu', '', $template) ?? $template;
-            return (string)wenzel_signature_render_html(
-                wenzel_signature_effective_values($pdo, $userId),
+            return (string)\App\Services\SignatureTemplateService::renderHtml(\App\Core\Database::pdo(),
+                \App\Services\UserSignatureService::effectiveValues($pdo, $userId),
                 $template
             );
         } catch (Throwable) {
@@ -1230,7 +1230,7 @@ final class CustomerDocumentService
         $body = '<div style="font-family:Montserrat,Arial,sans-serif;color:#111429">'
             .'<p>'.nl2br(e($message)).'</p><p><a href="'.e(self::publicUrl($document)).'" style="display:inline-block;padding:10px 16px;background:#82bc21;color:#111429;text-decoration:none;font-weight:700;border-radius:6px">Dokument öffnen</a></p>'
             .'<p style="color:#667085;font-size:12px">'.e((string)$document['document_number']).'</p></div>';
-        if (!wenzel_send_mail_with_attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', '', true)) {
+        if (!\App\Services\MailDeliveryService::attachments($to, $subject, $body, $fromEmail, $fromName, $replyTo, [], '', '', true)) {
             throw new RuntimeException('Die Nachricht konnte nicht versendet werden.');
         }
         self::event($pdo, (int)$document['id'], $internal ? 'sent_internal' : 'sent_contact', current_user_id(), $message, $to);

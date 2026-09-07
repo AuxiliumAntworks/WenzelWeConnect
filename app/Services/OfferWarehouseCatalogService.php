@@ -511,10 +511,10 @@ final class OfferWarehouseCatalogService
     {
         $locations = self::locationRowsFromText((string)($post['locations'] ?? ''));
         $services = array_values(array_filter(array_map('trim', preg_split('/\R/u', (string)($post['services'] ?? '')) ?: [])));
-        wenzel_offer_setting_save('warehouse_logistics_locations_json', json_encode($locations, JSON_UNESCAPED_UNICODE), 'json', 'Lagerstandorte', 'Auswahlwerte für den Lagerlogistik-Baustein.');
-        wenzel_offer_setting_save('warehouse_logistics_services_json', json_encode($services, JSON_UNESCAPED_UNICODE), 'json', 'Lagerlogistik-Services', 'Checkbox-Services für den Lagerlogistik-Baustein.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'warehouse_logistics_locations_json', json_encode($locations, JSON_UNESCAPED_UNICODE), 'json', 'Lagerstandorte', 'Auswahlwerte für den Lagerlogistik-Baustein.');
+        \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'warehouse_logistics_services_json', json_encode($services, JSON_UNESCAPED_UNICODE), 'json', 'Lagerlogistik-Services', 'Checkbox-Services für den Lagerlogistik-Baustein.');
         foreach (['module_types_text' => 'Modularten', 'unit_options_text' => 'Einheiten', 'storage_types_text' => 'Lagerarten'] as $field => $label) {
-            wenzel_offer_setting_save('warehouse_logistics_'.$field, trim((string)($post[$field] ?? '')), 'text', 'Lagerlogistik '.$label, 'Auswahlwerte für den Lagerlogistik-Baustein.');
+            \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'warehouse_logistics_'.$field, trim((string)($post[$field] ?? '')), 'text', 'Lagerlogistik '.$label, 'Auswahlwerte für den Lagerlogistik-Baustein.');
         }
     }
 

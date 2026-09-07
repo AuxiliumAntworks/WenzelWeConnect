@@ -174,3 +174,24 @@ Keine Secret Values in dieses Handbuch schreiben.
 | Kalender läuft nur manuell | Cron `lead-calendar-sync`, System-Cron-Schlüssel, Webhook-Erreichbarkeit und letzte Fehler prüfen |
 | Systemmail geht, Benutzerpostfach nicht | getrennte Verbindung; unter `Leads → Microsoft-Mailkonten` prüfen |
 | OneDrive-Backup fehlschlägt | `rclone.conf`, Remote, Hostbenutzer, CA-Zertifikate und `.backup.env` prüfen |
+
+## Codeaufteilung und Übergabe nach Paket 08 (07.09.2026)
+
+- `M365ConnectionSchemaService` führt die bisherigen Tabellen-/Spaltenprüfungen aus; es gibt keine neue Migration. `M365ConnectionService`, `M365ConnectionTokenService`, `M365MailboxService`, `M365SelectionService`, `M365FolderService` und `M365SenderService` erhalten PDO und die WeConnect-Benutzer-ID. Profilfreigaben und Legacy-Kalenderverbindungen sind eigene Dienste.
+- Verschlüsselung über `M365TokenCipher` behält AES-256-GCM, das Präfix `v1.`, Schlüsselableitung und Kontext bei. Verschlüsselte Spalten im vereinheitlichten Benutzermodell, bisherige Klartext-Übergänge im Legacy-Modell und die bisherige Systemmail-Tokenablage in `offer_settings` bleiben kompatibel. Diese Auslagerung ist keine Umverschlüsselung. Den bestehenden Schlüssel bei Deployment/Restore unverändert übernehmen.
+- Benutzer-Refresh sendet weiterhin keinen `scope`-Parameter; fehlende neue Refresh-Tokens/Scopeangaben erhalten die gespeicherten Werte. Reine Profilfreigabe überschreibt keine erweiterten Mail-/Kalender-Tokens. Systemmail verwendet weiterhin ihre eigenen Einstellungen und ihr bestehendes Scopeprofil.
+- `LeadMicrosoftOAuthController` koordiniert State, Anmeldung und Redirect; Speicherung und Prüfung des erneut gewählten Kontos liegen im Verbindungsdienst. `LeadMailAccountController` prüft Berechtigung/CSRF, `LeadMailAccountService` führt die benutzerbezogenen Änderungen aus. Lesen und Senden sowie Postfach- und Absenderauswahl bleiben unabhängig. Scheitert die Leseprüfung einer bewusst auch zum Senden eingerichteten Shared Mailbox, bleibt der dokumentierte Modus mit deaktiviertem Lesen erhalten.
+- `GraphClient` verwendet `GraphHttpTransport` / `CurlGraphHttpTransport`; JSON, Roh-MIME, Fotos, parallele GETs, wiederverwendete Verbindung, Kalender-Zeitzone und explizites Cron-Zeitbudget bleiben erhalten. `M365FolderService` behält den Sitzungscache (90 Sekunden), Pagination und Rekursionsgrenzen.
+
+Alle Klassen und Aufrufer gemeinsam bereitstellen. Der entfernte `LeadMicrosoftOAuthService` wird nicht mehr benötigt. Lokale Tests verwenden SQLite und einen kontrollierten HTTP-Adapter; eine echte Microsoft-/Exchange-Abnahme wurde in diesem Paket nicht ausgeführt. Es gab weder neue Berechtigungsanforderungen noch Änderungen an Entra-Redirects oder Runtime-URLs.
+
+
+## Zentrale Signaturen nach Paket 10 (07.09.2026)
+
+Die vorhandenen Seiten `/admin/signature` und `/admin/settings/signatures` bleiben bestehen. `UserSignatureSchemaService` kapselt die bestehende Tabellen-/Spalteninitialisierung; `UserSignatureService` speichert erlaubte lokale Felder und aktualisiert die bisherige Textsignatur des Benutzers. `SignatureM365ProfileService` importiert ausschließlich nichtleere Werte aus als AD-Quelle konfigurierten Feldern. Firmenwerte und lokale Ergänzungen behalten ihre Rückfallregeln.
+
+`SignatureAdWritebackService` verwendet weiterhin die System-App per Client-Credentials. Eine konkrete Tenant-ID und die bisherigen Application Permissions sind erforderlich. Zulässige Attribute bleiben `jobTitle`, `officeLocation`, `businessPhones` und `mobilePhone`; Telefonnummern verwenden die bisherige Graph-Datenform. Bei ausdrücklich fehlenden Rollen wird das Systemtoken einmal erneuert und erneut geprüft. Lokale Werte werden erst durch die bestehende administrative Queue-Aktion nach Microsoft geschrieben.
+
+Die Queue unterscheidet weiterhin lokale, freizugebende, zu synchronisierende, importierte, synchronisierte und fehlgeschlagene Werte. Erfolgreiches Schreiben entfernt den vorgemerkten Wert; ein Graph-Fehler bleibt mit dem vorgemerkten Wert sichtbar. „Ablehnen“ entfernt die Vormerkung ohne Microsoft-Schreibzugriff. Der ausführende Akteur wird explizit übergeben. Tokenablage, Verschlüsselung und Konfigurationsschlüssel ändern sich durch die Auslagerung nicht.
+
+Lokal mit kontrollierten Graph-Antworten geprüft; keine Produktivwerte geändert. Vor einer Auslieferung die zusammengehörigen Signaturklassen, Views und alle Aufrufer gemeinsam übernehmen. Neue Migrationen oder externe Runtime-URLs sind nicht erforderlich.

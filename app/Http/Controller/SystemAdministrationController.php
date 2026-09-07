@@ -48,7 +48,7 @@ final class SystemAdministrationController extends AbstractController
     public function shippingnetCompanyImport(): never { http_response_code(404); exit; }
     public function users(): void
     {
-            require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); wenzel_user_mail_schema_ensure($pdo);
+            require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); \App\Services\UserSignatureSchemaService::ensureUserMail($pdo);
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'signature_text')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN signature_text TEXT NULL AFTER name"); } catch (Throwable) {} }
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'first_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN first_name VARCHAR(120) NULL AFTER name"); } catch (Throwable) {} }
             if (db_table_exists($pdo, 'users') && !db_column_exists('users', 'last_name')) { try { $pdo->exec("ALTER TABLE users ADD COLUMN last_name VARCHAR(120) NULL AFTER first_name"); } catch (Throwable) {} }
@@ -188,24 +188,24 @@ final class SystemAdministrationController extends AbstractController
             require_login(); Auth::requirePermission('system.view');
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
-                wenzel_offer_setting_save('auth_m365_enabled', !empty($_POST['auth_m365_enabled']) ? '1' : '0', 'bool', 'Microsoft 365 Login aktiv', 'Aktiviert Microsoft OAuth als Loginmethode.');
-                wenzel_offer_setting_save('auth_m365_client_id', trim((string)($_POST['auth_m365_client_id'] ?? '')), 'text', 'Microsoft Login Client ID', 'App-Registrierung in Microsoft Entra.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_enabled', !empty($_POST['auth_m365_enabled']) ? '1' : '0', 'bool', 'Microsoft 365 Login aktiv', 'Aktiviert Microsoft OAuth als Loginmethode.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_client_id', trim((string)($_POST['auth_m365_client_id'] ?? '')), 'text', 'Microsoft Login Client ID', 'App-Registrierung in Microsoft Entra.');
                 $secret = (string)($_POST['auth_m365_client_secret'] ?? '');
-                if ($secret !== '') { wenzel_offer_setting_save('auth_m365_client_secret', $secret, 'text', 'Microsoft Login Client Secret', 'Secret Value, nicht Secret ID.'); }
-                wenzel_offer_setting_save('auth_m365_tenant_id', trim((string)($_POST['auth_m365_tenant_id'] ?? 'common')) ?: 'common', 'text', 'Microsoft Login Tenant ID', 'Tenant ID oder common.');
-                wenzel_offer_setting_save('auth_m365_allowed_domains', trim((string)($_POST['auth_m365_allowed_domains'] ?? '')), 'text', 'Erlaubte Microsoft Login Domains', 'Kommagetrennte Domains. Leer = alle Domains, sofern User existiert.');
-                wenzel_offer_setting_save('lead_calendar_sync_enabled', !empty($_POST['lead_calendar_sync_enabled']) ? '1' : '0', 'bool', 'Lead-Kalendersynchronisierung aktiv', 'Synchronisiert Termin-Leads in Wenzel WeConnect und alle anderen Leads in Wenzel WeLead.');
+                if ($secret !== '') { \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_client_secret', $secret, 'text', 'Microsoft Login Client Secret', 'Secret Value, nicht Secret ID.'); }
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_tenant_id', trim((string)($_POST['auth_m365_tenant_id'] ?? 'common')) ?: 'common', 'text', 'Microsoft Login Tenant ID', 'Tenant ID oder common.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_allowed_domains', trim((string)($_POST['auth_m365_allowed_domains'] ?? '')), 'text', 'Erlaubte Microsoft Login Domains', 'Kommagetrennte Domains. Leer = alle Domains, sofern User existiert.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_sync_enabled', !empty($_POST['lead_calendar_sync_enabled']) ? '1' : '0', 'bool', 'Lead-Kalendersynchronisierung aktiv', 'Synchronisiert Termin-Leads in Wenzel WeConnect und alle anderen Leads in Wenzel WeLead.');
                 $syncTypes=[]; foreach(array_keys(wenzel_lead_type_options()) as $calendarType){ if(!empty($_POST['lead_calendar_sync_types'][$calendarType]))$syncTypes[]=$calendarType; }
-                wenzel_offer_setting_save('lead_calendar_sync_types', implode(',',$syncTypes), 'text', 'Synchronisierte Leadarten', 'Telefonat, Termin, Mail, Anfrage, Kommentar und Vorstellung.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_sync_types', implode(',',$syncTypes), 'text', 'Synchronisierte Leadarten', 'Telefonat, Termin, Mail, Anfrage, Kommentar und Vorstellung.');
                 foreach(['phone'=>30,'appointment'=>60,'mail'=>30] as $calendarType=>$defaultMinutes){
                     $minutes=max(5,min(480,(int)($_POST['lead_calendar_duration_'.$calendarType]??$defaultMinutes)));
-                    wenzel_offer_setting_save('lead_calendar_duration_'.$calendarType,(string)$minutes,'number','Kalenderdauer '.$calendarType,'Standarddauer in Minuten.');
+                    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_duration_'.$calendarType,(string)$minutes,'number','Kalenderdauer '.$calendarType,'Standarddauer in Minuten.');
                 }
                 $reminder=max(0,min(10080,(int)($_POST['lead_calendar_reminder_minutes']??15)));
-                wenzel_offer_setting_save('lead_calendar_reminder_minutes',(string)$reminder,'number','Kalender Erinnerung','Minuten vor Beginn für interne Nicht-Termin-Einträge; Kundentermine erhalten keine Outlook-Erinnerung. 0 deaktiviert.');
-                wenzel_offer_setting_save('lead_calendar_follow_up_sync_enabled', !empty($_POST['lead_calendar_follow_up_sync_enabled']) ? '1' : '0', 'bool', 'Wiedervorlagen in Wenzel WeLead', 'Synchronisiert Lead- und Verlaufseintrag-Wiedervorlagen als eigene Outlook-Ereignisse.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_reminder_minutes',(string)$reminder,'number','Kalender Erinnerung','Minuten vor Beginn für interne Nicht-Termin-Einträge; Kundentermine erhalten keine Outlook-Erinnerung. 0 deaktiviert.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_follow_up_sync_enabled', !empty($_POST['lead_calendar_follow_up_sync_enabled']) ? '1' : '0', 'bool', 'Wiedervorlagen in Wenzel WeLead', 'Synchronisiert Lead- und Verlaufseintrag-Wiedervorlagen als eigene Outlook-Ereignisse.');
                 $followUpDuration=max(5,min(480,(int)($_POST['lead_calendar_duration_follow_up']??30)));
-                wenzel_offer_setting_save('lead_calendar_duration_follow_up',(string)$followUpDuration,'number','Kalenderdauer Wiedervorlage','Standarddauer in Minuten.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_duration_follow_up',(string)$followUpDuration,'number','Kalenderdauer Wiedervorlage','Standarddauer in Minuten.');
                 $categoryDefaults=[
                     'appointment'=>['Wenzel – Termin','preset0'],
                     'phone'=>['Wenzel – Telefonat','preset7'],
@@ -222,17 +222,19 @@ final class SystemAdministrationController extends AbstractController
                     if($categoryName==='')$categoryName=$categoryDefault[0];
                     $categoryColor=(string)($_POST['lead_calendar_category_'.$categoryKey.'_color']??$categoryDefault[1]);
                     if(!in_array($categoryColor,$allowedCategoryColors,true))$categoryColor=$categoryDefault[1];
-                    wenzel_offer_setting_save('lead_calendar_category_'.$categoryKey.'_name',$categoryName,'text','Outlook-Kategorie '.$categoryKey,'Bezeichnung der Outlook-Kategorie.');
-                    wenzel_offer_setting_save('lead_calendar_category_'.$categoryKey.'_color',$categoryColor,'text','Outlook-Kategoriefarbe '.$categoryKey,'Microsoft Outlook preset-Farbe.');
+                    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_category_'.$categoryKey.'_name',$categoryName,'text','Outlook-Kategorie '.$categoryKey,'Bezeichnung der Outlook-Kategorie.');
+                    \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_category_'.$categoryKey.'_color',$categoryColor,'text','Outlook-Kategoriefarbe '.$categoryKey,'Microsoft Outlook preset-Farbe.');
                 }
-                wenzel_offer_setting_save('lead_calendar_reverse_sync_enabled', !empty($_POST['lead_calendar_reverse_sync_enabled']) ? '1' : '0', 'bool', 'Outlook-Rücksynchronisierung aktiv', 'Übernimmt geänderte Termine aus Outlook zurück in Leads.');
-                wenzel_offer_setting_save('lead_calendar_reverse_sync_title', !empty($_POST['lead_calendar_reverse_sync_title']) ? '1' : '0', 'bool', 'Outlook-Titel rücksynchronisieren', 'Übernimmt zusätzlich den Outlook-Betreff in den Leadtitel.');
-                wenzel_offer_setting_save('lead_calendar_auto_sync_enabled', !empty($_POST['lead_calendar_auto_sync_enabled']) ? '1' : '0', 'bool', 'Automatische Outlook-Synchronisierung', 'Webhook und Delta-Abgleich für die persönlichen WeConnect-/WeLead-Kalender.');
-                wenzel_offer_setting_save('lead_calendar_delta_interval_minutes', (string)max(5,min(1440,(int)($_POST['lead_calendar_delta_interval_minutes']??10))), 'number', 'Outlook Delta-Intervall', 'Automatischer Sicherheitsabgleich in Minuten.');
-                wenzel_offer_setting_save('lead_calendar_conflict_minutes', (string)max(0,min(1440,(int)($_POST['lead_calendar_conflict_minutes']??5))), 'number', 'Outlook Konfliktfenster', 'Zeitfenster in Minuten für parallele Änderungen.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_reverse_sync_enabled', !empty($_POST['lead_calendar_reverse_sync_enabled']) ? '1' : '0', 'bool', 'Outlook-Rücksynchronisierung aktiv', 'Übernimmt geänderte Termine aus Outlook zurück in Leads.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_reverse_sync_title', !empty($_POST['lead_calendar_reverse_sync_title']) ? '1' : '0', 'bool', 'Outlook-Titel rücksynchronisieren', 'Übernimmt zusätzlich den Outlook-Betreff in den Leadtitel.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_auto_sync_enabled', !empty($_POST['lead_calendar_auto_sync_enabled']) ? '1' : '0', 'bool', 'Automatische Outlook-Synchronisierung', 'Webhook und Delta-Abgleich für die persönlichen WeConnect-/WeLead-Kalender.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_delta_interval_minutes', (string)max(5,min(1440,(int)($_POST['lead_calendar_delta_interval_minutes']??10))), 'number', 'Outlook Delta-Intervall', 'Automatischer Sicherheitsabgleich in Minuten.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_conflict_minutes', (string)max(0,min(1440,(int)($_POST['lead_calendar_conflict_minutes']??5))), 'number', 'Outlook Konfliktfenster', 'Zeitfenster in Minuten für parallele Änderungen.');
                 Audit::log('system.oauth_login_settings_saved', current_user_id(), 'offer_settings', 'auth_m365');
                 redirect('/admin/system/oauth-login?saved=1');
             }
+        $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find(Database::pdo(), (int)\current_user_id());
+        $leadCalendarRedirectUri = \App\Services\M365UserOAuthConfig::redirectUri($_SERVER);
         echo $this->render('system/oauth-login', get_defined_vars());
     }
 
@@ -379,7 +381,7 @@ final class SystemAdministrationController extends AbstractController
                 $validIds=[];
                 if($postedIds){$ph=implode(',',array_fill(0,count($postedIds),'?'));$stmt=$pdo->prepare("SELECT id,email FROM users WHERE status='active' AND id IN (".$ph.')');$stmt->execute($postedIds);foreach($stmt->fetchAll(PDO::FETCH_ASSOC)?:[] as $u)if(filter_var(trim((string)($u['email']??'')),FILTER_VALIDATE_EMAIL))$validIds[]=(int)$u['id'];$validIds=array_values(array_unique($validIds));sort($validIds,SORT_NUMERIC);}
                 $extraRaw=trim((string)($_POST['report_extra_emails']??''));
-                if(function_exists('editorjs_is_json')&&editorjs_is_json($extraRaw))$extraRaw=trim((string)wenzel_editorjs_to_plain_text($extraRaw));
+                if(function_exists('editorjs_is_json')&&editorjs_is_json($extraRaw))$extraRaw=trim((string)\App\Services\MailEditorService::plain($extraRaw));
                 $extra=[];$invalid=[];foreach(preg_split('/[;,\r
 ]+/',$extraRaw)?:[] as $part){$email=trim((string)$part);if($email==='')continue;if(!filter_var($email,FILTER_VALIDATE_EMAIL)){$invalid[]=$email;continue;}$extra[mb_strtolower($email,'UTF-8')]=$email;}
                 if($invalid)redirect('/admin/settings/monthly-vat-check?error='.urlencode('Ungültige E-Mail-Adresse(n): '.implode(', ',$invalid)));
@@ -400,19 +402,19 @@ final class SystemAdministrationController extends AbstractController
                 elseif($hmrcSecretInput!==''){$hmrcSecretPayload=wenzel_hmrc_vat_encrypt($hmrcSecretInput);$hmrcSecretChanged=true;}
                 else{$hmrcSecretPayload=$oldHmrcSecretPayload;}
         
-                wenzel_offer_setting_save('monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
-                wenzel_offer_setting_save('monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
-                wenzel_offer_setting_save('monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
-                wenzel_offer_setting_save('monthly_vat_check_cron_window_start',$cronWindowStart,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Beginn','Uhrzeit, ab der der Cron UID-Prüfungen verarbeitet.');
-                wenzel_offer_setting_save('monthly_vat_check_cron_window_end',$cronWindowEnd,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Ende','Uhrzeit, ab der der Cron keine UID-Prüfungen mehr verarbeitet.');
-                wenzel_offer_setting_save('monthly_vat_check_report_user_ids',json_encode($validIds,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?:'[]','json','Monatliche UID-/VAT-Prüfung: interne Empfänger','Benutzer-IDs der internen Berichtsempfänger.');
-                wenzel_offer_setting_save('monthly_vat_check_report_extra_emails',implode("
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_window_start',$cronWindowStart,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Beginn','Uhrzeit, ab der der Cron UID-Prüfungen verarbeitet.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_window_end',$cronWindowEnd,'text','Monatliche UID-/VAT-Prüfung: Cronfenster Ende','Uhrzeit, ab der der Cron keine UID-Prüfungen mehr verarbeitet.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_report_user_ids',json_encode($validIds,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES)?:'[]','json','Monatliche UID-/VAT-Prüfung: interne Empfänger','Benutzer-IDs der internen Berichtsempfänger.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_report_extra_emails',implode("
 ",array_values($extra)),'text','Monatliche UID-/VAT-Prüfung: zusätzliche Empfänger','Zusätzliche E-Mail-Adressen für den monatlichen Prüfbericht.');
-                wenzel_offer_setting_save('monthly_vat_check_report_subject',$subject,'text','Monatliche UID-/VAT-Prüfung: Betreff','Platzhalter: {month}, {status}, {valid}, {invalid}, {warnings}, {errors}.');
-                wenzel_offer_setting_save('hmrc_vat_check_enabled',isset($_POST['hmrc_enabled'])?'1':'0','bool','HMRC VAT-Prüfung aktiv','Prüft britische VAT IDs mit Länderkennzeichen GB über die HMRC Check a UK VAT number API v2.');
-                wenzel_offer_setting_save('hmrc_vat_environment',$hmrcEnvironment,'text','HMRC VAT Umgebung','Sandbox oder Produktion.');
-                wenzel_offer_setting_save('hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
-                wenzel_offer_setting_save('hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_report_subject',$subject,'text','Monatliche UID-/VAT-Prüfung: Betreff','Platzhalter: {month}, {status}, {valid}, {invalid}, {warnings}, {errors}.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_check_enabled',isset($_POST['hmrc_enabled'])?'1':'0','bool','HMRC VAT-Prüfung aktiv','Prüft britische VAT IDs mit Länderkennzeichen GB über die HMRC Check a UK VAT number API v2.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_environment',$hmrcEnvironment,'text','HMRC VAT Umgebung','Sandbox oder Produktion.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
                 if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){wenzel_hmrc_vat_clear_cached_token();}
                 Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
                 redirect('/admin/settings/monthly-vat-check?saved=1');
@@ -924,7 +926,7 @@ final class SystemAdministrationController extends AbstractController
             if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'save_pdf_debug') {
                 csrf_check();
                 $enabled = !empty($_POST['pdf_debug_logging_enabled']) ? '1' : '0';
-                wenzel_offer_setting_save(
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(),
                     'pdf_debug_logging_enabled',
                     $enabled,
                     'bool',
@@ -995,7 +997,7 @@ final class SystemAdministrationController extends AbstractController
             csrf_check();
             if ((string)($_POST['action'] ?? '') === 'rotate') {
                 $cronKey = bin2hex(random_bytes(32));
-                wenzel_offer_setting_save('system_cron_key', $cronKey, 'text', 'System-Cron-Schlüssel', 'Gemeinsamer Schlüssel für alle serverseitigen Cronjobs.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'system_cron_key', $cronKey, 'text', 'System-Cron-Schlüssel', 'Gemeinsamer Schlüssel für alle serverseitigen Cronjobs.');
                 Audit::log('system.cron_key_rotated', current_user_id(), 'offer_settings', 'system_cron_key');
                 redirect('/admin/system/cron-jobs?rotated=1');
             }
@@ -1025,8 +1027,8 @@ final class SystemAdministrationController extends AbstractController
                     $_SESSION['customer_defaults_error'] = implode(' ', $errors);
                     redirect('/admin/settings/customer-defaults?error=validation');
                 }
-                wenzel_offer_setting_save('customer_default_payment_terms_days', (string)(int)$paymentTermsDays, 'number', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.');
-                wenzel_offer_setting_save('customer_default_invoice_cycle_days', (string)(int)$invoiceCycleDays, 'number', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_payment_terms_days', (string)(int)$paymentTermsDays, 'number', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.');
+                \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'customer_default_invoice_cycle_days', (string)(int)$invoiceCycleDays, 'number', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.');
                 Audit::log('settings.customer_defaults.updated', current_user_id(), 'settings', 'customer_defaults', [
                     'payment_terms_days'=>(int)$paymentTermsDays,
                     'invoice_cycle_days'=>(int)$invoiceCycleDays,

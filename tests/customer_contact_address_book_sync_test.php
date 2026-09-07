@@ -5,8 +5,10 @@ $root = dirname(__DIR__);
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/CustomerContactController.php');
 $service = (string)file_get_contents($root.'/app/Services/CustomerContactAddressBookService.php');
-$oauth = (string)file_get_contents($root.'/app/Services/LeadMicrosoftOAuthService.php');
+$oauth = (string)file_get_contents($root.'/app/Http/Controller/LeadMicrosoftOAuthController.php');
 $legacy = (string)file_get_contents($root.'/public/index.php');
+$legacy .= file_get_contents(dirname(__DIR__).'/app/Services/M365ScopeService.php');
+
 $view = (string)file_get_contents($root.'/app/Views/customer-contacts/edit.php');
 $indexView = (string)file_get_contents($root.'/app/Views/customer-contacts/index.php');
 $addressBookView = (string)file_get_contents($root.'/app/Views/customer-contacts/address-book.php');
@@ -73,7 +75,7 @@ $expectations = [
     'last_status="error"' => $service,
     "'contacts' => 'openid profile email offline_access User.Read Contacts.ReadWrite'" => $legacy,
     "'contacts'" => $oauth,
-    "wenzel_m365_scope_join([(string)\$profile['scope'],'Contacts.ReadWrite'])" => $oauth,
+    "\App\Services\M365ScopeService::join([(string)\$profile['scope'],'Contacts.ReadWrite'])" => $oauth,
     "\$mode==='renew'||\$mode==='contacts'" => $oauth,
     'Adressbuch-Zugriff freigeben' => $view,
     'Änderungen ausstehend' => $view,

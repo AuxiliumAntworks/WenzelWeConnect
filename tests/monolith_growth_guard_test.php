@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 12746,
+    'public/index.php' => 9391,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -1135,5 +1135,235 @@ foreach (['offers/show','offers/block-edit','offers/form','offers/freight','offe
     $code = (string)file_get_contents($root.'/app/Views/'.$view.'.php');
     if (preg_match('/(?:OfferNumberService::|CooperationSchemaService::|CooperationTemplateService::|OfferSpotDispatcherService::|OfferSpotDispatcherSchemaService::|FreightPalletSchemaService::|LoadEquipmentCatalogService::labels|OfferPdfArchiveService::)/', $code)) {
         $fail('Angebotsgrundlagen müssen vor der View vorbereitet werden: '.$view);
+    }
+}
+
+// Kommunikation 07–09: Dienste/Adapter bleiben außerhalb des Frontcontrollers.
+$communicationRemoved = [
+    'wenzel_editorjs_to_plain_text',
+    'wenzel_mail_template_value_for_editor_block',
+    'wenzel_editorjs_apply_template_map',
+    'wenzel_editorjs_to_html_mail',
+    'wenzel_offer_mail_template_plain_from_html',
+    'wenzel_offer_mail_template_signature_linebreaks',
+    'wenzel_mail_template_textarea_value',
+    'wenzel_mail_font_size_pt',
+    'wenzel_mail_font_size_css',
+    'wenzel_mail_base_style',
+    'wenzel_mail_signature_style',
+    'wenzel_mail_body_with_eyebrow',
+    'wenzel_mail_body_without_eyebrow',
+    'wenzel_mail_extract_eyebrow',
+    'wenzel_mail_template_eyebrow',
+    'wenzel_mail_template_eyebrow_settings',
+    'wenzel_offer_mail_mode_eyebrow',
+    'wenzel_system_mail_template_logo_url',
+    'wenzel_system_mail_template_primary',
+    'wenzel_prepare_system_mail_body',
+    'wenzel_system_mail_plain_to_html',
+    'wenzel_system_mail_template_html',
+    'wenzel_offer_mail_template_map',
+    'wenzel_offer_mail_template_html',
+    'wenzel_offer_mail_template',
+    'wenzel_mail_signature_html',
+    'wenzel_mail_apply_global_signature',
+    'wenzel_lead_mail_template_map',
+    'wenzel_lead_mail_content_html',
+    'wenzel_lead_mail_template_html',
+    'wenzel_lead_m365_scope_standard',
+    'wenzel_lead_m365_scope_personal_mail',
+    'wenzel_lead_m365_scope_shared_mail',
+    'wenzel_lead_m365_scope_for_mode',
+    'wenzel_m365_scope_join',
+    'wenzel_m365_scope_has',
+    'wenzel_lead_m365_scope',
+    'wenzel_lead_m365_redirect_uri',
+    'wenzel_lead_m365_client_id',
+    'wenzel_lead_m365_client_secret',
+    'wenzel_lead_m365_tenant',
+    'wenzel_m365_mail_schema_ensure',
+    'wenzel_m365_token_key',
+    'wenzel_m365_token_encrypt',
+    'wenzel_m365_token_decrypt',
+    'wenzel_m365_token_claims',
+    'wenzel_m365_reconnect_profile',
+    'wenzel_m365_mail_save_connection',
+    'wenzel_m365_mail_migrate_legacy',
+    'wenzel_m365_mail_connections',
+    'wenzel_m365_mail_connection',
+    'wenzel_m365_mail_access_token',
+    'wenzel_lead_m365_connection',
+    'wenzel_lead_m365_save_connection',
+    'wenzel_lead_m365_access_token',
+    'wenzel_m365_profile_connections',
+    'wenzel_m365_profile_connection',
+    'wenzel_m365_profile_read',
+    'wenzel_m365_profile_save_connection',
+    'wenzel_m365_profile_text',
+    'wenzel_m365_profile_address',
+    'wenzel_m365_mail_ensure_personal_mailboxes',
+    'wenzel_m365_mailboxes',
+    'wenzel_m365_mailbox',
+    'wenzel_m365_mailbox_can_read',
+    'wenzel_m365_mailbox_graph_base',
+    'wenzel_m365_mail_message_url',
+    'wenzel_m365_graph_filter_string',
+    'wenzel_m365_shared_mailbox_resolve',
+    'wenzel_m365_shared_mailbox_verify_read',
+    'wenzel_m365_mail_preferences',
+    'wenzel_m365_mail_selection',
+    'wenzel_m365_mail_status',
+    'wenzel_m365_mail_save_last_selection',
+    'wenzel_m365_mail_folder_page_values',
+    'wenzel_m365_mail_folder_children',
+    'wenzel_m365_mail_folders_cache_key',
+    'wenzel_m365_mail_folders_invalidate_cache',
+    'wenzel_m365_mail_folders',
+    'wenzel_m365_sender_options',
+    'wenzel_m365_sender_selection',
+    'wenzel_m365_sender_save_last',
+    'wenzel_m365_sender_context',
+    'wenzel_m365_mail_render_selection',
+    'wenzel_m365_sender_select_html',
+    'wenzel_graph_request',
+    'wenzel_graph_request_multi_get',
+    'wenzel_graph_request_raw',
+    'wenzel_graph_binary_request',
+    'wenzel_http_post_form',
+    'wenzel_offer_mail_m365_client_secret',
+    'wenzel_m365_tenant',
+    'wenzel_m365_redirect_uri',
+    'wenzel_m365_scope',
+    'wenzel_m365_exchange_code',
+    'wenzel_m365_refresh_token',
+    'wenzel_m365_access_token',
+    'wenzel_valid_email_or_empty',
+    'wenzel_mail_address_list',
+    'wenzel_graph_recipients',
+    'wenzel_mail_csv_merge',
+    'wenzel_offer_default_reply_to',
+    'wenzel_user_send_as_email',
+    'wenzel_mail_sender_context',
+    'wenzel_offer_mail_transport_label',
+    'wenzel_mail_transport_label',
+    'wenzel_mail_build_text_message',
+    'wenzel_mail_build_mime_message',
+    'wenzel_mail_build_multi_mime',
+    'wenzel_mail_extract_inline_data_images',
+    'wenzel_graph_apply_sender',
+    'wenzel_m365_graph_send_message',
+    'wenzel_send_mail_graph_text',
+    'wenzel_send_mail_graph_pdf',
+    'wenzel_smtp_read',
+    'wenzel_smtp_command',
+    'wenzel_send_mail_smtp',
+    'wenzel_send_mail_smtp_text',
+    'wenzel_smtp_connection_test',
+    'wenzel_send_mail_text',
+    'wenzel_send_mail_with_pdf',
+    'wenzel_send_mail_with_attachments',
+    'wenzel_offer_setting_type',
+    'wenzel_offer_setting_save',
+];
+foreach ($communicationRemoved as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $foundationRuntime)) {
+        $fail('Entfernter Kommunikationshelfer wird wieder verwendet: '.$name);
+    }
+}
+foreach ([
+    'M365ConnectionSchemaService', 'M365ConnectionService', 'M365ConnectionTokenService',
+    'M365LegacyCalendarConnectionService', 'M365ProfileService', 'M365MailboxService',
+    'M365SharedMailboxService', 'M365SelectionService', 'M365SenderService',
+    'M365SystemConnectionService', 'M365UserOAuthConfig', 'LeadMailAccountService', 'MailTemplateSettingsService',
+] as $service) {
+    $file = $root.'/app/Services/'.$service.'.php';
+    if (!is_file($file)) { $fail('Kommunikationsdienst fehlt: '.$service); }
+    $code = (string)file_get_contents($file);
+    if (preg_match('/\$_(?:GET|POST|REQUEST|SERVER|FILES)\b|\bcurrent_user_id\s*\(|Database::pdo\s*\(|\b(?:header|redirect|page_start)\s*\(|\bexit\b/', $code)) {
+        $fail('Kommunikationsdienste müssen Verbindung, Akteur und Eingaben explizit erhalten: '.$service);
+    }
+}
+foreach (['SystemMailRenderer','MailSignatureRenderer','M365MailboxRenderer'] as $renderer) {
+    $code = (string)file_get_contents($root.'/app/Views/'.$renderer.'.php');
+    if (preg_match('/Database::|offer_setting|->(?:prepare|query|exec)\s*\(/', $code)) {
+        $fail('Mailrenderer dürfen keine Daten beschaffen: '.$renderer);
+    }
+}
+foreach (['MailTemplateSettingsController','LeadMailAccountController','LeadMicrosoftOAuthController'] as $controller) {
+    $code = (string)file_get_contents($root.'/app/Http/Controller/'.$controller.'.php');
+    if (preg_match('/->(?:prepare|query|exec)\s*\(/', $code)) { $fail('Mailcontroller enthält wieder SQL: '.$controller); }
+}
+foreach (['MailTransport','MailMessage','MailDeliveryService','MailTransportFactory','MailMimeBuilder','PhpMailTransport','SmtpMailTransport','SmtpConnection','SmtpSocketConnection','GraphMailTransport','GraphClient','GraphHttpTransport','CurlGraphHttpTransport'] as $service) {
+    if (!is_file($root.'/app/Services/'.$service.'.php')) { $fail('Mail-/Graph-Adapter fehlt: '.$service); }
+}
+
+// Pakete 10–12: Signaturen, Freigaben und Angebotsversand bleiben außerhalb des Frontcontrollers.
+foreach ([
+    'wenzel_user_mail_schema_ensure',
+    'wenzel_signature_schema_ensure',
+    'wenzel_signature_field_definitions',
+    'wenzel_signature_field_rules',
+    'wenzel_signature_save_field_rules',
+    'wenzel_signature_logo_options',
+    'wenzel_signature_ad_status_label',
+    'wenzel_signature_default_template_html',
+    'wenzel_signature_style_attribute',
+    'wenzel_signature_prepare_outlook_html',
+    'wenzel_signature_normalize_template_html',
+    'wenzel_signature_render_plain',
+    'wenzel_signature_template_html',
+    'wenzel_signature_save_template_html',
+    'wenzel_signature_render_html',
+    'wenzel_signature_website_values',
+    'wenzel_signature_user_defaults',
+    'wenzel_signature_user_values',
+    'wenzel_signature_effective_values',
+    'wenzel_signature_save_user_values',
+    'wenzel_signature_values_from_m365_profile',
+    'wenzel_signature_import_m365_profile',
+    'wenzel_signature_ad_writeback_attributes',
+    'wenzel_signature_ad_writeback_payload',
+    'wenzel_signature_graph_system_access_token',
+    'wenzel_signature_graph_system_roles',
+    'wenzel_signature_graph_system_has_role',
+    'wenzel_signature_graph_user_identifier',
+    'wenzel_signature_writeback_to_ad',
+    'wenzel_offer_company_signature_values',
+    'wenzel_offer_waiting_approval_status_schema_ensure',
+    'wenzel_offer_approval_schema_ensure',
+    'wenzel_offer_approval_rows',
+    'wenzel_offer_current_user_approval_contact_ids',
+    'wenzel_offer_approval_contacts',
+    'wenzel_offer_approval_status_meta',
+    'wenzel_offer_approval_status',
+    'wenzel_offer_customer_send_allowed',
+    'wenzel_approval_note_plain',
+    'wenzel_approval_note_html',
+    'wenzel_offer_approval_log',
+    'wenzel_offer_approval_url',
+    'wenzel_offer_approval_request_mail',
+    'wenzel_offer_approval_granted_mail',
+    'wenzel_mark_offer_delivered',
+    'wenzel_offer_store_source_mail',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\s*\(/', $frontController.$appCallers)) {
+        $fail('Extrahierter Signatur-/Freigabe-/Versandhelfer darf nicht zurückkehren: '.$name);
+    }
+}
+foreach ([
+    'UserSignatureSchemaService','UserSignatureService','SignatureFieldService','SignatureTemplateService',
+    'SignatureSettingsService','SignatureM365ProfileService','SignatureAdWritebackService','OfferCompanySignatureService',
+    'OfferApprovalSchemaService','OfferApprovalDataService','OfferApprovalLogService','OfferApprovalActionService','OfferApprovalPageService','OfferApprovalNotificationService',
+    'OfferStatusTransitionService','OfferMailPageService','OfferMailRequestService','OfferMailSendService','OfferMailLogService','OfferMailCopyService','OfferMailConsequenceService','OfferSalesNotificationService','OfferDeliveryStatusService','OfferSourceMailStorageService',
+] as $class) {
+    $source = (string)file_get_contents($root.'/app/Services/'.$class.'.php');
+    if ($source === '' || preg_match('/\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b|(?:current_user_id|redirect|http_response_code)\s*\(|Database::pdo\s*\(|Auth::/', $source)) {
+        $fail('Kommunikationsdienst benötigt explizite Eingaben, PDO und Akteur: '.$class);
+    }
+}
+foreach (['UserSignatureRenderer.php','users/signature.php','settings/signatures.php','offers/approval.php','offers/send-mail.php','offers/mail-unavailable.php'] as $view) {
+    $source = (string)file_get_contents($root.'/app/Views/'.$view);
+    if ($source === '' || preg_match('/Database::|->(?:query|prepare|execute)\s*\(|offer_setting_value\s*\(/', $source)) {
+        $fail('Signatur-/Freigabe-/Mailview benötigt vorbereitete Daten: '.$view);
     }
 }

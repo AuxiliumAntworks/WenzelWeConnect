@@ -14,7 +14,7 @@ page_start('Lead intern senden', 'PDF-Bericht und Lead-Dokumente intern weiterle
         <div class="w-actions"><a class="uk-button uk-button-default" href="/admin/leads/show?id=<?= (int) $leadId ?>">Zurück</a><a class="uk-button uk-button-default" href="/admin/settings/mail-templates#lead-internal-mail-template"><span uk-icon="settings"></span> Mailvorlage</a></div>
     </div>
     <div class="uk-grid-small" uk-grid>
-        <div class="uk-width-1-1"><?= wenzel_m365_sender_select_html($senderOptions, $senderSelected) ?></div>
+        <div class="uk-width-1-1"><?= \App\Views\M365MailboxRenderer::senderSelect($senderOptions, $senderSelected) ?></div>
         <div class="uk-width-1-1"><label>Empfänger aus Ansprechpartnern *</label>
             <?php if ($contactRecipients): ?>
                 <div class="w-recipient-toolbar"><input class="uk-input w-recipient-search" type="search" placeholder="Ansprechpartner suchen ..." data-recipient-search><button type="button" class="uk-button uk-button-default uk-button-small" data-recipient-select-all>Alle sichtbaren auswählen</button><button type="button" class="uk-button uk-button-default uk-button-small" data-recipient-clear>Auswahl löschen</button></div>

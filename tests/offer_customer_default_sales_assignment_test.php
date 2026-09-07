@@ -19,20 +19,10 @@ foreach ([
     }
 }
 
-foreach ([
-    'assignCustomerDefaultSalesContact',
-    'OfferContactDefaultService::customerContactIds',
-    "!empty(\$saved['is_new'])",
-    "'role'=>'sales'",
-    "'show_on_pdf'=>1",
-] as $needle) {
+foreach (['SalesAssignmentService::fromOfferForm', "!empty(\$saved['is_new'])"] as $needle) {
     if (!str_contains($assignmentService, $needle)) {
-        throw new RuntimeException('customer default sales assignment missing: '.$needle);
+        throw new RuntimeException('Customer inheritance integration missing: '.$needle);
     }
-}
-
-if (!str_contains($assignmentService, 'if(!$isNew')) {
-    throw new RuntimeException('customer default sales assignment must only run for new offers');
 }
 
 if (!str_contains($customerShowView, "\$customerOfferContactsManageLink = Auth::can('offers.blocks')")) {

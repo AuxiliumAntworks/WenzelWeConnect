@@ -26,7 +26,7 @@ $actions = [
 foreach ($actions as $path => $method) {
     $assert(str_contains($routes, "\$router->post('".$path."', [CustomerController::class, '".$method."'], 'customers.edit');"), 'Deklarative POST-Route fehlt: '.$path);
     $assert(str_contains($controller, 'public function '.$method.'(): void'), 'Controller-Methode fehlt: '.$method);
-    $assert(str_contains($service, 'public function '.$method.'(): void'), 'Service-Methode fehlt: '.$method);
+    $assert($method === 'saveDefaultOfferContacts' ? str_contains($controller, 'CustomerOfferContactService') : str_contains($service, 'public function '.$method.'(): void'), 'Service-Methode fehlt: '.$method);
     $assert(!str_contains($legacy, "if (\$path === '".$path."')"), 'Legacy-Aktionsblock ist noch vorhanden: '.$path);
 }
 $assert(str_contains($service, "Auth::requirePermission('customers.edit')"), 'Berechtigungsprüfung fehlt im Kundenaktions-Service.');
