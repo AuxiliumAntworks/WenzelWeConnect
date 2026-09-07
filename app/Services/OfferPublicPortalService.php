@@ -43,7 +43,7 @@ final class OfferPublicPortalService
                 $pdo->prepare('UPDATE offers SET '.$updates.' WHERE id=:id')->execute([':status'=>$newStatus, ':response_status'=>$action, ':reason'=>$reason, ':id'=>(int)$offer['id']]);
                 if ($action === 'accepted') {
                     try {
-                        wenzel_offer_archive_pdf_snapshot($pdo, (int)$offer['id'], 'accepted');
+                        \App\Services\OfferPdfArchiveService::snapshot($pdo, (int)$offer['id'], 'accepted', \current_user_id());
                     } catch (Throwable $archiveError) {
                         error_log('Customer accepted offer PDF archive failed for offer '.(int)$offer['id'].': '.$archiveError->getMessage());
                         try {

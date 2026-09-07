@@ -15,6 +15,18 @@ final class OfferShowDataService
         $defaults=['email'=>'','phone'=>'','customer_email'=>'','customer_phone'=>'','contact_email'=>'','contact_phone'=>'','contact_mobile'=>'','contact_position'=>'','contact_department'=>'','hidden_at'=>'','hidden_by'=>'','hidden_reason'=>''];$offer=array_replace($defaults,$offer);$offer['email']=trim((string)$offer['email'])?:$offer['customer_email'];$offer['phone']=trim((string)$offer['phone'])?:$offer['customer_phone'];foreach(['title','project_name','customer_name'] as $field)$offer[$field]=\wenzel_display_text((string)($offer[$field]??''));return $offer;
     }
 
+    public function comments(PDO $pdo, int $offerId): array
+    {
+        $leads = OfferCommentService::forOffer($pdo, $offerId);
+        $notes = OfferNoteService::forOffer($pdo, $offerId, 12);
+        foreach ($leads as &$lead) {
+            // The existing lead status catalog remains the source of display labels.
+            $lead['status_label'] = \wenzel_lead_status_label((string)($lead['status_code'] ?? 'open'));
+        }
+        unset($lead);
+        return ['notes' => $notes, 'leads' => $leads, 'count' => count($notes) + count($leads)];
+    }
+
     public function sections(PDO $pdo,int $id): array
     {
         $items=$blocks=$available=$freight=[];$check=['required'=>[],'warnings'=>[],'ready'=>false,'missing_count'=>0];$errors=[];

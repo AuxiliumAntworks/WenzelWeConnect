@@ -38,9 +38,7 @@ $assert(str_contains($view, "\$rate((int)\$dataset[\$key], (int)\$dataset['total
 $assert(str_contains($view, "\$rate(\$count, (int)\$dataset['lost'])"), 'Prozentwert neben den Ablehnungsgründen fehlt.');
 $assert(str_contains($view, 'Entwürfe sowie lediglich angelegte oder freigegebene Angebote sind ausgeschlossen'), 'Fachliche Vergleichsbasis wird nicht erklärt.');
 
-if (!function_exists('wenzel_offer_status_key')) {
-    function wenzel_offer_status_key(string $value): string { return strtolower(trim($value)); }
-}
+require_once $root.'/app/bootstrap.php';
 require_once $root.'/app/Services/CustomerOfferAnalysisService.php';
 $q4 = \App\Services\CustomerOfferAnalysisService::range(2025, 'q4');
 $assert($q4['start'] === '2025-10-01' && $q4['end'] === '2026-01-01', 'Q4-Grenzen sind nicht jahresübergreifend korrekt.');

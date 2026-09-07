@@ -60,7 +60,7 @@ final class PublicOfferAssetService
             exit('Angebot nicht gefunden oder Link nicht mehr aktiv.');
         }
         try {
-            [, $filename, $pdf] = wenzel_offer_pdf_binary_for_mail((int) $offer['id']);
+            [, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), (int) $offer['id']);
             try {
                 wenzel_track_offer_public_pdf_access($offer, $filename, strlen($pdf));
             } catch (Throwable $trackingError) {

@@ -6,6 +6,7 @@ namespace App\Services;
 use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
+use App\Views\OfferTrashRenderer;
 use Throwable;
 
 final class OfferLifecycleActionService
@@ -18,14 +19,12 @@ final class OfferLifecycleActionService
         $reason = trim((string)($_POST['hidden_reason'] ?? ''));
         $return = trim((string)($_POST['return_to'] ?? 'list'));
         try {
-            wenzel_offer_move_to_trash($pdo, $offerId, (int)(current_user_id() ?: 0), $reason);
+            OfferTrashService::hide($pdo, $offerId, (int)(current_user_id() ?: 0), $reason);
             if ($return === 'show') { redirect('/admin/offers/trash?hidden=1'); }
             redirect('/admin/offers?hidden=1');
         } catch (Throwable $e) {
-            page_start('Angebot ausblenden fehlgeschlagen', 'Das Angebot konnte nicht in den Papierkorb verschoben werden.');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Ausblenden fehlgeschlagen</h3><p>'.e($e->getMessage()).'</p></div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'">Zurück zum Angebot</a> <a class="uk-button uk-button-default" href="/admin/offers">Zur Übersicht</a></p>';
-            page_end(); exit;
+            echo OfferTrashRenderer::actionError(false, $offerId, $e->getMessage());
+            exit;
         }
     }
 
@@ -35,54 +34,35 @@ final class OfferLifecycleActionService
         $pdo = Database::pdo();
         $offerId = (int)($_POST['offer_id'] ?? 0);
         try {
-            wenzel_offer_restore_from_trash($pdo, $offerId, (int)(current_user_id() ?: 0));
+            OfferTrashService::restore($pdo, $offerId, (int)(current_user_id() ?: 0));
             redirect('/admin/offers/show?id='.(int)$offerId.'&restored=1');
         } catch (Throwable $e) {
-            page_start('Wiederherstellen fehlgeschlagen', 'Das Angebot konnte nicht aus dem Papierkorb wiederhergestellt werden.');
-            echo '<div class="uk-alert-danger" uk-alert><h3>Wiederherstellen fehlgeschlagen</h3><p>'.e($e->getMessage()).'</p></div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/trash">Zum Papierkorb</a></p>';
-            page_end(); exit;
-        }
-    }
-
-    public function clone(string $path): void
-    {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
-        $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
-        if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
-        try {
-            $newId = wenzel_offer_clone_as_version($pdo, $sourceId, $path === '/admin/offers/duplicate' ? 'duplicate' : 'version');
-            redirect('/admin/offers/edit?id='.$newId.'&saved=1');
-        } catch (Throwable $e) {
-            page_start('Angebot konnte nicht kopiert werden', 'Version/Duplikat fehlgeschlagen.');
-            echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$sourceId.'">Zurück</a></p>';
-            page_end(); exit;
+            echo OfferTrashRenderer::actionError(true, $offerId, $e->getMessage());
+            exit;
         }
     }
 
     public function updateStatus(): void
     {
         require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); csrf_check();
-        wenzel_offer_rejection_schema_ensure($pdo);
+        \App\Services\OfferRejectionSchemaService::ensure($pdo);
         $offerId=(int)($_POST['offer_id'] ?? 0);
-        $newStatus=wenzel_offer_status_key((string)($_POST['status'] ?? ''));
-        $options=wenzel_offer_status_options($pdo);
+        $newStatus=\App\Services\OfferStatusService::key((string)($_POST['status'] ?? ''));
+        $options=\App\Services\OfferStatusService::options($pdo);
         if ($offerId <= 0 || !isset($options[$newStatus])) { redirect('/admin/offers/show?id='.$offerId.'&status_error=1'); }
         $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $st->execute([':id'=>$offerId]); $offer=$st->fetch();
         if (!$offer) { redirect('/admin/offers?status_error=missing'); }
-        $oldStatus=wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
+        $oldStatus=\App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
         $rejectionReasonId=0; $rejectionReasonLabel=''; $rejectionNote='';
         if ($newStatus === 'rejected') {
             $rejectionReasonId=(int)($_POST['rejection_reason_id'] ?? 0);
             $rejectionNote=trim((string)($_POST['rejection_note'] ?? ''));
-            $reasonStmt=$pdo->prepare('SELECT id,label FROM offer_rejection_reasons WHERE id=:id AND is_active=1 LIMIT 1');
-            $reasonStmt->execute([':id'=>$rejectionReasonId]);
-            $reasonRow=$reasonStmt->fetch();
+            $reasonRow=OfferRejectionService::activeReason($pdo, $rejectionReasonId);
             if (!$reasonRow) { redirect('/admin/offers/show?id='.$offerId.'&status_error=rejection_reason#offer-rejection-modal'); }
             $rejectionReasonLabel=trim((string)$reasonRow['label']);
             if (mb_strlen($rejectionNote, 'UTF-8') > 4000) { $rejectionNote=mb_substr($rejectionNote,0,4000,'UTF-8'); }
         }
-        $unlockingForEdit = wenzel_offer_status_is_edit_locked($oldStatus) && !wenzel_offer_status_is_edit_locked($newStatus);
+        $unlockingForEdit = \App\Services\OfferStatusService::isEditLocked($oldStatus) && !\App\Services\OfferStatusService::isEditLocked($newStatus);
         $sets = ['status=:status','updated_by=:uid','updated_at=NOW()'];
         $params = [':status'=>$newStatus,':uid'=>current_user_id(),':id'=>$offerId];
         if ($newStatus === 'rejected') {
@@ -111,10 +91,10 @@ final class OfferLifecycleActionService
         }
         $archiveError='';
         if ($newStatus === 'sent' && $oldStatus !== 'sent') {
-            try { wenzel_offer_archive_pdf_snapshot($pdo, $offerId, 'sent'); }
+            try { \App\Services\OfferPdfArchiveService::snapshot($pdo, $offerId, 'sent', \current_user_id()); }
             catch (Throwable $e) { $archiveError=$e->getMessage(); error_log('Manual sent status PDF archive failed: '.$archiveError); }
         }
-        Audit::log('offer.status.changed', current_user_id(), 'offer', (string)$offerId, ['from'=>$oldStatus,'to'=>$newStatus,'edit_locked'=>wenzel_offer_status_is_edit_locked($newStatus),'approval_reset'=>$unlockingForEdit,'rejection_reason_id'=>$rejectionReasonId ?: null,'rejection_reason'=>$rejectionReasonLabel ?: null,'rejection_note'=>$rejectionNote ?: null,'pdf_archive_error'=>$archiveError]);
+        Audit::log('offer.status.changed', current_user_id(), 'offer', (string)$offerId, ['from'=>$oldStatus,'to'=>$newStatus,'edit_locked'=>\App\Services\OfferStatusService::isEditLocked($newStatus),'approval_reset'=>$unlockingForEdit,'rejection_reason_id'=>$rejectionReasonId ?: null,'rejection_reason'=>$rejectionReasonLabel ?: null,'rejection_note'=>$rejectionNote ?: null,'pdf_archive_error'=>$archiveError]);
         redirect('/admin/offers/show?id='.$offerId.'&status_saved=1'.($archiveError!==''?'&pdf_archive_error=1':($newStatus==='sent'&&$oldStatus!=='sent'?'&pdf_archived=1':'')));
     }
 
@@ -127,13 +107,11 @@ final class OfferLifecycleActionService
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { redirect('/admin/offers'); }
         csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
-        $commentText = wenzel_offer_comment_plain_text((string)($_POST['comment_text'] ?? ''));
-        $commentText = preg_replace('/[\t ]+\R/u', "\n", $commentText) ?? $commentText;
-        $commentText = preg_replace('/\R{3,}/u', "\n\n", $commentText) ?? $commentText;
+        $commentText = OfferCommentService::normalizeForStorage((string)($_POST['comment_text'] ?? ''));
         if ($offerId < 1) { http_response_code(400); exit('Angebot fehlt.'); }
         if ($commentText === '') { redirect('/admin/offers/show?id='.$offerId.'&offer_comment_error=empty#offer-comments'); }
         try {
-            $leadId = wenzel_offer_comment_create_lead($pdo, $offerId, $commentText, (int)(current_user_id() ?: 0));
+            $leadId = OfferCommentService::createLead($pdo, $offerId, $commentText, (int)(current_user_id() ?: 0), wenzel_absolute_admin_url('/admin/offers/show?id='.$offerId));
             redirect('/admin/offers/show?id='.$offerId.'&offer_comment_saved=1&lead_id='.(int)$leadId.'#offer-comments');
         } catch (Throwable $e) {
             error_log('Offer comment lead create failed: '.$e->getMessage());
@@ -150,13 +128,11 @@ final class OfferLifecycleActionService
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { redirect('/admin/offers'); }
         csrf_check();
         $offerId = (int)($_POST['offer_id'] ?? 0);
-        $noteText = wenzel_offer_comment_plain_text((string)($_POST['comment_text'] ?? ''));
-        $noteText = preg_replace('/[\t ]+\R/u', "\n", $noteText) ?? $noteText;
-        $noteText = preg_replace('/\R{3,}/u', "\n\n", $noteText) ?? $noteText;
+        $noteText = OfferCommentService::normalizeForStorage((string)($_POST['comment_text'] ?? ''));
         if ($offerId < 1) { http_response_code(400); exit('Angebot fehlt.'); }
         if ($noteText === '') { redirect('/admin/offers/show?id='.$offerId.'&offer_note_error=empty#offer-comments'); }
         try {
-            $noteId = wenzel_offer_note_create($pdo, $offerId, $noteText, (int)(current_user_id() ?: 0));
+            $noteId = OfferNoteService::create($pdo, $offerId, $noteText, (int)(current_user_id() ?: 0));
             redirect('/admin/offers/show?id='.$offerId.'&offer_note_saved=1&note_id='.(int)$noteId.'#offer-comments');
         } catch (Throwable $e) {
             error_log('Offer note create failed: '.$e->getMessage());

@@ -61,66 +61,6 @@ use App\Views\OfferContactCardRenderer;
         };
     }
 
-    // v1228: Angebotskommentare werden direkt als Leads mit Kunden- und Angebotsbezug geführt.
-    $offerCommentLeads = [];
-    try {
-        wenzel_leads_schema_ensure($pdo);
-        $offerCommentWhere = ['l.offer_id=:offer_id', 'l.source="offer_comment"'];
-        if (db_column_exists('leads', 'deleted_at')) { $offerCommentWhere[] = 'l.deleted_at IS NULL'; }
-        $offerCommentStmt = $pdo->prepare('SELECT l.*, u.name AS user_name FROM leads l LEFT JOIN users u ON u.id=l.created_by WHERE '.implode(' AND ', $offerCommentWhere).' ORDER BY l.created_at DESC, l.id DESC LIMIT 12');
-        $offerCommentStmt->execute([':offer_id' => (int)$o['id']]);
-        $offerCommentLeads = $offerCommentStmt->fetchAll() ?: [];
-    } catch (Throwable $e) {
-        error_log('Offer comment leads could not be loaded: '.$e->getMessage());
-        $offerCommentLeads = [];
-    }
-    $offerNotes = [];
-    try {
-        $offerNotes = wenzel_offer_notes($pdo, (int)$o['id'], 12);
-    } catch (Throwable $e) {
-        error_log('Offer notes could not be loaded: '.$e->getMessage());
-        $offerNotes = [];
-    }
-    // v1359: Kommentare und Angebotsnotizen werden als klar getrennte, kompakte Chronik dargestellt.
-    // Die Textausgabe verwendet bewusst kein white-space:pre-wrap, da nl2br()/Editor.js
-    // sonst doppelte Zeilenabstände erzeugen kann.
-    $offerCommentsHtml = '<div class="wc-card wc-offer-comments">';
-    $offerCommentsHtml .= '<div class="wc-offer-comments__header"><div><div class="wc-offer-comments__eyebrow">Kommunikation</div><h2 class="wc-offer-comments__title">Kommentare und Notizen</h2><p class="wc-offer-comments__subtitle">Eine Angebotsnotiz bleibt nur im Angebot. Ein Lead-Kommentar wird zusätzlich in der Kunden- und Lead-Historie geführt.</p></div><a class="wc-button wc-button--secondary" href="/admin/leads?offer_id='.(int)$o['id'].'"><span uk-icon="history"></span> Leads zum Angebot</a></div>';
-    $offerLeadAction = '/admin/offers/comment-create/';
-    $offerNoteAction = '/admin/offers/note-create/';
-    $offerCommentSubmitJs = '(function(btn,action,label){var f=btn.form||document.getElementById("offerCommentCreateForm");var t=document.getElementById("offerCommentText");var s=document.getElementById("offerCommentSubmitState");var v=(t&&t.value?t.value:"").trim();if(!v){if(s){s.textContent="Bitte zuerst einen Kommentar oder eine Notiz eingeben.";}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"Bitte zuerst einen Kommentar oder eine Notiz eingeben.",status:"warning",pos:"bottom-right"});}else{alert("Bitte zuerst einen Kommentar oder eine Notiz eingeben.");}if(t){t.focus();}return false;}if(f){f.action=action;}if(s){s.textContent=label;}btn.disabled=true;btn.innerHTML=label;if(f){HTMLFormElement.prototype.submit.call(f);}return false;})(this,';
-    $offerNoteButtonOnclick = $offerCommentSubmitJs.json_encode($offerNoteAction, JSON_UNESCAPED_SLASHES).',"Notiz wird gespeichert …")';
-    $offerLeadButtonOnclick = $offerCommentSubmitJs.json_encode($offerLeadAction, JSON_UNESCAPED_SLASHES).',"Kommentar wird als Lead gespeichert …")';
-    $offerCommentsHtml .= '<form method="post" action="/admin/offers/comment-create/" class="wc-offer-comments__composer" id="offerCommentCreateForm" data-offer-comment-form="1">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><label class="wc-label" for="offerCommentText">Neuer Kommentar oder neue Notiz</label><textarea class="uk-textarea wc-textarea wc-offer-comments__textarea" id="offerCommentText" name="comment_text" placeholder="Kommentar, Rückmeldung oder interne Abstimmung zum Angebot erfassen …" rows="4" data-editorjs="off" data-plain-text="1"></textarea><div class="wc-offer-comments__composer-footer"><div class="wc-offer-comments__composer-help"><span uk-icon="info"></span><span><strong>Notiz:</strong> nur im Angebot sichtbar. <strong>Lead-Kommentar:</strong> zusätzlich mit Kunde und Angebot verknüpft.</span></div><div class="wc-offer-comments__buttons"><button class="wc-button wc-button--secondary" id="offerNoteSubmitButton" type="submit" formaction="/admin/offers/note-create/" onclick="'.e($offerNoteButtonOnclick).'"><span uk-icon="file-edit"></span> Als Notiz speichern</button><button class="wc-button wc-button--primary" id="offerCommentSubmitButton" type="submit" formaction="/admin/offers/comment-create/" onclick="'.e($offerLeadButtonOnclick).'"><span uk-icon="plus-circle"></span> Als Lead-Kommentar speichern</button></div></div><div class="wc-form-message" id="offerCommentSubmitState" aria-live="polite"></div></form><script>(function(){var f=document.getElementById("offerCommentCreateForm");if(!f)return;var t=document.getElementById("offerCommentText"),s=document.getElementById("offerCommentSubmitState");function warn(){if(s){s.textContent="Bitte zuerst einen Kommentar oder eine Notiz eingeben.";}if(window.UIkit&&UIkit.notification){UIkit.notification({message:"Bitte zuerst einen Kommentar oder eine Notiz eingeben.",status:"warning",pos:"bottom-right"});}else{alert("Bitte zuerst einen Kommentar oder eine Notiz eingeben.");}if(t)t.focus();}f.addEventListener("submit",function(ev){var val=(t&&t.value?t.value:"").trim();if(!val){ev.preventDefault();warn();return false;}var btn=ev.submitter||null;if(btn&&!btn.disabled){btn.disabled=true;btn.innerHTML=(btn.id==="offerNoteSubmitButton"?"Notiz wird gespeichert …":"Kommentar wird als Lead gespeichert …");}if(s){s.textContent=(btn&&btn.id==="offerNoteSubmitButton"?"Notiz wird gespeichert …":"Kommentar wird als Lead gespeichert …");}});})();</script>';
-    if ($offerNotes || $offerCommentLeads) {
-        $offerCommentsHtml .= '<div class="wc-offer-comments__history" aria-label="Kommentar- und Notizverlauf">';
-        if ($offerNotes) {
-            $offerCommentsHtml .= '<div class="wc-offer-comments__section"><div class="wc-offer-comments__section-title"><span>Angebotsnotizen</span><span class="wc-badge wc-badge--neutral">'.count($offerNotes).'</span></div><div class="wc-offer-comments__feed">';
-            foreach ($offerNotes as $offerNote) {
-                $noteText = trim((string)($offerNote['note_text'] ?? ''));
-                $noteUser = trim((string)($offerNote['user_name'] ?? ''));
-                $noteCreated = $fmtDateTime($offerNote['created_at'] ?? '');
-                $offerCommentsHtml .= '<article class="wc-offer-comment wc-offer-comment--note"><div class="wc-offer-comment__icon" aria-hidden="true"><span uk-icon="file-edit"></span></div><div class="wc-offer-comment__body"><header class="wc-offer-comment__header"><div><div class="wc-offer-comment__type">Angebotsnotiz</div><div class="wc-offer-comment__scope">Nur in diesem Angebot sichtbar</div></div><div class="wc-offer-comment__meta"><span><span uk-icon="user"></span> '.e($noteUser !== '' ? $noteUser : 'Benutzer unbekannt').'</span><time><span uk-icon="clock"></span> '.e($noteCreated).'</time></div></header><div class="wc-offer-comment__content">'.wenzel_offer_comment_html($noteText, '<span class="w-muted">Kein Notiztext gespeichert.</span>').'</div></div></article>';
-            }
-            $offerCommentsHtml .= '</div></div>';
-        }
-        if ($offerCommentLeads) {
-            $offerCommentsHtml .= '<div class="wc-offer-comments__section"><div class="wc-offer-comments__section-title"><span>Lead-Kommentare</span><span class="wc-badge wc-badge--neutral">'.count($offerCommentLeads).'</span></div><div class="wc-offer-comments__feed">';
-            foreach ($offerCommentLeads as $commentLead) {
-                $commentLeadId = (int)($commentLead['id'] ?? 0);
-                $commentText = trim((string)($commentLead['description'] ?? ''));
-                $commentUser = trim((string)($commentLead['user_name'] ?? ''));
-                $commentCreated = $fmtDateTime($commentLead['created_at'] ?? '');
-                $commentStatus = wenzel_lead_status_label((string)($commentLead['status_code'] ?? 'open'));
-                $offerCommentsHtml .= '<article class="wc-offer-comment wc-offer-comment--lead"><div class="wc-offer-comment__icon" aria-hidden="true"><span uk-icon="comment"></span></div><div class="wc-offer-comment__body"><header class="wc-offer-comment__header"><div><div class="wc-offer-comment__type">Lead-Kommentar <span class="wc-offer-comment__reference">#'.(int)$commentLeadId.'</span></div><div class="wc-offer-comment__scope">Mit Kunde und Angebot verknüpft</div></div><div class="wc-offer-comment__meta"><span><span uk-icon="user"></span> '.e($commentUser !== '' ? $commentUser : 'Benutzer unbekannt').'</span><time><span uk-icon="clock"></span> '.e($commentCreated).'</time><span class="wc-badge wc-badge--info">'.e($commentStatus).'</span></div></header><div class="wc-offer-comment__content">'.wenzel_offer_comment_html($commentText, '<span class="w-muted">Kein Kommentartext gespeichert.</span>').'</div><footer class="wc-offer-comment__actions"><a class="wc-button wc-button--secondary wc-button--small" href="/admin/leads/show?id='.(int)$commentLeadId.'"><span uk-icon="arrow-right"></span> Lead öffnen</a></footer></div></article>';
-            }
-            $offerCommentsHtml .= '</div></div>';
-        }
-        $offerCommentsHtml .= '</div>';
-    } else {
-        $offerCommentsHtml .= '<div class="wc-empty wc-offer-comments__empty"><span uk-icon="comment"></span><strong class="wc-empty__title">Noch keine Kommentare oder Notizen</strong><span>Der erste Eintrag kann oben erfasst und wahlweise nur im Angebot oder zusätzlich als Lead gespeichert werden.</span></div>';
-    }
-    $offerCommentsHtml .= '</div>';
     $offerInternalNoteText = trim(editorjs_plain_text((string)($o['internal_note'] ?? '')));
     if ($offerInternalNoteText !== '') {
         $offerInternalNoteUpdated = $fmtDateTime($o['updated_at'] ?? '');
@@ -240,11 +180,6 @@ use App\Views\OfferContactCardRenderer;
     )));
     $approvalApproverLabel = $approvalApproverNames ? implode(', ', $approvalApproverNames) : 'keine Freigebenden';
     $currentStatusRaw = (string)($o['status'] ?? 'draft');
-    $currentStatusKey = wenzel_offer_status_key($currentStatusRaw);
-    if ($currentStatusKey !== '' && !isset($offerStatusOptions[$currentStatusKey])) {
-        $offerStatusOptions = [$currentStatusKey => (trim($currentStatusRaw) !== '' ? trim($currentStatusRaw) : $currentStatusKey)] + $offerStatusOptions;
-    }
-    $currentStatusLabel = (string)($offerStatusOptions[$currentStatusKey] ?? ($currentStatusRaw !== '' ? $currentStatusRaw : $currentStatusKey));
     $statusVisualMap = [
         'draft'=>['tone'=>'neutral','icon'=>'file-edit'],
         'calculation'=>['tone'=>'info','icon'=>'settings'],
@@ -258,8 +193,6 @@ use App\Views\OfferContactCardRenderer;
         'archived'=>['tone'=>'muted','icon'=>'folder'],
     ];
     $currentStatusVisual = $statusVisualMap[$currentStatusKey] ?? ['tone'=>'neutral','icon'=>'tag'];
-    wenzel_offer_rejection_schema_ensure($pdo);
-    $offerRejectionReasons=wenzel_offer_rejection_reasons($pdo,true);
     $offerCustomerSendAllowed = wenzel_offer_customer_send_allowed($o);
     $offerRejectionReasonLabel = trim((string)($o['rejection_reason_label'] ?? ''));
     $offerRejectionNoteText = trim((string)($o['rejection_note'] ?? ''));
@@ -268,9 +201,8 @@ use App\Views\OfferContactCardRenderer;
     $offerCustomerRejectionReason = trim((string)($o['customer_response_reason'] ?? ''));
     $offerCustomerRejectionAt = trim((string)($o['customer_response_at'] ?? ''));
     $offerCustomerRejectionVisible = ((string)($o['customer_response_status'] ?? '') === 'rejected' && $offerCustomerRejectionReason !== '');
-    $offerCommentCount = count($offerNotes) + count($offerCommentLeads);
     $offerCommentsShouldOpen = isset($_GET['offer_comment_saved']) || isset($_GET['offer_comment_error']) || isset($_GET['offer_note_saved']) || isset($_GET['offer_note_error']);
-    $offerCanCreateCooperation = wenzel_cooperation_offer_is_accepted($o);
+    $offerCanCreateCooperation = \App\Services\CooperationAgreementService::isAccepted($o);
     $offerCanDeleteCooperation = Auth::can('offers.edit');
     $offerOwnerName = trim((string)($o['owner_name'] ?? ''));
     $offerOwnerEmail = trim((string)($o['owner_email'] ?? ''));
@@ -282,19 +214,7 @@ use App\Views\OfferContactCardRenderer;
         $last = count($parts) > 1 ? mb_substr((string)$parts[count($parts) - 1], 0, 1) : '';
         return mb_strtoupper($first.$last);
     };
-    $cooperationAgreementId = 0;
-    $cooperationAgreementNumber = '';
-    try {
-        wenzel_cooperation_schema_ensure($pdo);
-        $kvStmt = $pdo->prepare('SELECT id, agreement_number FROM cooperation_agreements WHERE offer_id=:offer_id ORDER BY created_at DESC, id DESC LIMIT 1');
-        $kvStmt->execute([':offer_id'=>(int)$o['id']]);
-        $cooperationAgreementRow = $kvStmt->fetch() ?: [];
-        $cooperationAgreementId = (int)($cooperationAgreementRow['id'] ?? 0);
-        $cooperationAgreementNumber = (string)($cooperationAgreementRow['agreement_number'] ?? '');
-    } catch (Throwable $e) {
-        $cooperationAgreementId = 0;
-        $cooperationAgreementNumber = '';
-    }
+
 
     echo "\n<!-- WENZEL_BUILD:v1418_offer_rejection_modal -->\n";
     if (!empty($o['hidden_at'])) {
@@ -433,17 +353,6 @@ use App\Views\OfferContactCardRenderer;
     // Freigabe-Details bleiben auf /admin/offers/approval?id=...; die Angebotsseite zeigt den kompakten Status direkt in der Aktionsfläche.
 
 
-    $processorContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'processor');
-    $salesContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'sales');
-    $dispatcherContacts = \App\Services\OfferContactAssignmentService::contactsByRole((int)$o['id'], 'dispatcher');
-    if (!$dispatcherContacts) {
-        $spotDispatcherRecipients = wenzel_offer_spot_dispatcher_recipients($pdo, (int)$o['id']);
-        foreach ($spotDispatcherRecipients as $spotDispatcherRecipient) {
-            if (is_array($spotDispatcherRecipient)) {
-                $dispatcherContacts[] = $spotDispatcherRecipient + ['role_title'=>'Disposition', 'assignment_show_on_pdf'=>1];
-            }
-        }
-    }
     $customerCardName = $customerContactName !== '' ? $customerContactName : 'Nicht ausgewählt';
     $customerCardRole = trim((string)(($o['contact_position'] ?? '') ?: ($o['contact_department'] ?? '')));
     $customerCardPhone = trim((string)(($o['contact_mobile'] ?? '') ?: ($o['contact_phone'] ?? '')));
@@ -598,7 +507,7 @@ use App\Views\OfferContactCardRenderer;
         $sentEditOverrideInput = isset($sentEditOverrideInput) ? (string)$sentEditOverrideInput : '';
         echo '<style>.w-logistics-child-row td:first-child,.w-contact-child-row td:first-child{padding-left:26px}.w-logistics-child-row td:nth-child(2),.w-contact-child-row td:nth-child(2){padding-left:22px}.w-logistics-child-row,.w-contact-child-row{background:rgba(17,20,41,.018)}.w-child-arrow{display:inline-block;margin-right:6px;color:#82BC21;font-weight:800}.w-blocks-locked-table tbody tr{opacity:.50}.w-blocks-locked-table .w-table-actions .uk-button{pointer-events:none;opacity:.45;filter:grayscale(1)}.w-blocks-locked-table tbody tr:hover{background:transparent}.w-offer-block-number{white-space:nowrap;width:1%;min-width:58px}.w-offer-block-actions{white-space:nowrap;width:1%}.w-offer-block-actions .w-table-actions{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:4px}.w-icon-button{width:34px;min-width:34px;padding-left:0!important;padding-right:0!important;display:inline-flex;align-items:center;justify-content:center}</style>';
         if ($offerBlocksLocked) {
-            echo wenzel_offer_block_lock_warning_html((int)$o['id'], true);
+            echo $offerBlockLockWarningHtml;
         }
         if (isset($_GET['blocks_finished'])) {
             echo '<div class="uk-alert-success uk-margin-top" uk-alert>'.((int)$_GET['blocks_finished'] > 0 ? (int)$_GET['blocks_finished'].' Baustein(e) wurden als fertig markiert.' : 'Alle Bausteine waren bereits als fertig markiert.').'</div>';

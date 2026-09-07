@@ -265,7 +265,7 @@ final class FreightMatrixImportService
             return $pdo->withoutAudit(fn (PDO $db): int => $this->copyTariffMatrix($db, $sourceId, $overrides));
         }
 
-        wenzel_ensure_freight_pallet_height_column($pdo);
+        \App\Services\FreightPalletSchemaService::ensureHeight($pdo);
         $sourceStmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id LIMIT 1');
         $sourceStmt->execute([':id' => $sourceId]);
         $src = $sourceStmt->fetch();

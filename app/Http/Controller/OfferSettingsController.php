@@ -252,16 +252,21 @@ final class OfferSettingsController extends AbstractController
 
     public function offerStatuses(): void
     {
-        require_offers_ready();$pdo=Database::pdo();wenzel_offer_waiting_approval_status_schema_ensure($pdo);wenzel_ensure_offer_statuses_seeded();
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$keys=(array)($_POST['status_key']??[]);$labels=(array)($_POST['label']??[]);$sorts=(array)($_POST['sort_order']??[]);$active=(array)($_POST['is_active']??[]);$final=(array)($_POST['is_final']??[]);$customer=(array)($_POST['reminder_customer_enabled']??[]);$sales=(array)($_POST['reminder_sales_enabled']??[]);
-            $stmt=$pdo->prepare('INSERT INTO offer_statuses (status_key,label,sort_order,is_active,is_final,reminder_customer_enabled,reminder_sales_enabled,created_at,updated_at) VALUES (:key,:label,:sort,:active,:final,:customer,:sales,NOW(),NOW()) ON DUPLICATE KEY UPDATE label=VALUES(label),sort_order=VALUES(sort_order),is_active=VALUES(is_active),is_final=VALUES(is_final),reminder_customer_enabled=VALUES(reminder_customer_enabled),reminder_sales_enabled=VALUES(reminder_sales_enabled),updated_at=NOW()');
-            for($i=0,$max=max(count($keys),count($labels));$i<$max;$i++){$key=wenzel_offer_status_key((string)($keys[$i]??''));$label=trim((string)($labels[$i]??''));if($key===''&&$label!==''){$key=wenzel_offer_status_key($label);}if($key===''||$label===''){continue;}$stmt->execute([':key'=>$key,':label'=>$label,':sort'=>max(0,(int)($sorts[$i]??(($i+1)*10))),':active'=>isset($active[$i])?1:0,':final'=>isset($final[$i])?1:0,':customer'=>isset($customer[$i])?1:0,':sales'=>isset($sales[$i])?1:0]);}
-            $ids=(array)($_POST['rejection_reason_id']??[]);$reasonLabels=(array)($_POST['rejection_reason_label']??[]);$reasonSorts=(array)($_POST['rejection_reason_sort']??[]);$reasonActive=(array)($_POST['rejection_reason_active']??[]);$update=$pdo->prepare('UPDATE offer_rejection_reasons SET label=:label,sort_order=:sort,is_active=:active,updated_at=NOW() WHERE id=:id');$insert=$pdo->prepare('INSERT INTO offer_rejection_reasons (label,sort_order,is_active,created_at,updated_at) VALUES (:label,:sort,:active,NOW(),NOW())');
-            for($i=0,$max=max(count($ids),count($reasonLabels));$i<$max;$i++){$id=(int)($ids[$i]??0);$label=trim((string)($reasonLabels[$i]??''));if($label===''){continue;}$data=[':label'=>$label,':sort'=>max(0,(int)($reasonSorts[$i]??(($i+1)*10))),':active'=>isset($reasonActive[$i])?1:0];if($id>0){$data[':id']=$id;$update->execute($data);}else{$insert->execute($data);}}
+        require_offers_ready();
+        $pdo = Database::pdo();
+        wenzel_offer_waiting_approval_status_schema_ensure($pdo);
+        \App\Services\OfferStatusSchemaService::seed($pdo);
+        \App\Services\OfferRejectionSchemaService::ensure($pdo);
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            csrf_check();
+            \App\Services\OfferStatusService::save($pdo, $_POST);
+            \App\Services\OfferRejectionService::save($pdo, $_POST);
             redirect('/admin/settings/offer-statuses?saved=1');
         }
-        echo $this->render('settings/offer-statuses',['rows'=>$pdo->query('SELECT * FROM offer_statuses ORDER BY sort_order,label')->fetchAll(),'rejectionReasons'=>wenzel_offer_rejection_reasons($pdo,false)]);
+        echo $this->render('settings/offer-statuses', [
+            'rows'=>\App\Services\OfferStatusService::rows($pdo),
+            'rejectionReasons'=>\App\Services\OfferRejectionService::options($pdo, false),
+        ]);
     }
 
     public function offerScopedFreightNotice(): void
@@ -379,8 +384,8 @@ final class OfferSettingsController extends AbstractController
         require_offers_ready();
         \App\Services\FreightMatrixCatalogService::requireReady();
         $pdo = Database::pdo();
-        wenzel_ensure_freight_pallet_height_column($pdo);
-        wenzel_ensure_freight_pallet_short_label_column($pdo);
+        \App\Services\FreightPalletSchemaService::ensureHeight($pdo);
+        \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
 
         $offerId = (int)($_GET['offer_id'] ?? 0);
         $blockInstanceId = (int)($_GET['block_instance_id'] ?? 0);
@@ -427,7 +432,7 @@ final class OfferSettingsController extends AbstractController
 
     public function freight(): void
     {
-        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); wenzel_ensure_freight_pallet_height_column($pdo); \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo(); \App\Services\FreightPalletSchemaService::ensureHeight($pdo); \App\Services\OfferFreightMatrixSchemaService::ensure($pdo);
         try {
 
         $offerId = (int)($_GET['offer_id'] ?? $_POST['offer_id'] ?? 0);
@@ -489,9 +494,9 @@ final class OfferSettingsController extends AbstractController
             exit;
         }
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { wenzel_handle_sent_edit_unlock_param($pdo, $offerId); }
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { \App\Http\OfferEditAccess::handleUnlock($pdo, $offerId); }
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
 
         if ($blockInstanceId > 0) {
@@ -692,6 +697,10 @@ final class OfferSettingsController extends AbstractController
         });
 
         $freightBlockData = $blockInstanceId > 0 ? \App\Services\OfferBlockInstanceService::data($pdo, $blockInstanceId) : [];
+        try { $freightPalletTypes = \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo, true); }
+        catch (Throwable) { $freightPalletTypes = []; }
+        $basisPalletTypes = $lines && $zones && $customerRows
+            ? \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo) : [];
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {
@@ -704,7 +713,22 @@ final class OfferSettingsController extends AbstractController
             page_end(); exit;
         }
     }
-    public function numbering(): void { (new OfferNumberingSettingsService())->handle(); }
+    public function numbering(): void
+    {
+        require_login(); Auth::requirePermission('offers.templates'); require_offers_ready(); $pdo = Database::pdo();
+        \App\Services\OfferCompanyService::ensureSchema($pdo);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_check();
+            if (($_POST['settings_action'] ?? '') === 'save_companies') {
+                \App\Services\OfferCompanyService::saveSettings($pdo, $_POST, $_FILES);
+                redirect('/admin/settings/offer-numbering?saved=1#offer-companies');
+            }
+            OfferNumberingSettingsService::save($pdo, $_POST);
+            redirect('/admin/settings/offer-numbering?saved=1');
+        }
+        echo $this->render('settings/offer-numbering', OfferNumberingSettingsService::pageData($pdo));
+        exit;
+    }
     public function blockGroups(): void { (new OfferBlockGroupSettingsService())->handle(); }
     public function services(): void { (new OfferServicesSettingsService())->handle('/admin/settings/services'); }
     public function legacyServices(): void { (new OfferServicesSettingsService())->handle('/admin/offers/services'); }
@@ -1136,6 +1160,7 @@ final class OfferSettingsController extends AbstractController
             $zones = \App\Services\FreightMatrixCatalogService::zonesForSet($pdo, $setId);
             $zonePlzMap = \App\Services\FreightZoneLabelService::forZones($pdo, array_map(fn($z) => (int)$z['id'], $zones));
         }
+        $palletTypeOptions = \App\Services\LoadEquipmentCatalogService::activePalletRows($pdo);
         echo $this->render('settings/tariff-matrix', get_defined_vars());
     }
     public function legacyTariffMatrix(): never { $this->redirect('/admin/settings/tariff-matrix'); }
@@ -1162,7 +1187,7 @@ final class OfferSettingsController extends AbstractController
                     $palletName = (string)$palletType['name'];
                     $weightFrom = ($_POST['max_weight_from_kg'] ?? '') !== '' ? (float)$_POST['max_weight_from_kg'] : 0.0;
                     $weightTo = ($_POST['max_weight_to_kg'] ?? '') !== '' ? (float)$_POST['max_weight_to_kg'] : null;
-                    wenzel_ensure_freight_pallet_height_column($pdo);
+                    \App\Services\FreightPalletSchemaService::ensureHeight($pdo);
             $sourceStmt = $pdo->prepare('SELECT * FROM freight_tariff_sets WHERE id=:id LIMIT 1');
                     $sourceStmt->execute([':id'=>$sourceId]); $src=$sourceStmt->fetch();
                     if ($src && $countryCode !== '' && $name !== '') {
@@ -1185,7 +1210,7 @@ final class OfferSettingsController extends AbstractController
             }
 
             $sets=$pdo->query('SELECT s.*, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count FROM freight_tariff_sets s LEFT JOIN freight_tariff_zones z ON z.tariff_set_id=s.id LEFT JOIN freight_tariff_price_rows r ON r.tariff_set_id=s.id GROUP BY s.id ORDER BY s.country_code,s.pallet_type_code,s.max_weight_from_kg,s.name')->fetchAll();
-            if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
+            if (db_table_exists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
             $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
         echo $this->render('settings/matrix-admin', get_defined_vars());
     }

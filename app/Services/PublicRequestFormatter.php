@@ -15,7 +15,7 @@ final class PublicRequestFormatter
     public static function packageLabel(string $code): string {
         $legacy = ['euro_pallet'=>'Europalette 120 × 80 cm','one_way_pallet'=>'Einwegpalette','half_pallet'=>'Eurohalbpalette 80 × 60 cm','box_pallet'=>'Gitterbox','carton'=>'Karton / Paket','custom'=>'Sondermaß'];
         if (isset($legacy[$code])) { return $legacy[$code]; }
-        try { return offer_loading_unit_labels()[$code] ?? $code; } catch (Throwable) { return $code; }
+        try { return \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo())[$code] ?? $code; } catch (Throwable) { return $code; }
     }
 
     public static function equipmentOptions(): array { return ['ramp'=>'Rampe','forklift'=>'Stapler','tail_lift'=>'Ladebordwand benötigt','crane'=>'Kran / Sondergerät','other'=>'Sonstiges']; }

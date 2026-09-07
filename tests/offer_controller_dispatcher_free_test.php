@@ -10,5 +10,5 @@ foreach(['/admin/offers/block-templates','/admin/settings/block-templates'] as $
 foreach(['Legacy reference; both paths are handled by OfferBlockTemplateController','w-template-child-row','SELECT t.*, (SELECT COUNT(*) FROM offer_block_template_items'] as $needle){
     if(str_contains($legacy,$needle)){throw new RuntimeException('legacy block-template implementation remains: '.$needle);}
 }
-if(!str_contains($controller,'new OfferCooperationPageService()')||!str_contains($controller,'new OfferPublicPortalService()')||!str_contains($cooperation,'csrf_check();')||!str_contains($portal,'offer_customer_actions')||!str_contains($portal,"wenzel_offer_archive_pdf_snapshot(\$pdo, (int)\$offer['id'], 'accepted')")){throw new RuntimeException('cooperation or public portal service integration incomplete');}
+if(!str_contains($controller,'OfferCooperationPageService::draft(')||!str_contains($controller,'new OfferPublicPortalService()')||!str_contains($controller,'if ($isPost) { csrf_check(); }')||!str_contains($portal,'offer_customer_actions')||!str_contains($portal,"OfferPdfArchiveService::snapshot(\$pdo, (int)\$offer['id'], 'accepted', \\current_user_id())")){throw new RuntimeException('cooperation or public portal service integration incomplete');}
 echo "offer controller dispatcher-free test passed\n";

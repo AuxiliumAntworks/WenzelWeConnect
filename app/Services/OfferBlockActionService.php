@@ -19,8 +19,8 @@ final class OfferBlockActionService
         $groupCode=trim((string)($_POST['group_code'] ?? ''));
         $blockId=(int)($_POST['block_id'] ?? 0);
         if (!$offerId || $groupCode === '') { redirect('/admin/offers'); }
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
     
         if ($blockId > 0) {
@@ -72,8 +72,8 @@ final class OfferBlockActionService
         if (!$offerId || !$block) { redirect('/admin/offers'); }
         try { OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId, $block); }
         catch (OfferCompanyRuleViolation $exception) { redirect('/admin/offers/show?id='.$offerId.'&company_rule='.OfferCompanyService::violationCode($exception)); }
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
     
         if (empty($block['is_repeatable'])) {
@@ -114,8 +114,8 @@ final class OfferBlockActionService
         require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Http\OfferBlockPrerequisites::requireEditor(); $pdo=Database::pdo();
         $offerId=(int)($_GET['offer_id'] ?? 0);
         $id=(int)($_GET['id'] ?? 0);
-        if ($offerId && wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if ($offerId && \App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
         if ($offerId && $id) {
             $removedBlock = [];
@@ -173,8 +173,8 @@ final class OfferBlockActionService
         if ((int)$exists->fetchColumn() === 0) {
             redirect('/admin/offers');
         }
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
         $countStmt=$pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id AND is_enabled=1');
         $countStmt->execute([':offer_id'=>$offerId]);
@@ -210,7 +210,7 @@ final class OfferBlockActionService
         $blockId = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $direction = strtolower(trim((string)($_GET['direction'] ?? $_POST['direction'] ?? '')));
         if (!$offerId || !$blockId || !in_array($direction, ['up','down'], true)) { redirect('/admin/offers/show?id='.$offerId); }
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) { wenzel_offer_block_lock_page($offerId); }
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) { \App\Http\OfferEditAccess::blockPage($pdo, $offerId); }
         $moved = \App\Services\OfferStructureService::moveBlock($pdo, $offerId, $blockId, $direction);
         Audit::log('offer.block.moved', current_user_id(), 'offer', (string)$offerId, ['block_id'=>$blockId,'direction'=>$direction,'moved'=>$moved]);
         redirect('/admin/offers/show?id='.$offerId.'&saved=1&moved='.(int)$moved.'#moved-'.$blockId);
@@ -232,8 +232,8 @@ final class OfferBlockActionService
         $instanceCountStmt = $pdo->prepare('SELECT COUNT(*) FROM offer_block_instances WHERE offer_id=:offer_id');
         $instanceCountStmt->execute([':offer_id'=>$offerId]);
         $isInitialOfferSetup = (int)$instanceCountStmt->fetchColumn() === 0;
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
     
         $tplStmt = $pdo->prepare('SELECT * FROM offer_block_template_sets WHERE id=:id AND is_active=1 LIMIT 1');

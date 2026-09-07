@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_foundation_bootstrap.php';
+use App\Services\OfferSpotDispatcherService as Dispatchers;
+use App\Services\OfferSpotDispatcherSchemaService as Schema;
+$p=foundationFixture();Schema::ensure($p);trashSame(true,db_has_column($p,'offers','spot_dispatcher_user_id'),'Schema initialized');
+Schema::ensure($p);trashSame(1,count(array_filter($p->queries,fn($q)=>str_starts_with($q,'ALTER TABLE offers ADD COLUMN spot_'))),'Repeated ensure idempotent');
+Dispatchers::save($p,11,7);trashSame(7,Dispatchers::userId($p,11),'Stored dispatcher');trashSame([7],array_column(Dispatchers::recipients($p,11),'id'),'Stored dispatcher leads');
+Dispatchers::save($p,11,9);trashSame([],Dispatchers::recipients($p,11),'Inactive stored user does not fall back');
+Dispatchers::save($p,11,0);trashSame(null,trashOffer($p)['spot_dispatcher_user_id'],'Zero clears assignment');
+$p->exec('CREATE TABLE spot_price_requests (id INTEGER PRIMARY KEY,offer_id INTEGER,status_code TEXT,responded_by INTEGER,responded_at TEXT,updated_at TEXT)');
+$p->exec('CREATE TABLE spot_price_request_dispatchers (id INTEGER PRIMARY KEY,request_id INTEGER,user_id INTEGER)');
+$p->exec("INSERT INTO spot_price_requests VALUES (1,11,'answered',7,'2026-09-01','2026-09-01'),(2,11,'answered',8,'2026-09-02','2026-09-02'),(3,11,'open',9,'2026-09-03','2026-09-03'),(4,12,'answered',9,'2026-09-04','2026-09-04')");
+trashSame([8],array_column(Dispatchers::recipients($p,11),'id'),'Latest answered request; invited users allowed');
+$p->exec('UPDATE spot_price_requests SET responded_by=NULL WHERE id=2');$p->exec('INSERT INTO spot_price_request_dispatchers VALUES (1,2,7),(2,2,8)');trashSame([7],array_column(Dispatchers::recipients($p,11),'id'),'Legacy request uses first dispatcher');
+$update=$p->prepare('UPDATE offer_block_instances SET data_json=:json WHERE offer_id=11');$update->execute([':json'=>'{"spot_dispatcher_user_id":8}']);trashSame([8],array_column(Dispatchers::recipients($p,11),'id'),'Enabled block assignment precedes request');
+$p->exec('UPDATE offer_block_instances SET is_enabled=0 WHERE offer_id=11');trashSame([7],array_column(Dispatchers::recipients($p,11),'id'),'Disabled blocks ignored');
+$p->failure='SELECT id, name, email FROM users';trashSame([],Dispatchers::recipients($p,11),'Recipient lookup failure fallback');$p->failure='';
+trashSame([],Dispatchers::recipients($p,0),'Invalid offer');trashSame(0,Dispatchers::userId($p,999),'Unknown offer');
+$q=foundationFixture();Schema::ensure($q);trashSame(true,db_has_column($q,'offers','spot_dispatcher_user_id'),'Initialization bound to each PDO');
+echo "offer spot dispatcher service test passed\n";

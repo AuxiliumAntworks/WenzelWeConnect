@@ -23,9 +23,9 @@ if ($archives) {
         $archiveTime = trim((string)($archive['archived_at'] ?? $archive['created_at'] ?? ''));
         $archiveTimestamp = $archiveTime !== '' ? strtotime($archiveTime) : false;
         $archiveHash = trim((string)($archive['sha256'] ?? ''));
-        $snapshotKey = wenzel_offer_status_key((string)($archive['offer_status_snapshot'] ?? ''));
+        $snapshotKey = $archive['status_key'];
         $snapshotLabel = $statusOptions[$snapshotKey] ?? ((string)($archive['offer_status_snapshot'] ?? '') ?: '—');
-        echo '<tr><td><strong>'.e(wenzel_offer_pdf_archive_event_label((string)($archive['archive_event'] ?? ''))).'</strong></td><td>'.e($archiveTimestamp ? date('d.m.Y H:i:s', $archiveTimestamp) : ($archiveTime ?: '—')).'</td><td><span class="uk-label w-offer-archive-status">'.e($snapshotLabel).'</span></td><td><strong>'.e((string)($archive['file_name'] ?? '')).'</strong><div class="w-small w-muted">'.number_format(((int)($archive['file_size'] ?? 0)) / 1024, 1, ',', '.').' KB</div></td><td><code title="'.e($archiveHash).'">'.e($archiveHash !== '' ? substr($archiveHash, 0, 20).'…' : '—').'</code></td><td class="uk-text-right"><a class="uk-button w-primary uk-button-small" href="/admin/offers/pdf-archive-download?id='.(int)$archive['id'].'"><span uk-icon="download"></span> Original laden</a></td></tr>';
+        echo '<tr><td><strong>'.e((string)$archive['event_label']).'</strong></td><td>'.e($archiveTimestamp ? date('d.m.Y H:i:s', $archiveTimestamp) : ($archiveTime ?: '—')).'</td><td><span class="uk-label w-offer-archive-status">'.e($snapshotLabel).'</span></td><td><strong>'.e((string)($archive['file_name'] ?? '')).'</strong><div class="w-small w-muted">'.number_format(((int)($archive['file_size'] ?? 0)) / 1024, 1, ',', '.').' KB</div></td><td><code title="'.e($archiveHash).'">'.e($archiveHash !== '' ? substr($archiveHash, 0, 20).'…' : '—').'</code></td><td class="uk-text-right"><a class="uk-button w-primary uk-button-small" href="/admin/offers/pdf-archive-download?id='.(int)$archive['id'].'"><span uk-icon="download"></span> Original laden</a></td></tr>';
     }
     echo '</tbody></table></div>';
 } else {

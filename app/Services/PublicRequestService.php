@@ -53,7 +53,7 @@ final class PublicRequestService
     $accessAddresses = is_array($accessContext['addresses'] ?? null) ? $accessContext['addresses'] : [];
     $isOrderAccess = (string)($accessContext['access_type'] ?? 'request') === 'order';
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
-    $orderPackageOptions = offer_loading_unit_labels() + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
+    $orderPackageOptions = \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo()) + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $orderAllowedServiceCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_service_types'] ?? null,$orderServiceOptions) : array_keys($orderServiceOptions);
     $orderAllowedPackageCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_package_types'] ?? null,$orderPackageOptions) : array_keys($orderPackageOptions);
     $orderAllowsDangerousGoods = !$isOrderAccess || (int)($accessContext['allow_dangerous_goods'] ?? 1) === 1;

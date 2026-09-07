@@ -171,7 +171,7 @@ final class CustomerOfferAnalysisService
             $date = self::cohortDate($offer);
             if ($date === null || $date < $range['start'] || $date >= $range['end']) { continue; }
             ++$total;
-            $status = wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
+            $status = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
             if ($status === 'accepted') { ++$won; }
             if ($status === 'rejected') {
                 ++$lost;
@@ -198,7 +198,7 @@ final class CustomerOfferAnalysisService
     public static function isSentCohort(array $offer): bool
     {
         if (trim((string)($offer['sent_at'] ?? '')) !== '') { return true; }
-        return in_array(wenzel_offer_status_key((string)($offer['status'] ?? 'draft')), [
+        return in_array(\App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft')), [
             'sent', 'delivered', 'downloaded', 'viewed', 'change_requested', 'accepted', 'rejected',
         ], true);
     }

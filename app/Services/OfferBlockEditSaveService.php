@@ -190,7 +190,7 @@ final class OfferBlockEditSaveService
                 'spot_pdf_total_settings_v1' => $spotPdfTotalSettingsPosted ? true : (bool)$existingSpotPdfTotalSettings['explicit'],
                 // Legacy-Feld bleibt als OR-Wert bestehen, wird für die neue PDF-Ausgabe aber nicht mehr ausgewertet.
                 'spot_show_unit_prices_pdf' => $spotShowLtlUnitPricesPdf || $spotShowFtlUnitPricesPdf,
-                'spot_rows' => (isset($_POST['spot_quantity']) || isset($_POST['spot_ltl_relations_marker']) || isset($_POST['spot_ftl_relations_marker']) || isset($_POST['spot_ltl_relations']) || isset($_POST['spot_ftl_relations']) || isset($_POST['spot_other_rows'])) ? \App\Services\OfferFreightSpotService::rowsFromPost($_POST, offer_loading_unit_labels()) : ($existingData['spot_rows'] ?? []),
+                'spot_rows' => (isset($_POST['spot_quantity']) || isset($_POST['spot_ltl_relations_marker']) || isset($_POST['spot_ftl_relations_marker']) || isset($_POST['spot_ltl_relations']) || isset($_POST['spot_ftl_relations']) || isset($_POST['spot_other_rows'])) ? \App\Services\OfferFreightSpotService::rowsFromPost($_POST, \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo())) : ($existingData['spot_rows'] ?? []),
                 'selected_service_id' => isset($_POST['selected_service_id']) ? (int)$_POST['selected_service_id'] : ($existingData['selected_service_id'] ?? null),
                 'warehouse' => ($saveEditorKind === 'warehouse_logistics' || isset($_POST['warehouse_form_present']))
                     ? \App\Services\OfferWarehouseService::dataFromPost($_POST, \App\Services\OfferWarehouseService::effectiveData($existingData))
@@ -387,7 +387,7 @@ final class OfferBlockEditSaveService
             $updateStmt = $pdo->prepare('UPDATE offer_block_instances SET '.implode(', ', $setParts).' WHERE id=:id AND offer_id=:offer_id');
             $updateStmt->execute($params);
             if ($saveEditorKind === 'freight_spot') {
-                wenzel_offer_spot_dispatcher_save($pdo, (int)$offerId, (int)$dataJson['spot_dispatcher_user_id']);
+                \App\Services\OfferSpotDispatcherService::save($pdo, (int)$offerId, (int)$dataJson['spot_dispatcher_user_id']);
             }
     
             if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {

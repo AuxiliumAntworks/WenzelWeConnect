@@ -32,6 +32,9 @@ use App\Services\OfferPdfDownloadService;
 use App\Services\OfferSourceMailService;
 use App\Services\OfferShowDataService;
 use App\Services\OfferShowMaintenanceService;
+use App\Services\OfferTrashService;
+use App\Services\OfferVisibilitySchemaService;
+use App\Views\OfferTrashRenderer;
 use Throwable;
 
 final class OfferController extends AbstractController
@@ -59,20 +62,20 @@ final class OfferController extends AbstractController
 
     private function offerShow(): void
     {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); wenzel_offer_visibility_schema_ensure($pdo); $id=(int)($_GET['id'] ?? 0);
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo); OfferVisibilitySchemaService::ensure($pdo); $id=(int)($_GET['id'] ?? 0);
         $debugShow = isset($_GET['debug']);
         $dataService=new OfferShowDataService();try{$o=$dataService->offer($pdo,$id);}catch(Throwable $e){http_response_code(str_contains($e->getMessage(),'nicht gefunden')?404:500);echo $this->render('offers/show-error',['message'=>$e->getMessage()]);return;}
-        wenzel_sent_offer_edit_schema_ensure($pdo);wenzel_handle_sent_edit_unlock_param($pdo,(int)$o['id']);
+        \App\Services\OfferEditSchemaService::ensure($pdo);\App\Http\OfferEditAccess::handleUnlock($pdo,(int)$o['id']);
         // v511: Nach Runtime-Schema-Ensure/Entsperrung muss das Angebot neu geladen werden.
         // Sonst fehlen `sent_edit_unlocked_at`/`sent_edit_unlocked_by` im bereits vorher geholten Array
         // und die Versandbuttons bleiben trotz Entsperrung gesperrt.
         try{$o=$dataService->offer($pdo,$id);}catch(Throwable){}
-        $offerBlocksLocked = wenzel_offer_edit_is_locked($o);
-        $offerEditLockReason = wenzel_offer_edit_lock_reason($o);
+        $offerBlocksLocked = \App\Services\OfferEditLockService::isLocked($o);
+        $offerEditLockReason = \App\Services\OfferEditLockService::reason($o);
         try{$maintenance=(new OfferShowMaintenanceService())->run($pdo,$o,$offerBlocksLocked);}catch(Throwable $e){$maintenance=['automaticIntroTemplateApplied'=>0,'automaticIntroTemplateTitle'=>'','errors'=>['Wartungsaktionen: '.$e->getMessage()]];}
         $automaticIntroTemplateApplied=(int)($maintenance['automaticIntroTemplateApplied']??0);$automaticIntroTemplateTitle=(string)($maintenance['automaticIntroTemplateTitle']??'');
-        try{$offerStatusOptions=wenzel_offer_status_options($pdo);}catch(Throwable $e){$offerStatusOptions=[];$maintenance['errors'][]='Angebotsstatus: '.$e->getMessage();}
-        try{$offerPdfArchiveCount=wenzel_offer_pdf_archive_count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPdfArchiveCount=0;$maintenance['errors'][]='PDF-Archiv: '.$e->getMessage();}
+        try{$offerStatusOptions=\App\Services\OfferStatusService::options($pdo);}catch(Throwable $e){$offerStatusOptions=[];$maintenance['errors'][]='Angebotsstatus: '.$e->getMessage();}
+        try{$offerPdfArchiveCount=\App\Services\OfferPdfArchiveService::count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPdfArchiveCount=0;$maintenance['errors'][]='PDF-Archiv: '.$e->getMessage();}
         try{$offerPublicPdfAccessCount=wenzel_offer_public_pdf_access_count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPublicPdfAccessCount=0;$maintenance['errors'][]='PDF-Zugriffe: '.$e->getMessage();}
         // v1226: Harte Direktabsicherung im Offer-Show-Kontext.
         // Die Apache-Warnungen aus dem Serverlog passen zu einem alten Codepfad mit direktem Zugriff
@@ -81,7 +84,7 @@ final class OfferController extends AbstractController
         // diese fertigen Werte verwendet.
         $sentEditOverride = false;
         try {
-            $sentEditOverride = function_exists('wenzel_sent_offer_edit_override') ? (bool)wenzel_sent_offer_edit_override() : false;
+            $sentEditOverride = \App\Http\OfferEditAccess::confirmed($_GET, $_POST);
         } catch (Throwable $e) {
             $sentEditOverride = false;
         }
@@ -93,9 +96,35 @@ final class OfferController extends AbstractController
         $items=$sections['items'];$blockInstances=$sections['blockInstances'];$availableBlocks=$sections['availableBlocks'];$freightLines=$sections['freightLines'];$check=$sections['check'];$sectionErrors=array_merge((array)($maintenance['errors']??[]),(array)($sections['sectionErrors']??[]));
         try{$customerPriceListUsage=\App\Services\CustomerPriceListService::usageForOffer($pdo,$id);}catch(Throwable){$customerPriceListUsage=[];}
 
+        $cooperationAgreementRow = \App\Services\CooperationAgreementService::latestForOffer($pdo, (int)$o['id']);
+        $cooperationAgreementId = (int)($cooperationAgreementRow['id'] ?? 0);
+        $cooperationAgreementNumber = (string)($cooperationAgreementRow['agreement_number'] ?? '');
+        $processorContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'processor');
+        $salesContact = \App\Services\OfferContactAssignmentService::contactByRole((int)$o['id'], 'sales');
+        $dispatcherContacts = \App\Services\OfferContactAssignmentService::contactsByRole((int)$o['id'], 'dispatcher');
+        if (!$dispatcherContacts) {
+            $spotDispatcherRecipients = \App\Services\OfferSpotDispatcherService::recipients($pdo, (int)$o['id']);
+            foreach ($spotDispatcherRecipients as $spotDispatcherRecipient) {
+                if (is_array($spotDispatcherRecipient)) {
+                    $dispatcherContacts[] = $spotDispatcherRecipient + ['role_title'=>'Disposition', 'assignment_show_on_pdf'=>1];
+                }
+            }
+        }
+
         $blocksReady = \App\Services\OfferBlockReadinessService::blocks($pdo);
         $blockEditorReady = \App\Services\OfferBlockReadinessService::editor($pdo);
         $blockTemplatesReady = \App\Services\OfferBlockReadinessService::templates($pdo);
+
+        $comments = $dataService->comments($pdo, (int)$o['id']);
+        $offerCommentCount = $comments['count'];
+        $offerCommentsHtml = \App\Views\OfferCommentRenderer::render((int)$o['id'], $comments['notes'], $comments['leads'], csrf_field());
+
+        $offerRejectionReasons = \App\Services\OfferRejectionService::options($pdo, true);
+        $statusSelection = \App\Services\OfferStatusService::selection($offerStatusOptions, (string)($o['status'] ?? 'draft'));
+        $offerStatusOptions = $statusSelection['options'];
+        $currentStatusKey = $statusSelection['key'];
+        $currentStatusLabel = $statusSelection['label'];
+        $offerBlockLockWarningHtml = $offerBlocksLocked ? \App\Views\OfferEditLockRenderer::warning((int)$o['id'], \App\Services\OfferEditLockService::warningOffer($pdo, (int)$o['id']), (string)($_SERVER['REQUEST_URI'] ?? '')) : '';
 
         echo $this->render('offers/show', get_defined_vars());
         exit;
@@ -130,13 +159,15 @@ final class OfferController extends AbstractController
             if (!$offer) {
                 throw new \RuntimeException('Angebot nicht gefunden.');
             }
-            $archives = \wenzel_offer_pdf_archives($pdo, $offerId);
+            $archives = \App\Services\OfferPdfArchiveService::forOffer($pdo, $offerId);
         } catch (\Throwable $e) {
             return $this->render('offers/pdf-archives', ['error' => $e->getMessage()]);
         }
 
-        $statusOptions = \wenzel_offer_status_options($pdo);
-        $statusKey = \wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
+        foreach ($archives as &$archive) { $archive['event_label'] = \App\Services\OfferPdfArchiveService::eventLabel((string)($archive['archive_event'] ?? '')); $archive['status_key'] = \App\Services\OfferStatusService::key((string)($archive['offer_status_snapshot'] ?? '')); }
+        unset($archive);
+        $statusOptions = \App\Services\OfferStatusService::options($pdo);
+        $statusKey = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
 
         return $this->render('offers/pdf-archives', [
             'error' => '',
@@ -207,7 +238,7 @@ final class OfferController extends AbstractController
         $offerId=(int)($_POST['offer_id'] ?? 0);
         $offerStmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $offerStmt->execute([':id'=>$offerId]); $offer=$offerStmt->fetch();
         if(!$offer){http_response_code(404); echo 'Angebot nicht gefunden'; return;}
-        if(\wenzel_offer_status_is_edit_locked((string)($offer['status'] ?? 'draft')) || \wenzel_offer_sent_edit_is_locked($offer)){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
+        if(\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft')) || \App\Services\OfferEditLockService::isSentLocked($offer)){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=locked');}
         if(!\db_table_exists($pdo,'offer_block_instances') || !\db_column_exists('offer_block_instances','edit_status')){\redirect('/admin/offers/show?id='.$offerId.'&blocks_finish_error=schema');}
         $stmt=$pdo->prepare('UPDATE offer_block_instances SET edit_status="complete",updated_by=:updated_by,updated_at=NOW() WHERE offer_id=:offer_id AND is_enabled=1 AND COALESCE(edit_status,"open")<>"complete"');
         $stmt->execute([':offer_id'=>$offerId, ':updated_by'=>(int)(\current_user_id() ?: 0) ?: null]);
@@ -277,8 +308,8 @@ final class OfferController extends AbstractController
     public function approvalRequest(): void { $this->handleApprovalAction('request'); }
     public function approvalApprove(): void { $this->handleApprovalAction('approve'); }
     public function approvalReject(): void { $this->handleApprovalAction('reject'); }
-    public function duplicate(): void { (new OfferLifecycleActionService())->clone('/admin/offers/duplicate'); }
-    public function createVersion(): void { (new OfferLifecycleActionService())->clone('/admin/offers/create-version'); }
+    public function duplicate(): void { $this->cloneOffer('/admin/offers/duplicate'); }
+    public function createVersion(): void { $this->cloneOffer('/admin/offers/create-version'); }
     public function reuseLogistics(): void
     {
         \require_login();
@@ -348,8 +379,34 @@ final class OfferController extends AbstractController
     public function sourceMailDownload(): void { (new OfferDocumentService())->downloadSourceMail(); }
     public function leadDocumentDownload(): void { (new OfferDocumentService())->downloadLeadDocument(); }
     public function relatedDocumentDelete(): void { (new OfferDocumentService())->deleteRelatedDocument(); }
-    public function pdfDownload(): void { (new OfferPdfDownloadService())->downloadCurrent(); }
-    public function pdfArchiveDownload(): void { (new OfferPdfDownloadService())->downloadArchive(); }
+    public function pdfDownload(): void
+    {
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        $id = (int)($_GET['id'] ?? 0);
+        try {
+            [$offerFull, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), $id);
+            wenzel_mark_offer_pdf_downloaded($id);
+            Audit::log('offer.pdf.downloaded', current_user_id(), 'offer', (string)$id, ['filename'=>$filename]);
+            \App\Http\PdfResponse::stream($pdf, $filename, false);
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+            echo $this->render('offers/download-error', get_defined_vars());
+            exit;
+        }
+    }
+    public function pdfArchiveDownload(): void
+    {
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
+        $documentId=(int)($_GET['id'] ?? 0);
+        try {
+            [$doc, $binary] = \App\Services\OfferPdfArchiveService::download($pdo, $documentId, current_user_id());
+            \App\Http\PdfResponse::stream($binary, (string)$doc['file_name'], false);
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+            echo $this->render('offers/archive-error', get_defined_vars());
+            exit;
+        }
+    }
     public function priceRequestCreateSave(): void { (new OfferPriceRequestService())->create(); }
     public function priceRequestCustomerMasterAddress(): void { (new OfferPriceRequestService())->customerMasterAddress(); }
     public function priceRequestUpdate(): void { (new OfferPriceRequestService())->update(); }
@@ -359,7 +416,30 @@ final class OfferController extends AbstractController
 
     public function cooperationCreate(): void
     {
-        (new OfferCooperationPageService())->handle();
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo = Database::pdo();
+        \App\Services\CooperationSchemaService::ensure($pdo);
+        $offerId = (int)($_POST['offer_id'] ?? ($_GET['offer_id'] ?? 0));
+        $offer = \App\Services\CooperationAgreementService::offer($pdo, $offerId);
+        if (!$offer) { http_response_code(404); exit('Angebot nicht gefunden'); }
+        if (!\App\Services\CooperationAgreementService::isAccepted($offer)) {
+            echo $this->render('offers/cooperation-unavailable', ['offerId'=>$offerId]);
+            return;
+        }
+        $customerContacts = \App\Services\CooperationAgreementService::customerContacts($pdo, (int)($offer['customer_id'] ?? 0));
+        $wenzelContacts = \App\Services\CooperationAgreementService::wenzelContacts($pdo);
+        $existingAgreements = \App\Services\CooperationAgreementService::forOffer($pdo, $offerId);
+        if ($existingAgreements) {
+            echo $this->render('offers/cooperation-existing', ['offerId'=>$offerId,'existingAgreement'=>$existingAgreements[0]]);
+            return;
+        }
+        $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+        if ($isPost) { csrf_check(); }
+        $draft = OfferCooperationPageService::draft($pdo, $offer, Auth::user() ?: [], $_POST, $customerContacts, $wenzelContacts, $isPost);
+        if ($isPost && !$draft['errors']) {
+            $number = \App\Services\CooperationAgreementService::create($pdo, $offer, $draft, current_user_id());
+            redirect('/admin/offers/cooperation-pdf?number='.rawurlencode($number).'&v='.time());
+        }
+        echo $this->render('offers/cooperation-create', $draft + ['offerId'=>$offerId,'existingAgreements'=>$existingAgreements]);
     }
 
     private function handleApprovalAction(string $action): void
@@ -453,7 +533,7 @@ final class OfferController extends AbstractController
                 Audit::log('offer.approval.rejected',$userId,'offer',(string)$offerId,['approver_contact_id'=>$decisionContactId,'approval_mode'=>$mode]);
                 \redirect('/admin/offers/show?id='.$offerId.'&approval_rejected=1');
             }
-            $archiveError='';try{\wenzel_offer_archive_pdf_snapshot($pdo,$offerId,'approved');}catch(\Throwable $e){$archiveError=$e->getMessage();error_log('Offer approval PDF archive failed: '.$archiveError);}
+            $archiveError='';try{\App\Services\OfferPdfArchiveService::snapshot($pdo,$offerId,'approved', \current_user_id());}catch(\Throwable $e){$archiveError=$e->getMessage();error_log('Offer approval PDF archive failed: '.$archiveError);}
             $mail=\wenzel_offer_approval_granted_mail($pdo,$offerId,$note);
             $logNote=$mail['ok']?$note:trim($note."\n\nBenachrichtigung Fehler: ".(string)($mail['error'] ?? ''));
             \wenzel_offer_approval_log($pdo,$offerId,'approved',$decisionContactId,$logNote);
@@ -469,51 +549,38 @@ final class OfferController extends AbstractController
 
     public function cooperationPdf(): void
     {
-        \require_offers_ready(); $pdo=Database::pdo(); \wenzel_cooperation_schema_ensure($pdo);
+        \require_offers_ready(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
         $id=(int)($_GET['id'] ?? 0); $number=trim((string)($_GET['number'] ?? '')); $agreement=null;
         try {
-            if($number!==''){$stmt=$pdo->prepare('SELECT * FROM cooperation_agreements WHERE agreement_number=:number LIMIT 1');$stmt->execute([':number'=>$number]);}
-            else{$stmt=$pdo->prepare('SELECT * FROM cooperation_agreements WHERE id=:id LIMIT 1');$stmt->execute([':id'=>$id]);}
-            $agreement=$stmt->fetch(); if(!$agreement){throw new \RuntimeException('Kooperationsvereinbarung nicht gefunden.');}
-            $offer=\wenzel_cooperation_offer($pdo,(int)$agreement['offer_id']); if(!$offer){throw new \RuntimeException('Referenziertes Angebot nicht gefunden.');}
-            ob_start(); $rows=\App\Services\OfferPdfDataService::rows($pdo, (int)$offer['id'], \current_user_id()); $settings=\wenzel_cooperation_pdf_settings($agreement,$offer);
-            $settings['intro_override_html']=\App\Views\OfferContentRenderer::htmlForPdf(trim((string)$agreement['intro_text']), $offer, (int)$offer['id'], null, null, \current_user_id());
-            $letterhead=\branding_asset_path('cooperation_letterhead_pdf') ?: \branding_asset_path('offer_letterhead_pdf');
-            if(!class_exists('\\Mpdf\\Mpdf')){throw new \RuntimeException('mPDF ist nicht verfügbar.');}
-            $pdf=\App\Services\OfferPdfGenerationService::render($pdo, $offer,$rows,$settings,$letterhead, \current_user_id()); $noise=ob_get_clean();
-            if(trim((string)$noise)!==''){error_log('Cooperation PDF pre-output agreement '.$id.': '.substr((string)$noise,0,1200));}
-            $filename='kooperationsvereinbarung-'.preg_replace('/[^A-Za-z0-9_-]+/','-',(string)$agreement['agreement_number']).'.pdf';
-            \wenzel_pdf_stream_clean($pdf,$filename,true);
+            $agreement = \App\Services\CooperationAgreementService::find($pdo, $id, $number);
+            ob_start();
+            [$filename, $pdf] = \App\Services\CooperationPdfService::create($pdo, $agreement, \current_user_id());
+            $noise = ob_get_clean();
+            if (trim((string)$noise) !== '') { error_log('Cooperation PDF pre-output agreement '.$id.': '.substr((string)$noise,0,1200)); }
+            \App\Http\PdfResponse::stream($pdf,$filename,true);
         } catch(\Throwable $e) {
             if(ob_get_level()>0){@ob_end_clean();}
             $reference='KV-PDF-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);
             error_log($reference.' cooperation pdf failed agreement '.$id.': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-            http_response_code(500); \page_start('Kooperationsvereinbarung nicht verfügbar','Das PDF konnte nicht erzeugt werden.');
-            echo '<div class="uk-alert-danger" uk-alert><strong>Kooperationsvereinbarung konnte nicht erzeugt werden.</strong><br>'.\e($e->getMessage()).'<br><span class="w-small">Fehlerreferenz: '.\e($reference).'</span></div>';
-            $offerId=isset($agreement['offer_id'])?(int)$agreement['offer_id']:0;
-            echo '<p>'.($offerId>0?'<a class="uk-button uk-button-default" href="/admin/offers/show?id='.$offerId.'">Zurück zum Angebot</a> ':'').'<a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></p>'; \page_end();
+            http_response_code(500);
+            $message = $e->getMessage();
+            echo $this->render('offers/cooperation-pdf-error', get_defined_vars());
         }
     }
 
     public function cooperationDelete(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \wenzel_cooperation_schema_ensure($pdo);
+        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo(); \App\Services\CooperationSchemaService::ensure($pdo);
         $agreementId=(int)($_POST['agreement_id'] ?? 0); $number=trim((string)($_POST['agreement_number'] ?? '')); $returnTo=(string)($_POST['return_to'] ?? 'cooperations');
         try {
-            if($agreementId>0){$stmt=$pdo->prepare('SELECT ca.*,o.offer_number FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id WHERE ca.id=:id LIMIT 1');$stmt->execute([':id'=>$agreementId]);}
-            elseif($number!==''){$stmt=$pdo->prepare('SELECT ca.*,o.offer_number FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id WHERE ca.agreement_number=:number LIMIT 1');$stmt->execute([':number'=>$number]);}
-            else{throw new \RuntimeException('Keine Kooperationsvereinbarung übergeben.');}
-            $agreement=$stmt->fetch(); if(!$agreement){throw new \RuntimeException('Kooperationsvereinbarung nicht gefunden.');}
-            $offerId=(int)$agreement['offer_id']; $deletedNumber=(string)$agreement['agreement_number'];
-            $delete=$pdo->prepare('DELETE FROM cooperation_agreements WHERE id=:id LIMIT 1'); $delete->execute([':id'=>(int)$agreement['id']]);
-            if((int)$delete->rowCount()!==1){throw new \RuntimeException('Kooperationsvereinbarung konnte nicht gelöscht werden.');}
-            Audit::log('offer.cooperation.deleted',\current_user_id(),'offer',(string)$offerId,['agreement_id'=>(int)$agreement['id'],'agreement_number'=>$deletedNumber,'offer_number'=>(string)($agreement['offer_number'] ?? '')]);
-            if($returnTo==='offer'){\redirect('/admin/offers/show?id='.$offerId.'&cooperation_deleted=1&cooperation_number='.rawurlencode($deletedNumber));}
-            \redirect('/admin/offers/cooperations?deleted=1&cooperation_number='.rawurlencode($deletedNumber));
+            $agreement = \App\Services\CooperationAgreementService::delete($pdo, $agreementId, $number, \current_user_id());
+            $offerId = (int)$agreement['offer_id']; $deletedNumber = (string)$agreement['agreement_number'];
+            if($returnTo==='offer'){$this->redirect('/admin/offers/show?id='.$offerId.'&cooperation_deleted=1&cooperation_number='.rawurlencode($deletedNumber));}
+            $this->redirect('/admin/offers/cooperations?deleted=1&cooperation_number='.rawurlencode($deletedNumber));
         } catch(\Throwable $e) {
             $reference='KV-DELETE-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8); error_log($reference.' cooperation delete failed: '.$e->getMessage());
-            \page_start('Kooperationsvereinbarung löschen','Die Kooperationsvereinbarung konnte nicht gelöscht werden.');
-            echo '<div class="uk-alert-danger" uk-alert><strong>Kooperationsvereinbarung konnte nicht gelöscht werden.</strong><br>'.\e($e->getMessage()).'<br><span class="w-small">Fehlerreferenz: '.\e($reference).'</span></div><p><a class="uk-button uk-button-default" href="/admin/offers/cooperations">Zur Übersicht</a></p>'; \page_end();
+            $message = $e->getMessage();
+            echo $this->render('offers/cooperation-delete-error', get_defined_vars());
         }
     }
 
@@ -555,16 +622,20 @@ final class OfferController extends AbstractController
     private function offerForm(): void
     {
         try{
-            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\wenzel_sent_offer_edit_schema_ensure($pdo);
+            \require_offers_ready();$pdo=Database::pdo();\wenzel_offer_approval_schema_ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
-            $offer=['offer_number'=>\build_offer_number(),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
+            $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
+            if ($id > 0 && ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST' && !\App\Services\OfferStatusService::isEditLocked((string)($offer['status'] ?? 'draft'))) { \App\Http\OfferEditAccess::handleUnlock($pdo, $id); }
             $guard=(new OfferEditGuard())->evaluate($pdo,$id,$offer,(string)($_SERVER['REQUEST_METHOD']??'GET'));$offer=$guard['offer'];if($guard['state']!=='open'){if(($_SERVER['REQUEST_METHOD']??'GET')==='POST')$this->redirect('/admin/offers/show?id='.$id.'&edit_locked=1');echo $this->render('offers/edit-locked',['state'=>$guard['state'],'reason'=>$guard['reason'],'offerId'=>$id]);return;}
             $formData=(new OfferFormDataService())->load($pdo,$id,$offer);extract($formData,EXTR_SKIP);
             if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){\csrf_check();try{$saved=(new OfferFormSaveService())->save($pdo,$id,$offer,$_POST,(int)(\current_user_id()?:0));}catch(OfferFormValidationException $validation){$this->redirect(\wenzel_admin_url_with_query($id?'/admin/offers/edit?id='.$id:'/admin/offers/create',['error'=>$validation->errorCode,'return_to'=>$returnTo]));}$id=(int)$saved['id'];if(!empty($saved['owner_changed']))Audit::log('offer.owner_changed',\current_user_id(),'offer',(string)$id,['previous_owner_id'=>(int)$saved['previous_owner_id'],'owner_user_id'=>(int)$saved['owner_user_id']]);if(!empty($saved['offer_company_changed']))Audit::log('offer.company.changed',\current_user_id(),'offer',(string)$id,['previous_offer_company_id'=>(int)$saved['previous_offer_company_id'],'offer_company_id'=>(int)$saved['offer_company_id'],'offer_number'=>(string)$saved['offer_number']]);try{(new OfferContactAssignmentService())->save($pdo,$id,(int)$saved['customer_id'],$saved,$_POST);}catch(\Throwable $e){Audit::log('offer.contacts.save_failed',\current_user_id(),'offer',(string)$id,['error'=>$e->getMessage()]);$this->redirect(\wenzel_admin_url_with_query('/admin/offers/edit?id='.$id,['saved'=>'1','contact_error'=>'1','return_to'=>$returnTo]));}try{(new OfferSourceMailService())->save($pdo,$id,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId,$mailSubject);}catch(\Throwable $e){$this->redirect('/admin/offers/edit?id='.$id.'&saved=1&mail_document_error='.rawurlencode($e->getMessage()));}Audit::log('offer.saved',\current_user_id(),'offer',(string)$id);if(($_POST['save_action']??'save')==='save_close')$this->redirect(\wenzel_admin_url_with_query($returnTo,['saved'=>'1']).'#offer-'.$id);$this->redirect('/admin/offers/show?id='.$id.'&saved=1');}
             $offerReturnTo=$returnTo;$offerMailMessageId=$messageId;$offerMailConnectionId=$connectionId;$offerMailMailboxId=$mailboxId;$offerMailFolderId=$folderId;$offerMailSubject=$mailSubject;
+            $statusSelection = \App\Services\OfferStatusService::selection(\App\Services\OfferStatusService::options($pdo), (string)($offer['status'] ?? 'draft'));
+            $offerFormStatusOptions = $statusSelection['options'];
+            $offerFormStatusKey = $statusSelection['key'];
             echo $this->render('offers/form',get_defined_vars());
         }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }
@@ -636,15 +707,15 @@ final class OfferController extends AbstractController
             exit;
         }
 
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { wenzel_handle_sent_edit_unlock_param($pdo, $offerId); }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { \App\Http\OfferEditAccess::handleUnlock($pdo, $offerId); }
 
         if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {
             // Auch ältere Instanzen werden in der Bearbeitung ausschließlich als Variable geführt.
             $block['content'] = \App\Services\OfferPaymentTermsService::contentTemplate();
         }
 
-        if (wenzel_offer_block_edit_locked($pdo, $offerId)) {
-            wenzel_offer_block_lock_page($offerId);
+        if (\App\Services\OfferEditLockService::blockIsLocked($pdo, $offerId)) {
+            \App\Http\OfferEditAccess::blockPage($pdo, $offerId);
         }
 
         $offerCustomerIdForBlock = 0;
@@ -836,6 +907,14 @@ final class OfferController extends AbstractController
         }
 
         $editorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        if ($editorKind === 'freight_spot') {
+            $loadingUnits = \App\Services\LoadEquipmentCatalogService::labels($pdo);
+            $spotDispatcherUsers = \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);
+            $selectedSpotDispatcherUserId = (int)($blockData['spot_dispatcher_user_id'] ?? 0);
+            if ($selectedSpotDispatcherUserId <= 0) {
+                $selectedSpotDispatcherUserId = \App\Services\OfferSpotDispatcherService::userId($pdo, (int)$offerId);
+            }
+        }
         $seaCustomerAddresses = [];
         $seaFreightCatalogs = [];
         if ($editorKind === 'sea_freight' && $offerCustomerIdForBlock > 0) {
@@ -857,6 +936,7 @@ final class OfferController extends AbstractController
             }
         } catch (Throwable) {}
 
+        $sentEditOverride = \App\Http\OfferEditAccess::confirmed($_GET, $_POST);
         echo (new \App\Views\ViewRenderer())->render('offers/block-edit', get_defined_vars());
         exit;
     }
@@ -867,38 +947,29 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
-        \wenzel_offer_visibility_schema_ensure($pdo);
+        OfferVisibilitySchemaService::ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
-        $statusOptions = \wenzel_offer_status_options($pdo);
-        $where = ['o.hidden_at IS NOT NULL'];
-        $params = [];
-        if ($q !== '') {
-            $like = '%'.$q.'%';
-            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number)';
-            foreach ([':q_offer', ':q_title', ':q_project', ':q_customer', ':q_number'] as $key) {
-                $params[$key] = $like;
-            }
-        }
-        if ($status !== '') {
-            $where[] = 'o.status=:status';
-            $params[':status'] = $status;
-        }
-
-        $whereSql = ' WHERE '.implode(' AND ', $where);
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM offers o JOIN customers c ON c.id=o.customer_id'.$whereSql);
-        $countStmt->execute($params);
-        $total = (int)($countStmt->fetchColumn() ?: 0);
+        $statusOptions = \App\Services\OfferStatusService::options($pdo);
+        $total = OfferTrashService::count($pdo, $q, $status);
         $pagination = \wenzel_admin_pagination_state($total, 25);
-        $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number, u.name AS hidden_by_name FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN users u ON u.id=o.hidden_by'.$whereSql.' ORDER BY o.hidden_at DESC, o.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
-        $stmt->execute($params);
+        $offers = OfferTrashService::forPage($pdo, $q, $status, (int)$pagination['per_page'], (int)$pagination['offset']);
+        foreach ($offers as &$offer) {
+            $offer['status_html'] = \App\Views\OfferStatusRenderer::badge((string)$offer['status'], $statusOptions);
+            $offer['trash_badge_html'] = OfferTrashRenderer::badge($offer);
+        }
+        unset($offer);
 
         return $this->render('offers/trash', [
             'q' => $q,
             'status' => $status,
             'statusOptions' => $statusOptions,
-            'offers' => $stmt->fetchAll() ?: [],
+            'offers' => $offers,
+            'hidden' => isset($_GET['hidden']),
+            'csrfField' => \csrf_field(),
+            'paginationTopHtml' => \wenzel_admin_pagination_controls($pagination),
+            'paginationBottomHtml' => \wenzel_admin_pagination_controls($pagination),
             'pagination' => $pagination,
         ]);
     }
@@ -981,7 +1052,7 @@ final class OfferController extends AbstractController
         \require_offers_ready();
         $pdo = Database::pdo();
         OfferCompanyService::ensureSchema($pdo);
-        \wenzel_offer_visibility_schema_ensure($pdo);
+        OfferVisibilitySchemaService::ensure($pdo);
         \wenzel_offer_approval_schema_ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
@@ -991,7 +1062,7 @@ final class OfferController extends AbstractController
         if ($scope === 'all') { $scope = ''; }
         if (!in_array($scope, ['', 'mine', 'approvals'], true)) { $scope = ''; }
 
-        $statusOptions = \wenzel_offer_status_options($pdo);
+        $statusOptions = \App\Services\OfferStatusService::options($pdo);
         $approvalScopeActive = $scope === 'approvals';
         $approvalSchemaReady = \db_column_exists('offers', 'approval_status') && \db_table_exists($pdo, 'offer_approvals');
         $approvalContactIds = [];
@@ -1050,6 +1121,8 @@ final class OfferController extends AbstractController
             $subtitle = 'Alle Angebote, die vom angemeldeten Benutzer freigegeben werden sollen.';
         }
 
+        $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions);
+
         return $this->render('offers/index', [
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
@@ -1065,30 +1138,34 @@ final class OfferController extends AbstractController
         Auth::requirePermission('offers.view');
         \require_offers_ready();
         $pdo = Database::pdo();
-        \wenzel_cooperation_schema_ensure($pdo);
+        \App\Services\CooperationSchemaService::ensure($pdo);
 
         $q = trim((string)($_GET['q'] ?? ''));
-        $params = [];
-        $whereSql = '';
-        if ($q !== '') {
-            $like = '%'.$q.'%';
-            $whereSql = ' WHERE (ca.agreement_number LIKE :q_agreement OR ca.original_offer_number LIKE :q_offer OR o.offer_number LIKE :q_offer_current OR o.title LIKE :q_title OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_customer_number)';
-            foreach ([':q_agreement', ':q_offer', ':q_offer_current', ':q_title', ':q_customer', ':q_customer_number'] as $key) { $params[$key] = $like; }
-        }
-        $fromSql = ' FROM cooperation_agreements ca JOIN offers o ON o.id=ca.offer_id JOIN customers c ON c.id=o.customer_id LEFT JOIN users u ON u.id=ca.created_by';
-        $countStmt = $pdo->prepare('SELECT COUNT(*)'.$fromSql.$whereSql);
-        $countStmt->execute($params);
-        $total = (int)($countStmt->fetchColumn() ?: 0);
+        $total = \App\Services\CooperationAgreementService::count($pdo, $q);
         $pagination = \wenzel_admin_pagination_state($total, 25);
-        $stmt = $pdo->prepare('SELECT ca.*, o.offer_number, o.title AS offer_title, o.status AS offer_status, c.name AS customer_name, c.main_customer_number, u.name AS created_by_name'.$fromSql.$whereSql.' ORDER BY ca.created_at DESC, ca.id DESC LIMIT '.(int)$pagination['per_page'].' OFFSET '.(int)$pagination['offset']);
-        $stmt->execute($params);
+        $agreements = \App\Services\CooperationAgreementService::forPage($pdo, $q, (int)$pagination['per_page'], (int)$pagination['offset']);
 
         return $this->render('offers/cooperations', [
             'q' => $q,
-            'agreements' => $stmt->fetchAll() ?: [],
+            'agreements' => $agreements,
             'total' => $total,
             'pagination' => $pagination,
             'canDeleteCooperations' => Auth::can('offers.edit'),
         ]);
     }
+    private function cloneOffer(string $path): void
+    {
+        require_login(); Auth::requirePermission('offers.edit'); require_offers_ready(); $pdo=Database::pdo(); wenzel_offer_approval_schema_ensure($pdo);
+        $sourceId=(int)($_GET['source_id'] ?? $_POST['source_id'] ?? 0);
+        if ($sourceId <= 0) { http_response_code(400); exit('source_id fehlt'); }
+        try {
+            $newId = \App\Services\OfferCloneService::create($pdo, $sourceId, current_user_id(), $path === '/admin/offers/duplicate' ? 'duplicate' : 'version');
+            redirect('/admin/offers/edit?id='.$newId.'&saved=1');
+        } catch (Throwable $e) {
+            $message = $e->getMessage();
+            echo $this->render('offers/clone-error', get_defined_vars());
+            exit;
+        }
+    }
+
 }

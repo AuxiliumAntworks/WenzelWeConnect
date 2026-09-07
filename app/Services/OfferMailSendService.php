@@ -22,7 +22,7 @@ final class OfferMailSendService
                 if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Empfängeradresse fehlt oder ist ungültig.'); }
                 if ($subject === '') { throw new RuntimeException('Betreff fehlt.'); }
                 if ($mailMode === 'pdf' || $mailMode === 'internal') {
-                    [$offerFull,$filename,$pdf]=wenzel_offer_pdf_binary_for_mail($id);
+                    [$offerFull,$filename,$pdf]=\App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), $id);
                     $ok=wenzel_send_mail_with_pdf($to,$subject,$bodyHtml,$fromEmail,$fromName,$replyTo,$filename,$pdf,$cc,$bcc,true,$m365Sender);
                 } else {
                     $portalUrl = wenzel_offer_portal_url($id);
@@ -37,10 +37,10 @@ final class OfferMailSendService
                     wenzel_lead_create_mail_for_offer($pdo, $offer, $user, $to, $subject, $mailMode);
                     try {
                         if (!isset($pdf) || !is_string($pdf) || !str_starts_with($pdf, '%PDF')) {
-                            [$archiveOffer,$archiveFilename,$pdf]=wenzel_offer_pdf_binary_for_mail($id);
+                            [$archiveOffer,$archiveFilename,$pdf]=\App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), $id);
                             if ($filename === '') { $filename=$archiveFilename; }
                         }
-                        wenzel_offer_archive_pdf_snapshot($pdo, $id, 'sent', $pdf, $filename);
+                        \App\Services\OfferPdfArchiveService::snapshot($pdo, $id, 'sent', \current_user_id(), $pdf, $filename);
                     } catch (Throwable $archiveException) {
                         $pdfArchiveError=$archiveException->getMessage();
                         error_log('Offer sent PDF archive failed: '.$pdfArchiveError);

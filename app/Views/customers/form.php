@@ -558,7 +558,6 @@ if ($id > 0) {
         }
     };
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
-    $orderPackageOptions = offer_loading_unit_labels() + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     $orderAllowedServiceTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
     $orderAllowedPackageTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);
     $orderAllowDangerousGoods = !$customerOrderAccess || (int)($customerOrderAccess['allow_dangerous_goods'] ?? 1) === 1;

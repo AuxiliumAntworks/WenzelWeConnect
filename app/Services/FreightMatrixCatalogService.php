@@ -54,10 +54,10 @@ final class FreightMatrixCatalogService
         foreach ($rows as $row) { $upd->execute([':sort_order'=>$sort, ':id'=>(int)$row['id'], ':set_id'=>$tariffSetId]); $sort += 10; }
     }
 
-    public static function missingTariffItems(): array {
+    public static function missingTariffItems(?PDO $pdo = null): array {
         $missing = ['tables' => [], 'columns' => [], 'error' => null];
         try {
-            $pdo = Database::pdo();
+            $pdo ??= Database::pdo();
     
             $required = [
                 'freight_tariff_sets' => ['id','name','country_code','zone_model_id','country_scope','tariff_basis','pallet_type_code','pallet_type_name','loading_equipment_code','loading_equipment_name','max_weight_from_kg','max_weight_to_kg','currency','is_active','is_default'],
@@ -92,8 +92,8 @@ final class FreightMatrixCatalogService
         return $missing;
     }
 
-    public static function tariffReady(): bool {
-        $missing = self::missingTariffItems();
+    public static function tariffReady(?PDO $pdo = null): bool {
+        $missing = self::missingTariffItems($pdo);
         return empty($missing['tables']) && empty($missing['columns']) && empty($missing['error']);
     }
 
@@ -294,7 +294,7 @@ final class FreightMatrixCatalogService
         $code = self::loadingUnitCode($set);
         if ($code !== '' && $code !== 'default' && db_table_exists($pdo, 'freight_pallet_types')) {
             try {
-                wenzel_ensure_freight_pallet_short_label_column($pdo);
+                \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                 $stmt = $pdo->prepare('SELECT short_label, code FROM freight_pallet_types WHERE code=:code LIMIT 1');
                 $stmt->execute([':code'=>$code]);
                 $row = $stmt->fetch() ?: [];
@@ -418,7 +418,7 @@ final class FreightMatrixCatalogService
         $loadUnitShortLabel = $loadUnitCode;
         if (db_table_exists($pdo, 'freight_pallet_types')) {
             try {
-                wenzel_ensure_freight_pallet_short_label_column($pdo);
+                \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                 $loadUnitNameStmt = $pdo->prepare('SELECT name, short_label FROM freight_pallet_types WHERE code=:code LIMIT 1');
                 $loadUnitNameStmt->execute([':code'=>$loadUnitCode]);
                 $loadUnitRow = $loadUnitNameStmt->fetch() ?: [];

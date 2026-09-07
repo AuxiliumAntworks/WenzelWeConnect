@@ -15,7 +15,7 @@ foreach (compact('service','controller','routes','show','locked','view') as $nam
     }
 }
 
-foreach (['function targets', 'function importInto', 'wenzel_offer_edit_is_locked', 'assertOfferBlocksAllowed', 'logistics_container', 'parentAreaForChild', 'copyFreightSnapshots', 'offer_freight_tariff_lines', 'offer_freight_matrices', 'offer_freight_matrix_rows', 'offer_freight_matrix_cells', 'offer_freight_price_adjustments', 'source_offer_line_id', 'beginTransaction()', 'rollBack()'] as $needle) {
+foreach (['function targets', 'function importInto', 'OfferEditLockService::isLocked', 'assertOfferBlocksAllowed', 'logistics_container', 'parentAreaForChild', 'copyFreightSnapshots', 'offer_freight_tariff_lines', 'offer_freight_matrices', 'offer_freight_matrix_rows', 'offer_freight_matrix_cells', 'offer_freight_price_adjustments', 'source_offer_line_id', 'beginTransaction()', 'rollBack()'] as $needle) {
     if (!str_contains($service, $needle)) {
         throw new RuntimeException('Logistikübernahme ist unvollständig: '.$needle);
     }

@@ -156,6 +156,15 @@ final class OfferBlockCatalogDataService
         $blockSectors = OfferBlockSectorService::forBlocks($pdo, $blocks);
         $editSectorCodes = $editBlock ? OfferBlockSectorService::codes($pdo, (int)$editBlock['id'], (string)($editBlock['sector_code'] ?? 'general')) : [];
 
+        $cooperationIntroTemplateForEdit = '';
+        if ($editBlock && OfferPdfDocumentService::isIntroBlock($editBlock)) {
+            $cooperationDefaults = OfferBlockDataService::defaultData($editBlock);
+            $cooperationIntroTemplateForEdit = trim((string)($cooperationDefaults['cooperation_intro_template'] ?? ''));
+            if ($cooperationIntroTemplateForEdit === '') {
+                $cooperationIntroTemplateForEdit = OfferSettingStore::get($pdo, 'cooperation_intro_template', CooperationTemplateService::defaultTemplate());
+            }
+        }
+
         return get_defined_vars();
     }
 }

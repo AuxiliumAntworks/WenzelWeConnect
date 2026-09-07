@@ -1996,207 +1996,11 @@ function wenzel_lead_create_mail_for_offer(\PDO $pdo, array $offer, array $user,
 }
 
 
-/**
- * v1228: Angebotskommentar als Lead erzeugen.
- * Ein Kommentar ist kein paralleles Notizsystem, sondern wird als Lead mit Angebot- und Kundenbezug geführt.
- */
-function wenzel_offer_comment_create_lead(\PDO $pdo, int $offerId, string $commentText, int $userId = 0): int
-{
-    wenzel_leads_schema_ensure($pdo);
-    try { wenzel_lead_calendar_schema_ensure($pdo); } catch (Throwable $ignored) {}
 
-    $offerId = max(0, $offerId);
-    $commentText = wenzel_offer_comment_plain_text($commentText);
-    $commentText = preg_replace('/[\t ]+\R/u', "\n", $commentText) ?? $commentText;
-    $commentText = preg_replace('/\R{3,}/u', "\n\n", $commentText) ?? $commentText;
-    if ($offerId < 1) { throw new InvalidArgumentException('Angebot fehlt.'); }
-    if ($commentText === '') { throw new InvalidArgumentException('Kommentar fehlt.'); }
 
-    $offerStmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.main_customer_number FROM offers o JOIN customers c ON c.id=o.customer_id WHERE o.id=:id LIMIT 1');
-    $offerStmt->execute([':id' => $offerId]);
-    $offer = $offerStmt->fetch();
-    if (!$offer) { throw new RuntimeException('Angebot wurde nicht gefunden.'); }
 
-    $customerId = (int)($offer['customer_id'] ?? 0);
-    if ($customerId < 1) { throw new RuntimeException('Angebot ist keinem Kunden zugeordnet.'); }
 
-    $userId = $userId > 0 ? $userId : (int)(current_user_id() ?: 0);
-    if ($userId < 1) { $userId = (int)($offer['updated_by'] ?? 0); }
-    if ($userId < 1) { $userId = (int)($offer['created_by'] ?? 0); }
-    if ($userId < 1 && db_table_exists($pdo, 'users')) {
-        try { $userId = (int)($pdo->query('SELECT id FROM users ORDER BY id ASC LIMIT 1')->fetchColumn() ?: 0); } catch (Throwable $ignored) {}
-    }
-    if ($userId < 1) { throw new RuntimeException('Kein verantwortlicher Benutzer für den Lead ermittelbar.'); }
 
-    $offerNumber = trim((string)($offer['offer_number'] ?? ''));
-    $offerTitle = trim((string)($offer['title'] ?? ''));
-    $offerLink = wenzel_absolute_admin_url('/admin/offers/show?id='.$offerId);
-    $subjectBase = 'Kommentar zu Angebot '.($offerNumber !== '' ? $offerNumber : '#'.$offerId);
-    $subject = $offerTitle !== '' ? $subjectBase.' · '.mb_substr($offerTitle, 0, 120) : $subjectBase;
-    $sourceRef = 'offer-comment:'.$offerId.':'.bin2hex(random_bytes(16));
-    $meta = json_encode([
-        'origin' => 'offer_detail_comment',
-        'offer_id' => $offerId,
-        'offer_link' => $offerLink,
-        'offer_number' => $offerNumber !== '' ? $offerNumber : null,
-        'customer_id' => $customerId,
-        'customer_name' => $offer['customer_name'] ?? null,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-    $pdo->beginTransaction();
-    try {
-        $leadInsert = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,created_at,updated_at) VALUES (:customer_id,:customer_contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"comment","open",:subject,NULL,:description,NULL,NULL,NULL,NULL,NULL,"offer_comment",:source_reference,:metadata_json,NOW(),NOW())');
-        $leadInsert->execute([
-            ':customer_id' => $customerId,
-            ':customer_contact_id' => ((int)($offer['customer_contact_id'] ?? 0) > 0) ? (int)$offer['customer_contact_id'] : null,
-            ':offer_id' => $offerId,
-            ':responsible_user_id' => $userId,
-            ':created_by' => $userId,
-            ':updated_by' => $userId,
-            ':subject' => $subject,
-            ':description' => $commentText,
-            ':source_reference' => $sourceRef,
-            ':metadata_json' => $meta,
-        ]);
-        $leadLookup = $pdo->prepare('SELECT id, offer_id, metadata_json FROM leads WHERE source=:source AND source_reference=:source_reference LIMIT 1');
-        $leadLookup->execute([':source' => 'offer_comment', ':source_reference' => $sourceRef]);
-        $createdLead = $leadLookup->fetch(PDO::FETCH_ASSOC) ?: [];
-        $leadId = (int)($createdLead['id'] ?? 0);
-        if ($leadId < 1) { throw new RuntimeException('Lead konnte nicht ermittelt werden.'); }
-        $createdMeta = json_decode((string)($createdLead['metadata_json'] ?? ''), true);
-        if ((int)($createdLead['offer_id'] ?? 0) !== $offerId
-            || !is_array($createdMeta)
-            || (string)($createdMeta['offer_link'] ?? '') !== $offerLink) {
-            throw new RuntimeException('Der Link zum Angebot konnte im Lead nicht verifiziert werden.');
-        }
-
-        $entryInsert = $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,follow_up_at,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NULL,NOW(),NOW())');
-        $entryInsert->execute([
-            ':lead_id' => $leadId,
-            ':user_id' => $userId,
-            ':entry_text' => $commentText,
-        ]);
-        $pdo->commit();
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-
-    Audit::log('offer.comment.lead_created', $userId, 'offer', (string)$offerId, ['lead_id' => $leadId, 'offer_link' => $offerLink, 'comment_length' => mb_strlen($commentText)]);
-    return $leadId;
-}
-
-/**
- * v1266: Reine Angebotsnotizen für den Bereich "Kommentare / Leads zum Angebot".
- * Diese Notizen bleiben ausschließlich am Angebot und erzeugen keinen Lead.
- */
-function wenzel_offer_notes_schema_ensure(\PDO $pdo): void
-{
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS offer_notes (
-            id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-            offer_id BIGINT UNSIGNED NOT NULL,
-            user_id INT UNSIGNED NULL,
-            note_text LONGTEXT NOT NULL,
-            created_at DATETIME NOT NULL,
-            updated_at DATETIME NOT NULL,
-            INDEX idx_offer_notes_offer (offer_id),
-            INDEX idx_offer_notes_user (user_id),
-            INDEX idx_offer_notes_created (created_at)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    } catch (Throwable $e) {
-        error_log('Offer notes schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_offer_note_create(\PDO $pdo, int $offerId, string $noteText, int $userId = 0): int
-{
-    wenzel_offer_notes_schema_ensure($pdo);
-    $offerId = max(0, $offerId);
-    $noteText = wenzel_offer_comment_plain_text($noteText);
-    $noteText = preg_replace('/[\t ]+\R/u', "\n", $noteText) ?? $noteText;
-    $noteText = preg_replace('/\R{3,}/u', "\n\n", $noteText) ?? $noteText;
-    if ($offerId < 1) { throw new InvalidArgumentException('Angebot fehlt.'); }
-    if ($noteText === '') { throw new InvalidArgumentException('Notiz fehlt.'); }
-
-    $offerStmt = $pdo->prepare('SELECT id FROM offers WHERE id=:id LIMIT 1');
-    $offerStmt->execute([':id' => $offerId]);
-    if (!$offerStmt->fetchColumn()) { throw new RuntimeException('Angebot wurde nicht gefunden.'); }
-
-    $userId = $userId > 0 ? $userId : (int)(current_user_id() ?: 0);
-    $insert = $pdo->prepare('INSERT INTO offer_notes (offer_id,user_id,note_text,created_at,updated_at) VALUES (:offer_id,:user_id,:note_text,NOW(),NOW())');
-    $insert->execute([
-        ':offer_id' => $offerId,
-        ':user_id' => $userId > 0 ? $userId : null,
-        ':note_text' => $noteText,
-    ]);
-    $noteId = (int)$pdo->lastInsertId();
-    Audit::log('offer.note.created', $userId, 'offer', (string)$offerId, ['note_id' => $noteId, 'note_length' => mb_strlen($noteText)]);
-    return $noteId;
-}
-
-function wenzel_offer_notes(\PDO $pdo, int $offerId, int $limit = 12): array
-{
-    wenzel_offer_notes_schema_ensure($pdo);
-    $limit = max(1, min(50, $limit));
-    try {
-        $stmt = $pdo->prepare('SELECT n.*, u.name AS user_name FROM offer_notes n LEFT JOIN users u ON u.id=n.user_id WHERE n.offer_id=:offer_id ORDER BY n.created_at DESC, n.id DESC LIMIT '.$limit);
-        $stmt->execute([':offer_id' => $offerId]);
-        return $stmt->fetchAll() ?: [];
-    } catch (Throwable $e) {
-        error_log('Offer notes could not be loaded: '.$e->getMessage());
-        return [];
-    }
-}
-
-/**
- * v1267: Angebotskommentare/-notizen dürfen niemals als Editor.js-Roh-JSON
- * sichtbar werden. Alte gespeicherte JSON-Werte werden für Anzeige und neue
- * Speicherung in lesbaren Text/HTML normalisiert.
- */
-function wenzel_offer_comment_plain_text(?string $value): string
-{
-    $value = trim((string)$value);
-    if ($value === '') { return ''; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
-        if (function_exists('editorjs_plain_text')) { return trim((string)editorjs_plain_text($value)); }
-        if (function_exists('wenzel_editorjs_to_plain_text')) { return trim((string)wenzel_editorjs_to_plain_text($value)); }
-    }
-    $decoded = json_decode($value, true);
-    if (is_array($decoded) && isset($decoded['blocks']) && is_array($decoded['blocks'])) {
-        $parts = [];
-        foreach ($decoded['blocks'] as $block) {
-            if (!is_array($block)) { continue; }
-            $data = isset($block['data']) && is_array($block['data']) ? $block['data'] : [];
-            $text = trim((string)($data['text'] ?? ''));
-            if ($text !== '') { $parts[] = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-            if (isset($data['items']) && is_array($data['items'])) {
-                foreach ($data['items'] as $item) {
-                    $itemText = is_array($item) ? (string)($item['content'] ?? '') : (string)$item;
-                    $itemText = trim(html_entity_decode(strip_tags($itemText), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-                    if ($itemText !== '') { $parts[] = '• '.$itemText; }
-                }
-            }
-        }
-        return trim(implode("
-", $parts));
-    }
-    return trim(html_entity_decode(strip_tags(str_replace(['<br>', '<br/>', '<br />'], "
-", $value)), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'));
-}
-
-function wenzel_offer_comment_html(?string $value, string $emptyHtml = '<span class="w-muted">Kein Text gespeichert.</span>'): string
-{
-    $value = trim((string)$value);
-    if ($value === '') { return $emptyHtml; }
-    if (function_exists('editorjs_is_json') && editorjs_is_json($value)) {
-        if (function_exists('editorjs_has_visible_content') && !editorjs_has_visible_content($value)) { return $emptyHtml; }
-        $html = function_exists('editorjs_html') ? trim((string)editorjs_html($value)) : '';
-        if ($html !== '') { return '<div class="w-editor-content">'.$html.'</div>'; }
-    }
-    $plain = wenzel_offer_comment_plain_text($value);
-    return $plain !== '' ? '<div class="w-editor-content">'.nl2br(e($plain)).'</div>' : $emptyHtml;
-}
 
 
 function wenzel_offer_delete_related_table(PDO $pdo, string $table, int $offerId): int
@@ -2331,98 +2135,6 @@ function wenzel_offer_delete(PDO $pdo, int $offerId, int $deletedBy = 0): array
 }
 
 
-/**
- * v1278: Angebote werden nicht physisch gelöscht, sondern in einen Papierkorb verschoben.
- * Dadurch bleiben Bausteine, PDFs, Mails, Leads, Auditdaten und Spot-Referenzen erhalten.
- */
-function wenzel_offer_visibility_schema_ensure(PDO $pdo): void
-{
-    if (!db_table_exists($pdo, 'offers')) { return; }
-    $columns = [
-        'hidden_at' => "ALTER TABLE offers ADD COLUMN hidden_at DATETIME NULL AFTER updated_at",
-        'hidden_by' => "ALTER TABLE offers ADD COLUMN hidden_by INT UNSIGNED NULL AFTER hidden_at",
-        'hidden_reason' => "ALTER TABLE offers ADD COLUMN hidden_reason VARCHAR(255) NULL AFTER hidden_by",
-        'restored_at' => "ALTER TABLE offers ADD COLUMN restored_at DATETIME NULL AFTER hidden_reason",
-        'restored_by' => "ALTER TABLE offers ADD COLUMN restored_by INT UNSIGNED NULL AFTER restored_at",
-    ];
-    foreach ($columns as $column => $sql) {
-        try {
-            if (!db_column_exists('offers', $column)) { $pdo->exec($sql); }
-        } catch (Throwable $e) {
-            error_log('Offer visibility schema ensure failed for '.$column.': '.$e->getMessage());
-        }
-    }
-    try {
-        $idx = $pdo->query("SHOW INDEX FROM offers WHERE Key_name='idx_offers_hidden_at'");
-        if (!$idx || !$idx->fetch()) { $pdo->exec('ALTER TABLE offers ADD INDEX idx_offers_hidden_at (hidden_at)'); }
-    } catch (Throwable $e) {}
-}
-
-function wenzel_offer_visibility_ready(PDO $pdo): bool
-{
-    try {
-        wenzel_offer_visibility_schema_ensure($pdo);
-        return db_column_exists('offers', 'hidden_at') && db_column_exists('offers', 'hidden_by') && db_column_exists('offers', 'hidden_reason');
-    } catch (Throwable) { return false; }
-}
-
-function wenzel_offer_move_to_trash(PDO $pdo, int $offerId, int $userId = 0, string $reason = ''): void
-{
-    if ($offerId <= 0) { throw new RuntimeException('Keine gültige Angebots-ID übergeben.'); }
-    if (!wenzel_offer_visibility_ready($pdo)) { throw new RuntimeException('Papierkorb-Spalten konnten nicht vorbereitet werden.'); }
-    $stmt = $pdo->prepare('SELECT id, offer_number, customer_id, hidden_at FROM offers WHERE id=:id LIMIT 1');
-    $stmt->execute([':id' => $offerId]);
-    $offer = $stmt->fetch();
-    if (!$offer) { throw new RuntimeException('Angebot wurde nicht gefunden.'); }
-    if (!empty($offer['hidden_at'])) { return; }
-    $reason = trim(mb_substr($reason, 0, 250));
-    $userId = $userId > 0 ? $userId : (int)(current_user_id() ?: 0);
-    $upd = $pdo->prepare('UPDATE offers SET hidden_at=NOW(), hidden_by=:hidden_by, hidden_reason=:hidden_reason, updated_at=NOW() WHERE id=:id LIMIT 1');
-    $upd->execute([
-        ':hidden_by' => $userId > 0 ? $userId : null,
-        ':hidden_reason' => $reason !== '' ? $reason : null,
-        ':id' => $offerId,
-    ]);
-    Audit::log('offer.hidden', $userId ?: null, 'offer', (string)$offerId, [
-        'offer_number' => (string)($offer['offer_number'] ?? ''),
-        'customer_id' => (int)($offer['customer_id'] ?? 0),
-        'reason' => $reason,
-    ]);
-}
-
-function wenzel_offer_restore_from_trash(PDO $pdo, int $offerId, int $userId = 0): void
-{
-    if ($offerId <= 0) { throw new RuntimeException('Keine gültige Angebots-ID übergeben.'); }
-    if (!wenzel_offer_visibility_ready($pdo)) { throw new RuntimeException('Papierkorb-Spalten konnten nicht vorbereitet werden.'); }
-    $stmt = $pdo->prepare('SELECT id, offer_number, customer_id, hidden_at FROM offers WHERE id=:id LIMIT 1');
-    $stmt->execute([':id' => $offerId]);
-    $offer = $stmt->fetch();
-    if (!$offer) { throw new RuntimeException('Angebot wurde nicht gefunden.'); }
-    if (empty($offer['hidden_at'])) { return; }
-    $userId = $userId > 0 ? $userId : (int)(current_user_id() ?: 0);
-    $upd = $pdo->prepare('UPDATE offers SET hidden_at=NULL, hidden_by=NULL, hidden_reason=NULL, restored_at=NOW(), restored_by=:restored_by, updated_at=NOW() WHERE id=:id LIMIT 1');
-    $upd->execute([
-        ':restored_by' => $userId > 0 ? $userId : null,
-        ':id' => $offerId,
-    ]);
-    Audit::log('offer.restored', $userId ?: null, 'offer', (string)$offerId, [
-        'offer_number' => (string)($offer['offer_number'] ?? ''),
-        'customer_id' => (int)($offer['customer_id'] ?? 0),
-    ]);
-}
-
-function wenzel_offer_trash_badge_html(array $offer): string
-{
-    if (empty($offer['hidden_at'])) { return ''; }
-    $by = trim((string)($offer['hidden_by_name'] ?? ''));
-    $reason = trim((string)($offer['hidden_reason'] ?? ''));
-    $html = '<span class="uk-label w-badge-inactive"><span uk-icon="trash"></span> Papierkorb</span>';
-    $html .= '<div class="w-small w-muted">Ausgeblendet: '.e(date('d.m.Y H:i', strtotime((string)$offer['hidden_at'])));
-    if ($by !== '') { $html .= ' · '.e($by); }
-    $html .= '</div>';
-    if ($reason !== '') { $html .= '<div class="w-small">'.e($reason).'</div>'; }
-    return $html;
-}
 // v399: Audit sofort am Request-Beginn starten.
 // Wichtig: Der Vorher-Stand muss VOR der eigentlichen Speicherlogik gelesen werden.
 // Die finale Vorher/Nachher-Protokollierung erfolgt danach automatisch im Shutdown-Hook von Audit.
@@ -7924,124 +7636,11 @@ function offer_setting(string $key, string $default = ''): string {
     }
 }
 
-function offer_number_preview(string $format = '', ?int $next = null, ?DateTimeInterface $date = null, ?string $prefixOverride = null): string {
-    $date = $date ?: new DateTimeImmutable('now');
-    $defaultPrefix = trim((string)offer_setting('offer_number_prefix', 'AN'));
-    $prefix = trim((string)($prefixOverride ?? $defaultPrefix));
-    if ($format === '') {
-        $format = (string)offer_setting('offer_number_format', 'AN{yy}-{number:5}');
-    }
-    if ($prefixOverride !== null && !str_contains($format, '{prefix}') && $defaultPrefix !== '' && str_starts_with($format, $defaultPrefix)) {
-        $format = $prefix.substr($format, strlen($defaultPrefix));
-    } elseif ($prefixOverride !== null && !str_contains($format, '{prefix}')) {
-        $format = preg_replace('/^[A-Za-z]+/', $prefix, $format, 1) ?? $format;
-    }
-    if ($next === null) {
-        $next = max(1, (int)offer_setting('offer_number_next', '1'));
-    }
-    $defaultDigits = max(1, min(10, (int)offer_setting('offer_number_digits', '5')));
-
-    // v210: zentrale, robuste Parser-Logik für Nummernkreis-Variablen.
-    // Wichtig: {number:5} muss VOR der allgemeinen Bereinigung ersetzt werden,
-    // sonst wird daraus z.B. AN26--number-5.
-    $out = (string)$format;
-    $out = preg_replace_callback('/\{number:(\d+)\}/', static function(array $m) use ($next): string {
-        $digits = max(1, min(10, (int)$m[1]));
-        return str_pad((string)$next, $digits, '0', STR_PAD_LEFT);
-    }, $out) ?? $out;
-
-    $number = str_pad((string)$next, $defaultDigits, '0', STR_PAD_LEFT);
-    $replacements = [
-        '{prefix}' => $prefix,
-        '{yyyy}' => $date->format('Y'),
-        '{yy}' => $date->format('y'),
-        '{yymm}' => $date->format('ym'),
-        '{mm}' => $date->format('m'),
-        '{number}' => $number,
-    ];
-    $out = strtr($out, $replacements);
-
-    // Abwärtskompatibilität für alte Formate ohne geschweifte Klammern.
-    // Reihenfolge lang vor kurz, damit yyyy/yymm nicht teilweise durch yy ersetzt wird.
-    $out = str_replace(['yymm','yyyy','yy','mm'], [$date->format('ym'),$date->format('Y'),$date->format('y'),$date->format('m')], $out);
-
-    // Falls noch unbekannte {variablen} enthalten sind, klar entfernen statt kaputte Fragmente zu erzeugen.
-    $out = preg_replace('/\{[^}]+\}/', '', $out) ?? $out;
-    $out = preg_replace('/[^A-Za-z0-9_.\-\/]+/', '-', trim((string)$out)) ?? '';
-    $out = preg_replace('/-+/', '-', $out) ?? $out;
-    return trim((string)$out, '-_.') ?: ($prefix . '-' . $number);
-}
-
-function build_offer_number(): string {
-    $legacyUseYear = offer_setting('offer_number_year', '') === '1';
-    $format = offer_setting('offer_number_format', '');
-    if ($format === '') {
-        $format = offer_setting('offer_number_prefix', 'ANG') . '-' . ($legacyUseYear ? '{yyyy}-' : '') . '{number}';
-    }
-    return offer_number_preview($format);
-}
 
 
-function upsert_offer_setting_compat(PDO $pdo, string $key, string $value, string $type = 'text', string $label = '', string $description = ''): void {
-    if (!db_table_exists($pdo, 'offer_settings')) { return; }
-    $cols = db_table_columns($pdo, 'offer_settings');
-    if (!isset($cols['setting_key']) || !isset($cols['setting_value'])) { return; }
 
-    $data = [
-        'setting_key' => $key,
-        'setting_value' => $value,
-        'setting_type' => $type,
-        'label' => $label,
-        'description' => $description,
-        'is_active' => 1,
-    ];
-    $insertCols = [];
-    $placeholders = [];
-    $params = [];
-    foreach ($data as $column => $val) {
-        if (isset($cols[$column])) {
-            $insertCols[] = '`' . $column . '`';
-            $placeholders[] = ':' . $column;
-            $params[':' . $column] = $val;
-        }
-    }
-    foreach (['created_at','updated_at'] as $ts) {
-        if (isset($cols[$ts])) { $insertCols[] = '`' . $ts . '`'; $placeholders[] = 'NOW()'; }
-    }
-    if (!$insertCols) { return; }
-    $updates = [];
-    foreach (['setting_type','label','description','is_active','updated_at'] as $column) {
-        if (isset($cols[$column])) {
-            $updates[] = '`' . $column . '`=' . ($column === 'updated_at' ? 'NOW()' : 'VALUES(`' . $column . '`)');
-        }
-    }
-    if (!$updates && isset($cols['setting_value'])) { $updates[] = '`setting_value`=`setting_value`'; }
-    $sql = 'INSERT INTO offer_settings (' . implode(',', $insertCols) . ') VALUES (' . implode(',', $placeholders) . ') ON DUPLICATE KEY UPDATE ' . implode(',', $updates);
-    $pdo->prepare($sql)->execute($params);
-}
 
-function offer_numbering_ensure_defaults(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'offer_settings')) { return; }
-    $defaults = [
-        ['offer_number_prefix', 'AN', 'text', 'Angebotsnummer Präfix', 'Präfix für Angebotsnummern.'],
-        ['offer_number_format', 'AN{yy}-{number:5}', 'text', 'Format der Angebotsnummer', 'Variablen: {yy}, {yyyy}, {yymm}, {mm}, {number}, {number:5}.'],
-        ['offer_number_digits', '5', 'number', 'Stellen der laufenden Nummer', 'Anzahl Stellen für {number}.'],
-        ['offer_number_next', '1', 'number', 'Nächste Angebotsnummer', 'Nächste laufende Nummer.'],
-    ];
-    foreach ($defaults as [$k,$v,$t,$l,$d]) {
-        upsert_offer_setting_compat($pdo, $k, $v, $t, $l, $d);
-    }
-}
 
-function offer_number_format_with_dynamic_number(string $format, int $next, ?DateTimeInterface $date = null, ?string $prefixOverride = null): string {
-    // Unterstützt zusätzlich {number:4}, {number:5}, usw.
-    $digits = max(1, min(10, (int)offer_setting('offer_number_digits', '5')));
-    $format = preg_replace_callback('/\{number:(\d+)\}/', static function(array $m) use ($next): string {
-        $d = max(1, min(10, (int)$m[1]));
-        return str_pad((string)$next, $d, '0', STR_PAD_LEFT);
-    }, $format) ?? $format;
-    return offer_number_preview($format, $next, $date, $prefixOverride);
-}
 
 
 function customer_number_preview(string $format = '', ?int $next = null, ?DateTimeInterface $date = null): string {
@@ -8125,7 +7724,7 @@ function customer_numbering_ensure_defaults(PDO $pdo): void {
         ['customer_number_next', '1', 'number', 'Nächste Kundennummer', 'Nächste laufende Kundennummer.'],
     ];
     foreach ($defaults as [$k,$v,$t,$l,$d]) {
-        upsert_offer_setting_compat($pdo, $k, $v, $t, $l, $d);
+        \App\Services\OfferSettingStore::ensure($pdo, $k, $v, $t, $l, $d);
     }
 }
 
@@ -8190,7 +7789,7 @@ function reserve_customer_number(PDO $pdo): string {
         $rawNext = $rowStmt->fetchColumn();
         if ($rawNext === false || $rawNext === null || (string)$rawNext === '') {
             $next = 1;
-            upsert_offer_setting_compat($pdo, 'customer_number_next', '1', 'number', 'Nächste Kundennummer', 'Nächste laufende Kundennummer.');
+            \App\Services\OfferSettingStore::ensure($pdo, 'customer_number_next', '1', 'number', 'Nächste Kundennummer', 'Nächste laufende Kundennummer.');
         } else {
             $next = max(1, (int)$rawNext);
         }
@@ -8215,301 +7814,25 @@ function reserve_customer_number(PDO $pdo): string {
     }
 }
 
-function reserve_offer_number(PDO $pdo, ?string $companyPrefix = null): string {
-    offer_numbering_ensure_defaults($pdo);
-    if (!db_table_exists($pdo, 'offer_settings')) {
-        // Sicherheitsfallback, falls die Einstellungen noch nicht migriert sind.
-        $fallbackPrefix = trim((string)($companyPrefix ?? 'AN')) ?: 'AN';
-        return preg_replace('/[^A-Za-z0-9_-]+/', '', $fallbackPrefix).date('y').'-'.date('His');
-    }
 
-    $startedTransaction = false;
-    if (!$pdo->inTransaction()) {
-        $pdo->beginTransaction();
-        $startedTransaction = true;
-    }
-    try {
-        $rowStmt = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key="offer_number_next" LIMIT 1 FOR UPDATE');
-        $rowStmt->execute();
-        $rawNext = $rowStmt->fetchColumn();
-        if ($rawNext === false || $rawNext === null || (string)$rawNext === '') {
-            $next = 1;
-            $pdo->prepare('INSERT INTO offer_settings (setting_key, setting_value, setting_type, label, description, is_active, created_at, updated_at) VALUES ("offer_number_next", "1", "number", "Nächste Angebotsnummer", "Nächste laufende Nummer.", 1, NOW(), NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value), updated_at=NOW()')->execute();
-        } else {
-            $next = max(1, (int)$rawNext);
-        }
 
-        $format = offer_setting('offer_number_format', 'AN{yy}-{number:5}');
-        $candidate = '';
-        $existsStmt = $pdo->prepare('SELECT COUNT(*) FROM offers WHERE offer_number=:offer_number');
-        do {
-            $candidate = offer_number_format_with_dynamic_number($format, $next, null, $companyPrefix);
-            $existsStmt->execute([':offer_number'=>$candidate]);
-            $exists = (int)$existsStmt->fetchColumn() > 0;
-            if ($exists) { $next++; }
-        } while ($exists);
 
-        $pdo->prepare('UPDATE offer_settings SET setting_value=:next_value, updated_at=NOW() WHERE setting_key="offer_number_next"')->execute([':next_value'=>(string)($next + 1)]);
-        if ($startedTransaction) { $pdo->commit(); }
-        return $candidate;
-    } catch (Throwable $e) {
-        if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
 
-function wenzel_cooperation_schema_ensure(PDO $pdo): void {
-    $pdo->exec("CREATE TABLE IF NOT EXISTS cooperation_agreements (
-        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        agreement_number VARCHAR(60) NOT NULL UNIQUE,
-        offer_id INT UNSIGNED NOT NULL,
-        original_offer_number VARCHAR(60) NOT NULL,
-        intro_text LONGTEXT NULL,
-        customer_contact_id INT UNSIGNED NULL,
-        customer_signatory_name VARCHAR(255) NOT NULL,
-        wenzel_contact_id INT UNSIGNED NULL,
-        wenzel_signatory_name VARCHAR(255) NOT NULL,
-        created_by INT UNSIGNED NULL,
-        updated_by INT UNSIGNED NULL,
-        created_at DATETIME NOT NULL,
-        updated_at DATETIME NOT NULL,
-        UNIQUE KEY uq_cooperation_offer (offer_id),
-        INDEX idx_cooperation_created (created_at),
-        CONSTRAINT fk_cooperation_offer FOREIGN KEY (offer_id) REFERENCES offers(id) ON DELETE RESTRICT
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
-    try {
-        $idx = $pdo->query("SHOW INDEX FROM cooperation_agreements WHERE Key_name='uq_cooperation_offer'");
-        if (!$idx || !$idx->fetch()) {
-            $pdo->exec('ALTER TABLE cooperation_agreements ADD UNIQUE KEY uq_cooperation_offer (offer_id)');
-        }
-    } catch (Throwable $e) {
-        error_log('Cooperation agreement unique offer index ensure failed: '.$e->getMessage());
-    }
-    if (db_table_exists($pdo, 'offer_settings')) {
-        upsert_offer_setting_compat($pdo, 'cooperation_number_format', 'KV{yy}-{number:5}', 'text', 'Format Kooperationsvereinbarung', 'Eigener Nummernkreis für Kooperationsvereinbarungen. Variablen: {yy}, {yyyy}, {number}, {number:5}.');
-        upsert_offer_setting_compat($pdo, 'cooperation_number_next', '1', 'number', 'Nächste Kooperationsvereinbarung', 'Nächste laufende Nummer für Kooperationsvereinbarungen.');
-        upsert_offer_setting_compat($pdo, 'cooperation_intro_template', wenzel_cooperation_intro_template_default(), 'textarea', 'Einleitung Kooperationsvereinbarung', 'Standard-Einleitung für aus Angeboten erzeugte Kooperationsvereinbarungen.');
-    }
-    wenzel_cooperation_intro_template_ensure_block($pdo);
-}
 
-function wenzel_cooperation_number_format(string $format, int $next, ?DateTimeInterface $date = null): string {
-    $date = $date ?: new DateTimeImmutable('now');
-    $format = trim($format) !== '' ? $format : 'KV{yy}-{number:5}';
-    $format = preg_replace_callback('/\{number:(\d+)\}/', static function(array $m) use ($next): string {
-        return str_pad((string)$next, max(1, min(10, (int)$m[1])), '0', STR_PAD_LEFT);
-    }, $format) ?? $format;
-    $out = strtr($format, [
-        '{yyyy}' => $date->format('Y'),
-        '{yy}' => $date->format('y'),
-        '{yymm}' => $date->format('ym'),
-        '{mm}' => $date->format('m'),
-        '{number}' => str_pad((string)$next, 5, '0', STR_PAD_LEFT),
-    ]);
-    $out = preg_replace('/\{[^}]+\}/', '', $out) ?? $out;
-    $out = preg_replace('/[^A-Za-z0-9_.\-\/]+/', '-', trim($out)) ?? '';
-    $out = preg_replace('/-+/', '-', $out) ?? $out;
-    return trim($out, '-_.') ?: ('KV' . $date->format('y') . '-' . str_pad((string)$next, 5, '0', STR_PAD_LEFT));
-}
 
-function wenzel_reserve_cooperation_number(PDO $pdo): string {
-    wenzel_cooperation_schema_ensure($pdo);
-    $startedTransaction = false;
-    if (!$pdo->inTransaction()) { $pdo->beginTransaction(); $startedTransaction = true; }
-    try {
-        $rowStmt = $pdo->prepare('SELECT setting_value FROM offer_settings WHERE setting_key="cooperation_number_next" LIMIT 1 FOR UPDATE');
-        $rowStmt->execute();
-        $next = max(1, (int)($rowStmt->fetchColumn() ?: 1));
-        $format = offer_setting('cooperation_number_format', 'KV{yy}-{number:5}');
-        $existsStmt = $pdo->prepare('SELECT COUNT(*) FROM cooperation_agreements WHERE agreement_number=:number');
-        do {
-            $candidate = wenzel_cooperation_number_format($format, $next);
-            $existsStmt->execute([':number' => $candidate]);
-            $exists = (int)$existsStmt->fetchColumn() > 0;
-            if ($exists) { $next++; }
-        } while ($exists);
-        $pdo->prepare('UPDATE offer_settings SET setting_value=:next_value, updated_at=NOW() WHERE setting_key="cooperation_number_next"')->execute([':next_value' => (string)($next + 1)]);
-        if ($startedTransaction) { $pdo->commit(); }
-        return $candidate;
-    } catch (Throwable $e) {
-        if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-}
 
-function wenzel_cooperation_intro_template_default(): string {
-    return "Sehr geehrte Damen und Herren,\n\nauf Basis des angenommenen Angebots {offer_number} halten wir die nachfolgende Kooperationsvereinbarung fest. Die Leistungen, Konditionen und Rahmenbedingungen ergeben sich aus den folgenden Vereinbarungsbestandteilen.";
-}
-
-function wenzel_cooperation_intro_template_ensure_block(PDO $pdo): void {
-    if (!db_table_exists($pdo, 'offer_blocks') || !db_column_exists('offer_blocks', 'default_data_json')) {
-        return;
-    }
-    $stmt = $pdo->prepare("SELECT id, default_data_json FROM offer_blocks WHERE code='intro.signature' LIMIT 1");
-    $stmt->execute();
-    $row = $stmt->fetch();
-    if (!$row) {
-        return;
-    }
-    $data = [];
-    if (!empty($row['default_data_json'])) {
-        $decoded = json_decode((string)$row['default_data_json'], true);
-        if (is_array($decoded)) {
-            $data = $decoded;
-        }
-    }
-    if (trim((string)($data['cooperation_intro_template'] ?? '')) !== '') {
-        return;
-    }
-    $data['cooperation_intro_template'] = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
-    $pdo->prepare('UPDATE offer_blocks SET default_data_json=:default_data_json, updated_at=NOW() WHERE id=:id')->execute([
-        ':default_data_json' => json_encode($data, JSON_UNESCAPED_UNICODE),
-        ':id' => (int)$row['id'],
-    ]);
-}
-
-function wenzel_cooperation_intro_template_from_block(): string {
-    $fallback = offer_setting('cooperation_intro_template', wenzel_cooperation_intro_template_default());
-    try {
-        $pdo = Database::pdo();
-        if (!db_table_exists($pdo, 'offer_blocks') || !db_column_exists('offer_blocks', 'default_data_json')) {
-            return $fallback;
-        }
-        $deletedFilter = db_column_exists('offer_blocks', 'deleted_at') ? ' AND deleted_at IS NULL' : '';
-        $stmt = $pdo->query("SELECT default_data_json FROM offer_blocks WHERE (code='intro.signature' OR group_code='intro' OR block_type='intro_text')" . $deletedFilter . " ORDER BY CASE WHEN code='intro.signature' THEN 0 WHEN group_code='intro' THEN 1 ELSE 2 END, sort_order, id LIMIT 1");
-        $raw = $stmt ? (string)($stmt->fetchColumn() ?: '') : '';
-        if ($raw !== '') {
-            $decoded = json_decode($raw, true);
-            if (is_array($decoded) && trim((string)($decoded['cooperation_intro_template'] ?? '')) !== '') {
-                return (string)$decoded['cooperation_intro_template'];
-            }
-        }
-    } catch (Throwable $e) {
-        return $fallback;
-    }
-    return $fallback;
-}
-
-function wenzel_cooperation_default_intro(array $offer): string {
-    $tpl = wenzel_cooperation_intro_template_from_block();
-    return strtr($tpl, [
-        '{offer_number}' => (string)($offer['offer_number'] ?? ''),
-        '{customer_name}' => (string)($offer['customer_name'] ?? ''),
-        '{offer_title}' => (string)($offer['title'] ?? ''),
-    ]);
-}
 
 function wenzel_contact_display_name(array $row): string {
     return trim((string)($row['name'] ?? '')) ?: trim((string)($row['title'] ?? '').' '.(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
 }
 
-function wenzel_cooperation_signature_html(array $agreement, array $offer = []): string {
-    $customer = trim((string)($agreement['customer_signatory_name'] ?? ''));
-    $wenzel = trim((string)($agreement['wenzel_signatory_name'] ?? ''));
-    $customerCompany = trim((string)($offer['customer_name'] ?? '')) ?: 'Kunde';
-    $wenzelCompany = 'Wenzel Logistics GmbH';
-    $esc = static fn(string $value): string => htmlspecialchars($value !== '' ? $value : ' ', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $html = '<pagebreak /><h3>Unterschriften</h3>';
-    $leftCell = 'width:50%;vertical-align:top;padding:0 10mm 0 0;';
-    $rightCell = 'width:50%;vertical-align:top;padding:0 0 0 10mm;';
-    $lineCell = 'background-color:#111;height:0.25mm;line-height:0.25mm;font-size:1px;padding:0;';
-    $labelCell = 'font-size:9pt;color:#111429;line-height:1.35;padding:1.8mm 0 0 0;vertical-align:top;';
-    $spacerCell = 'height:25mm;line-height:25mm;font-size:1px;padding:0;';
-    $topSpacerCell = 'height:20mm;line-height:20mm;font-size:1px;padding:0;';
-    $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;">';
-    $html .= '<tr><td style="'.$topSpacerCell.'" colspan="2">&nbsp;</td></tr>';
-    $html .= '<tr><td style="'.$leftCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'">Datum, Ort</td></tr></table></td><td style="'.$rightCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'">Datum, Ort</td></tr></table></td></tr>';
-    $html .= '<tr><td style="'.$leftCell.$spacerCell.'">&nbsp;</td><td style="'.$rightCell.$spacerCell.'">&nbsp;</td></tr>';
-    $html .= '<tr><td style="'.$leftCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'"><strong>'.$esc($customerCompany).'</strong><br>'.$esc($customer).'</td></tr></table></td><td style="'.$rightCell.'"><table style="width:100%;border-collapse:collapse;"><tr><td style="'.$lineCell.'">&nbsp;</td></tr><tr><td style="'.$labelCell.'"><strong>'.$esc($wenzelCompany).'</strong><br>'.$esc($wenzel).'</td></tr></table></td></tr>';
-    $html .= '</table>';
-    return $html;
-}
 
-function wenzel_cooperation_offer(PDO $pdo, int $offerId): ?array {
-    if ($offerId <= 0) { return null; }
-    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
-        cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
-        FROM offers o
-        JOIN customers c ON c.id=o.customer_id
-        LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id
-        WHERE o.id=:id
-        LIMIT 1');
-    $stmt->execute([':id' => $offerId]);
-    $row = $stmt->fetch();
-    return $row ?: null;
-}
 
-function wenzel_cooperation_offer_is_accepted(array $offer): bool {
-    $statusKey = wenzel_offer_status_key((string)($offer['status'] ?? ''));
-    return $statusKey === 'accepted' || (string)($offer['customer_response_status'] ?? '') === 'accepted';
-}
 
-function wenzel_cooperation_customer_contacts(PDO $pdo, int $customerId): array {
-    if ($customerId <= 0 || !db_table_exists($pdo, 'customer_contacts')) { return []; }
-    $statusSql = db_column_exists('customer_contacts', 'status') ? ' AND COALESCE(status,"active") IN ("active","invited","")' : '';
-    $order = (db_column_exists('customer_contacts', 'is_primary') ? 'is_primary DESC, ' : '')
-        . (db_column_exists('customer_contacts', 'is_offer_contact') ? 'is_offer_contact DESC, ' : '')
-        . 'last_name, first_name, id';
-    $stmt = $pdo->prepare('SELECT id, title, first_name, last_name, position, department, email FROM customer_contacts WHERE customer_id=:customer_id'.$statusSql.' ORDER BY '.$order);
-    $stmt->execute([':customer_id' => $customerId]);
-    return $stmt->fetchAll() ?: [];
-}
 
-function wenzel_cooperation_wenzel_contacts(PDO $pdo): array {
-    if (!db_table_exists($pdo, 'wenzel_contacts')) { return []; }
-    $order = db_column_exists('wenzel_contacts', 'sort_order') ? 'sort_order, name' : 'name';
-    $stmt = $pdo->query('SELECT id, name, role_title, email FROM wenzel_contacts WHERE is_active=1 ORDER BY '.$order);
-    return $stmt ? ($stmt->fetchAll() ?: []) : [];
-}
 
-function wenzel_cooperation_selected_name(array $rows, int $id): string {
-    if ($id <= 0) { return ''; }
-    foreach ($rows as $row) {
-        if ((int)($row['id'] ?? 0) === $id) {
-            return wenzel_contact_display_name($row);
-        }
-    }
-    return '';
-}
 
-function wenzel_cooperation_pdf_settings(array $agreement, array $offer = []): array {
-    return [
-        'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
-        'margin_right'=>(float)offer_setting_value('pdf_margin_right_mm', '15'),
-        'margin_top'=>(float)offer_setting_value('pdf_margin_top_mm', '20'),
-        'margin_bottom'=>(float)offer_setting_value('pdf_margin_bottom_mm', '20'),
-        'font_family'=>offer_setting_value('pdf_font_family', 'Helvetica'),
-        'font_size_base'=>(float)offer_setting_value('pdf_font_size_base', '10'),
-        'font_size_heading'=>(float)offer_setting_value('pdf_font_size_heading', '16'),
-        'document_label'=>'Kooperationsvereinbarung',
-        'document_number'=>(string)($agreement['agreement_number'] ?? ''),
-        'reference_offer_number'=>(string)($agreement['original_offer_number'] ?? ''),
-        'append_signature_html'=>wenzel_cooperation_signature_html($agreement, $offer),
-    ];
-}
 
-function offer_status_label(string $status): string {
-    $statusKey = function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($status) : trim($status);
-    $labels = [];
-    try {
-        if (class_exists(Database::class)) {
-            $labels = wenzel_offer_status_options(Database::pdo());
-        }
-    } catch (Throwable $e) {}
-    if (!$labels && function_exists('wenzel_offer_status_defaults')) {
-        foreach (wenzel_offer_status_defaults() as $row) {
-            $labels[(string)$row[0]] = (string)$row[1];
-        }
-    }
-    $class = match($statusKey) {
-        'accepted','approved' => 'w-badge-active',
-        'sent','delivered','downloaded','viewed','approval_pending','review','calculation','change_requested' => 'w-badge-locked',
-        'rejected','expired','cancelled','archived' => 'w-badge-disabled',
-        default => 'w-badge-inactive',
-    };
-    $label = $labels[$statusKey] ?? trim($status);
-    return '<span class="uk-label '.$class.'">'.e($label !== '' ? $label : '—').'</span>';
-}
 
 
 function dashboard_offer_scope(PDO $pdo, array $user, string $offerAlias = 'o'): array {
@@ -9327,71 +8650,6 @@ function wenzel_offer_contact_card_html(string $label, ?array $contact, int $off
 
 
 
-function wenzel_ensure_freight_pallet_height_column(PDO $pdo): void {
-    try {
-        if (db_table_exists($pdo, 'freight_tariff_sets') && !db_column_exists('freight_tariff_sets', 'pallet_height_cm')) {
-            $pdo->exec('ALTER TABLE freight_tariff_sets ADD COLUMN pallet_height_cm DECIMAL(8,2) NULL AFTER pallet_width_cm');
-        }
-    } catch (Throwable $e) {
-        // Darf keine Seite blockieren; Migration 110 liefert denselben Strukturstand.
-    }
-}
-
-function wenzel_ensure_freight_pallet_short_label_column(PDO $pdo): void {
-    try {
-        if (db_table_exists($pdo, 'freight_pallet_types') && !db_has_column($pdo, 'freight_pallet_types', 'short_label')) {
-            $pdo->exec('ALTER TABLE freight_pallet_types ADD COLUMN short_label VARCHAR(40) NULL AFTER name');
-        }
-    } catch (Throwable $e) {
-        // Darf keine Seite blockieren; ohne Kurzbezeichnung wird der Lademittel-Code verwendet.
-    }
-}
-
-function offer_freight_rows_from_tariff_set(int $tariffSetId, ?int $blockInstanceId = null): array {
-    if ($tariffSetId <= 0) { return []; }
-    try {
-        $pdo = Database::pdo();
-        if (!\App\Services\FreightMatrixCatalogService::tariffReady()) { return []; }
-        $stmt = $pdo->prepare('SELECT
-                NULL AS id,
-                NULL AS offer_id,
-                :block_instance_id AS block_instance_id,
-                p.tariff_set_id,
-                p.zone_id,
-                p.price_row_id,
-                r.pallet_count,
-                s.name AS tariff_name,
-                s.country_code,
-                s.country_scope,
-                s.pallet_type_code,
-                s.pallet_type_name,
-                s.pallet_height_cm,
-                s.max_weight_from_kg,
-                s.max_weight_to_kg,
-                s.max_weight_kg,
-                z.zone_name,
-                z.zone_number,
-                z.description AS zone_description,
-                z.sort_order AS zone_sort_order,
-                r.row_label,
-                r.sort_order AS row_sort_order,
-                p.net_price,
-                1.000 AS quantity,
-                p.net_price AS net_total,
-                p.currency,
-                p.created_at,
-                p.updated_at,
-                (z.sort_order * 1000 + r.sort_order) AS sort_order
-            FROM freight_tariff_prices p
-            JOIN freight_tariff_sets s ON s.id=p.tariff_set_id
-            JOIN freight_tariff_zones z ON z.id=p.zone_id
-            JOIN freight_tariff_price_rows r ON r.id=p.price_row_id
-            WHERE p.tariff_set_id=:set_id
-            ORDER BY z.sort_order, z.zone_number, r.sort_order, r.pallet_count');
-        $stmt->execute([':set_id'=>$tariffSetId, ':block_instance_id'=>$blockInstanceId]);
-        return $stmt->fetchAll();
-    } catch (Throwable) { return []; }
-}
 
 
 
@@ -9430,73 +8688,12 @@ function offer_freight_rows_from_tariff_set(int $tariffSetId, ?int $blockInstanc
 
 
 
-function wenzel_price_parse(string $raw): ?float {
-    $raw = trim($raw);
-    if ($raw === '') { return null; }
-    $clean = preg_replace('/[^0-9,\.\-]/u', '', $raw);
-    if ($clean === '' || $clean === '-' || $clean === null) { return null; }
-    if (str_contains($clean, ',') && str_contains($clean, '.')) {
-        $clean = str_replace('.', '', $clean);
-        $clean = str_replace(',', '.', $clean);
-    } elseif (str_contains($clean, ',')) {
-        $clean = str_replace(',', '.', $clean);
-    }
-    if (!is_numeric($clean)) { return null; }
-    return (float)$clean;
-}
 
-function wenzel_price_format_like(string $oldRaw, float $value, int $decimals = 2): string {
-    $prefix = preg_match('/^\s*€/u', $oldRaw) ? '€ ' : '';
-    $suffix = preg_match('/%\s*$/u', $oldRaw) ? ' %' : (preg_match('/€\s*$/u', $oldRaw) ? ' €' : '');
-    $formatted = number_format($value, $decimals, ',', '');
-    return $prefix . $formatted . $suffix;
-}
 
-function wenzel_adjust_price_value(float $value, float $percent, int $decimals = 2): float {
-    return round($value * (1 + ($percent / 100)), max(0, min(4, $decimals)));
-}
 
-function wenzel_adjust_price_json_value(mixed $value, float $percent, int $decimals, int &$changed): mixed {
-    if (is_array($value)) {
-        foreach ($value as $k => $v) {
-            $key = mb_strtolower((string)$k, 'UTF-8');
-            $isPriceKey = preg_match('/(amount|preis|price|kosten|fee|tarif|wert|netto|brutto|gesamt|summe|zuschlag)/u', $key) === 1;
-            if ($isPriceKey && is_string($v)) {
-                $parsed = wenzel_price_parse($v);
-                if ($parsed !== null) {
-                    $value[$k] = wenzel_price_format_like($v, wenzel_adjust_price_value($parsed, $percent, $decimals), $decimals);
-                    $changed++;
-                    continue;
-                }
-            }
-            if ($isPriceKey && is_numeric($v)) {
-                $value[$k] = wenzel_adjust_price_value((float)$v, $percent, $decimals);
-                $changed++;
-                continue;
-            }
-            // In Tabellen/Staffeln sind Preise oft ohne sprechenden Key gespeichert. Dort nur Werte mit Euro-Hinweis oder Dezimalbeträge erhöhen.
-            if (is_string($v) && (str_contains($v, '€') || preg_match('/^\s*\d+[\.,]\d{1,4}\s*$/u', $v))) {
-                $parsed = wenzel_price_parse($v);
-                if ($parsed !== null) {
-                    $value[$k] = wenzel_price_format_like($v, wenzel_adjust_price_value($parsed, $percent, $decimals), $decimals);
-                    $changed++;
-                    continue;
-                }
-            }
-            $value[$k] = wenzel_adjust_price_json_value($v, $percent, $decimals, $changed);
-        }
-    }
-    return $value;
-}
 
-function wenzel_apply_json_price_adjustment(?string $json, float $percent, int $decimals, int &$changed): ?string {
-    $changed = 0;
-    if (!$json) { return $json; }
-    $data = json_decode($json, true);
-    if (!is_array($data)) { return $json; }
-    $new = wenzel_adjust_price_json_value($data, $percent, $decimals, $changed);
-    return $changed > 0 ? json_encode($new, JSON_UNESCAPED_UNICODE) : $json;
-}
+
+
 
 function wenzel_editorjs_to_plain_text(string $value): string {
     $value = trim($value);
@@ -10757,134 +9954,12 @@ function wenzel_offer_mail_transport_label(): string {
     };
 }
 
-function wenzel_offer_pdf_binary_for_mail(int $offerId): array {
-    $pdo = Database::pdo();
-    $stmt = $pdo->prepare('SELECT o.*, c.name AS customer_name, c.name_addition AS customer_name_addition, c.main_customer_number, c.street, c.street_addition, c.zip, c.city, c.country_code, c.email, c.phone, c.customer_logo_path,
-        cc.salutation AS contact_salutation, cc.first_name AS contact_first_name, cc.last_name AS contact_last_name, cc.title AS contact_title, cc.position AS contact_position, cc.department AS contact_department, cc.email AS contact_email, cc.phone AS contact_phone, cc.mobile AS contact_mobile
-        FROM offers o JOIN customers c ON c.id=o.customer_id LEFT JOIN customer_contacts cc ON cc.id=o.customer_contact_id WHERE o.id=:id');
-    $stmt->execute([':id'=>$offerId]);
-    $offer = $stmt->fetch();
-    if (!$offer) { throw new RuntimeException('Angebot nicht gefunden.'); }
-    \App\Services\OfferCompanyService::assertOfferBlocksAllowed($pdo, $offerId);
-    $rows = \App\Services\OfferPdfDataService::rows($pdo, $offerId, current_user_id());
-    $settings = [
-        'margin_left'=>(float)offer_setting_value('pdf_margin_left_mm', '15'),
-        'margin_right'=>(float)offer_setting_value('pdf_margin_right_mm', '15'),
-        'margin_top'=>(float)offer_setting_value('pdf_margin_top_mm', '20'),
-        'margin_bottom'=>(float)offer_setting_value('pdf_margin_bottom_mm', '20'),
-        'font_family'=>offer_setting_value('pdf_font_family', 'Helvetica'),
-        'font_size_base'=>(float)offer_setting_value('pdf_font_size_base', '10'),
-        'font_size_heading'=>(float)offer_setting_value('pdf_font_size_heading', '16'),
-    ];
-    $letterheadPath = offer_setting_value('pdf_use_letterhead', '1') === '1' ? \App\Services\OfferCompanyService::letterheadPath($pdo, $offer) : null;
-    if (!class_exists('\\Mpdf\\Mpdf')) { throw new RuntimeException('mPDF ist nicht verfügbar. Für den Mailversand mit PDF-Anhang wird mPDF benötigt.'); }
-    $binary = \App\Services\OfferPdfGenerationService::render($pdo, $offer, $rows, $settings, $letterheadPath, current_user_id());
-    $filename = 'angebot-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string)$offer['offer_number']) . '.pdf';
-    return [$offer, $filename, $binary];
-}
 
 
-function wenzel_offer_pdf_archive_event_label(string $event): string {
-    return match ($event) {
-        'approved' => 'Freigabe',
-        'sent' => 'Versand',
-        'accepted' => 'Annahme durch Kunden',
-        default => ucfirst($event),
-    };
-}
 
-function wenzel_offer_pdf_archive_root(): string {
-    return dirname(__DIR__).'/storage/offer_pdf_archive';
-}
 
-function wenzel_offer_archive_pdf_snapshot(PDO $pdo, int $offerId, string $event, ?string $pdfBinary = null, ?string $sourceFilename = null): array {
-    $event = in_array($event, ['approved','sent','accepted'], true) ? $event : 'snapshot';
-    if ($offerId <= 0) { throw new RuntimeException('Angebot für PDF-Archiv fehlt.'); }
-    if ($pdfBinary === null) {
-        [$offer, $sourceFilenameGenerated, $pdfBinary] = wenzel_offer_pdf_binary_for_mail($offerId);
-        if ($sourceFilename === null || trim($sourceFilename) === '') { $sourceFilename = $sourceFilenameGenerated; }
-    } else {
-        $st = $pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
-        $st->execute([':id'=>$offerId]);
-        $offer = $st->fetch();
-        if (!$offer) { throw new RuntimeException('Angebot für PDF-Archiv nicht gefunden.'); }
-    }
-    if (!is_string($pdfBinary) || !str_starts_with($pdfBinary, '%PDF')) { throw new RuntimeException('PDF-Archivstand ist ungültig.'); }
-    if (!db_table_exists($pdo, 'offer_documents')) { throw new RuntimeException('Tabelle offer_documents fehlt. Migrationen ausführen.'); }
 
-    $now = new DateTimeImmutable('now', new DateTimeZone('Europe/Vienna'));
-    $offerNo = preg_replace('/[^A-Za-z0-9_-]+/', '-', trim((string)($offer['offer_number'] ?? ('offer-'.$offerId)))) ?: ('offer-'.$offerId);
-    $hash = hash('sha256', $pdfBinary);
-    $dir = wenzel_offer_pdf_archive_root().'/'.$now->format('Y/m').'/'.$offerId;
-    if (!is_dir($dir) && !@mkdir($dir, 0750, true) && !is_dir($dir)) { throw new RuntimeException('PDF-Archivverzeichnis konnte nicht angelegt werden.'); }
-    // Zufälliger Suffix verhindert selbst bei identischem PDF und gleicher Sekunde ein Überschreiben.
-    // Archivstände sind append-only; ein vorhandener Originalstand darf niemals ersetzt werden.
-    $filename = $offerNo.'_'.$event.'_'.$now->format('Y-m-d_H-i-s').'_'.substr($hash, 0, 12).'_'.bin2hex(random_bytes(3)).'.pdf';
-    $absolute = $dir.'/'.$filename;
-    if (file_exists($absolute)) { throw new RuntimeException('PDF-Archivstand existiert bereits und wird nicht überschrieben.'); }
-    $tmp = $absolute.'.tmp-'.bin2hex(random_bytes(5));
-    if (@file_put_contents($tmp, $pdfBinary, LOCK_EX) !== strlen($pdfBinary)) { @unlink($tmp); throw new RuntimeException('PDF-Archivstand konnte nicht geschrieben werden.'); }
-    @chmod($tmp, 0440);
-    if (!@rename($tmp, $absolute)) { @unlink($tmp); throw new RuntimeException('PDF-Archivstand konnte nicht finalisiert werden.'); }
 
-    $relative = 'storage/offer_pdf_archive/'.$now->format('Y/m').'/'.$offerId.'/'.$filename;
-    try {
-        $cols = db_table_columns($pdo, 'offer_documents');
-        foreach (['archive_event','offer_status_snapshot','sha256','archived_at','is_immutable'] as $requiredArchiveColumn) {
-            if (!isset($cols[$requiredArchiveColumn])) {
-                throw new RuntimeException('Migration 174_offer_pdf_archives.sql wurde noch nicht vollständig ausgeführt.');
-            }
-        }
-        $data = [
-            'offer_id'=>$offerId,
-            'document_type'=>'pdf',
-            'file_name'=>$filename,
-            'file_path'=>$relative,
-            'mime_type'=>'application/pdf',
-            'file_size'=>strlen($pdfBinary),
-            'created_by'=>current_user_id(),
-        ];
-        if (isset($cols['archive_event'])) { $data['archive_event']=$event; }
-        if (isset($cols['offer_status_snapshot'])) { $data['offer_status_snapshot']=(string)($offer['status'] ?? ''); }
-        if (isset($cols['sha256'])) { $data['sha256']=$hash; }
-        if (isset($cols['archived_at'])) { $data['archived_at']=$now->format('Y-m-d H:i:s'); }
-        if (isset($cols['is_immutable'])) { $data['is_immutable']=1; }
-        $keys = array_values(array_intersect(array_keys($data), array_keys($cols)));
-        $sqlCols=[]; $sqlVals=[]; $params=[];
-        foreach ($keys as $key) { $sqlCols[]='`'.$key.'`'; $sqlVals[]=':'.$key; $params[':'.$key]=$data[$key]; }
-        if (isset($cols['created_at'])) { $sqlCols[]='`created_at`'; $sqlVals[]='NOW()'; }
-        $pdo->prepare('INSERT INTO offer_documents ('.implode(',',$sqlCols).') VALUES ('.implode(',',$sqlVals).')')->execute($params);
-        $documentId=(int)$pdo->lastInsertId();
-    } catch (Throwable $e) {
-        @unlink($absolute);
-        throw $e;
-    }
-    Audit::log('offer.pdf.archived', current_user_id(), 'offer', (string)$offerId, ['event'=>$event,'file'=>$relative,'sha256'=>$hash,'size'=>strlen($pdfBinary)]);
-    return ['id'=>$documentId,'file_name'=>$filename,'file_path'=>$relative,'sha256'=>$hash,'size'=>strlen($pdfBinary),'event'=>$event,'archived_at'=>$now->format('Y-m-d H:i:s')];
-}
-
-function wenzel_offer_pdf_archives(PDO $pdo, int $offerId): array {
-    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_documents')) { return []; }
-    try {
-        $cols = db_table_columns($pdo, 'offer_documents');
-        if (!isset($cols['archive_event'])) { return []; }
-        $order = isset($cols['archived_at']) ? 'COALESCE(archived_at,created_at)' : 'created_at';
-        $st=$pdo->prepare('SELECT * FROM offer_documents WHERE offer_id=:id AND document_type="pdf" AND archive_event IS NOT NULL ORDER BY '.$order.' DESC,id DESC');
-        $st->execute([':id'=>$offerId]);
-        return $st->fetchAll() ?: [];
-    } catch (Throwable $e) { return []; }
-}
-
-function wenzel_offer_pdf_archive_count(PDO $pdo, int $offerId): int {
-    if ($offerId <= 0 || !db_table_exists($pdo, 'offer_documents')) { return 0; }
-    try {
-        $cols = db_table_columns($pdo, 'offer_documents');
-        if (!isset($cols['archive_event'])) { return 0; }
-        $st = $pdo->prepare('SELECT COUNT(*) FROM offer_documents WHERE offer_id=:id AND document_type="pdf" AND archive_event IS NOT NULL');
-        $st->execute([':id'=>$offerId]);
-        return (int)$st->fetchColumn();
-    } catch (Throwable $e) { return 0; }
-}
 
 function wenzel_mail_address_list(string $csv): array {
     $out = [];
@@ -11630,7 +10705,7 @@ function wenzel_track_offer_public_pdf_access(array $offer, string $filename, in
 
     $pdo = Database::pdo();
     $statusBefore = trim((string)($offer['status'] ?? ''));
-    $statusKey = wenzel_offer_status_key($statusBefore);
+    $statusKey = \App\Services\OfferStatusService::key($statusBefore);
     $protectedStatuses = ['accepted', 'rejected', 'change_requested', 'expired', 'cancelled', 'archived', 'viewed'];
     $statusAfter = in_array($statusKey, $protectedStatuses, true) ? $statusBefore : 'downloaded';
 
@@ -11781,7 +10856,7 @@ function wenzel_offer_portal_notify_recipients(int $offerId, string $action = ''
     if ($action === 'accepted') {
         try {
             $pdo = Database::pdo();
-            $dispatcherRows = wenzel_offer_spot_dispatcher_recipients($pdo, $offerId);
+            $dispatcherRows = \App\Services\OfferSpotDispatcherService::recipients($pdo, $offerId);
             foreach ($dispatcherRows as $dispatcher) { $addEmail($dispatcher['email'] ?? ''); }
 
             // Altangebote ohne neue Tagespreis-Zuordnung verwenden weiterhin
@@ -11974,60 +11049,8 @@ function wenzel_offer_delivery_expr_sql(string $offerAlias = 'o'): string {
     return 'COALESCE('.implode(',', $parts).')';
 }
 
-function wenzel_offer_status_defaults(): array {
-    return [
-        ['draft','Entwurf',10,1,0,0,0],
-        ['created','Angelegt',20,1,0,0,0],
-        ['approval_pending','Warte auf Freigabe',25,1,0,0,0],
-        ['approved','Freigegeben',28,1,0,0,0],
-        ['sent','Gesendet',30,1,0,1,1],
-        ['delivered','Zugestellt',40,1,0,1,1],
-        ['downloaded','Heruntergeladen',50,1,0,1,1],
-        ['viewed','Gesehen',60,1,0,1,1],
-        ['change_requested','Änderung angefordert',70,1,0,0,1],
-        ['accepted','Angenommen',80,1,1,0,0],
-        ['rejected','Abgelehnt',90,1,1,0,0],
-        ['expired','Abgelaufen',100,1,1,0,0],
-        ['cancelled','Storniert',110,1,1,0,0],
-        ['archived','Archiviert',120,1,1,0,0],
-    ];
-}
 
-function wenzel_offer_status_key(string $value): string {
-    $value = strtolower(trim($value));
-    $map = [
-        'angenommen'=>'accepted','accepted'=>'accepted',
-        'abgelehnt'=>'rejected','rejected'=>'rejected',
-        'abgelaufen'=>'expired','expired'=>'expired',
-        'storniert'=>'cancelled','storno'=>'cancelled','cancelled'=>'cancelled','canceled'=>'cancelled',
-        'archiviert'=>'archived','archived'=>'archived',
-        'versendet'=>'sent','gesendet'=>'sent','sent'=>'sent','mail_sent'=>'sent','offer_sent'=>'sent',
-        'freigegeben'=>'approved','freigabe'=>'approved','approved'=>'approved',
-        'zugestellt'=>'delivered','delivered'=>'delivered',
-        'heruntergeladen'=>'downloaded','downloaded'=>'downloaded',
-        'gesehen'=>'viewed','viewed'=>'viewed',
-        'entwurf'=>'draft','draft'=>'draft',
-        'kalkulation'=>'calculation','calculation'=>'calculation',
-        'prüfung'=>'review','pruefung'=>'review','review'=>'review',
-        'angelegt'=>'created','created'=>'created',
-        'warte auf freigabe'=>'approval_pending','warte_auf_freigabe'=>'approval_pending','approval_pending'=>'approval_pending','pending_approval'=>'approval_pending','waiting_approval'=>'approval_pending',
-        'änderung_angefordert'=>'change_requested','aenderung_angefordert'=>'change_requested','change_requested'=>'change_requested',
-    ];
-    return $map[$value] ?? preg_replace('/[^a-z0-9_\-]+/', '_', $value);
-}
 
-function wenzel_ensure_offer_statuses_seeded(): void {
-    $pdo = Database::pdo();
-    if (!db_table_exists($pdo, 'offer_statuses')) { return; }
-    try {
-        $cnt = (int)$pdo->query('SELECT COUNT(*) FROM offer_statuses')->fetchColumn();
-        if ($cnt > 0) { return; }
-        $stmt = $pdo->prepare('INSERT INTO offer_statuses (status_key,label,sort_order,is_active,is_final,reminder_customer_enabled,reminder_sales_enabled,created_at,updated_at) VALUES (:k,:l,:s,:a,:f,:cr,:sr,NOW(),NOW())');
-        foreach (wenzel_offer_status_defaults() as $r) {
-            $stmt->execute([':k'=>$r[0],':l'=>$r[1],':s'=>$r[2],':a'=>$r[3],':f'=>$r[4],':cr'=>$r[5],':sr'=>$r[6]]);
-        }
-    } catch (Throwable $e) {}
-}
 
 function wenzel_offer_reminder_status_sql(string $reminderType, string $offerAlias = 'o'): string {
     $a = preg_replace('/[^a-zA-Z0-9_]/', '', $offerAlias);
@@ -12035,7 +11058,7 @@ function wenzel_offer_reminder_status_sql(string $reminderType, string $offerAli
     $fallback = wenzel_offer_is_reminder_open_status_sql($a);
     $pdo = Database::pdo();
     if (!db_table_exists($pdo, 'offer_statuses')) { return $fallback; }
-    wenzel_ensure_offer_statuses_seeded();
+    \App\Services\OfferStatusSchemaService::seed($pdo);
     $column = $reminderType === 'customer' ? 'reminder_customer_enabled' : 'reminder_sales_enabled';
     try {
         // v459: Statuswerte im Bestand sind nicht zwingend sauber normalisiert.
@@ -12046,7 +11069,7 @@ function wenzel_offer_reminder_status_sql(string $reminderType, string $offerAli
             foreach ([(string)($r['status_key'] ?? ''), (string)($r['label'] ?? '')] as $raw) {
                 $rawLower = strtolower(trim($raw));
                 if ($rawLower !== '') { $values[$rawLower] = true; }
-                $norm = wenzel_offer_status_key($raw);
+                $norm = \App\Services\OfferStatusService::key($raw);
                 if ($norm !== '') { $values[$norm] = true; }
             }
         }
@@ -12268,11 +11291,11 @@ function wenzel_offer_sales_contact_for_reminder(int $offerId): array {
 function wenzel_offer_status_allowed_for_reminder_value(string $status, string $reminderType): bool {
     $statusRaw = trim($status);
     $statusLower = strtolower($statusRaw);
-    $statusNorm = function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($statusRaw) : $statusLower;
+    $statusNorm = class_exists(\App\Services\OfferStatusService::class) ? \App\Services\OfferStatusService::key($statusRaw) : $statusLower;
     try {
         $pdo = Database::pdo();
         if (db_table_exists($pdo, 'offer_statuses')) {
-            wenzel_ensure_offer_statuses_seeded();
+            \App\Services\OfferStatusSchemaService::seed($pdo);
             $column = $reminderType === 'customer' ? 'reminder_customer_enabled' : 'reminder_sales_enabled';
             $stmt = $pdo->query('SELECT status_key,label,'.$column.' AS reminder_enabled,is_active,is_final FROM offer_statuses ORDER BY sort_order,label');
             foreach (($stmt ? $stmt->fetchAll() : []) as $r) {
@@ -12280,7 +11303,7 @@ function wenzel_offer_status_allowed_for_reminder_value(string $status, string $
                 foreach ([(string)($r['status_key'] ?? ''), (string)($r['label'] ?? '')] as $raw) {
                     $rawLower = strtolower(trim($raw));
                     if ($rawLower !== '') { $keys[$rawLower] = true; }
-                    $norm = function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($raw) : $rawLower;
+                    $norm = class_exists(\App\Services\OfferStatusService::class) ? \App\Services\OfferStatusService::key($raw) : $rawLower;
                     if ($norm !== '') { $keys[$norm] = true; }
                 }
                 if (($statusLower !== '' && isset($keys[$statusLower])) || ($statusNorm !== '' && isset($keys[$statusNorm]))) {
@@ -12427,7 +11450,7 @@ function wenzel_render_reminder_diagnostics_table(): void {
         echo '<tr>';
         echo '<td><strong>'.$offerLink.'</strong><div class="w-small w-muted">'.e($title).'</div></td>';
         echo '<td>'.e($customer).'</td>';
-        echo '<td><code>'.e($status).'</code><div class="w-small w-muted">normiert: '.e(function_exists('wenzel_offer_status_key') ? wenzel_offer_status_key($status) : strtolower($status)).'</div></td>';
+        echo '<td><code>'.e($status).'</code><div class="w-small w-muted">normiert: '.e(class_exists(\App\Services\OfferStatusService::class) ? \App\Services\OfferStatusService::key($status) : strtolower($status)).'</div></td>';
         echo '<td>'.($delivery !== '' ? e($delivery) : '<span class="w-muted">fehlt</span>').'<div class="w-small w-muted">Quelle: '.e($source).'</div></td>';
         echo '<td>'.wenzel_reminder_badge($cc).'<div class="w-small">Tage: '.(int)($cc['days'] ?? 0).' · fällig ab: '.e((string)($cc['due_at'] ?? '')).'</div><div class="w-small w-muted">Empfänger: '.e((string)($cc['recipient'] ?? '')).'</div></td>';
         echo '<td>'.wenzel_reminder_badge($sc).'<div class="w-small">Tage: '.(int)($sc['days'] ?? 0).' · fällig ab: '.e((string)($sc['due_at'] ?? '')).'</div><div class="w-small w-muted">Empfänger: '.e((string)($sc['recipient'] ?? '')).'</div></td>';
@@ -12604,17 +11627,17 @@ function wenzel_process_due_offer_reminders(int $limit = 25): array {
 
 function wenzel_offer_final_status_keys(PDO $pdo): array {
     $final = [];
-    foreach (wenzel_offer_status_defaults() as $status) {
+    foreach (\App\Services\OfferStatusService::defaults() as $status) {
         if ((int)($status[4] ?? 0) !== 1) { continue; }
-        $key = wenzel_offer_status_key((string)($status[0] ?? ''));
+        $key = \App\Services\OfferStatusService::key((string)($status[0] ?? ''));
         if ($key !== '') { $final[$key] = true; }
     }
     if (db_table_exists($pdo, 'offer_statuses')) {
         try {
-            wenzel_ensure_offer_statuses_seeded();
+            \App\Services\OfferStatusSchemaService::seed($pdo);
             foreach ($pdo->query('SELECT status_key,label FROM offer_statuses WHERE is_final=1')->fetchAll() ?: [] as $status) {
                 foreach ([(string)($status['status_key'] ?? ''), (string)($status['label'] ?? '')] as $value) {
-                    $key = wenzel_offer_status_key($value);
+                    $key = \App\Services\OfferStatusService::key($value);
                     if ($key !== '') { $final[$key] = true; }
                 }
             }
@@ -12626,7 +11649,7 @@ function wenzel_offer_final_status_keys(PDO $pdo): array {
 }
 
 function wenzel_daily_price_no_response_reason_id(PDO $pdo): int {
-    wenzel_offer_rejection_schema_ensure($pdo);
+    \App\Services\OfferRejectionSchemaService::ensure($pdo);
     $label = 'Keine Rückmeldung';
     $stmt = $pdo->prepare('SELECT id FROM offer_rejection_reasons WHERE LOWER(TRIM(label))=LOWER(:label) ORDER BY is_active DESC,id LIMIT 1');
     $stmt->execute([':label'=>$label]);
@@ -12672,7 +11695,7 @@ function wenzel_auto_reject_stale_daily_price_offers(int $limit = 100): array {
             $result['checked']++;
             $offerId = (int)($offer['id'] ?? 0);
             $oldStatus = (string)($offer['status'] ?? '');
-            $statusKey = wenzel_offer_status_key($oldStatus);
+            $statusKey = \App\Services\OfferStatusService::key($oldStatus);
             if (isset($finalStatuses[$statusKey])) {
                 $result['already_final']++;
                 continue;
@@ -12765,25 +11788,6 @@ function wenzel_mail_transport_label(string $transport): string {
 }
 
 
-function wenzel_pdf_stream_clean(string $binary, string $filename, bool $inline = true): void {
-    // Keine PHP-Warnings/HTML-Ausgaben vor dem PDF erlauben.
-    while (ob_get_level() > 0) {
-        @ob_end_clean();
-    }
-    if (!str_starts_with($binary, '%PDF')) {
-        throw new RuntimeException('PDF-Ausgabe ist beschädigt oder enthält keine PDF-Signatur.');
-    }
-    header_remove();
-    header('Content-Type: application/pdf');
-    header('Content-Disposition: '.($inline ? 'inline' : 'attachment').'; filename="'.addslashes($filename).'"');
-    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-    header('Pragma: no-cache');
-    header('Expires: 0');
-    header('X-Content-Type-Options: nosniff');
-    header('Content-Length: '.strlen($binary));
-    echo $binary;
-    exit;
-}
 
 
 function wenzel_offer_current_user_approval_contact_ids(PDO $pdo, array $user): array {
@@ -12888,7 +11892,7 @@ function wenzel_offer_waiting_approval_status_schema_ensure(PDO $pdo): void {
 
 function wenzel_offer_approval_schema_ensure(PDO $pdo): void {
     wenzel_offer_waiting_approval_status_schema_ensure($pdo);
-    wenzel_offer_rejection_schema_ensure($pdo);
+    \App\Services\OfferRejectionSchemaService::ensure($pdo);
     try {
         if (!db_table_exists($pdo, 'offers')) { return; }
         if (!db_column_exists('offers','approval_status')) { $pdo->exec("ALTER TABLE offers ADD COLUMN approval_status VARCHAR(40) NOT NULL DEFAULT 'not_requested' AFTER status"); }
@@ -12977,7 +11981,7 @@ function wenzel_offer_customer_send_allowed(array $offer): bool {
     // Die Bearbeitungssperre schützt ausschließlich den Angebotsinhalt und darf den Versand nicht blockieren.
     // Fachlich freigegebene Angebote dürfen gesendet werden. Ein bereits auf "Gesendet" stehendes Angebot
     // darf ebenfalls erneut versendet werden, auch wenn historische Datensätze keinen Approval-Status enthalten.
-    $status = wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
+    $status = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
     return wenzel_offer_approval_status($offer) === 'approved' || in_array($status, ['approved','sent'], true);
 }
 
@@ -13183,385 +12187,28 @@ function wenzel_offer_approval_contacts(PDO $pdo): array {
     } catch (Throwable $e) { return []; }
 }
 
-function wenzel_offer_has_customer_delivery(array $offer): bool {
-    foreach (['delivered_at','sent_at','downloaded_at','customer_response_at'] as $col) {
-        $v = trim((string)($offer[$col] ?? ''));
-        if ($v !== '' && $v !== '0000-00-00 00:00:00') { return true; }
-    }
-    return in_array(strtolower((string)($offer['status'] ?? '')), ['sent','accepted','rejected','versendet','gesendet'], true);
-}
-
-function wenzel_sent_offer_edit_schema_ensure(PDO $pdo): void {
-    static $done = false;
-    if ($done) { return; }
-    try {
-        if (!db_table_exists($pdo, 'offers')) { return; }
-        if (!db_column_exists('offers', 'sent_edit_unlocked_at')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN sent_edit_unlocked_at DATETIME NULL AFTER updated_at');
-        }
-        if (!db_column_exists('offers', 'sent_edit_unlocked_by')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN sent_edit_unlocked_by INT NULL AFTER sent_edit_unlocked_at');
-        }
-    } catch (Throwable $e) {
-        error_log('sent edit schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_offer_customer_delivery_ts(array $offer): string {
-    $max = '';
-    foreach (['delivered_at','sent_at','downloaded_at','customer_response_at'] as $col) {
-        $v = trim((string)($offer[$col] ?? ''));
-        if ($v !== '' && $v !== '0000-00-00 00:00:00' && ($max === '' || strcmp($v, $max) > 0)) {
-            $max = $v;
-        }
-    }
-    return $max;
-}
-
-function wenzel_offer_sent_edit_is_unlocked(array $offer): bool {
-    if (!wenzel_offer_has_customer_delivery($offer)) { return true; }
-    $unlock = trim((string)($offer['sent_edit_unlocked_at'] ?? ''));
-    if ($unlock === '' || $unlock === '0000-00-00 00:00:00') { return false; }
-    $delivery = wenzel_offer_customer_delivery_ts($offer);
-    if ($delivery === '') {
-        return in_array(strtolower((string)($offer['status'] ?? '')), ['sent','accepted','rejected','versendet','gesendet'], true);
-    }
-    return strcmp($unlock, $delivery) >= 0;
-}
-
-function wenzel_offer_sent_edit_is_locked(array $offer): bool {
-    return wenzel_offer_has_customer_delivery($offer) && !wenzel_offer_sent_edit_is_unlocked($offer);
-}
 
 
-function wenzel_offer_rejection_schema_ensure(PDO $pdo): void {
-    static $done = false;
-    if ($done) { return; }
-    $done = true;
-    try {
-        $pdo->exec('CREATE TABLE IF NOT EXISTS offer_rejection_reasons (
-            id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-            label VARCHAR(190) NOT NULL,
-            sort_order INT NOT NULL DEFAULT 100,
-            is_active TINYINT(1) NOT NULL DEFAULT 1,
-            created_at DATETIME NOT NULL,
-            updated_at DATETIME NOT NULL,
-            KEY idx_offer_rejection_reasons_active_sort (is_active, sort_order)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
-        if (!db_column_exists('offers', 'rejection_reason_id')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN rejection_reason_id INT UNSIGNED NULL AFTER status');
-        }
-        if (!db_column_exists('offers', 'rejection_reason_label')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN rejection_reason_label VARCHAR(190) NULL AFTER rejection_reason_id');
-        }
-        if (!db_column_exists('offers', 'rejection_note')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN rejection_note TEXT NULL AFTER rejection_reason_label');
-        }
-        if (!db_column_exists('offers', 'rejected_at')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN rejected_at DATETIME NULL AFTER rejection_note');
-        }
-        if (!db_column_exists('offers', 'rejected_by')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN rejected_by INT NULL AFTER rejected_at');
-        }
-        $count=(int)$pdo->query('SELECT COUNT(*) FROM offer_rejection_reasons')->fetchColumn();
-        if ($count === 0) {
-            $seed=$pdo->prepare('INSERT INTO offer_rejection_reasons (label,sort_order,is_active,created_at,updated_at) VALUES (:label,:sort,1,NOW(),NOW())');
-            foreach ([['Zu teuer',10],['Zu spät abgegeben',20],['Keine Rückmeldung des Kunden',30]] as $row) {
-                $seed->execute([':label'=>$row[0],':sort'=>$row[1]]);
-            }
-        }
-    } catch (Throwable $e) {
-        error_log('offer rejection schema ensure failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_offer_rejection_reasons(PDO $pdo, bool $activeOnly=true): array {
-    wenzel_offer_rejection_schema_ensure($pdo);
-    try {
-        $sql='SELECT id,label,sort_order,is_active FROM offer_rejection_reasons'.($activeOnly?' WHERE is_active=1':'').' ORDER BY sort_order,label,id';
-        return $pdo->query($sql)->fetchAll() ?: [];
-    } catch (Throwable $e) { return []; }
-}
-
-function wenzel_offer_status_options(PDO $pdo): array {
-    $fallback = [
-        'draft'=>'Entwurf',
-        'calculation'=>'Kalkulation',
-        'review'=>'Prüfung',
-        'approval_pending'=>'Warte auf Freigabe',
-        'sent'=>'Gesendet',
-        'accepted'=>'Angenommen',
-        'rejected'=>'Abgelehnt',
-        'expired'=>'Abgelaufen',
-        'cancelled'=>'Storniert',
-        'archived'=>'Archiviert',
-    ];
-    try {
-        if (db_table_exists($pdo, 'offer_statuses')) {
-            wenzel_ensure_offer_statuses_seeded();
-            $rows = $pdo->query('SELECT status_key,label FROM offer_statuses WHERE is_active=1 ORDER BY sort_order,label')->fetchAll();
-            $out = [];
-            foreach ($rows as $row) {
-                $key = trim((string)($row['status_key'] ?? ''));
-                if ($key !== '') { $out[$key] = trim((string)($row['label'] ?? $key)) ?: $key; }
-            }
-            if ($out) { return $out; }
-        }
-    } catch (Throwable $e) {}
-    return $fallback;
-}
-
-function wenzel_offer_status_is_edit_locked(string $status): bool {
-    $status = wenzel_offer_status_key($status);
-    return !in_array($status, ['draft','calculation','review'], true);
-}
-
-function wenzel_offer_edit_lock_reason(array $offer): string {
-    $status = wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
-    if (wenzel_offer_status_is_edit_locked($status)) {
-        $options = [
-            'review'=>'Prüfung',
-            'approval_pending'=>'Warte auf Freigabe',
-            'sent'=>'Gesendet',
-            'accepted'=>'Angenommen',
-            'rejected'=>'Abgelehnt',
-            'expired'=>'Abgelaufen',
-            'cancelled'=>'Storniert',
-            'archived'=>'Archiviert',
-        ];
-        return 'Status „'.($options[$status] ?? $status).'“';
-    }
-    if (wenzel_offer_sent_edit_is_locked($offer)) { return 'bereits an den Kunden übermittelt'; }
-    return '';
-}
-
-function wenzel_offer_edit_is_locked(array $offer): bool {
-    return wenzel_offer_status_is_edit_locked((string)($offer['status'] ?? 'draft')) || wenzel_offer_sent_edit_is_locked($offer);
-}
-
-function wenzel_offer_unlock_sent_edit(PDO $pdo, int $offerId): void {
-    if ($offerId <= 0) { return; }
-    wenzel_sent_offer_edit_schema_ensure($pdo);
-    try {
-        $sets = [];
-        $params = [':id'=>$offerId];
-        if (db_column_exists('offers', 'sent_edit_unlocked_at')) { $sets[] = 'sent_edit_unlocked_at=NOW()'; }
-        if (db_column_exists('offers', 'sent_edit_unlocked_by')) { $sets[] = 'sent_edit_unlocked_by=:uid'; $params[':uid'] = current_user_id(); }
-        if (db_column_exists('offers', 'updated_at')) { $sets[] = 'updated_at=NOW()'; }
-        if (!$sets) { return; }
-        $pdo->prepare('UPDATE offers SET '.implode(', ', $sets).' WHERE id=:id')->execute($params);
-        Audit::log('offer.sent_edit_unlocked', current_user_id(), 'offer', (string)$offerId, ['until_next_customer_send'=>true]);
-    } catch (Throwable $e) {
-        error_log('sent edit unlock failed: '.$e->getMessage());
-    }
-}
-
-function wenzel_sent_offer_edit_override(): bool {
-    return (string)($_GET['confirm_sent_block_edit'] ?? $_POST['confirm_sent_block_edit'] ?? $_GET['confirm_sent_edit'] ?? $_POST['confirm_sent_edit'] ?? '') === '1';
-}
-
-function wenzel_current_url_with_param(string $key, string $value): string {
-    $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
-    if ($uri === '') { $uri = '/admin/offers'; }
-    $parts = parse_url($uri);
-    $path = (string)($parts['path'] ?? '/admin/offers');
-    $query = [];
-    if (!empty($parts['query'])) { parse_str((string)$parts['query'], $query); }
-    $query[$key] = $value;
-    return $path . '?' . http_build_query($query);
-}
-
-function wenzel_current_url_without_sent_edit_params(): string {
-    $uri = (string)($_SERVER['REQUEST_URI'] ?? '');
-    if ($uri === '') { return '/admin/offers'; }
-    $parts = parse_url($uri);
-    $path = (string)($parts['path'] ?? '/admin/offers');
-    $query = [];
-    if (!empty($parts['query'])) { parse_str((string)$parts['query'], $query); }
-    unset($query['confirm_sent_block_edit'], $query['confirm_sent_edit']);
-    return $path . ($query ? ('?' . http_build_query($query)) : '');
-}
-
-function wenzel_handle_sent_edit_unlock_param(PDO $pdo, int $offerId): void {
-    if ($offerId <= 0 || !wenzel_sent_offer_edit_override()) { return; }
-    wenzel_offer_unlock_sent_edit($pdo, $offerId);
-    redirect(wenzel_current_url_without_sent_edit_params());
-}
 
 
-function wenzel_offer_block_edit_locked(PDO $pdo, int $offerId): bool {
-    if ($offerId <= 0) { return false; }
-    try {
-        wenzel_sent_offer_edit_schema_ensure($pdo);
-        $stmt = $pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
-        $stmt->execute([':id'=>$offerId]);
-        $offer = $stmt->fetch();
-        return $offer ? wenzel_offer_edit_is_locked($offer) : false;
-    } catch (Throwable $e) { return false; }
-}
 
-function wenzel_offer_block_lock_warning_html(int $offerId, bool $withActions = true): string {
-    $offer = [];
-    try { $pdo=Database::pdo(); $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1'); $st->execute([':id'=>$offerId]); $offer=$st->fetch() ?: []; } catch (Throwable $e) {}
-    $statusLocked = $offer && wenzel_offer_status_is_edit_locked((string)($offer['status'] ?? 'draft'));
-    $reason = $offer ? wenzel_offer_edit_lock_reason($offer) : 'gesperrter Status';
-    $html = '<div class="uk-alert-warning w-sent-offer-block-lock" uk-alert><h3>Bearbeitung dieses Angebots ist gesperrt</h3><p>Grund: <strong>'.e($reason).'</strong>.</p><p>Für Änderungen den Status auf der Angebotsdetailseite bewusst auf <strong>Entwurf</strong> oder <strong>Kalkulation</strong> zurücksetzen. Alternativ eine neue Version anlegen.</p>';
-    if ($withActions) {
-        $html .= '<style>.w-sent-offer-lock-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.w-sent-offer-lock-actions .uk-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px;min-height:34px;line-height:1.15!important;padding-top:0!important;padding-bottom:0!important;vertical-align:middle}.w-sent-offer-lock-actions .uk-icon{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;margin:0!important}.w-sent-offer-lock-actions .w-button-label{display:inline-block;line-height:1.15;white-space:nowrap}</style>';
-        $html .= '<div class="uk-margin-small-top w-sent-offer-lock-actions">';
-        $html .= '<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/show?id='.(int)$offerId.'"><span uk-icon="settings"></span><span class="w-button-label">Status ändern</span></a>';
-        $html .= '<a class="uk-button w-primary uk-button-small" href="/admin/offers/create-version?source_id='.(int)$offerId.'"><span uk-icon="copy"></span><span class="w-button-label">Neue Version anlegen</span></a>';
-        $html .= '<a class="uk-button uk-button-default uk-button-small" href="/admin/offers/duplicate?source_id='.(int)$offerId.'"><span uk-icon="copy"></span><span class="w-button-label">Duplizieren</span></a>';
-        if (!$statusLocked && wenzel_offer_sent_edit_is_locked($offer)) {
-            $html .= '<a class="uk-button uk-button-danger uk-button-small" href="'.e(wenzel_current_url_with_param('confirm_sent_block_edit','1')).'" onclick="return confirm(&quot;Wirklich trotzdem bearbeiten? Dadurch können Kundenstand und interner Stand voneinander abweichen.&quot;);"><span uk-icon="warning"></span><span class="w-button-label">Trotzdem bearbeiten</span></a>';
-        }
-        $html .= '</div>';
-    }
-    $html .= '</div>';
-    return $html;
-}
 
-function wenzel_offer_block_lock_page(int $offerId): void {
-    page_start('Bausteine gesperrt', 'Dieses Angebot wurde bereits an den Kunden gesendet.');
-    echo wenzel_offer_block_lock_warning_html($offerId, true);
-    echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'">Zurück zum Angebot</a></p>';
-    page_end();
-    exit;
-}
 
-function wenzel_offer_version_base_number(string $offerNumber): string {
-    $offerNumber = trim($offerNumber);
-    $base = preg_replace('/-V\d+$/i', '', $offerNumber);
-    return trim((string)$base) !== '' ? trim((string)$base) : $offerNumber;
-}
 
-function wenzel_offer_clone_as_version(PDO $pdo, int $sourceId, string $mode = 'version'): int {
-    \App\Services\OfferCustomerContactService::ensureSchema($pdo);
-    $st=$pdo->prepare('SELECT * FROM offers WHERE id=:id LIMIT 1');
-    $st->execute([':id'=>$sourceId]);
-    $src=$st->fetch();
-    if(!$src){ throw new RuntimeException('Ursprungsangebot nicht gefunden.'); }
-    $cols = db_table_columns($pdo, 'offers');
-    $hasVersionSchema = isset($cols['version_root_id'], $cols['version_number'], $cols['source_offer_id']);
-    if ($mode === 'version' && !$hasVersionSchema) {
-        throw new RuntimeException('Die Migration 177_offer_version_families.sql wurde noch nicht ausgeführt.');
-    }
 
-    $data=[];
-    $copyCols = ['offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
-    foreach ($copyCols as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
-    $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
-    if (isset($cols['status'])) { $data['status']='draft'; }
-    if (isset($cols['approval_status'])) { $data['approval_status']='not_requested'; }
-    if (isset($cols['offer_date'])) { $data['offer_date']=date('Y-m-d'); }
-    if (isset($cols['valid_until'])) { $data['valid_until']=date('Y-m-d', strtotime('+'.(int)offer_setting('default_validity_days','14').' days')); }
-    if (isset($cols['created_by'])) { $data['created_by']=current_user_id(); }
-    if (isset($cols['updated_by'])) { $data['updated_by']=current_user_id(); }
 
-    $startedTransaction = false;
-    if (!$pdo->inTransaction()) {
-        $pdo->beginTransaction();
-        $startedTransaction = true;
-    }
 
-    try {
-        if ($mode === 'duplicate') {
-            $companyPrefix = null;
-            if (!empty($src['offer_company_id'])) {
-                $company = \App\Services\OfferCompanyService::find($pdo, (int)$src['offer_company_id']);
-                $companyPrefix = $company ? (string)$company['number_prefix'] : null;
-            }
-            $newNo = reserve_offer_number($pdo, $companyPrefix);
-            if ($hasVersionSchema) {
-                $data['version_root_id'] = null;
-                $data['version_number'] = 1;
-                $data['source_offer_id'] = $sourceId;
-            }
-        } else {
-            $rootId = (int)($src['version_root_id'] ?? 0);
-            if ($rootId <= 0) { $rootId = $sourceId; }
 
-            $rootStmt = $pdo->prepare('SELECT id, offer_number, version_number FROM offers WHERE id=:id FOR UPDATE');
-            $rootStmt->execute([':id'=>$rootId]);
-            $root = $rootStmt->fetch();
-            if (!$root) { throw new RuntimeException('Basisangebot der Versionsfamilie wurde nicht gefunden.'); }
 
-            // Das ursprüngliche Angebot wird beim ersten Versionsvorgang als Version 1 markiert.
-            $pdo->prepare('UPDATE offers SET version_root_id=:root_id, version_number=CASE WHEN COALESCE(version_number,0)<1 THEN 1 ELSE version_number END WHERE id=:id')
-                ->execute([':root_id'=>$rootId, ':id'=>$rootId]);
 
-            $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(version_number),1) FROM offers WHERE id=:root_offer_id OR version_root_id=:family_root_id FOR UPDATE');
-            $maxStmt->execute([':root_offer_id'=>$rootId, ':family_root_id'=>$rootId]);
-            $nextVersion = max(2, (int)$maxStmt->fetchColumn() + 1);
-            $baseNumber = wenzel_offer_version_base_number((string)($root['offer_number'] ?? $src['offer_number'] ?? ''));
-            if ($baseNumber === '') { throw new RuntimeException('Basis-Angebotsnummer ist leer.'); }
 
-            do {
-                $newNo = $baseNumber.'-V'.$nextVersion;
-                $exists = $pdo->prepare('SELECT COUNT(*) FROM offers WHERE offer_number=:offer_number');
-                $exists->execute([':offer_number'=>$newNo]);
-                if ((int)$exists->fetchColumn() === 0) { break; }
-                $nextVersion++;
-            } while ($nextVersion < 1000);
 
-            $data['version_root_id'] = $rootId;
-            $data['version_number'] = $nextVersion;
-            $data['source_offer_id'] = $sourceId;
-        }
 
-        $data['offer_number']=$newNo;
-        $keys=array_values(array_intersect(array_keys($data), array_keys($cols)));
-        $keys[]='created_at'; $keys[]='updated_at';
-        $colSql=[]; $valSql=[]; $params=[];
-        foreach($keys as $k){ $colSql[]='`'.$k.'`'; if($k==='created_at'||$k==='updated_at'){ $valSql[]='NOW()'; } else { $valSql[]=':'.$k; $params[':'.$k]=$data[$k]; } }
 
-        $pdo->prepare('INSERT INTO offers ('.implode(',',$colSql).') VALUES ('.implode(',',$valSql).')')->execute($params);
 
-        $resolve=$pdo->prepare('SELECT id FROM offers WHERE offer_number=:offer_number LIMIT 1');
-        $resolve->execute([':offer_number'=>$newNo]);
-        $newId=(int)$resolve->fetchColumn();
-        if ($newId<=0) { throw new RuntimeException('Neues Angebot wurde angelegt, seine ID konnte aber nicht ermittelt werden.'); }
 
-        if (db_table_exists($pdo, 'offer_customer_contacts')) {
-            $copyCustomerContacts = $pdo->prepare('INSERT INTO offer_customer_contacts
-                (offer_id, customer_contact_id, is_primary, receive_email, sort_order, created_at, updated_at)
-                SELECT :new_offer_id, customer_contact_id, is_primary, receive_email, sort_order, NOW(), NOW()
-                FROM offer_customer_contacts WHERE offer_id=:source_offer_id');
-            $copyCustomerContacts->execute([':new_offer_id'=>$newId, ':source_offer_id'=>$sourceId]);
-        }
 
-        if (db_table_exists($pdo,'offer_block_instances')) {
-            $biCols = db_table_columns($pdo,'offer_block_instances');
-            $rows=$pdo->prepare('SELECT * FROM offer_block_instances WHERE offer_id=:id ORDER BY sort_order,id');
-            $rows->execute([':id'=>$sourceId]);
-            foreach($rows->fetchAll() as $r){
-                $copy=[];
-                foreach(['block_id','block_code','group_code','display_number','document_sort_order','title','content','data_json','page_hint','sort_order','is_enabled','edit_status','required_hint','sector_code','text_align','page_break_mode'] as $c){ if(isset($biCols[$c])){ $copy[$c]=$r[$c] ?? null; } }
-                $copy['offer_id']=$newId;
-                if(isset($biCols['created_by'])){ $copy['created_by']=current_user_id(); }
-                if(isset($biCols['updated_by'])){ $copy['updated_by']=current_user_id(); }
-                $k2=array_values(array_intersect(array_keys($copy), array_keys($biCols)));
-                $k2[]='created_at'; $k2[]='updated_at';
-                $csql=[];$vsql=[];$p2=[];
-                foreach($k2 as $k){ $csql[]='`'.$k.'`'; if($k==='created_at'||$k==='updated_at'){ $vsql[]='NOW()'; } else { $vsql[]=':'.$k; $p2[':'.$k]=$copy[$k]; } }
-                $pdo->prepare('INSERT INTO offer_block_instances ('.implode(',',$csql).') VALUES ('.implode(',',$vsql).')')->execute($p2);
-            }
-        }
 
-        if ($startedTransaction) { $pdo->commit(); }
-    } catch (Throwable $e) {
-        if ($startedTransaction && $pdo->inTransaction()) { $pdo->rollBack(); }
-        throw $e;
-    }
-
-    Audit::log($mode === 'duplicate' ? 'offer.duplicated' : 'offer.version.created', current_user_id(), 'offer', (string)$newId, [
-        'source_id'=>$sourceId,
-        'offer_number'=>$newNo,
-        'version_number'=>$mode === 'version' ? (int)($data['version_number'] ?? 1) : 1,
-        'version_root_id'=>$mode === 'version' ? (int)($data['version_root_id'] ?? 0) : null,
-    ]);
-    return $newId;
-}
 
 
 function db_column_exists(string $table, string $column): bool {
@@ -13740,150 +12387,20 @@ function wenzel_current_user_has_role(string $codeOrName): bool {
 }
 
 
-function wenzel_offer_spot_dispatcher_schema_ensure(PDO $pdo): void {
-    static $done = false;
-    if ($done) { return; }
-    $done = true;
-    if (!db_table_exists($pdo, 'offers')) { return; }
-    try {
-        if (!db_column_exists('offers', 'spot_dispatcher_user_id')) {
-            $pdo->exec('ALTER TABLE offers ADD COLUMN spot_dispatcher_user_id INT UNSIGNED NULL');
-        }
-        $indexStmt = $pdo->query("SHOW INDEX FROM offers WHERE Key_name='idx_offers_spot_dispatcher_user'");
-        if (!$indexStmt || !$indexStmt->fetchColumn()) {
-            $pdo->exec('ALTER TABLE offers ADD INDEX idx_offers_spot_dispatcher_user (spot_dispatcher_user_id)');
-        }
-    } catch (Throwable $e) {
-        error_log('Offer spot dispatcher schema ensure failed: '.$e->getMessage());
-    }
-}
 
-function wenzel_offer_spot_dispatcher_user_id(PDO $pdo, int $offerId): int {
-    if ($offerId <= 0) { return 0; }
-    wenzel_offer_spot_dispatcher_schema_ensure($pdo);
-    if (!db_column_exists('offers', 'spot_dispatcher_user_id')) { return 0; }
-    try {
-        $stmt = $pdo->prepare('SELECT spot_dispatcher_user_id FROM offers WHERE id=:id LIMIT 1');
-        $stmt->execute([':id'=>$offerId]);
-        return max(0, (int)$stmt->fetchColumn());
-    } catch (Throwable) { return 0; }
-}
 
-function wenzel_offer_spot_dispatcher_save(PDO $pdo, int $offerId, int $dispatcherUserId): void {
-    if ($offerId <= 0) { return; }
-    wenzel_offer_spot_dispatcher_schema_ensure($pdo);
-    if (!db_column_exists('offers', 'spot_dispatcher_user_id')) { return; }
-    $pdo->prepare('UPDATE offers SET spot_dispatcher_user_id=:dispatcher_user_id, updated_at=NOW() WHERE id=:id')->execute([
-        ':dispatcher_user_id'=>$dispatcherUserId > 0 ? $dispatcherUserId : null,
-        ':id'=>$offerId,
-    ]);
-}
 
 /** Der Bearbeiter der Preisantwort ist führend; ältere Anfragen fallen auf ihre Disponentenliste zurück. */
 
 
-function wenzel_offer_spot_dispatcher_recipients(PDO $pdo, int $offerId): array {
-    if ($offerId <= 0) { return []; }
-    $userIds = [];
-    $storedUserId = wenzel_offer_spot_dispatcher_user_id($pdo, $offerId);
-    if ($storedUserId > 0) { $userIds[$storedUserId] = true; }
-
-    // Rückwärtskompatibilität für Bausteine, die bereits vor der angebotsweiten
-    // Spalte gespeichert wurden oder während einer noch offenen Migration laufen.
-    if (!$userIds && db_table_exists($pdo, 'offer_block_instances')) {
-        try {
-            $stmt = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE offer_id=:offer_id AND COALESCE(is_enabled,1)=1');
-            $stmt->execute([':offer_id'=>$offerId]);
-            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) ?: [] as $raw) {
-                $data = json_decode((string)$raw, true);
-                $userId = is_array($data) ? (int)($data['spot_dispatcher_user_id'] ?? 0) : 0;
-                if ($userId > 0) { $userIds[$userId] = true; }
-            }
-        } catch (Throwable $e) { error_log('Offer spot dispatcher block fallback failed: '.$e->getMessage()); }
-    }
-    if (!$userIds && db_table_exists($pdo, 'spot_price_requests')) {
-        try {
-            $stmt = $pdo->prepare('SELECT id, responded_by FROM spot_price_requests
-                WHERE offer_id=:offer_id AND status_code="answered"
-                ORDER BY responded_at DESC, updated_at DESC, id DESC LIMIT 1');
-            $stmt->execute([':offer_id'=>$offerId]);
-            $request = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
-            $respondedBy = (int)($request['responded_by'] ?? 0);
-            if ($respondedBy > 0) {
-                $userIds[$respondedBy] = true;
-            } elseif ((int)($request['id'] ?? 0) > 0 && db_table_exists($pdo, 'spot_price_request_dispatchers')) {
-                $dispatcherStmt = $pdo->prepare('SELECT user_id FROM spot_price_request_dispatchers WHERE request_id=:request_id ORDER BY id LIMIT 1');
-                $dispatcherStmt->execute([':request_id'=>(int)$request['id']]);
-                $fallbackUserId = (int)$dispatcherStmt->fetchColumn();
-                if ($fallbackUserId > 0) { $userIds[$fallbackUserId] = true; }
-            }
-        } catch (Throwable $e) { error_log('Offer spot dispatcher request fallback failed: '.$e->getMessage()); }
-    }
-    if (!$userIds) { return []; }
-
-    try {
-        $ids = array_map('intval', array_keys($userIds));
-        $placeholders = implode(',', array_fill(0, count($ids), '?'));
-        $stmt = $pdo->prepare('SELECT id, name, email FROM users WHERE id IN ('.$placeholders.') AND COALESCE(status,"active") IN ("active","invited")');
-        $stmt->execute($ids);
-        return $stmt->fetchAll() ?: [];
-    } catch (Throwable $e) {
-        error_log('Offer spot dispatcher recipients failed: '.$e->getMessage());
-        return [];
-    }
-}
 
 
 function wenzel_yes_no_label(mixed $value): string { return ((string)$value === '1' || $value === 1 || $value === true || (string)$value === 'yes') ? 'Ja' : 'Nein'; }
 
 
-function wenzel_ftl_loading_type_normalize(?string $value, string $default = 'side'): string {
-    $normalized = strtolower(trim((string)$value));
-    return match ($normalized) {
-        'define', 'please_define', 'bitte definieren', 'nicht definiert', 'zu definieren', 'noch zu definieren' => 'define',
-        'side', 'seitlich', 'seitliche beladung', 'seitenbeladung' => 'side',
-        'rear', 'heck', 'heckbeladung' => 'rear',
-        'side_rear', 'side-rear', 'both', 'seiten- und heckbeladung', 'seiten- und heckbeladung möglich', 'seiten- und heckbeladungsmöglich', 'seiten- und heckbeladung moeglich' => 'side_rear',
-        'crane', 'kran', 'kranbeladung' => 'crane',
-        'other', 'sonstige', 'sonstiges' => 'other',
-        default => $default,
-    };
-}
-
-function wenzel_ftl_loading_type_label(?string $value, ?string $otherDescription = null): string {
-    return match (wenzel_ftl_loading_type_normalize($value)) {
-        'define' => 'nicht definiert',
-        'rear' => 'Heckbeladung',
-        'side_rear' => 'Seiten- und Heckbeladung möglich',
-        'crane' => 'Kranbeladung',
-        'other' => trim((string)$otherDescription) !== '' ? 'Sonstiges: '.trim((string)$otherDescription) : 'Sonstiges',
-        default => 'seitliche Beladung',
-    };
-}
 
 
-function offer_loading_unit_labels(): array {
-    try {
-        $pdo = Database::pdo();
-        if (db_table_exists($pdo, 'freight_pallet_types')) {
-            $stmt = $pdo->query('SELECT code, name, length_cm, width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name LIMIT 1000');
-            $out = [];
-            foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
-                $code = trim((string)($row['code'] ?? ''));
-                if ($code === '') { continue; }
-                $label = trim((string)($row['name'] ?? $code));
-                $len = trim((string)($row['length_cm'] ?? ''));
-                $wid = trim((string)($row['width_cm'] ?? ''));
-                if ($len !== '' && $wid !== '' && !str_contains($label, '×')) {
-                    $label .= ' · '.rtrim(rtrim(number_format((float)$len, 2, ',', ''), '0'), ',').' × '.rtrim(rtrim(number_format((float)$wid, 2, ',', ''), '0'), ',').' cm';
-                }
-                $out[$code] = $label;
-            }
-            if ($out) { return $out; }
-        }
-    } catch (Throwable) {}
-    return ['EUR_120x80'=>'Europalette 120 × 80 cm', 'EW_100X70'=>'Einwegpalette 100 × 70 cm'];
-}
+
 
 
 

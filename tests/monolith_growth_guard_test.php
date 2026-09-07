@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 14229,
+    'public/index.php' => 12746,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -677,6 +677,115 @@ foreach ([
 }
 $categoryPath = $root.'/app/Services/OfferBlockCategoryService.php';
 foreach ([
+    'wenzel_offer_status_defaults',
+    'wenzel_offer_status_key',
+    'wenzel_offer_status_options',
+    'wenzel_offer_status_is_edit_locked',
+    'wenzel_ensure_offer_statuses_seeded',
+    'offer_status_label',
+    'wenzel_offer_rejection_schema_ensure',
+    'wenzel_offer_rejection_reasons',
+    'wenzel_sent_offer_edit_schema_ensure',
+    'wenzel_offer_has_customer_delivery',
+    'wenzel_offer_customer_delivery_ts',
+    'wenzel_offer_sent_edit_is_unlocked',
+    'wenzel_offer_sent_edit_is_locked',
+    'wenzel_offer_edit_lock_reason',
+    'wenzel_offer_edit_is_locked',
+    'wenzel_offer_unlock_sent_edit',
+    'wenzel_offer_block_edit_locked',
+    'wenzel_sent_offer_edit_override',
+    'wenzel_current_url_with_param',
+    'wenzel_current_url_without_sent_edit_params',
+    'wenzel_handle_sent_edit_unlock_param',
+    'wenzel_offer_block_lock_warning_html',
+    'wenzel_offer_block_lock_page'
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Status-, Ablehnungs- und Sperrlogik verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach (['OfferStatusService', 'OfferStatusSchemaService', 'OfferRejectionService', 'OfferRejectionSchemaService', 'OfferEditLockService', 'OfferEditSchemaService', 'OfferEditGuard'] as $class) {
+    $file = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($file)) { $fail('Ausgelagerter Status-/Sperrdienst fehlt: '.$class); }
+    if (preg_match('/Database::|db_(?:table|column)_exists\s*\(|current_user_id\s*\(|OfferEditAccess::|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', (string)file_get_contents($file))) {
+        $fail('Status-/Sperrdienste benötigen explizite Daten, Benutzer und PDO-Verbindung.');
+    }
+}
+foreach (['OfferStatusRenderer.php', 'OfferEditLockRenderer.php', 'offers/edit-lock-warning.php', 'offers/block-locked.php'] as $view) {
+    $file = $root.'/app/Views/'.$view;
+    if (!is_file($file)) { $fail('Status-/Sperrdarstellung fehlt: '.$view); }
+    if (preg_match('/Database::|->(?:query|prepare|execute|exec)\s*\(|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', (string)file_get_contents($file))) {
+        $fail('Status-/Sperrdarstellung muss vorbereitete Daten erhalten: '.$view);
+    }
+}
+foreach (['offers/show', 'offers/form', 'offers/index', 'offers/trash', 'offers/block-edit', 'offers/pdf-archives', 'offers/download-log', 'customers/show', 'dashboard/index'] as $view) {
+    $source = (string)file_get_contents($root.'/app/Views/'.$view.'.php');
+    if (preg_match('/Offer(?:Status|Rejection|RejectionSchema|StatusSchema|EditSchema)Service::|OfferEditLockService::|OfferEditAccess::/', $source)) {
+        $fail('Statuswerte, Ablehnungsgründe und Sperren sind vor der Ansicht vorzubereiten: '.$view);
+    }
+}
+$statusController = (string)file_get_contents($root.'/app/Http/Controller/OfferSettingsController.php');
+if (!preg_match('/public function offerStatuses\(\): void\s*\{(.*?)\n    \}/s', $statusController, $statusMethod)
+    || preg_match('/->(?:query|prepare|execute|exec)\s*\(/', $statusMethod[1])) {
+    $fail('Die Statusverwaltung muss Katalogabfragen und Speicherung an Services delegieren.');
+}
+foreach ([
+    'wenzel_offer_visibility_schema_ensure', 'wenzel_offer_visibility_ready',
+    'wenzel_offer_move_to_trash', 'wenzel_offer_restore_from_trash', 'wenzel_offer_trash_badge_html',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Angebotspapierkorb verwendet wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach (['OfferTrashService', 'OfferVisibilitySchemaService'] as $class) {
+    $file = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($file)) { $fail('Ausgelagerter Papierkorbservice fehlt: '.$class); }
+    if (preg_match('/Database::|db_(?:table|column)_exists\s*\(|current_user_id\s*\(|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', (string)file_get_contents($file))) {
+        $fail('Papierkorbservices benötigen explizite Daten, Benutzer und PDO-Verbindung.');
+    }
+}
+foreach (['OfferTrashRenderer.php', 'offers/trash.php', 'offers/trash-badge.php', 'offers/trash-action-error.php'] as $view) {
+    $file = $root.'/app/Views/'.$view;
+    if (!is_file($file)) { $fail('Papierkorbdarstellung fehlt: '.$view); }
+    if (preg_match('/Database::|->(?:query|prepare|execute|exec)\s*\(|Offer(?:Trash|VisibilitySchema)Service::|offer_status_label\s*\(|csrf_field\s*\(|wenzel_admin_pagination_controls\s*\(|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', (string)file_get_contents($file))) {
+        $fail('Papierkorbdarstellung muss vorbereitete Daten erhalten: '.$view);
+    }
+}
+$offerController = (string)file_get_contents($root.'/app/Http/Controller/OfferController.php');
+if (!preg_match('/public function trash\(\): string\s*\{(.*?)\n    \}/s', $offerController, $trashMethod)
+    || preg_match('/->(?:query|prepare|execute|exec)\s*\(/', $trashMethod[1])) {
+    $fail('Der Papierkorb-Controller muss seine Abfragen an den Service delegieren.');
+}
+foreach ([
+    'wenzel_offer_comment_create_lead', 'wenzel_offer_notes_schema_ensure',
+    'wenzel_offer_note_create', 'wenzel_offer_notes',
+    'wenzel_offer_comment_plain_text', 'wenzel_offer_comment_html',
+] as $name) {
+    if (preg_match('/\b'.preg_quote($name, '/').'\b/', $appCallers)) {
+        $fail('Angebotskommentare und Notizen verwenden wieder einen globalen Helfer: '.$name);
+    }
+}
+foreach (['OfferCommentService', 'OfferNoteService'] as $class) {
+    $file = $root.'/app/Services/'.$class.'.php';
+    if (!is_file($file)) { $fail('Ausgelagerter Kommentar-/Notizservice fehlt: '.$class); }
+    $source = (string)file_get_contents($file);
+    if (preg_match('/Database::|db_(?:table|column)_exists\s*\(|current_user_id\s*\(|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', $source)) {
+        $fail('Kommentar-/Notizservices benötigen explizite Daten, Benutzer und PDO-Verbindung.');
+    }
+}
+foreach (['OfferCommentRenderer.php', 'offers/comments.php'] as $view) {
+    $file = $root.'/app/Views/'.$view;
+    if (!is_file($file)) { $fail('Kommentar-/Notizdarstellung fehlt: '.$view); }
+    if (preg_match('/Database::|->(?:query|prepare|execute|exec)\s*\(|wenzel_lead_status_label\s*\(|csrf_field\s*\(|\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b/', (string)file_get_contents($file))) {
+        $fail('Kommentar-/Notizdarstellung muss vorbereitete Daten erhalten: '.$view);
+    }
+}
+$offerShow = (string)file_get_contents($root.'/app/Views/offers/show.php');
+if (preg_match('/wenzel_leads_schema_ensure\s*\(|Offer(?:Comment|Note)Service::|FROM\s+offer_notes\b|l\.source="offer_comment"|wc-offer-comments__composer\b/', $offerShow)) {
+    $fail('Die Angebotsansicht muss den vorbereiteten Kommentarbereich verwenden.');
+}
+foreach ([
     'offer_block_sectors_ready', 'offer_block_sector_options', 'offer_block_sectors_schema_ensure',
     'offer_sector_code_from_name', 'offer_block_sector_name', 'offer_block_sector_codes',
     'offer_block_sector_names_for_codes', 'offer_block_sector_names_for_block', 'offer_block_save_sector_codes',
@@ -950,3 +1059,81 @@ if (!str_contains($publicRepository, "dirname(__DIR__, 2).'/storage/public_reque
 }
 
 echo "monolith growth guard test passed\n";
+
+// Angebotsgrundlagen 04–06: keine Rückkehr der entfernten Helfer, auch nicht als Wrapper.
+$foundationRemoved = [
+    'offer_number_preview',
+    'build_offer_number',
+    'offer_numbering_ensure_defaults',
+    'offer_number_format_with_dynamic_number',
+    'reserve_offer_number',
+    'upsert_offer_setting_compat',
+    'wenzel_offer_version_base_number',
+    'wenzel_offer_clone_as_version',
+    'wenzel_offer_pdf_binary_for_mail',
+    'wenzel_offer_pdf_archive_event_label',
+    'wenzel_offer_pdf_archive_root',
+    'wenzel_offer_archive_pdf_snapshot',
+    'wenzel_offer_pdf_archives',
+    'wenzel_offer_pdf_archive_count',
+    'wenzel_pdf_stream_clean',
+    'wenzel_cooperation_schema_ensure',
+    'wenzel_cooperation_number_format',
+    'wenzel_reserve_cooperation_number',
+    'wenzel_cooperation_intro_template_default',
+    'wenzel_cooperation_intro_template_ensure_block',
+    'wenzel_cooperation_intro_template_from_block',
+    'wenzel_cooperation_default_intro',
+    'wenzel_cooperation_offer',
+    'wenzel_cooperation_offer_is_accepted',
+    'wenzel_cooperation_customer_contacts',
+    'wenzel_cooperation_wenzel_contacts',
+    'wenzel_cooperation_selected_name',
+    'wenzel_cooperation_signature_html',
+    'wenzel_cooperation_pdf_settings',
+    'wenzel_ensure_freight_pallet_height_column',
+    'wenzel_ensure_freight_pallet_short_label_column',
+    'offer_freight_rows_from_tariff_set',
+    'wenzel_price_parse',
+    'wenzel_price_format_like',
+    'wenzel_adjust_price_value',
+    'wenzel_adjust_price_json_value',
+    'wenzel_apply_json_price_adjustment',
+    'wenzel_offer_spot_dispatcher_schema_ensure',
+    'wenzel_offer_spot_dispatcher_user_id',
+    'wenzel_offer_spot_dispatcher_save',
+    'wenzel_offer_spot_dispatcher_recipients',
+    'wenzel_ftl_loading_type_normalize',
+    'wenzel_ftl_loading_type_label',
+    'offer_loading_unit_labels',
+];
+$foundationRuntime = $frontController;
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app', FilesystemIterator::SKIP_DOTS)) as $file) {
+    if ($file->isFile() && $file->getExtension() === 'php') { $foundationRuntime .= file_get_contents($file->getPathname()); }
+}
+foreach ($foundationRemoved as $name) {
+    if (preg_match('/\\b'.preg_quote($name, '/').'\\b/', $foundationRuntime)) { $fail('Entfernter Angebotshelfer wird wieder verwendet: '.$name); }
+}
+foreach ([
+    'app/Core/DatabaseSchema.php', 'app/Services/OfferNumberService.php',
+    'app/Services/OfferSettingStore.php', 'app/Services/OfferCloneService.php',
+    'app/Services/OfferPdfArchiveService.php', 'app/Services/OfferPdfAttachmentService.php',
+    'app/Services/CooperationSchemaService.php', 'app/Services/CooperationNumberService.php',
+    'app/Services/CooperationTemplateService.php', 'app/Services/CooperationAgreementService.php',
+    'app/Services/CooperationPdfService.php', 'app/Services/OfferCooperationPageService.php',
+    'app/Services/OfferNumberingSettingsService.php', 'app/Services/FreightPalletSchemaService.php',
+    'app/Services/OfferSpotDispatcherService.php', 'app/Services/OfferSpotDispatcherSchemaService.php',
+    'app/Services/FreightLoadingTypeService.php', 'app/Services/PriceAdjustmentService.php',
+] as $relative) {
+    if (!is_file($root.'/'.$relative)) { $fail('Angebotsgrundlagen fehlen: '.$relative); }
+    $code = (string)file_get_contents($root.'/'.$relative);
+    if (preg_match('/\$_(?:GET|POST|REQUEST|SERVER|SESSION|FILES)\b|\bcurrent_user_id\s*\(|Database::pdo\s*\(|\b(?:header|redirect|page_start)\s*\(|\bexit\b/', $code)) {
+        $fail('Angebotsgrundlagen müssen Verbindung, Akteur und Eingaben explizit erhalten: '.$relative);
+    }
+}
+foreach (['offers/show','offers/block-edit','offers/form','offers/freight','offers/pdf-archives','settings/blocks','settings/offer-numbering','settings/tariff-matrix','customers/form'] as $view) {
+    $code = (string)file_get_contents($root.'/app/Views/'.$view.'.php');
+    if (preg_match('/(?:OfferNumberService::|CooperationSchemaService::|CooperationTemplateService::|OfferSpotDispatcherService::|OfferSpotDispatcherSchemaService::|FreightPalletSchemaService::|LoadEquipmentCatalogService::labels|OfferPdfArchiveService::)/', $code)) {
+        $fail('Angebotsgrundlagen müssen vor der View vorbereitet werden: '.$view);
+    }
+}

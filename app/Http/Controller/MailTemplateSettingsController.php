@@ -6,6 +6,8 @@ use App\Auth\Auth;
 use App\Core\Audit;
 use App\Core\Database;
 use PDO;
+use App\Services\PublicRequestSettingsService;
+use InvalidArgumentException;
 
 final class MailTemplateSettingsController extends AbstractController
 {
@@ -17,6 +19,16 @@ final class MailTemplateSettingsController extends AbstractController
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             \csrf_check();
             if (!\db_table_exists($pdo, 'offer_settings')) { http_response_code(503); return $this->render('settings/mail-templates-missing'); }
+            try {
+                PublicRequestSettingsService::validateRecipient($_POST['public_request_internal_to'] ?? '');
+            } catch (InvalidArgumentException $error) {
+                http_response_code(422);
+                foreach ($fields as &$group) foreach ($group['fields'] as $key=>&$meta) {
+                    $meta['value'] = is_scalar($_POST[$key] ?? null) ? (string)$_POST[$key] : $meta['default'];
+                }
+                unset($group, $meta);
+                return $this->render('settings/mail-templates', ['groups'=>$fields, 'error'=>$error->getMessage()]);
+            }
             $save = $pdo->prepare('INSERT INTO offer_settings (setting_key,setting_value,setting_type,label,description,is_active,created_at,updated_at) VALUES (:key,:value,:type,:label,:description,1,NOW(),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),setting_type=VALUES(setting_type),label=VALUES(label),description=VALUES(description),is_active=1,updated_at=NOW()');
             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
                 $value = (string)($_POST[$key] ?? $meta['default']);
@@ -58,8 +70,8 @@ final class MailTemplateSettingsController extends AbstractController
                 'spot_price_request_mail_subject'=>$text('Tagespreis-Preisanfrage · Betreff','Tagespreis-Preisanfrage {price_request.type} · {offer.number} {price_request.number}'), 'spot_price_request_mail_body'=>$area('Tagespreis-Preisanfrage · Nachricht',"Hallo,\n\n{price_request.summary}\n\nPreisantwort: {price_request.url}\nAblehnen: {price_request.reject_url}"),
                 'tender_final_documents_mail_subject'=>$text('Ergebnisdokumente · Betreff',$tender['subject'] ?? ''), 'tender_final_documents_mail_body'=>$area('Ergebnisdokumente · Nachricht',$tender['body'] ?? ''),
             ]],
-            ['title'=>'Öffentliches Anfrageformular','fields'=>[
-                'public_request_internal_to'=>$text('Interne Empfänger','')+['type'=>'email'], 'public_request_internal_subject'=>$text('Interner Betreff','Neue {request.kind}: {customer.name}'), 'public_request_customer_subject'=>$text('Kundenbestätigung · Betreff','Ihre {request.kind} bei Wenzel Logistics – {request.token}'), 'public_request_customer_body'=>$area('Kundenbestätigung · Nachricht','Vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten.'),
+            ['title'=>'Externes Formular','id'=>'external-form-settings','fields'=>[
+                'public_request_internal_to'=>$text('Empfänger-Adresse des Formulars','','An diese E-Mail-Adresse werden neue Anfragen und Aufträge gesendet. Leer: Die fixe Reply-To-Adresse bzw. technische Absenderadresse wird verwendet.')+['type'=>'email'], 'public_request_internal_subject'=>$text('Interner Betreff','Neue {request.kind}: {customer.name}'), 'public_request_customer_subject'=>$text('Kundenbestätigung · Betreff','Ihre {request.kind} bei Wenzel Logistics – {request.token}'), 'public_request_customer_body'=>$area('Kundenbestätigung · Nachricht','Vielen Dank für Ihre {request.kind}. Wir haben Ihre Daten erhalten.'),
                 'public_request_customer_mail_logo_url'=>$text('Logo-URL',''), 'public_request_customer_mail_logo_height'=>$text('Logo-Höhe','64')+['type'=>'number'], 'public_request_customer_mail_primary'=>$text('Akzentfarbe','#82BC21'),
             ]],
             ['title'=>'Reminder & Freigabe','fields'=>[

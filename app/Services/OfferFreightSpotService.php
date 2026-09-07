@@ -266,9 +266,9 @@ final class OfferFreightSpotService
                 $recipientCountry = $firstRecipient['country'];
                 $recipientZip = $firstRecipient['zip'];
                 $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
-                $loadingTypeCode = wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side'));
+                $loadingTypeCode = \App\Services\FreightLoadingTypeService::normalize((string)($rel['loading_type'] ?? 'side'));
                 $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
-                $loadingType = wenzel_ftl_loading_type_label($loadingTypeCode, $loadingTypeOther);
+                $loadingType = \App\Services\FreightLoadingTypeService::label($loadingTypeCode, $loadingTypeOther);
                 $relFlags = [
                     'spot_type' => 'ftl',
                     'adr' => !empty($rel['adr']) ? '1' : '0',

@@ -185,7 +185,7 @@ final class SpotPriceRequestService
 
     public static function ltlPositionsFromRelation(array $relation): array {
         $positionsRaw = (array)($relation['positions'] ?? []);
-        $labels = offer_loading_unit_labels();
+        $labels = \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo());
         $positions = [];
         foreach ($positionsRaw as $pos) {
             if (!is_array($pos)) { continue; }
@@ -397,7 +397,7 @@ final class SpotPriceRequestService
         $dimensions = (array)($_POST['spot_request_ltl_dimensions'] ?? []);
         $heights = (array)($_POST['spot_request_ltl_height_cm'] ?? []);
         $weights = (array)($_POST['spot_request_ltl_weight_kg'] ?? []);
-        $labels = offer_loading_unit_labels();
+        $labels = \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo());
         $max = max(count($quantities), count($codes), count($dimensions), count($heights), count($weights));
         $positions = [];
         for ($i = 0; $i < $max; $i++) {
@@ -447,7 +447,7 @@ final class SpotPriceRequestService
             $firstSender = \App\Services\SpotPriceRequestService::relationFirstStop($senderStops);
             $firstRecipient = \App\Services\SpotPriceRequestService::relationFirstStop($recipientStops);
             $trailer = trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer';
-            $loadingType = wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side'));
+            $loadingType = \App\Services\FreightLoadingTypeService::normalize((string)($rel['loading_type'] ?? 'side'));
             $loadingTypeOther = trim((string)($rel['loading_type_other'] ?? ''));
             $relations[] = [
                 'sender_stops' => $senderStops,
@@ -480,7 +480,7 @@ final class SpotPriceRequestService
     
         $senderCountries = \App\Services\SpotPriceRequestService::countryTokens($_POST['spot_request_ftl_sender_countries'] ?? ($_POST['spot_request_ftl_sender_country'] ?? 'AT'));
         $recipientCountries = \App\Services\SpotPriceRequestService::countryTokens($_POST['spot_request_ftl_recipient_countries'] ?? ($_POST['spot_request_ftl_recipient_country'] ?? 'AT'));
-        $loadingType = wenzel_ftl_loading_type_normalize((string)($_POST['spot_request_ftl_loading_type'] ?? 'side'));
+        $loadingType = \App\Services\FreightLoadingTypeService::normalize((string)($_POST['spot_request_ftl_loading_type'] ?? 'side'));
         $loadingTypeOther = trim((string)($_POST['spot_request_ftl_loading_type_other'] ?? ''));
         $senderStops = [\App\Services\SpotPriceRequestService::stopNormalize(['country'=>$senderCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_sender_zip'] ?? ''])];
         $recipientStops = [\App\Services\SpotPriceRequestService::stopNormalize(['country'=>$recipientCountries[0] ?? 'AT','zip'=>$_POST['spot_request_ftl_recipient_zip'] ?? ''])];
@@ -1279,7 +1279,7 @@ final class SpotPriceRequestService
             // werden im PDF aus den strukturierten Feldern genau einmal erzeugt.
             if ($requestNote !== '') { $baseDesc[] = 'Info: '.$requestNote; }
             if ($type === 'ftl') {
-                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
+                $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                 $desc = $baseDesc;
                 $desc[] = 'Beladung: '.$loadingType;
                 $rowPrice = trim((string)($rel['price'] ?? ''));
@@ -1296,7 +1296,7 @@ final class SpotPriceRequestService
                     'quantity' => trim((string)($rel['quantity'] ?? '')) ?: '1',
                     'loading_unit_code' => '',
                     'loading_unit_label' => trim((string)($rel['trailer'] ?? 'Standard-Planentrailer')) ?: 'Standard-Planentrailer',
-                    'loading_type' => wenzel_ftl_loading_type_normalize((string)($rel['loading_type'] ?? 'side')),
+                    'loading_type' => \App\Services\FreightLoadingTypeService::normalize((string)($rel['loading_type'] ?? 'side')),
                     'loading_type_other' => trim((string)($rel['loading_type_other'] ?? '')),
                     'dimensions' => '',
                     'weight_kg' => '',
@@ -1422,7 +1422,7 @@ final class SpotPriceRequestService
     
         if ($hasPostedSpotRows) {
             // Preserve unsaved direct values before appending the selected request rows.
-            $data['spot_rows'] = \App\Services\OfferFreightSpotService::rowsFromPost($post, offer_loading_unit_labels());
+            $data['spot_rows'] = \App\Services\OfferFreightSpotService::rowsFromPost($post, \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo()));
         }
         if (array_key_exists('spot_service_date_from', $post)) { $data['spot_service_date_from'] = trim((string)$post['spot_service_date_from']); }
         if (array_key_exists('spot_service_date_to', $post)) { $data['spot_service_date_to'] = trim((string)$post['spot_service_date_to']); }
@@ -1448,7 +1448,7 @@ final class SpotPriceRequestService
         $params = [':json'=>$json, ':id'=>$blockInstanceId, ':offer_id'=>$offerId];
         if (array_key_exists('content', $post)) { $set = 'content=:content, '.$set; $params[':content'] = trim((string)$post['content']); }
         $pdo->prepare('UPDATE offer_block_instances SET '.$set.' WHERE id=:id AND offer_id=:offer_id')->execute($params);
-        wenzel_offer_spot_dispatcher_save($pdo, $offerId, $dispatcherUserId);
+        \App\Services\OfferSpotDispatcherService::save($pdo, $offerId, $dispatcherUserId);
     
         try {
             $pdo->prepare('UPDATE spot_price_requests SET offer_id=COALESCE(offer_id,:offer_id), block_instance_id=COALESCE(block_instance_id,:block_id), status_code=IF(status_code="answered","answered",status_code), updated_by=:uid, updated_at=NOW() WHERE id=:id')

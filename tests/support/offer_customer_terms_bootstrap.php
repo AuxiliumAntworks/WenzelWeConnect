@@ -15,15 +15,7 @@ $contactPdo->exec('INSERT INTO customer_payment_discount_tiers (id,customer_id,d
 App\Services\OfferCustomerContactService::ensureSchema($contactPdo);
 $contactPdo->exec('INSERT INTO offer_customer_contacts (offer_id,customer_contact_id,is_primary,receive_email,sort_order) VALUES (10,302,0,1,20),(10,303,0,1,30),(10,304,0,1,40)');
 
-// Only the shared settings upsert remains global. All contact/payment queries,
-// validation and writes execute the real extracted services.
-(static function(): void {
-    $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    if (!preg_match('/^function upsert_offer_setting_compat\([^\n]*\n.*?^}\n/ms', $source, $match)) {
-        throw new RuntimeException('Shared setting upsert missing.');
-    }
-    eval($match[0]);
-})();
+// Settings upserts now use OfferSettingStore through the app autoloader.
 function offer_setting(string $key,string $default = ''): string { return offer_setting_value($key,$default); }
 
 function customerTermsAssertThrows(callable $action, string $message): void {

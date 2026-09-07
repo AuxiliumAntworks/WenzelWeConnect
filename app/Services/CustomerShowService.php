@@ -224,6 +224,8 @@ final class CustomerShowService
     if (!empty($c['customer_logo_path'])) {
         $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.e(customer_logo_url((int)$c['id'])).'" alt="'.e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
     }
+    $customerOfferStatusLabels = \App\Services\OfferStatusService::options($pdo);
+    $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels);
     echo (new \App\Views\ViewRenderer())->render('customers/show', get_defined_vars());
     return (string)ob_get_clean();
     } catch (Throwable $e) {

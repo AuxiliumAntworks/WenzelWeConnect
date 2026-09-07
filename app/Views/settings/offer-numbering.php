@@ -1,11 +1,5 @@
 <?php declare(strict_types=1);
     page_start('Nummernkreise & Angebots-Grundwerte','KAL-018: Angebotsnummern zentral steuern. Im Angebot selbst bleibt die Angebotsnummer gesperrt.'); alert_saved();
-    $numberFormat = $settings['offer_number_format']['setting_value'] ?? 'ANG-{yyyy}-{number}';
-    $numberPreview = offer_number_preview((string)$numberFormat, (int)($settings['offer_number_next']['setting_value'] ?? 1));
-    $cooperationNumberFormat = $settings['cooperation_number_format']['setting_value'] ?? 'KV{yy}-{number:5}';
-    $cooperationNumberPreview = wenzel_cooperation_number_format((string)$cooperationNumberFormat, (int)($settings['cooperation_number_next']['setting_value'] ?? 1));
-    $customerNumberFormat = $settings['customer_number_format']['setting_value'] ?? 'K{number:5}';
-    $customerNumberPreview = customer_number_preview((string)$customerNumberFormat, (int)($settings['customer_number_next']['setting_value'] ?? 1));
     echo '<form method="post" enctype="multipart/form-data" class="w-form-panel">'.csrf_field();
     echo '<div class="w-actionbar"><div><h2 class="w-card-title">Nummernkreise & Grundwerte</h2><p class="w-card-subtitle">Die Angebotsnummer wird automatisch vergeben. Unterstützte Variablen: <code>{yy}</code>, <code>{yyyy}</code>, <code>{yymm}</code>, <code>{number}</code>, <code>{prefix}</code>.</p></div><div class="w-actions"><a class="uk-button uk-button-default" href="/admin/settings">Einstellungen</a><a class="uk-button uk-button-default" href="/admin/settings/contacts">Ansprechpartner</a><button class="uk-button w-primary"><span uk-icon="check"></span> Speichern</button></div></div>';
     echo '<div class="uk-alert-primary" uk-alert><strong>Vorschau nächste Angebotsnummer:</strong> '.e($numberPreview).'<br><strong>Vorschau nächste Kooperationsvereinbarung:</strong> '.e($cooperationNumberPreview).'<br><strong>Vorschau nächste Kundennummer:</strong> '.e($customerNumberPreview).'<br><span class="w-small">Beispiel-Formate: <code>AN{yy}-{number}</code>, <code>KV{yy}-{number:5}</code>, <code>K{number:5}</code>.</span></div>';

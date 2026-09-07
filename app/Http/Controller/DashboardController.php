@@ -20,6 +20,7 @@ final class DashboardController extends AbstractController
         $dashboard['dataDashboard']=$dashboard['isSuperadmin']?SuperadminDataDashboard::snapshot($pdo,isset($_GET['data_refresh'])):null;
         $dashboard['fuelPriceData']=\wenzel_dashboard_fuel_prices($pdo,isset($_GET['fuel_refresh'])&&$dashboard['isSuperadmin']);
         $dashboard['usdEurRateData']=\wenzel_dashboard_usd_eur_rate($pdo,isset($_GET['fx_refresh'])&&$dashboard['isSuperadmin']);
+        $dashboard['offers'] = \App\Views\OfferStatusRenderer::rows($dashboard['offers'], \App\Services\OfferStatusService::options($pdo));
         echo $this->render('dashboard/index',$dashboard);
     }
 }

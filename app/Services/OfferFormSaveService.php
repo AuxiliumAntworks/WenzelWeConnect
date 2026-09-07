@@ -36,7 +36,7 @@ final class OfferFormSaveService
         }
         LoadSecuringService::ensureSchema($pdo);
         $loadSecuringMode=strtolower(trim((string)($post['load_securing_mode']??'customer')));if(!in_array($loadSecuringMode,['customer','custom','none'],true))$loadSecuringMode='customer';
-        $offerNumber=$id?(string)($offer['offer_number']??''):reserve_offer_number($pdo,(string)$offerCompany['number_prefix']);
+        $offerNumber=$id?(string)($offer['offer_number']??''):\App\Services\OfferNumberService::reserve($pdo,(string)$offerCompany['number_prefix']);
         if($offerCompanyChanged){
             $previousCompany=OfferCompanyService::find($pdo,$previousOfferCompanyId);
             $offerNumber=OfferCompanyService::offerNumberForCompanyChange($offerNumber,(string)($previousCompany['number_prefix']??''),(string)$offerCompany['number_prefix']);

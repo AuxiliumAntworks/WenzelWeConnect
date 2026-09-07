@@ -102,8 +102,6 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-width-1-2@m uk-flex uk-flex-middle"><label><input class="uk-checkbox" type="checkbox" name="copy_prices" value="1" checked> Preise mitkopieren</label></div>';
     echo '</div></form></details>';
 
-    if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
-    $palletTypeOptions = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
     echo '<details class="w-form-panel uk-margin-bottom"><summary><strong>Grunddaten / Zuordnung öffnen</strong> <span class="w-small w-muted">Land, Zonenmodell, Lademittel, Gewicht</span></summary><form method="post" class="uk-margin-top">'.csrf_field().'<input type="hidden" name="action" value="save_matrix_meta"><input type="hidden" name="set_id" value="'.(int)$setId.'">';
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Matrix-Zuordnung</h2><p class="w-card-subtitle">Eindeutige Klassifikation für Wartung: Land → Zonenmodell → Lademittel → Gewicht. Das Zonenmodell enthält Standort-/PLZ-Logik.</p></div><button class="uk-button uk-button-default"><span uk-icon="check"></span> Grunddaten speichern</button></div>';
     echo '<div class="uk-grid-small" uk-grid>';

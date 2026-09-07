@@ -100,7 +100,7 @@ final class OfferFreightSaveService
                     $loadUnitCode = trim((string)($_POST['freight_load_unit_code'] ?? ''));
                     if ($loadUnitCode === '') { throw new RuntimeException('Bitte ein Lademittel aus den Einstellungen wählen.'); }
                     if (!db_table_exists($pdo, 'freight_pallet_types')) { throw new RuntimeException('Lademittel-Einstellungen sind nicht verfügbar.'); }
-                    wenzel_ensure_freight_pallet_short_label_column($pdo);
+                    \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo);
                     $loadUnitStmt = $pdo->prepare('SELECT code,name,short_label FROM freight_pallet_types WHERE code=:code AND is_active=1 LIMIT 1');
                     $loadUnitStmt->execute([':code'=>$loadUnitCode]);
                     $loadUnit = $loadUnitStmt->fetch();

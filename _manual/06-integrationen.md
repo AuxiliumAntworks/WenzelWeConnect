@@ -89,3 +89,12 @@ Vor Aktivierung klären:
 - Verhalten bei Nichterreichbarkeit
 - Backup-/Restore-Relevanz
 - Eintrag in `_docs/externe-quellen.md`, `_manual/` und `CHANGELOG.md`
+
+
+## Empfänger des externen Formulars
+
+Unter **Einstellungen → Maileinstellungen → Externes Formular → Empfänger-Adresse bearbeiten** lässt sich die interne Benachrichtigungsadresse pflegen. Der Link führt zu **Mailvorlagen → Externes Formular**. Erforderlich ist die Berechtigung `settings.mail`.
+
+In „Empfänger-Adresse des Formulars“ eine einzelne gültige E-Mail-Adresse eintragen und **Vorlagen speichern** wählen. Neue Anfragen und Aufträge aus dem öffentlichen Formular werden an diese Adresse gesendet. Die Kundenbestätigung geht weiterhin an die im Formular angegebene Kundenadresse. Ungültige Adressen verhindern das Speichern; die eingegebenen Formularwerte bleiben zur Korrektur sichtbar.
+
+Die bestehende Einstellung `public_request_internal_to` in `offer_settings` wird weiterverwendet. Ein leeres Feld verwendet wie bisher die fixe Reply-To-Adresse (`offer_mail_reply_to_email`), ersatzweise die technische Absenderadresse (`offer_mail_from_email`). Es ist keine Datenbankmigration erforderlich. Der bestehende Systemmail-Transport bleibt maßgeblich; den Versandstatus im Lead-Mailprotokoll prüfen.

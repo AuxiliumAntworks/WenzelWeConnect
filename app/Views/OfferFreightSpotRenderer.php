@@ -336,7 +336,7 @@ final class OfferFreightSpotRenderer
                     if (!is_array($row)) { continue; }
                     $loadingLines = self::loadingLines($row);
                     $vehicleText = $loadingLines ? implode("\n", $loadingLines) : 'Standard-Planentrailer';
-                    $loadingTypeText = wenzel_ftl_loading_type_label((string)($row['loading_type'] ?? 'define'), (string)($row['loading_type_other'] ?? ''));
+                    $loadingTypeText = \App\Services\FreightLoadingTypeService::label((string)($row['loading_type'] ?? 'define'), (string)($row['loading_type_other'] ?? ''));
                     $hintLines = array_values(array_unique(\App\Services\OfferFreightSpotService::relationOptionLines($row)));
                     $descriptionLines = self::cleanDescriptionLines($row);
                     $featuresHtml = $hintLines ? nl2br($ePdf(implode("\n", $hintLines))) : '';

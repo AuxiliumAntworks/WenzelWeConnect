@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\DatabaseSchema;
+
 use PDO;
 use Throwable;
 
@@ -232,5 +234,51 @@ final class OfferFreightMatrixService
         }
         self::rebuildLineSort($pdo, $offerId, $tariffSetId, $blockInstanceId);
         return $inserted;
+    }
+
+
+    public static function rowsFromTariffSet(PDO $pdo, int $tariffSetId, ?int $blockInstanceId = null): array {
+        if ($tariffSetId <= 0) { return []; }
+        try {
+            if (!FreightMatrixCatalogService::tariffReady($pdo)) { return []; }
+            $stmt = $pdo->prepare('SELECT
+                    NULL AS id,
+                    NULL AS offer_id,
+                    :block_instance_id AS block_instance_id,
+                    p.tariff_set_id,
+                    p.zone_id,
+                    p.price_row_id,
+                    r.pallet_count,
+                    s.name AS tariff_name,
+                    s.country_code,
+                    s.country_scope,
+                    s.pallet_type_code,
+                    s.pallet_type_name,
+                    s.pallet_height_cm,
+                    s.max_weight_from_kg,
+                    s.max_weight_to_kg,
+                    s.max_weight_kg,
+                    z.zone_name,
+                    z.zone_number,
+                    z.description AS zone_description,
+                    z.sort_order AS zone_sort_order,
+                    r.row_label,
+                    r.sort_order AS row_sort_order,
+                    p.net_price,
+                    1.000 AS quantity,
+                    p.net_price AS net_total,
+                    p.currency,
+                    p.created_at,
+                    p.updated_at,
+                    (z.sort_order * 1000 + r.sort_order) AS sort_order
+                FROM freight_tariff_prices p
+                JOIN freight_tariff_sets s ON s.id=p.tariff_set_id
+                JOIN freight_tariff_zones z ON z.id=p.zone_id
+                JOIN freight_tariff_price_rows r ON r.id=p.price_row_id
+                WHERE p.tariff_set_id=:set_id
+                ORDER BY z.sort_order, z.zone_number, r.sort_order, r.pallet_count');
+            $stmt->execute([':set_id'=>$tariffSetId, ':block_instance_id'=>$blockInstanceId]);
+            return $stmt->fetchAll();
+        } catch (Throwable) { return []; }
     }
 }

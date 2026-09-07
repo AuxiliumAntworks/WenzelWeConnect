@@ -105,7 +105,7 @@ final class CustomerPaymentTermsService
             ['customer_default_payment_terms_days', '30', 'Standard-Zahlungsziel in Tagen', 'Vorbelegung des Netto-Zahlungsziels bei neuen Unternehmen.'],
             ['customer_default_invoice_cycle_days', '30', 'Standard-Fakturenlauf in Tagen', 'Vorbelegung des Fakturenlaufs bei neuen Unternehmen.'],
         ] as [$key, $value, $label, $description]) {
-            upsert_offer_setting_compat($pdo, $key, $value, 'number', $label, $description);
+            \App\Services\OfferSettingStore::ensure($pdo, $key, $value, 'number', $label, $description);
         }
     }
 

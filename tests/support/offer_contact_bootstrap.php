@@ -53,6 +53,8 @@ final class ContactTestPdo extends \Pdo\Sqlite
             $query = 'SELECT '.$this->quote($this->assignmentRoleType).' AS Type';
         } elseif (preg_match('/^SHOW COLUMNS FROM `?(\w+)`? LIKE (.+)$/', $query, $match)) {
             $query = 'SELECT name FROM pragma_table_info('.$this->quote($match[1]).') WHERE name LIKE '.$match[2];
+        } elseif (preg_match('/^SHOW COLUMNS FROM `?(\w+)`?$/', $query, $match)) {
+            $query = 'SELECT name AS Field FROM pragma_table_info('.$this->quote($match[1]).')';
         } elseif (str_starts_with($query, 'SHOW INDEX ')) {
             $query = 'SELECT 1 WHERE 0';
         }

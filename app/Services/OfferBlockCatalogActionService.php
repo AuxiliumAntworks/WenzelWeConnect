@@ -425,7 +425,7 @@ final class OfferBlockCatalogActionService
                     'group_code' => $postedGroupCode,
                     'block_type' => $postedBlockType,
                 ]))) {
-                    $defaultData['cooperation_intro_template'] = trim((string)($_POST['cooperation_intro_template'] ?? ($existingDefaultData['cooperation_intro_template'] ?? wenzel_cooperation_intro_template_default())));
+                    $defaultData['cooperation_intro_template'] = trim((string)($_POST['cooperation_intro_template'] ?? ($existingDefaultData['cooperation_intro_template'] ?? \App\Services\CooperationTemplateService::defaultTemplate())));
                 }
                 $postedStructureAreaKey = trim((string)($_POST['structure_area_key'] ?? ''));
                 $validStructureRules = \App\Services\OfferStructureService::rules(true);

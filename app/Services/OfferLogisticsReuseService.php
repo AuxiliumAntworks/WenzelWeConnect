@@ -41,7 +41,7 @@ final class OfferLogisticsReuseService
 
         $columns = db_table_columns($pdo, 'offers');
         // Vollständigen Datensatz laden, damit neben dem Status auch eine bereits
-        // erfolgte Kundenzustellung durch wenzel_offer_edit_is_locked erkannt wird.
+        // erfolgte Kundenzustellung durch OfferEditLockService::isLocked erkannt wird.
         $sql = 'SELECT o.* FROM offers o WHERE o.customer_id=:customer_id AND o.id<>:source_id';
         if (isset($columns['hidden_at'])) { $sql .= ' AND o.hidden_at IS NULL'; }
         $sql .= ' ORDER BY '.(isset($columns['offer_date']) ? 'o.offer_date DESC,' : '').'o.id DESC LIMIT 100';
@@ -50,7 +50,7 @@ final class OfferLogisticsReuseService
 
         $targets = [];
         foreach ($stmt->fetchAll() ?: [] as $offer) {
-            if (wenzel_offer_edit_is_locked($offer)) { continue; }
+            if (\App\Services\OfferEditLockService::isLocked($offer)) { continue; }
             $targets[] = [
                 'id' => (int)$offer['id'],
                 'offer_number' => trim((string)($offer['offer_number'] ?? '')),
@@ -78,7 +78,7 @@ final class OfferLogisticsReuseService
         if (!$target || $targetOfferId === $sourceOfferId) {
             throw new RuntimeException('Das gewählte Zielangebot gehört nicht zum ausgewählten Unternehmen.');
         }
-        if (wenzel_offer_edit_is_locked($target)) {
+        if (\App\Services\OfferEditLockService::isLocked($target)) {
             throw new RuntimeException('Das Zielangebot ist gesperrt. Bitte wählen Sie einen bearbeitbaren Entwurf oder ein Angebot in Kalkulation.');
         }
 

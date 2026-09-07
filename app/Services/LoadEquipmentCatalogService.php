@@ -4,11 +4,29 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Throwable;
+
+use App\Core\DatabaseSchema;
+
 use PDO;
 use RuntimeException;
 
 final class LoadEquipmentCatalogService
 {
+    public static function freightPalletRows(PDO $pdo, bool $orderByCode = false): array
+    {
+        if (!DatabaseSchema::tableExists($pdo, 'freight_pallet_types')) { return []; }
+        FreightPalletSchemaService::ensureShortLabel($pdo);
+        return $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name'.($orderByCode ? ',code' : ''))->fetchAll() ?: [];
+    }
+
+    public static function activePalletRows(PDO $pdo): array
+    {
+        if (!DatabaseSchema::tableExists($pdo, 'freight_pallet_types')) { return []; }
+        FreightPalletSchemaService::ensureShortLabel($pdo);
+        return $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() ?: [];
+    }
+
     /** @return array<string,string> */
     public static function categories(): array
     {
@@ -164,8 +182,29 @@ final class LoadEquipmentCatalogService
 
     private static function ensureLegacyColumns(PDO $pdo): void
     {
-        if (function_exists('wenzel_ensure_freight_pallet_short_label_column')) {
-            \wenzel_ensure_freight_pallet_short_label_column($pdo);
-        }
+        FreightPalletSchemaService::ensureShortLabel($pdo);
+    }
+
+
+    public static function labels(PDO $pdo): array {
+        try {
+            if (DatabaseSchema::tableExists($pdo, 'freight_pallet_types')) {
+                $stmt = $pdo->query('SELECT code, name, length_cm, width_cm FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name LIMIT 1000');
+                $out = [];
+                foreach (($stmt ? $stmt->fetchAll() : []) as $row) {
+                    $code = trim((string)($row['code'] ?? ''));
+                    if ($code === '') { continue; }
+                    $label = trim((string)($row['name'] ?? $code));
+                    $len = trim((string)($row['length_cm'] ?? ''));
+                    $wid = trim((string)($row['width_cm'] ?? ''));
+                    if ($len !== '' && $wid !== '' && !str_contains($label, '×')) {
+                        $label .= ' · '.rtrim(rtrim(number_format((float)$len, 2, ',', ''), '0'), ',').' × '.rtrim(rtrim(number_format((float)$wid, 2, ',', ''), '0'), ',').' cm';
+                    }
+                    $out[$code] = $label;
+                }
+                if ($out) { return $out; }
+            }
+        } catch (Throwable) {}
+        return ['EUR_120x80'=>'Europalette 120 × 80 cm', 'EW_100X70'=>'Einwegpalette 100 × 70 cm'];
     }
 }

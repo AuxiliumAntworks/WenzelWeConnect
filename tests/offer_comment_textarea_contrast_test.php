@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$view = file_get_contents($root.'/app/Views/offers/show.php');
+$view = file_get_contents($root.'/app/Views/offers/comments.php');
 $css = file_get_contents($root.'/public/assets/design-system/wc-design-system.css');
 
 if ($view === false || $css === false) {

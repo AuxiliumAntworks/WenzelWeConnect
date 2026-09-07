@@ -109,13 +109,6 @@
     if (!in_array($assistantFreightType, ['piece_goods', 'ltl', 'ftl'], true)) {
         $assistantFreightType = 'piece_goods';
     }
-    $freightPalletTypes = [];
-    if (db_table_exists($pdo, 'freight_pallet_types')) {
-        try {
-            wenzel_ensure_freight_pallet_short_label_column($pdo);
-            $freightPalletTypes = $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name,code')->fetchAll() ?: [];
-        } catch (Throwable) { $freightPalletTypes = []; }
-    }
     $freightPalletCodes = array_values(array_filter(array_map(static fn($row) => trim((string)($row['code'] ?? '')), $freightPalletTypes), static fn($code) => $code !== ''));
     if (($assistantLoadUnit === '' || !in_array($assistantLoadUnit, $freightPalletCodes, true)) && $freightPalletCodes) { $assistantLoadUnit = $freightPalletCodes[0]; }
     $hasExistingCustomerMatrix = !empty($lines);
@@ -301,8 +294,6 @@
             $zmBasisStmt->execute([':country'=>$basisCountry ?: 'AT']);
             $basisZoneModels = $zmBasisStmt->fetchAll();
         }
-        if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
-        $basisPalletTypes = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT code,name,short_label FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll() : [];
         $basisFreightType = $assistantFreightBlockType ?? \App\Services\OfferLogisticsContextService::normalizeFreightType(
             $basisBlockData['freight_type'] ?? \App\Services\OfferLogisticsContextService::freightTypeForChild((int)$offerId, (int)$blockInstanceId),
             'piece_goods'

@@ -39,9 +39,14 @@ final class OfferPdfDownloadService
             page_end(); exit;
         }
     
-        $statusOptions=wenzel_offer_status_options($pdo);
-        $statusKey=wenzel_offer_status_key((string)($offer['status'] ?? 'draft'));
+        $statusOptions=\App\Services\OfferStatusService::options($pdo);
+        $statusKey=\App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
         $statusLabel=$statusOptions[$statusKey] ?? $statusKey;
+        foreach ($rows as &$row) {
+            $row['status_before_key'] = OfferStatusService::key(trim((string)($row['status_before'] ?? '')));
+            $row['status_after_key'] = OfferStatusService::key(trim((string)($row['status_after'] ?? '')));
+        }
+        unset($row);
         $lastAccess=$rows[0]['created_at'] ?? '';
         $fmtDateTime=static function($value):string{
             $value=trim((string)$value);
@@ -58,57 +63,4 @@ final class OfferPdfDownloadService
         exit;
     }
 
-    public function downloadArchive(): void
-    {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready(); $pdo=Database::pdo();
-        $documentId=(int)($_GET['id'] ?? 0);
-        try {
-            if ($documentId <= 0 || !db_table_exists($pdo,'offer_documents')) { throw new RuntimeException('PDF-Archivstand nicht gefunden.'); }
-            $cols=db_table_columns($pdo,'offer_documents');
-            if (!isset($cols['archive_event'])) { throw new RuntimeException('Migration 174_offer_pdf_archives.sql wurde noch nicht ausgeführt.'); }
-            $st=$pdo->prepare('SELECT * FROM offer_documents WHERE id=:id AND document_type="pdf" AND archive_event IS NOT NULL LIMIT 1');
-            $st->execute([':id'=>$documentId]); $doc=$st->fetch();
-            if (!$doc) { throw new RuntimeException('PDF-Archivstand nicht gefunden.'); }
-            $relative=ltrim(str_replace('\\','/',(string)$doc['file_path']),'/');
-            $projectRoot=realpath(dirname(__DIR__,2));
-            $absolute=realpath(dirname(__DIR__,2).'/'.$relative);
-            $archiveRoot=realpath(wenzel_offer_pdf_archive_root());
-            if (!$projectRoot || !$absolute || !$archiveRoot || !str_starts_with($absolute,$archiveRoot.DIRECTORY_SEPARATOR) || !is_file($absolute)) { throw new RuntimeException('Archivdatei ist am Host nicht verfügbar.'); }
-            $binary=file_get_contents($absolute);
-            if (!is_string($binary) || !str_starts_with($binary,'%PDF')) { throw new RuntimeException('Archivdatei ist beschädigt.'); }
-            $expected=trim((string)($doc['sha256'] ?? ''));
-            if ($expected !== '' && !hash_equals($expected,hash('sha256',$binary))) { throw new RuntimeException('Prüfsumme stimmt nicht. Die Archivdatei wurde verändert.'); }
-            Audit::log('offer.pdf.archive.downloaded',current_user_id(),'offer',(string)$doc['offer_id'],['document_id'=>$documentId,'event'=>$doc['archive_event']]);
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="'.addslashes((string)$doc['file_name']).'"');
-            header('Content-Length: '.strlen($binary));
-            header('X-Content-Type-Options: nosniff');
-            echo $binary; exit;
-        } catch (Throwable $e) {
-            page_start('PDF-Originalstand nicht verfügbar','Archivierter Angebotsstand');
-            echo '<div class="uk-alert-danger" uk-alert>'.e($e->getMessage()).'</div><p><a class="uk-button uk-button-default" href="/admin/offers">Zur Angebotsliste</a></p>';
-            page_end(); exit;
-        }
-    }
-
-    public function downloadCurrent(): void
-    {
-        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
-        $id = (int)($_GET['id'] ?? 0);
-        try {
-            [$offerFull, $filename, $pdf] = wenzel_offer_pdf_binary_for_mail($id);
-            wenzel_mark_offer_pdf_downloaded($id);
-            Audit::log('offer.pdf.downloaded', current_user_id(), 'offer', (string)$id, ['filename'=>$filename]);
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="'.addslashes($filename).'"');
-            header('Content-Length: '.strlen($pdf));
-            echo $pdf;
-            exit;
-        } catch (Throwable $e) {
-            page_start('PDF-Download fehlgeschlagen', 'Das Angebot konnte nicht als PDF heruntergeladen werden.');
-            echo '<div class="uk-alert-danger" uk-alert><strong>PDF-Download fehlgeschlagen.</strong><br>'.e($e->getMessage()).'</div>';
-            echo '<p><a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$id.'">Zurück zum Angebot</a></p>';
-            page_end(); exit;
-        }
-    }
 }

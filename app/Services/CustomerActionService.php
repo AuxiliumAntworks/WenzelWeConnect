@@ -141,7 +141,7 @@ final class CustomerActionService
         $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
         $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
         $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],\App\Services\PublicRequestFormatter::serviceOptions()) : null;
-        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()+['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat']) : null;
+        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],\App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo())+['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat']) : null;
         if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
         $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);
         $defaultStackable=$accessType === 'order' ? wenzel_order_access_stackable_normalize($_POST['default_stackable'] ?? null) : null;
@@ -170,7 +170,7 @@ final class CustomerActionService
         $pickupAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['pickup_address_id'] ?? null) : null;
         $deliveryAddressId=$accessType === 'order' ? $this->validatedRequestAccessAddressId($pdo,$customerId,$_POST['delivery_address_id'] ?? null) : null;
         $allowedServiceTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_service_types'] ?? [],\App\Services\PublicRequestFormatter::serviceOptions()) : null;
-        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],offer_loading_unit_labels()+['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat']) : null;
+        $allowedPackageTypes=$accessType === 'order' ? wenzel_order_access_selected_values($_POST['allowed_package_types'] ?? [],\App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo())+['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat']) : null;
         if ($accessType === 'order' && (!$allowedServiceTypes || !$allowedPackageTypes)) { throw new \RuntimeException('Bitte mindestens eine Leistung und ein Lademittel freigeben.'); }
         $allowDangerousGoods=$accessType !== 'order' || !empty($_POST['allow_dangerous_goods']);
         $defaultStackable=$accessType === 'order' ? wenzel_order_access_stackable_normalize($_POST['default_stackable'] ?? null) : null;

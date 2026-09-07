@@ -26,8 +26,8 @@ final class SpotPriceRequestRenderer
         return country_select_html($name, $selected, false, false, '', $attrs);
     }
 
-    public static function loadingUnitSelectHtml(string $name, string $selected = '', string $attrs = ''): string {
-        $labels = offer_loading_unit_labels();
+    public static function loadingUnitSelectHtml(array $loadingUnitLabels, string $name, string $selected = '', string $attrs = ''): string {
+        $labels = $loadingUnitLabels;
         $html = '<select class="uk-select" name="'.e($name).'"'.($attrs !== '' ? ' '.$attrs : '').'><option value="">Lademittel wählen</option>';
         foreach ($labels as $code => $label) {
             $html .= '<option value="'.e((string)$code).'"'.selected((string)$selected, (string)$code).'>'.e((string)$label).'</option>';
@@ -68,13 +68,13 @@ final class SpotPriceRequestRenderer
         return $html;
     }
 
-    public static function ltlPositionRowHtml(string $relationIndex, string $positionIndex, array $pos = [], bool $includePrice = true): string {
+    public static function ltlPositionRowHtml(array $loadingUnitLabels, string $relationIndex, string $positionIndex, array $pos = [], bool $includePrice = true): string {
         $nameBase = 'spot_request_ltl_relations['.$relationIndex.'][positions]['.$positionIndex.']';
         $priceCell = $includePrice ? '<td><input class="uk-input uk-text-right js-spot-position-price" inputmode="decimal" name="'.e($nameBase).'[price]" value="'.e((string)($pos['price'] ?? '')).'" placeholder="z. B. 85,00 EUR je Lademittel"></td>' : '';
-        return '<tr class="js-spot-ltl-position"><td><input class="uk-input uk-text-right" name="'.e($nameBase).'[quantity]" value="'.e((string)($pos['quantity'] ?? '1')).'"></td><td>'.\App\Services\SpotPriceRequestRenderer::loadingUnitSelectHtml($nameBase.'[loading_unit_code]', (string)($pos['loading_unit_code'] ?? '')).'</td><td><input class="uk-input" name="'.e($nameBase).'[dimensions]" value="'.e((string)($pos['dimensions'] ?? '')).'" placeholder="L × B"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[height_cm]" value="'.e((string)($pos['height_cm'] ?? '')).'"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[weight_kg]" value="'.e((string)($pos['weight_kg'] ?? '')).'"></td>'.$priceCell.'<td class="uk-text-right"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-position">×</button></td></tr>';
+        return '<tr class="js-spot-ltl-position"><td><input class="uk-input uk-text-right" name="'.e($nameBase).'[quantity]" value="'.e((string)($pos['quantity'] ?? '1')).'"></td><td>'.\App\Services\SpotPriceRequestRenderer::loadingUnitSelectHtml($loadingUnitLabels, $nameBase.'[loading_unit_code]', (string)($pos['loading_unit_code'] ?? '')).'</td><td><input class="uk-input" name="'.e($nameBase).'[dimensions]" value="'.e((string)($pos['dimensions'] ?? '')).'" placeholder="L × B"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[height_cm]" value="'.e((string)($pos['height_cm'] ?? '')).'"></td><td><input class="uk-input uk-text-right" type="number" step="0.01" min="0" name="'.e($nameBase).'[weight_kg]" value="'.e((string)($pos['weight_kg'] ?? '')).'"></td>'.$priceCell.'<td class="uk-text-right"><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-remove-position">×</button></td></tr>';
     }
 
-    public static function ltlRelationHtml(string $relationIndex, array $relation = [], bool $includePrice = true): string {
+    public static function ltlRelationHtml(array $loadingUnitLabels, string $relationIndex, array $relation = [], bool $includePrice = true): string {
         $positions = (array)($relation['positions'] ?? []);
         if (!$positions) { $positions = [['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]; }
         $base = 'spot_request_ltl_relations['.$relationIndex.']';
@@ -88,25 +88,25 @@ final class SpotPriceRequestRenderer
             .'</div>';
         $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[tail_lift]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[tail_lift]" value="1"'.(!empty($relation['tail_lift']) && (string)$relation['tail_lift']==='1'?' checked':'').'> Ladebordwand</label></div>';
         $html .= '<div class="w-spot-position-box uk-margin-small-top"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><strong>Positionen / Lademittel</strong><div class="w-small w-muted">Mehrere Lademittelpositionen innerhalb dieser Relation möglich.</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-position"><span uk-icon="plus"></span> Position hinzufügen</button></div><div class="uk-overflow-auto uk-margin-small-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th style="width:90px">Anzahl</th><th style="min-width:240px">Lademittel</th><th style="min-width:170px">Abmessungen</th><th style="width:130px">Höhe cm</th><th style="width:140px">Gewicht kg</th>'.$priceHeader.'<th style="width:52px"></th></tr></thead><tbody class="js-spot-ltl-positions">';
-        foreach ($positions as $i => $pos) { $html .= \App\Services\SpotPriceRequestRenderer::ltlPositionRowHtml($relationIndex, (string)$i, is_array($pos)?$pos:[], $includePrice); }
+        foreach ($positions as $i => $pos) { $html .= \App\Services\SpotPriceRequestRenderer::ltlPositionRowHtml($loadingUnitLabels, $relationIndex, (string)$i, is_array($pos)?$pos:[], $includePrice); }
         $html .= '</tbody></table></div></div>';
-        $html .= '<template class="js-spot-ltl-position-template">'.\App\Services\SpotPriceRequestRenderer::ltlPositionRowHtml($relationIndex, '__POS_INDEX__', [], $includePrice).'</template>';
+        $html .= '<template class="js-spot-ltl-position-template">'.\App\Services\SpotPriceRequestRenderer::ltlPositionRowHtml($loadingUnitLabels, $relationIndex, '__POS_INDEX__', [], $includePrice).'</template>';
         return $html.'</div>';
     }
 
-    public static function ltlPositionsHtml(array $relations = [], bool $includePrice = true): string {
+    public static function ltlPositionsHtml(array $loadingUnitLabels, array $relations = [], bool $includePrice = true): string {
         if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1','loading_unit_code'=>'','dimensions'=>'','height_cm'=>'','weight_kg'=>'','price'=>'']]]]; }
         $hint = $includePrice
             ? 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Preise werden als Einzelpreis je Position erfasst und mit der Anzahl zum Gesamtpreis gerechnet.'
             : 'Jede Relation bildet einen eigenen Länderbereich mit Absender/Empfänger und darunter mehreren Lademittelpositionen. Die Anfrage enthält ausschließlich Transportdaten.';
         $html = '<div class="uk-width-1-1 js-spot-request-ltl"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">LTL-/Stückgut-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ltl-add-relation"><span uk-icon="plus"></span> LTL-/Stückgut-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ltl_relations_marker" value="1"><div class="js-spot-ltl-relations">';
-        foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ltlRelationHtml((string)$i, is_array($relation)?$relation:[], $includePrice); }
-        $html .= '</div><template class="js-spot-ltl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ltlRelationHtml('__LTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1']]], $includePrice).'</template>';
+        foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ltlRelationHtml($loadingUnitLabels, (string)$i, is_array($relation)?$relation:[], $includePrice); }
+        $html .= '</div><template class="js-spot-ltl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ltlRelationHtml($loadingUnitLabels, '__LTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','positions'=>[['quantity'=>'1']]], $includePrice).'</template>';
         return $html.'</div></div>';
     }
 
     public static function ftlRelationHtml(string $relationIndex, array $relation = [], bool $includePrice = true): string {
-        $loading = wenzel_ftl_loading_type_normalize((string)($relation['loading_type'] ?? 'side'));
+        $loading = \App\Services\FreightLoadingTypeService::normalize((string)($relation['loading_type'] ?? 'side'));
         $loadingOther = trim((string)($relation['loading_type_other'] ?? ''));
         $base = 'spot_request_ftl_relations['.$relationIndex.']';
         $senderStops = \App\Services\SpotPriceRequestService::relationStops($relation, 'sender', true);
@@ -457,7 +457,7 @@ final class SpotPriceRequestRenderer
                 if (!is_array($rel)) { continue; }
                 $opts = [];
                 foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
-                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
+                $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                 $relPrice = trim((string)($rel['price'] ?? ''));
                 $html .= '<tr><td>'.e(\App\Services\SpotPriceRequestService::relationRouteLabel($rel)).'</td><td>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</td><td>'.e($loadingType).'</td><td>'.($relPrice !== '' ? e($relPrice) : '—').'</td><td>'.($opts ? e(implode(', ', $opts)) : '—').'</td></tr>';
             }
@@ -533,7 +533,7 @@ final class SpotPriceRequestRenderer
                     $html .= '<td style="width:50%;vertical-align:top;padding:7px 8px"><span style="color:#667085;font-weight:700">Empfänger / Zustellstellen</span><br>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</td></tr></table>';
                 }
                 if ($type === 'ftl') {
-                    $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
+                    $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                     $opts = [];
                     foreach (['adr'=>'ADR','b2c'=>'B2C','aviso'=>'Aviso','pallet_exchange'=>'Lademitteltausch'] as $key=>$label) { if (wenzel_yes_no_label($rel[$key] ?? '0') === 'Ja') { $opts[] = $label; } }
                     $html .= '<div style="color:#344054;font-size:14px">Trailer: <strong>'.e((string)($rel['trailer'] ?? 'Standard-Planentrailer')).'</strong> · Beladung: <strong>'.e($loadingType).'</strong>'.($opts ? ' · Optionen: <strong>'.e(implode(', ', $opts)).'</strong>' : '').'</div>';
@@ -613,7 +613,7 @@ final class SpotPriceRequestRenderer
                 $html .= '<div class="w-pr-facts"><div><span>Absender / Abholstellen</span><strong>'.($senderFull !== '' ? nl2br(e($senderFull)) : '—').'</strong></div><div><span>Empfänger / Zustellstellen</span><strong>'.($recipientFull !== '' ? nl2br(e($recipientFull)) : '—').'</strong></div></div>';
             }
             if ($type === 'ftl') {
-                $loadingType = wenzel_ftl_loading_type_label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
+                $loadingType = \App\Services\FreightLoadingTypeService::label((string)($rel['loading_type'] ?? 'side'), (string)($rel['loading_type_other'] ?? ''));
                 $price = trim((string)($rel['price'] ?? ''));
                 $html .= '<div class="w-pr-facts"><div><span>Trailer</span><strong>'.e(trim((string)($rel['trailer'] ?? '')) !== '' ? (string)$rel['trailer'] : 'Standard-Planentrailer').'</strong></div><div><span>Beladung</span><strong>'.e($loadingType).'</strong></div><div><span>Positionspreis</span><strong>'.e($price !== '' ? $price : 'offen').'</strong></div></div>';
             } else {

@@ -25,7 +25,8 @@ if (!str_contains($formData, "'dispatcher'=>['label'=>'Disponenten'") || !str_co
 foreach (['wenzel_contacts[', '[]', 'Mehrfachauswahl möglich'] as $needle) {
     if (!str_contains($form, $needle)) { throw new RuntimeException('Mehrfachauswahl im Angebotsformular fehlt: '.$needle); }
 }
-foreach (['OfferContactAssignmentService::contactsByRole', 'OfferContactCardRenderer::multiple', "'Disponenten'"] as $needle) {
+if (!str_contains((string)file_get_contents($root.'/app/Http/Controller/OfferController.php'), 'OfferContactAssignmentService::contactsByRole')) { throw new RuntimeException('Controller must prepare dispatcher contacts.'); }
+foreach ([ 'OfferContactCardRenderer::multiple', "'Disponenten'"] as $needle) {
     if (!str_contains($show, $needle)) { throw new RuntimeException('Mehrere Disponenten fehlen in der Angebotsdetailseite: '.$needle); }
 }
 if (str_contains($show, 'wenzel_offer_contacts_card_html')) {

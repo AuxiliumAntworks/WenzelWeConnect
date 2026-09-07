@@ -23,7 +23,7 @@ foreach (['/admin/offers/send-mail', '/admin/offers/send-link-mail', '/admin/off
 }
 if (!str_contains($pageService, 'final class OfferMailPageService')
     || !str_contains($sendService, 'final class OfferMailSendService')
-    || !str_contains($sendService, 'wenzel_offer_archive_pdf_snapshot(')
+    || !str_contains($sendService, 'OfferPdfArchiveService::snapshot(')
     || !str_contains($view, 'wenzel_m365_sender_select_html(')) {
     throw new RuntimeException('offer mail page/service/view split incomplete');
 }

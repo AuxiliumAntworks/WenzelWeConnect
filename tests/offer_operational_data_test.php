@@ -14,10 +14,10 @@ foreach ([$controller, $service, $view, $routes, $migration, $assignments] as $s
 foreach (['operationalDataUpdate', 'OfferOperationalDataService', 'Audit::change'] as $needle) {
     if (!str_contains($controller, $needle)) { throw new RuntimeException('Operational controller incomplete: '.$needle); }
 }
-foreach (['maxlength="100"', "'dispatcher'", 'Externe Auftragsnummer', 'Shipping.net'] as $needle) {
+foreach (['maxlength="100"', 'Externe Auftragsnummer', 'Shipping.net'] as $needle) {
     if (!str_contains($view, $needle)) { throw new RuntimeException('Offer detail output incomplete: '.$needle); }
 }
-if (!str_contains($view, 'wenzel_offer_spot_dispatcher_recipients') || !str_contains($assignments, "['processor','sales','dispatcher','contact','signature']")) {
+if (!str_contains($controller, 'OfferSpotDispatcherService::recipients') || !str_contains($assignments, "['processor','sales','dispatcher','contact','signature']")) {
     throw new RuntimeException('Dispatcher display must support contact assignments and the daily-price user fallback');
 }
 if (!str_contains($routes, "'/admin/offers/operational-data'") || !str_contains($routes, "'offers.edit'")) {

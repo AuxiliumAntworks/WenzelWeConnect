@@ -313,6 +313,7 @@ final class CustomerFormService
         }
         redirect('/admin/customers?saved=1');
     }
+    $orderPackageOptions = \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo()) + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
     echo (new \App\Views\ViewRenderer())->render('customers/form', get_defined_vars());
     return (string)ob_get_clean();
     } catch (Throwable $e) {

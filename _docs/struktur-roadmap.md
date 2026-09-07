@@ -1,6 +1,8 @@
 # Struktur-Roadmap fuer Wenzel WeConnect
 
-Stand: 2026-07-20 (Umsetzungsstand je Phase laufend aktualisiert, siehe Phase 9)
+Historischer Ausgangsstand: 2026-07-20.
+
+**Aktueller Arbeitsplan:** [Monolith-Zerlegung: Bestand und Arbeitsplan](monolith-zerlegungsplan.md), Stand 06.09.2026. Dort stehen der gemessene Bestand, bereits umgesetzte Bereiche und die priorisierten nächsten Pakete. Die nachfolgenden Phasen und Wochenpläne beschreiben die ursprüngliche Planung; Router und mehrere der damals empfohlenen Auslagerungen sind inzwischen umgesetzt. Für neue Änderungen gelten die aktuellen Architekturregeln in `AGENTS.md`.
 
 Diese Roadmap beschreibt, wie die aktuelle Codebasis schrittweise in eine
 sauberere Struktur ueberfuehrt werden kann. Sie ist bewusst als Lern- und

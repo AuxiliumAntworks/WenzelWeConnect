@@ -1274,7 +1274,7 @@ final class SystemAdministrationController extends AbstractController
             $base = $edit ?: [
                 'id'=>0,'name'=>'','description'=>'','tariff_basis'=>'PAL','country_code'=>'AT','zone_model_id'=>0,'zone_model_name'=>'Standard','zone_model_sender_location'=>'','country_scope'=>'','pallet_type_code'=>'','pallet_type_name'=>'','pallet_length_cm'=>'','pallet_width_cm'=>'','loading_equipment_code'=>'','loading_equipment_name'=>'','max_weight_from_kg'=>'0.00','max_weight_to_kg'=>'800.00','valid_from'=>'','valid_to'=>'','currency'=>'EUR','is_default'=>0,'is_active'=>1
             ];
-            if (db_table_exists($pdo, 'freight_pallet_types')) { wenzel_ensure_freight_pallet_short_label_column($pdo); }
+            if (db_table_exists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
             $palletTypeOptionsForTariffs = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
             // v418: Auf /admin/settings/tariffs muss die Zonenmodell-Auswahl vollständig sein.
             // Die bisherige landbezogene Auswahl hat Modelle anderer Länder ausgeblendet und war bei vielen Modellen missverständlich.

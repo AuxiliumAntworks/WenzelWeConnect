@@ -2,11 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/offer_pdf_generation_bootstrap.php';
 
-// Only shared price/pallet-schema helpers remain in the front controller.
+// Only shared price formatting remains in the front controller.
 // Freight selection, stored block data and rendering use real classes.
 (static function(): void {
     $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['format_price_number','wenzel_ensure_freight_pallet_short_label_column'] as $name) {
+    foreach (['format_price_number'] as $name) {
         if (function_exists($name)) { continue; }
         if (!preg_match('/^function '.preg_quote($name,'/').'\([^\n]*\n.*?^}\n/ms',$source,$match)) {
             throw new RuntimeException('Shared freight dependency missing: '.$name);

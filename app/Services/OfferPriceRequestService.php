@@ -55,7 +55,7 @@ final class OfferPriceRequestService
         echo '</select><div class="w-small w-muted uk-margin-small-top" id="spotQuickContactHint">Ohne Kunde wird kein Ansprechpartner ausgewählt.</div></div>';
         echo '<div class="uk-width-1-3@m"><label>Art der Tagespreis-Anfrage</label><select class="uk-select" name="spot_request_type" id="spotQuickRequestType">'.\App\Services\SpotPriceRequestRenderer::typeOptionsHtml('ltl').'</select></div>';
         echo '<div class="uk-width-1-4@m"><label>Ladedatum von</label><input class="uk-input" type="date" name="spot_request_loading_date_from"></div><div class="uk-width-1-4@m"><label>Ladedatum bis / Zeitraum</label><input class="uk-input" type="date" name="spot_request_loading_date_to"></div><div class="uk-width-1-2@m"><label>Laufzeit</label><input class="uk-input" name="spot_request_transit_time" placeholder="z. B. 24–48h / nach Vereinbarung"></div>';
-        echo \App\Services\SpotPriceRequestRenderer::ltlPositionsHtml([], false);
+        echo \App\Services\SpotPriceRequestRenderer::ltlPositionsHtml(\App\Services\LoadEquipmentCatalogService::labels($pdo), [], false);
         echo \App\Services\SpotPriceRequestRenderer::ftlFormHtml([], false);
         echo '<div class="uk-width-1-1"><label>Zusätzliche Information für die Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="spot_request_note" placeholder="Original-Mail/Fakten des Kunden, Ware, Einschränkungen, Fixtermin …"></textarea></div>';
         echo '<div class="uk-width-1-1"><label>Disponenten auswählen *</label><div class="uk-grid-small uk-child-width-1-3@m" uk-grid>';
@@ -136,7 +136,7 @@ final class OfferPriceRequestService
         echo '</select><div class="w-small w-muted uk-margin-small-top" id="spotQuickContactHint">'.($selectedCustomerId>0?'Ansprechpartner des gewählten Kunden.':'Ohne Kunde wird kein Ansprechpartner ausgewählt.').'</div></div>';
         echo '<div class="uk-width-1-3@m"><label>Art der Tagespreis-Anfrage</label><select class="uk-select" name="spot_request_type" id="spotQuickRequestType">'.\App\Services\SpotPriceRequestRenderer::typeOptionsHtml($type).'</select></div>';
         echo '<div class="uk-width-1-4@m"><label>Ladedatum von</label><input class="uk-input" type="date" name="spot_request_loading_date_from" value="'.e((string)($payload['loading_date_from'] ?? '')).'"></div><div class="uk-width-1-4@m"><label>Ladedatum bis / Zeitraum</label><input class="uk-input" type="date" name="spot_request_loading_date_to" value="'.e((string)($payload['loading_date_to'] ?? '')).'"></div><div class="uk-width-1-2@m"><label>Laufzeit</label><input class="uk-input" name="spot_request_transit_time" value="'.e((string)($payload['transit_time'] ?? '')).'" placeholder="z. B. 24–48h / nach Vereinbarung"></div>';
-        echo \App\Services\SpotPriceRequestRenderer::ltlPositionsHtml($ltlRelations);
+        echo \App\Services\SpotPriceRequestRenderer::ltlPositionsHtml(\App\Services\LoadEquipmentCatalogService::labels($pdo), $ltlRelations);
         echo \App\Services\SpotPriceRequestRenderer::ftlFormHtml($ftlRelations);
         echo '<div class="uk-width-1-1"><label>Zusätzliche Information für die Disposition</label><textarea class="uk-textarea" data-editorjs="off" rows="4" name="spot_request_note" placeholder="Original-Mail/Fakten des Kunden, Ware, Einschränkungen, Fixtermin …">'.e((string)($payload['note'] ?? '')).'</textarea></div>';
         $currentCalculatedPrice = \App\Services\SpotPriceRequestService::priceSummary($r);

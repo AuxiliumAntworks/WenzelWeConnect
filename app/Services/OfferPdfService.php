@@ -318,7 +318,7 @@ final class OfferPdfService
                 if (trim((string)$noise) !== '') {
                     error_log('PDF native pre-output offer '.$id.': '.substr((string)$noise, 0, 800));
                 }
-                wenzel_pdf_stream_clean($binary, $filename, true);
+                \App\Http\PdfResponse::stream($binary, $filename, true);
             } catch (Throwable $e) {
                 if (ob_get_level() > 0) { @ob_end_clean(); }
                 http_response_code(500);
@@ -355,7 +355,7 @@ final class OfferPdfService
             if (trim((string)$noise) !== '') {
                 error_log('PDF mPDF pre-output offer '.$id.': '.substr((string)$noise, 0, 1200));
             }
-            wenzel_pdf_stream_clean($binary, $filename, true);
+            \App\Http\PdfResponse::stream($binary, $filename, true);
         } catch (Throwable $e) {
             if (ob_get_level() > 0) { @ob_end_clean(); }
             error_log('PDF mPDF failed offer '.$id.': '.$e->getMessage());

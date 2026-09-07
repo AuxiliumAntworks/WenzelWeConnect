@@ -61,9 +61,9 @@ final class OfferServicesSettingsService
             if ($code !== '' && isset($validServiceSectors[$code])) { $cleanSectors[$code] = $code; }
         }
         $priceRaw = trim((string)($_POST['price_value'] ?? ''));
-        $price = wenzel_price_parse($priceRaw);
+        $price = \App\Services\PriceAdjustmentService::parse($priceRaw);
         $minimumRaw = trim((string)($_POST['minimum_value'] ?? ''));
-        $minimum = wenzel_price_parse($minimumRaw);
+        $minimum = \App\Services\PriceAdjustmentService::parse($minimumRaw);
         $categoriesPosted = $_POST['category_codes'] ?? ($_POST['category_code'] ?? []);
         if (!is_array($categoriesPosted)) { $categoriesPosted = [$categoriesPosted]; }
         $cleanCategories = [];

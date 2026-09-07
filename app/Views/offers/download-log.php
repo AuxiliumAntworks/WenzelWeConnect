@@ -20,8 +20,8 @@
             $language=trim((string)($row['accept_language'] ?? ''));
             $statusBefore=trim((string)($row['status_before'] ?? ''));
             $statusAfter=trim((string)($row['status_after'] ?? ''));
-            $beforeKey=wenzel_offer_status_key($statusBefore);
-            $afterKey=wenzel_offer_status_key($statusAfter);
+            $beforeKey=$row['status_before_key'];
+            $afterKey=$row['status_after_key'];
             $beforeLabel=$statusBefore!==''?($statusOptions[$beforeKey] ?? $statusBefore):'—';
             $afterLabel=$statusAfter!==''?($statusOptions[$afterKey] ?? $statusAfter):'—';
             $details=[];
