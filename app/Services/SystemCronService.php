@@ -59,7 +59,7 @@ final class SystemCronService
 
     public function salesReminders(): array
     {
-        $result=\wenzel_process_due_offer_reminders(50);
+        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50);
         \wenzel_cron_status_record('sales_reminders',['status'=>'ok']+$result);
         return ['ok'=>true,'source'=>'cron','path'=>'/cron/sales-reminders']+$result;
     }

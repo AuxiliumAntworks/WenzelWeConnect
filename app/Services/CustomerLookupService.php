@@ -15,7 +15,7 @@ final class CustomerLookupService
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
         $phone = trim((string)($_GET['phone'] ?? $_GET['tel'] ?? $_GET['number'] ?? ''));
-        $matches = $phone !== '' ? wenzel_customer_matches_by_phone($pdo, $phone) : [];
+        $matches = $phone !== '' ? \App\Services\CustomerPhoneSearchService::search($pdo, $phone) : [];
         $bestScore = (int)($matches[0]['score'] ?? 0);
         $bestCustomerId = (int)($matches[0]['customer_id'] ?? 0);
         $sameTopCustomers = [];

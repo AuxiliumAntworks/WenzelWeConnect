@@ -17,12 +17,12 @@ final class OfferMailSendService
     public function __construct(private ?MailTransport $transport = null, ?Closure $attachment = null, ?Closure $portalUrl = null, ?Closure $sender = null, ?Closure $afterSend = null)
     {
         $this->attachment = $attachment ?? OfferPdfAttachmentService::create(...);
-        $this->portalUrl = $portalUrl ?? static fn(int $id): string => \wenzel_offer_portal_url($id);
+        $this->portalUrl = $portalUrl ?? static fn(int $id, PDO $pdo): string => OfferPortalTokenService::url($pdo, $id);
         $this->sender = $sender ?? M365SenderService::context(...);
         $this->afterSend = $afterSend ?? (new OfferMailConsequenceService())->apply(...);
     }
 
-    public function send(PDO $pdo, int $id, array $user, array $offer, string $mailMode, string $replyToDefault, string $archiveBcc, array $input): array
+    public function send(PDO $pdo, int $id, array $user, array $offer, string $mailMode, string $replyToDefault, string $archiveBcc, array $input, array $server = []): array
     {
         $actorId = (int)($user['id'] ?? 0) ?: null;
         $status = 'failed'; $error = ''; $logErrorMessage = ''; $filename = ''; $pdf = ''; $m365Sender = null; $fromEmail = ''; $message = null;
@@ -34,14 +34,14 @@ final class OfferMailSendService
             if ($request['reply_to_email'] === '') { $request['reply_to_email'] = $senderReplyDefault; }
             if ($mailMode === 'pdf' || $mailMode === 'internal') {
                 [, $filename, $pdf] = ($this->attachment)($pdo, $actorId, $id);
-            } elseif (($this->portalUrl)($id) === '') {
+            } elseif (($this->portalUrl)($id, $pdo) === '') {
                 throw new RuntimeException('Kundenportal-Link konnte nicht erzeugt werden. Migration für public_access_token prüfen.');
             }
             $message = new MailMessage($request['to_email'], $request['subject'], $request['body'], $fromEmail, $fromName, $request['reply_to_email'], $request['cc_email'], $request['bcc_email'], true,
                 $mailMode === 'link' ? [] : [['name'=>$filename, 'mime'=>'application/pdf', 'content'=>$pdf]], $mailMode === 'link' ? 'text' : 'pdf');
             $ok = $message->format === 'pdf'
                 ? MailDeliveryService::pdf($message->to, $message->subject, $message->body, $fromEmail, $fromName, $message->replyTo, $filename, $pdf, $message->cc, $message->bcc, true, $m365Sender, $this->transport)
-                : MailDeliveryService::text($message->to, $message->subject, $message->body, $fromEmail, $fromName, $message->replyTo, $message->cc, $message->bcc, true, $m365Sender, $this->transport);
+                : MailDeliveryService::text($message->to, $message->subject, $message->body, $fromEmail, $fromName, $message->replyTo, $message->cc, $message->bcc, true, $m365Sender, $this->transport, $server);
             if (!$ok) { throw new RuntimeException('mail() konnte die Nachricht nicht übergeben.'); }
             $status = 'sent';
         } catch (Throwable $exception) { $error = $exception->getMessage(); }
@@ -59,7 +59,7 @@ final class OfferMailSendService
             catch (Throwable $auditError) { $followup['errors'][] = $auditError->getMessage(); }
             if ($mailMode !== 'internal') {
                 try {
-                    $result = ($this->afterSend)($pdo, $id, $user, $offer, $message, $mailMode, $m365Sender, $this->transport);
+                    $result = ($this->afterSend)($pdo, $id, $user, $offer, $message, $mailMode, $m365Sender, $this->transport, $server);
                     $result['errors'] = array_merge($followup['errors'], $result['errors'] ?? []);
                     $followup = $result + $followup;
                 } catch (Throwable $followupError) {
@@ -68,7 +68,7 @@ final class OfferMailSendService
                     error_log('Offer mail follow-up failed: '.$followupError->getMessage());
                 }
             }
-            try { OfferMailCopyService::send($pdo, $id, $user, $message, $m365Sender, $this->transport); }
+            try { OfferMailCopyService::send($pdo, $id, $user, $message, $m365Sender, $this->transport, $server); }
             catch (Throwable $copyError) { $followup['errors'][] = $copyError->getMessage(); error_log('Offer mail copy log failed: '.$copyError->getMessage()); }
         }
         return ['status'=>$status, 'error'=>$error, 'filename'=>$filename, 'log_error'=>$logErrorMessage] + $followup;

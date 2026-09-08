@@ -178,6 +178,7 @@ $router->get('/admin/tools/customer-reconciliation/download', [CustomerReconcili
 $router->get('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->post('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->get('/admin/customers', [CustomerController::class, 'index'], 'customers.view');
+$router->get('/admin/customers/creation-log', [\App\Http\Controller\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);
 $router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');
 $router->get('/admin/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics');
 $router->get('/admin/customers/create', [CustomerController::class, 'create'], 'customers.edit');
@@ -553,8 +554,8 @@ $router->get('/admin/offers/cooperation-pdf', [OfferController::class, 'cooperat
 $router->post('/admin/offers/cooperation-delete', [OfferController::class, 'cooperationDelete'], 'offers.edit');
 $router->get('/admin/offers/send-internal-mail', [OfferController::class, 'sendInternalMail'], 'offers.mail');
 $router->post('/admin/offers/send-internal-mail', [OfferController::class, 'sendInternalMail'], 'offers.mail');
-$router->get('/angebot', [OfferController::class, 'publicPortal'], Router::PUBLIC);
-$router->post('/angebot', [OfferController::class, 'publicPortal'], Router::PUBLIC);
+$router->get('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
+$router->post('/angebot', [\App\Http\Controller\OfferPortalController::class, 'index'], Router::PUBLIC);
 $router->get('/admin/offers/trash', [OfferController::class, 'trash'], 'offers.view');
 $router->get('/admin/offers/price-requests', [OfferController::class, 'priceRequests'], 'offers.view');
 $router->get('/admin/offers/price-requests/create', [OfferController::class, 'priceRequestCreate'], 'offers.edit');

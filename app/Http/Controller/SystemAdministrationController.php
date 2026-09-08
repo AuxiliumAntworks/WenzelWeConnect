@@ -124,8 +124,8 @@ final class SystemAdministrationController extends AbstractController
                     if (!in_array($roleFilter, $roleIds, true)) { return false; }
                 }
                 if ($q !== '') {
-                    $adminName = wenzel_person_admin_name($row);
-                    $linkedAdminName = wenzel_person_admin_name([
+                    $adminName = \App\Services\PersonNameService::admin($row);
+                    $linkedAdminName = \App\Services\PersonNameService::admin([
                         'first_name' => $row['linked_contact_first_name'] ?? '',
                         'last_name' => $row['linked_contact_last_name'] ?? '',
                         'name' => $row['linked_contact_name'] ?? '',
@@ -195,7 +195,7 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_tenant_id', trim((string)($_POST['auth_m365_tenant_id'] ?? 'common')) ?: 'common', 'text', 'Microsoft Login Tenant ID', 'Tenant ID oder common.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'auth_m365_allowed_domains', trim((string)($_POST['auth_m365_allowed_domains'] ?? '')), 'text', 'Erlaubte Microsoft Login Domains', 'Kommagetrennte Domains. Leer = alle Domains, sofern User existiert.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_sync_enabled', !empty($_POST['lead_calendar_sync_enabled']) ? '1' : '0', 'bool', 'Lead-Kalendersynchronisierung aktiv', 'Synchronisiert Termin-Leads in Wenzel WeConnect und alle anderen Leads in Wenzel WeLead.');
-                $syncTypes=[]; foreach(array_keys(wenzel_lead_type_options()) as $calendarType){ if(!empty($_POST['lead_calendar_sync_types'][$calendarType]))$syncTypes[]=$calendarType; }
+                $syncTypes=[]; foreach(array_keys(\App\Services\LeadCatalogService::types()) as $calendarType){ if(!empty($_POST['lead_calendar_sync_types'][$calendarType]))$syncTypes[]=$calendarType; }
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'lead_calendar_sync_types', implode(',',$syncTypes), 'text', 'Synchronisierte Leadarten', 'Telefonat, Termin, Mail, Anfrage, Kommentar und Vorstellung.');
                 foreach(['phone'=>30,'appointment'=>60,'mail'=>30] as $calendarType=>$defaultMinutes){
                     $minutes=max(5,min(480,(int)($_POST['lead_calendar_duration_'.$calendarType]??$defaultMinutes)));
@@ -235,6 +235,7 @@ final class SystemAdministrationController extends AbstractController
             }
         $calendarConnection = \App\Services\M365LegacyCalendarConnectionService::find(Database::pdo(), (int)\current_user_id());
         $leadCalendarRedirectUri = \App\Services\M365UserOAuthConfig::redirectUri($_SERVER);
+        $calendarWebhookUrl = \App\Services\LeadCalendarSubscriptionService::webhookUrl($pdo, $_SERVER);
         echo $this->render('system/oauth-login', get_defined_vars());
     }
 
@@ -273,7 +274,7 @@ final class SystemAdministrationController extends AbstractController
     {
             require_login();
             if (!current_user_is_sysadmin()) { http_response_code(403); exit('Nur Sysadmins dürfen die 500-Fehlerseite testen.'); }
-        
+
             if (isset($_GET['preview']) && (string)$_GET['preview'] === '1') {
                 Audit::log('system.error_500_preview', current_user_id(), 'system', '500', ['mode' => 'preview']);
                 if (!headers_sent()) {
@@ -284,7 +285,7 @@ final class SystemAdministrationController extends AbstractController
                 wenzel_render_static_500_page();
                 exit;
             }
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 csrf_check();
                 Audit::log('system.error_500_test_triggered', current_user_id(), 'system', '500', ['mode' => 'fatal_test']);
@@ -299,7 +300,7 @@ final class SystemAdministrationController extends AbstractController
             if (!current_user_is_superadmin()) { http_response_code(403); exit('Diese Einstellung ist nur für Superadmins verfügbar.'); }
             require_offers_ready();
             $pdo = Database::pdo();
-        
+
             $vatRuns = [];
             $bmdRuns = [];
             $vatStatusMessage = '';
@@ -347,7 +348,7 @@ final class SystemAdministrationController extends AbstractController
             } catch (Throwable $e) {
                 $bmdStatusMessage = 'BMD-Import konnte nicht gelesen werden: '.$e->getMessage();
             }
-        
+
             $fmtQuality = static fn(int|float|string|null $value): string => is_numeric($value) ? number_format((float)$value, 0, ',', '.') : e((string)($value ?? ''));
             $statusClass = static function (string $status): string {
                 return match ($status) {
@@ -401,7 +402,7 @@ final class SystemAdministrationController extends AbstractController
                 if(isset($_POST['hmrc_client_secret_remove'])){$hmrcSecretPayload='';$hmrcSecretChanged=$oldHmrcSecretPayload!=='';}
                 elseif($hmrcSecretInput!==''){$hmrcSecretPayload=wenzel_hmrc_vat_encrypt($hmrcSecretInput);$hmrcSecretChanged=true;}
                 else{$hmrcSecretPayload=$oldHmrcSecretPayload;}
-        
+
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
@@ -455,7 +456,7 @@ final class SystemAdministrationController extends AbstractController
                         throw new RuntimeException('Mutter- oder Tochterunternehmen ist ungültig.');
                     }
                     $pdo = Database::pdo();
-                    wenzel_customer_company_hierarchy_schema_ensure($pdo);
+                    \App\Services\CustomerHierarchySchemaService::ensure($pdo);
                     $childStmt = $pdo->prepare('SELECT id,name,parent_customer_id FROM customers WHERE id=:id LIMIT 1');
                     $childStmt->execute([':id'=>$childCustomerId]);
                     $childCompany = $childStmt->fetch();
@@ -472,7 +473,7 @@ final class SystemAdministrationController extends AbstractController
                     if ($existingParentId > 0 && $existingParentId !== $parentCustomerId) {
                         throw new RuntimeException('Das Unternehmen besitzt bereits eine andere Muttergesellschaft. Bitte die Beziehung in der Kundenakte prüfen.');
                     }
-                    $validationError = wenzel_customer_company_parent_validation_error($pdo, $childCustomerId, $parentCustomerId);
+                    $validationError = \App\Services\CustomerHierarchyService::parentError($pdo, $childCustomerId, $parentCustomerId);
                     if ($validationError !== null) { throw new RuntimeException($validationError); }
                     $pdo->beginTransaction();
                     if ($existingParentId !== $parentCustomerId) {
@@ -743,14 +744,14 @@ final class SystemAdministrationController extends AbstractController
                 $ok = Audit::restore((int)($_POST['log_id'] ?? 0), current_user_id());
                 redirect('/admin/settings/logging?' . ($ok ? 'reverted=1' : 'reverted=0'));
             }
-        
+
             $q = trim((string)($_GET['q'] ?? ''));
             $entity = trim((string)($_GET['entity'] ?? ''));
             $action = trim((string)($_GET['action'] ?? ''));
             $dateFrom = trim((string)($_GET['date_from'] ?? ''));
             $dateTo = trim((string)($_GET['date_to'] ?? ''));
             $beforeId = max(0, (int)($_GET['before_id'] ?? 0));
-        
+
             $where = ['1=1']; $params = [];
             if ($q !== '') {
                 // Keine Suche in LONGTEXT-Snapshots: Das blockiert bei großen Audit-Tabellen.
@@ -762,7 +763,7 @@ final class SystemAdministrationController extends AbstractController
             if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) { $where[] = 'cl.created_at >= :date_from'; $params[':date_from'] = $dateFrom.' 00:00:00'; }
             if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) { $where[] = 'cl.created_at <= :date_to'; $params[':date_to'] = $dateTo.' 23:59:59'; }
             if ($beforeId > 0) { $where[] = 'cl.id < :before_id'; $params[':before_id'] = $beforeId; }
-        
+
             $logs = [];
             $loggingError = '';
             $perPage = (int)($_GET['per_page'] ?? 25);
@@ -801,7 +802,7 @@ final class SystemAdministrationController extends AbstractController
                 $entities = array_keys($entities); sort($entities, SORT_NATURAL|SORT_FLAG_CASE);
                 $actions = array_keys($actions); sort($actions, SORT_NATURAL|SORT_FLAG_CASE);
             } catch (Throwable) { $entities = []; $actions = []; }
-        
+
             $loggingUrl = static function (array $changes = []): string {
                 $query = array_merge($_GET, $changes);
                 foreach ($query as $key => $value) {
@@ -809,7 +810,7 @@ final class SystemAdministrationController extends AbstractController
                 }
                 return '/admin/settings/logging'.($query ? '?'.http_build_query($query) : '');
             };
-        
+
             $decodeLogJson = static function ($value): array {
                 if ($value === null || $value === '') { return []; }
                 $decoded = json_decode((string)$value, true);
@@ -922,7 +923,7 @@ final class SystemAdministrationController extends AbstractController
             Auth::requirePermission('system.view');
             if (!current_user_is_sysadmin()) { http_response_code(403); exit('Der technische Systemstatus ist nur für Sysadmins verfügbar.'); }
             $pdo = Database::pdo();
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string)($_POST['action'] ?? '') === 'save_pdf_debug') {
                 csrf_check();
                 $enabled = !empty($_POST['pdf_debug_logging_enabled']) ? '1' : '0';
@@ -938,7 +939,7 @@ final class SystemAdministrationController extends AbstractController
                 ]);
                 redirect('/admin/system?pdf_debug_saved=1');
             }
-        
+
             $pdfDebugEnabled = offer_setting_value('pdf_debug_logging_enabled', '0') === '1';
             $auditFilter = trim((string)($_GET['audit_filter'] ?? ''));
             if ($auditFilter !== '') {
@@ -1014,7 +1015,7 @@ final class SystemAdministrationController extends AbstractController
             Auth::requirePermission('settings.view');
             $pdo = Database::pdo();
             \App\Services\CustomerPaymentTermsService::ensureDefaults($pdo);
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Auth::requirePermission('settings.edit');
                 csrf_check();
@@ -1146,10 +1147,10 @@ final class SystemAdministrationController extends AbstractController
     public function tariffs(): void
     {
             require_login(); Auth::requirePermission('offers.tariffs'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); \App\Services\FreightMatrixCatalogService::requireReady(); $pdo=Database::pdo();
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
-        
+
                 if ($action === 'save_tariff_set') {
                     $id = (int)($_POST['id'] ?? 0);
                     $countryCode = strtoupper(trim((string)($_POST['country_code'] ?? 'AT')));
@@ -1201,7 +1202,7 @@ final class SystemAdministrationController extends AbstractController
                         ':is_active' => isset($_POST['is_active']) ? 1 : 0,
                         ':uid' => current_user_id(),
                     ];
-        
+
                     if ($data[':is_default'] === 1) {
                         if ($id > 0) {
                             $pdo->prepare('UPDATE freight_tariff_sets SET is_default=0 WHERE id<>:id')->execute([':id'=>$id]);
@@ -1209,7 +1210,7 @@ final class SystemAdministrationController extends AbstractController
                             $pdo->prepare('UPDATE freight_tariff_sets SET is_default=0')->execute();
                         }
                     }
-        
+
                     if ($id > 0) {
                         $data[':id'] = $id;
                         $pdo->prepare('UPDATE freight_tariff_sets SET name=:name, description=:description, tariff_basis=:tariff_basis, country_code=:country_code, zone_model_id=:zone_model_id, country_scope=:country_scope, pallet_type_code=:pallet_type_code, pallet_type_name=:pallet_type_name, pallet_length_cm=:pallet_length_cm, pallet_width_cm=:pallet_width_cm, loading_equipment_code=:loading_equipment_code, loading_equipment_name=:loading_equipment_name, max_weight_kg=:max_weight_kg, max_weight_from_kg=:max_weight_from_kg, max_weight_to_kg=:max_weight_to_kg, matrix_key=:matrix_key, valid_from=:valid_from, valid_to=:valid_to, currency=:currency, is_default=:is_default, is_active=:is_active, updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute($data);
@@ -1226,7 +1227,7 @@ final class SystemAdministrationController extends AbstractController
                             $id = (int)$findInsertedSet->fetchColumn();
                         }
                         if ($id <= 0) { throw new RuntimeException('Tarifmatrix wurde gespeichert, die neue ID konnte aber nicht sicher ermittelt werden.'); }
-        
+
                         // Standard-Palettenzeilen 1 bis 10 anlegen, damit die Matrix sofort pflegbar ist.
                         $rowStmt = $pdo->prepare('INSERT IGNORE INTO freight_tariff_price_rows (tariff_set_id, pallet_count, row_label, sort_order, created_at, updated_at) VALUES (:set_id,:pallet_count,:row_label,:sort_order,NOW(),NOW())');
                         for ($i = 1; $i <= 10; $i++) {
@@ -1236,7 +1237,7 @@ final class SystemAdministrationController extends AbstractController
                     \App\Services\FreightMatrixCatalogService::syncCountryZonesToSet($pdo, (int)$id);
                     redirect('/admin/settings/tariffs?saved=1');
                 }
-        
+
                 if ($action === 'delete_tariff_set') {
                     $id = (int)($_POST['id'] ?? 0);
                     if ($id > 0) {
@@ -1250,7 +1251,7 @@ final class SystemAdministrationController extends AbstractController
                     }
                 }
             }
-        
+
             $editId = (int)($_GET['edit'] ?? 0);
             $edit = null;
             if ($editId > 0) {
@@ -1258,7 +1259,7 @@ final class SystemAdministrationController extends AbstractController
                 $stmt->execute([':id'=>$editId]);
                 $edit = $stmt->fetch() ?: null;
             }
-        
+
             $tariffFilterZoneModelId = (int)($_GET['zone_model_id'] ?? 0);
             $tariffFilterWhere = $tariffFilterZoneModelId > 0 ? 'WHERE s.zone_model_id = :filter_zone_model_id' : '';
             $tariffSql = 'SELECT s.*, zm.name AS zone_model_name, zm.sender_location_label AS zone_model_sender_location, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count
@@ -1272,7 +1273,7 @@ final class SystemAdministrationController extends AbstractController
             $setStmt = $pdo->prepare($tariffSql);
             $setStmt->execute($tariffFilterZoneModelId > 0 ? [':filter_zone_model_id'=>$tariffFilterZoneModelId] : []);
             $sets = $setStmt->fetchAll();
-        
+
             $base = $edit ?: [
                 'id'=>0,'name'=>'','description'=>'','tariff_basis'=>'PAL','country_code'=>'AT','zone_model_id'=>0,'zone_model_name'=>'Standard','zone_model_sender_location'=>'','country_scope'=>'','pallet_type_code'=>'','pallet_type_name'=>'','pallet_length_cm'=>'','pallet_width_cm'=>'','loading_equipment_code'=>'','loading_equipment_name'=>'','max_weight_from_kg'=>'0.00','max_weight_to_kg'=>'800.00','valid_from'=>'','valid_to'=>'','currency'=>'EUR','is_default'=>0,'is_active'=>1
             ];

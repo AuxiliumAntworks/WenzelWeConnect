@@ -29,14 +29,14 @@ foreach ($fieldGroups as $fieldGroup) {
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
         echo '<div class="uk-width-1-2@m"><label>'.e($label).'</label>';
         if($name==='country_code'){
-            echo country_select_html('country_code', (string)$value, true);
+            echo $countrySelectHtml;
         } elseif($name==='region_id'){
-            echo wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
+            echo $regionSelectHtml;
         } else {
             $required = ($name==='name') ? 'required' : '';
             $placeholder = (!$id && $name==='main_customer_number') ? 'placeholder="Automatisch, wenn leer"' : '';
             echo '<input class="uk-input" name="'.e($name).'" value="'.e((string)$value).'" '.$required.' '.$placeholder.'>';
-            if(!$id && $name==='main_customer_number'){ echo '<div class="w-small w-muted">Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: <code>'.e(customer_number_preview()).'</code></div>'; }
+            if(!$id && $name==='main_customer_number'){ echo '<div class="w-small w-muted">Wird bei leerem Feld automatisch aus dem Nummernkreis vergeben. Vorschau: <code>'.e($customerNumberPreview).'</code></div>'; }
         }
         echo '</div>';
     }
@@ -49,8 +49,8 @@ foreach ($fieldGroups as $fieldGroup) {
         echo '<div class="uk-width-1-1"><label>Ladezeiten je Werktag – Hauptadresse</label><div class="w-small w-muted uk-margin-small-bottom">Pro Werktag können mehrere Zeitfenster hinterlegt werden. Diese werden im Bestellformular passend zum gewählten Datum angeboten.</div>'.wenzel_loading_schedule_editor_html((string)($customer['default_loading_schedule_json'] ?? ''),(string)($customer['default_loading_time_from'] ?? ''),(string)($customer['default_loading_time_to'] ?? '')).'<input type="hidden" name="default_loading_time_from" value="'.e((string)($customer['default_loading_time_from'] ?? '')).'"><input type="hidden" name="default_loading_time_to" value="'.e((string)($customer['default_loading_time_to'] ?? '')).'"></div>';
     }
 }
-$companyRegisterNumber = wenzel_company_register_number_normalize($customer['company_register_number'] ?? '');
-$zvrNumber = wenzel_zvr_number_normalize($customer['zvr_number'] ?? '');
+$companyRegisterNumber = \App\Services\CustomerProfileService::registerNumber($customer['company_register_number'] ?? '');
+$zvrNumber = \App\Services\CustomerProfileService::zvrNumber($customer['zvr_number'] ?? '');
 $zvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
 $registerDescription = $id ? 'UID, Firmenbuch und Vereinsregister zentral prüfen und pflegen.' : 'Firmenbuch und Vereinsregister zentral prüfen und pflegen.';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="register" data-section-title="Register & Identifikation" data-section-description="'.e($registerDescription).'" data-section-icon="search"><h3 class="w-section-title">Register & Identifikation</h3><div class="w-small w-muted">'.e($registerDescription).'</div></div>';
@@ -60,7 +60,7 @@ echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="u
 echo '<div class="uk-width-1-2@m"><label>ZVR-Zahl / Vereinsregisternummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" name="zvr_number" value="'.e($zvrNumber).'" placeholder="z. B. 123456789"><button class="uk-button uk-button-default" type="button" id="customerZvrSearchBtn" data-zvr-url="'.e($zvrSearchUrl).'"><span uk-icon="search"></span> Verein suchen</button></div><div class="w-small w-muted uk-margin-small-top">Für Vereine verpflichtend. Der Button kopiert Name und Ort als Suchtext und öffnet die offizielle ZVR-Abfrage.</div></div>';
 if ($id) { echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>'; }
 echo '</div></div>';
-$industryOptions = wenzel_customer_industry_options();
+$industryOptions = \App\Services\CustomerProfileService::industries();
 $selectedIndustry = trim((string)($customer['industry'] ?? ''));
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="profile" data-section-title="Unternehmensprofil & Finanzen" data-section-description="Branche, allgemeine Informationen und dokumentierte Finanzdaten." data-section-icon="info"><h3 class="w-section-title">Unternehmensprofil & Finanzen</h3><div class="w-small w-muted">Branche, allgemeine Informationen und dokumentierte Finanzdaten.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Branche</label><input class="uk-input" name="industry" id="customerIndustrySelect" list="customerIndustryOptions" value="'.e($selectedIndustry).'" placeholder="Branche auswählen oder eintragen"><datalist id="customerIndustryOptions">';
@@ -68,9 +68,9 @@ foreach ($industryOptions as $industryValue=>$industryLabel) { if ($industryValu
 echo '</datalist><div class="w-small w-muted uk-margin-small-top">Vorschlagsliste mit freier Eingabe für zusätzliche Branchen.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>BMD-Debitorennummer</label><input class="uk-input" name="bmd_debitor_number" value="'.e((string)($customer['bmd_debitor_number'] ?? '')).'" placeholder="BMD Kto-Nr."><div class="w-small w-muted uk-margin-small-top">Wird beim BMD-Import aus der BMD-Kto-Nr. übernommen.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Finanzdaten Quelle</label><input class="uk-input" name="financial_data_source" value="'.e((string)($customer['financial_data_source'] ?? '')).'" placeholder="z. B. OpenFirmenbuch.at, Jahresabschluss, manuell"><div class="w-small w-muted uk-margin-small-top">Letzte Aktualisierung: '.(!empty($customer['financial_data_updated_at']) ? e(date('d.m.Y H:i', strtotime((string)$customer['financial_data_updated_at']))) : 'noch nicht dokumentiert').'</div></div>';
-echo '<div class="uk-width-1-1"><label>Allgemeine Infos</label><textarea class="uk-textarea" name="general_info" rows="4" placeholder="Geschäftsmodell, Standorte, Besonderheiten, Ansprechpartner-Hinweise">'.e(wenzel_customer_profile_plain_text($customer['general_info'] ?? '')).'</textarea></div>';
+echo '<div class="uk-width-1-1"><label>Allgemeine Infos</label><textarea class="uk-textarea" name="general_info" rows="4" placeholder="Geschäftsmodell, Standorte, Besonderheiten, Ansprechpartner-Hinweise">'.e(\App\Services\CustomerProfileService::plainText($customer['general_info'] ?? '')).'</textarea></div>';
 $openFirmenbuchUrl = $companyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($companyRegisterNumber) : '';
-echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" name="financial_data" rows="5" placeholder="Umsatz, Bilanzsumme, Mitarbeiter, Eigenkapital, Bonitätshinweise, Quelle und Jahr">'.e(wenzel_customer_profile_plain_text($customer['financial_data'] ?? '')).'</textarea><div class="uk-margin-small-top">'.($openFirmenbuchUrl !== '' ? '<a class="uk-button uk-button-default uk-button-small" href="'.e($openFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="search"></span> OpenFirmenbuch öffnen</a> ' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled><span uk-icon="search"></span> OpenFirmenbuch öffnen</button> ').'<span class="w-small w-muted">Für den Link muss die Firmenbuchnummer gespeichert sein. Automatischer Import ist vorbereitet, aber noch nicht an eine externe Schnittstelle angebunden.</span></div></div>';
+echo '<div class="uk-width-1-1"><label>Finanzdaten</label><textarea class="uk-textarea" name="financial_data" rows="5" placeholder="Umsatz, Bilanzsumme, Mitarbeiter, Eigenkapital, Bonitätshinweise, Quelle und Jahr">'.e(\App\Services\CustomerProfileService::plainText($customer['financial_data'] ?? '')).'</textarea><div class="uk-margin-small-top">'.($openFirmenbuchUrl !== '' ? '<a class="uk-button uk-button-default uk-button-small" href="'.e($openFirmenbuchUrl).'" target="_blank" rel="noopener"><span uk-icon="search"></span> OpenFirmenbuch öffnen</a> ' : '<button class="uk-button uk-button-default uk-button-small" type="button" disabled><span uk-icon="search"></span> OpenFirmenbuch öffnen</button> ').'<span class="w-small w-muted">Für den Link muss die Firmenbuchnummer gespeichert sein. Automatischer Import ist vorbereitet, aber noch nicht an eine externe Schnittstelle angebunden.</span></div></div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="payment-terms" data-section-title="Zahlungsbedingungen" data-section-description="Netto-Zahlungsziel, Fakturenlauf und mehrstufige Skontoregeln." data-section-icon="credit-card"><h3 class="w-section-title">Zahlungsbedingungen</h3><div class="w-small w-muted">Netto-Zahlungsziel, Fakturenlauf und mehrstufige Skontoregeln.</div></div>';
 echo '<div class="uk-width-1-4@m"><label>Netto-Zahlungsziel</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" type="number" min="0" max="3650" step="1" name="payment_terms_days" value="'.e((string)($customer['payment_terms_days'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Fälligkeit ohne Abzug.</div></div>';
 echo '<div class="uk-width-1-4@m"><label>Fakturenlauf (Tage)</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon uk-form-icon-flip w-muted">Tage</span><input class="uk-input" inputmode="numeric" name="invoice_cycle" value="'.e((string)($customer['invoice_cycle'] ?? '')).'" placeholder="z. B. 30"></div><div class="w-small w-muted uk-margin-small-top">Abstand zwischen Fakturenläufen.</div></div>';
@@ -115,8 +115,7 @@ echo '<div class="uk-width-1-2@m"><label>TL-Adressnummer</label><input class="uk
 
 
 $parentCompanyId = (int)($customer['parent_customer_id'] ?? 0);
-$parentCompany = $parentCompanyId > 0 ? wenzel_customer_company_row($pdo, $parentCompanyId) : [];
-$parentCompanyDisplay = $parentCompany ? trim((string)$parentCompany['name'].(wenzel_customer_company_meta($parentCompany) !== '' ? ' · '.wenzel_customer_company_meta($parentCompany) : '')) : '';
+$parentCompanyDisplay = $parentCompany ? trim((string)$parentCompany['name'].(\App\Views\CustomerHierarchyRenderer::meta($parentCompany) !== '' ? ' · '.\App\Views\CustomerHierarchyRenderer::meta($parentCompany) : '')) : '';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" id="customer-company-hierarchy" data-section-key="relationships" data-section-title="Unternehmensstruktur" data-section-description="Muttergesellschaft und daraus abgeleitete Konzernbeziehungen." data-section-icon="git-branch"><h3 class="w-section-title">Unternehmensstruktur</h3><div class="w-small w-muted">Nur die direkte Muttergesellschaft wird gespeichert. Tochter-, Schwester- und weitere Konzernbeziehungen werden automatisch daraus ermittelt.</div></div>';
 echo '<div class="uk-width-1-1" style="position:relative"><label for="customerParentCompanySearch">Übergeordnete Gesellschaft / Muttergesellschaft</label><div class="uk-inline uk-width-1-1"><span class="uk-form-icon" uk-icon="icon: search"></span><input class="uk-input" id="customerParentCompanySearch" type="search" autocomplete="off" placeholder="Unternehmen, Kundennummer oder Ort suchen" value="'.e($parentCompanyDisplay).'"><input type="hidden" name="parent_customer_id" id="customerParentCompanyId" value="'.($parentCompanyId > 0 ? $parentCompanyId : '').'"><button class="uk-form-icon uk-form-icon-flip" type="button" id="customerParentCompanyClear" uk-icon="icon: close" aria-label="Zuordnung entfernen" title="Zuordnung entfernen"></button></div><div id="customerParentCompanyResults" class="uk-card uk-card-default uk-card-body uk-padding-small" style="display:none;position:absolute;z-index:1100;max-height:280px;overflow:auto;left:0;right:0;box-shadow:0 12px 35px rgba(17,20,41,.18)"></div><div id="customerParentCompanyHint" class="w-small w-muted uk-margin-small-top">'.($parentCompany ? 'Aktuell zugeordnet: <a href="/admin/customers/show?id='.(int)$parentCompany['id'].'">'.e((string)$parentCompany['name']).'</a>' : 'Keine Muttergesellschaft zugeordnet. Das Unternehmen ist damit eigenständig oder eine Konzernobergesellschaft.').'</div></div>';
 echo '<script id="w-customer-company-hierarchy-v1332">
@@ -360,15 +359,13 @@ if(result && result.textContent.indexOf("VIES") !== -1){
 $logoPreview = (!empty($customer['customer_logo_path']) && $id) ? '<div class="uk-margin-small-top"><img src="'.e(customer_logo_url($id)).'" alt="Kundenlogo" style="max-width:220px;max-height:90px;object-fit:contain;border:1px solid #e5e5e5;background:#fff;padding:8px;border-radius:8px"></div><label class="uk-display-block uk-margin-small-top"><input class="uk-checkbox" type="checkbox" name="remove_customer_logo" value="1"> Kundenlogo entfernen</label>' : '<div class="w-small w-muted">Noch kein Kundenlogo hinterlegt.</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="offers" data-section-title="Angebote & Darstellung" data-section-description="Kundenlogo und Standard-Zuständigkeiten für neue Angebote." data-section-icon="file-text"><h3 class="w-section-title">Angebote & Darstellung</h3><div class="w-small w-muted">Kundenlogo und Standard-Zuständigkeiten für neue Angebote.</div></div>';
 echo '<div class="uk-width-1-1"><label>Kundenlogo für Deckseite</label><input class="uk-input" type="file" name="customer_logo_file" accept=".jpg,.jpeg,.png,.webp,.svg,image/*"><div class="w-small w-muted">Wird auf der Angebots-Deckseite rechts ausgerichtet ca. 10 cm von oben platziert. Erlaubt: JPG, PNG, WEBP, SVG; maximal 5 MB.</div>'.$logoPreview.'</div>';
-$customerDefaultProcessorOptions = \App\Services\OfferContactRoleService::options($pdo, 'processor');
-$customerDefaultSalesOptions = \App\Services\OfferContactRoleService::options($pdo, 'sales');
 echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bottom">Standard-Zuständigkeit für Angebote</h4><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
 foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
-echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.(!$canManageSales && $id>0 ? '<a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a>' : '').'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
+echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
 foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
-echo '</select></div>';
+echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div>';
 $loadSecuringText = (string)($loadSecuringProfile['text'] ?? '');
 $loadSecuringImages = (array)($loadSecuringProfile['images'] ?? []);
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" id="customer-load-securing" data-section-key="load-securing" data-section-title="Ladungssicherung" data-section-description="Anforderungen mit Text und Bildern zentral beim Unternehmen hinterlegen." data-section-icon="image"><h3 class="w-section-title">Ladungssicherung</h3><div class="w-small w-muted">Diese Vorgabe kann in Angebote übernommen und bei Preisanfragen als Snapshot an die Disposition weitergegeben werden.</div></div>';
@@ -384,7 +381,7 @@ if ($loadSecuringImages) {
 }
 echo '</div>';
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="status" data-section-title="Status & Notizen" data-section-description="Kundenstatus sowie interne und aus CAS übernommene Hinweise." data-section-icon="comment"><h3 class="w-section-title">Status & Notizen</h3><div class="w-small w-muted">Kundenstatus sowie interne und aus CAS übernommene Hinweise.</div></div>';
-echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(wenzel_cas_notes_plain($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div></form>';
+echo '<div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status"><option value="active"'.selected($customer['status'],'active').'>aktiv</option><option value="inactive"'.selected($customer['status'],'inactive').'>inaktiv</option><option value="blocked"'.selected($customer['status'],'blocked').'>gesperrt</option><option value="archived"'.selected($customer['status'],'archived').'>archiviert</option></select></div><div class="uk-width-1-1"><label>Interne Notiz</label><textarea class="uk-textarea" name="internal_note" rows="5">'.e($customer['internal_note'] ?? '').'</textarea></div><div class="uk-width-1-1"><label>Notizen CAS</label><textarea class="uk-textarea" name="cas_notes" rows="5">'.e(\App\Services\CustomerProfileService::casNotes($customer['cas_notes'] ?? '')).'</textarea><div class="w-small w-muted uk-margin-small-top">Wird aus ADDRESS0 <code>NOTES2</code> befüllt und getrennt von internen WeConnect-Notizen geführt.</div></div></div></form>';
 echo <<<'HTML'
 <style id="w-customer-edit-layout-v1454">
 .w-customer-edit-form{display:grid;gap:16px}
@@ -488,7 +485,6 @@ if ($id > 0) {
     $accessSectionOpen = isset($_GET['access_generated']) || isset($_GET['access_saved']) || isset($_GET['access_error']) || isset($_GET['price_list_generated']) || isset($_GET['price_list_activated']) || isset($_GET['price_list_error']);
     echo '<details id="customer-edit-access" class="w-customer-edit-section w-customer-edit-access-section" data-customer-edit-section="access"'.($accessSectionOpen ? ' open' : '').'><summary class="w-customer-edit-summary"><span class="w-customer-edit-summary-icon" uk-icon="unlock"></span><span class="w-customer-edit-summary-copy"><strong>Anfrage- &amp; Bestellzugang</strong><span>Öffentliche Anfrage- und Bestellformulare mit eigenen Zugangscodes verwalten.</span></span><span class="w-customer-edit-field-count">2 Zugänge</span><span class="w-customer-edit-chevron" uk-icon="chevron-down"></span></summary><div class="w-customer-edit-section-body">';
     $requestAccessCode = trim((string)($customerRequestAccess['code'] ?? ''));
-    $requestAccessUrl = $requestAccessCode !== '' ? wenzel_customer_request_access_public_url($requestAccessCode) : '';
     $requestAccessExpiryDate = !empty($customerRequestAccess['expires_at']) ? date('Y-m-d', strtotime((string)$customerRequestAccess['expires_at'])) : '';
     $activeCustomerPriceLists = array_values(array_filter($customerPriceLists, static fn(array $row): bool => (string)($row['status'] ?? '') === 'active'));
     $renderPriceListFields = static function(array $lists, string $mode, int $selected): void {
@@ -544,7 +540,6 @@ if ($id > 0) {
     echo '<div class="w-small w-muted uk-margin-top">Der Code erlaubt ausschließlich das Vorausfüllen des öffentlichen Anfrageformulars. Angebote, Leads und interne Kundendaten sind damit nicht zugänglich.</div>';
 
     $orderAccessCode = trim((string)($customerOrderAccess['code'] ?? ''));
-    $orderAccessUrl = $orderAccessCode !== '' ? wenzel_customer_request_access_public_url($orderAccessCode) : '';
     $orderAccessExpiryDate = !empty($customerOrderAccess['expires_at']) ? date('Y-m-d', strtotime((string)$customerOrderAccess['expires_at'])) : '';
     $orderPickupAddressId = $customerOrderAccess ? (int)($customerOrderAccess['pickup_address_id'] ?? 0) : -1;
     $orderDeliveryAddressId = $customerOrderAccess ? (int)($customerOrderAccess['delivery_address_id'] ?? 0) : -1;
@@ -558,10 +553,10 @@ if ($id > 0) {
         }
     };
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
-    $orderAllowedServiceTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
-    $orderAllowedPackageTypes = wenzel_order_access_allowed_values($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);
+    $orderAllowedServiceTypes = \App\Services\CustomerOrderAccessPolicy::allowed($customerOrderAccess['allowed_service_types'] ?? null,$orderServiceOptions);
+    $orderAllowedPackageTypes = \App\Services\CustomerOrderAccessPolicy::allowed($customerOrderAccess['allowed_package_types'] ?? null,$orderPackageOptions);
     $orderAllowDangerousGoods = !$customerOrderAccess || (int)($customerOrderAccess['allow_dangerous_goods'] ?? 1) === 1;
-    $orderDefaultStackable = wenzel_order_access_stackable_normalize($customerOrderAccess['default_stackable'] ?? null);
+    $orderDefaultStackable = \App\Services\CustomerOrderAccessPolicy::stackable($customerOrderAccess['default_stackable'] ?? null);
     $orderDeliveryMode = (string)($customerOrderAccess['delivery_input_mode'] ?? 'time_window');
     $orderPriceListId = (int)($customerOrderAccess['price_list_id'] ?? 0);
     $renderOrderAvailability = static function(array $serviceOptions,array $packageOptions,array $allowedServices,array $allowedPackages,bool $allowDangerousGoods,?string $defaultStackable): void {

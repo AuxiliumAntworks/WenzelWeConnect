@@ -47,7 +47,7 @@ page_start('Maileinstellungen', 'KAL-014/KAL-017: zentrale Mailvorlage, Reply-To
     echo '<div class="w-form-section"><h3 class="w-section-title">Ausschreibungen</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-3@m"><label>Downloadlink Ergebnisdokumente gültig (Tage)</label><input class="uk-input" type="number" min="1" max="365" name="tender_final_documents_link_valid_days" value="'.e($get('tender_final_documents_link_valid_days','14')).'"><div class="w-small w-muted">Gilt für signierte Kundenlinks zur Downloadseite der Ergebnisdokumente. Standard: 14 Tage.</div></div>';
     echo '</div></div>';
-    wenzel_render_reminder_diagnostics_table();
+    \App\Views\OfferReminderRenderer::table($reminderDiagnostics);
     echo '<div class="w-form-section"><h3 class="w-section-title">SMTP-Einstellungen</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>SMTP-Host</label><input class="uk-input" name="offer_mail_smtp_host" value="'.e($get('offer_mail_smtp_host','')).'" placeholder="smtp.office365.com"></div>';
     echo '<div class="uk-width-1-6@m"><label>Port</label><input class="uk-input" type="number" name="offer_mail_smtp_port" value="'.e($get('offer_mail_smtp_port','587')).'"></div>';

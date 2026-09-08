@@ -1,5 +1,5 @@
 <?php declare(strict_types=1);
-    wenzel_offer_portal_public_head('Angebot '.$offer['offer_number']);
+    \App\Views\OfferPortalRenderer::head('Angebot '.$offer['offer_number'], $portalStyle, $portalNoindexNofollow);
     echo '<div class="w-public-hero"><div class="w-public-hero-main"><div class="w-public-hero-content"><div class="w-page-kicker">Wenzel Logistics Kundenbereich</div><h1>Angebot '.e((string)$offer['offer_number']).'</h1><div class="w-muted">'.e((string)$offer['customer_name']).' · '.e((string)($offer['title'] ?: $offer['project_name'] ?: 'Angebot')).'</div><div class="w-public-status"><span>Angebotsdatum: <strong>'.e($fmtDate($offer['offer_date'] ?? '')).'</strong></span><span>Gültig bis: <strong>'.e($fmtDate($offer['valid_until'] ?? '')).'</strong></span><span class="w-public-status-badge '.e($portalStatusClass).'">Status: <strong>'.e($portalStatusLabel).'</strong></span></div><div class="uk-margin-small-top"><a class="uk-button w-primary" href="/angebot/download?token='.e(rawurlencode($token)).'"><span uk-icon="download"></span> Angebot herunterladen</a></div></div><div class="w-public-logo-wrap"><img class="w-public-logo" src="/asset/portal-logo" alt="Wenzel Logistics"></div></div></div>';
     if ($done !== '') { echo '<div class="uk-alert-success" uk-alert><strong>Danke.</strong> Ihre Rückmeldung wurde gespeichert und die zuständigen Ansprechpartner wurden informiert.</div>'; }
     if ($error === 'reason') { echo '<div class="uk-alert-warning" uk-alert>Bitte geben Sie für Ablehnung oder Änderungswunsch einen Grund bzw. eine Nachricht ein.</div>'; }
@@ -47,4 +47,4 @@
     }
     echo '</div>';
     echo '</div></div>';
-    wenzel_offer_portal_public_foot();
+    \App\Views\OfferPortalRenderer::foot($portalFooter);

@@ -141,7 +141,7 @@ endif; ?>
         <div class="w-section-heading"><div><h3 class="uk-margin-remove">Notizen</h3><div class="w-small w-muted">Interne Informationen und aus CAS übernommene Hinweise.</div></div></div>
         <div class="uk-grid-small uk-margin-small-top" uk-grid>
             <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactNote">Interne Notiz</label><textarea class="uk-textarea" id="contactNote" name="note" rows="6"><?= e((string)$contact['note']) ?></textarea></div>
-            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactCasNotes">Notizen CAS</label><textarea class="uk-textarea" id="contactCasNotes" name="cas_notes" rows="6"><?= e(wenzel_cas_notes_plain($contact['cas_notes'] ?? '')) ?></textarea></div>
+            <div class="uk-width-1-2@m"><label class="uk-form-label" for="contactCasNotes">Notizen CAS</label><textarea class="uk-textarea" id="contactCasNotes" name="cas_notes" rows="6"><?= e(\App\Services\CustomerProfileService::casNotes($contact['cas_notes'] ?? '')) ?></textarea></div>
         </div>
     </section>
 

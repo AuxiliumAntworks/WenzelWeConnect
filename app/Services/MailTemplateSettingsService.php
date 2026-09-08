@@ -45,7 +45,7 @@ final class MailTemplateSettingsService
 
     public static function fields(): array
     {
-        $intro=\wenzel_customer_contact_intro_defaults(); $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
+        $intro=\App\Services\CustomerIntroductionTemplateService::defaults(); $tender=\App\Services\TenderMailService::finalDocumentsMailDefaults();
         $text=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'text'];
         $area=fn(string $label,string $default='',string $description=''):array=>compact('label','default','description')+['kind'=>'textarea'];
         return [

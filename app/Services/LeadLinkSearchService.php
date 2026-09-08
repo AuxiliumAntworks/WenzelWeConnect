@@ -29,7 +29,7 @@ final class LeadLinkSearchService
     private function results(): array
     {
         $pdo = Database::pdo();
-        wenzel_leads_schema_ensure($pdo);
+        \App\Services\LeadSchemaService::ensure($pdo);
         if (!db_column_exists('leads', 'parent_lead_id')) {
             throw new RuntimeException('Die Lead-Verknüpfung ist auf diesem System noch nicht installiert.');
         }
@@ -124,7 +124,7 @@ final class LeadLinkSearchService
                 $disabledReason = 'Dieser Lead ist ein voriger Lead der aktuellen Kette. Die Auswahl würde eine Kreisverknüpfung erzeugen.';
             }
             $candidateParentId = (int) ($row['parent_lead_id'] ?? 0);
-            $results[] = ['id' => $candidateId, 'subject' => (string) ($row['subject'] ?? ''), 'type' => wenzel_lead_type_label((string) ($row['lead_type_code'] ?? '')), 'status' => wenzel_lead_status_label((string) ($row['status_code'] ?? '')), 'date' => !empty($row['start_at']) ? date('d.m.Y H:i', strtotime((string) $row['start_at'])) : (!empty($row['created_at']) ? date('d.m.Y H:i', strtotime((string) $row['created_at'])) : '—'), 'user' => (string) ($row['user_name'] ?? ''), 'parent_id' => $candidateParentId, 'parent_subject' => (string) ($row['parent_subject'] ?? ''), 'already_linked' => $mode === 'parent' ? ((int) ($currentLead['parent_lead_id'] ?? 0) === $candidateId) : ($candidateParentId === $currentLeadId), 'will_reassign' => $mode === 'child' && $candidateParentId > 0 && $candidateParentId !== $currentLeadId, 'disabled' => $disabledReason !== '', 'disabled_reason' => $disabledReason];
+            $results[] = ['id' => $candidateId, 'subject' => (string) ($row['subject'] ?? ''), 'type' => \App\Services\LeadCatalogService::typeLabel((string) ($row['lead_type_code'] ?? '')), 'status' => \App\Services\LeadCatalogService::statusLabel(\App\Core\Database::pdo(), (string) ($row['status_code'] ?? '')), 'date' => !empty($row['start_at']) ? date('d.m.Y H:i', strtotime((string) $row['start_at'])) : (!empty($row['created_at']) ? date('d.m.Y H:i', strtotime((string) $row['created_at'])) : '—'), 'user' => (string) ($row['user_name'] ?? ''), 'parent_id' => $candidateParentId, 'parent_subject' => (string) ($row['parent_subject'] ?? ''), 'already_linked' => $mode === 'parent' ? ((int) ($currentLead['parent_lead_id'] ?? 0) === $candidateId) : ($candidateParentId === $currentLeadId), 'will_reassign' => $mode === 'child' && $candidateParentId > 0 && $candidateParentId !== $currentLeadId, 'disabled' => $disabledReason !== '', 'disabled_reason' => $disabledReason];
         }
         return ['ok' => true, 'results' => $results, 'mode' => $mode, 'customer_id' => $customerId];
     }

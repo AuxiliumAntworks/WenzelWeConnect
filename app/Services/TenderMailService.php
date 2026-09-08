@@ -221,7 +221,7 @@ final class TenderMailService
         ];
         $contactName = trim((string)($tender['customer_contact_name'] ?? ''));
         $contactEmail = (string)(($tender['customer_contact_email'] ?? '') ?: ($tender['customer_email'] ?? ''));
-        $contactSalutation = wenzel_customer_contact_salutation_formal($contact);
+        $contactSalutation = \App\Services\CustomerContactNameService::formalSalutation($contact);
         $deadline = trim((string)($tender['submission_deadline'] ?? ''));
         $deadlineTimestamp = $deadline !== '' && $deadline !== '0000-00-00 00:00:00' ? strtotime($deadline) : false;
         $deadlineLabel = $deadlineTimestamp !== false ? date('d.m.Y H:i', $deadlineTimestamp) : '';

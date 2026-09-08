@@ -18,8 +18,8 @@ if ($error !== '') {
     <?php if (!$rows): ?><div class="w-empty uk-margin-top">Keine passenden E-Mails gefunden.</div>
     <?php else: ?><table class="uk-table uk-table-divider uk-table-middle uk-table-small"><thead><tr><th>E-Mail</th><th>Datum</th><th>Enthält Anhänge</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>
     <?php foreach ($rows as $message):
-        $from = wenzel_graph_mail_address_text(is_array($message['from'] ?? null) ? $message['from'] : null);
-        $date = wenzel_graph_mail_date_to_db((string) ($message['receivedDateTime'] ?? ''));
+        $from = \App\Services\GraphMailMessageService::addressText(is_array($message['from'] ?? null) ? $message['from'] : null);
+        $date = \App\Services\GraphMailMessageService::dateToDatabase((string) ($message['receivedDateTime'] ?? ''));
         $hasAttachments = !empty($message['hasAttachments']); ?>
         <tr><td><strong><?= e((string) ($message['subject'] ?? '(ohne Betreff)')) ?></strong><div class="w-small w-muted"><?= e($from) ?></div><div class="w-small"><?= e((string) ($message['bodyPreview'] ?? '')) ?></div></td><td><?= e($date ? date('d.m.Y H:i', strtotime($date)) : '—') ?></td><td><?= $hasAttachments ? '<span class="uk-label">Ja</span>' : '<span class="w-small w-muted">Nein</span>' ?></td><td class="uk-text-right"><form method="post" action="/admin/leads/email-import"><?= csrf_field() ?><input type="hidden" name="lead_id" value="<?= (int) $leadId ?>"><input type="hidden" name="message_id" value="<?= e((string) ($message['id'] ?? '')) ?>"><input type="hidden" name="connection_id" value="<?= $connectionId ?>"><input type="hidden" name="mailbox_id" value="<?= $mailboxId ?>"><input type="hidden" name="folder_id" value="<?= e($folderId) ?>"><input type="hidden" name="import_mode" value="eml"><button class="uk-button w-primary uk-button-small"><span uk-icon="download"></span> Ganze Mail als .eml hinzufügen</button></form></td></tr>
     <?php endforeach; ?></tbody></table><?php endif; ?>

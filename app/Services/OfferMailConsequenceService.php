@@ -14,17 +14,17 @@ final class OfferMailConsequenceService
     public function __construct(?Closure $markDelivered = null, ?Closure $leadMail = null, ?Closure $attachment = null, ?Closure $archive = null)
     {
         $this->markDelivered = $markDelivered ?? OfferDeliveryStatusService::markDelivered(...);
-        $this->leadMail = $leadMail ?? static fn(PDO $pdo, array $offer, array $user, string $to, string $subject, string $mode) => \wenzel_lead_create_mail_for_offer($pdo, $offer, $user, $to, $subject, $mode);
+        $this->leadMail = $leadMail ?? static fn(PDO $pdo, array $offer, array $user, string $to, string $subject, string $mode, array $server) => \App\Services\LeadOfferMailEventService::create($pdo, $offer, $user, $to, $subject, $mode, $server);
         $this->attachment = $attachment ?? OfferPdfAttachmentService::create(...);
         $this->archive = $archive ?? OfferPdfArchiveService::snapshot(...);
     }
-    public function apply(PDO $pdo, int $id, array $user, array $offer, MailMessage $message, string $mode, ?array $sender, ?MailTransport $transport = null): array
+    public function apply(PDO $pdo, int $id, array $user, array $offer, MailMessage $message, string $mode, ?array $sender, ?MailTransport $transport = null, array $server = []): array
     {
         $actorId = (int)($user['id'] ?? 0) ?: null;
         $errors = []; $archiveError = '';
         try { ($this->markDelivered)($pdo, $id, $actorId); }
         catch (Throwable $error) { $errors[] = $error->getMessage(); error_log('Offer delivery status failed: '.$error->getMessage()); }
-        try { ($this->leadMail)($pdo, $offer, $user, $message->to, $message->subject, $mode); }
+        try { ($this->leadMail)($pdo, $offer, $user, $message->to, $message->subject, $mode, $server); }
         catch (Throwable $error) { $errors[] = $error->getMessage(); error_log('Offer lead mail follow-up failed: '.$error->getMessage()); }
         try {
             $pdf = (string)($message->attachments[0]['content'] ?? '');

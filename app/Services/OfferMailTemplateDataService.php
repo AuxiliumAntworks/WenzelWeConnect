@@ -40,7 +40,7 @@ final class OfferMailTemplateDataService
                 error_log('Offer company signature values failed for offer '.$offerId.': '.$e->getMessage());
             }
         }
-        $portalUrl = ($offerId > 0 && function_exists('wenzel_offer_portal_url')) ? wenzel_offer_portal_url($offerId) : '';
+        $portalUrl = ($offerId > 0 && is_callable([\App\Services\OfferPortalTokenService::class, 'url'])) ? \App\Services\OfferPortalTokenService::url(\App\Core\Database::pdo(), $offerId) : '';
         $processorContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'processor', \current_user_id()) : null;
         $salesContact = $offerId > 0 ? \App\Services\OfferSignatureService::contactForRole($offerId, 'sales', \current_user_id()) : null;
         $processorSignature = $offerId > 0 ? \App\Views\OfferSignatureRenderer::plainForRole($offerId, 'processor', false, \current_user_id()) : '';

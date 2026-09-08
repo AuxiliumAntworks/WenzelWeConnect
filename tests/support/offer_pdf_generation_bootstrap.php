@@ -15,7 +15,7 @@ $contactPdo->exec('CREATE TABLE customer_load_securing_images (id INTEGER PRIMAR
 // and structured block output run through the real autoloaded classes.
 (static function(): void {
     $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['customer_logo_path', 'wenzel_offer_apply_recipient_address'] as $name) {
+    foreach (['customer_logo_path'] as $name) {
         if (!preg_match('/^function '.preg_quote($name, '/').'\([^\n]*\n.*?^}\n/ms', $source, $match)) {
             throw new RuntimeException('Shared generation dependency missing: '.$name);
         }

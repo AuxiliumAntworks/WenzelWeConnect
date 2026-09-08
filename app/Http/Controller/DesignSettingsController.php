@@ -163,7 +163,7 @@ final class DesignSettingsController extends AbstractController
         }
 
         return $this->render('settings/project-colors', [
-            'colors' => \wenzel_portal_action_colors(),
+            'colors' => \App\Services\OfferPortalPresentationService::actionColors(\App\Core\Database::pdo()),
         ]);
     }
 

@@ -2,12 +2,15 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerAccessSchemaService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerOrderAccessPolicy.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestRepository.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestValidationService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 $service = (string)file_get_contents(__DIR__.'/../app/Services/CustomerActionService.php');
+$service .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerAccessConfigurationService.php');
 $formService = (string)file_get_contents(__DIR__.'/../app/Services/CustomerFormService.php');
 $view = (string)file_get_contents(__DIR__.'/../app/Views/customers/form.php');
 $migration = (string)file_get_contents(__DIR__.'/../_database/migrations/264_customer_order_access.sql');
@@ -22,7 +25,7 @@ $assert = static function(bool $condition, string $message): void {
 foreach (['access_type','pickup_address_id','delivery_address_id','uq_customer_request_access_customer_type'] as $needle) {
     $assert(str_contains($migration, $needle) && str_contains($public, $needle), 'Bestellzugang-Schema fehlt: '.$needle);
 }
-$assert(str_contains($formService, "wenzel_customer_request_access_get(\$pdo, \$id, 'order')"), 'Bestellzugang wird in der Kundenbearbeitung nicht geladen.');
+$assert(str_contains($formService, '\\App\\Services\\CustomerAccessService::find($pdo, $id, \'order\')'), 'Bestellzugang wird in der Kundenbearbeitung nicht geladen.');
 foreach (['Bestellformular','Bestellcode generieren','name="pickup_address_id"','name="delivery_address_id"','name="access_type" value="order"'] as $needle) {
     $assert(str_contains($view, $needle), 'Bestellzugang-Einstellung fehlt: '.$needle);
 }
@@ -74,7 +77,7 @@ foreach (['allowed_service_types','allowed_package_types','allow_dangerous_goods
 foreach (['Verfügbare Eingaben','name="allowed_service_types[]"','name="allowed_package_types[]"','name="allow_dangerous_goods"'] as $needle) {
     $assert(str_contains($view, $needle), 'Konfiguration der verfügbaren Bestellfelder fehlt: '.$needle);
 }
-$assert(str_contains($service, 'wenzel_order_access_selected_values'), 'Freigegebene Leistungen und Lademittel werden nicht serverseitig validiert.');
+$assert(str_contains($service, '\\App\\Services\\CustomerOrderAccessPolicy::selected'), 'Freigegebene Leistungen und Lademittel werden nicht serverseitig validiert.');
 $assert(str_contains($public, '$orderAllowedServiceCodes') && str_contains($public, '$orderAllowedPackageCodes'), 'Die Bestellvorlage filtert Leistungen oder Lademittel nicht anhand der Einstellungen.');
 $assert(str_contains($public, "(\$orderAllowsDangerousGoods?'<div class=\"w-order-col-4\""), 'Gefahrgut wird in der Bestellvorlage nicht anhand der Einstellung ein- oder ausgeblendet.');
 $orderDetailsStart = strpos($public, '<section class="w-order-page" data-order-page="2"');
@@ -85,7 +88,7 @@ $assert(!str_contains($orderDetailsMarkup, 'name="loading_meter"'), 'Lademeter d
 $assert(!str_contains($orderDetailsMarkup, 'name="volume_m3"'), 'Volumen darf in der Bestellvorlage nicht mehr verfügbar sein.');
 $assert(str_contains($stackableMigration, 'default_stackable') && str_contains($public, 'default_stackable'), 'Schema für die Stapelbar-Voreinstellung fehlt.');
 $assert(str_contains($view, 'name="default_stackable"') && str_contains($view, 'Stapelbar – Voreinstellung'), 'Stapelbar kann in den Einstellungen der Bestellvorlage nicht voreingestellt werden.');
-$assert(str_contains($service, 'wenzel_order_access_stackable_normalize'), 'Die Stapelbar-Voreinstellung wird nicht serverseitig normalisiert.');
+$assert(str_contains($service, '\\App\\Services\\CustomerOrderAccessPolicy::stackable'), 'Die Stapelbar-Voreinstellung wird nicht serverseitig normalisiert.');
 $assert(str_contains($public, "\$old['stackable'] ?? \$orderDefaultStackable ?? ''"), 'Die Stapelbar-Voreinstellung wird nicht in das Bestellformular übernommen.');
 
 echo "customer order access test passed\n";

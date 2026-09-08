@@ -9,7 +9,7 @@ use Throwable;
 final class OfferPdfDataService
 {
     public static function recipientOffer(PDO $pdo, array $offer): array {
-        try { return wenzel_offer_apply_recipient_address($pdo, $offer); } catch (Throwable) { return $offer; }
+        try { return \App\Services\CustomerAddressService::applyOfferRecipient($pdo, $offer); } catch (Throwable) { return $offer; }
     }
 
     public static function coverContacts(array $offer): array {

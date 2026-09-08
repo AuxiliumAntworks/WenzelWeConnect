@@ -13,7 +13,7 @@ final class ContactSettingsController extends AbstractController
     public function index(): void
     {
             require_login(); Auth::requirePermission('offers.blocks'); require_offers_ready(); \App\Http\OfferBlockPrerequisites::requireBlocks(); $pdo=Database::pdo();
-        
+
             // Self-healing guard: Die Ansprechpartner-Einstellungen muessen auch funktionieren,
             // wenn Migration 094 auf einem MySQL/MariaDB-Server mit eingeschraenkter IF-NOT-EXISTS-Syntax
             // nur teilweise ausgefuehrt wurde.
@@ -98,7 +98,7 @@ final class ContactSettingsController extends AbstractController
             $showDeletedContacts = $hasContactSoftDelete
                 && current_user_is_superadmin()
                 && $contactStatusFilter === 'deleted';
-        
+
             if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $action = (string)($_POST['action'] ?? '');
 
@@ -150,7 +150,7 @@ final class ContactSettingsController extends AbstractController
                         redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&error=delete#contact-editor');
                     }
                 }
-        
+
                 if ($action === 'save_department') {
                     $id = (int)($_POST['id'] ?? 0);
                     $orderMailContactId = (int)($_POST['order_mail_contact_id'] ?? 0);
@@ -179,8 +179,8 @@ final class ContactSettingsController extends AbstractController
                     }
                     redirect('/admin/settings/contacts?saved=1#departments');
                 }
-        
-        
+
+
                 if ($action === 'save_area' && db_table_exists($pdo, 'wenzel_contact_areas')) {
                     $id = (int)($_POST['id'] ?? 0);
                     $data = [':name'=>trim((string)($_POST['name'] ?? '')), ':sort_order'=>(int)($_POST['sort_order'] ?? 100), ':is_active'=>isset($_POST['is_active']) ? 1 : 0];
@@ -194,7 +194,7 @@ final class ContactSettingsController extends AbstractController
                     }
                     redirect('/admin/settings/contacts?saved=1#areas');
                 }
-        
+
                 if ($action === 'save_contact_responsibilities') {
                     $contactId = (int)($_POST['contact_id'] ?? 0);
                     if ($contactId > 0 && $hasContactSoftDelete) {
@@ -214,7 +214,7 @@ final class ContactSettingsController extends AbstractController
                     }
                     redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#areas');
                 }
-        
+
                 if ($action === 'save_role' && db_table_exists($pdo, 'wenzel_contact_roles')) {
                     $id = (int)($_POST['id'] ?? 0);
                     $name = trim((string)($_POST['name'] ?? ''));
@@ -227,7 +227,7 @@ final class ContactSettingsController extends AbstractController
                     }
                     redirect('/admin/settings/contacts?saved=1#roles');
                 }
-        
+
                 if ($action === 'save_contact') {
                     $id = (int)($_POST['id'] ?? 0);
                     $editingDeletedContact = false;
@@ -244,7 +244,7 @@ final class ContactSettingsController extends AbstractController
                     $deletedContactReturn = $editingDeletedContact ? 'status=deleted&' : '';
                     $firstName = trim((string)($_POST['first_name'] ?? ''));
                     $lastName = trim((string)($_POST['last_name'] ?? ''));
-                    $displayName = wenzel_person_display_name($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
+                    $displayName = \App\Services\PersonNameService::display($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
                     $data = [
                         ':department_id' => (int)($_POST['department_id'] ?? 0) ?: null,
                         ':area_id' => (int)($_POST['area_id'] ?? 0) ?: null,
@@ -347,7 +347,7 @@ final class ContactSettingsController extends AbstractController
                                         $keep[$ph] = null;
                                     }
                                 }
-        
+
                                 $columns = [];
                                 $placeholders = [];
                                 $exec = [];
@@ -363,7 +363,7 @@ final class ContactSettingsController extends AbstractController
                                 if (!$columns || !in_array('`name`', $columns, true)) {
                                     throw new RuntimeException('Der neue Ansprechpartner konnte nicht vorbereitet werden: Pflichtfeld Name fehlt.');
                                 }
-        
+
                                 // Der zentrale SQL-Audit-Layer führt nach einem INSERT selbst weitere
                                 // INSERTs aus. Dadurch ist PDO::lastInsertId() außerhalb des eigentlichen
                                 // Statements nicht stabil. Der Ansprechpartner wird deshalb gezielt ohne
@@ -379,18 +379,18 @@ final class ContactSettingsController extends AbstractController
                                     }
                                     $newContactId = (int)$plainPdo->lastInsertId();
                                 });
-        
+
                                 if ($newContactId <= 0) {
                                     throw new RuntimeException('Der neue Ansprechpartner wurde angelegt, aber es konnte keine Datensatz-ID ermittelt werden.');
                                 }
-        
+
                                 $verifyStmt = $pdo->prepare('SELECT * FROM `wenzel_contacts` WHERE id=:id LIMIT 1');
                                 $verifyStmt->execute([':id'=>$newContactId]);
                                 $savedContact = $verifyStmt->fetch(PDO::FETCH_ASSOC);
                                 if (!$savedContact || trim((string)($savedContact['name'] ?? '')) === '') {
                                     throw new RuntimeException('Der neue Ansprechpartner konnte nach dem Speichern nicht verifiziert werden.');
                                 }
-        
+
                                 Audit::change(
                                     'wenzel_contact',
                                     (string)$newContactId,
@@ -412,14 +412,14 @@ final class ContactSettingsController extends AbstractController
                     redirect('/admin/settings/contacts?'.$deletedContactReturn.'error=validation#contact-editor');
                 }
             }
-        
+
             $editType = (string)($_GET['edit'] ?? '');
             $editId = (int)($_GET['id'] ?? 0);
             $editDepartment = null;
             $editArea = null;
             $editRole = null;
             $editContact = null;
-        
+
             if ($editType === 'department' && $editId > 0) {
                 $stmt = $pdo->prepare('SELECT * FROM wenzel_contact_departments WHERE id=:id');
                 $stmt->execute([':id'=>$editId]);
@@ -443,7 +443,7 @@ final class ContactSettingsController extends AbstractController
                 $stmt->execute([':id'=>$editId]);
                 $editContact = $stmt->fetch() ?: null;
             }
-        
+
             $departments=$pdo->query('SELECT * FROM wenzel_contact_departments ORDER BY sort_order,name')->fetchAll();
             $activeDepartments=$pdo->query('SELECT * FROM wenzel_contact_departments WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
             $hasContactAreaTable = db_table_exists($pdo, 'wenzel_contact_areas');
@@ -504,17 +504,17 @@ final class ContactSettingsController extends AbstractController
                     }
                 } catch (Throwable) { $linkedUsersByContact = []; }
             }
-        
+
             $departmentForm = $editDepartment ?: ['id'=>0,'name'=>'','sort_order'=>100,'is_active'=>1];
             $contactForm = $editContact ?: ['id'=>0,'department_id'=>'','name'=>'','first_name'=>'','last_name'=>'','salutation'=>'','role_title'=>'','email'=>'','phone'=>'','mobile'=>'','signature_text'=>'','photo_path'=>'','signature_svg_path'=>'','signature_height_mm'=>8,'signature_offset_y_mm'=>0,'is_sales'=>0,'is_processor'=>1,'is_active'=>1,'sort_order'=>100];
             if (trim((string)($contactForm['first_name'] ?? '')) === '' && trim((string)($contactForm['last_name'] ?? '')) === '' && trim((string)($contactForm['name'] ?? '')) !== '') {
-                $contactNameParts = wenzel_person_name_parts((string)$contactForm['name']);
+                $contactNameParts = \App\Services\PersonNameService::parts((string)$contactForm['name']);
                 $contactForm['first_name'] = $contactNameParts['first_name'];
                 $contactForm['last_name'] = $contactNameParts['last_name'];
             }
             if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = \App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm); }
             if (!isset($contactForm['signature_offset_y_mm']) || (float)$contactForm['signature_offset_y_mm'] < 0) { $contactForm['signature_offset_y_mm'] = 0; }
-        
+
         echo $this->render('settings/contacts', get_defined_vars());
     }
 }

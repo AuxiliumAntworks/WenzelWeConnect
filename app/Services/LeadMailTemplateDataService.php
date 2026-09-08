@@ -18,8 +18,8 @@ final class LeadMailTemplateDataService
         return [
             '{lead.id}' => (string)$leadId,
             '{lead.subject}' => (string)($lead['subject'] ?? ''),
-            '{lead.type}' => wenzel_lead_type_label((string)($lead['lead_type_code'] ?? '')),
-            '{lead.status}' => wenzel_lead_status_label((string)($lead['status_code'] ?? '')),
+            '{lead.type}' => \App\Services\LeadCatalogService::typeLabel((string)($lead['lead_type_code'] ?? '')),
+            '{lead.status}' => \App\Services\LeadCatalogService::statusLabel(\App\Core\Database::pdo(), (string)($lead['status_code'] ?? '')),
             '{lead.url}' => $leadUrl,
             '{lead.admin_url}' => $leadUrl,
             '{lead.comment}' => $comment,

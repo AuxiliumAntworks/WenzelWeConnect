@@ -178,7 +178,7 @@ final class OfferDocumentService
                 $document=$statement->fetch();
                 if(!$document){throw new RuntimeException('Das Lead-Dokument gehört nicht zu diesem Angebot.');}
                 $leadId=(int)$document['lead_id'];
-                $root=realpath(wenzel_lead_storage_root());
+                $root=realpath(\App\Services\LeadDocumentStorageService::root());
                 $relative=ltrim(str_replace('\\','/',(string)($document['storage_path'] ?? '')),'/');
                 $resolved=$root!==false?realpath($root.'/'.$relative):false;
                 if($root!==false&&$resolved!==false&&str_starts_with($resolved,$root.DIRECTORY_SEPARATOR)&&is_file($resolved)){$file=$resolved;}
@@ -207,7 +207,7 @@ final class OfferDocumentService
             $documentName=(string)($document['original_name'] ?? $document['document_number'] ?? $document['title'] ?? ('Dokument #'.$documentId));
             Audit::log('offer.related_document.deleted',current_user_id(),'offer',(string)$offerId,['document_id'=>$documentId,'document_source'=>$source,'document_name'=>$documentName,'lead_id'=>$leadId?:null,'file_deleted'=>$fileDeleted]);
             if($source==='lead_document'&&$leadId>0){
-                try{wenzel_lead_notify_responsible($pdo,$leadId,(int)current_user_id(),'Dokument gelöscht: '.$documentName);}
+                try{\App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,(int)current_user_id(),'Dokument gelöscht: '.$documentName);}
                 catch(Throwable $notificationError){error_log('Lead document deletion notification failed: '.$notificationError->getMessage());}
             }
             redirect('/admin/offers/documents?id='.$offerId.'&related_document_deleted=1');

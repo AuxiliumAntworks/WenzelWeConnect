@@ -2083,9 +2083,9 @@ final class Address0ImportAnalysisService
 
     private static function reserveCustomerNumber(PDO $pdo): string
     {
-        if (function_exists('reserve_unique_customer_number')) {
+        if (is_callable([\App\Services\CustomerNumberService::class, 'reserveUnique'])) {
             try {
-                $number = (string)\reserve_unique_customer_number($pdo);
+                $number = (string)\App\Services\CustomerNumberService::reserveUnique($pdo);
                 if ($number !== '') { return $number; }
             } catch (Throwable) {}
         }

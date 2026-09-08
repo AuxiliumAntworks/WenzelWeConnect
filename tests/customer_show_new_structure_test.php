@@ -17,11 +17,11 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $assert(str_contains($routes, "\$router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');"), 'Deklarative Kundendetailroute fehlt.');
-$assert(str_contains($controller, '(new CustomerShowService())->handle()'), 'CustomerController verwendet den Detailservice nicht.');
-$assert(str_contains($service, "Auth::requirePermission('customers.view')"), 'Berechtigungsprüfung fehlt im Detailservice.');
+$assert(str_contains($controller, '(new CustomerShowService())->pageData('), 'CustomerController verwendet den Detailservice nicht.');
+$assert(str_contains($controller, "Auth::requirePermission('customers.view')"), 'Berechtigungsprüfung fehlt im Detailservice.');
 $assert(str_contains($service, 'RouteDistanceService::ensureSchema'), 'Routeninformationen fehlen im Detailservice.');
 $assert(str_contains($service, 'RevenueService::isReady'), 'Umsatzinformationen fehlen im Detailservice.');
-$assert(str_contains($service, "render('customers/show', get_defined_vars())"), 'Detailservice rendert die neue View nicht.');
+$assert(str_contains($controller, "render('customers/show', \$data)"), 'Detailservice rendert die neue View nicht.');
 $assert(!str_contains($service, 'customer-tab-panel-offers'), 'Kundendetail-Markup liegt noch im Service.');
 $assert(str_contains($view, 'customer-tab-panel-offers'), 'Kundendetail-Markup fehlt in der View.');
 $assert(str_contains($service, 'CustomerDocumentService::ready'), 'Dokumentenmodul wird im Kundendetail nicht schema-sicher geladen.');

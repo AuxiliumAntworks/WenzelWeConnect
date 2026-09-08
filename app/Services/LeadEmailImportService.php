@@ -1,64 +1,18 @@
 <?php
 declare(strict_types=1);
-
 namespace App\Services;
-
-use App\Auth\Auth;
-use App\Core\Database;
+use PDO;
 use RuntimeException;
 use Throwable;
 
 final class LeadEmailImportService
 {
-    public function handle(): void
+    public static function pageData(PDO $pdo, int $userId, int $leadId, array $selection, string $query, bool $onlyAttachments): array
     {
-        require_login();
-        Auth::requirePermission('customers.edit');
-        $pdo = Database::pdo();
-        wenzel_lead_email_import_schema_ensure($pdo);
-        \App\Services\M365ConnectionSchemaService::ensure($pdo);
-        $userId = (int) current_user_id();
-        $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
-        try {
-            $lead = $leadId > 0 ? wenzel_lead_full($pdo, $leadId) : null;
-        } catch (Throwable $exception) {
-            $lead = null;
-        }
-        if (!$lead) {
-            http_response_code(404);
-            exit('Lead nicht gefunden.');
-        }
-
-        $connectionId = (int) ($_GET['connection_id'] ?? $_POST['connection_id'] ?? 0);
-        $mailboxId = (int) ($_GET['mailbox_id'] ?? $_POST['mailbox_id'] ?? 0);
-        $folderId = trim((string) ($_GET['folder_id'] ?? $_POST['folder_id'] ?? ''));
-        $selection = \App\Services\M365SelectionService::selection($pdo, $userId, $connectionId, $mailboxId, $folderId);
-        $connectionId = (int) $selection['connection_id'];
-        $mailboxId = (int) $selection['mailbox_id'];
-        $folderId = (string) $selection['folder_id'];
+        $connectionId = (int)$selection['connection_id'];
+        $mailboxId = (int)$selection['mailbox_id'];
+        $folderId = (string)$selection['folder_id'];
         $mailbox = $selection['mailbox'];
-
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            csrf_check();
-            $messageId = trim((string) ($_POST['message_id'] ?? ''));
-            $importMode = 'eml';
-            if ($messageId === '') {
-                redirect('/admin/leads/email-import?id='.$leadId.'&error='.urlencode('Keine E-Mail ausgewählt.'));
-            }
-            try {
-                $result = wenzel_lead_import_outlook_message($pdo, $leadId, $messageId, false, $connectionId, $mailboxId, $folderId, $importMode);
-                $url = '/admin/leads/show?id='.$leadId.'&email_imported=1&eml='.(int) ($result['eml'] ?? 0).'&import_mode='.rawurlencode($importMode);
-                if (!empty($result['errors'])) {
-                    $url .= '&email_import_warning='.urlencode(implode(' | ', $result['errors']));
-                }
-                redirect($url.'#lead-documents');
-            } catch (Throwable $exception) {
-                redirect('/admin/leads/email-import?id='.$leadId.'&connection_id='.$connectionId.'&mailbox_id='.$mailboxId.'&folder_id='.rawurlencode($folderId).'&error='.urlencode($exception->getMessage()));
-            }
-        }
-
-        $query = trim((string) ($_GET['q'] ?? ''));
-        $onlyAttachments = !empty($_GET['has_attachments']);
         $rows = [];
         $error = '';
         $connected = false;
@@ -103,6 +57,6 @@ final class LeadEmailImportService
             $error = $exception->getMessage();
         }
         $selection['folder_id'] = $folderId;
-        require dirname(__DIR__).'/Views/leads/email-import.php';
+        return compact('rows', 'error', 'connected', 'folders', 'folderName', 'folderId', 'selection');
     }
 }

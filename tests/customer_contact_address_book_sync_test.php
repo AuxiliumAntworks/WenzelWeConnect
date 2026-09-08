@@ -7,6 +7,7 @@ $controller = (string)file_get_contents($root.'/app/Http/Controller/CustomerCont
 $service = (string)file_get_contents($root.'/app/Services/CustomerContactAddressBookService.php');
 $oauth = (string)file_get_contents($root.'/app/Http/Controller/LeadMicrosoftOAuthController.php');
 $legacy = (string)file_get_contents($root.'/public/index.php');
+$legacy .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerContactSchemaService.php');
 $legacy .= file_get_contents(dirname(__DIR__).'/app/Services/M365ScopeService.php');
 
 $view = (string)file_get_contents($root.'/app/Views/customer-contacts/edit.php');

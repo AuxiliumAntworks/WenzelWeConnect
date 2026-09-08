@@ -15,6 +15,6 @@ final class OfferDeliveryStatusService
         } else {
             $pdo->prepare('UPDATE offers SET status=IF(status="accepted",status,"sent"), sent_at=COALESCE(sent_at,NOW()), updated_by=:uid, updated_at=NOW() WHERE id=:id')->execute([':uid'=>$actorId, ':id'=>$offerId]);
         }
-        wenzel_schedule_offer_reminders($offerId);
+        \App\Services\OfferReminderScheduleService::schedule($pdo, $offerId);
     }
 }

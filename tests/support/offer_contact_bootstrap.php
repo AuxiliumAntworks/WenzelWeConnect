@@ -120,7 +120,7 @@ $contactPdo->exec('UPDATE wenzel_contacts SET is_sales=1 WHERE role_id=2');
 // Shared formatting helpers run unchanged; all contact role/assignment logic is real.
 (static function(): void {
     $source = (string)file_get_contents(__DIR__.'/../../public/index.php');
-    foreach (['wenzel_person_display_name','wenzel_qr_svg_data_uri'] as $name) {
+    foreach (['wenzel_qr_svg_data_uri'] as $name) {
         if (!preg_match('/^function '.preg_quote($name, '/').'\([^\n]*\n.*?^}\n/ms', $source, $match)) { throw new RuntimeException('Shared contact dependency missing: '.$name); }
         eval($match[0]);
     }

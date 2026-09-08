@@ -19,7 +19,7 @@ final class TenderPublicService
 {
     public static function publicDocumentToken(array $doc, int $expiresAt): string {
         $payload = (int)($doc['id'] ?? 0) . '|' . (int)($doc['tender_id'] ?? 0) . '|' . (string)($doc['storage_path'] ?? '') . '|' . $expiresAt;
-        return hash_hmac('sha256', $payload, wenzel_customer_request_access_crypto_key());
+        return hash_hmac('sha256', $payload, \App\Services\CustomerAccessCipher::key(\App\Core\Database::pdo()));
     }
 
     public static function publicDocumentDownloadLink(array $doc, int $expiresAt): string {
@@ -28,7 +28,7 @@ final class TenderPublicService
 
     public static function infoDocumentToken(array $doc, int $requestId, int $contactId, int $expiresAt): string {
         $payload='tender-info-document|'.$requestId.'|'.$contactId.'|'.(int)($doc['id'] ?? 0).'|'.(int)($doc['tender_id'] ?? 0).'|'.(string)($doc['storage_path'] ?? '').'|'.$expiresAt;
-        return hash_hmac('sha256',$payload,wenzel_customer_request_access_crypto_key());
+        return hash_hmac('sha256',$payload,\App\Services\CustomerAccessCipher::key(\App\Core\Database::pdo()));
     }
 
     public static function infoDocumentDownloadLink(array $doc, int $requestId, int $contactId, int $expiresAt): string {
@@ -36,7 +36,7 @@ final class TenderPublicService
     }
 
     public static function publicFinalDocumentsToken(int $tenderId, int $expiresAt): string {
-        return hash_hmac('sha256', 'tender-final-documents|'.$tenderId.'|'.$expiresAt, wenzel_customer_request_access_crypto_key());
+        return hash_hmac('sha256', 'tender-final-documents|'.$tenderId.'|'.$expiresAt, \App\Services\CustomerAccessCipher::key(\App\Core\Database::pdo()));
     }
 
     public static function publicFinalDocumentsPageLink(int $tenderId, int $expiresAt): string {

@@ -12,7 +12,7 @@ final class MailSettingsController extends AbstractController
 {
     public function runSalesReminders(): never
     {
-        $result=\wenzel_process_due_offer_reminders(50);
+        $result=\App\Services\OfferReminderProcessor::process(\App\Core\Database::pdo(), 50);
         $this->redirect('/admin/settings/mail?saved=1&customer_reminders_checked='.(int)$result['customer']['checked'].'&customer_reminders_sent='.(int)$result['customer']['sent'].'&customer_reminders_failed='.(int)$result['customer']['failed'].'&sales_reminders_checked='.(int)$result['sales']['checked'].'&sales_reminders_sent='.(int)$result['sales']['sent'].'&sales_reminders_failed='.(int)$result['sales']['failed']);
     }
 
@@ -20,7 +20,7 @@ final class MailSettingsController extends AbstractController
     {
         $this->requireOAuthAdministration();
         $clientId = trim((string) offer_setting_value('offer_mail_m365_client_id', ''));
-        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret();
+        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret(Database::pdo());
         if ($clientId === '' || $clientSecret === '') {
             $this->redirect('/admin/settings/mail?oauth_error='.urlencode('Bitte zuerst Client ID und Client Secret speichern.'));
         }
@@ -54,7 +54,7 @@ final class MailSettingsController extends AbstractController
             if ($code === '') {
                 throw new RuntimeException('Microsoft hat keinen Autorisierungscode geliefert.');
             }
-            $token = \App\Services\M365SystemConnectionService::exchangeCode($code, $_SERVER);
+            $token = \App\Services\M365SystemConnectionService::exchangeCode($pdo, $code, $_SERVER);
             $accessToken = (string) ($token['access_token'] ?? '');
             if ($accessToken === '') {
                 throw new RuntimeException('Microsoft hat kein Access Token geliefert.');
@@ -141,7 +141,7 @@ final class MailSettingsController extends AbstractController
                 $save('offer_mail_m365_client_id', trim((string)($_POST['offer_mail_m365_client_id'] ?? '')), 'text', 'Microsoft 365 Client ID', 'Microsoft Entra App Registration / Application Client ID.');
                 $postedM365Secret = (string)($_POST['offer_mail_m365_client_secret'] ?? '');
                 if ($postedM365Secret !== '') {
-                    $save('offer_mail_m365_client_secret_encrypted', \App\Services\M365TokenCipher::encrypt($postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
+                    $save('offer_mail_m365_client_secret_encrypted', \App\Services\M365TokenCipher::encrypt($pdo, $postedM365Secret), 'text', 'Microsoft 365 Client Secret (verschlüsselt)', 'AES-256-GCM-verschlüsselter Client Secret Value aus Microsoft Entra.');
                     $save('offer_mail_m365_client_secret', '', 'text', 'Microsoft 365 Client Secret (veraltet)', 'Klartextfeld nach erfolgreicher Verschlüsselung geleert.');
                 } elseif (offer_setting_value('offer_mail_m365_client_secret_encrypted', '') === ''
                     && offer_setting_value('offer_mail_m365_client_secret', '') === '') {
@@ -177,7 +177,7 @@ final class MailSettingsController extends AbstractController
                         redirect('/admin/settings/mail?saved=1&smtp_test_failed='.urlencode($e->getMessage()));
                     }
                 }
-        
+
                 if ($mailSettingsAction === 'send_test_mail') {
                     $testTo = trim((string)($_POST['offer_mail_test_to'] ?? ''));
                     $testSubject = trim((string)($_POST['offer_mail_test_subject'] ?? 'Testmail aus Wenzel Kalkulation'));
@@ -211,6 +211,7 @@ final class MailSettingsController extends AbstractController
         $systemMailRedirectUri = \App\Services\M365SystemConnectionService::redirectUri($_SERVER);
         $systemMailPreview = \App\Services\SystemMailTemplateService::html('Beispielmail aus WeConnect', '<p style="'.\App\Services\MailStyleService::base('1.65').';margin:0;color:#273044;">So werden allgemeine Systemmails künftig formatiert.</p>');
         $signaturePreview = \App\Services\MailSignatureService::html([], Auth::user() ?: []);
+        $reminderDiagnostics = \App\Services\OfferReminderDiagnosticService::rows($pdo, 50);
         echo $this->render('settings/mail', get_defined_vars());
     }
 }

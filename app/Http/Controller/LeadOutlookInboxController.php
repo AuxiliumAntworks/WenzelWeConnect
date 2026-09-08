@@ -22,7 +22,7 @@ final class LeadOutlookInboxController extends AbstractController
                 $connectionSt->execute([':uid' => $currentUserId]);
                 $connection = $connectionSt->fetch();
                 if ($connection && (empty($connection['last_delta_at']) || strtotime((string)$connection['last_delta_at']) < time() - 60)) {
-                    \wenzel_lead_calendar_apply_delta($pdo, $currentUserId, false, true);
+                    \App\Services\LeadCalendarDeltaService::apply(\current_user_id(), $_SERVER, $pdo, $currentUserId, false, true);
                 }
             } catch (Throwable) {
             }
@@ -70,7 +70,7 @@ final class LeadOutlookInboxController extends AbstractController
         $connection = $connectionSt->fetch();
         if ($connection) {
             try {
-                $delta = \wenzel_lead_calendar_apply_delta($pdo, $currentUserId, true, true);
+                $delta = \App\Services\LeadCalendarDeltaService::apply(\current_user_id(), $_SERVER, $pdo, $currentUserId, true, true);
                 $imported += (int)$delta['imported'];
                 $processed += (int)$delta['processed'];
                 $deleted += (int)$delta['deleted'];
@@ -299,7 +299,7 @@ HTML;
         }
 
         $pdo->prepare('UPDATE lead_outlook_inbox SET status="converted",converted_lead_id=:lead_id,updated_at=NOW() WHERE id=:id')->execute([':lead_id' => $leadId, ':id' => $id]);
-        \wenzel_lead_calendar_sync($pdo, $leadId, false);
+        \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo, $leadId, false);
         Audit::log('lead.outlook_import.converted', $creator, 'lead', (string)$leadId, ['inbox_id' => $id]);
         $this->redirect('/admin/leads/show?id='.$leadId.'&saved=1');
     }
@@ -309,8 +309,8 @@ HTML;
         \require_login();
         Auth::requirePermission('customers.edit');
         $pdo = Database::pdo();
-        \wenzel_leads_schema_ensure($pdo);
-        \wenzel_lead_calendar_schema_ensure($pdo);
+        \App\Services\LeadSchemaService::ensure($pdo);
+        \App\Services\LeadCalendarSchemaService::ensure($pdo);
         return ['pdo' => $pdo, 'user_id' => (int)\current_user_id()];
     }
 }

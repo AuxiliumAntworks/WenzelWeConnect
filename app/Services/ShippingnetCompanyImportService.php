@@ -888,8 +888,8 @@ final class ShippingnetCompanyImportService
 
     private static function reserveCustomerNumber(PDO $pdo): string
     {
-        if (function_exists('reserve_unique_customer_number')) {
-            try { $number=(string)\reserve_unique_customer_number($pdo); if($number!==''){return $number;} } catch(Throwable) {}
+        if (is_callable([\App\Services\CustomerNumberService::class, 'reserveUnique'])) {
+            try { $number=(string)\App\Services\CustomerNumberService::reserveUnique($pdo); if($number!==''){return $number;} } catch(Throwable) {}
         }
         for($i=0;$i<100;$i++){
             $candidate='K'.date('ymdHis').($i?'-'.$i:'');

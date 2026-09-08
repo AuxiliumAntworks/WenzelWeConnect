@@ -24,8 +24,10 @@ foreach(['get','post'] as $method){
     mailCheck(str_contains($routes,"\$router->$method('/admin/sales-assignment-requests/create', [\\App\\Http\\Controller\\SalesAssignmentController::class, 'request'], Router::LOGIN);"),'Request route must require login and contextual controller permission.');
 }
 $customerForm=file_get_contents($root.'/app/Services/CustomerFormService.php');
+mailCheck(str_contains($customerForm, '$canManageSales = $id === 0 || $canManageSales;'), 'Customer creation must allow the creator to assign sales without granting edit rights for existing customers.');
+mailCheck(strpos($customerForm, '$canManageSales = $id === 0 || $canManageSales;') < strpos($customerForm, "if (\$method==='POST')"), 'Creation permission must apply to both the form and saving, before the new customer ID is assigned.');
 mailCheck(str_contains($customerForm,"unset(\$customerData['default_sales_contact_id'])"),'Customer update must omit protected sales column.');
-mailCheck(str_contains($customerForm,"if (\$canManageSales && db_column_exists('customers','default_sales_contact_id'))"),'Secondary customer save path must protect sales.');
+mailCheck(str_contains($customerForm,"if (\$canManageSales && \\App\\Core\\DatabaseSchema::hasColumn(\$pdo, 'customers','default_sales_contact_id'))"),'Secondary customer save path must protect sales.');
 $offerController=file_get_contents($root.'/app/Http/Controller/OfferController.php');
 mailCheck(str_contains($offerController,"\$saved,\$_POST,\\App\\Services\\SalesAssignmentPolicy::canManage()"),'Offer write boundary must pass the trusted policy.');
 foreach(['customers/form.php','customers/show.php','offers/form.php','offers/contact/assignment-editor.php'] as $file){

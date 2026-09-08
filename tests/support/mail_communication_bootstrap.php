@@ -35,6 +35,8 @@ namespace {
             $this->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
             $this->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
             $this->createFunction('NOW', static fn(): string => '2026-09-07 12:34:56');
+            $this->createFunction('CONCAT', static fn(...$values): string => implode('', $values));
+            $this->createFunction('CONCAT_WS', static fn($separator, ...$values): string => implode($separator, array_filter($values, static fn($value): bool => $value !== null)));
             $this->createFunction('FIND_IN_SET', static fn($needle, $list): int => in_array($needle, explode(',', $list), true) ? 1 : 0);
         }
         private function sql(string $sql): string {
@@ -51,6 +53,8 @@ namespace {
                 $sql = preg_replace('/,\s*KEY \w+ \([^)]*\)/', '', $sql);
                 $sql = preg_replace('/\) ENGINE=InnoDB.*$/s', ')', $sql);
             }
+            $sql = preg_replace('/DATE_ADD\((NOW\(\)|:[a-zA-Z_]+|[^,()]+),\s*INTERVAL (\d+) DAY\)/i', "datetime($1, '+$2 day')", $sql);
+            $sql = preg_replace('/DATE_SUB\((NOW\(\)|:[a-zA-Z_]+|[^,()]+),\s*INTERVAL (\d+) DAY\)/i', "datetime($1, '-$2 day')", $sql);
             $sql = preg_replace('/ AFTER \w+$/', '', $sql);
             $sql = preg_replace('/ FOR UPDATE\b/', '', $sql);
             $sql = str_replace('INSERT IGNORE INTO', 'INSERT OR IGNORE INTO', $sql);
@@ -66,7 +70,7 @@ namespace {
                 $key = match ($m[1]) {
                     'user_m365_mailboxes'=>'connection_id,mailbox_address',
                     'user_m365_connections'=>'user_id,tenant_id,microsoft_user_id',
-                    'user_signature_values'=>'user_id,field_key', 'offer_statuses'=>'status_key', 'offer_settings'=>'setting_key', default=>'user_id',
+                    'customer_request_access_tokens'=>'customer_id,access_type', 'lead_email_imports'=>'lead_id,graph_message_id', 'lead_outlook_inbox'=>'user_id,calendar_id,outlook_event_id', 'lead_types'=>'code', 'lead_statuses'=>'code', 'user_signature_values'=>'user_id,field_key', 'offer_statuses'=>'status_key', 'offer_settings'=>'setting_key', default=>'user_id',
                 };
                 $sql = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT('.$key.') DO UPDATE SET', $sql);
                 $sql = preg_replace('/VALUES\((`?\w+`?)\)/', 'excluded.$1', $sql);
@@ -81,14 +85,20 @@ namespace {
         public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false {
             $sql = $this->sql($query); return $fetchMode === null ? parent::query($sql) : parent::query($sql, $fetchMode, ...$args);
         }
-        public function exec(string $statement): int|false { return parent::exec($this->sql($statement)); }
+        public function exec(string $statement): int|false {
+            if (preg_match('/^ALTER TABLE (\w+) (ADD COLUMN .*)$/s', $statement, $m)) {
+                foreach (preg_split('/,\s*(?=ADD COLUMN)/', $m[2]) as $column) { parent::exec($this->sql('ALTER TABLE '.$m[1].' '.$column)); }
+                return 0;
+            }
+            return parent::exec($this->sql($statement));
+        }
         public function lastInsertId(?string $name = null): string|false { return $this->noisyInsertId ? '999999' : parent::lastInsertId($name); }
     }
     function mailFixture(): MailTestPdo {
         $pdo = new MailTestPdo();
         $pdo->exec('CREATE TABLE offer_settings (setting_key TEXT PRIMARY KEY,setting_value TEXT,setting_type TEXT,label TEXT,description TEXT,is_active INTEGER,created_at TEXT,updated_at TEXT)');
         App\Services\M365ConnectionSchemaService::ensure($pdo);
-        wenzel_lead_calendar_schema_ensure($pdo);
+        App\Services\M365CalendarSchemaService::ensure($pdo);
         (new ReflectionProperty(App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
         return $pdo;
     }

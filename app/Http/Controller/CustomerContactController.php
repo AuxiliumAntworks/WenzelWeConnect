@@ -112,7 +112,7 @@ final class CustomerContactController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
-        \wenzel_customer_contacts_schema_ensure($pdo);
+        \App\Services\CustomerContactSchemaService::ensure($pdo);
 
         if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_contacts')) {
             return $this->render('customer-contacts/index', $this->viewData([
@@ -176,7 +176,7 @@ final class CustomerContactController extends AbstractController
         Auth::requirePermission('customers.edit');
 
         $pdo = Database::pdo();
-        \wenzel_customer_contacts_schema_ensure($pdo);
+        \App\Services\CustomerContactSchemaService::ensure($pdo);
         $customerId = (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 
@@ -263,7 +263,7 @@ final class CustomerContactController extends AbstractController
                 'is_invoice_contact' => isset($_POST['is_invoice_contact']) ? 1 : 0,
                 'is_operations_contact' => isset($_POST['is_operations_contact']) ? 1 : 0,
                 'note' => trim((string)($_POST['note'] ?? '')),
-                'cas_notes' => \wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
+                'cas_notes' => \App\Services\CustomerProfileService::casNotes($_POST['cas_notes'] ?? ''),
                 'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'active',
             ]);
 
@@ -410,7 +410,7 @@ final class CustomerContactController extends AbstractController
         \csrf_check();
 
         $pdo = Database::pdo();
-        \wenzel_customer_contacts_schema_ensure($pdo);
+        \App\Services\CustomerContactSchemaService::ensure($pdo);
         $id = (int)($_POST['id'] ?? 0);
         $customerId = (int)($_POST['customer_id'] ?? 0);
         $returnTo = (string)($_POST['return_to'] ?? 'customer');
@@ -472,7 +472,7 @@ final class CustomerContactController extends AbstractController
 
         try {
             $pdo = Database::pdo();
-            \wenzel_customer_contacts_schema_ensure($pdo);
+            \App\Services\CustomerContactSchemaService::ensure($pdo);
             if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_contacts')) {
                 throw new RuntimeException('Die Kunden- oder Ansprechpartner-Tabelle ist nicht verfügbar.');
             }
@@ -615,7 +615,7 @@ final class CustomerContactController extends AbstractController
                 'is_invoice_contact' => isset($_POST['is_invoice_contact']) ? 1 : 0,
                 'is_operations_contact' => isset($_POST['is_operations_contact']) ? 1 : 0,
                 'note' => trim((string)($_POST['note'] ?? '')),
-                'cas_notes' => \wenzel_cas_notes_plain($_POST['cas_notes'] ?? ''),
+                'cas_notes' => \App\Services\CustomerProfileService::casNotes($_POST['cas_notes'] ?? ''),
                 'status' => in_array($status, ['active', 'inactive', 'archived'], true) ? $status : 'active',
                 'created_by' => \current_user_id(),
                 'updated_by' => \current_user_id(),

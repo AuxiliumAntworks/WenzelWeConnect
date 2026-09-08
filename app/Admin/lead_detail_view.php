@@ -30,10 +30,10 @@ foreach ($companyPresentationTemplates as $presentationTemplate) { $companyPrese
 $companyPresentationHref=$companyPresentationCampaignId>0 ? '/admin/newsletters/campaigns/edit?id='.$companyPresentationCampaignId : '/admin/newsletters/campaigns/edit?preset=company_presentation&lead_id='.(int)$leadId;
 $companyPresentationLabel=$companyPresentationCampaignId>0 ? 'Kampagne öffnen' : 'Unternehmensvorstellung';
 $isOfferSentSystemEvent = (string)($lead['source'] ?? '') === 'offer_mail';
-$leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : wenzel_lead_type_label((string)($lead['lead_type_code'] ?? ''));
-$leadTypeIcon = wenzel_lead_type_icon((string)($lead['lead_type_code'] ?? ''));
+$leadTypeCaption = $isOfferSentSystemEvent ? 'Angebot gesendet' : \App\Services\LeadCatalogService::typeLabel((string)($lead['lead_type_code'] ?? ''));
+$leadTypeIcon = \App\Services\LeadCatalogService::typeIcon((string)($lead['lead_type_code'] ?? ''));
 $statusCode = (string)($lead['status_code'] ?? 'open');
-$statusLabel = wenzel_lead_status_label($statusCode);
+$statusLabel = \App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode);
 $statusClass = match ($statusCode) {
     'completed' => 'is-completed',
     'cancelled' => 'is-cancelled',
@@ -81,7 +81,6 @@ $contactEmailHref = $contactEmailAddress !== '' ? 'mailto:'.$contactEmailAddress
 $primaryPhone = $contactPhone !== '' ? $contactPhone : $customerPhone;
 $primaryEmailHref = $contactEmailHref !== '' ? $contactEmailHref : $customerEmailHref;
 
-$detailAttendees = wenzel_lead_attendees_load($pdo, (int)$leadId);
 $leadEditContacts = isset($leadEditContacts) && is_array($leadEditContacts) ? $leadEditContacts : [];
 $selectedAttendeeUsers = [];
 $selectedAttendeeContacts = [];
@@ -118,7 +117,7 @@ if ($nextActionAt !== '') {
 $outlookStatus = strtolower(trim((string)($lead['outlook_sync_status'] ?? '')));
 $outlookEventId = trim((string)($lead['outlook_event_id'] ?? ''));
 $outlookSyncError = trim((string)($lead['outlook_sync_error'] ?? ''));
-$outlookMissingByError = $outlookSyncError !== '' && wenzel_graph_error_is_missing_object($outlookSyncError);
+$outlookMissingByError = $outlookSyncError !== '' && \App\Services\LeadCalendarGraphService::isMissing($outlookSyncError);
 $outlookDeleted = in_array($outlookStatus, ['deleted_in_outlook','deleted','removed','not_found'], true)
     || ((string)($_GET['calendar_pulled'] ?? '') === 'deleted')
     || $outlookMissingByError;
@@ -129,7 +128,6 @@ if (!$outlookDeleted && db_table_exists($pdo, 'lead_outlook_inbox')) {
         $outlookDeleted = (bool)$deletedInbox->fetchColumn();
     } catch (Throwable $ignored) {}
 }
-$leadCalendarEligible = wenzel_lead_calendar_enabled() && wenzel_lead_calendar_type_enabled((string)($lead['lead_type_code'] ?? ''));
 $hasStaleOutlookReference = $leadCalendarEligible && $outlookEventId !== '' && ($outlookDeleted || $outlookStatus === 'error' || $outlookMissingByError);
 $shouldOfferOutlookRecreate = $outlookDeleted || $hasStaleOutlookReference || ($leadCalendarEligible && $outlookEventId === '' && in_array($outlookStatus, ['deleted_in_outlook','deleted','removed','not_found','error','not_synced'], true));
 $outlookLabel = [
@@ -205,7 +203,7 @@ if (isset($_GET['lead_external_mail_sent'])) $renderAlert('uk-alert-success', 'D
 if (!empty($_GET['lead_external_mail_error'])) $renderAlert('uk-alert-danger', 'Externer Versand fehlgeschlagen: '.e((string)$_GET['lead_external_mail_error']));
 if (isset($_GET['customer_mail_sent'])) $renderAlert('uk-alert-success', '<strong>Kundenmail versendet.</strong> Die Nachricht wurde über WeConnect gesendet und als dieser Mail-Lead erfasst.');
 if ($isCustomerMailDraft) $renderAlert('uk-alert-primary', '<strong>Noch nicht versendet.</strong> Dieser Mail-Lead ist ein Entwurf. Öffnen Sie den Mail-Editor und lösen Sie den Versand dort separat aus.');
-$mailImportMode = wenzel_lead_mail_import_mode((string)($_GET['import_mode'] ?? ''), true);
+$mailImportMode = \App\Services\LeadMailMessageService::importMode((string)($_GET['import_mode'] ?? ''), true);
 $mailImportModeLabel = match ($mailImportMode) {
     'eml' => 'Die vollständige Originalmail wurde als .eml-Datei übernommen.',
     'mail_only' => 'Nur der Mailtext wurde übernommen.',
@@ -335,12 +333,12 @@ if ($leadIsDeleted) {
                             <input type="hidden" name="lead_action" value="create_entry">
                             <textarea class="uk-textarea" name="entry_text" id="leadEntryText" data-editorjs="on" placeholder="Was wurde besprochen oder vereinbart?"></textarea>
                             <div class="w-lead-result-shortcuts" aria-label="Ergebnis-Schnellauswahl">
-                                <?php foreach (wenzel_lead_entry_result_options() as $resultCode => $resultLabel): if ($resultCode === '') continue; ?>
+                                <?php foreach (\App\Services\LeadCatalogService::results() as $resultCode => $resultLabel): if ($resultCode === '') continue; ?>
                                     <button class="w-lead-result-shortcut" type="button" data-result-code="<?= e($resultCode) ?>"><?= e($resultLabel) ?></button>
                                 <?php endforeach; ?>
                             </div>
                             <div class="w-lead-form-grid">
-                                <div><label>Ergebnis</label><select class="uk-select" name="entry_result_code" id="leadEntryResult"><?php foreach (wenzel_lead_entry_result_options() as $code => $label): ?><option value="<?= e($code) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                                <div><label>Ergebnis</label><select class="uk-select" name="entry_result_code" id="leadEntryResult"><?php foreach (\App\Services\LeadCatalogService::results() as $code => $label): ?><option value="<?= e($code) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
                                 <div id="leadEntryFollowUpWrap" hidden><label>Wiedervorlage *</label><input class="uk-input" type="datetime-local" name="entry_follow_up_at" id="leadEntryFollowUp"></div>
                             </div>
                             <div id="leadEntryFeedback" class="w-small uk-margin-small-top" hidden></div>
@@ -376,7 +374,7 @@ if ($leadIsDeleted) {
                                 $canEditEntry = current_user_is_admin() || (int)($entry['user_id'] ?? 0) === $currentUid;
                                 $canDeleteEntry = current_user_is_admin();
                                 $wasEdited = !empty($entry['updated_at']) && strtotime((string)$entry['updated_at']) > strtotime((string)$entry['created_at']) + 2;
-                                $searchSource = strip_tags(\App\Services\MailEditorService::plain($entryRaw).' '.(string)($entry['user_name'] ?? '').' '.wenzel_lead_entry_result_label((string)($entry['result_code'] ?? '')));
+                                $searchSource = strip_tags(\App\Services\MailEditorService::plain($entryRaw).' '.(string)($entry['user_name'] ?? '').' '.\App\Services\LeadCatalogService::resultLabel((string)($entry['result_code'] ?? '')));
                                 $searchText = function_exists('mb_strtolower') ? mb_strtolower($searchSource, 'UTF-8') : strtolower($searchSource);
                                 $commentsForEntry = $leadEntryComments[$entryId] ?? [];
                             ?>
@@ -390,12 +388,12 @@ if ($leadIsDeleted) {
                                             <?php if ($canDeleteEntry): ?><form class="w-lead-entry-delete" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Verlaufseintrag wirklich löschen?');"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="delete_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><button type="submit" class="wc-button wc-button--danger wc-button--icon" aria-label="Eintrag löschen" title="Eintrag löschen"><span uk-icon="trash"></span></button></form><?php endif; ?>
                                         </div>
                                     </div>
-                                    <?php if (!empty($entry['result_code']) || !empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><?php if (!empty($entry['result_code'])): ?><span class="w-lead-entry-tag"><span uk-icon="check"></span><?= e(wenzel_lead_entry_result_label((string)$entry['result_code'])) ?></span><?php endif; ?><?php if (!empty($entry['follow_up_at'])): ?><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span><?php endif; ?></div><?php endif; ?>
+                                    <?php if (!empty($entry['result_code']) || !empty($entry['follow_up_at'])): ?><div class="w-lead-entry-tags"><?php if (!empty($entry['result_code'])): ?><span class="w-lead-entry-tag"><span uk-icon="check"></span><?= e(\App\Services\LeadCatalogService::resultLabel((string)$entry['result_code'])) ?></span><?php endif; ?><?php if (!empty($entry['follow_up_at'])): ?><span class="w-lead-entry-tag followup"><span uk-icon="clock"></span><?= e(date('d.m.Y H:i', strtotime((string)$entry['follow_up_at']))) ?></span><?php endif; ?></div><?php endif; ?>
                                     <div class="w-lead-entry-text"><?= $entryDisplayHtml ?></div>
                                     <?php if ($commentsForEntry): ?><div class="w-lead-entry-comments"><strong>Kommentare</strong><?php foreach ($commentsForEntry as $commentRow): ?><div class="w-lead-entry-comment"><div class="w-lead-entry-comment-meta"><?= e((string)($commentRow['user_name'] ?: 'System')) ?> · <?= e(date('d.m.Y H:i', strtotime((string)$commentRow['created_at']))) ?></div><div><?= nl2br(e((string)$commentRow['comment_text'])) ?></div></div><?php endforeach; ?></div><?php endif; ?>
                                     <form class="w-lead-entry-comment-form" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="add_entry_comment"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><label>Kommentar</label><textarea class="uk-textarea" name="comment_text" rows="3" placeholder="Kommentar, Rückfrage oder Ergänzung" required></textarea><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-comment-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Kommentar speichern</button></div></div></form>
                                     <?php if ($canEditEntry): ?>
-                                        <form class="w-lead-entry-edit" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="w-lead-form-grid uk-margin-small-top"><div><label>Ergebnis</label><select class="uk-select js-entry-result" name="entry_result_code"><?php foreach (wenzel_lead_entry_result_options() as $resultCode => $resultLabel): ?><option value="<?= e($resultCode) ?>"<?= (string)($entry['result_code'] ?? '') === $resultCode ? ' selected' : '' ?>><?= e($resultLabel) ?></option><?php endforeach; ?></select></div><?php $entryNeedsFollowUp = (string)($entry['result_code'] ?? '') === 'new_appointment'; ?><div class="js-entry-followup-wrap"<?= $entryNeedsFollowUp ? '' : ' hidden' ?>><label>Wiedervorlage</label><input class="uk-input js-entry-followup" type="datetime-local" name="entry_follow_up_at" value="<?= e(!empty($entry['follow_up_at']) ? date('Y-m-d\TH:i', strtotime((string)$entry['follow_up_at'])) : '') ?>"<?= $entryNeedsFollowUp ? ' required' : '' ?>></div></div><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
+                                        <form class="w-lead-entry-edit" method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_entry"><input type="hidden" name="entry_id" value="<?= $entryId ?>"><textarea class="uk-textarea" name="entry_text" data-editorjs="on" required><?= e($entryEditorValue) ?></textarea><div class="w-lead-form-grid uk-margin-small-top"><div><label>Ergebnis</label><select class="uk-select js-entry-result" name="entry_result_code"><?php foreach (\App\Services\LeadCatalogService::results() as $resultCode => $resultLabel): ?><option value="<?= e($resultCode) ?>"<?= (string)($entry['result_code'] ?? '') === $resultCode ? ' selected' : '' ?>><?= e($resultLabel) ?></option><?php endforeach; ?></select></div><?php $entryNeedsFollowUp = (string)($entry['result_code'] ?? '') === 'new_appointment'; ?><div class="js-entry-followup-wrap"<?= $entryNeedsFollowUp ? '' : ' hidden' ?>><label>Wiedervorlage</label><input class="uk-input js-entry-followup" type="datetime-local" name="entry_follow_up_at" value="<?= e(!empty($entry['follow_up_at']) ? date('Y-m-d\TH:i', strtotime((string)$entry['follow_up_at'])) : '') ?>"<?= $entryNeedsFollowUp ? ' required' : '' ?>></div></div><div class="uk-margin-small-top uk-flex uk-flex-right uk-grid-small" uk-grid><div><button type="button" class="uk-button uk-button-default uk-button-small js-lead-entry-cancel">Abbrechen</button></div><div><button type="submit" class="uk-button w-primary uk-button-small">Änderung speichern</button></div></div></form>
                                     <?php endif; ?>
                                 </article>
                             <?php endforeach; ?>
@@ -429,7 +427,7 @@ if ($leadIsDeleted) {
                     <div class="w-lead-kicker">Nächster Schritt</div><h3>Status & Wiedervorlage</h3>
                     <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" class="uk-margin-small-top">
                         <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$leadId ?>"><input type="hidden" name="lead_action" value="update_status">
-                        <label>Status</label><select class="uk-select" name="status_code" id="leadQuickStatus"><?php foreach (wenzel_lead_status_options() as $optionCode => $optionLabel): ?><option value="<?= e($optionCode) ?>"<?= selected($statusCode, $optionCode) ?>><?= e($optionLabel) ?></option><?php endforeach; ?></select>
+                        <label>Status</label><select class="uk-select" name="status_code" id="leadQuickStatus"><?php foreach ($leadStatusOptions as $optionCode => $optionLabel): ?><option value="<?= e($optionCode) ?>"<?= selected($statusCode, $optionCode) ?>><?= e($optionLabel) ?></option><?php endforeach; ?></select>
                         <div class="uk-margin-small-top" id="leadQuickFollowupWrap"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at" id="leadQuickFollowup" value="<?= e($followUpAt !== '' ? date('Y-m-d\TH:i', strtotime($followUpAt)) : '') ?>"></div>
                         <button class="uk-button w-primary uk-margin-small-top" type="submit"><span uk-icon="check"></span> Speichern</button>
                     </form>
@@ -449,7 +447,7 @@ if ($leadIsDeleted) {
                                 <div class="w-lead-chain-row">
                                     <a class="w-lead-chain-item is-followup" href="/admin/leads/show?id=<?= (int)$childLead['id'] ?>">
                                         <span class="w-lead-chain-icon" uk-icon="arrow-up"></span>
-                                        <span class="w-lead-chain-copy"><strong><?= e((string)$childLead['subject']) ?></strong><small><?= e(wenzel_lead_type_label((string)$childLead['lead_type_code'])) ?> · <?= e(wenzel_lead_status_label((string)$childLead['status_code'])) ?> · Lead #<?= (int)$childLead['id'] ?></small></span>
+                                        <span class="w-lead-chain-copy"><strong><?= e((string)$childLead['subject']) ?></strong><small><?= e(\App\Services\LeadCatalogService::typeLabel((string)$childLead['lead_type_code'])) ?> · <?= e(\App\Services\LeadCatalogService::label($leadStatusLabels, (string)$childLead['status_code'])) ?> · Lead #<?= (int)$childLead['id'] ?></small></span>
                                     </a>
                                     <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                                         <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Diesen Folgelead aus der Lead-Kette lösen?');">
@@ -476,7 +474,7 @@ if ($leadIsDeleted) {
                             <div class="w-lead-chain-row">
                                 <a class="w-lead-chain-item is-parent" href="/admin/leads/show?id=<?= (int)$leadParent['id'] ?>">
                                     <span class="w-lead-chain-icon" uk-icon="arrow-down"></span>
-                                    <span class="w-lead-chain-copy"><strong><?= e((string)$leadParent['subject']) ?></strong><small><?= e(wenzel_lead_type_label((string)$leadParent['lead_type_code'])) ?> · <?= e(wenzel_lead_status_label((string)$leadParent['status_code'])) ?> · Lead #<?= (int)$leadParent['id'] ?></small></span>
+                                    <span class="w-lead-chain-copy"><strong><?= e((string)$leadParent['subject']) ?></strong><small><?= e(\App\Services\LeadCatalogService::typeLabel((string)$leadParent['lead_type_code'])) ?> · <?= e(\App\Services\LeadCatalogService::label($leadStatusLabels, (string)$leadParent['status_code'])) ?> · Lead #<?= (int)$leadParent['id'] ?></small></span>
                                 </a>
                                 <?php if (!$leadIsDeleted && \App\Auth\Auth::can('customers.edit')): ?>
                                     <form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" onsubmit="return confirm('Verknüpfung zum vorigen Lead wirklich lösen?');">
@@ -518,7 +516,7 @@ if ($leadIsDeleted) {
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Verantwortlich</div><div class="w-lead-fact-value"><?= e((string)($lead['user_name'] ?: '—')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Angebot</div><div class="w-lead-fact-value"><?php if (!empty($lead['offer_id'])): ?><a href="/admin/offers/show?id=<?= (int)$lead['offer_id'] ?>"><?= e((string)($lead['offer_number'] ?: 'Angebot öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Ausschreibung</div><div class="w-lead-fact-value"><?php if (!empty($lead['tender_id'])): ?><a href="/admin/tenders/show?id=<?= (int)$lead['tender_id'] ?>"><?= e((string)(($lead['tender_title'] ?? '') ?: 'Ausschreibung öffnen')) ?></a><?php else: ?>—<?php endif; ?></div></div>
-                    <div class="w-lead-fact"><div class="w-lead-fact-label">Beginn</div><div class="w-lead-fact-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
+                    <div class="w-lead-fact"><div class="w-lead-fact-label">Beginn</div><div class="w-lead-fact-value"><?= e(\App\Services\LeadDateService::format($lead, 'start_at')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Ort</div><div class="w-lead-fact-value"><?= e((string)(($lead['location'] ?? '') ?: '—')) ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Teams</div><div class="w-lead-fact-value"><?php if (!empty($lead['teams_join_url'])): ?><a href="<?= e((string)$lead['teams_join_url']) ?>" target="_blank" rel="noopener">Besprechung öffnen</a><?php elseif (!empty($lead['is_teams_meeting'])): ?>Wird bei Sync erstellt<?php else: ?>—<?php endif; ?></div></div>
                     <div class="w-lead-fact"><div class="w-lead-fact-label">Teilnehmer</div><div class="w-lead-fact-value"><?php if ($detailAttendees): ?><?php foreach ($detailAttendees as $attendee): ?><div><?= e(trim((string)($attendee['display_name'] ?? '')) ?: (string)($attendee['email'] ?? '')) ?></div><?php endforeach; ?><?php else: ?>—<?php endif; ?></div></div>

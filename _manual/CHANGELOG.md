@@ -1,5 +1,40 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 08.09.2026 – Kontrollprotokoll für Kundenneuanlagen
+
+- Separate Superadmin-Liste unter **Kunden → Neuanlageprotokoll**, deklarativ geschützte GET-Route `/admin/customers/creation-log`, eigener Controller, Service und View. Vorhandene Anlageereignisse mit Datum, Ersteller, Kundennummer und Kundenlink; 50 Einträge pro Seite. Neue manuelle Anlagen bewahren Name und Nummer als Momentaufnahme.
+- Verwendet `audit_logs` ohne neue Migration oder Konfiguration. Bestehende Aufbewahrung gilt; nicht protokollierte Altanlagen/Importe werden nicht rückwirkend ergänzt. Kein separater Freigabestatus.
+- Regressionen für Zugriffsschutz, Ereignisfilter, Sortierung, Seitennavigation, gelöschte Kunden/Benutzer, Momentaufnahmen, HTML-Escaping und leere Liste ergänzt.
+
+## 08.09.2026 – Außendienst bei Kundenneuanlage
+
+- Benutzer mit Kundenbearbeitungsrecht können bei der Neuanlage den Standard-Außendienst auswählen und speichern, auch ohne separates Außendienst-Änderungsrecht. Die Freigabe gilt für das Formular und beide Speicherpfade; nur gültige aktive Außendienstkontakte werden übernommen.
+- Nach der Anlage gelten weiterhin die bestehenden Änderungsrechte beziehungsweise der Anforderungsablauf. Keine Migration oder neue Einstellung erforderlich. Regression für die Neuanlage und bestehende Zuordnungsschutztests geprüft.
+
+## 08.09.2026 – Monolith-Pakete 16–18: Mail/WeMail, Kalender und Kundenstamm
+
+- 128 globale Funktionen entfernt (13 Mail, 52 Kalender, 63 Kunden/Kontakte), insgesamt 2.618 Funktionszeilen. Frontcontroller von 7.443 auf 4.748 Zeilen und von 349 auf 221 Funktionen verkleinert. Keine neue Fachlogik im Frontcontroller, keine Bootstrap-Ausnahme; Routen/Rechte unverändert. Architekturprüfung und Zerlegungsplan fortgeschrieben, Pakete 01–18 lokal abgeschlossen.
+- Mailimport, Quellreferenzen, Kundenzuordnung, Entwurfsversand, Anhänge, Nachrichtenaktionen und Darstellung getrennt. Import-ID immer aus dem Quelldatensatz statt aus einer durch Audit beeinflussbaren letzten Insert-ID. MIME/Unicode, vorhandene Import-Wiederholungsregeln und Kontrolle unsicherer Versandversuche erhalten.
+- Kalender in Schema-/Teilnehmer-/Datum-/Zuordnungs-/Kategorie-/Subscription-/Delta-/Wiedervorlagen-/Synchronisationsdienste geteilt. HTTP-Aktionen, Webhook und Cron separat; Verbindungsschema unabhängig von Leadtabellen. Webhook-State wird exakt verglichen; Graph-Zeitbudget wird wiederhergestellt. Kalenderwerte werden vor den betroffenen Ansichten geladen.
+- Kunden-/Kontaktregeln, Hierarchie, Adressen, Nummern und Zugangscodes ausgelagert. Kundenformular und Detaildaten verwenden explizite Eingaben; Darstellung ohne PDO-Zugriffe. Kundenschlüssel und Microsoft-Token behalten Format und Ableitung, verwenden die übergebene PDO-Verbindung. Kundenzugangsschema wird je Verbindung initialisiert.
+- Sieben neue Verhaltenstests; alle 339 Testdateien, Syntax, Klassenimporte, deklarative Zugriffsregeln und Architekturprüfung erfolgreich. SQLite, kontrollierte Graph-Adapter, Unicode-/Rendering-/MIME-/DST-/Konflikt-/Wiederholungs- sowie bestehende Rechte-/CSRF-/PDF-Regressionen. Keine produktive MySQL-/Microsoft-Abnahme und kein Deployment.
+- Keine neue Migration, Konfiguration oder externe Runtime-URL. Zusammengehörige Klassen/Views, Frontcontroller und sämtliche Aufrufer gemeinsam ausliefern; Rückfall auf die vorige vollständige Anwendungsversion. Außendienst-Berechtigungen, Benutzerkonfiguration und Position des Anforderungsbuttons bleiben erhalten.
+
+
+## 07.09.2026 – Monolith-Pakete 13–15: Portal, Reminder und Lead-Grundlagen
+
+- 88 globale Helfer entfernt (22 Portal, 34 Reminder, 32 Lead). Frontcontroller von 9.391 auf 7.443 Zeilen und von 437 auf 349 Funktionen verkleinert; keine neue Fachlogik oder Bootstrap-Ausnahme. Zerlegungsplan und Architekturprüfung fortgeschrieben; Pakete 01–15 lokal abgeschlossen.
+- Portalroute, Token-/Datenzugriff, Kundenaktionen und Darstellung getrennt. Antworten und Verlauf transaktional; Archive/Benachrichtigungen nach Commit. Wiederholte Annahmen bleiben ohne doppelte Folgeaktionen. Tokenvergabe übernimmt bei Konkurrenz den gespeicherten Wert; fehlende Angebote erhalten keinen Token. Downloadstatus wird unter Sperre neu gelesen und kann keine inzwischen erfolgte Annahme überschreiben. Öffentliche Assets und administratives Downloadprotokoll haben getrennte Daten-/HTTP-Grenzen.
+- Reminder-Einstellungen, Planung, reine Termin-/Statusentscheidungen, Versand und Diagnose ausgelagert. Wochenendregeln, Wiederholungen und Erfolg nach Mailübergabe bleiben erhalten. Tagespreis-Ablehnungen prüfen weitere Kandidatenseiten und respektieren konkurrierende Statusänderungen.
+- Lead-Schema/-Kataloge, Inhalte/Datumswerte, Verlauf/Kommentare, Dokumentablage/-zugriff, Benachrichtigung und PDF getrennt. Angebotskommentare verwenden die neuen Grundlagen. Verlauf und Leadstatus gemeinsam gespeichert; Ersteller-/Adminrechte unverändert. Statuswerte vor Views vorbereitet, Editor.js und Umlaute erhalten. Dokumentpfade begrenzt, neue Dateien bei Insertfehler entfernt, Dokument-IDs unabhängig von Audit-Inserts ermittelt; Schema-Bereitschaft je PDO.
+- Zehn neue Testdateien; alle 332 Regressionstests sowie PHP-Syntax, Klassenimporte, deklarative Berechtigungen und Architekturprüfung bestanden. SQLite, kontrollierte Mailadapter und echte mPDF-Berichte mit angehängten Seiten/Originaldateien; kein Live-MySQL-/Microsoft-Test, echter Mailversand oder Deployment.
+- Keine neue Migration, Konfiguration oder Runtime-URL. Klassen, Views, Routentabelle und sämtliche Aufrufer gemeinsam ausliefern; Rückfall durch vorherige vollständige Anwendungsversion. Mailimport und Kalender bleiben Pakete 16–17. Außendienst-Zuordnungsrechte und der unter dem Auswahlfeld platzierte Anforderungsbutton bleiben erhalten.
+
+
+## 07.09.2026 – Position der Außendienst-Änderungsanforderung
+
+- „Änderung anfordern“ steht in Kundenansicht, Kundenformular und Angebotsformular direkt unter der jeweiligen Außendienst-Auswahl. Sichtbarkeit und Berechtigungen bleiben unverändert.
+
 ## 07.09.2026 – Außendienst-Rechte je Benutzer, Administration getrennt
 
 - Korrektur der vorangegangenen Umsetzung: Ausschließlich explizit definierte aktive Benutzer ändern Außendienst-Zuordnungen, entscheiden Anforderungen und verwenden die Sammelübernahme. Superadmin/Sysadmin und `sales.assignments.edit` allein gewähren kein Änderungsrecht.

@@ -1,25 +1,12 @@
 <?php
-
 declare(strict_types=1);
-
-$source = (string)file_get_contents(dirname(__DIR__).'/public/index.php');
-$start = strpos($source, 'function wenzel_offer_portal_public_head');
-$end = strpos($source, 'function wenzel_offer_portal_public_foot', $start === false ? 0 : $start);
-if ($start === false || $end === false) {
-    throw new RuntimeException('offer portal head function missing');
+require_once dirname(__DIR__).'/app/bootstrap.php';
+$style=['colors'=>['accepted'=>'#82BC21','change_requested'=>'#ffdd00','rejected'=>'#aa0000'], 'logo_height'=>60];
+foreach ([true, false] as $noindex) {
+    ob_start();
+    \App\Views\OfferPortalRenderer::head('Angebot Müller & Söhne', $style, $noindex);
+    $html=(string)ob_get_clean();
+    if (str_contains($html, 'noindex,nofollow') !== $noindex) { throw new RuntimeException('Portal robots flag was not passed to renderer'); }
+    if (!str_contains($html, 'Müller &amp; Söhne')) { throw new RuntimeException('Portal title encoding changed'); }
 }
-$function = substr($source, $start, $end - $start);
-
-foreach ([
-    "\$portalNoindexNofollow = (bool)(\$GLOBALS['seoNoindexNofollow'] ?? true)",
-    '$portalNoindexNofollow ?',
-] as $needle) {
-    if (!str_contains($function, $needle)) {
-        throw new RuntimeException('offer portal SEO scope fallback missing: '.$needle);
-    }
-}
-if (preg_match('/(?<![A-Za-z])\\$seoNoindexNofollow\\s*\\?/', $function)) {
-    throw new RuntimeException('offer portal head still reads the global SEO variable as an undefined local');
-}
-
 echo "offer portal SEO scope test passed\n";

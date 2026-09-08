@@ -61,13 +61,13 @@ final class M365ConnectionService
         if($existing){
             $id=(int)$existing['id'];
             $sets=['tenant_id=:tenant_id','microsoft_user_id=:microsoft_user_id','microsoft_email=:email','display_name=:display_name','access_token_cipher=:access','token_expires_at=:expires','granted_scopes=:scopes','connection_status="connected"','last_error=NULL','connected_at=NOW()','updated_at=NOW()'];
-            $params=[':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>\App\Services\M365TokenCipher::encrypt($access),':expires'=>$expires,':scopes'=>$scope,':id'=>$id];
-            if($refresh!==''){$sets[]='refresh_token_cipher=:refresh';$params[':refresh']=\App\Services\M365TokenCipher::encrypt($refresh);}
+            $params=[':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>\App\Services\M365TokenCipher::encrypt($pdo, $access),':expires'=>$expires,':scopes'=>$scope,':id'=>$id];
+            if($refresh!==''){$sets[]='refresh_token_cipher=:refresh';$params[':refresh']=\App\Services\M365TokenCipher::encrypt($pdo, $refresh);}
             if($makeDefault)$sets[]='is_default_mail=1';
             $pdo->prepare('UPDATE user_m365_connections SET '.implode(',',$sets).' WHERE id=:id')->execute($params);
         }else{
             $st=$pdo->prepare('INSERT INTO user_m365_connections (user_id,tenant_id,microsoft_user_id,microsoft_email,display_name,access_token_cipher,refresh_token_cipher,token_expires_at,granted_scopes,connection_status,is_default_mail,last_error,connected_at,created_at,updated_at) VALUES (:user_id,:tenant_id,:microsoft_user_id,:email,:display_name,:access,:refresh,:expires,:scopes,"connected",:is_default,NULL,NOW(),NOW(),NOW())');
-            $st->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>\App\Services\M365TokenCipher::encrypt($access),':refresh'=>\App\Services\M365TokenCipher::encrypt($refresh),':expires'=>$expires,':scopes'=>$scope,':is_default'=>$makeDefault?1:0]);
+            $st->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$msId,':email'=>$email,':display_name'=>$display,':access'=>\App\Services\M365TokenCipher::encrypt($pdo, $access),':refresh'=>\App\Services\M365TokenCipher::encrypt($pdo, $refresh),':expires'=>$expires,':scopes'=>$scope,':is_default'=>$makeDefault?1:0]);
             $find->execute([':user_id'=>$userId,':tenant_id'=>$tenant,':microsoft_user_id'=>$msId]);
             $id=(int)(($find->fetch() ?: [])['id'] ?? 0);
             if ($id < 1) { throw new RuntimeException('Die gespeicherte Microsoft-Verbindung wurde nicht gefunden.'); }

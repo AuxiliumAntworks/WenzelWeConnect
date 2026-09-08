@@ -24,7 +24,7 @@ $currentOfferId = (int)($lead['offer_id'] ?? 0);
 $currentTenderId = (int)($lead['tender_id'] ?? 0);
 $leadTenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];
 $currentResponsibleId = (int)($lead['responsible_user_id'] ?? 0);
-$currentDescriptionText = wenzel_lead_content_text($lead['description'] ?? '');
+$currentDescriptionText = \App\Services\LeadContentService::text($lead['description'] ?? '');
 $currentResult = trim((string)($lead['result_text'] ?? ''));
 $resultOptions = ['', 'kein Bedarf', 'Neuen Termin vereinbaren', 'Angebot legen', 'Auftrag erteilt'];
 if ($currentResult !== '' && !in_array($currentResult, $resultOptions, true)) { $resultOptions[] = $currentResult; }
@@ -63,7 +63,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
     <div class="w-lead-master-view" data-lead-master-view>
         <div class="w-lead-master-subhead">Beschreibung und Kontext</div>
         <?php if (trim($currentDescriptionText) !== ''): ?>
-            <div class="w-lead-content w-lead-master-description"><?= wenzel_lead_content_html($lead['description'] ?? '') ?></div>
+            <div class="w-lead-content w-lead-master-description"><?= \App\Services\LeadContentService::html($lead['description'] ?? '') ?></div>
         <?php else: ?>
             <div class="w-lead-empty w-lead-empty--compact">Für diesen Lead wurde keine zusätzliche Beschreibung hinterlegt.</div>
         <?php endif; ?>
@@ -77,9 +77,9 @@ $contactMetaLine = trim(implode(' · ', array_filter([
 
         <div class="w-lead-master-subhead">Planung</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Beginn</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'start_at')) ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ende</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'end_at')) ?></div></div>
-            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Wiedervorlage</div><div class="w-lead-detail-box-value"><?= e(wenzel_lead_datetime_format($lead, 'follow_up_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Beginn</div><div class="w-lead-detail-box-value"><?= e(\App\Services\LeadDateService::format($lead, 'start_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ende</div><div class="w-lead-detail-box-value"><?= e(\App\Services\LeadDateService::format($lead, 'end_at')) ?></div></div>
+            <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Wiedervorlage</div><div class="w-lead-detail-box-value"><?= e(\App\Services\LeadDateService::format($lead, 'follow_up_at')) ?></div></div>
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ort</div><div class="w-lead-detail-box-value"><?= e((string)(($lead['location'] ?? '') ?: '—')) ?></div></div>
         </div>
     </div>
@@ -147,8 +147,8 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             <section class="w-lead-master-section">
                 <div class="w-lead-master-section-head"><span uk-icon="comments"></span><div><h3>Aktivität</h3><p>Leadart, Betreff, Status und Ergebnis.</p></div></div>
                 <div class="w-lead-master-grid">
-                    <div class="w-lead-master-field"><label for="leadMasterType">Leadart *</label><select class="uk-select" name="lead_type_code" id="leadMasterType"><?php foreach (wenzel_lead_type_options() as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['lead_type_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
-                    <div class="w-lead-master-field"><label for="leadMasterStatus">Status *</label><select class="uk-select" name="status_code" id="leadMasterStatus"><?php foreach (wenzel_lead_status_options() as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['status_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="w-lead-master-field"><label for="leadMasterType">Leadart *</label><select class="uk-select" name="lead_type_code" id="leadMasterType"><?php foreach (\App\Services\LeadCatalogService::types() as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['lead_type_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="w-lead-master-field"><label for="leadMasterStatus">Status *</label><select class="uk-select" name="status_code" id="leadMasterStatus"><?php foreach ($leadStatusOptions as $code=>$label): ?><option value="<?= e($code) ?>"<?= selected((string)$lead['status_code'],(string)$code) ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
                     <div class="w-lead-master-field w-lead-master-field--full"><label for="leadMasterSubject">Betreff *</label><input class="uk-input" name="subject" id="leadMasterSubject" value="<?= e((string)$lead['subject']) ?>" maxlength="255"></div>
                     <div class="w-lead-master-field w-lead-master-field--full"><label for="leadMasterResult">Ergebnis</label><select class="uk-select" name="result_text" id="leadMasterResult"><?php foreach ($resultOptions as $option): ?><option value="<?= e($option) ?>"<?= selected($currentResult,$option) ?>><?= e($option !== '' ? $option : 'Kein Ergebnis ausgewählt') ?></option><?php endforeach; ?></select></div>
                 </div>

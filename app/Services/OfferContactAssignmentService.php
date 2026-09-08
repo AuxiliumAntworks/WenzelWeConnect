@@ -65,7 +65,7 @@ final class OfferContactAssignmentService
             $appendBookingContact = static function(array $contact) use ($pdo, &$rows, &$seen): void {
                 $contactId = (int)($contact['id'] ?? 0);
                 if ($contactId <= 0 || !\App\Services\OfferContactRoleService::isValid($pdo, $contactId, 'mailbox')) { return; }
-                $name = wenzel_person_display_name((string)($contact['first_name'] ?? ''), (string)($contact['last_name'] ?? ''), (string)($contact['name'] ?? ''));
+                $name = \App\Services\PersonNameService::display((string)($contact['first_name'] ?? ''), (string)($contact['last_name'] ?? ''), (string)($contact['name'] ?? ''));
                 if ($name === '') { $name = 'Auftragsmail'; }
                 $email = trim((string)($contact['email'] ?? ''));
                 $phone = trim((string)(($contact['phone'] ?? '') ?: ($contact['mobile'] ?? '')));
@@ -494,12 +494,12 @@ final class OfferContactAssignmentService
         }
     }
 
-    public static function visibleContactByRole(?int $offerId, string $role): ?array {
+    public static function visibleContactByRole(?int $offerId, string $role, ?PDO $connection = null): ?array {
         if (!$offerId || $offerId <= 0 || !in_array($role, ['processor','sales','contact','signature'], true)) {
             return null;
         }
         try {
-            $pdo = Database::pdo();
+            $pdo = $connection ?? Database::pdo();
             $stmt = $pdo->prepare('SELECT wc.*, d.name AS department_name
                 FROM offer_contact_assignments oca
                 JOIN wenzel_contacts wc ON wc.id=oca.contact_id
@@ -515,12 +515,12 @@ final class OfferContactAssignmentService
         }
     }
 
-    public static function contactsByRole(?int $offerId, string $role): array {
+    public static function contactsByRole(?int $offerId, string $role, ?PDO $connection = null): array {
         if (!$offerId || $offerId <= 0 || !in_array($role, ['processor','sales','dispatcher','contact','signature'], true)) {
             return [];
         }
         try {
-            $stmt = Database::pdo()->prepare('SELECT wc.*, d.name AS department_name
+            $stmt = ($connection ?? Database::pdo())->prepare('SELECT wc.*, d.name AS department_name
                 FROM offer_contact_assignments oca
                 JOIN wenzel_contacts wc ON wc.id=oca.contact_id
                 LEFT JOIN wenzel_contact_departments d ON d.id=wc.department_id

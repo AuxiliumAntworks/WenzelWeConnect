@@ -13,8 +13,8 @@ final class OfferCommentService
 {
     public static function createLead(\PDO $pdo, int $offerId, string $commentText, int $userId, string $offerLink): int
     {
-        wenzel_leads_schema_ensure($pdo);
-        try { wenzel_lead_calendar_schema_ensure($pdo); } catch (Throwable $ignored) {}
+        \App\Services\LeadSchemaService::ensure($pdo);
+        try { \App\Services\LeadCalendarSchemaService::ensure($pdo); } catch (Throwable $ignored) {}
 
         $offerId = max(0, $offerId);
         $commentText = self::normalizeForStorage($commentText);
@@ -133,7 +133,7 @@ final class OfferCommentService
     public static function forOffer(PDO $pdo, int $offerId): array
     {
         try {
-            \wenzel_leads_schema_ensure($pdo);
+            \App\Services\LeadSchemaService::ensure($pdo);
             $where = ['l.offer_id=:offer_id', 'l.source="offer_comment"'];
             if (self::hasDeletedColumn($pdo)) { $where[] = 'l.deleted_at IS NULL'; }
             $statement = $pdo->prepare('SELECT l.*, u.name AS user_name FROM leads l LEFT JOIN users u ON u.id=l.created_by WHERE '.implode(' AND ', $where).' ORDER BY l.created_at DESC, l.id DESC LIMIT 12');

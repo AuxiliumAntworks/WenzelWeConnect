@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/portal_reminder_lead_bootstrap.php';
+use App\Services\OfferReminderScheduleService as Schedule;
+use App\Services\OfferReminderDiagnosticService as Diagnostics;
+use App\Services\OfferReminderProcessor as Processor;
+$pdo=domainFixture();
+foreach (['sales','customer'] as $type) {
+    communicationSetting($pdo,'offer_'.$type.'_reminder_enabled','1');
+    communicationSetting($pdo,'offer_'.$type.'_reminder_default_days','2');
+    communicationSetting($pdo,'offer_'.$type.'_reminder_repeat_days','0');
+}
+communicationSetting($pdo,'system_mail_template_enabled','0');
+$pdo->exec("UPDATE offers SET status='sent',delivered_at='2026-09-01 12:00:00' WHERE id=21");
+Schedule::schedule($pdo,21);
+mailSame('2026-09-03 12:00:00',$pdo->query('SELECT sales_reminder_due_at FROM offers WHERE id=21')->fetchColumn(),'Delivery-based scheduling');
+$clock=new DateTimeImmutable('2026-09-07 12:34:56 Europe/Vienna');
+$rows=Diagnostics::rows($pdo,50,$clock);$row=current(array_filter($rows,static fn($row)=>(int)$row['id']===21));
+mailSame('fällig',$row['sales_check']['result'],'Sales diagnostics ready');
+mailSame('fällig',$row['customer_check']['result'],'Customer diagnostics ready');
+$transport=new RecordingOfferTransport();
+$result=Processor::customer($pdo,50,$transport,$clock);
+mailSame(1,$result['sent'],'Customer reminder delivered through controlled adapter');
+mailSame(1,count($transport->messages),'One delivery');
+mailSame('kunde@example.test',$transport->messages[0]->to,'Customer recipient');
+mailSame(0,Processor::customer($pdo,50,$transport,$clock)['sent'],'Already sent reminder excluded');
+$result=Processor::sales($pdo,50,$transport,new DateTimeImmutable('2026-09-06 12:00:00 Europe/Vienna'));
+mailSame(true,$result['deferred_weekend'],'Sales reminder deferred on Sunday');
+mailSame(1,count($transport->messages),'No sales delivery during weekend');
+$result=Processor::sales($pdo,50,$transport,$clock);mailSame(1,$result['sent'],'Sales dispatched Monday');
+mailSame('joerg@example.test',$transport->messages[1]->to,'Assigned sales recipient');
+$pdo->exec("UPDATE offers SET customer_reminder_sent_at=NULL,customer_reminder_due_at='2026-09-03 12:00:00' WHERE id=21");
+$transport->responses=[false];$result=Processor::customer($pdo,50,$transport,$clock);
+mailSame(1,$result['failed'],'Transport failure counted');
+mailSame(null,$pdo->query('SELECT customer_reminder_sent_at FROM offers WHERE id=21')->fetchColumn(),'No sent timestamp on failed transport');
+$pdo->exec("CREATE TRIGGER fail_reminder_update BEFORE UPDATE OF customer_reminder_sent_at ON offers WHEN NEW.customer_reminder_sent_at IS NOT NULL BEGIN SELECT RAISE(FAIL,'status persistence unavailable'); END");
+$result=Processor::customer($pdo,50,$transport,$clock);
+mailSame(1,$result['sent'],'Post-send persistence failure still counts sent');mailSame(0,$result['failed'],'Post-send error is not a transport failure');
+mailCheck(str_contains((string)$pdo->query('SELECT customer_reminder_last_error FROM offers WHERE id=21')->fetchColumn(),'Status-Update'),'Post-send warning retained');
+$pdo->exec('DROP TRIGGER fail_reminder_update');
+communicationSetting($pdo,'offer_customer_reminder_repeat_days','3');
+Processor::customer($pdo,50,$transport,$clock);
+mailSame('2026-09-10 12:34:56',$pdo->query('SELECT customer_reminder_due_at FROM offers WHERE id=21')->fetchColumn(),'Repeat interval stored');
+echo "offer reminder processor service test passed\n";

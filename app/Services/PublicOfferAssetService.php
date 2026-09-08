@@ -1,40 +1,33 @@
 <?php
 declare(strict_types=1);
-
 namespace App\Services;
-
-use App\Core\Database;
 use Throwable;
-
 final class PublicOfferAssetService
 {
-    public function contactPhoto(): void
+    public static function photo(\PDO $pdo,string $token,int $contactId,string $projectRoot): ?array
     {
-        $token = (string) ($_GET['token'] ?? '');
-        $contactId = (int) ($_GET['id'] ?? 0);
-        $offer = wenzel_offer_by_public_token($token);
+        $offer = \App\Services\OfferPortalTokenService::find($pdo, $token);
         if (!$offer || $contactId <= 0) {
-            $this->notFound();
+            return null;
         }
         $allowed = [];
         foreach (['processor', 'sales'] as $role) {
-            $contact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int) $offer['id'], $role);
+            $contact = \App\Services\OfferContactAssignmentService::visibleContactByRole((int) $offer['id'], $role, $pdo);
             if ($contact && (int) ($contact['id'] ?? 0) > 0) {
                 $allowed[(int) $contact['id']] = true;
             }
         }
         if (!isset($allowed[$contactId])) {
-            $this->notFound();
+            return null;
         }
         try {
-            $statement = Database::pdo()->prepare('SELECT photo_path FROM wenzel_contacts WHERE id=:id AND is_active=1 LIMIT 1');
+            $statement = $pdo->prepare('SELECT photo_path FROM wenzel_contacts WHERE id=:id AND is_active=1 LIMIT 1');
             $statement->execute([':id' => $contactId]);
             $relativePath = (string) ($statement->fetchColumn() ?: '');
-            $projectRoot = dirname(__DIR__, 2);
             $file = realpath($projectRoot.'/'.$relativePath);
             $storageRoot = realpath($projectRoot.'/storage/contacts');
             if ($relativePath === '' || !$file || !$storageRoot || !str_starts_with($file, $storageRoot.DIRECTORY_SEPARATOR) || !is_file($file)) {
-                $this->notFound();
+                return null;
             }
             $mime = match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
                 'svg' => 'image/svg+xml',
@@ -43,43 +36,11 @@ final class PublicOfferAssetService
                 'webp' => 'image/webp',
                 default => 'application/octet-stream',
             };
-            header('Content-Type: '.$mime);
-            header('Cache-Control: public, max-age=86400');
-            readfile($file);
+            return ['path'=>$file,'mime'=>$mime];
         } catch (Throwable) {
-            $this->notFound();
+            return null;
         }
-        exit;
+        return null;
     }
 
-    public function download(): void
-    {
-        $offer = wenzel_offer_by_public_token((string) ($_GET['token'] ?? ''));
-        if (!$offer) {
-            http_response_code(404);
-            exit('Angebot nicht gefunden oder Link nicht mehr aktiv.');
-        }
-        try {
-            [, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), (int) $offer['id']);
-            try {
-                wenzel_track_offer_public_pdf_access($offer, $filename, strlen($pdf));
-            } catch (Throwable $trackingError) {
-                error_log('Offer public PDF access tracking failed for offer '.(int) $offer['id'].': '.$trackingError->getMessage());
-            }
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="'.str_replace('"', '', $filename).'"');
-            header('Content-Length: '.strlen($pdf));
-            echo $pdf;
-        } catch (Throwable) {
-            http_response_code(500);
-            echo 'PDF konnte nicht erzeugt werden.';
-        }
-        exit;
-    }
-
-    private function notFound(): never
-    {
-        http_response_code(404);
-        exit;
-    }
 }

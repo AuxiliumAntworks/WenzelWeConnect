@@ -21,32 +21,32 @@ final class PublicRequestService
     header('Pragma: no-cache');
     header('Referrer-Policy: no-referrer');
     $pdo = Database::pdo();
-    wenzel_leads_schema_ensure($pdo);
+    \App\Services\LeadSchemaService::ensure($pdo);
     \App\Services\PublicRequestRepository::ensureSchema($pdo);
-    wenzel_customer_request_access_schema_ensure($pdo);
-    wenzel_customer_addresses_schema_ensure($pdo);
+    \App\Services\CustomerAccessSchemaService::ensure($pdo);
+    \App\Services\CustomerAddressSchemaService::ensure($pdo);
     $publicRequestPath = $path === '/request' ? '/request' : '/anfrage';
     if (isset($_GET['reset_customer'])) {
-        wenzel_customer_request_access_session_clear();
+        \App\Http\CustomerAccessSession::clear($_SESSION);
         redirect($publicRequestPath);
     }
     $hasExplicitAccessCode = array_key_exists('customer_access_code', $_POST) || array_key_exists('code', $_GET);
     $explicitAccessCode = trim((string)($_POST['customer_access_code'] ?? $_GET['code'] ?? ''));
-    $accessCodeInput = $hasExplicitAccessCode ? $explicitAccessCode : wenzel_customer_request_access_session_code();
+    $accessCodeInput = $hasExplicitAccessCode ? $explicitAccessCode : \App\Http\CustomerAccessSession::code($_SESSION);
     $accessContext = null;
     $accessError = '';
     if ($accessCodeInput !== '') {
         $markAccessUsed = $hasExplicitAccessCode && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET';
-        $accessContext = wenzel_customer_request_access_resolve($pdo, $accessCodeInput, $markAccessUsed);
+        $accessContext = \App\Services\CustomerAccessService::resolve($pdo, $accessCodeInput, $markAccessUsed);
         if ($accessContext) {
-            wenzel_customer_request_access_session_store((string)$accessContext['code']);
+            \App\Http\CustomerAccessSession::store($_SESSION, (string)$accessContext['code']);
         } else {
-            wenzel_customer_request_access_session_clear();
+            \App\Http\CustomerAccessSession::clear($_SESSION);
             if ($hasExplicitAccessCode) { $accessError = 'Der Kundencode ist ungültig, deaktiviert oder abgelaufen.'; }
             $accessCodeInput = '';
         }
     } elseif ($hasExplicitAccessCode) {
-        wenzel_customer_request_access_session_clear();
+        \App\Http\CustomerAccessSession::clear($_SESSION);
     }
     $accessCustomerId = (int)($accessContext['customer_id'] ?? 0);
     $accessContacts = is_array($accessContext['contacts'] ?? null) ? $accessContext['contacts'] : [];
@@ -54,10 +54,10 @@ final class PublicRequestService
     $isOrderAccess = (string)($accessContext['access_type'] ?? 'request') === 'order';
     $orderServiceOptions = \App\Services\PublicRequestFormatter::serviceOptions();
     $orderPackageOptions = \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo()) + ['crate'=>'Kiste','bundle'=>'Bund','custom'=>'Sonderformat'];
-    $orderAllowedServiceCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_service_types'] ?? null,$orderServiceOptions) : array_keys($orderServiceOptions);
-    $orderAllowedPackageCodes = $isOrderAccess ? wenzel_order_access_allowed_values($accessContext['allowed_package_types'] ?? null,$orderPackageOptions) : array_keys($orderPackageOptions);
+    $orderAllowedServiceCodes = $isOrderAccess ? \App\Services\CustomerOrderAccessPolicy::allowed($accessContext['allowed_service_types'] ?? null,$orderServiceOptions) : array_keys($orderServiceOptions);
+    $orderAllowedPackageCodes = $isOrderAccess ? \App\Services\CustomerOrderAccessPolicy::allowed($accessContext['allowed_package_types'] ?? null,$orderPackageOptions) : array_keys($orderPackageOptions);
     $orderAllowsDangerousGoods = !$isOrderAccess || (int)($accessContext['allow_dangerous_goods'] ?? 1) === 1;
-    $orderDefaultStackable = $isOrderAccess ? wenzel_order_access_stackable_normalize($accessContext['default_stackable'] ?? null) : null;
+    $orderDefaultStackable = $isOrderAccess ? \App\Services\CustomerOrderAccessPolicy::stackable($accessContext['default_stackable'] ?? null) : null;
     $configuredDeliveryInputMode = (string)($accessContext['delivery_input_mode'] ?? 'time_window');
     $deliveryInputMode = in_array($configuredDeliveryInputMode, ['time_window','price_list','both'], true) ? $configuredDeliveryInputMode : 'time_window';
     $customerPriceList = null;

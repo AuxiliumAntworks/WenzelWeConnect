@@ -48,7 +48,7 @@ final class TenderDocumentService
         $firstName=trim((string)($attachment['response_contact_first_name'] ?? ''));
         $lastName=trim((string)($attachment['response_contact_last_name'] ?? ''));
         if($firstName==='' && $lastName===''){
-            $parts=wenzel_person_name_parts((string)($attachment['response_contact_name'] ?? ''));
+            $parts=\App\Services\PersonNameService::parts((string)($attachment['response_contact_name'] ?? ''));
             $firstName=trim((string)$parts['first_name']);
             $lastName=trim((string)$parts['last_name']);
         }

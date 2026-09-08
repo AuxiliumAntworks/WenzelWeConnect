@@ -5,6 +5,7 @@ $root = dirname(__DIR__);
 $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $controller = (string) file_get_contents($root.'/app/Http/Controller/LeadCalendarActionController.php');
 $service = (string) file_get_contents($root.'/app/Services/LeadCalendarActionService.php');
+$service .= (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadCalendarActionController.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 
 $routesExpected = [

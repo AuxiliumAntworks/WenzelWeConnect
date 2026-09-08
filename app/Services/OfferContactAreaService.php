@@ -143,7 +143,7 @@ final class OfferContactAreaService
                 $leadContactId = (int)($leadContact['contact_id'] ?? 0);
                 if ($leadContactId <= 0 || !\App\Services\OfferContactRoleService::isValid($pdo, $leadContactId, 'area_lead')) { continue; }
                 if (!isset($contexts[$leadContactId])) {
-                    $leadName = wenzel_person_display_name(
+                    $leadName = \App\Services\PersonNameService::display(
                         (string)($leadContact['first_name'] ?? ''),
                         (string)($leadContact['last_name'] ?? ''),
                         (string)($leadContact['name'] ?? '')
@@ -194,7 +194,7 @@ final class OfferContactAreaService
             foreach ($stmt->fetchAll() ?: [] as $row) {
                 $contactId = (int)($row['id'] ?? 0);
                 if ($contactId <= 0) { continue; }
-                $row['display_name'] = wenzel_person_display_name(
+                $row['display_name'] = \App\Services\PersonNameService::display(
                     (string)($row['first_name'] ?? ''),
                     (string)($row['last_name'] ?? ''),
                     (string)($row['name'] ?? '')

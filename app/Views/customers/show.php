@@ -75,12 +75,12 @@ foreach ($customerTabs as $tabIndex=>$tab) {
     echo '<button class="w-tab-button" type="button" id="customer-tab-button-'.e($tabKey).'" role="tab" aria-selected="'.($isActive?'true':'false').'" aria-controls="'.e($tabPanelId).'" tabindex="'.($isActive?'0':'-1').'" data-customer-tab="'.e($tabKey).'"><span uk-icon="icon: '.e($tabIcon).'; ratio: .85"></span><span>'.e($tabLabel).'</span>'.$tabCountHtml.'</button>';
 }
 echo '</div></nav>';
-$customerCompanyRegisterNumber = wenzel_company_register_number_normalize($c['company_register_number'] ?? '');
+$customerCompanyRegisterNumber = \App\Services\CustomerProfileService::registerNumber($c['company_register_number'] ?? '');
 $customerOpenFirmenbuchUrl = $customerCompanyRegisterNumber !== '' ? 'https://openfirmenbuch.at/company/?fnr='.rawurlencode($customerCompanyRegisterNumber) : '';
-$customerZvrNumber = wenzel_zvr_number_normalize($c['zvr_number'] ?? '');
+$customerZvrNumber = \App\Services\CustomerProfileService::zvrNumber($c['zvr_number'] ?? '');
 $customerZvrSearchUrl = 'https://citizen.bmi.gv.at/at.gv.bmi.fnsweb-p/zvn/public/Registerauszug';
-$customerGeneralInfoText = wenzel_customer_profile_plain_text($c['general_info'] ?? '');
-$customerFinancialDataText = wenzel_customer_profile_plain_text($c['financial_data'] ?? '');
+$customerGeneralInfoText = \App\Services\CustomerProfileService::plainText($c['general_info'] ?? '');
+$customerFinancialDataText = \App\Services\CustomerProfileService::plainText($c['financial_data'] ?? '');
 $customerBmdDebitorNumber = trim((string)($c['bmd_debitor_number'] ?? ''));
 $customerOverviewNameAddition = trim((string)($c['name_addition'] ?? ''));
 $customerOverviewAddressLines = array_values(array_filter([
@@ -110,7 +110,6 @@ foreach ($numbers as $n) {
         $customerOverviewSystemNumbers[] = ['label'=>$systemCode, 'value'=>$customerNumber, 'hint'=>'Kundenstamm'];
     }
 }
-$shippingnetMainOverview = wenzel_shippingnet_address_numbers($pdo, $id, null);
 $mainShippingnetCustomerNumber = trim((string)($shippingnetMainOverview['source_customer_number'] ?? ''));
 $mainShippingnetAddressNumber = trim((string)($shippingnetMainOverview['external_address_id'] ?? ''));
 if ($mainShippingnetCustomerNumber !== '') {
@@ -160,7 +159,7 @@ if ($customerLoadSecuringImages) {
     echo '</div>';
 }
 echo '</section>';
-$customerCasNotes = wenzel_cas_notes_plain($c['cas_notes'] ?? '');
+$customerCasNotes = \App\Services\CustomerProfileService::casNotes($c['cas_notes'] ?? '');
 echo '<section class="uk-card uk-card-default uk-card-body w-card"><h3>Notizen CAS</h3><div class="w-customer-overview-note">'.nl2br(e($customerCasNotes !== '' ? $customerCasNotes : '—')).'</div></section>';
 echo '</div></div>';
 
@@ -178,7 +177,7 @@ foreach (array_merge($companyAncestors, $companySiblings, $companyDescendants) a
 }
 $companyOtherRelated = array_values(array_filter($companyGroup, static fn(array $row): bool => !isset($knownCompanyIds[(int)($row['id'] ?? 0)])));
 $companyRelationRow = static function (array $row, string $relationship, string $icon, bool $isCurrent = false): string {
-    $meta = wenzel_customer_company_meta($row);
+    $meta = \App\Views\CustomerHierarchyRenderer::meta($row);
     return '<a class="w-company-relation-row'.($isCurrent ? ' is-current' : '').'" href="/admin/customers/show?id='.(int)($row['id'] ?? 0).'"><span class="w-company-relation-icon" uk-icon="icon: '.e($icon).'"></span><span class="w-company-relation-content"><strong>'.e((string)($row['name'] ?? 'Unternehmen')).'</strong><span class="w-company-relation-type">'.e($relationship).'</span>'.($isCurrent ? '<span class="uk-label w-company-current-label">Aktuelles Unternehmen</span>' : '').($meta !== '' ? '<span class="w-small w-muted">'.e($meta).'</span>' : '').'</span><span uk-icon="icon: chevron-right; ratio: .8"></span></a>';
 };
 echo '<style id="w-company-relationships-css-v1332">
@@ -220,21 +219,19 @@ if ($companyOtherRelated) {
     echo '</div></div>';
 }
 echo '</div>';
-$customerDefaultProcessorOptions = \App\Services\OfferContactRoleService::options($pdo, 'processor');
-$customerDefaultSalesOptions = \App\Services\OfferContactRoleService::options($pdo, 'sales');
 $customerOfferContactsManageLink = Auth::can('offers.blocks')
     ? '<a class="uk-button uk-button-default uk-button-small" href="/admin/settings/contacts"><span uk-icon="users"></span> Ansprechpartner verwalten</a>'
     : '';
-echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Außendienst für neue Angebote dieses Kunden.</div></div>'.$customerOfferContactsManageLink.'</div><div class="uk-margin-small-top">'.\App\Views\OfferContactRenderer::customerDefaultCards($pdo, $c).'</div>';
+echo '<div id="customer-offer-contact-defaults" class="uk-card uk-card-default uk-card-body w-card w-tab-panel uk-margin-top" data-customer-tab-panel="overview" role="tabpanel" aria-labelledby="customer-tab-button-overview"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Zuständigkeit Angebote</h3><div class="w-small w-muted">Vordefinierter Innendienst und Außendienst für neue Angebote dieses Kunden.</div></div>'.$customerOfferContactsManageLink.'</div><div class="uk-margin-small-top">'.(new \App\Views\ViewRenderer())->render('offers/contact/customer-default-cards', ['labels'=>$customerDefaultContactLabels]).'</div>';
 if ($customerOfferContactsError!=='') { echo '<div class="uk-alert-danger" uk-alert>'.e($customerOfferContactsError).'</div>'; }
 if (Auth::can('customers.edit')) {
     echo '<form method="post" action="/admin/customers/default-offer-contacts" class="uk-margin-top"><input type="hidden" name="_csrf" value="'.e(csrf_token()).'"><input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
     foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select></div>';
-    echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.(!$canManageSales && $id>0 ? '<a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a>' : '').'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
+    echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
     foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
-    echo '</select></div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
+    echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
 }
 echo '</div>';
 $customerPaymentNetDays = (($c['payment_terms_days'] ?? '') !== '' && ($c['payment_terms_days'] ?? null) !== null) ? (int)$c['payment_terms_days'] : null;
@@ -369,8 +366,7 @@ foreach($contacts as $r) {
 if(!$contacts) echo '<tr><td colspan="4"><div class="w-empty">Noch keine Ansprechpartner vorhanden.</div></td></tr>';
 echo '</tbody></table></div></div>';
 
-$customerAddressTypeLabels = wenzel_customer_address_type_labels();
-$shippingnetMainAddress = wenzel_shippingnet_address_numbers($pdo, $id, null);
+$customerAddressTypeLabels = \App\Services\CustomerAddressService::typeLabels();
 $mainAddressQualityReason = trim((string)($c['address_quality_reason'] ?? ''));
 $mainAddressQualityHtml = trim((string)($c['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($mainAddressQualityReason !== '' ? $mainAddressQualityReason : 'Diese Hauptadresse ist als pruefpflichtig markiert.')).'</div>' : '';
 echo '<div id="customer-tab-panel-addresses" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="addresses" role="tabpanel" aria-labelledby="customer-tab-button-addresses" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Adressen</h3><div class="w-small w-muted">Hauptadresse, Niederlassungen, Projekt-, Liefer-, Abhol- und sonstige Zusatzadressen inklusive Shipping.net-Nummern.</div></div><a class="uk-button uk-button-small w-primary" href="/admin/customer-address/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Adresse anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Bezeichnung</th><th>Typ</th><th>Adresse</th><th>SN-Kundennummer</th><th>SN-Adressnummer</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
@@ -381,7 +377,7 @@ $mainCustomerStreetHtml = implode('<br>', array_map(static fn(string $line): str
 ], static fn(string $line): bool => $line !== ''))));
 $mainCustomerPlace = trim((string)($c['zip'] ?? '').' '.(string)($c['city'] ?? ''));
 $mainCustomerAddressHtml = $mainCustomerStreetHtml.($mainCustomerStreetHtml !== '' && $mainCustomerPlace !== '' ? '<br>' : '').e($mainCustomerPlace);
-echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e((string)($c['country_code'] ?? '')).(wenzel_region_name_by_id($pdo,(int)($c['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$c['region_id'])):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($shippingnetMainAddress['external_address_id'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['external_address_id']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+echo '<tr><td><strong>Hauptadresse</strong><div class="w-small w-muted">'.$mainCustomerNameHtml.'</div></td><td><span class="uk-label w-badge-inactive">Hauptadresse</span></td><td>'.($mainCustomerAddressHtml !== '' ? $mainCustomerAddressHtml : '—').'<div class="w-small w-muted">'.e((string)($c['country_code'] ?? '')).($customerRegionName!==''?' · '.e($customerRegionName):'').'</div>'.$mainAddressQualityHtml.'</td><td>'.(trim((string)($shippingnetMainAddress['source_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['source_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($shippingnetMainAddress['external_address_id'] ?? '')) !== '' ? '<code>'.e((string)$shippingnetMainAddress['external_address_id']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customers/edit?id='.$id.'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
 foreach($addresses as $r) {
     $addressTypeCode=(string)($r['address_type'] ?? 'other');
     $addressTypeLabel=$customerAddressTypeLabels[$addressTypeCode] ?? $addressTypeCode;
@@ -389,7 +385,7 @@ foreach($addresses as $r) {
     $addressLine=trim((string)($r['street'] ?? '').', '.(string)($r['zip'] ?? '').' '.(string)($r['city'] ?? ''));
     $addressQualityReason = trim((string)($r['address_quality_reason'] ?? ''));
     $addressQualityHtml = trim((string)($r['address_quality_status'] ?? '')) !== '' ? '<div class="uk-alert-warning uk-padding-small uk-margin-small-top"><strong>Adresse pruefen:</strong> '.nl2br(e($addressQualityReason !== '' ? $addressQualityReason : 'Diese Adresse ist als pruefpflichtig markiert.')).'</div>' : '';
-    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e((string)$r['country_code']).(wenzel_region_name_by_id($pdo,(int)($r['region_id']??0))!==''?' · '.e(wenzel_region_name_by_id($pdo,(int)$r['region_id'])):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($r['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
+    echo '<tr><td><strong>'.e($addressLabel).'</strong>'.(!empty($r['name'])?'<div class="w-small w-muted">'.e((string)$r['name']).'</div>':'').'</td><td><span class="uk-label w-badge-inactive">'.e($addressTypeLabel).'</span>'.(!empty($r['is_default'])?'<div class="w-small w-muted uk-margin-small-top">Standardadresse</div>':'').'</td><td>'.e($addressLine !== ',' ? $addressLine : '—').(!empty($r['country_code'])?'<div class="w-small w-muted">'.e((string)$r['country_code']).(($r['region_name'] ?? '')!==''?' · '.e(($r['region_name'] ?? '')):'').'</div>':'').$addressQualityHtml.'</td><td>'.(trim((string)($r['shippingnet_customer_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_customer_number']).'</code>' : '—').'</td><td>'.(trim((string)($r['shippingnet_address_number'] ?? '')) !== '' ? '<code>'.e((string)$r['shippingnet_address_number']).'</code><div class="w-small w-muted">informativ</div>' : '—').'</td><td class="uk-text-right"><a class="uk-button uk-button-default uk-button-small" href="/admin/customer-address/edit?customer_id='.$id.'&id='.(int)$r['id'].'"><span uk-icon="pencil"></span> Bearbeiten</a></td></tr>';
 }
 if(!$addresses) echo '<tr><td colspan="6"><div class="w-empty">Noch keine Zusatzadressen vorhanden.</div></td></tr>';
 echo '</tbody></table></div></div>';
@@ -640,10 +636,10 @@ foreach ($customerLeads as $leadRowForFilter) {
         'last_name'=>(string)($leadRowForFilter['user_last_name'] ?? ''),
     ]);
     if ($typeCode !== '') {
-        $customerLeadTypeOptions[$typeCode] = wenzel_lead_type_label($typeCode);
+        $customerLeadTypeOptions[$typeCode] = \App\Services\LeadCatalogService::typeLabel($typeCode);
     }
     if ($statusCode !== '') {
-        $customerLeadStatusOptions[$statusCode] = wenzel_lead_status_label($statusCode);
+        $customerLeadStatusOptions[$statusCode] = \App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode);
     }
     if ($ownerId > 0) {
         $customerLeadOwnerOptions[$ownerId] = $ownerLabel !== '' ? $ownerLabel : 'Benutzer #'.$ownerId;
@@ -709,13 +705,13 @@ if ($customerLeads) {
     echo '</select></div><div><label>&nbsp;</label><button class="uk-button uk-button-default" type="button" id="customerLeadFilterReset"><span uk-icon="close"></span> Zurücksetzen</button></div></div><div class="w-customer-lead-filter-meta"><span class="w-customer-lead-filter-count" id="customerLeadFilterCount">'.count($customerLeads).' von '.$customerLeadCount.' Einträgen geladen</span><span class="w-small w-muted">Filtert nur die geladene Vorschau. Vollständige Suche über die Lead-Liste.</span></div>';
     echo '<div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle" id="customerLeadActivityTable"><thead><tr><th>Datum</th><th>Art</th><th>Betreff</th><th>Angebot</th><th>Verantwortlich</th><th>Status</th></tr></thead><tbody>';
     foreach($customerLeads as $leadRow){
-        $leadDate = wenzel_lead_activity_datetime($leadRow);
+        $leadDate = \App\Services\LeadDateService::activity($leadRow);
         $leadDateTs = $leadDate ? $leadDate->getTimestamp() : time();
         $typeCode = (string)($leadRow['lead_type_code'] ?? '');
         $statusCode = (string)($leadRow['status_code'] ?? '');
         $ownerId = max(0, (int)($leadRow['responsible_user_id'] ?? 0));
-        $typeLabel = wenzel_lead_type_label($typeCode);
-        $statusLabel = wenzel_lead_status_label($statusCode);
+        $typeLabel = \App\Services\LeadCatalogService::typeLabel($typeCode);
+        $statusLabel = \App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode);
         $offerNumber = (string)($leadRow['offer_number'] ?: '—');
         $userName = (string)($leadRow['user_name'] ?: '—');
         $subject = (string)($leadRow['subject'] ?? '');
@@ -760,7 +756,7 @@ if(empty){empty.hidden=visible!==0;}
     echo '<div class="w-empty uk-margin-top">Noch keine Leads vorhanden.</div>';
 }
 echo '</div>';
-wenzel_route_distance_customer_section($pdo, $id);
+echo $customerRoutesHtml;
 echo '<script id="w-customer-offer-filter-js-v1337">
 (function(){
   var root=document.getElementById("customer-tab-panel-offers");

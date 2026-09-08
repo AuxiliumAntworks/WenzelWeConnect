@@ -4,6 +4,22 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string)file_get_contents($root.'/app/Http/routes.php');
 $controller = (string)file_get_contents($root.'/app/Http/Controller/LeadMailInboxController.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Views/mail/inbox.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Views/mail/lead-create.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailMessageActionService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailLeadCreationService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailCustomerService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailAttachmentService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailComposeService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailRecipientService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailInlineImageService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailInboxService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailAccessPolicy.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Views/mail/assign.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Views/mail/lead-inbox.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Views/WeMailComposeRenderer.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailListingService.php');
+$controller .= (string)file_get_contents(__DIR__.'/../app/Services/WeMailAssignmentService.php');
 $oauthService = (string)file_get_contents($root.'/app/Http/Controller/LeadMicrosoftOAuthController.php');
 $layout = (string)file_get_contents($root.'/app/Admin/Layout.php');
 $css = (string)file_get_contents($root.'/public/assets/admin/wemail.css');
@@ -98,7 +114,7 @@ foreach ([
     '>Zu Unternehmen</span>' => $controller,
     "['content'=>'mail', 'assign_to'=>'lead']" => $controller,
     "['content'=>'attachments', 'assign_to'=>'customer']" => $controller,
-    "\$_GET['import_mode']" => $controller,
+    "\$query['import_mode']" => $controller,
     'data-wemail-context-lead' => $controller,
     'Verschieben in Ordner' => $controller,
     'Anhang zu Kunde' => $controller,

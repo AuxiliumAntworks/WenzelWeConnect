@@ -46,7 +46,7 @@ final class OfferPdfDocumentService
         if ($customerNameAddition !== '') { $lines[] = $customerNameAddition; }
 
         $primaryContactId = (int)($offer['customer_contact_id'] ?? 0);
-        $primaryContactName = wenzel_offer_customer_contact_name($offer);
+        $primaryContactName = \App\Services\OfferPortalPresentationService::contactName($offer);
         $includedContactIds = [];
         if ($primaryContactName !== '') {
             $lines[] = $primaryContactName;

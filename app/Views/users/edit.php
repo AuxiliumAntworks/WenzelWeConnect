@@ -23,11 +23,11 @@ use App\Auth\Auth;
     }
 
     if (trim((string)($u['first_name'] ?? '')) === '' && trim((string)($u['last_name'] ?? '')) === '' && trim((string)($u['name'] ?? '')) !== '') {
-        $userNameParts = wenzel_person_name_parts((string)$u['name']);
+        $userNameParts = \App\Services\PersonNameService::parts((string)$u['name']);
         $u['first_name'] = $userNameParts['first_name'];
         $u['last_name'] = $userNameParts['last_name'];
     }
-    $displayUserName = wenzel_person_display_name((string)($u['first_name'] ?? ''), (string)($u['last_name'] ?? ''), (string)($u['name'] ?? ''));
+    $displayUserName = \App\Services\PersonNameService::display((string)($u['first_name'] ?? ''), (string)($u['last_name'] ?? ''), (string)($u['name'] ?? ''));
     // Der produktive Webserver kanonisiert Verzeichnispfade auf einen
     // abschließenden Slash. Ein POST auf /admin/users/edit würde dabei als GET
     // nach /admin/users/edit/ umgeleitet und sämtliche Formulardaten verlieren.
@@ -51,7 +51,7 @@ use App\Auth\Auth;
     if ($hasContactLink) {
         echo '<div class="uk-width-1-2@m"><label>Verknüpfter Ansprechpartner</label><select class="uk-select" name="wenzel_contact_id"><option value="">Nicht verknüpft</option>';
         foreach ($contactOptions as $contact) {
-            $label = wenzel_person_admin_name($contact);
+            $label = \App\Services\PersonNameService::admin($contact);
             if (trim((string)($contact['role_title'] ?? '')) !== '') { $label .= ' · '.(string)$contact['role_title']; }
             elseif (trim((string)($contact['email'] ?? '')) !== '') { $label .= ' · '.(string)$contact['email']; }
             echo '<option value="'.(int)($contact['id'] ?? 0).'"'.selected((int)($u['wenzel_contact_id'] ?? 0), (int)($contact['id'] ?? 0)).'>'.e($label).'</option>';

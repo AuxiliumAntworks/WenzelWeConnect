@@ -20,7 +20,7 @@ final class OfferNumberingSettingsService
     {
         $settings=[]; foreach($pdo->query('SELECT * FROM offer_settings') as $r) $settings[$r['setting_key']]=$r;
         \App\Services\OfferNumberService::ensureDefaults($pdo);
-        customer_numbering_ensure_defaults($pdo);
+        \App\Services\CustomerNumberService::ensureDefaults($pdo);
         \App\Services\CooperationSchemaService::ensure($pdo);
         $settings=[]; foreach($pdo->query('SELECT * FROM offer_settings') as $r) $settings[$r['setting_key']]=$r;
         $wenzelContacts=[];
@@ -31,7 +31,7 @@ final class OfferNumberingSettingsService
         $cooperationNumberFormat = $settings['cooperation_number_format']['setting_value'] ?? 'KV{yy}-{number:5}';
         $cooperationNumberPreview = \App\Services\CooperationNumberService::format((string)$cooperationNumberFormat, (int)($settings['cooperation_number_next']['setting_value'] ?? 1));
         $customerNumberFormat = $settings['customer_number_format']['setting_value'] ?? 'K{number:5}';
-        $customerNumberPreview = customer_number_preview((string)$customerNumberFormat, (int)($settings['customer_number_next']['setting_value'] ?? 1));
+        $customerNumberPreview = \App\Services\CustomerNumberService::preview($pdo, (string)$customerNumberFormat, (int)($settings['customer_number_next']['setting_value'] ?? 1));
         return get_defined_vars();
     }
 }

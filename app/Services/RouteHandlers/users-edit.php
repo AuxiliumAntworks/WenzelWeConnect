@@ -186,7 +186,7 @@ return static function (): void {
                     exit('Gelöschte Benutzer dürfen ausschließlich von Superadmins bearbeitet werden.');
                 }
                 if (trim((string)($u['first_name'] ?? '')) === '' && trim((string)($u['last_name'] ?? '')) === '' && trim((string)($u['name'] ?? '')) !== '') {
-                    $userNameParts = wenzel_person_name_parts((string)$u['name']);
+                    $userNameParts = \App\Services\PersonNameService::parts((string)$u['name']);
                     $u['first_name'] = $userNameParts['first_name'];
                     $u['last_name'] = $userNameParts['last_name'];
                 }
@@ -256,7 +256,7 @@ return static function (): void {
         $email = trim((string)($_POST['email'] ?? ''));
         $firstName = trim((string)($_POST['first_name'] ?? ''));
         $lastName = trim((string)($_POST['last_name'] ?? ''));
-        $name = wenzel_person_display_name($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
+        $name = \App\Services\PersonNameService::display($firstName, $lastName, trim((string)($_POST['name'] ?? '')));
         $password = (string)($_POST['password'] ?? '');
         $status = (string)($_POST['status'] ?? 'active');
         $allowedUserStatuses = ['active','invited','locked','disabled'];

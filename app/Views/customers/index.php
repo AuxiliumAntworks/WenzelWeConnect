@@ -4,6 +4,7 @@ $revenueOnly = isset($revenueOnly) ? (bool)$revenueOnly : true;
 $revenueFilterAvailable = !empty($revenueFilterAvailable);
 
 \page_start('Kunden', 'Interne Kundenverwaltung als Grundlage für Angebote und Kalkulationen.');
+if (!empty($canViewCreationLog)) { echo '<div class="uk-margin-small-bottom"><a class="uk-button uk-button-default" href="/admin/customers/creation-log">Neuanlageprotokoll</a></div>'; }
 echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=7">';
 
 $customerSortUrl = static function (string $column) use ($q, $status, $tagIds, $revenueOnly, $initial, $sort, $direction, $pagination): string {

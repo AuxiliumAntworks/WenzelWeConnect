@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-$source = (string)file_get_contents(dirname(__DIR__).'/public/index.php');
+$source = (string)file_get_contents(dirname(__DIR__).'/app/Services/OfferPortalNotificationService.php');
 
 foreach ([
     "\$offerTitle = trim((string)(\$offer['title'] ?? ''))",

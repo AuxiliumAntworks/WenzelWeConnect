@@ -38,9 +38,9 @@ page_start('Benutzer', 'Admin-Benutzer, Rollen, Ansprechpartner-Verknüpfung, Zu
         $isDeletedUser = !empty($u['_is_deleted']);
         $targetIsSysadmin = in_array('sysadmin', array_filter(array_map('trim', explode(',', (string)($u['role_codes'] ?? '')))), true);
         $canManageTarget = !$targetIsSysadmin || current_user_is_sysadmin();
-        $name = trim(wenzel_person_admin_name($u) ?: (string)($u['username'] ?: 'Ohne Namen'));
+        $name = trim(\App\Services\PersonNameService::admin($u) ?: (string)($u['username'] ?: 'Ohne Namen'));
         $initial = mb_strtoupper(mb_substr($name !== '' ? $name : '?', 0, 1, 'UTF-8'), 'UTF-8');
-        $linkedContactName = wenzel_person_admin_name([
+        $linkedContactName = \App\Services\PersonNameService::admin([
             'first_name' => $u['linked_contact_first_name'] ?? '',
             'last_name' => $u['linked_contact_last_name'] ?? '',
             'name' => $u['linked_contact_name'] ?? '',

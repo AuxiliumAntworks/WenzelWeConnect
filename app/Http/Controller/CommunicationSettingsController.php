@@ -23,7 +23,7 @@ final class CommunicationSettingsController extends AbstractController
             $settings = [
                 ['customer_portal_logo_height', (string)$height, 'number', 'Kundenportal: Logogröße', 'Höhe des Logos auf der öffentlichen Kundenportal-/Angebotsseite in Pixel.'],
                 ['customer_portal_footer_label', trim((string)($_POST['customer_portal_footer_label'] ?? 'Wenzel Logistics')), 'text', 'Kundenportal: Footer-Bezeichnung', 'Bezeichnung in der Fußzeile des Kundenportals.'],
-                ['customer_portal_footer_text', \wenzel_customer_portal_footer_text_clean((string)($_POST['customer_portal_footer_text'] ?? '')), 'textarea', 'Kundenportal: Footer-Text', 'Optionaler Hinweistext in der Fußzeile des Kundenportals.'],
+                ['customer_portal_footer_text', \App\Services\OfferPortalPresentationService::cleanFooterText((string)($_POST['customer_portal_footer_text'] ?? '')), 'textarea', 'Kundenportal: Footer-Text', 'Optionaler Hinweistext in der Fußzeile des Kundenportals.'],
                 ['customer_portal_footer_website_label', trim((string)($_POST['customer_portal_footer_website_label'] ?? 'Webseite')), 'text', 'Kundenportal: Website-Linktext', 'Linktext für die Website in der Kundenportal-Fußzeile.'],
                 ['customer_portal_footer_website_url', trim((string)($_POST['customer_portal_footer_website_url'] ?? '')), 'url', 'Kundenportal: Website-URL', 'URL zur Website in der Kundenportal-Fußzeile.'],
                 ['customer_portal_footer_imprint_label', trim((string)($_POST['customer_portal_footer_imprint_label'] ?? 'Impressum')), 'text', 'Kundenportal: Impressum-Linktext', 'Linktext für das Impressum in der Kundenportal-Fußzeile.'],
@@ -35,9 +35,9 @@ final class CommunicationSettingsController extends AbstractController
         }
 
         return $this->render('settings/customer-portal', [
-            'logoHeight' => \wenzel_customer_portal_logo_height(),
-            'portalFooter' => \wenzel_customer_portal_footer_settings(),
-            'colors' => \wenzel_portal_action_colors(),
+            'logoHeight' => \App\Services\OfferPortalPresentationService::logoHeight(\App\Core\Database::pdo()),
+            'portalFooter' => \App\Services\OfferPortalPresentationService::footerSettings(\App\Core\Database::pdo()),
+            'colors' => \App\Services\OfferPortalPresentationService::actionColors(\App\Core\Database::pdo()),
         ]);
     }
 

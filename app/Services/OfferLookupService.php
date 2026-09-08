@@ -94,7 +94,7 @@ final class OfferLookupService
             $pdo = Database::pdo();
             $customerId = max(0, (int)($_GET['customer_id'] ?? 0));
             $items = [];
-            foreach (wenzel_customer_branch_addresses($pdo, $customerId) as $row) {
+            foreach (\App\Services\CustomerAddressService::branches($pdo, $customerId) as $row) {
                 $label = trim((string)($row['label'] ?: $row['name'] ?: ('Niederlassung #'.(int)$row['id'])));
                 $place = trim((string)($row['street'] ?? '').', '.trim((string)($row['zip'] ?? '').' '.(string)($row['city'] ?? '')), ' ,');
                 $items[] = [

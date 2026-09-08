@@ -4,14 +4,16 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $service = (string) file_get_contents($root.'/app/Services/LeadCalendarIntegrationService.php');
+$service .= (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadCalendarIntegrationController.php');
 $settingsView = (string) file_get_contents($root.'/app/Views/system/oauth-login.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
+$legacy .= (string)file_get_contents(__DIR__.'/../app/Services/LeadCalendarAutoService.php');
 foreach ([
     "->get('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC)" => $routes,
     "->post('/webhooks/microsoft/lead-calendar', [LeadCalendarIntegrationController::class, 'webhook'], Router::PUBLIC)" => $routes,
     "->get('/cron/lead-calendar-sync', [LeadCalendarIntegrationController::class, 'cron'], Router::PUBLIC)" => $routes,
     "\$_GET['validationToken']" => $service,
-    'subscription_id=:sid AND client_state=:state' => $service,
+    'hash_equals((string)$subscription[\'client_state\'], $clientState)' => $service,
     'hash_equals($expected, $provided)' => $service,
     'wenzel_system_cron_key()' => $service,
     'wenzel_cron_provided_key()' => $service,

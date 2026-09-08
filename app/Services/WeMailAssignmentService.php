@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+use RuntimeException;
+use App\Core\Audit;
+
+final class WeMailAssignmentService
+{
+    public static function assign(array $context, string $messageId, string $target, int $targetId, string $content): array
+    {
+        $pdo = $context['pdo'];
+                if ($target === 'lead') {
+                    \App\Services\LeadDataService::find($pdo, $targetId);
+                    $importMode = $content === 'mail' ? 'mail_with_attachments' : 'attachments_only';
+                    $result = \App\Services\LeadMailImportService::import((int)$context['user_id'], $pdo, $targetId, $messageId, true, (int)$context['selection']['connection_id'], (int)$context['selection']['mailbox_id'], (string)$context['selection']['folder_id'], $importMode);
+                    Audit::log($content === 'mail' ? 'wemail.message.assigned_to_lead' : 'wemail.attachments.assigned_to_lead', (int)$context['user_id'], 'lead', (string)$targetId, ['message_id'=>$messageId, 'count'=>(int)($result['attachments'] ?? 0), 'import_mode'=>$importMode]);
+                    return ['count'=>(int)($result['attachments'] ?? 0)];
+                }
+                $files = \App\Services\WeMailAttachmentService::messageFileAttachments($context, $messageId);
+                $stored = 0;
+                foreach ($files as $file) {
+                    CustomerDocumentService::storeExternalBytes($pdo, $targetId, (string)$file['name'], (string)$file['mime'], (string)$file['binary'], (int)$context['user_id']);
+                    $stored++;
+                }
+                if ($stored < 1) { throw new RuntimeException('Diese Nachricht enthält keine speicherbaren Dateianhänge.'); }
+                Audit::log('wemail.attachments.assigned_to_customer', (int)$context['user_id'], 'customer', (string)$targetId, ['message_id'=>$messageId, 'count'=>$stored]);
+                return ['count'=>$stored];
+    }
+    public static function pageData(array $context, string $messageId): array
+    {
+        $pdo = $context['pdo']; $mailbox = $context['selection']['mailbox'];
+        [$customers] = \App\Services\LeadMailCustomerService::formData($pdo);
+        $leads = $pdo->query('SELECT l.id,l.subject,l.status_code,c.name AS customer_name FROM leads l JOIN customers c ON c.id=l.customer_id ORDER BY l.updated_at DESC,l.id DESC LIMIT 300')->fetchAll() ?: [];
+        $access = \App\Services\M365ConnectionTokenService::accessToken($pdo, (int)$context['user_id'], (int)$context['selection']['connection_id']);
+        $message = \App\Services\GraphClient::request('GET', \App\Services\M365MailboxService::messageUrl($mailbox, $messageId).'?%24select='.\rawurlencode('id,subject,hasAttachments'), $access);
+        return compact('customers','leads','message');
+    }
+}

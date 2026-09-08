@@ -129,8 +129,8 @@ final class TenderReminderService
 
     public static function sendDueReminders(PDO $pdo): array {
         \App\Services\TenderSchemaService::schemaEnsure($pdo);
-        if (wenzel_internal_reminder_is_weekend()) {
-            return wenzel_internal_reminder_weekend_deferred_result([
+        if (\App\Services\ReminderDateService::isWeekend()) {
+            return \App\Services\ReminderDateService::deferredResult([
                 'general_checked' => 0,
                 'general_skipped' => 0,
             ]);

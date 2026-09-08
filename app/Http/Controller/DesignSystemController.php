@@ -17,7 +17,7 @@ final class DesignSystemController extends AbstractController
         Auth::requirePermission('settings.design');
 
         return $this->render('settings/design-system', [
-            'actionColors' => \wenzel_portal_action_colors(),
+            'actionColors' => \App\Services\OfferPortalPresentationService::actionColors(\App\Core\Database::pdo()),
             'spacingValues' => $this->spacingValues(),
             'tokens' => $this->tokens(),
         ]);

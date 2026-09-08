@@ -43,8 +43,8 @@ $leadPeriodCounts = ['future' => 0, 'current' => 0, 'past' => 0];
 foreach ($rows as $periodRow) {
     $periodIsFollowUp = (string)($periodRow['list_date_kind'] ?? '') === 'follow_up';
     $periodDate = $periodIsFollowUp
-        ? \wenzel_lead_datetime_local($periodRow, 'follow_up_at')
-        : \wenzel_lead_activity_datetime($periodRow);
+        ? \App\Services\LeadDateService::local($periodRow, 'follow_up_at')
+        : \App\Services\LeadDateService::activity($periodRow);
     $periodTimestamp = $periodDate ? $periodDate->getTimestamp() : time();
     $leadPeriodCounts[$leadPeriodForTimestamp($periodTimestamp)]++;
 }
@@ -85,7 +85,7 @@ foreach ($rows as $periodRow) {
             <label class="wc-field__label" for="leadTypeFilter">Leadart</label>
             <select class="wc-select" id="leadTypeFilter" name="type">
                 <option value="">Alle</option>
-                <?php foreach (\wenzel_lead_type_options() as $key => $label): ?>
+                <?php foreach (\App\Services\LeadCatalogService::types() as $key => $label): ?>
                     <option value="<?= e($key) ?>"<?= \selected($type, $key) ?>><?= e($label) ?></option>
                 <?php endforeach; ?>
             </select>
@@ -94,7 +94,7 @@ foreach ($rows as $periodRow) {
             <label class="wc-field__label" for="leadStatusFilter">Status</label>
             <select class="wc-select" id="leadStatusFilter" name="status">
                 <option value="">Alle</option>
-                <?php foreach (\wenzel_lead_status_options() as $key => $label): ?>
+                <?php foreach ($leadStatusOptions as $key => $label): ?>
                     <option value="<?= e($key) ?>"<?= \selected($status, $key) ?>><?= e($label) ?></option>
                 <?php endforeach; ?>
                 <?php if ($softDeleteEnabled): ?>
@@ -179,16 +179,16 @@ foreach ($rows as $periodRow) {
                 <?php
                 $isFollowUpDate = (string)($row['list_date_kind'] ?? '') === 'follow_up';
                 $leadDate = $isFollowUpDate
-                    ? \wenzel_lead_datetime_local($row, 'follow_up_at')
-                    : \wenzel_lead_activity_datetime($row);
+                    ? \App\Services\LeadDateService::local($row, 'follow_up_at')
+                    : \App\Services\LeadDateService::activity($row);
                 $leadDateTimestamp = $leadDate ? $leadDate->getTimestamp() : time();
                 $leadPeriod = $leadPeriodForTimestamp($leadDateTimestamp);
                 $leadPeriodChanged = $leadPeriod !== $previousLeadPeriod;
                 $previousLeadPeriod = $leadPeriod;
                 $periodMeta = $leadPeriodMeta[$leadPeriod];
                 $typeCode = (string)$row['lead_type_code'];
-                $typeIcon = \wenzel_lead_type_icon($typeCode);
-                $typeLabel = \wenzel_lead_type_label($typeCode);
+                $typeIcon = \App\Services\LeadCatalogService::typeIcon($typeCode);
+                $typeLabel = \App\Services\LeadCatalogService::typeLabel($typeCode);
                 $statusCode = (string)$row['status_code'];
                 $statusVariant = $statusCode === 'waiting_customer' ? 'warning' : ($statusCode === 'completed' ? 'success' : 'neutral');
                 $followUpCount = max(0, (int)($row['follow_up_count'] ?? 0));
@@ -200,7 +200,7 @@ foreach ($rows as $periodRow) {
                     (string)$row['customer_name'],
                     (string)($row['offer_number'] ?? ''),
                     (string)($row['user_name'] ?? ''),
-                    \wenzel_lead_status_label($statusCode),
+                    \App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode),
                     date('d.m.Y H:i', $leadDateTimestamp),
                 ]));
                 ?>
@@ -218,7 +218,7 @@ foreach ($rows as $periodRow) {
                     <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>
                     <td><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
                     <td><?= e((string)($row['user_name'] ?: '—')) ?></td>
-                    <td><?= Ui::badge(\wenzel_lead_status_label($statusCode), $statusVariant) ?></td>
+                    <td><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
                     <td>
                         <div class="w-lead-list-actions">
                             <div class="w-lead-list-actions__primary">

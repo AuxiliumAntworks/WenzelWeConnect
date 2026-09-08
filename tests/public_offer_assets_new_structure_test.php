@@ -4,14 +4,15 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $routes = (string) file_get_contents($root.'/app/Http/routes.php');
 $service = (string) file_get_contents($root.'/app/Services/PublicOfferAssetService.php');
+$controller = (string) file_get_contents($root.'/app/Http/Controller/PublicOfferAssetController.php');
 $legacy = (string) file_get_contents($root.'/public/index.php');
 foreach ([
     "->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC)" => $routes,
     "->get('/angebot/download', [PublicOfferAssetController::class, 'download'], Router::PUBLIC)" => $routes,
-    "OfferContactAssignmentService::visibleContactByRole((int) \$offer['id'], \$role)" => $service,
+    "OfferContactAssignmentService::visibleContactByRole((int) \$offer['id'], \$role, \$pdo)" => $service,
     '$storageRoot.DIRECTORY_SEPARATOR' => $service,
-    'wenzel_track_offer_public_pdf_access' => $service,
-    "header('Content-Type: application/pdf')" => $service,
+    'OfferPublicDownloadService::track' => $controller,
+    "header('Content-Type: application/pdf')" => $controller,
 ] as $needle => $haystack) {
     if (!str_contains($haystack, $needle)) {
         fwrite(STDERR, "Missing public offer asset invariant: {$needle}\n");

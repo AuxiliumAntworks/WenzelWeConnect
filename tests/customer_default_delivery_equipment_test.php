@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerAddressSchemaService.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerAccessService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');

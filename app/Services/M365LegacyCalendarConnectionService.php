@@ -11,7 +11,7 @@ use RuntimeException;
 final class M365LegacyCalendarConnectionService
 {
     public static function find(\PDO $pdo,int $userId): ?array {
-        wenzel_lead_calendar_schema_ensure($pdo);
+        \App\Services\M365CalendarSchemaService::ensure($pdo);
         $st=$pdo->prepare('SELECT * FROM user_m365_calendar_connections WHERE user_id=:user_id LIMIT 1');
         $st->execute([':user_id'=>$userId]); $r=$st->fetch(); return $r?:null;
     }
@@ -45,7 +45,7 @@ final class M365LegacyCalendarConnectionService
     }
     public static function disconnect(PDO $pdo, int $userId): void
     {
-        \wenzel_lead_calendar_schema_ensure($pdo);
+        \App\Services\M365CalendarSchemaService::ensure($pdo);
         $pdo->prepare('DELETE FROM user_m365_calendar_connections WHERE user_id=:user_id')->execute([':user_id'=>$userId]);
     }
 }

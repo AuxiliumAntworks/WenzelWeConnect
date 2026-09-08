@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Services/CustomerAddressSchemaService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestFormatter.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
@@ -20,7 +21,7 @@ $assert = static function(bool $condition, string $message): void {
 foreach (['default_loading_time_from TIME NULL','default_loading_time_to TIME NULL'] as $column) {
     $assert(str_contains($migration, $column) && str_contains($public, $column), 'Schema für Ladezeit fehlt: '.$column);
 }
-foreach ([$addressService,$customerService] as $service) {
+foreach ([$addressService,str_replace('$input', '$_POST', $customerService)] as $service) {
     $assert(str_contains($service, "wenzel_loading_schedule_from_post(\$_POST['default_loading_schedule']"), 'Wochenzeitfenster werden nicht normalisiert gespeichert.');
     $assert(str_contains($service, 'default_loading_schedule_json'), 'Wochenzeitfenster werden nicht in der Adresse gespeichert.');
 }

@@ -1,17 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$source = file_get_contents(dirname(__DIR__).'/public/index.php');
-if ($source === false) {
-    throw new RuntimeException('public/index.php missing');
-}
-
-$start = strpos($source, 'function wenzel_lead_pdf_binary');
-$end = strpos($source, 'function wenzel_lead_pdf_with_documents_binary', $start === false ? 0 : $start);
-if ($start === false || $end === false || $end <= $start) {
-    throw new RuntimeException('Lead PDF function not found');
-}
-$leadPdf = substr($source, $start, $end - $start);
+$leadPdf = (string)file_get_contents(dirname(__DIR__).'/app/Views/LeadPdfRenderer.php');
 
 foreach ([
     "\$teamsJoinUrl=trim((string)(\$lead['teams_join_url']??''));",

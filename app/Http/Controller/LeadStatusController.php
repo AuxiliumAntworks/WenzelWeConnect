@@ -17,7 +17,7 @@ final class LeadStatusController extends AbstractController
         \require_offers_ready();
 
         $pdo = Database::pdo();
-        $schemaReady = \wenzel_leads_schema_ensure($pdo);
+        $schemaReady = \App\Services\LeadSchemaService::ensure($pdo);
         $error = '';
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' && !$schemaReady) {
@@ -70,9 +70,9 @@ final class LeadStatusController extends AbstractController
         $pdo->beginTransaction();
         for ($index = 0; $index < $rowCount; $index++) {
             $name = trim((string)($names[$index] ?? ''));
-            $code = \wenzel_lead_status_key((string)($codes[$index] ?? ''));
+            $code = \App\Services\LeadCatalogService::statusKey((string)($codes[$index] ?? ''));
             if ($code === '' && $name !== '') {
-                $code = \wenzel_lead_status_key($name);
+                $code = \App\Services\LeadCatalogService::statusKey($name);
             }
             if ($code === '' || $name === '') {
                 continue;

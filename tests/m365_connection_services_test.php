@@ -10,8 +10,8 @@ $id = mailConnection($pdo);
 mailSame(1, $id, 'Connection identity survives unrelated audited inserts');
 $row = M365ConnectionService::find($pdo, 7, $id);
 mailCheck(str_starts_with($row['access_token_cipher'], 'v1.'), 'Access token encrypted');
-mailSame('access-7', M365TokenCipher::decrypt($row['access_token_cipher']), 'Access token decrypts');
-mailSame('refresh-7', M365TokenCipher::decrypt($row['refresh_token_cipher']), 'Refresh token decrypts');
+mailSame('access-7', M365TokenCipher::decrypt($pdo, $row['access_token_cipher']), 'Access token decrypts');
+mailSame('refresh-7', M365TokenCipher::decrypt($pdo, $row['refresh_token_cipher']), 'Refresh token decrypts');
 mailSame(null, M365ConnectionService::find($pdo, 8, $id), 'Connection belongs to one WeConnect user');
 mailSame($id, mailConnection($pdo), 'Repeated OAuth completion retains identity');
 mailSame(1, (int)$pdo->query('SELECT COUNT(*) FROM user_m365_mailboxes')->fetchColumn(), 'Personal mailbox remains unique');
@@ -29,7 +29,7 @@ parse_str((string)$http->requests[0]['body'], $form);
 mailCheck(!isset($form['scope']), 'User refresh does not broaden scopes');
 mailSame('refresh-7', $form['refresh_token'], 'Refresh uses decrypted token');
 $row = M365ConnectionService::find($pdo, 7, $id);
-mailSame('refresh-7', M365TokenCipher::decrypt($row['refresh_token_cipher']), 'Omitted refresh token preserved');
+mailSame('refresh-7', M365TokenCipher::decrypt($pdo, $row['refresh_token_cipher']), 'Omitted refresh token preserved');
 mailSame('User.Read Mail.Read Mail.Send', $row['granted_scopes'], 'Omitted scopes preserved');
 $before = $row['access_token_cipher'];
 M365ProfileService::saveConnection($pdo, 7, ['access_token'=>'profile-only', 'scope'=>'openid User.Read'], ['id'=>'account-joerg@example.test','mail'=>'joerg@example.test','displayName'=>'Jörg Größe']);
@@ -42,7 +42,7 @@ GraphClient::usingTransport($http, fn()=>mailThrows(fn()=>M365ConnectionTokenSer
 mailSame('error', M365ConnectionService::find($pdo, 7, $id)['connection_status'], 'Refresh errors retained for reconnect');
 
 $legacy = mailFixture();
-$legacy->exec("INSERT INTO user_m365_calendar_connections (user_id,microsoft_email,access_token,refresh_token,token_expires_at) VALUES (7,'legacy@example.test','legacy-access','legacy-refresh',9999999999)");
+$legacy->exec("INSERT INTO user_m365_calendar_connections (user_id,microsoft_email,access_token,refresh_token,token_expires_at,created_at,updated_at) VALUES (7,'legacy@example.test','legacy-access','legacy-refresh',9999999999,NOW(),NOW())");
 M365ConnectionService::migrateLegacy($legacy, 7);
 M365ConnectionService::migrateLegacy($legacy, 7);
 $mailboxes = $legacy->query('SELECT * FROM user_m365_mailboxes')->fetchAll();
@@ -55,14 +55,14 @@ mailCheck(!M365ScopeService::has('Mail.Send.Shared', 'Mail.Send'), 'Permission n
 mailSame('User.Read Mail.Send', M365ScopeService::join(['User.Read Mail.Send','user.read']), 'Case insensitive scope deduplication');
 
 foreach (['', 'legacy plaintext', 'Größe & Süd', 'binary'.chr(0).'token'] as $plain) {
-    mailSame($plain, M365TokenCipher::decrypt(M365TokenCipher::encrypt($plain)), 'Token round trip');
+    mailSame($plain, M365TokenCipher::decrypt($pdo, M365TokenCipher::encrypt($pdo, $plain)), 'Token round trip');
 }
-mailSame('old-plaintext-token', M365TokenCipher::decrypt('old-plaintext-token'), 'Legacy plaintext fallback');
-mailSame('', M365TokenCipher::decrypt('v1.broken'), 'Malformed cipher rejected');
-$cipher = M365TokenCipher::encrypt('token');
+mailSame('old-plaintext-token', M365TokenCipher::decrypt($pdo, 'old-plaintext-token'), 'Legacy plaintext fallback');
+mailSame('', M365TokenCipher::decrypt($pdo, 'v1.broken'), 'Malformed cipher rejected');
+$cipher = M365TokenCipher::encrypt($pdo, 'token');
 $raw = base64_decode(strtr(substr($cipher, 3), '-_', '+/'));
 $raw[15] = chr(ord($raw[15]) ^ 1);
-mailSame('', M365TokenCipher::decrypt('v1.'.rtrim(strtr(base64_encode($raw), '+/', '-_'), '=')), 'Tampered authentication tag rejected');
+mailSame('', M365TokenCipher::decrypt($pdo, 'v1.'.rtrim(strtr(base64_encode($raw), '+/', '-_'), '=')), 'Tampered authentication tag rejected');
 $GLOBALS['mail_settings']['app_url'] = '';
 mailSame('https://weconnect.test/admin/leads/microsoft/callback', App\Services\M365UserOAuthConfig::redirectUri(['HTTPS'=>'on','HTTP_HOST'=>'weconnect.test']), 'User OAuth callback uses supplied request host');
 mailSame('http://localhost/admin/settings/mail/oauth/callback', App\Services\M365SystemConnectionService::redirectUri([]), 'System callback fallback');

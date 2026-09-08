@@ -20,12 +20,12 @@ final class LeadExternalMailService
         Auth::requirePermission('offers.mail');
 
         $pdo = Database::pdo();
-        wenzel_leads_schema_ensure($pdo);
-        wenzel_lead_documents_schema_ensure($pdo);
+        \App\Services\LeadSchemaService::ensure($pdo);
+        \App\Services\LeadSchemaService::ensureDocuments($pdo);
         \App\Services\M365ConnectionSchemaService::ensure($pdo);
 
         $mailLeadId = max(0, (int)($_GET['mail_lead_id'] ?? $_POST['mail_lead_id'] ?? 0));
-        $draft = $mailLeadId > 0 ? wenzel_lead_full($pdo, $mailLeadId) : null;
+        $draft = $mailLeadId > 0 ? \App\Services\LeadDataService::find($pdo, $mailLeadId) : null;
         if ($draft && (string)($draft['source'] ?? '') === 'weconnect_mail' && (string)($draft['status_code'] ?? '') === 'completed') {
             redirect('/admin/leads/show?id='.$mailLeadId);
         }
@@ -35,7 +35,7 @@ final class LeadExternalMailService
 
         $draftMetadata = $this->metadata($draft['metadata_json'] ?? null);
         $parentLeadId = max(0, (int)($_POST['parent_lead_id'] ?? ($draft['parent_lead_id'] ?? ($_GET['id'] ?? 0))));
-        $parentLead = $parentLeadId > 0 ? wenzel_lead_full($pdo, $parentLeadId) : null;
+        $parentLead = $parentLeadId > 0 ? \App\Services\LeadDataService::find($pdo, $parentLeadId) : null;
         $user = Auth::user() ?: [];
         $testRecipientEmail = \App\Services\MailAddressService::validOrEmpty((string)($user['email'] ?? ''));
 
@@ -59,7 +59,7 @@ final class LeadExternalMailService
         }
         $bodyDefault = \App\Services\MailEditorService::html($bodyDefault);
         $signaturePreview = $this->personalSignatureHtml($pdo, (int)current_user_id());
-        $draftDocuments = $mailLeadId > 0 ? wenzel_lead_documents($pdo, $mailLeadId) : [];
+        $draftDocuments = $mailLeadId > 0 ? \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId) : [];
         $formError = '';
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -72,7 +72,7 @@ final class LeadExternalMailService
                     throw new RuntimeException('Bitte den Mail-Lead zuerst als Entwurf speichern.');
                 }
                 $mailLeadId = $this->saveDraft($pdo, $mailLeadId, $parentLeadId, $parentLead, $user);
-                $uploadResult = wenzel_lead_store_uploaded_documents($pdo, $mailLeadId, $_FILES['documents'] ?? null, current_user_id());
+                $uploadResult = \App\Services\LeadDocumentStorageService::upload($pdo, $mailLeadId, $_FILES['documents'] ?? null, current_user_id());
 
                 if ($mailAction === 'test') {
                     $this->sendTestMail($pdo, $mailLeadId, $user);
@@ -99,7 +99,7 @@ final class LeadExternalMailService
                 redirect($url);
             } catch (Throwable $exception) {
                 $formError = $exception->getMessage();
-                $draftDocuments = $mailLeadId > 0 ? wenzel_lead_documents($pdo, $mailLeadId) : [];
+                $draftDocuments = $mailLeadId > 0 ? \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId) : [];
             }
         }
 
@@ -195,7 +195,7 @@ final class LeadExternalMailService
 
     private function sendDraft(PDO $pdo, int $mailLeadId, array $user): void
     {
-        $draft = wenzel_lead_full($pdo, $mailLeadId);
+        $draft = \App\Services\LeadDataService::find($pdo, $mailLeadId);
         if ((string)($draft['source'] ?? '') !== 'weconnect_mail_draft' || (string)($draft['status_code'] ?? '') !== 'open') {
             throw new RuntimeException('Dieser Mail-Lead wurde bereits versendet oder ist kein versandbereiter Entwurf.');
         }
@@ -206,7 +206,7 @@ final class LeadExternalMailService
         $cc = $this->recipientList((string)($metadata['cc_email'] ?? ''), 'CC');
         $manualBcc = $this->recipientList((string)($metadata['bcc_email'] ?? ''), 'BCC');
         $bcc = \App\Services\MailAddressService::merge($manualBcc, trim((string)offer_setting_value('offer_mail_archive_bcc', '')));
-        $documents = wenzel_lead_documents($pdo, $mailLeadId);
+        $documents = \App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId);
         [$attachments, $attachmentNames] = $this->storedAttachments($documents);
 
         $mailContext = array_merge($draft, [
@@ -277,7 +277,7 @@ final class LeadExternalMailService
             throw new RuntimeException('Beim angemeldeten Benutzer ist keine gültige E-Mail-Adresse hinterlegt.');
         }
 
-        $draft = wenzel_lead_full($pdo, $mailLeadId);
+        $draft = \App\Services\LeadDataService::find($pdo, $mailLeadId);
         if ((string)($draft['source'] ?? '') !== 'weconnect_mail_draft' || (string)($draft['status_code'] ?? '') !== 'open') {
             throw new RuntimeException('Dieser Mail-Lead ist kein offener, testfähiger Entwurf.');
         }
@@ -286,7 +286,7 @@ final class LeadExternalMailService
         $bodyRaw = trim((string)($draft['description'] ?? ''));
         $recipient = $this->resolveRecipient($pdo, (int)$draft['customer_id'], (int)$draft['customer_contact_id']);
         $metadata = $this->metadata($draft['metadata_json'] ?? null);
-        [$attachments, $attachmentNames] = $this->storedAttachments(wenzel_lead_documents($pdo, $mailLeadId));
+        [$attachments, $attachmentNames] = $this->storedAttachments(\App\Services\LeadDocumentStorageService::rows($pdo, $mailLeadId));
         $mailContext = array_merge($draft, [
             'customer_name' => $recipient['customer_name'],
             'contact_name' => $recipient['contact_name'],
@@ -432,7 +432,7 @@ final class LeadExternalMailService
     /** @param list<array<string,mixed>> $documents @return array{0:list<array{name:string,mime:string,content:string}>,1:list<string>} */
     private function storedAttachments(array $documents): array
     {
-        $root = realpath(wenzel_lead_storage_root());
+        $root = realpath(\App\Services\LeadDocumentStorageService::root());
         if ($documents && $root === false) {
             throw new RuntimeException('Lead-Dokumentenordner ist nicht verfügbar.');
         }

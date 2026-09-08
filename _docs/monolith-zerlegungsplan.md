@@ -1,6 +1,6 @@
 # Monolith-Zerlegung: Bestand und Arbeitsplan
 
-Stand: 07.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–12. Die Pakete 07–12 sind lokal geprüft und noch nicht eingecheckt; für diese Arbeiten ist kein Deployment erfolgt. Die Pakete 13–25 bleiben Planung. Zusätzlich ist die geschützte Außendienst-Zuordnung samt konfigurierbaren Benutzerrechten und Benachrichtigungsempfänger in der Benutzerverwaltung lokal umgesetzt (Migration 310).
+Stand: 08.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–18. Pakete 13–18 sind lokal geprüft und noch nicht eingecheckt oder deployt. Pakete 19–25 bleiben Planung. Die geschützte Außendienst-Zuordnung samt Benutzerrechten und Benachrichtigungsempfänger in der Benutzerverwaltung bleibt erhalten (Migration 310).
 
 Dieses Dokument führt die nächsten Schritte zusammen. Die [ursprüngliche Struktur-Roadmap](struktur-roadmap.md) bleibt als historische Beschreibung erhalten. Entwicklungsregeln stehen in [AGENTS.md](../AGENTS.md), der aktuelle Betriebsstand im [Systemüberblick](../_manual/01-systemueberblick.md).
 
@@ -18,31 +18,31 @@ Das Verschieben einer Funktion in eine andere große Datei allein erfüllt das Z
 
 ## 2. Gemessener Bestand
 
-| Kontrollwert | Stand 07.09.2026 | Bedeutung |
+| Kontrollwert | Stand 08.09.2026 | Bedeutung |
 | --- | ---: | --- |
-| `public/index.php` | 9.391 Zeilen | Enthält überwiegend historische Helfer sowie Bootstrap und gemeinsame Laufzeitlogik. |
-| Benannte Funktionsdefinitionen darin | 437 | Enthält auch technische Helfer und kurze Weiterleitungen; nicht gleichbedeutend mit separaten Fachmodulen. |
-| Zeilen innerhalb dieser Definitionen | 8.674 | Einschließlich Leerzeilen/Kommentaren innerhalb der Funktionen; keine Aufwandsschätzung. |
+| `public/index.php` | 4.748 Zeilen | Enthält überwiegend historische Helfer sowie Bootstrap und gemeinsame Laufzeitlogik. |
+| Benannte Funktionsdefinitionen darin | 221 | Enthält auch technische Helfer und kurze Weiterleitungen; nicht gleichbedeutend mit separaten Fachmodulen. |
+| Zeilen innerhalb dieser Definitionen | 4.182 | Einschließlich Leerzeilen/Kommentaren innerhalb der Funktionen; keine Aufwandsschätzung. |
 | Deklarativ registrierte Routen | 618 | 356 GET- und 262 POST-Einträge, einschließlich Aliasrouten; HEAD-Fallback ist nicht zusätzlich gezählt. |
-| Durch die Routentabelle referenzierte Controller | 60 | Die zentrale HTTP-Struktur ist bereits aufgebaut. |
+| Durch die Routentabelle referenzierte Controller | 61 | Die zentrale HTTP-Struktur ist bereits aufgebaut. |
 | Übergangs-Handler | 26 Dateien / 2.331 Zeilen | Unter `app/Services/RouteHandlers/`; noch zu ersetzen. |
-| PHP-Regressionstests | 322 Testdateien | Pakete 10–12 und Außendienst-Zuordnungen: alle erfolgreich. |
+| PHP-Regressionstests | 339 Testdateien | Einschließlich Pakete 13–18 und Außendienst-Zuordnungen: alle erfolgreich. |
 
 Zusätzliche Stellen für den Feinschnitt:
 
 | Datei | Zeilen | Zu prüfende Trennung |
 | --- | ---: | --- |
-| `app/Http/Controller/LeadMailInboxController.php` | 1.402 | HTTP-Abläufe, Postfachzugriff, Nachrichtenaktionen |
-| `app/Http/Controller/LeadController.php` | 1.334 | Eingaben, Speicherung, Verlauf und Nebenwirkungen |
-| `app/Http/Controller/SystemAdministrationController.php` | 1.291 | Einzelne Administrations- und Diagnoseabläufe |
+| `app/Http/Controller/LeadMailInboxController.php` | 469 | Verbleibende HTTP-Koordination und Seitennavigation; Postfach-/Nachrichtenlogik in Diensten |
+| `app/Http/Controller/LeadController.php` | 1.302 | Eingaben, Speicherung, Verlauf und Nebenwirkungen |
+| `app/Http/Controller/SystemAdministrationController.php` | 1.294 | Einzelne Administrations- und Diagnoseabläufe |
 | `app/Http/Controller/OfferSettingsController.php` | 1.218 | Katalogverwaltung, Formulare und fachliche Speicherung |
-| `app/Http/Controller/OfferController.php` | 1.104 | Angebotsliste, Detaildaten und verbleibende Aktionen |
+| `app/Http/Controller/OfferController.php` | 1.115 | Angebotsliste, Detaildaten und verbleibende Aktionen |
 | `app/Admin/RevenueModule.php` | 1.245 | Interne Pfadauswertung, Umsatzabläufe und Darstellung |
-| `app/Views/customers/show.php` | 872 | Fachliche Datenbeschaffung innerhalb der Ansicht |
+| `app/Views/customers/show.php` | 869 | Darstellung und Frontend-Feinschnitt; Datenbeschaffung vor der Ansicht |
 
 Diese Größen begründen eine gezielte Prüfung. Große, klar abgegrenzte Dateien müssen nicht allein wegen ihrer Länge geteilt werden.
 
-Messmethode: PHP-Tokenisierung für benannte Funktionen, Laden ausschließlich der Routendeklaration und Auslesen der Router-Registrierungen, physische Zeilenzählung für Dateien. Keine produktiven Requests oder Datenbankabfragen. Der Codegraph war bei der ursprünglichen Bestandsaufnahme nicht verfügbar. Bei 07–12 lieferte er für die vorhandenen globalen Mail-/Microsoft-Helfer keine ausreichenden Treffer; deshalb wurden Aufrufer und Definitionen direkt am Quellcode geprüft. Die Abhängigkeiten unten beruhen auf geprüften Aufrufen und sind vor jedem Paket erneut zu kontrollieren.
+Messmethode: PHP-Tokenisierung für benannte Funktionen, Laden ausschließlich der Routendeklaration und Auslesen der Router-Registrierungen, physische Zeilenzählung für Dateien. Keine produktiven Requests oder Datenbankabfragen. Der Codegraph war bei der ursprünglichen Bestandsaufnahme nicht verfügbar. Bei 07–18 lieferte er für die vorhandenen globalen Kommunikations-/Lead-Helfer keine ausreichenden Treffer; deshalb wurden Aufrufer und Definitionen direkt am Quellcode geprüft. Die Abhängigkeiten unten beruhen auf geprüften Aufrufen und sind vor jedem Paket erneut zu kontrollieren.
 
 ## 3. Bereits erreichte Struktur
 
@@ -88,9 +88,27 @@ flowchart TD
 - **Kontrollwerte:** 46 globale Funktionen / 926 Funktionszeilen entfernt. Der Frontcontroller sinkt von 11.059 auf 9.391 Zeilen, einschließlich Bereinigung überzähliger Leerzeilen, und von 483 auf 437 benannte Funktionen. Routen und Übergangs-Handler bleiben mengenmäßig unverändert. Sieben neue Tests; 317 Testdateien, Syntax, Klassenimporte und Architekturprüfung erfolgreich.
 - **Verbleibende Grenzen:** Portal-URL und Reminderplanung bleiben für 13–14, Lead-Erzeugung und -Schema für 15, Kontakt-/Vorlagendaten und allgemeine Einstellungskonfiguration für spätere Pakete bestehen. Diese Integrationsgrenzen werden im Versand über austauschbare Abhängigkeiten angesprochen. Tests nutzen SQLite und kontrollierte Transport-/Graph-/PDF-Grenzen; keine echten Mails, kein produktiver Microsoft-/MySQL-Test und kein Deployment.
 
+### Ergänzung: Pakete 13–15
+
+- **Portal:** `OfferPortalTokenService` bündelt Tokenvergabe und gesperrte Abfrage; `OfferPublicPortalService` bereitet die Seite vor, `OfferPortalController` koordiniert GET/POST. `OfferPortalActionService` speichert Antwort und Verlauf gemeinsam, danach folgen Archiv und Benachrichtigung. Wiederholte Annahmen erzeugen keine weiteren Aktionen. Kontaktfotos, öffentliche PDFs und das administrative Downloadprotokoll verwenden getrennte Daten- und HTTP-Grenzen. Einstellungen und Token werden vor Views geladen.
+- **Reminder:** `ReminderDateService` und `OfferReminderDecisionService` enthalten Termin-/Entscheidungsregeln. Einstellungen, Planung, Diagnose, Vorlagen und Versand haben eigene Dienste; `OfferReminderRenderer` erhält vorbereitete Diagnosezeilen. Cron, manuelle Prüfung und Versand-/Downloadereignisse verwenden diese Klassen. `OfferStaleDailyPriceService` prüft Tagespreisangebote seitenweise und aktualisiert nur den zuvor gelesenen Status.
+- **Leads:** `LeadSchemaService`, `LeadCatalogService`, `LeadDataService`, `LeadHistoryService` und Inhalts-/Datumsdienste übernehmen die Grundlagen. Angebotskommentare, Kunden-/Leadansichten und Mailintegrationen verwenden sie direkt. Verlauf und Kommentare werden gemeinsam mit der Lead-Aktualisierung gespeichert; Ersteller-/Adminrechte bleiben erhalten. `LeadDocumentController` koordiniert Zugriff/Antwort, Speicher- und Dokumentdienste begrenzen Dateipfade. `LeadPdfService` erhält Daten und erzeugt PDF-Bytes, `LeadPdfRenderer` verarbeitet vorbereitete Inhalte. Statusnamen einschließlich inaktiver Historienwerte werden vor den betroffenen Views geladen.
+- **Gezielte Robustheitskorrekturen:** Die Tokenvergabe liefert bei konkurrierenden Generatoren den tatsächlich gespeicherten Token und erzeugt keinen für fehlende Angebote. Downloadstatus wird unter Sperre neu gelesen, damit eine inzwischen gespeicherte Annahme erhalten bleibt. Fehler beim Dokument-Insert entfernen die neu geschriebene Datei; Dokument-IDs stammen aus dem gespeicherten Datensatz statt einer durch Audit veränderten letzten Insert-ID. Die Lead-Schema-Bereitschaft gilt je PDO-Verbindung.
+- **Kontrollwerte:** 88 globale Helfer entfernt (22 Portal, 34 Reminder, 32 Lead), insgesamt 1.874 Funktionszeilen. Frontcontroller von 9.391 auf 7.443 Zeilen und von 437 auf 349 benannte Funktionen reduziert; Leerzeilen ausschließlich als PHP-Whitespace bereinigt. Weiterhin 618 Routen und 26 Übergangs-Handler; 61 direkt referenzierte Controller. Zehn neue Testdateien, Gesamtsuite 332 erfolgreich; Syntax, Klassenimporte, deklarative Zugriffsregeln und Architekturprüfung bestanden.
+- **Verbleibende Grenzen:** Mailimport/WeMail und Kalender-/Teilnehmerintegration bleiben Pakete 16–17. Allgemeine Kontakt-/Signatur-/Mailvorlagendaten, Branding und URL-/Einstellungsinfrastruktur bleiben bestehende Integrationen für spätere Schnitte. Übrige Lead-Stammdaten-/Terminaktionen und Kundenansichten werden dort beziehungsweise in 18/23 weiter zerlegt. Die migrationsfreie Auslagerung ersetzt keine produktive MySQL-/Microsoft-Abnahme; Tests verwenden SQLite, kontrollierte Mailadapter und echtes mPDF für Erzeugung/Zusammenführung.
+
+### Ergänzung: Pakete 16–18
+
+- **16 – Mail zu Lead / WeMail:** 13 globale Helfer in Maildaten-, Import-, Schema- und Kundenzuordnungsdienste überführt. `LeadEmailImportController` übernimmt Request/Antwort. WeMail hat eigene Dienste für Entwurfsversand, Nachrichtenaktionen, Anhänge, Zuordnung, Quellreferenzen und Listen-/Lesedaten. Postfach, Lead-Auswahl, Zuordnung und Zitat verwenden Views beziehungsweise Renderer. Der Inbox-Controller sinkt von 1.402 auf 469 Zeilen. Import-IDs werden immer anhand von Lead und Graph-Nachricht aufgelöst, unabhängig von Audit-Inserts. Ein wiederholter Import aktualisiert denselben Quelldatensatz; bewusst erneut importierte Verläufe/Dateien bleiben wie bisher zusätzliche Einträge. Wiederholte Lead-Anlage löst den vorhandenen Lead auf.
+- **17 – Kalender:** 52 globale Helfer aufgeteilt in Schema, Einstellungen, Zeitzonen, Teilnehmer, Terminsnapshots, Kalenderzuordnung, Kategorien, Abonnements, Eingang, Delta, Wiedervorlagen und Synchronisierung. Action-/Integrationscontroller koordinieren HTTP; fachliche Abläufe erhalten PDO, Akteur und URL-Kontext ausdrücklich. `M365CalendarSchemaService` initialisiert Verbindungstabellen unabhängig vom Lead-Kalenderschema. Webhooks vergleichen den Client-State mit `hash_equals`; Cron stellt sein vorheriges Graph-Zeitbudget auch nach Fehlern wieder her. Teilnehmer und Kalenderfreigaben werden vor der Leadansicht, die Webhook-URL vor der Einstellungsansicht geladen.
+- **18 – Kunden/Kontakte:** 63 globale Helfer durch eigene Dienste für Hierarchie, Adressen/Niederlassungen, externe Nummern, Namens-/Telefonaufbereitung, Kundennummern und Zugänge ersetzt. Kundenformular/-detail erhalten vorbereitete Daten; Zugriff und CSRF liegen im Controller, Formularverarbeitung und Zugangskonfiguration in Diensten. Die Außendienst-Prüfung wird unverändert als geprüfter Wert übergeben. Der bestehende Routenentfernungsbereich und Länder-/Regionsauswahlen bleiben benannte Integrationsgrenzen für spätere Pakete, werden aber vor der Kundenview vorbereitet.
+- **Schlüssel und Integration:** Das gespeicherte Format und die bestehende Schlüsselableitung bleiben erhalten. Kundencodes und Microsoft-Token verwenden die ausdrücklich übergebene PDO-Verbindung; ein Schlüsselcache kann keine andere Datenbank beeinflussen. Die Bereitschaft des Kundenzugangsschemas gilt je Verbindung. Allgemeine Branding-/Einstellungs- und VAT-/Dateihelfer bleiben bestehende Integrationsgrenzen; die großen übrigen Kunden-/Lead- und Administrationsabläufe werden in 19–24 weiter geschnitten.
+- **Kontrollwerte:** 128 globale Funktionen / 2.618 Funktionszeilen entfernt. Frontcontroller von 7.443 auf 4.748 Zeilen und von 349 auf 221 Funktionen verkleinert; zusätzlich nur PHP-Whitespace bereinigt. Routen: weiterhin 618, direkt referenzierte Controller: 61, Übergangs-Handler: 26. Sieben neue Testdateien; alle 339 Regressionstests, Syntax, Klassenimporte und Architekturschranken erfolgreich.
+- **Abnahme/Auslieferung:** Verhaltenstests mit SQLite und kontrollierten Graph-Adaptern für Sommer-/Winterzeit, Teilnehmer, Konflikte, Cursor/Wiederholung, Webhook-State, Cron-Budget, MIME/Anhänge, unsicheren Versandausgang, Kundencodes, Hierarchie und Nummernreservierung. WeMail-Rendering prüft Unicode/Escaping und das Ausbleiben von Datenbankabfragen. Bestehende Rechte-/CSRF- und PDF-Regressionen bestehen. Keine produktiven Mails oder Kalenderaktionen, kein Live-MySQL-/Microsoft-Test und kein Deployment. Keine neue Migration oder Runtime-URL; neue Klassen/Views und sämtliche Aufrufer einschließlich Frontcontroller gemeinsam ausliefern.
+
 ## 5. Reihenfolge der Arbeitspakete
 
-Die Pakete **01–09 sind lokal umgesetzt und geprüft**, die Pakete **10–25 sind offen**. Die Nummern geben die empfohlene Bearbeitungsreihenfolge an. Ein Paket der Größe **L** wird vor der Umsetzung in mehrere einzeln prüfbare Schnitte aufgeteilt. **M** bezeichnet einen überschaubaren Fachbereich mit mehreren Aufrufern. Die Größen sind relative Planungshinweise, keine Tages- oder Terminzusagen.
+Die Pakete **01–18 sind lokal umgesetzt und geprüft**, die Pakete **19–25 sind offen**. Die Nummern geben die empfohlene Bearbeitungsreihenfolge an. Ein Paket der Größe **L** wird vor der Umsetzung in mehrere einzeln prüfbare Schnitte aufgeteilt. **M** bezeichnet einen überschaubaren Fachbereich mit mehreren Aufrufern. Die Größen sind relative Planungshinweise, keine Tages- oder Terminzusagen.
 
 ### A. Angebotsgrundlagen abschließen
 
@@ -222,16 +240,21 @@ Für jedes umgesetzte Paket diesen Plan um einen Eintrag ergänzen:
 | 07 – Mailvorlagen und Text/HTML | Lokal geprüft | 30 globale Funktionen; Vorlagendaten, Ersetzung, Darstellung und Einstellungen getrennt | Editor.js/Altformate, Umlaute, Anführungszeichen, Signaturzeilen, Rahmen/Badges und Empfängervalidierung | Noch nicht deployt |
 | 08 – Microsoft-Verbindungen | Lokal geprüft | 67 globale Funktionen und zwei gemeinsame Einstellungshelfer; Graph-/Token-/Postfachdienste und OAuth-Controller | Eigentümer-/Scopegrenzen, Token-Refresh, Legacy-Übernahme, Profilfreigabe, Kontoidentität, Auswahl/Cache und HTTP-Zugriff | Noch nicht deployt |
 | 09 – Mailtransport | Lokal geprüft | 25 globale Funktionen; gemeinsame Nachricht und austauschbare Transport-/Socketadapter | SMTP/TLS/Fehler, Graph, PHP mail, CC/BCC/Reply-To, MIME/PDF/Inline; Gesamtsuite 310 erfolgreich | Noch nicht deployt |
-
-
 | 10 – Zentrale Benutzersignaturen | Lokal geprüft | 30 globale Funktionen; lokale Werte, Feldregeln, HTML-Darstellung, Einstellungen, Profilimport und AD-Writeback getrennt | Umlaute, Editor.js, Logoabmessungen, schreibgeschützte Felder, explizite PDO-Verbindung, AD-Queue und kontrollierte Graph-Antworten | Noch nicht deployt |
 | 11 – Freigaben und Statuswechsel | Lokal geprüft | 14 globale Funktionen; Schema, Daten, Entscheidungen, Protokoll und Benachrichtigungen getrennt; Statuswechsel atomar | Alle/Any, inaktive/mehrfach gewählte Kontakte, Wiederholungen, Superadmin, Rollback, Legacy-Einzelfreigabe, Entsperren und HTTP-Zugriff | Noch nicht deployt |
 | 12 – Angebotsversand | Lokal geprüft | Zwei globale Funktionen; eigener Mailcontroller, Vorbelegung, Versandauftrag, Protokoll, Kopie, Archiv-/Lead-Folgen, Außendienst und Originalmailablage getrennt | PDF/Link/intern, CC/BCC/Absender, Versand-/Kopier-/Protokollfehler, unveränderte PDF-/MIME-Bytes, Originaldateien; Gesamtsuite 317 erfolgreich | Noch nicht deployt |
+
+| 13 – Kundenportal und Downloadverfolgung | Lokal geprüft | 22 globale Helfer; direkte Portalroute, Token, Aktionen, Benachrichtigung, Assets und Downloaddaten getrennt | Token-Widerruf/-Konkurrenz, atomare Antworten, Replay, Unicode, Downloads/Fotozugriff, Metadaten und PDF-HTTP-Antworten | Noch nicht deployt |
+| 14 – Reminder und Tagespreis-Ablehnung | Lokal geprüft | 34 globale Helfer; Regeln, Planung, Verarbeitung und Diagnose getrennt | Zeitzonen/DST/Wochenende, Statusfreigaben, Wiederholung, kontrollierter Versand, Fehlerfolgen, Seitenverarbeitung und Statuskonflikte | Noch nicht deployt |
+| 15 – Lead-Grundlagen | Lokal geprüft | 32 globale Helfer; Schema, Katalog, Verlauf/Kommentare, Dokumente und PDF getrennt; Kommentarangebote integriert | PDO-Isolation, Unicode/Editor.js, Ersteller-/Adminrechte, Rollback, Dateigrenzen, echte PDF-Erzeugung/Anhänge/Seitengröße; Gesamtsuite 332 erfolgreich | Noch nicht deployt |
+| 16 – Mail zu Lead / WeMail | Lokal geprüft | 13 globale Helfer; Daten/Import, Entwurf, Nachrichtenaktionen, Anhänge und Views getrennt | Stabile Quellreferenzen, Audit-sichere Import-ID, MIME/Unicode, Entwurfsfehler, wiederholte Anlage, Renderer ohne SQL | Noch nicht deployt |
+| 17 – Kalender | Lokal geprüft | 52 globale Helfer; Teilnehmer, Kalender-/Graph-/Delta-/Webhook-/Cron-Dienste und HTTP-Einstiege getrennt | DST, Teilnehmer-Duplikate/Transaktionen, Konflikte, Wiederholungen, Delta-Cursor, Webhook-State und Zeitbudget | Noch nicht deployt |
+| 18 – Kunden-/Kontaktstamm | Lokal geprüft | 63 globale Helfer; Hierarchie, Nummern, Adressen, Telefon-/Namenswerte, Schlüssel/Zugänge; vorbereitete Kundenviews | Schlüssel-/PDO-Isolation, abgelaufene/deaktivierte Codes, Konzernzyklen, Nummernkonflikte/Transaktionen und bestehende Außendienst-Rechte; Gesamtsuite 339 erfolgreich | Noch nicht deployt |
 
 Nach jedem Paket messen: Frontcontroller-Zeilen, verbleibende benannte Funktionen, Zahl der Übergangs-Handler und neue beziehungsweise beseitigte globale Abhängigkeiten im bearbeiteten Bereich. Nach jeder Phase zusätzlich prüfen, ob Fachlogik lediglich in große Controller oder Services gewandert ist.
 
 Für einen Deploy müssen neue Klassen/Views und alle umgestellten Aufrufer einschließlich Frontcontroller zusammenpassen. Rückfall auf die vorherige zusammengehörige Anwendungsversion vorbereiten; bei migrationsfreien Extraktionen bleiben die gespeicherten Fachdatensätze bestehen. Eine Auslieferung ist ein eigener, dokumentierter Schritt. Die laufenden, noch nicht eingecheckten lokalen Änderungen dürfen beim Vorbereiten weiterer Pakete nicht verworfen werden.
 
-Die ersten zwölf Pakete sind lokal abgeschlossen. Als Nächstes folgt Paket 13: Kundenportal, danach Reminder und Lead-Grundlagen (14–15). Ein belastbarer Gesamttermin für die restlichen Pakete wird aus weiteren Umsetzungserfahrungen und Integrationsbefunden abgeleitet. Besonders 08, 14, 17, 19 und 21 benötigen eigene Integrationsabnahmen. Neue fachliche Fehler oder Weiterentwicklungen können ein Paket vorziehen; der betroffene Ablauf wird dabei zuerst nach denselben Architekturregeln ausgelagert.
+Die ersten achtzehn Pakete sind lokal abgeschlossen. Als Nächstes folgen VAT/VIES/HMRC (19), Dashboard und Werkzeuge (20) sowie Authentifizierung und Benutzerverwaltung (21). Ein belastbarer Gesamttermin für die restlichen Pakete wird aus weiteren Umsetzungserfahrungen und Integrationsbefunden abgeleitet. Besonders 08, 14, 17, 19 und 21 benötigen eigene Integrationsabnahmen. Neue fachliche Fehler oder Weiterentwicklungen können ein Paket vorziehen; der betroffene Ablauf wird dabei zuerst nach denselben Architekturregeln ausgelagert.
 
 Die Zerlegung ist abgeschlossen, wenn der Frontcontroller nur seinen technischen Einstieg erfüllt, keine Übergangs-Handler mehr benötigt werden und fachliche Abläufe über benannte, getrennt prüfbare Komponenten laufen. Renderer/Views beschaffen keine fachlichen Daten, und Zugriffe auf Datenbank, Benutzerkontext und Fremdsysteme sind an nachvollziehbaren Grenzen gebündelt.

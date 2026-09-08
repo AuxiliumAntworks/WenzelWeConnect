@@ -8,6 +8,15 @@ namespace App\Core {
         }
     }
 }
+namespace App\Services {
+    final class LeadSchemaService {
+        public static function ensure(\PDO $pdo): bool {
+            $pdo->schemaCalls[]='leads';
+            if ($pdo->leadSchemaFailure) { throw new \RuntimeException('Lead schema failed'); }
+            return true;
+        }
+    }
+}
 namespace {
 require_once dirname(__DIR__,2).'/app/bootstrap.php';
 
@@ -73,11 +82,6 @@ function commentFixture(bool $deletedColumn = true): OfferCommentTestPdo {
     return $pdo;
 }
 // Existing lead/calendar initialization and status catalog are integration boundaries.
-function wenzel_leads_schema_ensure(PDO $pdo): bool {
-    $pdo->schemaCalls[]='leads';
-    if ($pdo->leadSchemaFailure) { throw new RuntimeException('Lead schema failed'); }
-    return true;
-}
 function wenzel_lead_calendar_schema_ensure(PDO $pdo): void {
     $pdo->schemaCalls[]='calendar';
     if ($pdo->calendarSchemaFailure) { throw new RuntimeException('Calendar schema failed'); }

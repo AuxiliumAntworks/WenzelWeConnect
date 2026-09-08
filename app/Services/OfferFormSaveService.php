@@ -26,7 +26,7 @@ final class OfferFormSaveService
         if($customerId<=0)throw new OfferFormValidationException('customer_required');
         $check=$pdo->prepare('SELECT COUNT(*) FROM customers WHERE id=:id');$check->execute([':id'=>$customerId]);if((int)$check->fetchColumn()<=0)throw new OfferFormValidationException('customer_invalid');
         if($contactId>0){$check=$pdo->prepare('SELECT COUNT(*) FROM customer_contacts WHERE id=:id AND customer_id=:customer');$check->execute([':id'=>$contactId,':customer'=>$customerId]);if((int)$check->fetchColumn()<=0)throw new OfferFormValidationException('contact_invalid');}
-        if($addressId>0&&!\wenzel_customer_branch_address_is_valid($pdo,$customerId,$addressId))throw new OfferFormValidationException('address_invalid');
+        if($addressId>0&&!\App\Services\CustomerAddressService::isValidBranch($pdo,$customerId,$addressId))throw new OfferFormValidationException('address_invalid');
         if($id>0&&\db_column_exists('offers','created_by')&&\current_user_is_superadmin()&&array_key_exists('owner_user_id',$post)){
             $requestedOwnerId=(int)$post['owner_user_id'];
             $ownerColumns=['id'];if(\db_column_exists('users','status'))$ownerColumns[]='status';

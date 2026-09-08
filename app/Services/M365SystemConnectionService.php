@@ -9,10 +9,10 @@ use RuntimeException;
 
 final class M365SystemConnectionService
 {
-    public static function clientSecret(): string {
+    public static function clientSecret(PDO $pdo): string {
         $encrypted=trim((string)offer_setting_value('offer_mail_m365_client_secret_encrypted',''));
         if($encrypted!==''){
-            $plain=\App\Services\M365TokenCipher::decrypt($encrypted);
+            $plain=\App\Services\M365TokenCipher::decrypt($pdo, $encrypted);
             if($plain==='')throw new RuntimeException('Das verschlüsselte Microsoft-365-Client-Secret ist ungültig oder nicht mehr entschlüsselbar.');
             return $plain;
         }
@@ -39,9 +39,9 @@ final class M365SystemConnectionService
         return 'openid email offline_access User.Read Mail.Send Mail.Send.Shared';
     }
 
-    public static function exchangeCode(string $code, array $server): array {
+    public static function exchangeCode(PDO $pdo, string $code, array $server): array {
         $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret();
+        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret($pdo);
         if ($clientId === '' || $clientSecret === '') { throw new RuntimeException('Client ID und Client Secret müssen gespeichert sein.'); }
         return \App\Services\GraphClient::postForm('https://login.microsoftonline.com/'.\App\Services\M365SystemConnectionService::tenant().'/oauth2/v2.0/token', [
             'client_id' => $clientId,
@@ -55,7 +55,7 @@ final class M365SystemConnectionService
 
     public static function refreshToken(PDO $pdo): string {
         $clientId = trim((string)offer_setting_value('offer_mail_m365_client_id', ''));
-        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret();
+        $clientSecret = \App\Services\M365SystemConnectionService::clientSecret($pdo);
         $refresh = (string)OfferSettingStore::get($pdo, 'offer_mail_m365_refresh_token', '');
         if ($clientId === '' || $clientSecret === '' || $refresh === '') { throw new RuntimeException('Microsoft Graph OAuth ist nicht vollständig verbunden.'); }
         $token = \App\Services\GraphClient::postForm('https://login.microsoftonline.com/'.\App\Services\M365SystemConnectionService::tenant().'/oauth2/v2.0/token', [

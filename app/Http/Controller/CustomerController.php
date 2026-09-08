@@ -25,7 +25,21 @@ final class CustomerController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.view');
 
-        return (new CustomerShowService())->handle();
+        $pdo = Database::pdo();
+        $id = (int)($_GET['id'] ?? 0);
+        $permissions = [];
+        foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
+        try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage()); }
+        catch (\RuntimeException $error) { if ($error->getCode() === 404) { http_response_code(404); return $error->getMessage(); } throw $error; }
+        // Route-distance rendering remains the named integration boundary of package 20.
+        ob_start();
+        try { \wenzel_route_distance_customer_section($pdo, $id); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
+        catch (\Throwable $error) { ob_end_clean(); throw $error; }
+        $c = $data['c'];
+        if (!empty($c['customer_logo_path'])) {
+            $GLOBALS['wenzel_page_header_aside_html'] = '<div class="w-page-header-logo"><img src="'.\e(\customer_logo_url((int)$c['id'])).'" alt="'.\e((string)($c['name'] ?? 'Firmenlogo')).'"></div>';
+        }
+        return $this->render('customers/show', $data);
     }
 
     public function offerAnalysis(): string
@@ -42,7 +56,7 @@ final class CustomerController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.edit');
 
-        return (new CustomerFormService())->handle();
+        return $this->form();
     }
 
     public function create(): string
@@ -50,7 +64,26 @@ final class CustomerController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.edit');
 
-        return (new CustomerFormService())->handle();
+        return $this->form();
+    }
+
+    private function form(): string
+    {
+        $method = (string)($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if ($method === 'POST') { \csrf_check(); }
+        $pdo = Database::pdo();
+        try {
+            $result = (new CustomerFormService())->process($pdo, (int)($_GET['id'] ?? 0), $_GET, $_POST, $_FILES, $_SESSION, $method, \current_user_id(), \App\Services\SalesAssignmentPolicy::canManage(), Auth::can('newsletters.manage'), $_SERVER);
+        } catch (\RuntimeException $error) {
+            if ($error->getCode() === 403) { http_response_code(403); return $error->getMessage(); }
+            throw $error;
+        }
+        if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
+        $data = $result['data'];
+        $customer = $data['customer'];
+        $data['countrySelectHtml'] = \country_select_html('country_code', (string)($customer['country_code'] ?? 'AT'), true);
+        $data['regionSelectHtml'] = \wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
+        return $this->render('customers/form', $data);
     }
 
     public function checkVat(): void
@@ -74,12 +107,32 @@ final class CustomerController extends AbstractController
 
     public function generateRequestAccess(): void
     {
-        (new CustomerActionService())->generateRequestAccess();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check();
+    $customerId=(int)($_POST['customer_id'] ?? 0);
+    try {
+        \App\Services\CustomerAccessConfigurationService::generate(Database::pdo(), $customerId, $_POST, \current_user_id());
+        redirect('/admin/customers/edit?id='.$customerId.'&access_generated=1#customer-request-access');
+    } catch (\Throwable $e) {
+        if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
+        $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
+        error_log($ref.' generate failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
+        redirect('/admin/customers/edit?id='.$customerId.'&access_error=generate&ref='.rawurlencode($ref).'#customer-request-access');
+    }
     }
 
     public function updateRequestAccess(): void
     {
-        (new CustomerActionService())->updateRequestAccess();
+    require_login(); Auth::requirePermission('customers.edit'); csrf_check();
+    $customerId=(int)($_POST['customer_id'] ?? 0);
+    try {
+        \App\Services\CustomerAccessConfigurationService::update(Database::pdo(), $customerId, $_POST, \current_user_id());
+        redirect('/admin/customers/edit?id='.$customerId.'&access_saved=1#customer-request-access');
+    } catch (\Throwable $e) {
+        if ($e->getCode() === 404) { http_response_code(404); exit('Kunde nicht gefunden.'); }
+        $ref='REQUEST-ACCESS-'.date('Ymd-His').'-'.substr(bin2hex(random_bytes(4)),0,8);
+        error_log($ref.' update failed: '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
+        redirect('/admin/customers/edit?id='.$customerId.'&access_error=update&ref='.rawurlencode($ref).'#customer-request-access');
+    }
     }
 
     public function generatePriceList(): void
@@ -230,6 +283,7 @@ final class CustomerController extends AbstractController
         $customerRevenueOverview = $this->revenueOverview($pdo, $customers, $customerRevenueYear, $revenueFilterAvailable);
 
         return $this->render('customers/index', [
+            'canViewCreationLog' => \current_user_is_superadmin(),
             'q' => $q,
             'status' => $status,
             'tagIds' => $tagIds,

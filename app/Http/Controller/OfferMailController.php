@@ -22,7 +22,7 @@ final class OfferMailController extends AbstractController
             return;
         }
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-            $result = (new OfferMailSendService())->send($pdo, $id, $user, $data['offer'], $mode, $data['replyToDefault'], $data['archiveBcc'], $_POST);
+            $result = (new OfferMailSendService())->send($pdo, $id, $user, $data['offer'], $mode, $data['replyToDefault'], $data['archiveBcc'], $_POST, $_SERVER);
             $query = ['id'=>$id, $result['status'] === 'sent' ? 'mail_sent' : 'mail_error'=>1];
             if ($result['status'] === 'sent' && $mode !== 'internal') {
                 $query[$result['archive_error'] !== '' ? 'pdf_archive_error' : 'pdf_archived'] = 1;

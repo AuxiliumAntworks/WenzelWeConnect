@@ -2,17 +2,18 @@
 declare(strict_types=1);
 
 $public = (string)file_get_contents(__DIR__.'/../public/index.php');
+$public .= (string)file_get_contents(__DIR__.'/../app/Http/CustomerAccessSession.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Services/PublicRequestService.php');
 $public .= (string)file_get_contents(__DIR__.'/../app/Views/public-request.php');
 
 foreach ([
-    'function wenzel_customer_request_access_session_store',
-    'function wenzel_customer_request_access_session_code',
-    'function wenzel_customer_request_access_session_clear',
+    'function store',
+    'function code',
+    'function clear',
     "'expires_at'=>time() + 7200",
-    "\$accessCodeInput = \$hasExplicitAccessCode ? \$explicitAccessCode : wenzel_customer_request_access_session_code();",
-    'wenzel_customer_request_access_session_store((string)$accessContext[\'code\'])',
-    'wenzel_customer_request_access_session_clear();',
+    '$accessCodeInput = $hasExplicitAccessCode ? $explicitAccessCode : \\App\\Http\\CustomerAccessSession::code($_SESSION);',
+    '\\App\\Http\\CustomerAccessSession::store($_SESSION, (string)$accessContext[\'code\'])',
+    '\\App\\Http\\CustomerAccessSession::clear($_SESSION);',
     '?reset_customer=1',
     'Zuordnung lösen',
 ] as $needle) {

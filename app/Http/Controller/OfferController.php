@@ -76,7 +76,7 @@ final class OfferController extends AbstractController
         $automaticIntroTemplateApplied=(int)($maintenance['automaticIntroTemplateApplied']??0);$automaticIntroTemplateTitle=(string)($maintenance['automaticIntroTemplateTitle']??'');
         try{$offerStatusOptions=\App\Services\OfferStatusService::options($pdo);}catch(Throwable $e){$offerStatusOptions=[];$maintenance['errors'][]='Angebotsstatus: '.$e->getMessage();}
         try{$offerPdfArchiveCount=\App\Services\OfferPdfArchiveService::count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPdfArchiveCount=0;$maintenance['errors'][]='PDF-Archiv: '.$e->getMessage();}
-        try{$offerPublicPdfAccessCount=wenzel_offer_public_pdf_access_count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPublicPdfAccessCount=0;$maintenance['errors'][]='PDF-Zugriffe: '.$e->getMessage();}
+        try{$offerPublicPdfAccessCount=\App\Services\OfferPublicDownloadService::count($pdo,(int)$o['id']);}catch(Throwable $e){$offerPublicPdfAccessCount=0;$maintenance['errors'][]='PDF-Zugriffe: '.$e->getMessage();}
         // v1226: Harte Direktabsicherung im Offer-Show-Kontext.
         // Die Apache-Warnungen aus dem Serverlog passen zu einem alten Codepfad mit direktem Zugriff
         // auf email/phone und nicht initialisiertem sentEditOverride. Deshalb werden Override, Suffix
@@ -126,6 +126,8 @@ final class OfferController extends AbstractController
         $currentStatusLabel = $statusSelection['label'];
         $offerBlockLockWarningHtml = $offerBlocksLocked ? \App\Views\OfferEditLockRenderer::warning((int)$o['id'], \App\Services\OfferEditLockService::warningOffer($pdo, (int)$o['id']), (string)($_SERVER['REQUEST_URI'] ?? '')) : '';
 
+        $offerPortalReady = \App\Services\OfferPortalTokenService::ready($pdo);
+        $offerPortalUrl = $offerPortalReady ? \App\Services\OfferPortalTokenService::url($pdo, (int)$o['id']) : '';
         echo $this->render('offers/show', get_defined_vars());
         exit;
     }
@@ -187,7 +189,13 @@ final class OfferController extends AbstractController
 
     public function downloadLog(): void
     {
-        (new OfferPdfDownloadService())->downloadLogPage();
+        require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        try {
+            $data=OfferPdfDownloadService::pageData(Database::pdo(),(int)($_GET['id']??0));
+        } catch (Throwable $error) {
+            echo $this->render('offers/download-log-error',['message'=>$error->getMessage()]);return;
+        }
+        echo $this->render('offers/download-log',$data);
     }
 
     public function documents(): void
@@ -396,10 +404,11 @@ final class OfferController extends AbstractController
     public function pdfDownload(): void
     {
         require_login(); Auth::requirePermission('offers.view'); require_offers_ready();
+        $pdo = Database::pdo();
         $id = (int)($_GET['id'] ?? 0);
         try {
-            [$offerFull, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create(\App\Core\Database::pdo(), \current_user_id(), $id);
-            wenzel_mark_offer_pdf_downloaded($id);
+            [$offerFull, $filename, $pdf] = \App\Services\OfferPdfAttachmentService::create($pdo, \current_user_id(), $id);
+            \App\Services\OfferPublicDownloadService::markDownloaded($pdo, $id, \current_user_id());
             Audit::log('offer.pdf.downloaded', current_user_id(), 'offer', (string)$id, ['filename'=>$filename]);
             \App\Http\PdfResponse::stream($pdf, $filename, false);
         } catch (Throwable $e) {
@@ -523,7 +532,7 @@ final class OfferController extends AbstractController
         $offerId=(int)($_POST['offer_id'] ?? 0); $customerId=(int)($_POST['customer_id'] ?? 0);
         $hasAddress=\db_column_exists('customer_contacts','customer_address_id'); $addressId=$hasAddress?(int)($_POST['customer_address_id'] ?? 0):0;
         if($customerId<=0){\redirect($offerId?'/admin/offers/edit?id='.$offerId:'/admin/offers/create');}
-        if($addressId>0 && !\wenzel_customer_branch_address_is_valid($pdo,$customerId,$addressId)){\redirect($offerId?'/admin/offers/edit?id='.$offerId.'&error=address_invalid':'/admin/offers/create?customer_id='.$customerId.'&error=address_invalid');}
+        if($addressId>0 && !\App\Services\CustomerAddressService::isValidBranch($pdo,$customerId,$addressId)){\redirect($offerId?'/admin/offers/edit?id='.$offerId.'&error=address_invalid':'/admin/offers/create?customer_id='.$customerId.'&error=address_invalid');}
         $data=[':customer_id'=>$customerId,':customer_address_id'=>$addressId?:null,':salutation'=>trim((string)($_POST['salutation'] ?? '')),':title'=>trim((string)($_POST['title'] ?? '')),':first_name'=>trim((string)($_POST['first_name'] ?? '')),':last_name'=>trim((string)($_POST['last_name'] ?? '')),':position'=>trim((string)($_POST['position'] ?? '')),':department'=>trim((string)($_POST['department'] ?? '')),':email'=>trim((string)($_POST['email'] ?? '')),':phone'=>trim((string)($_POST['phone'] ?? '')),':mobile'=>trim((string)($_POST['mobile'] ?? '')),':is_primary'=>isset($_POST['is_primary'])?1:0,':is_offer_contact'=>1,':created_by'=>\current_user_id(),':updated_by'=>\current_user_id()];
         if($hasAddress){$sql='INSERT INTO customer_contacts (customer_id,customer_address_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:customer_address_id,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:created_by,:updated_by,NOW(),NOW())';}
         else{unset($data[':customer_address_id']);$sql='INSERT INTO customer_contacts (customer_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:created_by,:updated_by,NOW(),NOW())';}
@@ -539,7 +548,7 @@ final class OfferController extends AbstractController
 
     public function publicPortal(): void
     {
-        (new OfferPublicPortalService())->handle();
+        (new OfferPortalController())->index();
     }
 
     public function create(): void
@@ -557,7 +566,7 @@ final class OfferController extends AbstractController
         try{
             \require_offers_ready();$pdo=Database::pdo();\App\Services\OfferApprovalSchemaService::ensure($pdo);\App\Services\OfferContactSchemaService::ensureCustomerDefaults($pdo);\App\Services\OfferCustomerContactService::ensureSchema($pdo);\App\Services\OfferEditSchemaService::ensure($pdo);
             $id=(int)($_GET['id']??0);$returnTo=\wenzel_admin_list_return_url($_POST['return_to']??$_GET['return_to']??'',['/admin/offers'],'/admin/offers');
-            $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\wenzel_customer_reminder_days_default(),'sales_reminder_days'=>\wenzel_sales_reminder_days_default()];
+            $offer=['offer_number'=>\App\Services\OfferNumberService::build($pdo),'customer_id'=>(int)($_GET['customer_id']??0),'customer_address_id'=>(int)($_GET['customer_address_id']??0),'customer_contact_id'=>(int)($_GET['customer_contact_id']??0),'template_id'=>1,'title'=>'','project_name'=>'','status'=>'draft','offer_date'=>date('Y-m-d'),'valid_until'=>date('Y-m-d',strtotime('+'.(int)\offer_setting('default_validity_days','14').' days')),'currency'=>\offer_setting('default_currency','EUR'),'internal_note'=>'','customer_note'=>'','load_securing_mode'=>'customer','load_securing_requirements'=>'','show_load_securing'=>0,'customer_reminder_days'=>\App\Services\OfferReminderSettingsService::customerDays(\App\Core\Database::pdo()),'sales_reminder_days'=>\App\Services\OfferReminderSettingsService::salesDays(\App\Core\Database::pdo())];
             $offerMailImportNotice='';$offerMailImportError='';$messageId=trim((string)($_POST['mail_message_id']??$_GET['mail_message_id']??''));$connectionId=(int)($_POST['mail_connection_id']??$_GET['connection_id']??0);$mailboxId=(int)($_POST['mail_mailbox_id']??$_GET['mailbox_id']??0);$folderId=trim((string)($_POST['mail_folder_id']??$_GET['folder_id']??''));$mailSubject=trim((string)($_POST['mail_subject']??''));
             if(!$id&&($_SERVER['REQUEST_METHOD']??'GET')!=='POST'&&$messageId!==''){$prefill=(new OfferMailPrefillService())->apply($pdo,$offer,(int)(\current_user_id()?:0),$messageId,$connectionId,$mailboxId,$folderId);$offer=$prefill['offer'];$offerMailImportNotice=$prefill['notice'];$offerMailImportError=$prefill['error'];$mailSubject=$prefill['subject'];}
             if($id){$stmt=$pdo->prepare('SELECT * FROM offers WHERE id=:id');$stmt->execute([':id'=>$id]);$offer=$stmt->fetch()?:$offer;}
@@ -569,6 +578,8 @@ final class OfferController extends AbstractController
             $statusSelection = \App\Services\OfferStatusService::selection(\App\Services\OfferStatusService::options($pdo), (string)($offer['status'] ?? 'draft'));
             $offerFormStatusOptions = $statusSelection['options'];
             $offerFormStatusKey = $statusSelection['key'];
+            $customerReminderDefaultDays=\App\Services\OfferReminderSettingsService::customerDays($pdo);
+            $salesReminderDefaultDays=\App\Services\OfferReminderSettingsService::salesDays($pdo);
             echo $this->render('offers/form',get_defined_vars());
         }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }
@@ -680,7 +691,7 @@ final class OfferController extends AbstractController
                 $coverStmt->execute([':offer_id'=>$offerId]);
                 $coverOffer = $coverStmt->fetch() ?: [];
                 if ($coverOffer) {
-                    $coverOffer = wenzel_offer_apply_recipient_address($pdo, $coverOffer);
+                    $coverOffer = \App\Services\CustomerAddressService::applyOfferRecipient($pdo, $coverOffer);
                     $coverCustomerLines = \App\Services\OfferPdfDocumentService::coverCustomerLines($coverOffer);
                     $coverCountryName = \App\Services\OfferPdfDocumentService::coverCountryName((string)($coverOffer['country_code'] ?? ''));
                     $coverAddressParts = array_values(array_filter([

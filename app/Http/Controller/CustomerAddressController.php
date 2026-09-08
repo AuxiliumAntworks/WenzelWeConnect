@@ -20,13 +20,13 @@ final class CustomerAddressController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
-        \wenzel_customer_addresses_schema_ensure($pdo);
+        \App\Services\CustomerAddressSchemaService::ensure($pdo);
 
         if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_addresses')) {
             return $this->render('customer-addresses/index', [
                 'addresses' => [],
                 'customers' => [],
-                'typeLabels' => \wenzel_customer_address_type_labels(),
+                'typeLabels' => \App\Services\CustomerAddressService::typeLabels(),
                 'tablesUnavailable' => true,
             ]);
         }
@@ -51,7 +51,7 @@ final class CustomerAddressController extends AbstractController
         return $this->render('customer-addresses/index', [
             'addresses' => $addresses,
             'customers' => [],
-            'typeLabels' => \wenzel_customer_address_type_labels(),
+            'typeLabels' => \App\Services\CustomerAddressService::typeLabels(),
             'tablesUnavailable' => false,
         ]);
     }
@@ -61,7 +61,7 @@ final class CustomerAddressController extends AbstractController
         \require_login();
         Auth::requirePermission('customers.view');
         $pdo = Database::pdo();
-        \wenzel_customer_addresses_schema_ensure($pdo);
+        \App\Services\CustomerAddressSchemaService::ensure($pdo);
 
         if (!\db_table_exists($pdo, 'customers') || !\db_table_exists($pdo, 'customer_addresses')) {
             return $this->json(['ok' => false, 'items' => []]);
@@ -92,7 +92,7 @@ final class CustomerAddressController extends AbstractController
                 LIMIT 25';
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
-            $typeLabels = \wenzel_customer_address_type_labels();
+            $typeLabels = \App\Services\CustomerAddressService::typeLabels();
             $items = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
                 $addressLabel = trim((string)($row['label'] ?? ''));

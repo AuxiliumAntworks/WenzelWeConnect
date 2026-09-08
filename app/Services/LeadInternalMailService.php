@@ -17,21 +17,21 @@ final class LeadInternalMailService
         Auth::requirePermission('customers.view');
         Auth::requirePermission('offers.mail');
         $pdo = Database::pdo();
-        wenzel_leads_schema_ensure($pdo);
-        wenzel_lead_documents_schema_ensure($pdo);
+        \App\Services\LeadSchemaService::ensure($pdo);
+        \App\Services\LeadSchemaService::ensureDocuments($pdo);
         $leadId = (int) ($_GET['id'] ?? $_POST['lead_id'] ?? 0);
         if ($leadId < 1) {
             http_response_code(400);
             exit('Lead-ID fehlt.');
         }
-        $lead = wenzel_lead_full($pdo, $leadId);
-        $docs = wenzel_lead_documents($pdo, $leadId);
+        $lead = \App\Services\LeadDataService::find($pdo, $leadId);
+        $docs = \App\Services\LeadDocumentStorageService::rows($pdo, $leadId);
         $user = Auth::user() ?: [];
         $toDefault = trim((string) ($user['email'] ?? ''));
         \App\Services\M365ConnectionSchemaService::ensure($pdo);
         $senderOptions = \App\Services\M365SenderService::options($pdo, (int) current_user_id());
         $senderSelected = \App\Services\M365SenderService::selection($pdo, (int) current_user_id(), (int) ($_POST['sender_mailbox_id'] ?? 0), false);
-        $contactRecipients = wenzel_internal_contact_recipients($pdo);
+        $contactRecipients = \App\Services\LeadMailCustomerService::internalRecipients($pdo);
         $contactRecipientMap = [];
         foreach ($contactRecipients as $recipient) {
             $contactRecipientMap[(int) $recipient['id']] = $recipient;
@@ -83,7 +83,7 @@ final class LeadInternalMailService
             $attachments = [];
             $attachPdf = isset($_POST['attach_pdf']);
             if ($attachPdf) {
-                [$pdfName, $pdfBinary] = wenzel_lead_pdf_binary($pdo, $leadId);
+                [$pdfName, $pdfBinary] = \App\Services\LeadPdfService::create($pdo, $leadId);
                 $attachments[] = ['name' => $pdfName, 'mime' => 'application/pdf', 'content' => $pdfBinary];
                 $names[] = $pdfName;
             }
@@ -92,7 +92,7 @@ final class LeadInternalMailService
                 if (!in_array((int) $document['id'], $selected, true)) {
                     continue;
                 }
-                $file = wenzel_lead_storage_root().'/'.ltrim((string) $document['storage_path'], '/');
+                $file = \App\Services\LeadDocumentStorageService::root().'/'.ltrim((string) $document['storage_path'], '/');
                 if (is_file($file)) {
                     $attachments[] = ['name' => $document['original_name'], 'mime' => $document['mime_type'], 'content' => file_get_contents($file)];
                     $names[] = $document['original_name'];

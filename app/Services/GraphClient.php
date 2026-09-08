@@ -39,7 +39,7 @@ final class GraphClient
         }
         $headers = ['Authorization: Bearer '.$accessToken, 'Accept: application/json'];
         if (strpos($url, '/events') !== false || strpos($url, '/calendar') !== false || strpos($url, '/calendars') !== false) {
-            $headers[] = 'Prefer: outlook.timezone="'.\wenzel_lead_graph_timezone_name().'"';
+            $headers[] = 'Prefer: outlook.timezone="'.\App\Services\LeadCalendarDateService::graphTimezone().'"';
         }
         if ($payload !== null) { $headers[] = 'Content-Type: application/json'; }
         $response = self::transport()->request($method, $url, $headers,

@@ -129,7 +129,7 @@ return static function (): void {
     echo '<div class="uk-width-1-3@m"><div class="uk-card uk-card-default uk-card-body w-card">';
     echo '<h2 class="uk-margin-remove">Verknüpfter Ansprechpartner</h2><div class="w-small w-muted uk-margin-small-bottom">Basis für Verantwortlichkeiten, Signatur und spätere Workflows.</div>';
     if (trim((string)($profile['linked_contact_name'] ?? '')) !== '') {
-        $linkedProfileContactName = wenzel_person_admin_name([
+        $linkedProfileContactName = \App\Services\PersonNameService::admin([
             'first_name' => $profile['linked_contact_first_name'] ?? '',
             'last_name' => $profile['linked_contact_last_name'] ?? '',
             'name' => $profile['linked_contact_name'] ?? '',

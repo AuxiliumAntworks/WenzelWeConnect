@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-$frontController = (string)file_get_contents(dirname(__DIR__).'/public/index.php');
+$frontController = (string)file_get_contents(dirname(__DIR__).'/app/Services/LeadContentService.php');
 
 foreach ([
-    'function wenzel_lead_content_sanitize_html',
+    'function sanitize',
     "if (\$value !== strip_tags(\$value))",
-    'wenzel_lead_content_sanitize_html($value)',
+    'self::sanitize($value)',
     "['http', 'https', 'mailto', 'tel']",
     'noopener noreferrer',
     "<(script|style|iframe|object|embed|form)",

@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$index = file_get_contents($root.'/public/index.php');
+$index = file_get_contents($root.'/app/Services/OfferPortalNotificationService.php');
 $assignmentService = file_get_contents($root.'/app/Services/OfferContactAssignmentService.php');
 $formData = file_get_contents($root.'/app/Services/OfferFormDataService.php');
 $form = file_get_contents($root.'/app/Views/offers/form.php');
@@ -16,7 +16,7 @@ foreach ([$index, $assignmentService, $formData, $form, $show, $renderer] as $so
 foreach (['public static function contactsByRole(', 'return $stmt->fetchAll() ?: [];'] as $needle) {
     if (!str_contains($assignmentService, $needle)) { throw new RuntimeException('Mehrfach-Disponenten-Auflösung fehlt: '.$needle); }
 }
-if (!str_contains($index, "foreach (\\App\\Services\\OfferContactAssignmentService::contactsByRole(\$offerId, 'dispatcher') as \$dispatcher)")) {
+if (!str_contains($index, "foreach (\\App\\Services\\OfferContactAssignmentService::contactsByRole(\$offerId, 'dispatcher', \$pdo) as \$dispatcher)")) {
     throw new RuntimeException('Signaturauflösung verwendet nicht alle zugeordneten Disponenten.');
 }
 if (!str_contains($formData, "'dispatcher'=>['label'=>'Disponenten'") || !str_contains($formData, "'multiple'=>true")) {

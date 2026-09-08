@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$service = (string) file_get_contents($root.'/app/Services/LeadDocumentService.php');
+$service = (string) file_get_contents($root.'/app/Http/Controller/LeadDocumentController.php');
 $view = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 
 foreach ([

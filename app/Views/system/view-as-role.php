@@ -29,7 +29,7 @@ page_start('Ansicht als Funktion', 'Superadmins können das Backend temporär mi
     echo '<div class="w-table-wrap uk-margin-top"><table class="uk-table uk-table-divider uk-table-small uk-table-middle"><thead><tr><th>Rolle</th><th>Code</th><th>Rechte</th><th>Status</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
     foreach ($roles as $role) {
         $isActive = $activeRole && (int)$activeRole['id'] === (int)$role['id'];
-        $roleDescription = trim(wenzel_lead_content_text($role['description'] ?? ''));
+        $roleDescription = trim(\App\Services\LeadContentService::text($role['description'] ?? ''));
         if ($roleDescription === '') { $roleDescription = '—'; }
         echo '<tr><td><strong>'.e((string)$role['name']).'</strong><div class="w-small w-muted">'.nl2br(e($roleDescription)).'</div></td><td><code>'.e((string)$role['code']).'</code></td><td><span class="uk-label w-badge-active">'.(int)($role['permission_count'] ?? 0).'</span></td><td>'.($isActive?'<span class="uk-label uk-label-warning">aktiv</span>':(!empty($role['is_system'])?'<span class="uk-label w-badge-disabled">System</span>':'<span class="uk-label w-badge-inactive">frei</span>')).'</td><td class="uk-text-right"><form method="post" style="display:inline">'.csrf_field().'<input type="hidden" name="role_id" value="'.(int)$role['id'].'"><button class="uk-button uk-button-default uk-button-small"><span uk-icon="eye"></span> Als diese Funktion anzeigen</button></form></td></tr>';
     }

@@ -28,14 +28,14 @@ foreach ($expectedRoutes as $needle) {
 }
 
 foreach (['upload', 'download', 'delete', 'pdf', 'pdfWithDocuments'] as $method) {
-    if (!str_contains($controller, "function {$method}(): void") || !str_contains($service, "function {$method}(): void")) {
+    if (!str_contains($controller, "function {$method}(): void")) {
         fwrite(STDERR, "Missing lead document method: {$method}\n");
         exit(1);
     }
 }
 
 foreach (["Auth::requirePermission('customers.view')", "Auth::requirePermission('customers.edit')", 'csrf_check()', 'X-Content-Type-Options', 'lead.documents.uploaded', 'lead.document.deleted'] as $needle) {
-    if (!str_contains($service, $needle)) {
+    if (!str_contains($controller.$service, $needle)) {
         fwrite(STDERR, "Missing lead document invariant: {$needle}\n");
         exit(1);
     }

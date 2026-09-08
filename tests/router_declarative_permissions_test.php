@@ -264,8 +264,8 @@ foreach (['GET', 'POST'] as $method) {
 foreach (['GET', 'POST'] as $method) {
     $publicOffer = $routes[$method]['/angebot'] ?? null;
     if (!is_array($publicOffer)) { $fail($method.' /angebot must be declaratively registered'); }
-    if (($publicOffer['handler'] ?? null) !== [OfferController::class, 'publicPortal']) {
-        $fail($method.' /angebot must use OfferController::publicPortal');
+    if (($publicOffer['handler'] ?? null) !== [\App\Http\Controller\OfferPortalController::class, 'index']) {
+        $fail($method.' /angebot must use OfferPortalController::index');
     }
     if (($publicOffer['access'] ?? null) !== Router::PUBLIC) {
         $fail($method.' /angebot must remain explicitly public');

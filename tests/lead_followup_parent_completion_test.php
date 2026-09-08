@@ -10,7 +10,7 @@ foreach([
     'status_code=:status_code,follow_up_at=NULL,completed_at=NOW()',
     "':status_code'=>'completed'",
     'lead.followup.parent_completed',
-    'wenzel_lead_follow_up_calendar_sync($pdo,$parentLeadId,false)',
+    '\\App\\Services\\LeadFollowUpCalendarService::sync(\\current_user_id(), $_SERVER, $pdo,$parentLeadId,false)',
     'parent_lead_completed=1',
 ] as $needle){
     if(!str_contains($controller,$needle)){

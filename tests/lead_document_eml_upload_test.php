@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$legacy = (string) file_get_contents($root.'/public/index.php');
+$legacy = (string) file_get_contents($root.'/app/Services/LeadDocumentStorageService.php');
 $detailView = (string) file_get_contents($root.'/app/Admin/lead_detail_view.php');
 $leadController = (string) file_get_contents($root.'/app/Http/Controller/LeadController.php');
 

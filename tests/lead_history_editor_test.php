@@ -45,7 +45,7 @@ $expect(
     'Die Editor-Synchronisierung muss eine zuvor fehlgeschlagene Formularvalidierung respektieren.'
 );
 $expect(
-    substr_count($controller, '!editorjs_has_visible_content($entryText)') >= 2,
+    str_contains((string)file_get_contents($root.'/app/Services/LeadHistoryService.php'), '!editorjs_has_visible_content($entryText)') && str_contains($controller, 'LeadHistoryService::create(') && str_contains($controller, 'LeadHistoryService::update('),
     'Anlage und Bearbeitung müssen leere EditorJS-Dokumente serverseitig ablehnen.'
 );
 $expect(

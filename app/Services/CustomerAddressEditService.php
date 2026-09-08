@@ -15,8 +15,8 @@ final class CustomerAddressEditService
         require_login();
         Auth::requirePermission('customers.edit');
         $pdo = Database::pdo();
-        wenzel_customer_addresses_schema_ensure($pdo);
-        $customerAddressTypeLabels = wenzel_customer_address_type_labels();
+        \App\Services\CustomerAddressSchemaService::ensure($pdo);
+        $customerAddressTypeLabels = \App\Services\CustomerAddressService::typeLabels();
         $customerId = (int)($_GET['customer_id'] ?? $_POST['customer_id'] ?? 0);
         $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
         $addressData = ['address_type'=>'main','label'=>'','name'=>'','street'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'is_default'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','note'=>''];
@@ -40,7 +40,7 @@ final class CustomerAddressEditService
                 redirect('/admin/customers/show?id='.$customerId.'&address_error=not_found');
             }
             $addressData = $address;
-            $shippingnetAddress = wenzel_shippingnet_address_numbers($pdo, $customerId, $id);
+            $shippingnetAddress = \App\Services\CustomerExternalNumberService::shippingnet($pdo, $customerId, $id);
         }
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -99,7 +99,7 @@ final class CustomerAddressEditService
                 if ($id <= 0) {
                     throw new RuntimeException('Adress-ID konnte nach dem Speichern nicht ermittelt werden.');
                 }
-                wenzel_save_shippingnet_address_numbers($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
+                \App\Services\CustomerExternalNumberService::saveShippingnet($pdo, $customerId, $id, $shippingnetCustomerNumber, $shippingnetAddressNumber, (string)($customerRow['name'] ?? ''), current_user_id());
                 $pdo->commit();
             } catch (Throwable $e) {
                 if ($pdo->inTransaction()) {

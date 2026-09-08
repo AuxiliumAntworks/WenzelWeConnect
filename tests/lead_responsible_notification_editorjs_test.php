@@ -14,12 +14,7 @@ if (str_contains($renderer, 'strtr($template')) {
     throw new RuntimeException('Direct placeholder replacement must not corrupt Lead Editor.js JSON');
 }
 
-$notificationStart = strpos($frontController, 'function wenzel_lead_notify_responsible');
-$notificationEnd = strpos($frontController, "\nfunction ", $notificationStart === false ? 0 : $notificationStart + 9);
-if ($notificationStart === false || $notificationEnd === false) {
-    throw new RuntimeException('Lead responsible notification unavailable');
-}
-$notification = substr($frontController, $notificationStart, $notificationEnd - $notificationStart);
+$notification = (string)file_get_contents(dirname(__DIR__).'/app/Services/LeadResponsibleNotificationService.php');
 foreach (['\App\Services\MailEditorService::plain($subjectTemplate)', '\App\Services\MailEditorService::plainFromHtml($body)'] as $needle) {
     if (!str_contains($notification, $needle)) {
         throw new RuntimeException('Lead notification normalization missing: '.$needle);
