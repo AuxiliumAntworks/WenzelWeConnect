@@ -45,12 +45,21 @@
       input.value = currentLabel();
     }
 
+    function positionList() {
+      if (list.hidden) return;
+      list.style.transform = '';
+      var rect = list.getBoundingClientRect();
+      var viewportWidth = document.documentElement.clientWidth;
+      var shift = Math.max(16 - rect.left, Math.min(0, viewportWidth - 16 - rect.right));
+      list.style.transform = 'translateX(' + shift + 'px)';
+    }
+
     function renderList(query) {
       var q = norm(query);
       var matches = options.filter(function (item) {
         if (item.disabled) return false;
         return !q || norm(item.label).indexOf(q) !== -1 || norm(item.value).indexOf(q) !== -1;
-      }).slice(0, 80);
+      });
 
       list.innerHTML = '';
       if (!matches.length) {
@@ -75,7 +84,10 @@
         });
       }
       list.hidden = false;
+      positionList();
     }
+
+    window.addEventListener('resize', positionList);
 
     input.addEventListener('focus', function () {
       input.select();

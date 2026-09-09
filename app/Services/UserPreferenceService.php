@@ -23,7 +23,7 @@ final class UserPreferenceService
                 'type' => 'boolean',
                 'default' => true,
                 'label' => '„Nur mit Umsatz“ standardmäßig aktivieren',
-                'description' => 'Aktiviert den Filter „Nur mit Umsatz“ beim Öffnen der Kundenübersicht. Im Filter kann die Auswahl weiterhin vorübergehend geändert werden.',
+                'description' => 'Derzeit ohne Wirkung: Die Kundenübersicht verwendet wegen unvollständiger Umsatzimporte keine Umsätze. Die gespeicherte Präferenz bleibt erhalten.',
                 'group' => 'Kundenübersicht',
                 'permission' => 'revenue.view',
             ],

@@ -1,5 +1,63 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 09.09.2026 – Ausschreibungsfilter mit Livesuche
+
+- Suche nach Kunde, Titel und Kundennummer aktualisiert die Ausschreibungsliste nach kurzer Eingabepause. Status und Sortierung wirken sofort; Trefferzahl und beide Seitennavigationen werden gemeinsam aktualisiert. Geänderte Filter starten auf Seite 1, Kundeneinschränkung und Seitengröße bleiben erhalten.
+- Überholte Suchantworten werden verworfen. Bei Fehlern bleiben die bisherigen Treffer sichtbar; „Filtern“ lädt die Seite regulär neu. Suchanfragen übernehmen ausschließlich Formularwerte, insbesondere keinen alten `send_reminders`-Aktionsparameter.
+- Chromium-Regression mit tatsächlicher View und lokalen Testdaten prüft schnelle Eingaben, Umlaute, kombinierte Filter, Sortierung, Pagination, leere Ergebnisse, überholte Antworten, Fehler und regulären Submit sowie gleiche Feldhöhen und Überlauf auf Mobilgeräten. Keine produktiven Anfragen oder Mails ausgelöst.
+- `app/Views/tenders/index.php` und `public/assets/admin/tender-list.js` gemeinsam ausliefern. Bestehende Controllerabfrage und Berechtigungen bleiben maßgeblich; keine Migration oder neue Konfiguration. Lokal umgesetzt, nicht deployt.
+
+## 09.09.2026 – Kundenfilter: gemeinsame Feldhöhe und Oberkante
+
+- Der Hilfstext direkt unter „Neukunden seit Stichtag“ verschob das Datumseingabefeld gegenüber Suche, Status und Außendienst. Der Hinweis steht jetzt unter der Filterleiste und bleibt über `aria-describedby` mit dem Datumsfeld verbunden. Die bestehenden Designsystem-Höhen gelten unverändert.
+- Browserregression reproduziert die versetzte Oberkante vor der Änderung und prüft danach gleiche Oberkanten/Feldhöhen sowie weiterhin die mobilen Filter und den Export. Keine fachliche Filteränderung, Migration oder neue Konfiguration. Kundenview ausliefern und Seite neu laden; lokal korrigiert, nicht deployt.
+
+## 09.09.2026 – Unternehmensfilter und Excel-Export ohne Umsatzabhängigkeit
+
+- Kundenliste um Außendienst (einschließlich ohne Zuordnung und zugeordneter inaktiver Kontakte) und **Neukunden seit Stichtag** ergänzt. Stichtag prüft ausschließlich das Anlagedatum `customers.created_at` einschließlich 00:00 Uhr des gewählten Tages. Außendienst und Anlagedatum sind auch mobil sichtbar.
+- Wegen unvollständiger Umsatzimporte gemäß Fachvorgabe keine Umsatzabfragen, Umsatzfilter oder Umsatzspalten in Kundenliste/Export. Alte `revenue_only=1`-Parameter und persönliche Umsatzvorgaben werden dort ignoriert; Profilhinweis angepasst.
+- Deklarative GET-Route `/admin/customers/export` mit `customers.view` liefert eine echte XLSX-Datei mit allen gefilterten Unternehmen über alle Seiten, gleicher Sortierung, 15 Stammdatenspalten, fixierter Kopfzeile und Autofilter. Umlaute, führende Nullen und formelähnliche Texte bleiben erhalten. Keine Umsatzwerte.
+- Listenabfrage in `CustomerListService`, Export in `CustomerListExportService`, Seitennavigation in `CustomerListPaginationRenderer` und Livesuche in `customer-list.js`. Die gemeinsame Filterrouten-Definition wird aus dem Frontcontroller nach `AdminFilterRouteService` verschoben; der globale Kompatibilitätsaufruf delegiert. Neue Filter und Tag-Arrays bleiben bei Rückkehr, Sortierung und Seitenwechsel erhalten. Livesuche aktualisiert auch Seitenzahlen und Sortierlinks; Export übernimmt aktuelle Eingaben vor Abschluss einer Suchantwort.
+- Regressionen prüfen Stichtagsgrenzen, kombinierte Filter, Tags, fehlenden Außendienst, historische Kontakte, Seitengleichheit des Exports, gesperrte Umsatzabfragen, XLSX-Rücklesen, Formelschutz und Zugriffsrechte. Chromium-Prüfung mit tatsächlicher View und lokalen Daten für Desktop/Mobil sowie den Exportknopf erfolgreich. Alle 360 PHP-Regressionstests, Syntax-, Klassenimport-, Architektur- und Diff-Prüfung erfolgreich.
+- Keine neue Migration oder Runtime-Quelle. ZipArchive und beschreibbares Tempverzeichnis erforderlich, wie bei bestehenden Excel-Funktionen. Auslieferungsumfang und Betriebshinweise in `01-systemueberblick.md`. Lokal umgesetzt, nicht deployt; keine produktiven Daten exportiert.
+
+## 09.09.2026 – Außendienst-Änderungsanforderung: Absenden nach Begründung repariert
+
+- Browserfehler reproduziert: Der globale Editor.js-Initializer ersetzte das verpflichtende Begründungsfeld durch einen Editor und versteckte die weiterhin leere `required`-Textarea. Die native Formularvalidierung blockierte den Submit, bevor der Editor seine Daten übertragen konnte.
+- Begründung und Entscheidungskommentar bleiben mit `data-editorjs="off"` normale Textfelder. Die Eingabe wird als Klartext statt Editor-JSON übertragen. Auch die Entscheidungsschaltflächen behalten beim nativen Submit ihren `action`-Wert; der bisherige Editor-Submit über `form.submit()` verlor diesen Wert. Submit-Typen sind ausdrücklich gesetzt.
+- Erfolgs-, Fehler- und Versandhinweise werden in diesen beiden Views nicht mehr durch kurzlebige Toasts ersetzt. Gespeicherte Anforderungen bleiben auch bei fehlgeschlagener Mailbenachrichtigung sichtbar bestätigt.
+- Chromium-Regression mit tatsächlichen Views und Editor.js-/Toast-Assets: vorher verborgenes Pflichtfeld, nachher Pflichtprüfung, UTF-8-Text, CSRF/Bezug, Freigeben/Ablehnen und dauerhafte Rückmeldungen geprüft. Bestehende Service-, Zugriffs- und View-Regressionen erfolgreich. HTTP-Anfragen ausschließlich lokal abgefangen; kein produktiver Antrag oder Mailversand.
+- Nur `app/Views/sales-assignment/request.php` und `review.php` ausliefern, danach Seite neu laden. Keine Migration oder Rechteänderung; definierte Entscheider und konfigurierte Empfänger bleiben maßgeblich. Lokal umgesetzt, nicht deployt.
+
+## 09.09.2026 – Ansprechpartner bei WeMail-Zuordnung zu Leads
+
+- Mail- und Anhangzuordnung zu bestehenden Leads enthält eine Ansprechpartner-Auswahl der gewählten Firma. Eindeutige Treffer über die genaue Absenderadresse, bei eigenen gesendeten Mails über An/CC, werden vorgeschlagen. Mehrere Kontakte mit derselben Adresse oder mehrere passende Empfänger erfordern manuelle Auswahl; die Domain allein wählt keinen Kontakt. Ohne Mailtreffer kann ein bereits vorgegebenes Leadziel seinen bestehenden Kontakt vorbelegen.
+- Firmenwechsel lädt ausschließlich deren aktive, nicht gelöschte Ansprechpartner und verwirft überholte Antworten. Bewusst gewählte Kontakte bleiben bei Lead-Suche und Fehlerweiterleitung erhalten. Die leere Auswahl behält den bisherigen Lead-Ansprechpartner bei. Reine Unternehmensdokumente erhalten keine Lead-Kontaktänderung.
+- `LeadMailContactService` bereitet Optionen/Vorschläge auf und prüft Firmenbindung sowie Verfügbarkeit serverseitig vor dem Import. Eine bestätigte Kontaktänderung wird im bestehenden Mailimport zusammen mit dem Verlauf transaktional gespeichert und auditiert. Andere Importaufrufer bleiben durch den optionalen Parameter unverändert.
+- Regressionen für eingehende/ausgehende Mails, Mehrdeutigkeiten, manuelle Vorbelegung, Firmenwechsel, Fremd-/inaktive/gelöschte Kontakte und Rollback ergänzt. Alle 359 PHP-Regressionstests, JavaScript-Interaktionstests im DOM-Modell sowie Syntax- und Diff-Prüfung erfolgreich. Keine Migration, neue Berechtigung oder externe Runtime-Quelle. Controller, Services, View und versioniertes `wemail-assignment.js` gemeinsam ausliefern. Lokal umgesetzt; kein Deployment, kein produktiver Mailimport.
+
+## 09.09.2026 – Vollständige und breitere Länderauswahl im SPOT-Editor
+
+- Ursache der fehlenden Länder behoben: Der SPOT-Baustein-Editor überschrieb den vom Controller vorbereiteten Katalog durch sieben feste Länder. Bestehende und neue LTL-/FTL-Relationen sowie zusätzliche Stopps verwenden jetzt alle konfigurierten aktiven Länder. Gespeicherte Länder außerhalb des aktiven Katalogs bleiben bei der Initialisierung erhalten.
+- Gemeinsames Länder-Dropdown auf mindestens 24 rem beziehungsweise die verfügbare Bildschirmbreite verbreitert. Lange Namen können umbrechen; am Bildschirmrand wird die Liste nach innen verschoben. Eingabefelder behalten ihre Formularbreite. Die bisherige Begrenzung auf 80 angezeigte Treffer entfällt.
+- PHP-Regression reproduziert den vorherigen Katalogverlust und prüft UTF-8-Namen sowie Länder beim Speichern/erneuten Laden. Browserregression prüft Auswahl, Bestandsschutz, neue Stopps, mehr als 80 Länder und Dropdown-Geometrie bei Desktop- und Mobilbreiten. Alle 358 PHP-Regressionstests, der lokale Chromium-Test (1280/375/320 Pixel), Syntax- und Diff-Prüfung erfolgreich.
+- View und neues Asset `offer-spot-options.js` gemeinsam ausliefern; außerdem `country-select.js`, `admin-pro.css` und `app/Admin/Layout.php` für Breite und Cache-Version. Keine Migration oder Stammdatenkorrektur erforderlich. Lokal umgesetzt, nicht deployt.
+
+## 09.09.2026 – WeMail: Firmen-Livesuche und automatische Vorbelegung
+
+- Firmenauswahl auf `/mail/assign` für Mail-/Anhang-Zuordnungen auf Livesuche umgestellt. Firmenname, Kundennummer, Ort/PLZ, UID und E-Mail sind durchsuchbar. Leads werden firmenbezogen gesucht und seitenweise nachgeladen; die globale Begrenzung auf die letzten 300 Leads entfällt.
+- Die gewählte Mail liefert eine änderbare Firmenvorbelegung über Absender beziehungsweise Empfänger ausgehender Mails und die bestehende E-Mail-/Domain-Erkennung. Mehrere erkannte Empfängerfirmen und fehlende Treffer benötigen manuelle Auswahl; vorgegebene Ziele/Firmen haben Vorrang.
+- Firma/Lead werden bei Suchtextänderungen zurückgesetzt; veraltete Antworten werden ignoriert. Serverseitige Prüfung verhindert Import in einen firmenfremden oder gelöschten Lead. Nachricht und Postfachkontext bleiben erhalten.
+- Neuer deklarativer GET-Endpunkt `/mail/assign/search` mit `customers.edit`; Datenzugriff und Auswahlregeln in benannten Services, Darstellung in View/Asset. Keine Monolith-Erweiterung, Migration oder neue externe Runtime-Quelle. Handbuch `03-microsoft-365.md` ergänzt.
+- PHP-Regressionen für Erkennung, Mehrdeutigkeiten, Firmen-/Leadfilter, Pagination, Vorbelegung, Graph-Leseparameter, Rechte und View-Escaping; JavaScript-Tests für Tastaturzugriff, überholte Antworten, Firmenwechsel, Fehler und Seitenwechsel ergänzt. Alle 357 PHP-Regressionstests, JavaScript-Interaktionstests, Syntax-, Klassenimport-, Routenrechte- und Architekturprüfung erfolgreich. Nicht deployt, kein produktiver Import.
+
+## 09.09.2026 – Lead-Detailansicht: fehlende PDO-Übergabe bei Ländernamen
+
+- TypeError aus Fehlerreferenz `LEAD-20260909-085541-8a83002f` lokal reproduziert: Die innere Länderfunktion übernahm die PDO-Verbindung der Adressfunktion nicht.
+- Adressaufbereitung in `LeadAddressOptionsService` mit ausdrücklicher PDO-Übergabe ausgelagert. Kunden- und Wenzel-Adressen im `LeadController` verwenden denselben geprüften Service. Keine neue Fachlogik im Frontcontroller oder in Übergangs-Handlern.
+- Regressionen prüfen Umlaute, Länder aus der übergebenen Datenbank, inaktive Länder, unbekannte/leere Länder, aktive und fremde Unteradressen sowie beide Controller-Aufrufer. Weitere anonyme Funktionen unter `app/` auf denselben fehlenden PDO-Kontext geprüft, ohne zusätzliche Treffer. Alle 356 PHP-Regressionstests sowie Syntax-, Klassenimport- und Architekturprüfung erfolgreich.
+- Controller und neuen Service gemeinsam ausliefern; keine Migration oder Änderung bestehender Leads erforderlich. Betriebshinweis in `01-systemueberblick.md`; lokal korrigiert, nicht deployt.
+
 ## 09.09.2026 – Outlook-Beschreibung mit Firmen-/Ansprechpartnerdaten und Links
 
 - Alle übertragenen Lead-Termine, Angebotsversand-Einträge und Wiedervorlagen enthalten kompakte Unternehmens- und Ansprechpartnerdaten sowie Links zu Firma, Ansprechpartner und Lead. Bestehende Beschreibungen/Angebotslinks bleiben erhalten. Die vorherige Entfernung interner Terminlinks ist auf Fachwunsch aufgehoben; bei Einladungen gehört der Block zur gemeinsamen Beschreibung.

@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+namespace App\Http\Controller;
+
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Services\WeMailAssignmentSelectionService;
+use Throwable;
+
+final class WeMailAssignmentLookupController
+{
+    public function search(): string
+    {
+        Auth::requireLogin();
+        Auth::requirePermission('customers.edit');
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        $kind=(string)($_GET['kind']??'customer');
+        if(!in_array($kind,['customer','lead','contact'],true)){http_response_code(400);return '{"ok":false,"items":[]}';}
+        try{
+            $result=WeMailAssignmentSelectionService::search(Database::pdo(),$kind,(string)($_GET['q']??''),(int)($_GET['customer_id']??0),(int)($_GET['page']??1));
+            return (string)json_encode(['ok'=>true]+$result,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+        }catch(Throwable $error){
+            error_log('WeMail assignment search failed: '.$error->getMessage());
+            http_response_code(500);return '{"ok":false,"items":[]}';
+        }
+    }
+}

@@ -188,18 +188,20 @@ final class LeadMailInboxController extends AbstractController
             \csrf_check();
             $targetId = (int)($_POST['target_id'] ?? 0);
             if ($targetId < 1) {
-                $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'error'=>'Bitte ein Ziel auswählen.']));
+                $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0), 'error'=>'Bitte ein Ziel auswählen.']));
             }
             try {
-                $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content);
+                $result = \App\Services\WeMailAssignmentService::assign($context, $messageId, $target, $targetId, $content, (int)($_POST['customer_id'] ?? 0), (int)($_POST['customer_contact_id'] ?? 0));
                 if ($target === 'lead') { $this->redirect('/admin/leads/show?id='.$targetId.'&mail_imported=1&documents_uploaded='.$result['count'].'#lead-documents'); }
                 $this->redirect('/admin/customers/show?id='.$targetId.'&documents_uploaded='.$result['count'].'#customer-tab-documents');
             } catch (Throwable $exception) {
-                $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'error'=>$exception->getMessage()]));
+                $this->redirect('/mail/assign?'.http_build_query($this->mailContextQuery($context) + ['message_id'=>$messageId, 'assign_to'=>$target, 'content'=>$content, 'customer_contact_id'=>(int)($_POST['customer_contact_id']??0), 'customer_id'=>(int)($_POST['customer_id']??0),'target_id'=>$targetId,'error'=>$exception->getMessage()]));
             }
         }
 
-        extract(\App\Services\WeMailAssignmentService::pageData($context, $messageId), EXTR_SKIP);
+        $assignment = \App\Services\WeMailAssignmentService::pageData($context, $messageId, $target, $selectedTargetId, (int)($_GET['customer_id'] ?? 0), isset($_GET['customer_contact_id']) ? (int)$_GET['customer_contact_id'] : null);
+        $selectedTargetId = $assignment['selectedTargetId'];
+        extract($assignment, EXTR_SKIP);
         $backUrl = $this->mailReturnUrl($context, ['message_id'=>$messageId]);
         return $this->render('mail/assign', get_defined_vars());
     }

@@ -179,6 +179,7 @@ $router->get('/admin/tools/customer-reconciliation/download', [CustomerReconcili
 $router->get('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->post('/admin/settings/customer-tags', [CustomerTagController::class, 'index'], 'customer_tags.manage');
 $router->get('/admin/customers', [CustomerController::class, 'index'], 'customers.view');
+$router->get('/admin/customers/export', [CustomerController::class, 'export'], 'customers.view');
 $router->get('/admin/customers/creation-log', [\App\Http\Controller\CustomerCreationLogController::class, 'index'], Router::SUPERADMIN);
 $router->get('/admin/customers/show', [CustomerController::class, 'show'], 'customers.view');
 $router->get('/admin/customers/offer-analysis', [CustomerController::class, 'offerAnalysis'], 'offers.analytics');
@@ -449,6 +450,7 @@ $router->post('/mail/move', [LeadMailInboxController::class, 'move'], 'customers
 $router->post('/mail/delete', [LeadMailInboxController::class, 'delete'], 'customers.edit');
 $router->get('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->post('/mail/attachments/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
+$router->get('/mail/assign/search', [\App\Http\Controller\WeMailAssignmentLookupController::class, 'search'], 'customers.edit');
 $router->get('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->post('/mail/assign', [LeadMailInboxController::class, 'assignAttachments'], 'customers.edit');
 $router->get('/admin/wemail', [LeadMailInboxController::class, 'wemail'], 'customers.edit');

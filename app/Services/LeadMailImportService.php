@@ -11,7 +11,7 @@ use App\Core\DatabaseSchema;
 
 final class LeadMailImportService
 {
-    public static function import(?int $actorId, \PDO $pdo,int $leadId,string $messageId,bool $withAttachments=true,int $connectionId=0,int $mailboxId=0,string $folderId='inbox',string $importMode='', ?string $projectRoot=null, bool $notify=true): array
+    public static function import(?int $actorId, \PDO $pdo,int $leadId,string $messageId,bool $withAttachments=true,int $connectionId=0,int $mailboxId=0,string $folderId='inbox',string $importMode='', ?string $projectRoot=null, bool $notify=true, int $customerContactId=0): array
     {
         $importMode=\App\Services\LeadMailMessageService::importMode($importMode,$withAttachments);
         $importEml=$importMode==='eml';
@@ -19,6 +19,7 @@ final class LeadMailImportService
         $importAttachments=in_array($importMode,['mail_with_attachments','attachments_only'],true);
         \App\Services\LeadMailImportSchemaService::ensure($pdo);
         $lead=\App\Services\LeadDataService::find($pdo,$leadId);
+        LeadMailContactService::validate($pdo,(int)$lead['customer_id'],$customerContactId);
         $userId=(int)($actorId ?: 0);
         $mailbox=null;
         if($connectionId>0&&$mailboxId>0){
@@ -65,7 +66,7 @@ final class LeadMailImportService
                 \App\Services\LeadDocumentStorageService::storeBytes($pdo,$leadId,$emlDate.'-'.substr($emlSubject,0,100).'.eml','message/rfc822',$emlBinary,$userId?:null,$emailImportId,['graph_message_id'=>(string)($message['id']??$messageId),'internet_message_id'=>(string)($message['internetMessageId']??''),'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress,'contains_attachments'=>!empty($message['hasAttachments'])],'outlook_mail',$projectRoot);
                 $emlSaved=1;
             }
-            $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$userId?:null,':lead_id'=>$leadId]);$pdo->commit();
+            $pdo->prepare('UPDATE leads SET updated_by=:updated_by,updated_at=NOW() WHERE id=:lead_id')->execute([':updated_by'=>$userId?:null,':lead_id'=>$leadId]);LeadMailContactService::apply($pdo,$leadId,(int)$lead['customer_id'],$customerContactId,$userId?:null);$pdo->commit();
         }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
         $attachmentsSaved=0;$attachmentErrors=[];
         if($importAttachments&&!empty($message['hasAttachments'])){

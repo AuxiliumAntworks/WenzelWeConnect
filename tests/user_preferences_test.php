@@ -34,8 +34,8 @@ foreach (['CREATE TABLE IF NOT EXISTS user_preferences', 'PRIMARY KEY (user_id, 
 foreach (['save_user_preferences', 'Persönliche Einstellungen', 'Weitere persönliche Anzeige- und Filtereinstellungen', 'user.preferences.updated', "['/admin/customers']"] as $needle) {
     if (!str_contains($profile, $needle)) throw new RuntimeException('Persönliche Einstellungen im Benutzerprofil unvollständig: '.$needle);
 }
-foreach (['UserPreferenceService::boolean', "array_key_exists('revenue_only', \$_GET)", 'CUSTOMER_REVENUE_ONLY'] as $needle) {
-    if (!str_contains($customerController, $needle)) throw new RuntimeException('Persönlicher Standard fehlt im Kundenfilter: '.$needle);
+if (str_contains($customerController, 'CUSTOMER_REVENUE_ONLY') || str_contains($customerController, 'revenueOverview')) {
+    throw new RuntimeException('Unzuverlässige Umsätze dürfen nicht für die Kundenliste herangezogen werden.');
 }
 if (!str_contains($manual, '299_user_preferences.sql') || !str_contains($manual, 'UserPreferenceService')) {
     throw new RuntimeException('Betriebshandbuch beschreibt das Präferenzsystem nicht.');

@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$controller = (string)file_get_contents($root.'/app/Http/Controller/CustomerController.php');
+$controller = (string)file_get_contents($root.'/app/Services/CustomerListService.php');
 $view = (string)file_get_contents($root.'/app/Views/customers/index.php');
 
 foreach ([
     '$customerPerPageOptions = [100, 250, 500]',
-    "\$_GET['per_page'] ?? 100",
+    "\$input['per_page'] ?? 100",
     "'allowed' => \$customerPerPageOptions",
 ] as $needle) {
     if (!str_contains($controller, $needle)) {

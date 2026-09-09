@@ -29,27 +29,29 @@ if (isset($_GET['deleted'])): ?>
     </div>
 </div>
 
-<form method="get" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-tender-list-filter">
+<form id="tenderLiveSearchForm" method="get" action="/admin/tenders" class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom w-tender-list-filter">
     <?php if ($customerId > 0): ?><input type="hidden" name="customer_id" value="<?= $customerId ?>"><?php endif; ?>
     <input type="hidden" name="page" value="1">
     <input type="hidden" name="per_page" value="<?= (int)$pagination['per_page'] ?>">
     <div class="uk-grid-small uk-flex-bottom" uk-grid>
         <div class="uk-width-expand">
-            <label>Suche</label>
-            <input class="uk-input" name="q" value="<?= \e($query) ?>" placeholder="Kunde, Titel, Kundennummer">
+            <label for="tenderLiveSearchInput">Suche</label>
+            <input class="uk-input" id="tenderLiveSearchInput" type="search" autocomplete="off" name="q" value="<?= \e($query) ?>" placeholder="Kunde, Titel, Kundennummer">
         </div>
         <div class="uk-width-1-4@m">
-            <label>Status</label>
-            <select class="uk-select" name="status"><option value=""<?= $status === '' ? ' selected' : '' ?>>Ohne gewonnene</option><option value="_all"<?= $status === '_all' ? ' selected' : '' ?>>Alle inkl. gewonnene</option><?= \App\Views\TenderRenderer::optionsHtml($statuses, $status) ?></select>
+            <label for="tenderLiveSearchStatus">Status</label>
+            <select class="uk-select" id="tenderLiveSearchStatus" name="status"><option value=""<?= $status === '' ? ' selected' : '' ?>>Ohne gewonnene</option><option value="_all"<?= $status === '_all' ? ' selected' : '' ?>>Alle inkl. gewonnene</option><?= \App\Views\TenderRenderer::optionsHtml($statuses, $status) ?></select>
         </div>
         <div class="uk-width-1-4@m">
-            <label>Sortierung</label>
-            <select class="uk-select" name="sort"><?= \App\Views\TenderRenderer::optionsHtml($sortOptions, $sort) ?></select>
+            <label for="tenderLiveSearchSort">Sortierung</label>
+            <select class="uk-select" id="tenderLiveSearchSort" name="sort"><?= \App\Views\TenderRenderer::optionsHtml($sortOptions, $sort) ?></select>
         </div>
-        <div class="w-tender-list-filter__actions"><button class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default" href="/admin/tenders?_filter_reset=1"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
+        <div class="w-tender-list-filter__actions"><button type="submit" class="uk-button uk-button-default"><span uk-icon="search"></span> Filtern</button><a class="uk-button uk-button-default" href="/admin/tenders?_filter_reset=1" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div>
     </div>
 </form>
 
+<p id="tenderLiveSearchFeedback" class="w-small w-muted" role="status" aria-live="polite"></p>
+<div id="tenderLiveSearchResults" data-total="<?= (int)$total ?>" aria-busy="false">
 <?= \wenzel_admin_pagination_controls($pagination) ?>
 <?php
 $personInitials = static function (string $name): string {
@@ -131,6 +133,8 @@ $personAvatar = static function (string $name, string $roleClass, string $emptyL
     <?php if (!$rows): ?><div class="w-empty">Keine Ausschreibungen für die gewählten Filter gefunden.</div><?php endif; ?>
 </section>
 <?= \wenzel_admin_pagination_controls($pagination) ?>
+</div>
+<script src="/assets/admin/tender-list.js?v=1" defer></script>
 
 <style>
 .w-tender-list-filter__actions{display:flex;gap:8px;flex-wrap:wrap}

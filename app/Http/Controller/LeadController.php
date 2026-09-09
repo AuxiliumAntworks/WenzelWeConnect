@@ -692,40 +692,9 @@ final class LeadController extends AbstractController
                 \App\Services\LeadSchemaService::ensureDocuments($pdo);
                 $leadDocuments=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId);
                 $followupUsers=$pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
-                $leadAddressOptionsForCustomer=static function(PDO $pdo,array $customer):array{
-                    $addresses=[];
-                    $customerId=(int)($customer['id']??$customer['customer_id']??0);
-                    $countryLabel=static function(string $code):string{
-                        $code=strtoupper(trim($code));
-                        if($code===''){return '';}
-                        $label=is_callable([\App\Services\CountryCatalogService::class, 'name']) ? \App\Services\CountryCatalogService::name($pdo, $code) : $code;
-                        $label=preg_replace('/\s*\('.preg_quote($code,'/').'\)\s*$/','',trim((string)$label)) ?? trim((string)$label);
-                        return $label!=='' ? $label : $code;
-                    };
-                    $mainAddressParts=array_values(array_filter([trim((string)($customer['street']??$customer['customer_street']??'')),trim((string)($customer['zip']??$customer['customer_zip']??'').' '.(string)($customer['city']??$customer['customer_city']??'')),$countryLabel((string)($customer['country_code']??$customer['customer_country_code']??''))],static fn($v)=>$v!==''));
-                    if($mainAddressParts){$addresses[]=['id'=>'main-'.$customerId,'customer_address_id'=>null,'customer_id'=>$customerId,'label'=>'Hauptadresse','type'=>'main','value'=>implode(', ',$mainAddressParts),'formatted'=>implode(', ',$mainAddressParts)];}
-                    if($customerId<1 || !db_table_exists($pdo,'customer_addresses')){return $addresses;}
-                    $addressCols=db_table_columns($pdo,'customer_addresses');
-                    $addressActiveSql=isset($addressCols['is_active']) ? ' AND COALESCE(is_active,1)=1' : '';
-                    $addressOrder=isset($addressCols['is_default']) ? 'is_default DESC,address_type,city,label' : 'address_type,city,label';
-                    $addressStmt=$pdo->prepare('SELECT id,customer_id,address_type,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=:customer_id'.$addressActiveSql.' ORDER BY '.$addressOrder);
-                    $addressStmt->execute([':customer_id'=>$customerId]);
-                    $typeLabels=['project'=>'Projektadresse','branch'=>'Niederlassung','shipping'=>'Lieferadresse','delivery'=>'Zustelladresse','loading'=>'Abholadresse','billing'=>'Rechnungsadresse','warehouse'=>'Lageradresse','other'=>'Weitere Adresse','main'=>'Hauptadresse'];
-                    foreach($addressStmt->fetchAll() ?: [] as $addressRow){
-                        $parts=array_values(array_filter([trim((string)($addressRow['street']??'')),trim((string)($addressRow['zip']??'').' '.(string)($addressRow['city']??'')),$countryLabel((string)($addressRow['country_code']??''))],static fn($v)=>$v!==''));
-                        if(!$parts)continue;
-                        $type=(string)($addressRow['address_type']??'other');
-                        $typeLabel=$typeLabels[$type]??'Adresse';
-                        $customLabel=trim((string)($addressRow['label']??''));
-                        $label=$customLabel!==''?$typeLabel.' · '.$customLabel:$typeLabel;
-                        $formatted=implode(', ',$parts);
-                        $addresses[]=['id'=>(int)$addressRow['id'],'customer_address_id'=>(int)$addressRow['id'],'customer_id'=>$customerId,'label'=>$label,'type'=>$type,'value'=>$formatted,'formatted'=>$formatted];
-                    }
-                    return $addresses;
-                };
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];
-                $customerAddressOptions=$leadAddressOptionsForCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
+                $customerAddressOptions=\App\Services\LeadAddressOptionsService::forCustomer($pdo,['id'=>(int)($lead['customer_id']??0),'name'=>(string)($lead['customer_name']??''),'street'=>(string)($lead['customer_street']??''),'zip'=>(string)($lead['customer_zip']??''),'city'=>(string)($lead['customer_city']??''),'country_code'=>(string)($lead['customer_country_code']??'')]);
                 $leadEditCustomerAddresses=$customerAddressOptions;
                 $followupAddressGroups[]=['label'=>'Kundenadressen','items'=>$customerAddressOptions];
                 $followupAddressOptions=$customerAddressOptions;
@@ -736,7 +705,7 @@ final class LeadController extends AbstractController
                     $wenzelCustomer=$wenzelStmt->fetch() ?: null;
                 }
                 if($wenzelCustomer){
-                    $wenzelAddressOptions=$leadAddressOptionsForCustomer($pdo,$wenzelCustomer);
+                    $wenzelAddressOptions=\App\Services\LeadAddressOptionsService::forCustomer($pdo,$wenzelCustomer);
                     if($wenzelAddressOptions){
                         $followupAddressGroups[]=['label'=>'Wenzel-Adressen (Kundennummer 1424)','items'=>$wenzelAddressOptions];
                         $followupAddressOptions=array_merge($followupAddressOptions,$wenzelAddressOptions);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 $view = (string)file_get_contents(__DIR__.'/../app/Views/customers/show.php');
 $listView = (string)file_get_contents(__DIR__.'/../app/Views/leads/index.php');
 $controller = (string)file_get_contents(__DIR__.'/../app/Http/Controller/LeadController.php');
-$legacy = (string)file_get_contents(__DIR__.'/../public/index.php');
+$legacy = (string)file_get_contents(__DIR__.'/../app/Services/AdminFilterRouteService.php');
 $helpers = (string)file_get_contents(__DIR__.'/../app/Helpers/helpers.php');
 
 foreach (['customerLeadOwnerOptions', 'customerLeadOwnerFilter', 'Alle Verantwortlichen', 'Nicht zugewiesen', 'data-owner=', 'ownerVal', '[q,type,status,owner]'] as $needle) {

@@ -262,18 +262,6 @@
         );
         $spotDispatcherSource = trim((string)($blockData['spot_dispatcher_source'] ?? ''));
         $spotPriceRequestId = (int)($blockData['spot_price_request_id'] ?? 0);
-        $countryOptions = [];
-
-        if (!$countryOptions) { $countryOptions = ['AT'=>'Österreich','DE'=>'Deutschland','SI'=>'Slowenien','IT'=>'Italien','HU'=>'Ungarn','CZ'=>'Tschechien','SK'=>'Slowakei']; }
-        $countrySelectHtml = static function(string $name, string $selected = 'AT') use ($countryOptions): string {
-            $selected = strtoupper(trim($selected !== '' ? $selected : 'AT'));
-            $html = '<select class="uk-select js-country-select" data-country-select="1" name="'.e($name).'">';
-            foreach ($countryOptions as $code=>$label) {
-                $code = strtoupper((string)$code);
-                $html .= '<option value="'.e($code).'"'.selected($selected, $code).'>'.e((string)$label).'</option>';
-            }
-            return $html.'</select>';
-        };
         $countryOptionsJs = '';
         foreach ($countryOptions as $code=>$label) { $code = strtoupper((string)$code); $countryOptionsJs .= '<option value="'.e($code).'"'.($code === 'AT' ? ' selected' : '').'>'.e((string)$label).'</option>'; }
         $typeSelectHtml = static function(string $selected = 'ltl'): string {
@@ -358,19 +346,13 @@
         foreach ($loadingUnits as $code=>$label) { $optionsHtml .= '<option value="'.e((string)$code).'">'.e((string)$label).'</option>'; }
         $spotLoadingUnitOptionsJson = json_encode($optionsHtml, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         $spotCountryOptionsJson = json_encode($countryOptionsJs, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
+        echo '<script src="/assets/admin/offer-spot-options.js?v=1"></script>';
         echo <<<HTML
 <script>(function(){
   const luOpts={$spotLoadingUnitOptionsJson};
   const countryOpts={$spotCountryOptionsJson};
   function hydrateSpotOptions(root){
-    root=root||document;
-    root.querySelectorAll('select.js-spot-lazy-options').forEach(function(sel){
-      if(sel.dataset.spotOptionsHydrated==='1')return;
-      var selected=String(sel.dataset.selected||sel.value||'');
-      sel.innerHTML=sel.dataset.spotOptions==='country'?countryOpts:luOpts;
-      if(selected!==''){sel.value=selected;}
-      sel.dataset.spotOptionsHydrated='1';
-    });
+    window.WenzelSpotOptions.hydrate(root||document,countryOpts,luOpts);
   }
   hydrateSpotOptions(document);
   const ltlWrap=document.getElementById("spotLtlRelations");
@@ -461,7 +443,7 @@
   }
   function stopRowHtml(prefix,idx,side,stopIdx,country,zip){
     const base=prefix+"["+idx+"]["+side+"_stops]["+stopIdx+"]";
-    const options=countryOpts.replace(/ selected/g,"").replace('value=\"'+escAttr(country||"AT")+'\"','value=\"'+escAttr(country||"AT")+'\" selected');
+    const options=window.WenzelSpotOptions.countryHtml(countryOpts,country||"AT");
     return "<div class=\"js-spot-stop uk-card uk-card-default uk-card-body uk-padding-small\" style=\"border-radius:12px\"><div class=\"uk-grid-small uk-flex-bottom\" uk-grid><div class=\"uk-width-1-4@m\"><label>Bezeichnung / Firma</label><input class=\"uk-input\" name=\""+base+"[name]\" placeholder=\"optional\"></div><div class=\"uk-width-1-4@m\"><label>Straße</label><input class=\"uk-input\" name=\""+base+"[street]\" placeholder=\"optional\"></div><div class=\"uk-width-1-6@m\"><label>Land</label><select class=\"uk-select js-country-select\" data-country-select=\"1\" name=\""+base+"[country]\">"+options+"</select></div><div class=\"uk-width-1-6@m\"><label>PLZ</label><input class=\"uk-input\" name=\""+base+"[zip]\" value=\""+escAttr(zip||"")+"\" placeholder=\"PLZ\"></div><div class=\"uk-width-expand@m\"><label>Ort</label><input class=\"uk-input\" name=\""+base+"[city]\" placeholder=\"Ort\"></div><div class=\"uk-width-auto@m\"><button type=\"button\" class=\"uk-button uk-button-default js-spot-stop-remove\">×</button></div></div></div>";
   }
   function stopEditorHtml(prefix,idx,side,country,zip){

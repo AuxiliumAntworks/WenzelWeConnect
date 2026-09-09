@@ -1,6 +1,6 @@
 <?php \page_start('Außendienst-Änderungsanforderungen','Angeforderte Zuordnungen prüfen und entscheiden.'); ?>
-<?php if($saved): ?><div class="uk-alert-success" uk-alert>Entscheidung gespeichert.</div><?php endif; ?>
-<?php if($error!==''): ?><div class="uk-alert-danger" uk-alert><?= e($error) ?></div><?php endif; ?>
+<?php if($saved): ?><div class="uk-alert-success" uk-alert data-w-toast-ignore="1">Entscheidung gespeichert.</div><?php endif; ?>
+<?php if($error!==''): ?><div class="uk-alert-danger" uk-alert data-w-toast-ignore="1"><?= e($error) ?></div><?php endif; ?>
 <h2>Änderungsanforderungen</h2>
 <?php if(!$requests): ?><p>Keine Anforderungen vorhanden.</p><?php endif; ?>
 <?php foreach($requests as $request): ?>
@@ -15,9 +15,9 @@
 <?php if($request['notification_status']!=='sent'): ?><p class="uk-text-warning">Benachrichtigung ausstehend/fehlgeschlagen: <?= e((string)$request['notification_error']) ?></p><?php endif; ?>
 <?php if($request['status']==='pending'): ?>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="request_id" value="<?= (int)$request['id'] ?>">
-<label>Entscheidungskommentar</label><textarea class="uk-textarea" name="decision_note" maxlength="4000"></textarea>
-<button class="uk-button w-primary uk-margin-small-top" name="action" value="approve">Freigeben und Zuordnung ändern</button>
-<button class="uk-button uk-button-default uk-margin-small-top" name="action" value="reject">Ablehnen</button>
+<label>Entscheidungskommentar</label><textarea data-editorjs="off" data-plain-text="1" class="uk-textarea" name="decision_note" maxlength="4000"></textarea>
+<button type="submit" class="uk-button w-primary uk-margin-small-top" name="action" value="approve">Freigeben und Zuordnung ändern</button>
+<button type="submit" class="uk-button uk-button-default uk-margin-small-top" name="action" value="reject">Ablehnen</button>
 </form>
 <?php elseif(!empty($request['decision_note'])): ?><p><?= nl2br(e((string)$request['decision_note'])) ?></p><?php endif; ?>
 </section>

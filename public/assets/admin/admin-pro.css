@@ -793,7 +793,15 @@ pre,.w-debug,code{
   padding:8px 10px;
 }
 .w-country-combobox-list{
+  right:auto;
+  width:max(100%,24rem);
+  box-sizing:border-box;
   max-width:calc(100vw - 32px);
+}
+.w-country-combobox-option{white-space:normal;overflow-wrap:anywhere;}
+
+@media(min-width:761px){
+  .w-actionbar.w-customer-list-toolbar > label.w-mobile-list-filter-toggle{display:none!important;}
 }
 
 @media(max-width:1200px){

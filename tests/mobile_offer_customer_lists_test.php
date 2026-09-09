@@ -24,7 +24,7 @@ foreach (['w-mobile-offer-summary', 'w-mobile-offer-card-link', 'w-mobile-offer-
     }
 }
 
-foreach (['w-mobile-customer-summary', 'w-mobile-list-summary__tags', 'Umsatz gesamt', 'SN/TL'] as $needle) {
+foreach (['w-mobile-customer-summary', 'w-mobile-list-summary__tags', 'Außendienst', 'Angelegt am', 'SN/TL'] as $needle) {
     if (!str_contains($customerView, $needle)) {
         throw new RuntimeException('Mobile Kundenzusammenfassung fehlt: '.$needle);
     }

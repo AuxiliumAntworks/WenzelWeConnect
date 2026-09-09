@@ -8,7 +8,7 @@ if ($publicSource === false || $controllerSource === false) {
     fwrite(STDERR, "Logging-Quellen konnten nicht gelesen werden.\n");
     exit(1);
 }
-$source = $publicSource.$controllerSource;
+$source = $publicSource.$controllerSource.file_get_contents(__DIR__.'/../app/Services/AdminFilterRouteService.php');
 
 $required = [
     "(cl.before_data IS NOT NULL AND cl.before_data <> \"\") AS has_before_data",

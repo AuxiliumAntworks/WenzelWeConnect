@@ -1936,3 +1936,17 @@ $calendarDescription = (string)file_get_contents($root.'/app/Views/LeadCalendarD
 if (preg_match('/Database::|->(?:query|prepare|execute)\s*\(|\$pdo\b/', $calendarDescription)) {
     $fail('Outlook-Beschreibung benötigt vorbereitete Kontaktdaten.');
 }
+
+$leadAddressOptions = (string)file_get_contents($root.'/app/Services/LeadAddressOptionsService.php');
+if ($leadAddressOptions === '' || preg_match('/\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b|Database::pdo|Auth::|\bdb_table_(?:exists|columns)\s*\(/', $leadAddressOptions)) {
+    $fail('Lead-Adressauswahl benötigt eine ausdrücklich übergebene PDO-Verbindung.');
+}
+
+$assignmentSelection = (string)file_get_contents($root.'/app/Services/WeMailAssignmentSelectionService.php');
+if (preg_match('/\$_(?:POST|GET|REQUEST|SESSION|SERVER)\b|Database::pdo|Auth::/', $assignmentSelection)) {
+    $fail('WeMail-Firmenauswahl benötigt explizite PDO-/Nachrichten-/Auswahldaten.');
+}
+$assignmentLookup = (string)file_get_contents($root.'/app/Http/Controller/WeMailAssignmentLookupController.php');
+if (preg_match('/->(?:query|prepare|exec)\s*\(/', $assignmentLookup)) {
+    $fail('WeMail-Lookupcontroller darf keinen Datenzugriff enthalten.');
+}
