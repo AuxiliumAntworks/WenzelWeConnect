@@ -698,7 +698,7 @@ final class LeadController extends AbstractController
                     $countryLabel=static function(string $code):string{
                         $code=strtoupper(trim($code));
                         if($code===''){return '';}
-                        $label=function_exists('country_name_for_code') ? country_name_for_code($code) : $code;
+                        $label=is_callable([\App\Services\CountryCatalogService::class, 'name']) ? \App\Services\CountryCatalogService::name($pdo, $code) : $code;
                         $label=preg_replace('/\s*\('.preg_quote($code,'/').'\)\s*$/','',trim((string)$label)) ?? trim((string)$label);
                         return $label!=='' ? $label : $code;
                     };

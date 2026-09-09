@@ -263,7 +263,7 @@
         $spotDispatcherSource = trim((string)($blockData['spot_dispatcher_source'] ?? ''));
         $spotPriceRequestId = (int)($blockData['spot_price_request_id'] ?? 0);
         $countryOptions = [];
-        try { $countryOptions = country_options(true); } catch (Throwable) { $countryOptions = []; }
+
         if (!$countryOptions) { $countryOptions = ['AT'=>'Österreich','DE'=>'Deutschland','SI'=>'Slowenien','IT'=>'Italien','HU'=>'Ungarn','CZ'=>'Tschechien','SK'=>'Slowakei']; }
         $countrySelectHtml = static function(string $name, string $selected = 'AT') use ($countryOptions): string {
             $selected = strtoupper(trim($selected !== '' ? $selected : 'AT'));
@@ -816,7 +816,7 @@ HTML;
         echo '<div class="uk-width-1-1"><label>Tabellen-Zeilen</label><textarea class="uk-textarea" data-editorjs="off" rows="7" name="table_rows_text" placeholder="Wert 1 | Wert 2 | Wert 3">'.e(\App\Services\OfferBlockTextParser::rowsToText($blockData['table_rows'] ?? [])).'</textarea><div class="w-small w-muted">Eine Zeile je Tabellenzeile. Spalten mit <code>|</code> trennen.</div></div>';
     }
     if ($editorKind === 'destination') {
-        echo \App\Views\OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock);
+        echo \App\Views\OfferDestinationRenderer::editorHtml($blockData, (int)$offerCustomerIdForBlock, $countryOptions);
     }
     if ($editorKind === 'warehouse_logistics') {
         echo \App\Views\OfferWarehouseRenderer::formHtml((isset($blockData['warehouse']) && is_array($blockData['warehouse'])) ? $blockData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($blockData));

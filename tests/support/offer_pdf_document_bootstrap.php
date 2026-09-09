@@ -2,9 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/offer_customer_terms_bootstrap.php';
 
-function country_name_for_code(?string $code): string {
-    return ['AT'=>'Österreich (AT)', 'AX'=>'Åland (AX)', 'PL'=>'Polen (PL)', ''=>''][$code ?? ''] ?? (string)$code;
-}
+require_once __DIR__.'/country_catalog_bootstrap.php';
 
 function pdfDocumentTestOffer(array $overrides = []): array {
     return $overrides + ['id'=>10, 'customer_id'=>10, 'customer_contact_id'=>301,

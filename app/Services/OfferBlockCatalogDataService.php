@@ -17,7 +17,7 @@ final class OfferBlockCatalogDataService
         $hasSectorColumn=OfferBlockSectorSchemaService::hasLegacyColumn($pdo);
         $hasSectorTable=OfferBlockSectorSchemaService::tableExists($pdo, 'offer_block_sectors');
         $hasSectorJoin = $hasSectorColumn && $hasSectorTable;
-    
+
         $filterQ = trim((string)($_GET['q'] ?? ''));
         $filterCategory = 0;
         $filterGroup = trim((string)($_GET['group_code'] ?? ''));
@@ -25,7 +25,7 @@ final class OfferBlockCatalogDataService
         $filterType = ''; // Fachtyp wird automatisch abgeleitet und nicht manuell gefiltert.
         $filterStatus = trim((string)($_GET['status'] ?? ''));
         $filterStandard = trim((string)($_GET['standard'] ?? ''));
-    
+
         $where = [];
         $params = [];
         if ($filterQ !== '') {
@@ -93,7 +93,7 @@ final class OfferBlockCatalogDataService
         } elseif ($filterStandard === 'without') {
             $where[] = "(COALESCE(b.default_title,'') = '' AND COALESCE(b.default_content,'') = '' AND COALESCE(b.default_data_json,'') = '')";
         }
-    
+
         $sectorSqlSelect = $hasSectorColumn ? ', b.sector_code' : ', \'general\' AS sector_code';
         $sectorSqlSelect .= $hasSectorJoin ? ', s.name AS sector_name' : ', \'Allgemein\' AS sector_name';
         $sectorSqlJoin = ($hasSectorColumn && $hasSectorTable) ? ' LEFT JOIN offer_block_sectors s ON s.code=b.sector_code' : '';
@@ -105,7 +105,7 @@ final class OfferBlockCatalogDataService
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $blocks = \App\Services\OfferBlockOrderingService::sortTemplates($stmt->fetchAll());
-    
+
         $allBlocksWhere = (db_column_exists('offer_blocks', 'deleted_at') && $filterStatus !== 'deleted') ? ' WHERE b.deleted_at IS NULL' : '';
         $allBlocks=$pdo->query('SELECT b.*, c.name AS category_name'.$sectorSqlSelect.' FROM offer_blocks b JOIN offer_block_categories c ON c.id=b.category_id'.$sectorSqlJoin.$allBlocksWhere.' ORDER BY b.default_display_number,b.sort_order,c.sort_order,b.name')->fetchAll();
         $allBlocks=\App\Services\OfferBlockOrderingService::sortTemplates($allBlocks);
@@ -117,7 +117,7 @@ final class OfferBlockCatalogDataService
             if (!empty($metricBlock['is_repeatable'])) { $repeatableBlocks++; }
             if (trim((string)($metricBlock['default_title'] ?? '')) !== '' || trim((string)($metricBlock['default_content'] ?? '')) !== '' || trim((string)($metricBlock['default_data_json'] ?? '')) !== '') { $standardBlocks++; }
         }
-    
+
         $editId=(int)($_GET['edit'] ?? 0);
         $editBlock=null;
         foreach($allBlocks as $candidate) { if ((int)$candidate['id'] === $editId) { $editBlock = $candidate; break; } }
@@ -165,6 +165,7 @@ final class OfferBlockCatalogDataService
             }
         }
 
+        $countryOptions = CountryCatalogService::options($pdo);
         return get_defined_vars();
     }
 }

@@ -23,7 +23,7 @@ final class SpotPriceRequestRenderer
 
     public static function countrySelectHtml(string $name, mixed $value = 'AT', string $attrs = ''): string {
         $selected = \App\Services\SpotPriceRequestService::firstCountryCode($value, 'AT');
-        return country_select_html($name, $selected, false, false, '', $attrs);
+        return \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options(\App\Core\Database::pdo()), $name, $selected, false, false, '', $attrs);
     }
 
     public static function loadingUnitSelectHtml(array $loadingUnitLabels, string $name, string $selected = '', string $attrs = ''): string {
@@ -44,7 +44,7 @@ final class SpotPriceRequestRenderer
             .'<div class="uk-width-1-4@m"><label>Bezeichnung / Firma</label><input class="uk-input" name="'.e($name).'[name]" value="'.e($stop['name']).'" placeholder="optional"></div>'
             .'<div class="uk-width-1-4@m"><label>Straße</label><input class="uk-input" name="'.e($name).'[street]" value="'.e($stop['street']).'" placeholder="optional"></div>'
             .'<div class="uk-width-1-6@m"><label>Land</label>'.($compactOptions
-                ? '<select class="uk-select js-country-select js-spot-lazy-options" data-country-select="1" data-spot-options="country" data-selected="'.e((string)$stop['country']).'" name="'.e($name).'[country]"><option value="'.e((string)$stop['country']).'" selected>'.e(country_name_for_code((string)$stop['country'])).'</option></select>'
+                ? '<select class="uk-select js-country-select js-spot-lazy-options" data-country-select="1" data-spot-options="country" data-selected="'.e((string)$stop['country']).'" name="'.e($name).'[country]"><option value="'.e((string)$stop['country']).'" selected>'.e(\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), (string)$stop['country'])).'</option></select>'
                 : \App\Services\SpotPriceRequestRenderer::countrySelectHtml($name.'[country]', $stop['country']))
             .'</div>'
             .'<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="'.e($name).'[zip]" value="'.e($stop['zip']).'" placeholder="PLZ"></div>'

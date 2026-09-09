@@ -9,7 +9,7 @@ final class LeadAppointmentSnapshotService
 {
     public static function snapshot(PDO $pdo,int $leadId): array {
         if($leadId<1) return [];
-        $st=$pdo->prepare('SELECT id,customer_id,offer_id,responsible_user_id,lead_type_code,subject,location,is_teams_meeting,description,start_at,end_at,source FROM leads WHERE id=:lead_id LIMIT 1');
+        $st=$pdo->prepare('SELECT id,customer_id,customer_contact_id,offer_id,responsible_user_id,lead_type_code,subject,location,is_teams_meeting,description,start_at,end_at,source FROM leads WHERE id=:lead_id LIMIT 1');
         $st->execute([':lead_id'=>$leadId]);
         $lead=$st->fetch();
         if(!$lead) return [];
@@ -29,6 +29,7 @@ final class LeadAppointmentSnapshotService
         $description=trim(str_replace(["\r\n","\r"],["\n","\n"],\App\Services\LeadContentService::text($lead['description']??'')));
         return [
             'customer_id'=>(int)($lead['customer_id']??0),
+            'customer_contact_id'=>(int)($lead['customer_contact_id']??0),
             'offer_id'=>(int)($lead['offer_id']??0),
             'responsible_user_id'=>(int)($lead['responsible_user_id']??0),
             'lead_type_code'=>trim((string)($lead['lead_type_code']??'')),

@@ -31,7 +31,7 @@ final class OfferPdfDocumentService
     }
 
     public static function coverCountryName(?string $code): string {
-        $label = trim(country_name_for_code($code));
+        $label = trim(\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $code));
         if ($label === '') { return ''; }
         $label = preg_replace('/\s*\([A-Z]{2}\)\s*$/u', '', $label) ?? $label;
         return trim($label);

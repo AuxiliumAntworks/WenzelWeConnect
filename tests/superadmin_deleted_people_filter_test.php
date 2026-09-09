@@ -7,7 +7,7 @@ $sources = [
     'contact view' => file_get_contents($root.'/app/Views/settings/contacts.php'),
     'user controller' => file_get_contents($root.'/app/Http/Controller/SystemAdministrationController.php'),
     'user view' => file_get_contents($root.'/app/Views/system/users.php'),
-    'user editor' => file_get_contents($root.'/app/Services/RouteHandlers/users-edit.php').file_get_contents($root.'/app/Views/users/edit.php'),
+    'user editor' => file_get_contents($root.'/app/Services/UserAccountEditorService.php').file_get_contents($root.'/app/Views/users/edit.php'),
 ];
 
 foreach ($sources as $label => $source) {

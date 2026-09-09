@@ -1,17 +1,58 @@
 <?php
-
+declare(strict_types=1);
 namespace App\Http\Controller;
 
-use App\Services\RouteHandlerService;
+use App\Auth\Auth;
+use App\Core\Audit;
+use App\Core\Database;
+use App\Services\AfterLoginRedirectService;
+use App\Services\DevicePairingService;
+use App\Services\MicrosoftLoginFlowService;
+use App\Services\UserInvitationAcceptanceService;
 
-final class AuthenticationController
+final class AuthenticationController extends AbstractController
 {
-    private RouteHandlerService $service;
-    public function __construct() { $this->service = new RouteHandlerService(); }
-    public function microsoftStart(): void { $this->service->handle('microsoft-login-start'); }
-    public function microsoftCallback(): void { $this->service->handle('microsoft-login-callback'); }
-    public function twoFactor(): void { $this->service->handle('two-factor-redirect'); }
-    public function logout(): void { $this->service->handle('logout'); }
-    public function inviteLogin(): void { $this->service->handle('login-invite'); }
-    public function devicePairing(): void { $this->service->handle('device-pairing'); }
+    public function microsoftStart(): void
+    {
+        $this->redirect(MicrosoftLoginFlowService::start(Database::pdo(), $_SERVER, $_SESSION));
+    }
+    public function microsoftCallback(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) { session_regenerate_id(true); }
+        $pdo = Database::pdo();
+        $result = MicrosoftLoginFlowService::callback($pdo, $_GET, $_SERVER, $_SESSION);
+        $this->redirect($result['next'] ?? AfterLoginRedirectService::resolve($pdo, (int)($_SESSION['user_id'] ?? 0), Auth::can('customers.edit'), Auth::consumeIntendedUrl('')));
+    }
+    public function twoFactor(): void { $this->redirect('/admin/login'); }
+    public function logout(): void
+    {
+        Audit::log('logout', \current_user_id());
+        session_destroy();
+        $this->redirect('/admin/login');
+    }
+    public function inviteLogin(): void
+    {
+        $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+        if ($isPost) { \csrf_check(); }
+        $result = UserInvitationAcceptanceService::process(Database::pdo(), trim((string)($_GET['token'] ?? $_POST['token'] ?? '')), $isPost ? $_POST : null);
+        if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
+        echo $this->render('auth/invitation', $result['data']);
+    }
+    public function devicePairing(): void
+    {
+        $pdo = Database::pdo();
+        $token = trim((string)($_GET['token'] ?? ''));
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+            \csrf_check();
+            $body = json_decode((string)file_get_contents('php://input'), true);
+            $result = DevicePairingService::register($pdo, $token, is_array($body) ? $body : [], $_SERVER, $_SESSION);
+            $status = (int)($result['status'] ?? 200);
+            unset($result['status']);
+            http_response_code($status);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return;
+        }
+        echo $this->render('auth/device-pairing', DevicePairingService::pageData($pdo, $token, $_SESSION));
+    }
 }

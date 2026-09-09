@@ -116,21 +116,11 @@ final class OfferSettingsController extends AbstractController
 
     public function countryRegions(): void
     {
-        $pdo=Database::pdo();
-        if(!db_table_exists($pdo,'freight_country_regions')){echo $this->render('settings/migration-required',['title'=>'Bundesländer & Regionen','subtitle'=>'Regionen je Land zentral verwalten.','migration'=>'176']);return;}
-        if(($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST'){
-            csrf_check();$id=(int)($_POST['id'] ?? 0);$country=strtoupper(substr(trim((string)($_POST['country_code'] ?? '')),0,2));$code=trim((string)($_POST['region_code'] ?? ''));$name=trim((string)($_POST['name'] ?? ''));
-            if($country===''||$code===''||$name===''){redirect('/admin/settings/country-regions?error=missing');}
-            $data=[':country'=>$country,':code'=>$code,':name'=>$name,':active'=>isset($_POST['is_active'])?1:0,':sort'=>(int)($_POST['sort_order'] ?? 100)];
-            if($id>0){$data[':id']=$id;$pdo->prepare('UPDATE freight_country_regions SET country_code=:country,region_code=:code,name=:name,is_active=:active,sort_order=:sort,updated_at=NOW() WHERE id=:id')->execute($data);}
-            else{$pdo->prepare('INSERT INTO freight_country_regions (country_code,region_code,name,is_active,sort_order,created_at,updated_at) VALUES (:country,:code,:name,:active,:sort,NOW(),NOW()) ON DUPLICATE KEY UPDATE name=VALUES(name),is_active=VALUES(is_active),sort_order=VALUES(sort_order),updated_at=NOW()')->execute($data);}
-            redirect('/admin/settings/country-regions?saved=1&country='.rawurlencode($country));
-        }
-        $country=strtoupper(substr(trim((string)($_GET['country'] ?? 'AT')),0,2));$edit=null;$editId=(int)($_GET['edit'] ?? 0);
-        if($editId>0){$stmt=$pdo->prepare('SELECT * FROM freight_country_regions WHERE id=:id');$stmt->execute([':id'=>$editId]);$edit=$stmt->fetch()?:null;if($edit){$country=(string)$edit['country_code'];}}
-        $form=$edit ?: ['id'=>0,'country_code'=>$country,'region_code'=>'','name'=>'','is_active'=>1,'sort_order'=>100];
-        $stmt=$pdo->prepare('SELECT * FROM freight_country_regions WHERE country_code=:country ORDER BY is_active DESC,sort_order,name');$stmt->execute([':country'=>$country]);
-        echo $this->render('settings/country-regions',['country'=>$country,'form'=>$form,'rows'=>$stmt->fetchAll()?:[]]);
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { \csrf_check(); }
+        $result = \App\Services\CountryRegionSettingsService::process(Database::pdo(), $_GET, $_POST, $_SERVER);
+        if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
+        if (isset($result['migration'])) { echo $this->render('settings/migration-required', ['title'=>'Bundesländer & Regionen', 'subtitle'=>'Regionen je Land zentral verwalten.', 'migration'=>$result['migration']]); return; }
+        echo $this->render('settings/country-regions', $result['data']);
     }
 
     public function globalVariables(): void
@@ -528,7 +518,7 @@ final class OfferSettingsController extends AbstractController
         }
 
         $countryOptions = [];
-        try { $countryOptions = country_options(true); } catch (Throwable) { $countryOptions = []; }
+        try { $countryOptions = \App\Services\CountryCatalogService::options(\App\Core\Database::pdo(), true); } catch (Throwable) { $countryOptions = []; }
         foreach ($sets as $s) {
             $cc = strtoupper(trim((string)($s['country_code'] ?? '')));
             if ($cc !== '' && !isset($countryOptions[$cc])) { $countryOptions[$cc] = $cc; }
@@ -701,6 +691,7 @@ final class OfferSettingsController extends AbstractController
         catch (Throwable) { $freightPalletTypes = []; }
         $basisPalletTypes = $lines && $zones && $customerRows
             ? \App\Services\LoadEquipmentCatalogService::freightPalletRows($pdo) : [];
+        $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo (new \App\Views\ViewRenderer())->render('offers/freight', get_defined_vars());
         exit;
         } catch (Throwable $e) {
@@ -1161,6 +1152,7 @@ final class OfferSettingsController extends AbstractController
             $zonePlzMap = \App\Services\FreightZoneLabelService::forZones($pdo, array_map(fn($z) => (int)$z['id'], $zones));
         }
         $palletTypeOptions = \App\Services\LoadEquipmentCatalogService::activePalletRows($pdo);
+        $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo $this->render('settings/tariff-matrix', get_defined_vars());
     }
     public function legacyTariffMatrix(): never { $this->redirect('/admin/settings/tariff-matrix'); }
@@ -1212,6 +1204,7 @@ final class OfferSettingsController extends AbstractController
             $sets=$pdo->query('SELECT s.*, COUNT(DISTINCT z.id) AS zone_count, COUNT(DISTINCT r.id) AS row_count FROM freight_tariff_sets s LEFT JOIN freight_tariff_zones z ON z.tariff_set_id=s.id LEFT JOIN freight_tariff_price_rows r ON r.tariff_set_id=s.id GROUP BY s.id ORDER BY s.country_code,s.pallet_type_code,s.max_weight_from_kg,s.name')->fetchAll();
             if (db_table_exists($pdo, 'freight_pallet_types')) { \App\Services\FreightPalletSchemaService::ensureShortLabel($pdo); }
             $palletTypeOptionsForClone = db_table_exists($pdo, 'freight_pallet_types') ? $pdo->query('SELECT * FROM freight_pallet_types WHERE is_active=1 ORDER BY sort_order, name')->fetchAll() : [];
+        $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo $this->render('settings/matrix-admin', get_defined_vars());
     }
     public function priceAdjustments(): void { (new OfferPriceAdjustmentSettingsService())->handle(); }

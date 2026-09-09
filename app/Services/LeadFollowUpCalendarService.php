@@ -98,6 +98,7 @@ final class LeadFollowUpCalendarService
             if($calendarId==='') throw new RuntimeException('Der Outlook-Kalender „Wenzel WeLead“ konnte nicht ermittelt werden.');
             $base=trim((string)OfferSettingStore::get($pdo, 'app_url',''));
             if($base==='') $base=((!empty($server['HTTPS'])&&$server['HTTPS']!=='off')?'https':'http').'://'.($server['HTTP_HOST']??'localhost');
+            $contactDescription=\App\Views\LeadCalendarDescriptionRenderer::contacts(LeadCalendarContactService::load($pdo, $lead), $leadId, $base);
             $category=\App\Services\LeadCalendarSettingsService::followUpCategory($pdo);
             if(trim((string)$category['name'])!=='') \App\Services\LeadCalendarCategoryService::ensure($actorId, $access,(string)$category['name'],(string)$category['color']);
             $duration=\App\Services\LeadCalendarSettingsService::followUpDuration($pdo);
@@ -113,7 +114,7 @@ final class LeadFollowUpCalendarService
                     $body.='Quelle: '.(string)$source['context']."\n";
                     if(!empty($lead['offer_number'])) $body.='Angebot: '.(string)$lead['offer_number']."\n";
                     if(!empty($source['excerpt'])) $body.="\nNotiz:\n".(string)$source['excerpt']."\n";
-                    $body.="\nLead öffnen: ".rtrim($base,'/').'/admin/leads/show?id='.$leadId;
+                    $body.="\n\n".$contactDescription;
                     $payload=[
                         'subject'=>$title,
                         'body'=>['contentType'=>'text','content'=>$body],

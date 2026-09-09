@@ -302,6 +302,13 @@ final class RouteDistanceService
     }
 
     /** @return array<string,mixed>|null */
+    public static function deleteForCustomer(PDO $pdo, int $routeId, int $customerId): void
+    {
+        if ($routeId <= 0 || $customerId <= 0) { return; }
+        $stmt = $pdo->prepare('DELETE FROM customer_routes WHERE id=:id AND customer_id=:customer_id');
+        $stmt->execute([':id' => $routeId, ':customer_id' => $customerId]);
+    }
+
     public static function findSavedRoute(PDO $pdo, int $routeId): ?array
     {
         self::ensureSchema($pdo);

@@ -105,7 +105,8 @@ final class PublicRequestService
     $requestText = $validCssColor($publicDesign['color_text'] ?? '', '#000000');
     $requestFont = preg_replace('/[^a-zA-Z0-9 _-]/', '', (string)($publicDesign['font_family'] ?? 'Montserrat')) ?: 'Montserrat';
         if (isset($_GET['success'])) {
-            echo $this->views->render('public-request', get_defined_vars());
+            $countryOptions = CountryCatalogService::options($pdo, true);
+        echo $this->views->render('public-request', get_defined_vars());
             return;
         }
     $errors=[];
@@ -301,6 +302,7 @@ final class PublicRequestService
         }
         $orderServiceOptions=array_intersect_key($orderServiceOptions,array_flip($orderAllowedServiceCodes));
     }
+        $countryOptions = CountryCatalogService::options($pdo, true);
         echo $this->views->render('public-request', get_defined_vars());
     }
 }

@@ -33,6 +33,7 @@ $_POST = [];
 $_SERVER['REQUEST_METHOD'] = 'GET';
 
 $html = (new App\Views\ViewRenderer())->render('public-request', [
+    'countryOptions' => ['AT'=>'Österreich', 'DE'=>'Deutschland'],
     'logoUrl' => '/asset/portal-logo',
     'requestLogoHeight' => 88,
     'requestLogoHeightMobile' => 58,

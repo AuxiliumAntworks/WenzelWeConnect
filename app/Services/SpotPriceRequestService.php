@@ -140,7 +140,7 @@ final class SpotPriceRequestService
         foreach ($tokens as $token) {
             $token = trim((string)$token);
             if ($token === '') { continue; }
-            $labels[] = strlen($token) === 2 ? country_name_for_code($token) : $token;
+            $labels[] = strlen($token) === 2 ? \App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $token) : $token;
         }
         return implode(', ', array_values(array_unique($labels)));
     }
@@ -278,7 +278,7 @@ final class SpotPriceRequestService
         $parts = [];
         if ($stop['name'] !== '') { $parts[] = $stop['name']; }
         if ($stop['street'] !== '') { $parts[] = $stop['street']; }
-        $place = trim(country_name_for_code($stop['country']).' '.$stop['zip'].' '.$stop['city']);
+        $place = trim(\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $stop['country']).' '.$stop['zip'].' '.$stop['city']);
         if ($place !== '') { $parts[] = $place; }
         return implode(', ', array_values(array_filter($parts, static fn($v) => trim((string)$v) !== '')));
     }
@@ -307,7 +307,7 @@ final class SpotPriceRequestService
 
     public static function customerMasterAddresses(PDO $pdo, int $customerId): array {
         if ($customerId <= 0) { return []; }
-        $items = wenzel_route_distance_address_search($pdo, '', $customerId, 60);
+        $items = \App\Services\RouteAddressService::addressSearchItems($pdo, '', $customerId, 60);
         $addresses = [];
         foreach ($items as $item) {
             if (!is_array($item)) { continue; }
@@ -367,7 +367,7 @@ final class SpotPriceRequestService
             ];
         }
         if ($relations) { return $relations; }
-    
+
         // Fallback für ältere Paketstände und bestehende Browser-Forms.
         $positions = \App\Services\SpotPriceRequestService::ltlPositionsFromLegacyPost();
         $senderCountries = \App\Services\SpotPriceRequestService::countryTokens($_POST['spot_request_ltl_sender_countries'] ?? ($_POST['spot_request_ltl_sender_country'] ?? 'AT'));
@@ -477,7 +477,7 @@ final class SpotPriceRequestService
             ];
         }
         if ($relations) { return $relations; }
-    
+
         $senderCountries = \App\Services\SpotPriceRequestService::countryTokens($_POST['spot_request_ftl_sender_countries'] ?? ($_POST['spot_request_ftl_sender_country'] ?? 'AT'));
         $recipientCountries = \App\Services\SpotPriceRequestService::countryTokens($_POST['spot_request_ftl_recipient_countries'] ?? ($_POST['spot_request_ftl_recipient_country'] ?? 'AT'));
         $loadingType = \App\Services\FreightLoadingTypeService::normalize((string)($_POST['spot_request_ftl_loading_type'] ?? 'side'));
@@ -991,7 +991,7 @@ final class SpotPriceRequestService
                 if ((int)$chk->fetchColumn() === $requestId) { return $requestId; }
             } catch (Throwable) {}
         }
-    
+
         // Fallback für Server/Connectoren, bei denen PDO::lastInsertId() nicht zuverlässig ist.
         // Die Kombination aus Titel, JSON, Ersteller und kurzer Zeitspanne identifiziert den
         // gerade erzeugten Datensatz ausreichend robust für den direkten Redirect.
@@ -1036,7 +1036,7 @@ final class SpotPriceRequestService
             $chk->execute([':rid'=>$requestId, ':uid'=>$dispatcherUserId]);
             if ((int)$chk->fetchColumn() > 0) { return; }
         } catch (Throwable) {}
-    
+
         $params = [':rid'=>$requestId, ':uid'=>$dispatcherUserId];
         if (\App\Services\SpotPriceRequestSchemaService::columnIsAutoIncrement($pdo, 'spot_price_request_dispatchers')) {
             try {
@@ -1046,7 +1046,7 @@ final class SpotPriceRequestService
                 error_log('spot dispatcher insert auto failed: '.$e->getMessage());
             }
         }
-    
+
         // Fallback für Alt-Tabellen ohne AUTO_INCREMENT auf id.
         for ($i = 0; $i < 3; $i++) {
             $manualId = \App\Services\SpotPriceRequestService::nextManualId($pdo, 'spot_price_request_dispatchers') + $i;
@@ -1115,7 +1115,7 @@ final class SpotPriceRequestService
         if ($title === '') { $title = 'Tagespreis-Preisanfrage'; }
         $json = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         if ($json === false) { throw new RuntimeException('Preisanfrage konnte nicht serialisiert werden.'); }
-    
+
         $uid = (int)(current_user_id() ?: 0);
         $requestId = 0;
         $pdo->beginTransaction();
@@ -1149,7 +1149,7 @@ final class SpotPriceRequestService
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             throw $e;
         }
-    
+
         try {
             \App\Services\SpotPriceRequestService::sendMail($pdo, $requestId);
         } catch (Throwable $e) {
@@ -1360,7 +1360,7 @@ final class SpotPriceRequestService
         $hasIndividualPrices = (bool)\App\Services\SpotPriceRequestService::payloadPriceItems($payload);
         $rows = \App\Services\SpotPriceRequestService::toSpotRows($request);
         if (!$rows) { return []; }
-    
+
         // v1293: "Werte übernehmen" bedeutet Transport-/Positionswerte übernehmen.
         // Fehlende Preise blockieren die Übernahme nicht mehr; sie bleiben im Angebot leer und können dort geprüft/ergänzt werden.
         // Legacy-Schutz bleibt aber wichtig: ein alter Gesamtpreis darf bei mehreren Zeilen nicht auf jede Position verteilt werden.
@@ -1371,7 +1371,7 @@ final class SpotPriceRequestService
             }
             unset($legacyRow);
         }
-    
+
         $out = [];
         foreach ($rows as $row) {
             if (!is_array($row)) { continue; }
@@ -1406,35 +1406,35 @@ final class SpotPriceRequestService
         if (!$r) { return ['ok'=>false, 'error'=>'missing']; }
         if (!\App\Services\SpotPriceRequestService::takeoverReady($r)) { return ['ok'=>false, 'error'=>'not_ready']; }
         $dispatcherUserId = \App\Services\SpotPriceRequestService::responsibleDispatcherUserId($r);
-    
+
         $bst = $pdo->prepare('SELECT data_json FROM offer_block_instances WHERE id=:id AND offer_id=:offer_id LIMIT 1');
         $bst->execute([':id'=>$blockInstanceId, ':offer_id'=>$offerId]);
         $raw = $bst->fetchColumn();
         if ($raw === false) { return ['ok'=>false, 'error'=>'block_missing']; }
-    
+
         $data = json_decode((string)$raw, true);
         if (!is_array($data)) { $data = []; }
-    
+
         $hasPostedSpotRows = isset($post['spot_quantity'])
             || isset($post['spot_ltl_relations_marker'])
             || isset($post['spot_ftl_relations_marker'])
             || isset($post['spot_ltl_relations'])
             || isset($post['spot_ftl_relations'])
             || isset($post['spot_other_rows']);
-    
+
         if ($hasPostedSpotRows) {
             // Preserve unsaved direct values before appending the selected request rows.
-            $data['spot_rows'] = \App\Services\OfferFreightSpotService::rowsFromPost($post, \App\Services\LoadEquipmentCatalogService::labels(\App\Core\Database::pdo()));
+            $data['spot_rows'] = \App\Services\OfferFreightSpotService::rowsFromPost($post, \App\Services\LoadEquipmentCatalogService::labels($pdo));
         }
         if (array_key_exists('spot_service_date_from', $post)) { $data['spot_service_date_from'] = trim((string)$post['spot_service_date_from']); }
         if (array_key_exists('spot_service_date_to', $post)) { $data['spot_service_date_to'] = trim((string)$post['spot_service_date_to']); }
         if (array_key_exists('spot_service_description', $post)) { $data['spot_service_description'] = trim((string)$post['spot_service_description']); }
-    
+
         $rows = \App\Services\OfferFreightSpotService::filterBusinessRows(\App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []));
         $takeoverRows = \App\Services\SpotPriceRequestService::takeoverRows($r);
         if (!$takeoverRows) { return ['ok'=>false, 'error'=>'not_ready']; }
         foreach ($takeoverRows as $spotRow) { $rows[] = $spotRow; }
-    
+
         $data['editor'] = 'freight_spot';
         $data['spot_rows'] = $rows;
         $data['spot_dispatcher_user_id'] = $dispatcherUserId;
@@ -1444,14 +1444,14 @@ final class SpotPriceRequestService
         if (empty($data['spot_service_date_to']) && !empty($r['payload']['loading_date_to'])) { $data['spot_service_date_to'] = (string)$r['payload']['loading_date_to']; }
         if (empty($data['spot_transit_time']) && !empty($r['payload']['transit_time'])) { $data['spot_transit_time'] = (string)$r['payload']['transit_time']; }
         if (empty($data['spot_service_description'])) { $data['spot_service_description'] = 'Übernommen aus Tagespreis-Preisanfrage #'.$requestId; }
-    
+
         $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
         $set = 'data_json=:json, updated_at=NOW()';
         $params = [':json'=>$json, ':id'=>$blockInstanceId, ':offer_id'=>$offerId];
         if (array_key_exists('content', $post)) { $set = 'content=:content, '.$set; $params[':content'] = trim((string)$post['content']); }
         $pdo->prepare('UPDATE offer_block_instances SET '.$set.' WHERE id=:id AND offer_id=:offer_id')->execute($params);
         \App\Services\OfferSpotDispatcherService::save($pdo, $offerId, $dispatcherUserId);
-    
+
         try {
             $pdo->prepare('UPDATE spot_price_requests SET offer_id=COALESCE(offer_id,:offer_id), block_instance_id=COALESCE(block_instance_id,:block_id), status_code=IF(status_code="answered","answered",status_code), updated_by=:uid, updated_at=NOW() WHERE id=:id')
                 ->execute([':offer_id'=>$offerId, ':block_id'=>$blockInstanceId, ':uid'=>current_user_id(), ':id'=>$requestId]);

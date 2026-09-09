@@ -65,8 +65,8 @@ final class CustomerFormService
         }
     }
     if ($method==='POST') {
-        $loadingScheduleJson = wenzel_loading_schedule_from_post($input['default_loading_schedule'] ?? []);
-        $loadingScheduleFirst = wenzel_loading_schedule_first_window($loadingScheduleJson);
+        $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($input['default_loading_schedule'] ?? []);
+        $loadingScheduleFirst = \App\Services\LoadingScheduleService::firstWindow($loadingScheduleJson);
         $postedCustomerNumber = trim((string)($input['main_customer_number'] ?? ''));
         $cols = \App\Core\DatabaseSchema::columns($pdo, 'customers');
         if (!$id && isset($cols['main_customer_number'])) {
@@ -93,7 +93,7 @@ final class CustomerFormService
             'zip'=>trim((string)($input['zip'] ?? '')),
             'city'=>trim((string)($input['city'] ?? '')),
             'country_code'=>strtoupper(substr(trim((string)($input['country_code'] ?? 'AT')),0,2)),
-            'region_id'=>wenzel_region_valid_id($pdo, (int)($input['region_id'] ?? 0), (string)($input['country_code'] ?? 'AT')),
+            'region_id'=>\App\Services\CountryRegionService::validId($pdo, (int)($input['region_id'] ?? 0), (string)($input['country_code'] ?? 'AT')),
             'email'=>trim((string)($input['email'] ?? '')),
             'phone'=>trim((string)($input['phone'] ?? '')),
             'website'=>trim((string)($input['website'] ?? '')),
@@ -194,14 +194,14 @@ final class CustomerFormService
                 return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=shippingnet-number' : '/admin/customers/create?error=shippingnet-number'];
             }
         }
-        $uidDuplicate = customer_uid_duplicate_lookup($pdo, (string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''), $id > 0 ? $id : null);
+        $uidDuplicate = \App\Services\VatNumberService::duplicate($pdo, (string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''), $id > 0 ? $id : null);
         if ($uidDuplicate) {
             $state['customer_duplicate_uid'] = [
                 'id' => (int)($uidDuplicate['id'] ?? 0),
                 'name' => (string)($uidDuplicate['name'] ?? ''),
                 'main_customer_number' => (string)($uidDuplicate['main_customer_number'] ?? ''),
                 'uid_number' => (string)($uidDuplicate['uid_number'] ?? ''),
-                'uid_normalized' => (string)($uidDuplicate['uid_normalized'] ?? customer_vat_normalize((string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''))['display']),
+                'uid_normalized' => (string)($uidDuplicate['uid_normalized'] ?? \App\Services\VatNumberService::normalize((string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''))['display']),
             ];
             return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=duplicate-uid' : '/admin/customers/create?error=duplicate-uid'];
         }

@@ -131,9 +131,9 @@
         echo '</select>';
     }
     echo '<div class="w-small w-muted">Gilt für diese Logistik-Gruppe und steuert die Auswahl bei Laufzeiten und Zusatzleistungen.</div></div>';
-    $freightCountryOptions = country_options(true);
+    $freightCountryOptions = $countryOptions;
     $senderCountryCode = strtoupper(substr($senderCountry ?: 'AT', 0, 2));
-    $senderCountryDisplay = (string)($freightCountryOptions[$senderCountryCode] ?? country_name_for_code($senderCountryCode));
+    $senderCountryDisplay = (string)($freightCountryOptions[$senderCountryCode] ?? $senderCountryCode);
     echo '<div class="uk-width-1-5@m w-country-live-wrap"><label>Absenderland</label><input class="uk-input w-country-live-input" id="freight_sender_country_search" type="search" value="'.e($senderCountryDisplay).'" placeholder="Land suchen ..." autocomplete="off" data-country-for="freight_sender_country"><input type="hidden" id="freight_sender_country" name="freight_sender_country" value="'.e($senderCountryCode).'" required><div class="w-country-live-results" data-country-results="freight_sender_country"></div><div class="w-small w-muted">aus Länderstamm</div></div>';
     echo '<div class="uk-width-1-5@m"><label>Absender-PLZ</label><input class="uk-input" name="freight_sender_zip" value="'.e($senderZip).'" placeholder="8502" required></div>';
     echo '<div class="uk-width-1-5@m"><label>Absenderort</label><input class="uk-input" name="freight_sender_city" value="'.e($senderCity).'" placeholder="Premstätten" required><div class="w-small w-muted">Zonenmodell-Schlüssel: '.e($senderLocationPreview ?: 'Land PLZ Ort').'</div></div>';
@@ -182,7 +182,7 @@
     echo '<details id="freight-assistant" class="w-form-panel uk-margin-bottom" hidden><summary><strong>Matrix über Frachtdaten suchen</strong> <span class="w-small w-muted">optional, wenn keine Zielmatrix ausgewählt ist</span></summary><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-top"><div><div class="w-page-kicker">Optional</div><h3 class="w-section-title uk-margin-remove">Frachtdaten erfassen</h3><p class="w-card-subtitle uk-margin-small-top">Aus diesen Parametern sucht das System eine passende Stammmatrix.</p></div><span class="uk-label w-badge-active">Assistent</span></div>';
     echo '<form method="post" class="uk-grid-small uk-flex-bottom uk-margin-top" uk-grid>'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="block_instance_id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="action" value="freight_assistant_apply">';
     echo '<div class="uk-width-1-4@m"><label>Absendebereich</label><input class="uk-input" name="freight_origin_label" value="'.e($assistantOrigin).'" placeholder="z. B. AT, Graz, 80–89"></div>';
-    echo '<div class="uk-width-1-4@m"><label>Empfängerland</label>'.country_select_html('freight_destination_country', $assistantDestinationCountry ?: 'AT', true).'</div>';
+    echo '<div class="uk-width-1-4@m"><label>Empfängerland</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'freight_destination_country', $assistantDestinationCountry ?: 'AT', true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Empfängerbereich</label><input class="uk-input" name="freight_destination_label" value="'.e($assistantDestinationLabel).'" placeholder="z. B. AT, Zone 1, Hamburg"></div>';
     echo '<div class="uk-width-1-4@m"><label>Lademittel</label><select class="uk-select" name="freight_load_unit_code"><option value="">Alle Lademittel</option>';
     foreach ($palletOptions as $code=>$label) { if ($code === '') { continue; } echo '<option value="'.e($code).'"'.selected($assistantLoadUnit,$code).'>'.e($label).'</option>'; }
@@ -313,7 +313,7 @@
             echo '</select>';
         }
         echo '<div class="w-small w-muted">Steuert Laufzeiten und Zusatzleistungen dieser Logistik-Gruppe.</div></div>';
-        echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'form="customerMatrixForm"').'</div>';
+        echo '<div class="uk-width-1-4@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'matrix_basis_country_code', $basisCountry ?: 'AT', true, false, 'Alle Länder', 'form="customerMatrixForm"').'</div>';
         echo '<div class="uk-width-1-4@m"><label>Zonenmodell</label><select class="uk-select" name="matrix_basis_zone_model_id" form="customerMatrixForm"><option value="0">Ohne Zuordnung</option>';
         foreach ($basisZoneModels as $bzm) { echo '<option value="'.(int)$bzm['id'].'"'.selected($basisZoneModelId,(int)$bzm['id']).'>'.e($bzm['name'].(($bzm['sender_location_label'] ?? '') ? ' · '.$bzm['sender_location_label'] : '')).'</option>'; }
         echo '</select></div>';

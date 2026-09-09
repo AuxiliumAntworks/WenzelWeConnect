@@ -51,6 +51,14 @@ Microsoft-Login legt keinen Benutzer automatisch an. Die Microsoft-Adresse muss 
 
 Jeder Benutzer verbindet sein eigenes Microsoft-Konto. WeConnect verwaltet die Kalender „Wenzel WeConnect“ für Termine und „Wenzel WeLead“ für andere aktivierte Leadarten.
 
+Seit 09.09.2026 enthält jede aus WeConnect übertragene Lead-Terminbeschreibung zusätzlich einen kompakten Kontaktblock: Unternehmensname, Anschrift, Telefon/E-Mail und Website sowie Titel/Name, Position/Abteilung, Telefon, Mobilnummer und E-Mail der im Lead zugeordneten Ansprechperson. Vorhandene Werte werden ausgegeben; fehlende Zuordnungen werden benannt. Links führen zum Unternehmen, zum Ansprechpartner und zum Lead. Die Basis stammt aus `app_url`, ersatzweise aus dem bisherigen Request-Host. Die Links erfordern weiterhin die jeweiligen WeConnect-Berechtigungen.
+
+Der Block wird bei Neuanlage und Aktualisierung sowie bei Angebotsversand-Einträgen und Wiedervorlagen übertragen. Bei eingeladenen Teilnehmern ist er Teil der gemeinsamen Outlook-Terminbeschreibung. Die frühere Entfernung interner Links aus Kundenterminen ist damit auf ausdrücklichen Fachwunsch aufgehoben. Bestehender Beschreibungstext und Angebotslinks bleiben erhalten. Ansprechpartnerdaten werden nur aus der dem Lead zugeordneten Firma geladen; fremde Kontakte werden nicht übernommen.
+
+Ein Wechsel der Ansprechperson zählt als terminrelevante Änderung. Bestehende Outlook-Termine erhalten den Block bei der nächsten tatsächlichen Übertragung, etwa nach einer Terminänderung oder der bewussten Neuerstellung am Lead. Der bisherige Schutz vor erneuten Teilnehmermails bei unveränderten Terminen und beim Massen-Resync bleibt bestehen; dieses Arbeitspaket führt keine nachträglichen Outlook-Schreibaktionen aus.
+
+Implementierung: `LeadCalendarContactService`, `LeadCalendarDescriptionRenderer`, beide Lead-Kalendersynchronisationsdienste und `LeadAppointmentSnapshotService` gemeinsam ausliefern. Keine Migration oder neue Konfiguration. Regressionen prüfen erzeugte POST-/PATCH-Payloads mit kontrolliertem Graph-Transport, Umlautdaten, fehlende/fremde Kontakte, Wiedervorlagen und Änderungserkennung.
+
 Das Standardprofil enthält derzeit:
 
 ```text

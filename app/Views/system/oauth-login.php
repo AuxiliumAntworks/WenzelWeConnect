@@ -21,7 +21,7 @@ page_start('Microsoft Login', 'Zentrale Microsoft-365-Konfiguration für Anmeldu
     if (isset($_GET['calendar_sync_all'])) { echo '<div class="uk-alert-success" uk-alert><strong>Kalendersynchronisierung abgeschlossen.</strong><br>'.(int)($_GET['calendar_synced']??0).' Leads synchronisiert'.((int)($_GET['calendar_failed']??0)>0?' · '.(int)$_GET['calendar_failed'].' Fehler':'').'.</div>'; }
     if (isset($_GET['calendar_resync_appointments'])) { echo '<div class="uk-alert-success" uk-alert><strong>Termin-Resync abgeschlossen.</strong><br>'.(int)($_GET['calendar_resync_processed']??0).' Termine geprüft · '.(int)($_GET['calendar_resync_moved']??0).' nach Wenzel WeConnect verschoben · '.(int)($_GET['calendar_resync_resynced']??0).' aktualisiert · '.(int)($_GET['calendar_resync_recreated']??0).' neu angelegt'.((int)($_GET['calendar_resync_old_deleted']??0)>0?' · '.(int)$_GET['calendar_resync_old_deleted'].' alte Outlook-Einträge entfernt':'').((int)($_GET['calendar_resync_failed']??0)>0?' · '.(int)$_GET['calendar_resync_failed'].' Fehler':'').'.</div>'; }
     if (!empty($_GET['calendar_error'])) { echo '<div class="uk-alert-danger" uk-alert>'.e((string)$_GET['calendar_error']).'</div>'; }
-    $m365RedirectUri = wenzel_auth_m365_redirect_uri();
+    $m365RedirectUri = \App\Services\MicrosoftLoginConfig::redirectUri($_SERVER);
     $m365CurrentBase = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost');
     echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom">';
     echo '<h3 class="w-section-title">Microsoft Redirect URI / Request URI</h3>';

@@ -22,7 +22,7 @@ foreach (['default_loading_time_from TIME NULL','default_loading_time_to TIME NU
     $assert(str_contains($migration, $column) && str_contains($public, $column), 'Schema für Ladezeit fehlt: '.$column);
 }
 foreach ([$addressService,str_replace('$input', '$_POST', $customerService)] as $service) {
-    $assert(str_contains($service, "wenzel_loading_schedule_from_post(\$_POST['default_loading_schedule']"), 'Wochenzeitfenster werden nicht normalisiert gespeichert.');
+    $assert(str_contains($service, "LoadingScheduleService::fromInput(\$_POST['default_loading_schedule']"), 'Wochenzeitfenster werden nicht normalisiert gespeichert.');
     $assert(str_contains($service, 'default_loading_schedule_json'), 'Wochenzeitfenster werden nicht in der Adresse gespeichert.');
 }
 foreach ([$addressView,$customerView] as $view) {
@@ -40,7 +40,7 @@ $assert(substr_count($public, "'delivery_time_from'=>\\App\\Services\\PublicRequ
 $assert(substr_count($public, "'delivery_time_to'=>\\App\\Services\\PublicRequestFormatter::quarterTimeNormalize((string)(\$orderDeliveryAddress['default_loading_time_to']") >= 2, 'Ladezeit bis der Empfängeradresse fehlt in der initialen Vorbelegung.');
 $assert(str_contains($quarterTimeScript, "valueInput.addEventListener('quarter-time:set'"), 'Sichtbares Zeitfeld wird nach Adressübernahme nicht aktualisiert.');
 $assert(substr_count($scheduleMigration, 'default_loading_schedule_json JSON NULL') === 2, 'JSON-Schema für Wochenzeitfenster fehlt.');
-$assert(str_contains($public, 'function wenzel_loading_schedule_normalize'), 'Normalisierung der Wochenzeitfenster fehlt.');
+$assert(str_contains((string)file_get_contents(__DIR__.'/../app/Services/LoadingScheduleService.php'), 'function normalize('), 'Normalisierung der Wochenzeitfenster fehlt.');
 $assert(str_contains($public, 'data-order-window-options'), 'Datumsabhängige Zeitfensterauswahl im Bestellformular fehlt.');
 $assert(str_contains($public, 'Verfügbare Zeitfenster für diesen Werktag'), 'Hinweis für passende Werktags-Zeitfenster fehlt.');
 $assert(str_contains($customerView, 'Ladezeiten je Werktag – Hauptadresse'), 'Wochenzeitfenster fehlen bei der Hauptadresse.');

@@ -12,10 +12,9 @@ final class RouteHandlerService
 {
     private const HANDLERS = [
         'improvement-suggestion-create', 'improvement-suggestion-screenshot',
-        'microsoft-login-start', 'microsoft-login-callback', 'two-factor-redirect', 'logout',
-        'debug-mode', 'build-check', 'impersonate', 'impersonate-stop',
-        'monthly-vat-report', 'login-invite', 'device-pairing', 'profile-microsoft-photo', 'profile',
-        'users-invite', 'users-reassign-records', 'users-edit', 'roles-edit',
+
+        'debug-mode', 'build-check',
+
         'help-context', 'help-asset', 'help-article', 'help',
         'address0-bmd-import-process', 'customer-data-compare',
         'mssql-contacts-queue-worker',

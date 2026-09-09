@@ -1,0 +1,54 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use PDO;
+use App\Services\OfferSettingStore;
+
+final class UserInvitationTemplateService
+{
+    public static function subject(PDO $pdo, array $user): string {
+        return strtr((string)OfferSettingStore::get($pdo, 'user_invitation_mail_subject', 'Ihr Zugang zum Wenzel Angebots- und Kalkulationstool'), [
+            '{user.name}' => (string)($user['name'] ?? ''),
+            '{user.email}' => (string)($user['email'] ?? ''),
+            '{user.username}' => (string)($user['username'] ?? ''),
+            '{invite.expires_days}' => (string)\App\Services\UserInvitationTemplateService::expiresDays($pdo),
+        ]);
+    }
+
+    public static function expiresDays(PDO $pdo): int {
+        return max(1, min(30, (int)OfferSettingStore::get($pdo, 'user_invitation_expires_days', '3')));
+    }
+
+    public static function templateSanitize(string $template): string {
+        $template = trim($template);
+        if ($template === '') { return ''; }
+        $template = (string)preg_replace('/\[[^\]]+\]\((https?:\/\/[^)\s]+\/admin\/login\/invite\?token=[A-Za-z0-9_\-=]+)\)/u', '{invite.link}', $template);
+        $template = (string)preg_replace('~https?://[^\s<>()]+/admin/login/invite\?token=[A-Za-z0-9_\-=]+~u', '{invite.link}', $template);
+        return trim($template);
+    }
+
+    public static function templateMap(PDO $pdo, array $user, string $link): array {
+        $expiresDays = \App\Services\UserInvitationTemplateService::expiresDays($pdo);
+        return [
+            '{user.name}' => (string)($user['name'] ?? ''),
+            '{user.email}' => (string)($user['email'] ?? ''),
+            '{user.username}' => (string)($user['username'] ?? ''),
+            '{invite.link}' => $link,
+            '{invite.expires_days}' => (string)$expiresDays,
+            '{system.name}' => 'Wenzel Angebots- und Kalkulationstool',
+        ];
+    }
+
+    public static function bodyHtml(PDO $pdo, array $user, string $link): string {
+        $template = \App\Services\UserInvitationTemplateService::templateSanitize((string)OfferSettingStore::get($pdo, 'user_invitation_mail_body', "Hallo {user.name},\n\nfür Sie wurde ein Zugang zum Wenzel Angebots- und Kalkulationstool angelegt.\n\nBitte öffnen Sie folgenden Link und legen Sie Ihr Passwort fest:\n{invite.link}\n\nDer Link ist {invite.expires_days} Tage gültig.\n\nFreundliche Grüße\nWenzel Logistics"));
+        $template = str_replace('Der Link ist 7 Tage gültig.', 'Der Link ist {invite.expires_days} Tage gültig.', $template);
+        $template = \App\Services\MailEditorService::applyMap($template, \App\Services\UserInvitationTemplateService::templateMap($pdo, $user, $link));
+        return \App\Services\MailBadgeService::withBadge('<div style="'.\App\Services\MailStyleService::base().'">'.\App\Services\MailEditorService::html($template).'</div>', \App\Services\MailBadgeService::value('user_invitation_mail_eyebrow'));
+    }
+
+    public static function body(PDO $pdo, array $user, string $link): string {
+        return \App\Services\MailEditorService::plainFromHtml(\App\Services\UserInvitationTemplateService::bodyHtml($pdo, $user, $link));
+    }
+}

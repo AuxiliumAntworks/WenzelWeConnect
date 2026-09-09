@@ -45,8 +45,8 @@ final class CustomerAddressEditService
 
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             csrf_check();
-            $loadingScheduleJson = wenzel_loading_schedule_from_post($_POST['default_loading_schedule'] ?? []);
-            $loadingScheduleFirst = wenzel_loading_schedule_first_window($loadingScheduleJson);
+            $loadingScheduleJson = \App\Services\LoadingScheduleService::fromInput($_POST['default_loading_schedule'] ?? []);
+            $loadingScheduleFirst = \App\Services\LoadingScheduleService::firstWindow($loadingScheduleJson);
             $submittedAddressType = (string)($_POST['address_type'] ?? 'main');
             if (!array_key_exists($submittedAddressType, $customerAddressTypeLabels)) {
                 $submittedAddressType = 'main';
@@ -60,7 +60,7 @@ final class CustomerAddressEditService
                 ':zip' => trim((string)($_POST['zip'] ?? '')),
                 ':city' => trim((string)($_POST['city'] ?? '')),
                 ':country_code' => strtoupper(substr(trim((string)($_POST['country_code'] ?? 'AT')), 0, 2)),
-                ':region_id' => wenzel_region_valid_id($pdo, (int)($_POST['region_id'] ?? 0), (string)($_POST['country_code'] ?? 'AT')),
+                ':region_id' => \App\Services\CountryRegionService::validId($pdo, (int)($_POST['region_id'] ?? 0), (string)($_POST['country_code'] ?? 'AT')),
                 ':is_default' => isset($_POST['is_default']) ? 1 : 0,
                 ':default_delivery_equipment' => \App\Services\PublicRequestFormatter::equipmentNormalize((string)($_POST['default_delivery_equipment'] ?? '')),
                 ':default_loading_time_from' => $loadingScheduleFirst['from'] ?: null,
@@ -111,6 +111,8 @@ final class CustomerAddressEditService
             redirect('/admin/customers/show?id='.$customerId.'&saved=1#customer-tab-panel-addresses');
         }
 
+        $countryOptions = CountryCatalogService::options($pdo);
+        $regionOptions = CountryRegionService::options($pdo);
         return (new \App\Views\ViewRenderer())->render('customer-addresses/edit', get_defined_vars());
     }
 }

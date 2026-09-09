@@ -64,26 +64,14 @@ final class LeadCalendarSyncService
             }else{
                 $title=trim((string)$lead['customer_name']).' * '.trim((string)$lead['subject']).' * '.\App\Services\LeadCatalogService::typeLabel((string)$lead['lead_type_code']);
 
-                // Outlook sendet bei einem Kalenderereignis denselben Beschreibungstext an
-                // alle eingeladenen Teilnehmer. Deshalb darf der Termintext keine internen
-                // Wenzel-URLs, Lead-IDs oder Bearbeitungshinweise enthalten. Interne Details
-                // bleiben ausschließlich in der Lead-Detailansicht des Wenzel-Systems.
-                $publicDescription=trim(\App\Services\LeadContentService::text($lead['description']??''));
-                if($publicDescription!==''){
-                    $appHost=(string)(parse_url(rtrim($base,'/'),PHP_URL_HOST)??'');
-                    if($appHost!==''){
-                        $publicDescription=preg_replace('~https?://'.preg_quote($appHost,'~').'/admin/\S*~iu','',$publicDescription)??$publicDescription;
-                    }
-                    $publicDescription=preg_replace('~https?://offer\.wenzel-logistics\.com/admin/\S*~iu','',$publicDescription)??$publicDescription;
-                    $publicDescription=preg_replace('~(?:Lead|Datensatz|ID)\s*(?:öffnen|bearbeiten|#|Nr\.?|ID)?\s*[:#-]?\s*\d+~iu','',$publicDescription)??$publicDescription;
-                    $publicDescription=trim(preg_replace("/\n{3,}/","\n\n",$publicDescription)??$publicDescription);
-                }
+                $publicDescription=trim(LeadContentService::text($lead['description']??''));
 
                 $body='Kunde: '.(string)$lead['customer_name']."\n";
                 if(!empty($lead['offer_number'])) $body.='Angebot: '.(string)$lead['offer_number']."\n";
                 $body.='Terminart: '.\App\Services\LeadCatalogService::typeLabel((string)$lead['lead_type_code']);
                 if($publicDescription!=='') $body.="\n\n".$publicDescription;
             }
+            $body.="\n\n".\App\Views\LeadCalendarDescriptionRenderer::contacts(LeadCalendarContactService::load($pdo, $lead), $leadId, $base);
             $appointmentWithoutReminder=(!$isOfferSent && $leadType==='appointment');
             $payload=['subject'=>$title,'body'=>['contentType'=>'text','content'=>$body],'start'=>['dateTime'=>$start->format('Y-m-d\TH:i:s'),'timeZone'=>\App\Services\LeadCalendarDateService::graphTimezone()],'end'=>['dateTime'=>$end->format('Y-m-d\TH:i:s'),'timeZone'=>\App\Services\LeadCalendarDateService::graphTimezone()],'showAs'=>$isOfferSent?'free':'busy','isReminderOn'=>($isOfferSent||$appointmentWithoutReminder)?false:(\App\Services\LeadCalendarSettingsService::reminderMinutes($pdo)>0),'reminderMinutesBeforeStart'=>($isOfferSent||$appointmentWithoutReminder)?0:\App\Services\LeadCalendarSettingsService::reminderMinutes($pdo)];
             if(!$isOfferSent && $leadType==='appointment'){

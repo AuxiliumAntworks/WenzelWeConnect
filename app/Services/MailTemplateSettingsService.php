@@ -23,7 +23,7 @@ final class MailTemplateSettingsService
             foreach ($fields as $group) foreach ($group['fields'] as $key=>$meta) {
                 $value = (string)($input[$key] ?? $meta['default']);
                 if (($meta['kind'] ?? 'text') === 'textarea') { $value = \App\Services\MailEditorService::textareaValue($value); }
-                if ($key === 'user_invitation_mail_body') { $value = \wenzel_user_invitation_template_sanitize($value); }
+                if ($key === 'user_invitation_mail_body') { $value = \App\Services\UserInvitationTemplateService::templateSanitize($value); }
                 if ($key === 'user_invitation_expires_days') { $value = (string)max(1,min(30,(int)$value)); }
                 if ($key === 'public_request_customer_mail_logo_height') { $value = (string)max(28,min(140,(int)$value)); }
                 if ($key === 'public_request_customer_mail_primary' && !preg_match('/^#[0-9a-fA-F]{6}$/',$value)) { $value='#82BC21'; }

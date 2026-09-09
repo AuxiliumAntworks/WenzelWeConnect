@@ -1,5 +1,28 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 09.09.2026 – Outlook-Beschreibung mit Firmen-/Ansprechpartnerdaten und Links
+
+- Alle übertragenen Lead-Termine, Angebotsversand-Einträge und Wiedervorlagen enthalten kompakte Unternehmens- und Ansprechpartnerdaten sowie Links zu Firma, Ansprechpartner und Lead. Bestehende Beschreibungen/Angebotslinks bleiben erhalten. Die vorherige Entfernung interner Terminlinks ist auf Fachwunsch aufgehoben; bei Einladungen gehört der Block zur gemeinsamen Beschreibung.
+- Datenzugriff und Textdarstellung liegen in `LeadCalendarContactService` und `LeadCalendarDescriptionRenderer`. Nur der im Lead hinterlegte Ansprechpartner derselben Firma wird geladen. Fehlende Zuordnungen bleiben verständlich, ohne erfundene Kontaktdaten oder ungültige Stammdatenlinks.
+- Ansprechpartnerwechsel ist Bestandteil des Terminsnapshots und löst die bestehende Synchronisation aus. Unveränderte Termine und Massen-Resync behalten den Schutz vor erneuten Teilnehmermails. Bestandsdaten werden bei der nächsten tatsächlichen Übertragung ergänzt.
+- Regressionen für echte Graph-POST-/PATCH-Payloads über kontrollierten Transport, Umlaute, Firmenzuordnung, fehlende Daten, Angebot/Wiedervorlage und Änderungserkennung ergänzt. Alle 355 PHP-Regressionstests sowie Syntax-, Klassenimport- und Architekturprüfung erfolgreich. Keine Migration, neue Konfiguration oder externe Runtime-Quelle; kein Deployment und keine produktive Outlook-Übertragung. Betriebsdetails in `03-microsoft-365.md`.
+
+## 09.09.2026 – Monolith-Pakete 19–21: UID, Werkzeuge und Benutzer
+
+- UID/VAT-Normalisierung, VIES-/HMRC-Adapter, Vergleich, Ergebnisablage und Monatsbericht getrennt; Aufrufer in Kunden-, Anfrage-, Import- und Monatsprüfungen umgestellt. HMRC-Verschlüsselung bleibt kompatibel; der zusätzliche Prozesscache für Token entfällt zugunsten der bestehenden verschlüsselten Datenbankablage.
+- Dashboard-Begrüßungen/-Einstellungen, Referenzdaten, Länder/Regionen, Adresssuche und Ladezeitfenster in Dienste, Renderer/Views und Assets ausgelagert. Routenlöschung prüft die Kundenbindung im Service; Formulare erhalten vorbereitete Katalogdaten.
+- Microsoft-Login, Sitzung, Einladungen, Gerätebindung, Profil, Benutzer/Rollen, Neuzuordnung und Impersonation verwenden benannte Abläufe. Sysadmin-/Benutzer-/Außendienstrechte und persönliche Benachrichtigungseinstellungen übernommen; Controller prüfen Zugriff und CSRF.
+- Einladung und Gerätefreigabe werden atomar verbraucht. Wiederholungen werden abgewiesen, Ablagefehler rollen den Verbrauch zurück. Eine neue Microsoft-Anmeldung entfernt alte Kontofreigaben vor den Sicherheitsfaktoren.
+- 127 globale Funktionen / 2.842 Funktionszeilen und 15 Übergangs-Handler entfernt. Frontcontroller: 4.748 → 1.750 Zeilen, 221 → 94 Funktionen; 11 Handler bleiben, 618 Routen unverändert. Architekturprüfung und Zerlegungsplan aktualisiert; nächste Pakete 22–24.
+- Sieben neue Tests; alle 354 Regressionstests, PHP-Syntax, Klassenimporte, deklarative Rechte und Architekturschranke erfolgreich. SQLite mit angepasster MySQL-Syntax, kontrollierte HTTP-/Graph-Adapter und echte WebAuthn-/OpenSSL-Registrierung; keine produktiven Provideraufrufe oder Live-MySQL-/Browserabnahme.
+- Keine neue Migration/Konfiguration/Runtime-URL. Klassen, Views, Aufrufer, Frontcontroller sowie `country-regions.js` und `loading-schedule.js` gemeinsam ausliefern. Rückfall auf die vorherige vollständige Anwendungsversion. Nicht deployt; Details in `01-systemueberblick.md`.
+
+## 09.09.2026 – Ausschreibungs-Upload: native Dateityperkennung korrigiert
+
+- Fehlenden Import der PHP-Klasse `finfo` im `TenderDocumentService` ergänzt. Nach der Auslagerung suchten Dokument- und Chatanhang-Uploads die Klasse fälschlich unter `App\Services` und brachen ab.
+- Laufzeitregression reproduziert den Klassenfehler vor der Korrektur. Danach werden ein PDF einschließlich Umlauten, Originalbytes und Zuordnung gespeichert sowie unerlaubte Dateitypen bei Dokumenten und Chatanhängen abgewiesen. Der Test isoliert die HTTP-Uploadgrenze und Schema-/Aktivitätsabhängigkeiten; Dateityperkennung, Dateispeicherung und Dokument-SQL werden ausgeführt.
+- Keine Migration, neue Konfiguration oder Änderung an Zugriffsrechten. Lokal geprüft; nicht durch den Assistenten auf Produktion eingespielt.
+
 ## 08.09.2026 – Persönliche E-Mail-Schalter und PDF-Vorbelegung
 
 - Drei neue Kundenaktivitätsmeldungen: Angebot angelegt, Lead angelegt, Lead geändert. Empfänger ist der aktive Benutzer zum Standard-Außendienst des Kunden; explizite Kontaktverknüpfung vor E-Mail-Rückfall. Doppelte Kunden-/Lead-Verantwortlichenmeldungen werden vermieden.

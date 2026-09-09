@@ -663,8 +663,8 @@ final class CustomerDocumentService
         }
 
         $code = strtoupper($country);
-        if (function_exists('country_name_for_code')) {
-            $name = trim((string)country_name_for_code($code));
+        if (is_callable([\App\Services\CountryCatalogService::class, 'name'])) {
+            $name = trim((string)\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $code));
             $name = trim((string)preg_replace('/\s*\('.preg_quote($code, '/').'\)\s*$/iu', '', $name));
             if ($name !== '' && strcasecmp($name, $code) !== 0) {
                 return $name;
@@ -703,9 +703,9 @@ final class CustomerDocumentService
             return '';
         }
         try {
-            $template = (string)\App\Services\SignatureTemplateService::templateHtml(\App\Core\Database::pdo());
+            $template = (string)\App\Services\SignatureTemplateService::templateHtml($pdo);
             $template = preg_replace('/<img\b(?=[^>]*\{logo_url\})[^>]*>/isu', '', $template) ?? $template;
-            return (string)\App\Services\SignatureTemplateService::renderHtml(\App\Core\Database::pdo(),
+            return (string)\App\Services\SignatureTemplateService::renderHtml($pdo,
                 \App\Services\UserSignatureService::effectiveValues($pdo, $userId),
                 $template
             );

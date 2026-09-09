@@ -237,13 +237,13 @@ $aiReady = $apiConfigured && trim($model) !== '';
                             <td><strong><?= e((string)($quote['quote_text'] ?? '')) ?></strong></td>
                             <td>
                                 <div class="wc-field__help">Tageszeit</div>
-                                <strong><?= e(\wenzel_dashboard_greeting_trigger_label('time', (string)($quote['time_scope'] ?? 'all'))) ?></strong>
+                                <strong><?= e($quote['time_label']) ?></strong>
                                 <div class="wc-field__help uk-margin-small-top">Wochentag</div>
-                                <strong><?= e(\wenzel_dashboard_greeting_trigger_label('weekday', (string)($quote['weekday_scope'] ?? 'all'))) ?></strong>
+                                <strong><?= e($quote['weekday_label']) ?></strong>
                                 <div class="wc-field__help uk-margin-small-top">Monat</div>
-                                <strong><?= e(\wenzel_dashboard_greeting_trigger_label('month', (string)($quote['month_scope'] ?? 'all'))) ?></strong>
+                                <strong><?= e($quote['month_label']) ?></strong>
                                 <div class="wc-field__help uk-margin-small-top">Jahreszeit</div>
-                                <strong><?= e(\wenzel_dashboard_greeting_trigger_label('season', (string)($quote['season_scope'] ?? 'all'))) ?></strong>
+                                <strong><?= e($quote['season_label']) ?></strong>
                             </td>
                             <td><?= e((string)($quote['category'] ?? '')) ?></td>
                             <td><?= Ui::badge(!empty($quote['is_active']) ? 'Aktiv' : 'Inaktiv', !empty($quote['is_active']) ? 'success' : 'neutral') ?></td>

@@ -44,7 +44,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
         $label = \App\Services\FreightMatrixCatalogService::classificationLabel($s).' · '.$s['name'];
         echo '<option value="'.(int)$s['id'].'"'.selected($setId,$s['id']).'>'.e($label).'</option>';
     }
-    echo '</select></div><div><label>&nbsp;</label><a class="uk-button uk-button-default uk-width-1-1" href="/admin/settings/tariff-matrix">Matrix-Auswahl</a></div></form></details>'; 
+    echo '</select></div><div><label>&nbsp;</label><a class="uk-button uk-button-default uk-width-1-1" href="/admin/settings/tariff-matrix">Matrix-Auswahl</a></div></form></details>';
 
     if (!$set) {
         echo '<div class="w-empty">Keine aktive Tarifmatrix vorhanden. Bitte zuerst Länder, Zonen und Tarifmatrix-Grundlagen anlegen.</div>';
@@ -95,7 +95,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Frachtmatrix kopieren</h2><p class="w-card-subtitle">Erzeugt eine neue Matrix aus der aktuellen Matrix inklusive Zonen, PLZ-Bereichen, Palettenzeilen und Preisen.</p></div><button class="uk-button uk-button-default"><span uk-icon="copy"></span> Kopie erstellen</button></div>';
     echo '<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Name der neuen Matrix</label><input class="uk-input" name="copy_name" value="'.e('Kopie von '.(string)$set['name']).'" required></div>';
-    echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('copy_country_code', (string)$set['country_code'], true).'</div>';
+    echo '<div class="uk-width-1-4@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'copy_country_code', (string)$set['country_code'], true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Geltungsbereich</label><input class="uk-input" name="copy_country_scope" value="'.e((string)($set['country_scope'] ?? '')).'"></div>';
     echo '<div class="uk-width-1-4@m"><label>Gültig ab</label><input class="uk-input" type="date" name="copy_valid_from" value="'.e((string)($set['valid_from'] ?? '')).'"></div>';
     echo '<div class="uk-width-1-4@m"><label>Gültig bis</label><input class="uk-input" type="date" name="copy_valid_to" value="'.e((string)($set['valid_to'] ?? '')).'"></div>';
@@ -106,7 +106,7 @@ page_start('Matrix bearbeiten', 'Eine Matrix fokussiert bearbeiten: Grunddaten b
     echo '<div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap uk-margin-bottom"><div><h2 class="w-card-title">Matrix-Zuordnung</h2><p class="w-card-subtitle">Eindeutige Klassifikation für Wartung: Land → Zonenmodell → Lademittel → Gewicht. Das Zonenmodell enthält Standort-/PLZ-Logik.</p></div><button class="uk-button uk-button-default"><span uk-icon="check"></span> Grunddaten speichern</button></div>';
     echo '<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Name der Matrix</label><input class="uk-input" name="name" value="'.e($set['name']).'" required></div>';
-    echo '<div class="uk-width-1-4@m"><label>Land</label>'.country_select_html('country_code', (string)$set['country_code'], true).'</div>';
+    echo '<div class="uk-width-1-4@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'country_code', (string)$set['country_code'], true).'</div>';
     echo '<div class="uk-width-1-4@m"><label>Währung</label><input class="uk-input" name="currency" maxlength="3" value="'.e($set['currency']).'" required></div>';
     $zoneModelOptionsForSet = \App\Services\FreightMatrixCatalogService::zoneModelOptions($pdo, (string)($set['country_code'] ?? 'AT'));
     echo '<div class="uk-width-1-2@m"><label>Zonenmodell</label><select class="uk-select" name="zone_model_id"><option value="0">Neues/individuelles Zonenmodell über Name unten</option>';

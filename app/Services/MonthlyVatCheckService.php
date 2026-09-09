@@ -102,8 +102,8 @@ final class MonthlyVatCheckService
                 $comparison = $checked['comparison'];
                 $checkStatus = $checked['status'];
 
-                if (function_exists('customer_vat_check_store')) {
-                    \customer_vat_check_store(
+                if (is_callable([\App\Services\VatCheckStore::class, 'store'])) {
+                    \App\Services\VatCheckStore::store($userId ?: null,
                         $pdo,
                         (int)$customer['id'],
                         $uid,
@@ -507,8 +507,8 @@ final class MonthlyVatCheckService
                     (string)($address['street'] ?? ''), (string)($address['zip'] ?? ''),
                     (string)($address['city'] ?? ''), (string)($address['country_code'] ?? ''),
                 ]);
-                if (function_exists('customer_vat_compare_normalize')) {
-                    return (string)\customer_vat_compare_normalize($value);
+                if (is_callable([\App\Services\VatComparisonService::class, 'compareNormalize'])) {
+                    return (string)\App\Services\VatComparisonService::compareNormalize($value);
                 }
                 return mb_strtoupper((string)(preg_replace('/[^\pL\pN]+/u', '', $value) ?? ''), 'UTF-8');
             };
@@ -667,12 +667,12 @@ final class MonthlyVatCheckService
 
     private static function checkCustomer(PDO $pdo, array $customer, string $uid): array
     {
-        if (!function_exists('customer_vat_registry_check') || !function_exists('customer_vat_compare_customer_with_vies')) {
+        if (!is_callable([\App\Services\VatRegistryService::class, 'check']) || !is_callable([\App\Services\VatComparisonService::class, 'compareCustomerWithVies'])) {
             throw new RuntimeException('UID-/VAT-Prüffunktionen sind im aktuellen Ausführungskontext nicht verfügbar.');
         }
 
-        $normalized = function_exists('customer_vat_normalize')
-            ? \customer_vat_normalize($uid, (string)($customer['country_code'] ?? ''))
+        $normalized = is_callable([\App\Services\VatNumberService::class, 'normalize'])
+            ? \App\Services\VatNumberService::normalize($uid, (string)($customer['country_code'] ?? ''))
             : [];
         $countryCode = strtoupper((string)($normalized['country_code'] ?? ''));
 
@@ -692,8 +692,8 @@ final class MonthlyVatCheckService
             ];
         }
 
-        $result = \customer_vat_registry_check($pdo, $uid, (string)($customer['country_code'] ?? ''));
-        $comparison = \customer_vat_compare_customer_with_vies($customer, $result);
+        $result = \App\Services\VatRegistryService::check($pdo, $uid, (string)($customer['country_code'] ?? ''));
+        $comparison = \App\Services\VatComparisonService::compareCustomerWithVies($customer, $result);
         $provider = strtolower((string)($result['registry_provider'] ?? 'vies'));
         $errorType = strtolower((string)($result['error_type'] ?? ''));
         if (!empty($result['ok'])) {

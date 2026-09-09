@@ -15,7 +15,7 @@ foreach ([
     'monthly_vat_check.address.corrected' => $service,
     'MonthlyVatCheckService::csvForRun' => $service,
     'Cache-Control: private, no-store' => $service,
-    'customer_hmrc_vat_check' => $service,
+    'HmrcVatService::check' => $service,
     'hmrc.vat_connection.tested' => $service,
     'csrf_check()' => $service,
     'session_write_close()' => $service,

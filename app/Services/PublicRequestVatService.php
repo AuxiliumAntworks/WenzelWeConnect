@@ -2,18 +2,18 @@
 
 namespace App\Services;
 
-use App\Core\Database;
+use PDO;
 
 final class PublicRequestVatService
 {
-    public function check(array $input): array
+    public function check(PDO $pdo, array $input): array
     {
         $uid = trim((string)($input['uid_number'] ?? $input['uid'] ?? ''));
         $fallbackCountry = trim((string)($input['country_code'] ?? $input['country'] ?? 'AT'));
         if ($uid === '') {
             return ['ok'=>false, 'valid'=>false, 'message'=>'Bitte zuerst eine UID-Nummer eingeben.'];
         }
-        $result = customer_vat_registry_check(Database::pdo(), $uid, $fallbackCountry);
+        $result = \App\Services\VatRegistryService::check($pdo, $uid, $fallbackCountry);
         $parts = PublicRequestFormatter::parseViesAddress((string)($result['address'] ?? ''), (string)($result['country_code'] ?? $fallbackCountry));
         $result['form_data'] = [
             'company_name'=>!empty($result['name_available']) ? (string)($result['name'] ?? '') : '',

@@ -50,9 +50,12 @@ namespace {
                 $sql = preg_replace('/id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,/', 'id INTEGER PRIMARY KEY AUTOINCREMENT,', $sql);
                 $sql = preg_replace('/,\s*PRIMARY KEY \(id\)/', '', $sql);
                 $sql = preg_replace('/UNIQUE KEY \w+ \(/', 'UNIQUE (', $sql);
-                $sql = preg_replace('/,\s*KEY \w+ \([^)]*\)/', '', $sql);
+                $sql = preg_replace('/,\s*KEY `?\w+`? \([^)]*\)/', '', $sql);
+                $sql = str_replace(' ON UPDATE CURRENT_TIMESTAMP', '', $sql);
                 $sql = preg_replace('/\) ENGINE=InnoDB.*$/s', ')', $sql);
             }
+            $sql = str_replace(['COALESCE(:customer_id,0)','COALESCE(:checked_by,0)'], ['COALESCE(CAST(:customer_id AS INTEGER),0)','COALESCE(CAST(:checked_by AS INTEGER),0)'], $sql);
+            $sql = preg_replace('/NOW\(\) - INTERVAL (\d+) SECOND/', "datetime(NOW(), '-$1 second')", $sql);
             $sql = preg_replace('/DATE_ADD\((NOW\(\)|:[a-zA-Z_]+|[^,()]+),\s*INTERVAL (\d+) DAY\)/i', "datetime($1, '+$2 day')", $sql);
             $sql = preg_replace('/DATE_SUB\((NOW\(\)|:[a-zA-Z_]+|[^,()]+),\s*INTERVAL (\d+) DAY\)/i', "datetime($1, '-$2 day')", $sql);
             $sql = preg_replace('/ AFTER \w+$/', '', $sql);
@@ -68,8 +71,9 @@ namespace {
             if (str_contains($sql, 'ON DUPLICATE KEY UPDATE')) {
                 preg_match('/INSERT INTO (\w+)/', $sql, $m);
                 $key = match ($m[1]) {
-                    'user_m365_mailboxes'=>'connection_id,mailbox_address', 'user_preferences'=>'user_id,preference_key',
+                    'user_m365_mailboxes'=>'connection_id,mailbox_address', 'user_preferences'=>'user_id,preference_key', 'dashboard_fuel_price_cache'=>'cache_key',
                     'user_m365_connections'=>'user_id,tenant_id,microsoft_user_id',
+                    'lead_follow_up_outlook_events'=>'source_type,source_id',
                     'customer_request_access_tokens'=>'customer_id,access_type', 'lead_email_imports'=>'lead_id,graph_message_id', 'lead_outlook_inbox'=>'user_id,calendar_id,outlook_event_id', 'lead_types'=>'code', 'lead_statuses'=>'code', 'user_signature_values'=>'user_id,field_key', 'offer_statuses'=>'status_key', 'offer_settings'=>'setting_key', default=>'user_id',
                 };
                 $sql = str_replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT('.$key.') DO UPDATE SET', $sql);

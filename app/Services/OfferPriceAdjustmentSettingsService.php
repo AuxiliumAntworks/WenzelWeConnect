@@ -47,6 +47,7 @@ final class OfferPriceAdjustmentSettingsService
     }
     $sets=$pdo->query('SELECT id,country_code,name,pallet_type_name,max_weight_from_kg,max_weight_to_kg,max_weight_kg FROM freight_tariff_sets ORDER BY country_code,name')->fetchAll();
     $runs=db_table_exists($pdo,'price_adjustment_runs') ? $pdo->query('SELECT r.*, u.name AS user_name FROM price_adjustment_runs r LEFT JOIN users u ON u.id=r.created_by ORDER BY r.created_at DESC LIMIT 20')->fetchAll() : [];
+        $countryOptions = CountryCatalogService::options($pdo);
         echo (new \App\Views\ViewRenderer())->render('settings/price-adjustments', get_defined_vars());
     }
 }

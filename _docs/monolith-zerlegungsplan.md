@@ -1,6 +1,6 @@
 # Monolith-Zerlegung: Bestand und Arbeitsplan
 
-Stand: 08.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–18. Pakete 13–18 sind lokal geprüft und noch nicht eingecheckt oder deployt. Pakete 19–25 bleiben Planung. Die geschützte Außendienst-Zuordnung samt Benutzerrechten und Benachrichtigungsempfänger in der Benutzerverwaltung bleibt erhalten (Migration 310).
+Stand: 09.09.2026. Grundlage ist der lokale Arbeitsstand mit umgesetzten Paketen 01–21. Pakete 19–21 sind lokal geprüft; dieses Arbeitspaket wurde nicht deployt. Pakete 22–25 bleiben Planung. Die geschützte Außendienst-Zuordnung samt Benutzerrechten und Benachrichtigungsempfänger in der Benutzerverwaltung bleibt erhalten (Migration 310).
 
 Dieses Dokument führt die nächsten Schritte zusammen. Die [ursprüngliche Struktur-Roadmap](struktur-roadmap.md) bleibt als historische Beschreibung erhalten. Entwicklungsregeln stehen in [AGENTS.md](../AGENTS.md), der aktuelle Betriebsstand im [Systemüberblick](../_manual/01-systemueberblick.md).
 
@@ -18,15 +18,15 @@ Das Verschieben einer Funktion in eine andere große Datei allein erfüllt das Z
 
 ## 2. Gemessener Bestand
 
-| Kontrollwert | Stand 08.09.2026 | Bedeutung |
+| Kontrollwert | Stand 09.09.2026 | Bedeutung |
 | --- | ---: | --- |
-| `public/index.php` | 4.748 Zeilen | Enthält überwiegend historische Helfer sowie Bootstrap und gemeinsame Laufzeitlogik. |
-| Benannte Funktionsdefinitionen darin | 221 | Enthält auch technische Helfer und kurze Weiterleitungen; nicht gleichbedeutend mit separaten Fachmodulen. |
-| Zeilen innerhalb dieser Definitionen | 4.182 | Einschließlich Leerzeilen/Kommentaren innerhalb der Funktionen; keine Aufwandsschätzung. |
+| `public/index.php` | 1.750 Zeilen | Enthält überwiegend historische Helfer sowie Bootstrap und gemeinsame Laufzeitlogik. |
+| Benannte Funktionsdefinitionen darin | 94 | Enthält auch technische Helfer und kurze Weiterleitungen; nicht gleichbedeutend mit separaten Fachmodulen. |
+| Zeilen innerhalb dieser Definitionen | 1.340 | Einschließlich Leerzeilen/Kommentaren innerhalb der Funktionen; keine Aufwandsschätzung. |
 | Deklarativ registrierte Routen | 618 | 356 GET- und 262 POST-Einträge, einschließlich Aliasrouten; HEAD-Fallback ist nicht zusätzlich gezählt. |
 | Durch die Routentabelle referenzierte Controller | 61 | Die zentrale HTTP-Struktur ist bereits aufgebaut. |
-| Übergangs-Handler | 26 Dateien / 2.331 Zeilen | Unter `app/Services/RouteHandlers/`; noch zu ersetzen. |
-| PHP-Regressionstests | 339 Testdateien | Einschließlich Pakete 13–18 und Außendienst-Zuordnungen: alle erfolgreich. |
+| Übergangs-Handler | 11 Dateien / 820 Zeilen | Unter `app/Services/RouteHandlers/`; noch zu ersetzen. |
+| PHP-Regressionstests | 354 Testdateien | Einschließlich Pakete 19–21, Benachrichtigungseinstellungen und Upload-Korrektur: alle erfolgreich. |
 
 Zusätzliche Stellen für den Feinschnitt:
 
@@ -34,15 +34,15 @@ Zusätzliche Stellen für den Feinschnitt:
 | --- | ---: | --- |
 | `app/Http/Controller/LeadMailInboxController.php` | 469 | Verbleibende HTTP-Koordination und Seitennavigation; Postfach-/Nachrichtenlogik in Diensten |
 | `app/Http/Controller/LeadController.php` | 1.302 | Eingaben, Speicherung, Verlauf und Nebenwirkungen |
-| `app/Http/Controller/SystemAdministrationController.php` | 1.294 | Einzelne Administrations- und Diagnoseabläufe |
-| `app/Http/Controller/OfferSettingsController.php` | 1.218 | Katalogverwaltung, Formulare und fachliche Speicherung |
-| `app/Http/Controller/OfferController.php` | 1.115 | Angebotsliste, Detaildaten und verbleibende Aktionen |
+| `app/Http/Controller/SystemAdministrationController.php` | 1.295 | Einzelne Administrations- und Diagnoseabläufe |
+| `app/Http/Controller/OfferSettingsController.php` | 1.211 | Katalogverwaltung, Formulare und fachliche Speicherung |
+| `app/Http/Controller/OfferController.php` | 1.116 | Angebotsliste, Detaildaten und verbleibende Aktionen |
 | `app/Admin/RevenueModule.php` | 1.245 | Interne Pfadauswertung, Umsatzabläufe und Darstellung |
 | `app/Views/customers/show.php` | 869 | Darstellung und Frontend-Feinschnitt; Datenbeschaffung vor der Ansicht |
 
 Diese Größen begründen eine gezielte Prüfung. Große, klar abgegrenzte Dateien müssen nicht allein wegen ihrer Länge geteilt werden.
 
-Messmethode: PHP-Tokenisierung für benannte Funktionen, Laden ausschließlich der Routendeklaration und Auslesen der Router-Registrierungen, physische Zeilenzählung für Dateien. Keine produktiven Requests oder Datenbankabfragen. Der Codegraph war bei der ursprünglichen Bestandsaufnahme nicht verfügbar. Bei 07–18 lieferte er für die vorhandenen globalen Kommunikations-/Lead-Helfer keine ausreichenden Treffer; deshalb wurden Aufrufer und Definitionen direkt am Quellcode geprüft. Die Abhängigkeiten unten beruhen auf geprüften Aufrufen und sind vor jedem Paket erneut zu kontrollieren.
+Messmethode: PHP-Tokenisierung für benannte Funktionen, Laden ausschließlich der Routendeklaration und Auslesen der Router-Registrierungen, physische Zeilenzählung für Dateien. Keine produktiven Requests oder Datenbankabfragen. Der Codegraph war bei der ursprünglichen Bestandsaufnahme nicht verfügbar. Bei 07–21 lieferte er für die vorhandenen globalen Kommunikations-/Lead-Helfer keine ausreichenden Treffer; deshalb wurden Aufrufer und Definitionen direkt am Quellcode geprüft. Die Abhängigkeiten unten beruhen auf geprüften Aufrufen und sind vor jedem Paket erneut zu kontrollieren.
 
 ## 3. Bereits erreichte Struktur
 
@@ -106,9 +106,18 @@ flowchart TD
 - **Kontrollwerte:** 128 globale Funktionen / 2.618 Funktionszeilen entfernt. Frontcontroller von 7.443 auf 4.748 Zeilen und von 349 auf 221 Funktionen verkleinert; zusätzlich nur PHP-Whitespace bereinigt. Routen: weiterhin 618, direkt referenzierte Controller: 61, Übergangs-Handler: 26. Sieben neue Testdateien; alle 339 Regressionstests, Syntax, Klassenimporte und Architekturschranken erfolgreich.
 - **Abnahme/Auslieferung:** Verhaltenstests mit SQLite und kontrollierten Graph-Adaptern für Sommer-/Winterzeit, Teilnehmer, Konflikte, Cursor/Wiederholung, Webhook-State, Cron-Budget, MIME/Anhänge, unsicheren Versandausgang, Kundencodes, Hierarchie und Nummernreservierung. WeMail-Rendering prüft Unicode/Escaping und das Ausbleiben von Datenbankabfragen. Bestehende Rechte-/CSRF- und PDF-Regressionen bestehen. Keine produktiven Mails oder Kalenderaktionen, kein Live-MySQL-/Microsoft-Test und kein Deployment. Keine neue Migration oder Runtime-URL; neue Klassen/Views und sämtliche Aufrufer einschließlich Frontcontroller gemeinsam ausliefern.
 
+### Ergänzung: Pakete 19–21
+
+- **UID/VAT:** 38 globale Helfer durch Normalisierung, Vergleich, Ergebnisablage, VIES-/HMRC-Adapter, HTTP-Grenze und Berichtformatierung ersetzt. `CustomerVatCheckService` und `PublicRequestVatService` erhalten PDO und Eingaben ausdrücklich; HTTP/CSRF bleiben im Controller. `MonthlyVatReportPageService` bereitet den Monatsbericht einschließlich Ländernamen vor. Bestehende Import-/Monatsprüfungsaufrufer verwenden dieselben Dienste. Verschlüsselung, Platzhalterbereinigung, Umlautwerte und die 15-Sekunden-Duplikatsperre bleiben erhalten. Der verschlüsselte HMRC-Token wird je Datenbank gelesen; ein veralteter zusätzlicher Prozesscache entfällt.
+- **Dashboard/Werkzeuge:** 62 globale Helfer entfernt. Begrüßungsregeln, Einstellungsspeicherung, KI-Integration, Kraftstoff-/Wechselkursdaten und Renderer sind getrennt. Länder-/Regionskataloge besitzen verbindungsbezogene Caches, die Formulare erhalten vorbereitete Auswahldaten. `RouteAddressService` bündelt die bisher doppelte Adresssuche; die kundengebundene Routenlöschung liegt in `RouteDistanceService`. Ladezeitfenster sind in Service/Renderer und `loading-schedule.js` aufgeteilt; Regionsverhalten liegt in `country-regions.js`.
+- **Benutzer/Anmeldung:** 27 globale Helfer und 14 Auth-/Benutzer-/Impersonation-Handler entfernt. Microsoft-Flow, Sitzung, Einladung, Gerätebindung, Profil, Benutzer-/Rollenbearbeitung, Neuzuordnung und Impersonation haben benannte Dienste und Views. Controller prüfen Zugriff/CSRF und koordinieren Sitzung/Antworten. Vorhandene Sysadmin-, gelöschte-Benutzer-, Außendienst- und Benachrichtigungsregeln bleiben übernommen.
+- **Gezielte Robustheitskorrekturen:** Einladungs- und Geräte-Token werden bedingt innerhalb derselben Transaktion wie die Aktivierung beziehungsweise Geräteablage verbraucht. Wiederholungen werden abgewiesen; Speicherfehler rollen den Tokenverbrauch zurück. Eine neue Microsoft-Anmeldung entfernt bestehende Kontofreigaben vor TOTP-/Geräteprüfung. Der Benutzerschlüssel wird weiterhin anhand des gespeicherten Datensatzes ermittelt und bleibt von Audit-Inserts unabhängig.
+- **Kontrollwerte:** Insgesamt 127 globale Helfer / 2.842 Funktionszeilen entfernt. Frontcontroller von 4.748 auf 1.750 Zeilen und von 221 auf 94 Funktionen reduziert; verwaiste Dokumentation der entfernten Funktionen und überzähliger PHP-Whitespace bereinigt. 15 Übergangs-Handler entfallen einschließlich Monatsbericht, 11 bleiben. Die 618 Routen und 61 referenzierten Controller bleiben unverändert. Sieben neue Testdateien; 354 Regressionstests, Syntax, Klassenimporte, Routenrechte und Architekturschranke erfolgreich.
+- **Verbleibende Grenzen/Abnahme:** Gemeinsame Branding-/URL-/Audit-/Einstellungs- und Vertrauensnetz-Infrastruktur bleibt Paket 24. Bestehende PDF-/Spot-Integrationen fragen Ländernamen über den benannten Katalog ab; deren weiterer Darstellungsfeinschnitt gehört zu 23/24. Der vorhandene `DashboardReferenceDataService` bleibt für die eigenständige Werkzeugansicht bestehen. Tests verwenden SQLite mit angepasster MySQL-Syntax, kontrollierte HTTP-/Graph-Adapter sowie echten WebAuthn-/OpenSSL-Code. Keine produktiven HMRC-/VIES-/Microsoft-Anfragen, keine Live-MySQL-/Browserabnahme und kein Deployment.
+
 ## 5. Reihenfolge der Arbeitspakete
 
-Die Pakete **01–18 sind lokal umgesetzt und geprüft**, die Pakete **19–25 sind offen**. Die Nummern geben die empfohlene Bearbeitungsreihenfolge an. Ein Paket der Größe **L** wird vor der Umsetzung in mehrere einzeln prüfbare Schnitte aufgeteilt. **M** bezeichnet einen überschaubaren Fachbereich mit mehreren Aufrufern. Die Größen sind relative Planungshinweise, keine Tages- oder Terminzusagen.
+Die Pakete **01–21 sind lokal umgesetzt und geprüft**, die Pakete **22–25 sind offen**. Die Nummern geben die empfohlene Bearbeitungsreihenfolge an. Ein Paket der Größe **L** wird vor der Umsetzung in mehrere einzeln prüfbare Schnitte aufgeteilt. **M** bezeichnet einen überschaubaren Fachbereich mit mehreren Aufrufern. Die Größen sind relative Planungshinweise, keine Tages- oder Terminzusagen.
 
 ### A. Angebotsgrundlagen abschließen
 
@@ -155,7 +164,7 @@ Die Pakete **01–18 sind lokal umgesetzt und geprüft**, die Pakete **19–25 s
 | 19 | UID/VAT: `customer_vat_*`, `customer_vies_*`, `customer_hmrc_*`, Vergleich, Speicherung und Bericht. | Normalisierung, VIES-/HMRC-Adapter, Prüfergebnis und Bericht trennen; vorhandene VAT-Dienste nutzen. Auch Monatsbericht/Importaufrufer umstellen. | L |
 | 20 | Dashboard und Werkzeuge: Begrüßungen, Referenzdaten, Entfernungs-/Adresssuche, Regionen und Zeitfenster. | Vorhandene Dashboard-/RouteDistance-Services vervollständigen; UI-Ausgaben in Views/Assets. Caches, Ausfälle externer Quellen und Formatierung erhalten. | L |
 | 21 | Anmeldung und Benutzerverwaltung: Microsoft-Login, Einladungen, Gerätebindung, Profil, Rollen, Neuzuordnung und Impersonation. | Entsprechende Übergangs-Handler durch benannte Abläufe ersetzen; vorhandene Auth-Klassen und Verbindungsschicht aus 08 nutzen. Jede sicherheitsrelevante Route einzeln abnehmen. | L |
-| 22 | Verbleibende Übergangs-Handler: Hilfe, Verbesserungsvorschläge, Systemdiagnose, BMD-/MSSQL-Prozesse, Kundenvergleich und Monatsbericht. | Je Handler benannte Zuständigkeit, Zugriff, Eingabe und Ausgabe; 18–19 für Kunden-/VAT-Abläufe verwenden. Die vollständige Restliste steht unten. | L |
+| 22 | Verbleibende Übergangs-Handler: Hilfe, Verbesserungsvorschläge, Systemdiagnose, BMD-/MSSQL-Prozesse und Kundenvergleich. | Je Handler benannte Zuständigkeit, Zugriff, Eingabe und Ausgabe; 18–19 für Kunden-/VAT-Abläufe verwenden. Die vollständige Restliste steht unten. | L |
 | 23 | Umsatz, Berichte und große Bestandsklassen: insbesondere `RevenueModule`, `RevenueService`, Importanalyse und Newsletter. | Vorhandene interne Pfadauswertung, Fachoperationen und Ausgabe je Anwendungsfall trennen. Umfang nach konkreter Verantwortungsvermischung bestimmen; Import- und Versanddienste wiederverwenden. | L |
 
 ### F. Gemeinsame Infrastruktur und Abschluss
@@ -199,16 +208,14 @@ Bestehende Integrationsabhängigkeiten dürfen während der Migration ausdrückl
 
 ## 7. Restliste der Übergangs-Handler
 
-Alle 26 Dateien liegen unter `app/Services/RouteHandlers/`. Beim Entfernen auch `RouteHandlerService::HANDLERS`, Controller-Aufrufer und Architektur-Schranke anpassen.
+Die verbleibenden 11 Dateien liegen unter `app/Services/RouteHandlers/`. Beim Entfernen auch `RouteHandlerService::HANDLERS`, Controller-Aufrufer und Architektur-Schranke anpassen.
 
 | Zuständigkeit | Handler |
 | --- | --- |
-| Anmeldung / Sitzung / Geräte | `microsoft-login-start`, `microsoft-login-callback`, `two-factor-redirect`, `logout`, `login-invite`, `device-pairing` |
-| Benutzer / Rollen / Profil | `profile-microsoft-photo`, `profile`, `users-invite`, `users-reassign-records`, `users-edit`, `roles-edit` |
-| System / Impersonation | `debug-mode`, `build-check`, `impersonate`, `impersonate-stop` |
+| Systemdiagnose | `debug-mode`, `build-check` |
 | Hilfe | `help-context`, `help-asset`, `help-article`, `help` |
 | Verbesserungsvorschläge | `improvement-suggestion-create`, `improvement-suggestion-screenshot` |
-| Kunden / VAT / Importe | `address0-bmd-import-process`, `customer-data-compare`, `mssql-contacts-queue-worker`, `monthly-vat-report` |
+| Kunden / Importe | `address0-bmd-import-process`, `customer-data-compare`, `mssql-contacts-queue-worker` |
 
 Die vier alten Helfer zur physischen Angebotslöschung sind zusätzliche Bereinigungskandidaten: `wenzel_offer_delete_related_table`, `wenzel_offer_delete_collect_document_files`, `wenzel_offer_delete_unlink_files`, `wenzel_offer_delete`. Die bisherige Aufrufprüfung fand keine Verwendung außerhalb dieser Gruppe. Vor einer Entfernung auch CLI-Skripte, dynamische Aufrufe und betriebliche Einstiegspunkte prüfen. Ihre Entfernung erfordert keine Löschung von Angebotsdaten.
 
@@ -251,10 +258,14 @@ Für jedes umgesetzte Paket diesen Plan um einen Eintrag ergänzen:
 | 17 – Kalender | Lokal geprüft | 52 globale Helfer; Teilnehmer, Kalender-/Graph-/Delta-/Webhook-/Cron-Dienste und HTTP-Einstiege getrennt | DST, Teilnehmer-Duplikate/Transaktionen, Konflikte, Wiederholungen, Delta-Cursor, Webhook-State und Zeitbudget | Noch nicht deployt |
 | 18 – Kunden-/Kontaktstamm | Lokal geprüft | 63 globale Helfer; Hierarchie, Nummern, Adressen, Telefon-/Namenswerte, Schlüssel/Zugänge; vorbereitete Kundenviews | Schlüssel-/PDO-Isolation, abgelaufene/deaktivierte Codes, Konzernzyklen, Nummernkonflikte/Transaktionen und bestehende Außendienst-Rechte; Gesamtsuite 339 erfolgreich | Noch nicht deployt |
 
+| 19 – UID/VAT | Lokal geprüft | 38 globale Helfer und Monatsbericht-Handler; Adapter, Ergebnisablage, Vergleich, Bericht und HTTP getrennt | VIES/HMRC-Fehler, Verschlüsselung/PDO-Isolation, Token-Refresh, Unicode, doppelte Prüfungen und CSRF | Nicht deployt |
+| 20 – Dashboard/Werkzeuge | Lokal geprüft | 62 globale Helfer; Daten, Regeln, Speicherung, Adresssuche und Darstellung getrennt | Zeitgrenzen, Triggerauswahl, Länder/Regionen, PDO-Caches, Offline-Rückfall, vorbereitete Begrüßung und kundengebundene Routenlöschung | Nicht deployt |
+| 21 – Anmeldung/Benutzer | Lokal geprüft | 27 globale Helfer und 14 Übergangs-Handler; benannte Abläufe und Views | OAuth-State, TOTP/Geräte-Reihenfolge, echte WebAuthn-Registrierung, Replay/Rollback, Benutzer-/Sysadmin-/Außendienstrechte, Impersonation, HTTP/CSRF; Gesamtsuite 354 erfolgreich | Nicht deployt |
+
 Nach jedem Paket messen: Frontcontroller-Zeilen, verbleibende benannte Funktionen, Zahl der Übergangs-Handler und neue beziehungsweise beseitigte globale Abhängigkeiten im bearbeiteten Bereich. Nach jeder Phase zusätzlich prüfen, ob Fachlogik lediglich in große Controller oder Services gewandert ist.
 
 Für einen Deploy müssen neue Klassen/Views und alle umgestellten Aufrufer einschließlich Frontcontroller zusammenpassen. Rückfall auf die vorherige zusammengehörige Anwendungsversion vorbereiten; bei migrationsfreien Extraktionen bleiben die gespeicherten Fachdatensätze bestehen. Eine Auslieferung ist ein eigener, dokumentierter Schritt. Die laufenden, noch nicht eingecheckten lokalen Änderungen dürfen beim Vorbereiten weiterer Pakete nicht verworfen werden.
 
-Die ersten achtzehn Pakete sind lokal abgeschlossen. Als Nächstes folgen VAT/VIES/HMRC (19), Dashboard und Werkzeuge (20) sowie Authentifizierung und Benutzerverwaltung (21). Ein belastbarer Gesamttermin für die restlichen Pakete wird aus weiteren Umsetzungserfahrungen und Integrationsbefunden abgeleitet. Besonders 08, 14, 17, 19 und 21 benötigen eigene Integrationsabnahmen. Neue fachliche Fehler oder Weiterentwicklungen können ein Paket vorziehen; der betroffene Ablauf wird dabei zuerst nach denselben Architekturregeln ausgelagert.
+Die ersten 21 Pakete sind lokal abgeschlossen. Als Nächstes folgen die übrigen Übergangs-Handler (22), Umsatz/Berichte und große Bestandsklassen (23) sowie gemeinsame Infrastruktur (24). Ein belastbarer Gesamttermin für die restlichen Pakete wird aus weiteren Umsetzungserfahrungen und Integrationsbefunden abgeleitet. Besonders 08, 14, 17, 19 und 21 benötigen eigene Integrationsabnahmen. Neue fachliche Fehler oder Weiterentwicklungen können ein Paket vorziehen; der betroffene Ablauf wird dabei zuerst nach denselben Architekturregeln ausgelagert.
 
 Die Zerlegung ist abgeschlossen, wenn der Frontcontroller nur seinen technischen Einstieg erfüllt, keine Übergangs-Handler mehr benötigt werden und fachliche Abläufe über benannte, getrennt prüfbare Komponenten laufen. Renderer/Views beschaffen keine fachlichen Daten, und Zugriffe auf Datenbank, Benutzerkontext und Fremdsysteme sind an nachvollziehbaren Grenzen gebündelt.

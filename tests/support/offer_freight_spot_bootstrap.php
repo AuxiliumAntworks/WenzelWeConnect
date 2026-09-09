@@ -7,6 +7,4 @@ require_once __DIR__.'/../../app/bootstrap.php';
 
 
 // Isolate the country/catalog lookup from the production database.
-function country_name_for_code(?string $code): string {
-    return ['AT' => 'Österreich', 'DE' => 'Deutschland'][(string)$code] ?? (string)$code;
-}
+require_once __DIR__.'/country_catalog_bootstrap.php';

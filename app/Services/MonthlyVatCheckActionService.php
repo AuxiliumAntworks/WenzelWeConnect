@@ -153,13 +153,13 @@ final class MonthlyVatCheckActionService
             redirect('/admin/settings/monthly-vat-check?error='.urlencode('Bitte eine britische VAT ID für den Verbindungstest eingeben.'));
         }
         try {
-            $result = customer_hmrc_vat_check($pdo, $vrn, 'GB');
+            $result = \App\Services\HmrcVatService::check($pdo, $vrn, 'GB');
             \App\Core\Audit::log('hmrc.vat_connection.tested', current_user_id(), 'offer_settings', 'hmrc_vat', [
                 'uid' => (string) ($result['uid'] ?? $vrn),
                 'ok' => !empty($result['ok']),
                 'valid' => !empty($result['valid']),
                 'http_code' => (int) ($result['http_code'] ?? 0),
-                'environment' => (string) (wenzel_hmrc_vat_config($pdo)['environment'] ?? ''),
+                'environment' => (string) (\App\Services\HmrcVatConfigService::load($pdo)['environment'] ?? ''),
             ]);
             $message = trim((string) ($result['message'] ?? 'HMRC-Test abgeschlossen.'));
             if (!empty($result['valid']) && trim((string) ($result['name'] ?? '')) !== '') {

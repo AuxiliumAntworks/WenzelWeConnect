@@ -400,7 +400,7 @@ final class SystemAdministrationController extends AbstractController
                 $hmrcSecretInput=trim((string)($_POST['hmrc_client_secret']??''));
                 $hmrcSecretChanged=false;
                 if(isset($_POST['hmrc_client_secret_remove'])){$hmrcSecretPayload='';$hmrcSecretChanged=$oldHmrcSecretPayload!=='';}
-                elseif($hmrcSecretInput!==''){$hmrcSecretPayload=wenzel_hmrc_vat_encrypt($hmrcSecretInput);$hmrcSecretChanged=true;}
+                elseif($hmrcSecretInput!==''){$hmrcSecretPayload=\App\Services\HmrcVatCipher::encrypt(\App\Core\Database::pdo(), $hmrcSecretInput);$hmrcSecretChanged=true;}
                 else{$hmrcSecretPayload=$oldHmrcSecretPayload;}
 
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
@@ -416,7 +416,7 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_environment',$hmrcEnvironment,'text','HMRC VAT Umgebung','Sandbox oder Produktion.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
-                if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){wenzel_hmrc_vat_clear_cached_token();}
+                if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){\App\Services\HmrcVatTokenService::clearCachedToken(\App\Core\Database::pdo());}
                 Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
                 redirect('/admin/settings/monthly-vat-check?saved=1');
             }
@@ -1289,6 +1289,7 @@ final class SystemAdministrationController extends AbstractController
                     $zoneModelOptionsForTariffs = [];
                 }
             }
+        $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo $this->render('system/tariffs', get_defined_vars());
     }
 }

@@ -46,7 +46,7 @@ foreach ($fieldGroups as $fieldGroup) {
             echo '<option value="'.e((string)$equipmentCode).'"'.selected((string)($customer['default_delivery_equipment'] ?? ''),(string)$equipmentCode).'>'.e((string)$equipmentLabel).'</option>';
         }
         echo '</select><div class="w-small w-muted uk-margin-small-top">Voreinstellung für Lieferungen an die Hauptadresse.</div></div>';
-        echo '<div class="uk-width-1-1"><label>Ladezeiten je Werktag – Hauptadresse</label><div class="w-small w-muted uk-margin-small-bottom">Pro Werktag können mehrere Zeitfenster hinterlegt werden. Diese werden im Bestellformular passend zum gewählten Datum angeboten.</div>'.wenzel_loading_schedule_editor_html((string)($customer['default_loading_schedule_json'] ?? ''),(string)($customer['default_loading_time_from'] ?? ''),(string)($customer['default_loading_time_to'] ?? '')).'<input type="hidden" name="default_loading_time_from" value="'.e((string)($customer['default_loading_time_from'] ?? '')).'"><input type="hidden" name="default_loading_time_to" value="'.e((string)($customer['default_loading_time_to'] ?? '')).'"></div>';
+        echo '<div class="uk-width-1-1"><label>Ladezeiten je Werktag – Hauptadresse</label><div class="w-small w-muted uk-margin-small-bottom">Pro Werktag können mehrere Zeitfenster hinterlegt werden. Diese werden im Bestellformular passend zum gewählten Datum angeboten.</div>'.\App\Views\LoadingScheduleRenderer::editor((string)($customer['default_loading_schedule_json'] ?? ''),(string)($customer['default_loading_time_from'] ?? ''),(string)($customer['default_loading_time_to'] ?? '')).'<input type="hidden" name="default_loading_time_from" value="'.e((string)($customer['default_loading_time_from'] ?? '')).'"><input type="hidden" name="default_loading_time_to" value="'.e((string)($customer['default_loading_time_to'] ?? '')).'"></div>';
     }
 }
 $companyRegisterNumber = \App\Services\CustomerProfileService::registerNumber($customer['company_register_number'] ?? '');
@@ -106,7 +106,7 @@ if(button){button.closest('.w-payment-discount-row').remove();}
 })();
 </script>
 HTML;
-echo wenzel_region_select_script();
+echo \App\Views\CountryRegionRenderer::script();
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="logistics-portals" data-section-title="Logistikportale" data-section-description="Kunden- und Adressnummern aus Translogica und Shipping.net." data-section-icon="link"><h3 class="w-section-title">Logistikportale</h3><div class="w-small w-muted">Zentrale Zuordnungsnummern des Unternehmens für Translogica und Shipping.net.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>SN-Kundennummer</label><input class="uk-input" name="shippingnet_customer_number" value="'.e((string)($shippingnetMain['source_customer_number'] ?? '')).'" placeholder="Shipping.net-Kundennummer der Hauptadresse"><div class="w-small w-muted">Eindeutiger Umsatzschlüssel; darf nur bei einer Adresse aktiv sein.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>SN-Adressnummer</label><input class="uk-input" name="shippingnet_address_number" value="'.e((string)($shippingnetMain['external_address_id'] ?? '')).'" placeholder="Nur zur Information"><div class="w-small w-muted">Keine automatische Zuordnungswirkung.</div></div>';

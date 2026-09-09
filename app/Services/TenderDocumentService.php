@@ -11,6 +11,7 @@ use App\Core\Database;
 use App\Core\Env;
 use DateInterval;
 use DateTimeImmutable;
+use finfo;
 use PDO;
 use RuntimeException;
 use Throwable;

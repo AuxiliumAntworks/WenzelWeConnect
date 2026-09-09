@@ -5,6 +5,7 @@ namespace App\Auth {
     // Authentication is the boundary here; controller, action service, PDO and
     // the actual CSRF verifier execute below without mocked business methods.
     final class Auth {
+        public static function requireLogin(): void {}
         public static array $permissions=[];
         public static function requirePermission(string $permission): void { self::$permissions[]=$permission; }
     }

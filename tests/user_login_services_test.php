@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/mail_communication_bootstrap.php';
+use App\Services\{MicrosoftLoginFlowService as Flow,MicrosoftLoginService as Login,MicrosoftLoginConfig as Config,LoginSessionService as Session,OfferSettingStore as Settings,GraphClient};
+$pdo=mailFixture();
+$pdo->exec('CREATE TABLE users (id INTEGER PRIMARY KEY,email TEXT,m365_email TEXT,status TEXT,name TEXT,two_factor_enabled INTEGER,device_pairing_required INTEGER,last_login_at TEXT,last_login_ip TEXT,failed_login_count INTEGER,updated_at TEXT,m365_last_login_at TEXT,m365_display_name TEXT)');
+$pdo->exec("INSERT INTO users (id,email,m365_email,status,name,two_factor_enabled,device_pairing_required) VALUES (7,'joerg@example.test','alias@example.test','active','Jörg Müller',1,1),(8,'locked@example.test',NULL,'locked','Gesperrt',0,0)");
+$pdo->exec('CREATE TABLE user_webauthn_credentials (id INTEGER PRIMARY KEY,user_id INTEGER,revoked_at TEXT)');
+foreach (['auth_m365_enabled'=>'1','auth_m365_client_id'=>'fixture','auth_m365_client_secret'=>'fixture-secret','auth_m365_allowed_domains'=>'example.test'] as $key=>$value) { Settings::save($pdo,$key,$value); }
+mailSame(7,(int)Login::findUserByEmail($pdo,' ALIAS@example.test ')['id'],'Alternate Microsoft email');
+mailSame(null,Login::findUserByEmail($pdo,'locked@example.test'),'Inactive accounts rejected');
+mailSame(false,Config::allowedDomain($pdo,'person@other.test'),'Unapproved domain');
+$session=['unrelated'=>'keep'];
+$url=Flow::start($pdo,['HTTP_HOST'=>'localhost','HTTPS'=>'on'],$session);
+parse_str((string)parse_url($url,PHP_URL_QUERY),$params);
+mailSame($session['wenzel_auth_m365_state'],$params['state'],'State belongs to session.');
+mailSame(48,strlen($params['state']),'Cryptographic state length');
+$adapter=new MailGraphAdapter();
+$result=GraphClient::usingTransport($adapter,fn()=>Flow::callback($pdo,['state'=>'wrong','code'=>'unused'],[],$session));
+mailCheck(str_contains($result['next'],'oauth_error='),'Bad state rejected');mailSame([],$adapter->requests,'No Graph calls before state validation');
+$adapter->responses=[['body'=>'{"access_token":"fixture-access"}'],['body'=>'{"mail":"alias@example.test","displayName":"Jörg Müller"}']];
+$session['user_id']=99;$session['2fa_passed']=true;$session['browser_test_access_id']=5;
+$result=GraphClient::usingTransport($adapter,function()use($pdo,&$session){return Flow::callback($pdo,['state'=>$session['wenzel_auth_m365_state'],'code'=>'valid'],[],$session);});
+mailSame('/admin/2fa/',$result['next'],'TOTP precedes device and full session');
+mailSame(7,$session['pre_2fa_user_id'],'TOTP target');
+mailCheck(array_intersect_key($session,array_flip(['user_id','2fa_passed','browser_test_access_id'])) === [],'No full session before factors');
+mailCheck(!isset($session['wenzel_auth_m365_state']),'State is single use');
+$user=Login::findUserByEmail($pdo,'alias@example.test');$user['two_factor_enabled']=0;
+$session=['user_id'=>99,'2fa_passed'=>true,'device_credential_id'=>99];$path=Session::completeMicrosoft($pdo,[],$session,$user,'alias@example.test');
+mailCheck(str_starts_with($path,'/admin/login/?device_error='),'Missing device blocks login');
+mailSame([],array_intersect_key($session,array_flip(['user_id','2fa_passed','device_credential_id'])),'Missing device cannot retain a previous authenticated session');
+$pdo->exec('INSERT INTO user_webauthn_credentials VALUES(1,7,NULL)');
+$path=Session::completeMicrosoft($pdo,[],$session,$user,'alias@example.test');
+mailSame('/admin/device-verify/',$path,'Device verification required');mailSame(7,$session['pre_device_user_id'],'Device target');
+$user['device_pairing_required']=0;$session=[];
+mailSame(null,Session::completeMicrosoft($pdo,[],$session,$user,'alias@example.test'),'No factor remains');
+mailSame(7,$session['user_id'],'Completed session');mailSame(true,$session['2fa_passed'],'Session complete');
+echo "user login services tests passed\n";

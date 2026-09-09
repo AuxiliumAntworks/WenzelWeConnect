@@ -50,7 +50,7 @@ final class PublicRequestController
         });
 
         try {
-            $send($this->vatService->check($_POST));
+            $send($this->vatService->check(\App\Core\Database::pdo(), $_POST));
         } catch (Throwable $e) {
             error_log('public request uid-check failed: '.$e->getMessage());
             $send(self::vatFallback());

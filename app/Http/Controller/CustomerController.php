@@ -31,9 +31,9 @@ final class CustomerController extends AbstractController
         foreach (['customers.edit', 'newsletters.manage', 'tenders.view', 'revenue.view'] as $permission) { $permissions[$permission] = Auth::can($permission); }
         try { $data = (new CustomerShowService())->pageData($pdo, $id, $_GET, $_SESSION, $permissions, \App\Services\SalesAssignmentPolicy::canManage()); }
         catch (\RuntimeException $error) { if ($error->getCode() === 404) { http_response_code(404); return $error->getMessage(); } throw $error; }
-        // Route-distance rendering remains the named integration boundary of package 20.
+        // Routen vor der Darstellung über die Kunden-ID laden.
         ob_start();
-        try { \wenzel_route_distance_customer_section($pdo, $id); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
+        try { \App\Views\RouteDistanceRenderer::customerSection(\App\Services\RouteDistanceService::routesForCustomer($pdo, $id, 100), $id, Auth::can('customers.edit')); $data['customerRoutesHtml'] = (string)ob_get_clean(); }
         catch (\Throwable $error) { ob_end_clean(); throw $error; }
         $c = $data['c'];
         if (!empty($c['customer_logo_path'])) {
@@ -81,14 +81,18 @@ final class CustomerController extends AbstractController
         if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
         $data = $result['data'];
         $customer = $data['customer'];
-        $data['countrySelectHtml'] = \country_select_html('country_code', (string)($customer['country_code'] ?? 'AT'), true);
-        $data['regionSelectHtml'] = \wenzel_region_select_html($pdo, 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
+        $data['countrySelectHtml'] = \App\Views\CountrySelectRenderer::select(\App\Services\CountryCatalogService::options($pdo), 'country_code', (string)($customer['country_code'] ?? 'AT'), true);
+        $data['regionSelectHtml'] = \App\Views\CountryRegionRenderer::select(\App\Services\CountryRegionService::options($pdo), 'region_id', (string)($customer['country_code'] ?? 'AT'), (int)($customer['region_id'] ?? 0));
         return $this->render('customers/form', $data);
     }
 
     public function checkVat(): void
     {
-        (new CustomerActionService())->checkVat();
+        \App\Auth\Auth::requireLogin();
+        \App\Auth\Auth::requirePermission('customers.edit');
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') { \App\Http\VatJsonResponse::send(['ok'=>false, 'valid'=>false, 'message'=>'Ungültige Anfrage.']); }
+        \csrf_check();
+        \App\Http\VatJsonResponse::send(\App\Services\CustomerVatCheckService::check(\App\Core\Database::pdo(), $_POST, \current_user_id()));
     }
 
     public function saveDefaultOfferContacts(): void

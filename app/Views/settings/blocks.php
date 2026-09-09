@@ -165,8 +165,8 @@
         if ($defaultEditorKind === 'destination') {
             $defaultDestinations = \App\Services\OfferDestinationService::normalize($defaults);
             echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Standard-Destinationen</strong><br>Diese Werte werden beim Laden des Bausteins in ein Angebot übernommen.</div></div>';
-            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_pickup', $defaultDestinations['pickup'], 'Standard-Abholadresse').'</div>';
-            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse').'</div>';
+            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_pickup', $defaultDestinations['pickup'], 'Standard-Abholadresse', 0, $countryOptions).'</div>';
+            echo '<div class="uk-width-1-1">'.\App\Views\OfferDestinationRenderer::formHtml('default_delivery', $defaultDestinations['delivery'], 'Standard-Lieferadresse', 0, $countryOptions).'</div>';
         }
         if ($defaultEditorKind === 'service_options') {
             echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($defaults['service_options'] ?? [], 'default_service', $editBlock ?? [], $defaults ?? []);

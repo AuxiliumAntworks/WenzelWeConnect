@@ -5,7 +5,7 @@ $html .= '<div class="uk-grid-small uk-margin-small-bottom" uk-grid><div class="
 $html .= '<div class="uk-grid-small" uk-grid>';
 $html .= '<div class="uk-width-1-3@m"><label>Bezeichnung</label><input class="uk-input" name="'.$prefix.'_label" value="'.htmlspecialchars($row['label'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" placeholder="z.B. Werk Graz"></div>';
 $html .= '<div class="uk-width-1-3@m"><label>Name / Firma</label><input class="uk-input" name="'.$prefix.'_name" value="'.htmlspecialchars($row['name'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" placeholder="z.B. Muster GmbH"></div>';
-$html .= '<div class="uk-width-1-3@m"><label>Land</label>'.country_select_html($prefix.'_country', (string)$row['country'], false).'</div>';
+$html .= '<div class="uk-width-1-3@m"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, $prefix.'_country', (string)$row['country'], false).'</div>';
 $html .= '<div class="uk-width-1-2@m"><label>Straße</label><input class="uk-input" name="'.$prefix.'_street" value="'.htmlspecialchars($row['street'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" placeholder="Straße und Hausnummer"></div>';
 $html .= '<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="'.$prefix.'_zip" value="'.htmlspecialchars($row['zip'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" placeholder="PLZ"></div>';
 $html .= '<div class="uk-width-1-3@m"><label>Ort</label><input class="uk-input" name="'.$prefix.'_city" value="'.htmlspecialchars($row['city'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" placeholder="Ort"></div>';

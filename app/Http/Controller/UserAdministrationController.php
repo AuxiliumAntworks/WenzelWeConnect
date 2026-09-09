@@ -1,17 +1,89 @@
 <?php
-
+declare(strict_types=1);
 namespace App\Http\Controller;
 
-use App\Services\RouteHandlerService;
+use App\Auth\Auth;
+use App\Core\Database;
+use App\Services\UserAccountEditorService;
+use App\Services\UserEditPageService;
+use App\Services\UserInvitationActionService;
+use App\Services\UserProfileService;
+use App\Services\UserPreferenceService;
+use App\Services\UserReassignmentActionService;
+use App\Services\UserRoleEditorService;
+use App\Services\UserProfilePhotoService;
+use Throwable;
 
-final class UserAdministrationController
+final class UserAdministrationController extends AbstractController
 {
-    private RouteHandlerService $service;
-    public function __construct() { $this->service = new RouteHandlerService(); }
-    public function microsoftPhoto(): void { $this->service->handle('profile-microsoft-photo'); }
-    public function profile(): void { $this->service->handle('profile'); }
-    public function invite(): void { $this->service->handle('users-invite'); }
-    public function reassignRecords(): void { $this->service->handle('users-reassign-records'); }
-    public function edit(): void { $this->service->handle('users-edit'); }
-    public function editRole(): void { $this->service->handle('roles-edit'); }
+    private function access(bool $manage = true): void
+    {
+        Auth::requireLogin();
+        if ($manage) { Auth::requirePermission('users.manage'); }
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') { \csrf_check(); }
+    }
+
+    private function respond(array $result, string $view): void
+    {
+        if (isset($result['redirect'])) { $this->redirect($result['redirect']); }
+        if (isset($result['error'])) {
+            http_response_code((int)($result['status'] ?? 422));
+            echo \e($result['error']);
+            return;
+        }
+        echo $this->render($view, $result['data']);
+    }
+
+    public function profile(): void
+    {
+        $this->access(false);
+        $permissions = [];
+        foreach (UserPreferenceService::definitions() as $definition) {
+            if (!empty($definition['permission'])) { $permissions[$definition['permission']] = Auth::can($definition['permission']); }
+        }
+        $result = UserProfileService::process(Database::pdo(), Auth::user() ?: [], $permissions, $_GET, $_POST, $_SERVER, $_SESSION, \current_user_id());
+        $this->respond($result, 'users/profile');
+    }
+
+    public function edit(): void
+    {
+        $this->access();
+        $pdo = Database::pdo();
+        $result = UserAccountEditorService::process($pdo, $_GET, $_POST, $_SERVER, $_SESSION, \current_user_id(), \current_user_is_sysadmin(), \current_user_is_superadmin());
+        if (isset($result['data'])) {
+            $result['data'] = (new UserEditPageService())->data($pdo, $result['data'], $_GET, $_SESSION, Auth::isSuperadmin());
+        }
+        $this->respond($result, 'users/edit');
+    }
+
+    public function editRole(): void
+    {
+        $this->access();
+        $result = UserRoleEditorService::process(Database::pdo(), (int)\current_user_id(), \current_user_is_sysadmin(), $_GET, $_POST, $_SERVER);
+        $this->respond($result, 'users/role');
+    }
+
+    public function reassignRecords(): void
+    {
+        $this->access();
+        $this->respond(UserReassignmentActionService::process(Database::pdo(), $_GET, $_POST, $_SERVER, \current_user_id()), 'users/reassign');
+    }
+
+    public function invite(): void
+    {
+        $this->access();
+        $this->respond(UserInvitationActionService::send(Database::pdo(), Auth::user() ?: [], \current_user_id(), \current_user_is_sysadmin(), $_GET, $_POST, $_SERVER), 'users/edit');
+    }
+
+    public function microsoftPhoto(): void
+    {
+        $this->access(false);
+        try {
+            $photo = UserProfilePhotoService::load(Database::pdo(), (int)\current_user_id(), (int)($_GET['connection_id'] ?? 0));
+            header('Content-Type: '.$photo['mime']);
+            header('Cache-Control: private, max-age=300');
+            header('X-Content-Type-Options: nosniff');
+            echo $photo['body'];
+        } catch (Throwable) { http_response_code(404); }
+    }
 }

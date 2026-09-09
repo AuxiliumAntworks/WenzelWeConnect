@@ -18,9 +18,12 @@ final class DashboardController extends AbstractController
         $dashboard['user']=$user;$dashboard['title']='Dashboard'.(trim((string)($user['name']??$user['username']??''))!==''?' '.trim((string)($user['name']??$user['username'])):'');
         $dashboard['isSuperadmin']=current_user_is_superadmin();
         $dashboard['dataDashboard']=$dashboard['isSuperadmin']?SuperadminDataDashboard::snapshot($pdo,isset($_GET['data_refresh'])):null;
-        $dashboard['fuelPriceData']=\wenzel_dashboard_fuel_prices($pdo,isset($_GET['fuel_refresh'])&&$dashboard['isSuperadmin']);
-        $dashboard['usdEurRateData']=\wenzel_dashboard_usd_eur_rate($pdo,isset($_GET['fx_refresh'])&&$dashboard['isSuperadmin']);
+        $dashboard['fuelPriceData']=\App\Services\DashboardFuelPriceService::load($pdo,isset($_GET['fuel_refresh'])&&$dashboard['isSuperadmin']);
+        $dashboard['usdEurRateData']=\App\Services\DashboardExchangeRateService::usd($pdo,isset($_GET['fx_refresh'])&&$dashboard['isSuperadmin']);
         $dashboard['offers'] = \App\Views\OfferStatusRenderer::rows($dashboard['offers'], \App\Services\OfferStatusService::options($pdo));
+        $dashboard['greetingData'] = \App\Services\DashboardGreetingPageService::data($pdo, $user);
+        $dashboard['holidayRows'] = \App\Services\EuropeanHolidayService::upcoming($pdo, 30, 14);
+        $dashboard['holidaysReady'] = \App\Services\EuropeanHolidayService::tableReady($pdo);
         echo $this->render('dashboard/index',$dashboard);
     }
 }

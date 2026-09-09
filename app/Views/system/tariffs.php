@@ -27,7 +27,7 @@ page_start('Tarifmatrizen', 'Tarifsets anlegen, aktivieren und zur Matrix-Pflege
     echo '<h2 class="w-card-title">'.($edit?'Tarifmatrix bearbeiten':'Tarifmatrix anlegen').'</h2><p class="w-card-subtitle">Grunddaten der Matrix. Reihenfolge: Land → Zonenmodell → Lademittel → Gewicht. Preise selbst werden danach unter „Matrix-Pflege“ erfasst.</p>';
     echo '<div class="uk-margin"><label>Name *</label><input class="uk-input" name="name" value="'.e($base['name']).'" required></div>';
     echo '<div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-1-3"><label>Land</label>'.country_select_html('country_code', (string)$base['country_code'], true).'</div>';
+    echo '<div class="uk-width-1-3"><label>Land</label>'.\App\Views\CountrySelectRenderer::select($countryOptions, 'country_code', (string)$base['country_code'], true).'</div>';
     echo '<div class="uk-width-1-3"><label>Basis</label><select class="uk-select" name="tariff_basis">';
     foreach(['PAL'=>'PAL','LDM'=>'LDM','KG'=>'KG','custom'=>'custom'] as $k=>$l) echo '<option value="'.e($k).'"'.selected($base['tariff_basis'],$k).'>'.e($l).'</option>';
     echo '</select></div>';

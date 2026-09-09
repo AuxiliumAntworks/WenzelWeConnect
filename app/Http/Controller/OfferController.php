@@ -881,6 +881,7 @@ final class OfferController extends AbstractController
         } catch (Throwable) {}
 
         $sentEditOverride = \App\Http\OfferEditAccess::confirmed($_GET, $_POST);
+        $countryOptions = \App\Services\CountryCatalogService::options($pdo);
         echo (new \App\Views\ViewRenderer())->render('offers/block-edit', get_defined_vars());
         exit;
     }
@@ -1017,7 +1018,7 @@ final class OfferController extends AbstractController
 
         if (\db_column_exists('offers', 'hidden_at')) { $where[] = 'o.hidden_at IS NULL'; }
         if ($scope === 'mine') {
-            $offerListScope = \dashboard_offer_scope($pdo, Auth::user() ?: [], 'o');
+            $offerListScope = \App\Services\DashboardOfferScopeService::scope(\current_user_id(), $pdo, Auth::user() ?: [], 'o');
             $where[] = '('.implode(' OR ', $offerListScope['where']).')';
             $params = array_merge($params, $offerListScope['params']);
         } elseif ($approvalScopeActive) {

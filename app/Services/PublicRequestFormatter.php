@@ -39,7 +39,7 @@ final class PublicRequestFormatter
     public static function customerTypeLabel(string $code): string { return ['company'=>'Firmenkunde','private'=>'Privatkunde'][$code] ?? 'Firmenkunde'; }
 
     public static function parseViesAddress(string $address, string $countryCode = ''): array {
-        $address = wenzel_vies_display_normalize_address($address);
+        $address = \App\Services\VatRegistryValueService::displayNormalizeAddress($address);
         $lines = array_values(array_filter(array_map('trim', preg_split('/\R+/', trim($address)) ?: []), static fn($v) => $v !== ''));
         $street = '';
         $zip = '';

@@ -42,9 +42,9 @@ final class OfferDestinationRenderer
         $code = strtoupper(trim((string)$code));
         if ($code === '') { return ''; }
 
-        $label = function_exists('country_name_for_code') ? trim((string)country_name_for_code($code)) : $code;
+        $label = is_callable([\App\Services\CountryCatalogService::class, 'name']) ? trim((string)\App\Services\CountryCatalogService::name(\App\Core\Database::pdo(), $code)) : $code;
         if ($label !== '') {
-            // country_name_for_code() liefert für Selects oft "Österreich (AT)".
+            // \App\Services\CountryCatalogService::name(\App\Core\Database::pdo()) liefert für Selects oft "Österreich (AT)".
             // In der Ausgabe soll das Land ausgeschrieben erscheinen, ohne reines Kürzel.
             $label = trim((string)preg_replace('/\s*\([A-Z]{2}\)\s*$/', '', $label));
         }
@@ -90,10 +90,10 @@ final class OfferDestinationRenderer
         return [$dest['pickup'], $dest['delivery']];
     }
 
-    public static function formHtml(string $prefix, array $row, string $headline, int $offerCustomerId = 0): string {
+    public static function formHtml(string $prefix, array $row, string $headline, int $offerCustomerId = 0, array $countryOptions = []): string {
         $row = \App\Services\OfferDestinationService::normalizeRow($row, str_contains($prefix, 'pickup') ? 'pickup' : 'delivery');
         $safePrefix = htmlspecialchars($prefix, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-        return (new ViewRenderer())->render('offers/destination/address-form', compact('prefix', 'row', 'headline', 'offerCustomerId', 'safePrefix'));
+        return (new ViewRenderer())->render('offers/destination/address-form', compact('prefix', 'row', 'headline', 'offerCustomerId', 'safePrefix', 'countryOptions'));
     }
 
     public static function plain(array $data): string {
@@ -128,8 +128,8 @@ final class OfferDestinationRenderer
         return (new ViewRenderer())->render('offers/destination/address-pdf', compact('roleLabel', 'label', 'name', 'street', 'placeCountry', 'iconHtml'));
     }
 
-    public static function editorHtml(array $data, int $offerCustomerId): string {
+    public static function editorHtml(array $data, int $offerCustomerId, array $countryOptions = []): string {
         $destinations = \App\Services\OfferDestinationService::normalize($data);
-        return (new ViewRenderer())->render('offers/destination/editor', compact('destinations', 'offerCustomerId'));
+        return (new ViewRenderer())->render('offers/destination/editor', compact('destinations', 'offerCustomerId', 'countryOptions'));
     }
 }

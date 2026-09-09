@@ -27,6 +27,8 @@ Für den vollständigen Funktionsumfang erforderlich beziehungsweise dringend em
 - `intl` – internationale Formatierung
 - OPcache – Produktionsleistung
 
+Bei Ausschreibungs-Uploads bedeutet `Class "App\Services\finfo" not found` einen fehlenden Klassenimport im Dokumentenservice. Die Korrektur vom 09.09.2026 in `app/Services/TenderDocumentService.php` muss auf dem Webserver eingespielt sein; sie betrifft Dokumente und Chatanhänge. Eine Datenbankmigration ist nicht erforderlich. Die Erweiterung `fileinfo` muss weiterhin im tatsächlich verwendeten PHP-FPM aktiviert sein.
+
 Optional:
 
 - `pdo_sqlsrv` oder `sqlsrv` und Microsoft ODBC Driver für direkten MSSQL-Zugriff. Alternativ funktioniert der HTTP-Connector mit `curl`.

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root=dirname(__DIR__);
 $contacts=file_get_contents($root.'/app/Http/Controller/ContactSettingsController.php');
-$users=file_get_contents($root.'/app/Services/RouteHandlers/users-edit.php').file_get_contents($root.'/app/Views/users/edit.php');
+$users=file_get_contents($root.'/app/Services/UserAccountEditorService.php').file_get_contents($root.'/app/Views/users/edit.php');
 if($contacts===false||$users===false)throw new RuntimeException('email validation sources missing');
 
 if(!str_contains($contacts,'FILTER_VALIDATE_EMAIL'))throw new RuntimeException('contact email format validation missing');

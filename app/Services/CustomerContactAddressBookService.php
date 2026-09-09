@@ -885,7 +885,7 @@ final class CustomerContactAddressBookService
         if (!filter_var((string)($contact['email'] ?? ''), FILTER_VALIDATE_EMAIL)) {
             throw new RuntimeException('Für die Synchronisierung ist eine gültige E-Mail-Adresse erforderlich.');
         }
-        $contact['customer_region_name'] = \wenzel_region_name_by_id(
+        $contact['customer_region_name'] = \App\Services\CountryRegionService::name(
             $pdo,
             (int)($contact['customer_region_id'] ?? 0)
         );
