@@ -25,7 +25,7 @@ final class OfferContactAssignmentService
         if($offerId>0&&\db_table_exists($pdo,'offer_contact_assignments')){try{$legacyMailboxStmt=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role="mailbox"');$legacyMailboxStmt->execute([':offer_id'=>$offerId]);foreach($legacyMailboxStmt->fetchAll(PDO::FETCH_COLUMN)?:[] as $legacyMailboxId){$legacyMailboxId=(int)$legacyMailboxId;if($legacyMailboxId>0&&\App\Services\OfferContactRoleService::isValid($pdo, $legacyMailboxId, 'mailbox'))$assignments[]=['contact_id'=>$legacyMailboxId,'role'=>'mailbox','show_on_pdf'=>1];}}catch(Throwable){}}
         if(!array_filter($assignments,static fn(array $row): bool=>$row['role']==='processor')&&!$this->isPureDailyPriceOffer($pdo,$offerId)){try{$fallback=\App\Services\OfferContactDefaultService::authorContact($offerId);if($fallback&&(int)($fallback['id']??0)>0&&\App\Services\OfferContactRoleService::isValid($pdo, (int)$fallback['id'], 'processor'))$assignments[]=['contact_id'=>(int)$fallback['id'],'role'=>'processor','show_on_pdf'=>1];}catch(Throwable){}}
         $assignments=\App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
-        if(\db_table_exists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments);
+        if(\db_table_exists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments, applyUserDefaults:true);
     }
 
     private function isPureDailyPriceOffer(PDO $pdo,int $offerId): bool
@@ -230,6 +230,11 @@ final class OfferContactAssignmentService
                     $seedStmt->execute([':offer_id'=>(int)$offerId]);
                     $expandedAssignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $seedStmt->fetchAll() ?: [], true);
                     $existingAreaLeadIds = [];
+                    // Hidden persisted area leads are not missing assignments.
+                    $storedLeads=$pdo->prepare('SELECT contact_id FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role="area_lead"');
+                    $storedLeads->execute([':id'=>(int)$offerId]);
+                    foreach ($storedLeads->fetchAll(PDO::FETCH_COLUMN) as $storedId) { $existingAreaLeadIds[(int)$storedId]=true; }
+
                     foreach ($rows as $existingRow) {
                         if ((string)($existingRow['assignment_role'] ?? '') === 'area_lead') {
                             $existingAreaLeadIds[(int)($existingRow['id'] ?? 0)] = true;
@@ -239,7 +244,7 @@ final class OfferContactAssignmentService
                     foreach ($expandedAssignments as $expandedAssignment) {
                         $contactId = (int)($expandedAssignment['contact_id'] ?? 0);
                         if ((string)($expandedAssignment['role'] ?? '') === 'area_lead' && $contactId > 0 && empty($existingAreaLeadIds[$contactId])) {
-                            $missingAreaLeadIds[$contactId] = true;
+                            if (UserNotificationPreferenceService::pdfVisible($pdo,$contactId)) { $missingAreaLeadIds[$contactId] = true; }
                         }
                     }
                     if ($missingAreaLeadIds) {
@@ -463,11 +468,23 @@ final class OfferContactAssignmentService
         }
     }
 
-    public static function saveAssignments(PDO $pdo, int $offerId, array $assignments, bool $canManageSales = false): void {
+    public static function saveAssignments(PDO $pdo, int $offerId, array $assignments, bool $canManageSales = false, bool $applyUserDefaults = false): void {
         if ($offerId <= 0 || !db_table_exists($pdo, 'offer_contact_assignments')) { return; }
         \App\Services\OfferContactSchemaService::ensureAssignments($pdo);
         $assignments = \App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         $supportedRoles = \App\Services\OfferContactSchemaService::supportedAssignmentRoles($pdo);
+        $previousVisibility=[];
+        if ($applyUserDefaults) {
+            $visibilitySql=self::visibleSql($pdo);
+            $previous=$pdo->prepare('SELECT contact_id,assignment_role,'.$visibilitySql.' AS visible FROM offer_contact_assignments WHERE offer_id=:id');
+            $previous->execute([':id'=>$offerId]);
+            foreach ($previous->fetchAll(PDO::FETCH_ASSOC) as $existing) { $previousVisibility[$existing['assignment_role'].':'.$existing['contact_id']]=(int)$existing['visible']; }
+            foreach ($assignments as &$assignment) {
+                $key=$assignment['role'].':'.$assignment['contact_id'];
+                $assignment['show_on_pdf']=$previousVisibility[$key] ?? (int)UserNotificationPreferenceService::pdfVisible($pdo,(int)$assignment['contact_id']);
+            }
+            unset($assignment);
+        }
         $rolesSql=$canManageSales?'"processor","sales","dispatcher","area_lead","mailbox"':'"processor","dispatcher","area_lead","mailbox"';
         $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:offer_id AND assignment_role IN ('.$rolesSql.')')->execute([':offer_id'=>$offerId]);
         $columns = ['offer_id','contact_id','assignment_role'];
@@ -601,7 +618,7 @@ final class OfferContactAssignmentService
             ];
             if (db_column_exists('offer_contact_assignments', 'show_on_offer')) {
                 $columns[] = 'show_on_offer';
-                $values[] = '1';
+                $values[] = (string)(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);
             }
             if (db_column_exists('offer_contact_assignments', 'sort_order')) {
                 $columns[] = 'sort_order';
@@ -609,7 +626,7 @@ final class OfferContactAssignmentService
             }
             if (db_column_exists('offer_contact_assignments', 'show_on_pdf')) {
                 $columns[] = 'show_on_pdf';
-                $values[] = '1';
+                $values[] = (string)(int)UserNotificationPreferenceService::pdfVisible($pdo,$contactId);
             }
             if (db_column_exists('offer_contact_assignments', 'created_at')) {
                 $columns[] = 'created_at';

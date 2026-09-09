@@ -25,6 +25,7 @@ final class LeadOfferMailEventService
             $leadLookup=$pdo->prepare('SELECT id FROM leads WHERE source_reference=:source_reference LIMIT 1');
             $leadLookup->execute([':source_reference'=>$sourceRef]);
             $createdLeadId=(int)($leadLookup->fetchColumn() ?: 0);
+            CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$createdLeadId,$userId);
             if($createdLeadId>0){ \App\Services\LeadCalendarSyncService::sync($userId, $server, $pdo,$createdLeadId,false); }
         } catch (Throwable $ignored) {
             // Der Mailversand selbst darf durch einen temporären Kalenderfehler

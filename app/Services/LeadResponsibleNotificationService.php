@@ -12,7 +12,8 @@ use App\Services\OfferSettingStore;
 
 final class LeadResponsibleNotificationService
 {
-    public static function notify(PDO $pdo, int $leadId, ?int $actorId, string $changeText, ?MailTransport $transport = null): void {
+    public static function notify(PDO $pdo, int $leadId, ?int $actorId, string $changeText, ?MailTransport $transport = null, bool $created = false): void {
+        $customerRecipients=CustomerActivityNotificationService::notify($pdo,$created?'customer_lead_created':'customer_lead_changed',$leadId,$actorId,$changeText,$transport);
         try {
             $actorId = (int)($actorId ?: 0);
             if ($leadId < 1 || $actorId < 1) { return; }
@@ -21,6 +22,8 @@ final class LeadResponsibleNotificationService
             $responsibleEmail = trim((string)($lead['user_email'] ?? ''));
             if ($responsibleId < 1 || $responsibleId === $actorId || !filter_var($responsibleEmail, FILTER_VALIDATE_EMAIL)) { return; }
     
+            if (in_array(strtolower($responsibleEmail),$customerRecipients,true)) { return; }
+            if (!UserNotificationPreferenceService::enabled($pdo,$responsibleId,'lead_responsible_changed')) { return; }
             $actorStmt=$pdo->prepare('SELECT id,name,email,username FROM users WHERE id=:id LIMIT 1');
             $actorStmt->execute([':id'=>$actorId]);$actor=$actorStmt->fetch() ?: [];
 

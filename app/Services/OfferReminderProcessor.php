@@ -53,6 +53,7 @@ final class OfferReminderProcessor
                 if (!$sales) { $sales = ['name'=>'Außendienst','email'=>$to]; }
                 $subject = \App\Services\OfferReminderTemplateService::sales($subjectTemplate, $offer, [], $sales);
                 $body = \App\Services\MailBadgeService::withBadge(\App\Services\OfferReminderTemplateService::sales($bodyTemplate, $offer, [], $sales), \App\Services\MailBadgeService::value('offer_sales_reminder_eyebrow'));
+                if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_reminder')) { $result['disabled']=($result['disabled']??0)+1; continue; }
                 $ok = \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport);
                 if (!$ok) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }
     

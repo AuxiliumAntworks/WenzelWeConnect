@@ -416,6 +416,7 @@ final class NewsletterService
             ]);
             if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->commit(); }
 
+            CustomerActivityNotificationService::notify($this->pdo,'customer_lead_created',$leadId,$userId);
             return ['lead_id'=>$leadId,'contact'=>$contact,'recipient_email'=>$email];
         } catch (Throwable $exception) {
             if ($startedTransaction && $this->pdo->inTransaction()) { $this->pdo->rollBack(); }
@@ -1510,6 +1511,10 @@ final class NewsletterService
             $details='';
             foreach ($rows as $label=>$value) { $details.='<tr><th align="left" style="padding:7px 14px 7px 0;color:#697080;font-weight:400">'.htmlspecialchars($label,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</th><td style="padding:7px 0"><strong>'.htmlspecialchars($value,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</strong></td></tr>'; }
             $html='<!doctype html><html><body style="font-family:Arial,sans-serif;color:#252a35"><div style="max-width:680px"><h2 style="color:#111429">Newsletter-Queue '.htmlspecialchars($statusLabel,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'</h2><table role="presentation" cellspacing="0" cellpadding="0">'.$details.'</table><p style="margin-top:24px"><a href="'.htmlspecialchars($campaignUrl,ENT_QUOTES | ENT_SUBSTITUTE,'UTF-8').'" style="display:inline-block;padding:11px 18px;background:#82bc21;color:#111429;text-decoration:none;font-weight:700;border-radius:4px">Kampagne öffnen</a></p></div></body></html>';
+            if (!UserNotificationPreferenceService::allowsEmail($this->pdo,$recipient,'newsletter_status')) {
+                $this->pdo->prepare('UPDATE newsletter_campaigns SET completion_notified_at=NOW(),completion_notification_claimed_at=NULL,completion_notification_error=:error WHERE id=:id')->execute([':error'=>'E-Mail vom Empfänger deaktiviert.',':id'=>$id]);
+                return;
+            }
             if (!\App\Services\MailDeliveryService::text($recipient,$subject,$html,$fromEmail,$fromName,$replyTo,'','',true)) { throw new RuntimeException('Die Queue-Statusmail konnte nicht an den Mailserver übergeben werden.'); }
             $done=$this->pdo->prepare('UPDATE newsletter_campaigns SET completion_notified_at=NOW(),completion_notification_claimed_at=NULL,completion_notification_error=NULL WHERE id=:id');
             $done->execute([':id'=>$id]);

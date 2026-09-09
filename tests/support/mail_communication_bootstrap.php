@@ -68,7 +68,7 @@ namespace {
             if (str_contains($sql, 'ON DUPLICATE KEY UPDATE')) {
                 preg_match('/INSERT INTO (\w+)/', $sql, $m);
                 $key = match ($m[1]) {
-                    'user_m365_mailboxes'=>'connection_id,mailbox_address',
+                    'user_m365_mailboxes'=>'connection_id,mailbox_address', 'user_preferences'=>'user_id,preference_key',
                     'user_m365_connections'=>'user_id,tenant_id,microsoft_user_id',
                     'customer_request_access_tokens'=>'customer_id,access_type', 'lead_email_imports'=>'lead_id,graph_message_id', 'lead_outlook_inbox'=>'user_id,calendar_id,outlook_event_id', 'lead_types'=>'code', 'lead_statuses'=>'code', 'user_signature_values'=>'user_id,field_key', 'offer_statuses'=>'status_key', 'offer_settings'=>'setting_key', default=>'user_id',
                 };

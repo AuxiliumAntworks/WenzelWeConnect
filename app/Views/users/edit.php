@@ -149,4 +149,5 @@ use App\Auth\Auth;
     }
 
     echo (new \App\Views\ViewRenderer())->render('users/sales-assignment-access', $salesAssignmentUserData);
+    echo (new \App\Views\ViewRenderer())->render('users/notification-preferences', $notificationPreferencesData);
     page_end();

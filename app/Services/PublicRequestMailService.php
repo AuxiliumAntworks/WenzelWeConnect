@@ -88,6 +88,10 @@ final class PublicRequestMailService
     }
 
     public static function sendNotification(PDO $pdo, int $leadId, string $kind, string $to, string $subject, string $body, string $bcc = '', string $replyToOverride = ''): bool {
+        if ($kind === 'internal') {
+            $to=UserNotificationPreferenceService::filterEmails($pdo,$to,'public_request');
+            if ($to==='') { \App\Core\Audit::log('public_request.notification.disabled',null,'lead',(string)$leadId); return true; }
+        }
         $status = 'failed';
         $error = '';
         $fromEmail = '';

@@ -1,0 +1,47 @@
+# Persönliche Benachrichtigungen und PDF-Vorbelegung
+
+## Pflege
+
+Unter **Benutzerverwaltung → Benutzer bearbeiten → Benachrichtigungen & Angebots-PDF** lassen sich E-Mail-Arten einzeln ein- und ausschalten. Das separate Formular speichert ausschließlich diese Präferenzen. Allgemeines Speichern der Benutzerstammdaten verändert sie nicht. Neue Benutzer zuerst anlegen, anschließend die Präferenzen pflegen. Benutzer mit `users.manage` dürfen sie administrieren; Sysadmin-Konten bleiben ausschließlich Sysadmins vorbehalten. Die POST-Route `/admin/users/notification-preferences` prüft Berechtigung und CSRF.
+
+Benutzer können dieselben Werte unter **Mein Profil → Persönliche Einstellungen** selbst ändern. Alle Schalter sind ohne gespeicherte Vorgabe eingeschaltet, ebenso die PDF-Anzeige. Es handelt sich um Filter für bereits vorgesehene Empfänger, nicht um zusätzliche Zugriffsrechte oder eine freie Empfängerauswahl. Globale Mail-/Reminder-Einstellungen gelten weiterhin zusätzlich.
+
+## Mailarten
+
+| Bereich | Einzeln schaltbare Benachrichtigungen |
+| --- | --- |
+| Eigene Kunden | Neues Angebot; neuer Lead; geänderter Lead |
+| Persönliche Lead-Verantwortung | Neue oder geänderte zugewiesene Leads |
+| Angebotsversand | Außendienstinformation nach Kundenversand; eigene Kopie der Kundenmail |
+| Angebotsfreigabe | Freigabe angefordert; Freigabe erteilt |
+| Angebotsportal | Kundenreaktionen wie Annahme, Ablehnung und Rückfragen |
+| Angebote nachfassen | Außendienst-Erinnerungen an offene Angebote |
+| Ausschreibungen | Erinnerungen/Fristen; Preisanfragen/Informationen; Ergebnisse/Rückmeldungen; Freigabeanforderungen |
+| Spot-Preisanfragen | Neue/aktualisierte Preisanfragen; Statusänderungen eigener Anfragen |
+| Außendienst-Zuordnungen | Änderungsanforderungen |
+| Verbesserungsvorschläge | Neue Vorschläge für die Systemadministration; eigene Eingangsbestätigung |
+| Newsletter | Abschluss-/Statusmeldungen der Versandqueue |
+| Öffentliche Anfragen | Interne Eingangsmeldungen |
+| Betrieb | Automatische Kontaktdaten-, UID-Prüf- und Importberichte |
+
+„Mein Kunde“ bedeutet: Der Standard-Außendienst des Unternehmens ist mit dem Wenzel-Kontakt des Benutzers verknüpft (`users.wenzel_contact_id`). Fehlt eine explizite Verknüpfung, ist für nicht anderweitig verknüpfte Benutzer eine übereinstimmende E-Mail-Adresse der Rückfall. Benachrichtigungen zu Kundenaktivitäten gehen nur an aktive Benutzer mit gültiger E-Mail und gültigem aktivem Außendienstkontakt. Die neuen Meldungen umfassen auch eigene Anlagen. Bei Änderungen mit zusätzlicher persönlicher Lead-Verantwortung wird dieselbe Empfängeradresse nicht doppelt angeschrieben. Die beiden Rollen haben unabhängige Schalter: Wer beide Mailarten erhält, kann beide abschalten.
+
+Angebotsanlagen einschließlich Kopien/Versionen sowie manuelle und integrierte Lead-Anlagen werden an ihren Speichergrenzen gemeldet. Leadänderungen umfassen insbesondere Stammdaten, Status, Verlauf/Kommentare, Dokumentlöschung, Mailimport, Mailentwürfe/Versand und aus Outlook übernommene Terminänderungen. Kalender-Synchronisationsmetadaten erzeugen keine eigene Mail. Neue Meldungen werden nach abgeschlossenen Speichervorgängen ausgelöst; laufende Transaktionen werden nicht vorzeitig per Mail bekanntgegeben. Ein Versandfehler macht den gespeicherten Vorgang nicht rückgängig; diese Meldungen besitzen keine separate Wiederholungsqueue.
+
+Einstellungen werden direkt am Versandweg geprüft. Externe Empfänger ohne Benutzerzuordnung behalten ihr bisheriges Verhalten. Mehrere interne Empfänger werden einzeln gefiltert. Unterdrückte Angebots-/Freigabemeldungen werden nicht als erfolgreich versendete Mail protokolliert. Freigaben bleiben ohne E-Mail bearbeitbar. Außendienst-Änderungsanforderungen bleiben bei deaktivierter Empfängermail mit dem Hinweis **E-Mail vom Empfänger deaktiviert** bestehen. Deaktivierte wiederkehrende Reminder werden nicht als versendet markiert und können nach erneutem Einschalten wieder fällig sein. Newsletter-Abschlussmeldungen werden bei Deaktivierung mit Hinweis abschließend abgearbeitet.
+
+Sicherheitsmails, Einladungen zur Anmeldung, ausdrücklich versendete Kunden-/Kontaktmails, manuelle Antworten auf Verbesserungsvorschläge und Testmails werden nicht durch diese Schalter unterdrückt. Öffentliche Kundenbestätigungen sowie Kunden-Reminder behalten ihre fachlichen Einstellungen. Ausdrücklich erneut angeforderte UID-/Importberichte verwenden den vorhandenen manuellen Versandpfad.
+
+## PDF-Vorbelegung
+
+**Meinen Ansprechpartner standardmäßig im Angebots-PDF anzeigen** steuert die anfängliche Sichtbarkeit neu hinzugefügter Ansprechpartner-Zuordnungen. Die Zuordnung als Innendienst/Außendienst und die vorgesehenen Benachrichtigungsempfänger bleiben bestehen, auch wenn die PDF-Anzeige aus ist. Ausgeblendete Bereichsleiter werden bei der PDF-Erzeugung nicht automatisch erneut ergänzt. Automatisch ergänzte Innendienstkontakte und neue Außendienstzuordnungen berücksichtigen die Benutzervorgabe ebenfalls. Ohne Benutzervorgabe bleibt die bisherige Anzeige aktiv.
+
+Bestehende Zuordnungen behalten ihre gespeicherte Sichtbarkeit, auch wenn das Angebot erneut gespeichert oder die persönliche Vorgabe später geändert wird. Die PDF-Auswahl im einzelnen Angebot kann weiterhin bewusst geändert werden. Kopien übernehmen vorhandene Zuordnungen; sie ändern bestehende PDFs nicht rückwirkend.
+
+## Betrieb und Auslieferung
+
+Die Einstellungen liegen in der vorhandenen Tabelle `user_preferences` aus Migration **299_user_preferences.sql**. Es ist keine neue Migration, kein Secret, Cronjob oder externer Dienst erforderlich. Präferenzschlüssel: `notifications.*` und `offers.contact_pdf_visible`. Das allgemeine Präferenzsystem bleibt `UserPreferenceService`; Katalog, Empfängerzuordnung und Auswertung liegen in `UserNotificationPreferenceService`.
+
+Alle geänderten Services, Controller, Views und die Routentabelle gemeinsam ausliefern. Die Benachrichtigungen für Verbesserungsvorschläge wurden aus `public/index.php` nach `ImprovementSuggestionNotificationService` verschoben; im Frontcontroller bleiben nur Kompatibilitätsaufrufe. Keine neue Fachlogik im Monolithen oder in Übergangs-Handlern.
+
+Neue Benutzereinstellungen werden als `user.notification_preferences.updated` protokolliert. Erfolgreiche neue Kundenaktivitätsmeldungen verwenden `user.notification.sent`; Versandfehler stehen im bestehenden Fehlerlog. Die vorhandenen Mailprotokolle bleiben für die übrigen Mailarten zuständig.

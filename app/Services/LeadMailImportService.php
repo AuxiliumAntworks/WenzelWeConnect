@@ -11,7 +11,7 @@ use App\Core\DatabaseSchema;
 
 final class LeadMailImportService
 {
-    public static function import(?int $actorId, \PDO $pdo,int $leadId,string $messageId,bool $withAttachments=true,int $connectionId=0,int $mailboxId=0,string $folderId='inbox',string $importMode='', ?string $projectRoot=null): array
+    public static function import(?int $actorId, \PDO $pdo,int $leadId,string $messageId,bool $withAttachments=true,int $connectionId=0,int $mailboxId=0,string $folderId='inbox',string $importMode='', ?string $projectRoot=null, bool $notify=true): array
     {
         $importMode=\App\Services\LeadMailMessageService::importMode($importMode,$withAttachments);
         $importEml=$importMode==='eml';
@@ -77,7 +77,7 @@ final class LeadMailImportService
             }$pdo->prepare('UPDATE lead_email_imports SET attachment_count=:cnt WHERE id=:id')->execute([':cnt'=>$attachmentsSaved,':id'=>$emailImportId]);}catch(Throwable $e){$attachmentErrors[]=$e->getMessage();}
         }
         Audit::log('lead.email_imported',$userId?:null,'lead',(string)$leadId,['message_id'=>$messageId,'connection_id'=>$connectionId,'mailbox_id'=>$mailboxId,'mailbox_address'=>$mailboxAddress,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode,'eml'=>$emlSaved,'attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors]);
-        \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$userId,($importMode==='attachments_only'?'Outlook-Anhänge importiert: ':'Outlook-E-Mail importiert: ').(string)($message['subject']??''));
+        if ($notify) \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,$userId,($importMode==='attachments_only'?'Outlook-Anhänge importiert: ':'Outlook-E-Mail importiert: ').(string)($message['subject']??''));
         return ['eml'=>$emlSaved,'attachments'=>$attachmentsSaved,'errors'=>$attachmentErrors,'subject'=>(string)($message['subject']??''),'import_mode'=>$importMode];
     }
 }

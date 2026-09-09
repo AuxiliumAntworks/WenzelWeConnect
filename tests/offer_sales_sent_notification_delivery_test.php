@@ -44,6 +44,7 @@ namespace {
     function offer_setting_value(string $key,string $fallback=''): string {return $fallback;}
     function e(mixed $value): string {return htmlspecialchars((string)$value,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
     function current_user_id(): int {return 17;}
+    require_once dirname(__DIR__).'/app/Services/UserNotificationPreferenceService.php';
     require_once dirname(__DIR__).'/app/Services/OfferSalesNotificationService.php';
     require_once dirname(__DIR__).'/app/Core/DatabaseSchema.php';
     require_once dirname(__DIR__).'/app/Services/OfferSettingStore.php';

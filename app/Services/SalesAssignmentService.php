@@ -46,13 +46,23 @@ final class SalesAssignmentService
         try {
             $lock=$pdo->prepare('SELECT id FROM offers WHERE id=:id FOR UPDATE');$lock->execute([':id'=>$offerId]);
             if(!$lock->fetchColumn())throw new RuntimeException('Angebot nicht gefunden.');
+            $visibility=DatabaseSchema::hasColumn($pdo,'offer_contact_assignments','show_on_pdf')?'show_on_pdf':(DatabaseSchema::hasColumn($pdo,'offer_contact_assignments','show_on_offer')?'show_on_offer':'1');
+            $previous=$pdo->prepare('SELECT contact_id,'.$visibility.' AS visible FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role="sales"');
+            $previous->execute([':id'=>$offerId]);$previousPdf=[];
+            foreach ($previous->fetchAll(PDO::FETCH_ASSOC) as $row) { $previousPdf[(int)$row['contact_id']]=(int)$row['visible']; }
             $pdo->prepare('DELETE FROM offer_contact_assignments WHERE offer_id=:id AND assignment_role="sales"')->execute([':id'=>$offerId]);
             $columns=['offer_id','contact_id','assignment_role'];$values=[':offer_id',':contact_id',"'sales'"];
-            foreach(['sort_order'=>'20','show_on_offer'=>'1','show_on_pdf'=>'1','created_at'=>'NOW()'] as $column=>$value) {
+            foreach(['sort_order'=>'20','show_on_offer'=>':visible_offer','show_on_pdf'=>':visible_pdf','created_at'=>'NOW()'] as $column=>$value) {
                 if(DatabaseSchema::hasColumn($pdo,'offer_contact_assignments',$column)){$columns[]=$column;$values[]=$value;}
             }
             $insert=$pdo->prepare('INSERT INTO offer_contact_assignments ('.implode(',',$columns).') VALUES ('.implode(',',$values).')');
-            foreach($ids as $id)$insert->execute([':offer_id'=>$offerId,':contact_id'=>$id]);
+            foreach ($ids as $id) {
+                $visible=$previousPdf[$id] ?? (int)UserNotificationPreferenceService::pdfVisible($pdo,$id);
+                $params=[':offer_id'=>$offerId,':contact_id'=>$id];
+                if (in_array('show_on_offer',$columns,true)) { $params[':visible_offer']=$visible; }
+                if (in_array('show_on_pdf',$columns,true)) { $params[':visible_pdf']=$visible; }
+                $insert->execute($params);
+            }
             if($owns)$pdo->commit();
         } catch(\Throwable $e) {if($owns&&$pdo->inTransaction())$pdo->rollBack();throw $e;}
     }

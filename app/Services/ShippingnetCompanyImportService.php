@@ -246,6 +246,10 @@ final class ShippingnetCompanyImportService
         $replyTo = trim((string)($settings['offer_mail_reply_to_email'] ?? ($settings['offer_mail_reply_to'] ?? '')));
         if ($replyTo === '') { $replyTo = $fromEmail; }
         $bcc = trim((string)($settings['offer_mail_archive_bcc'] ?? ''));
+        if (!$force) {
+            $recipients=array_values(array_filter($recipients,static fn(string $email): bool=>UserNotificationPreferenceService::allowsEmail($pdo,$email,'operational_report')));
+            if (!$recipients) { self::updateReportMailState($pdo,$importId,'disabled',[],null,'E-Mail vom Empfänger deaktiviert.'); return ['ok'=>true,'status'=>'disabled','recipients'=>[]]; }
+        }
         $to = implode(', ', $recipients);
 
         if (!is_callable([\App\Services\MailDeliveryService::class, 'attachments'])) {

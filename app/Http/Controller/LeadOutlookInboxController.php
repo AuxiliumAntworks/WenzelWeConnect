@@ -269,6 +269,7 @@ HTML;
         $leadResolve->execute([':ref' => $sourceReference]);
         $leadId = (int)($leadResolve->fetchColumn() ?: 0);
         if ($leadId < 1) {
+            $newCustomerLead=true;
             $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,outlook_calendar_id,outlook_event_id,outlook_sync_status,outlook_last_synced_at,outlook_event_modified_at,outlook_last_pulled_at,outlook_change_source,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:uid,:created_by,:updated_by,:type,:status,:subject,:location,0,:description,:result,:start_at,:end_at,:follow_up,NULL,"outlook_import",:source_reference,:metadata,:calendar_id,:event_id,"synced",NOW(),:modified,NOW(),"outlook",NOW(),NOW())')->execute([
                 ':customer_id' => $customer,
                 ':contact_id' => (int)($_POST['customer_contact_id'] ?? 0) ?: null,
@@ -301,6 +302,7 @@ HTML;
         $pdo->prepare('UPDATE lead_outlook_inbox SET status="converted",converted_lead_id=:lead_id,updated_at=NOW() WHERE id=:id')->execute([':lead_id' => $leadId, ':id' => $id]);
         \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo, $leadId, false);
         Audit::log('lead.outlook_import.converted', $creator, 'lead', (string)$leadId, ['inbox_id' => $id]);
+        if (!empty($newCustomerLead)) { \App\Services\CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId,$creator); }
         $this->redirect('/admin/leads/show?id='.$leadId.'&saved=1');
     }
 

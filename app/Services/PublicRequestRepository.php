@@ -137,6 +137,7 @@ final class PublicRequestRepository
                 $pdo->prepare('INSERT INTO lead_entries (lead_id,user_id,entry_text,result_code,created_at,updated_at) VALUES (:lead_id,:user_id,:entry_text,NULL,NOW(),NOW())')->execute([':lead_id' => $leadId, ':user_id' => $userId ?: null, ':entry_text' => 'Angehängte Dateien: '.implode(', ', $files)]);
             }
             $pdo->commit();
+            CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId);
             return ['token' => $token, 'request_id' => $requestId, 'lead_id' => $leadId];
         } catch (Throwable $exception) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }

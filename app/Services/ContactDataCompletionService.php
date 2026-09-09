@@ -389,6 +389,7 @@ final class ContactDataCompletionService
                 self::logMail($pdo, $runId, $userId, $to ?: '(keine E-Mail)', 'user', $settings['user_subject'], '', 'failed', 'Benutzer hat keine gültige E-Mail-Adresse.');
                 continue;
             }
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'operational_report')) { continue; }
             $missingEmail = self::countFlag($userRows, 'missing_email');
             $map = [
                 '{month}' => date('Y-m'),
@@ -448,6 +449,7 @@ final class ContactDataCompletionService
         $sent = 0;
         $failed = 0;
         foreach ($recipients as $recipient) {
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,(string)$recipient['email'],'operational_report')) { continue; }
             try {
                 self::sendMail($recipient['email'], $subject, $body);
                 $sent++;

@@ -22,7 +22,7 @@ final class OfferPortalNotificationService
         // Verfasser des Angebots informiert.
         $processorAdded = false;
         try {
-            $processor = \App\Services\OfferContactAssignmentService::visibleContactByRole($offerId, 'processor', $pdo);
+            $processor = \App\Services\OfferContactAssignmentService::contactByRole($offerId, 'processor', $pdo);
             $processorAdded = $addEmail($processor['email'] ?? '');
         } catch (Throwable) {}
         if (!$processorAdded) {
@@ -33,7 +33,7 @@ final class OfferPortalNotificationService
         }
     
         try {
-            $sales = \App\Services\OfferContactAssignmentService::visibleContactByRole($offerId, 'sales', $pdo);
+            $sales = \App\Services\OfferContactAssignmentService::contactByRole($offerId, 'sales', $pdo);
             $addEmail($sales['email'] ?? '');
         } catch (Throwable) {}
     
@@ -86,6 +86,7 @@ final class OfferPortalNotificationService
         if ($reason !== '') { $body .= "Nachricht / Grund:\n" . $reason . "\n\n"; }
         $body .= "Direkt zum Angebot: " . wenzel_public_base_url() . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
         foreach ($recipients as $to) {
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_customer_response')) { continue; }
             try { \App\Services\MailDeliveryService::text($to, $subject, $body, $fromEmail, $fromName, $replyTo, '', '', false, null, $transport); } catch (Throwable $e) { error_log('Offer portal notification failed: '.$e->getMessage()); }
         }
     }

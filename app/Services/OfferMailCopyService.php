@@ -10,6 +10,7 @@ final class OfferMailCopyService
     public static function send(PDO $pdo, int $offerId, array $user, MailMessage $message, ?array $sender, ?MailTransport $transport = null): void
     {
         if (OfferSettingStore::get($pdo, 'offer_mail_user_copy_enabled', '1') !== '1' || !filter_var((string)($user['email'] ?? ''), FILTER_VALIDATE_EMAIL)) { return; }
+        if (!UserNotificationPreferenceService::enabled($pdo,(int)($user['id']??0),'offer_mail_copy')) { return; }
         $subject = OfferSettingStore::get($pdo, 'offer_mail_user_copy_subject_prefix', 'Kundenmail: ').$message->subject;
         $copy = new MailMessage((string)$user['email'], $subject, $message->body, $message->fromEmail, $message->fromName, $message->replyTo, '', '', $message->html, $message->attachments, $message->format);
         $status = 'failed'; $error = '';

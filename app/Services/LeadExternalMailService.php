@@ -167,6 +167,7 @@ final class LeadExternalMailService
             }
         } else {
             $sourceReference = 'weconnect_mail_draft:'.bin2hex(random_bytes(16));
+            $newCustomerLead=true;
             $statement = $pdo->prepare('INSERT INTO leads (customer_id,customer_contact_id,offer_id,responsible_user_id,created_by,updated_by,lead_type_code,status_code,subject,location,is_teams_meeting,description,result_text,start_at,end_at,follow_up_at,completed_at,source,source_reference,metadata_json,parent_lead_id,created_at,updated_at) VALUES (:customer_id,:contact_id,:offer_id,:responsible_user_id,:created_by,:updated_by,"mail","open",:subject,"",0,:description,"Mailentwurf – noch nicht versendet.",NULL,NULL,NULL,NULL,"weconnect_mail_draft",:source_reference,:metadata_json,:parent_lead_id,NOW(),NOW())');
             $statement->execute([
                 ':customer_id' => $customerId,
@@ -190,6 +191,7 @@ final class LeadExternalMailService
         }
 
         Audit::log('lead.mail.customer.draft_saved', $userId ?: null, 'lead', (string)$mailLeadId, ['customer_id' => $customerId, 'contact_id' => $contactId, 'cc' => $cc, 'bcc' => $bcc, 'parent_lead_id' => $sameCustomerParentId ?: null]);
+        CustomerActivityNotificationService::notify($pdo,!empty($newCustomerLead)?'customer_lead_created':'customer_lead_changed',$mailLeadId,$userId);
         return $mailLeadId;
     }
 
@@ -267,6 +269,7 @@ final class LeadExternalMailService
                 Audit::log('lead.mail.customer.parent_history_failed', current_user_id(), 'lead', (string)$mailLeadId, ['parent_lead_id' => $parentLeadId, 'error' => $exception->getMessage()]);
             }
         }
+        CustomerActivityNotificationService::notify($pdo,'customer_lead_changed',$mailLeadId,(int)($user['id']??0), 'Kundenmail versendet.');
         Audit::log('lead.mail.customer.sent', current_user_id(), 'lead', (string)$mailLeadId, ['to' => $recipient['email'], 'cc' => $cc, 'bcc' => $manualBcc, 'attachments' => $attachmentNames, 'from' => $fromEmail]);
     }
 

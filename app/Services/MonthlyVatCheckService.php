@@ -975,6 +975,10 @@ final class MonthlyVatCheckService
             return ['ok'=>true,'status'=>'already_sent'];
         }
         $recipients = self::reportRecipients($pdo, $settings);
+        if (!$force && $recipients) {
+            $recipients=array_values(array_filter($recipients,static fn(string $email): bool=>UserNotificationPreferenceService::allowsEmail($pdo,$email,'operational_report')));
+            if (!$recipients) { self::updateMailState($pdo,$runId,'disabled',[],null,'E-Mail vom Empfänger deaktiviert.'); return ['ok'=>true,'status'=>'disabled','recipients'=>[]]; }
+        }
         if (!$recipients) {
             self::updateMailState($pdo, $runId, 'no_recipients', [], null, 'Keine gültigen Berichtsempfänger konfiguriert.');
             return ['ok'=>false,'status'=>'no_recipients','message'=>'Keine gültigen Berichtsempfänger konfiguriert.'];

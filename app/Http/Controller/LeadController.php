@@ -575,7 +575,7 @@ final class LeadController extends AbstractController
                 }
                 Audit::log('lead.followup_appointment.created',$currentUid?:null,'lead',(string)$newLeadId,['source_lead_id'=>$leadId,'source_entry_id'=>$entryId,'start_at'=>$startAt,'end_at'=>$endAt]);
                 try{\App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo,$newLeadId,false,true);}catch(Throwable $calendarError){Audit::log('lead.followup_appointment.calendar_failed',$currentUid?:null,'lead',(string)$newLeadId,['error'=>$calendarError->getMessage()]);}
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$newLeadId,$currentUid,'Folgetermin aus Lead „'.(string)($lead['subject']??'').'“ angelegt.');
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$newLeadId,$currentUid,'Folgetermin aus Lead „'.(string)($lead['subject']??'').'“ angelegt.', created:true);
                 redirect('/admin/leads/show?id='.$newLeadId.'&followup_appointment_created=1');
             }
 
@@ -1038,7 +1038,7 @@ final class LeadController extends AbstractController
                 ));
                 \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo,$leadId,false,$appointmentChanged);
                 Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null]);
-                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')));
+                \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')), created:!$wasExistingLead);
                 if((string)($_POST['save_action']??'save')==='save_close'){
                     redirect(wenzel_admin_url_with_query($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
                 }

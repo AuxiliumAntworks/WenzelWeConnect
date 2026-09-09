@@ -63,6 +63,7 @@ final class TenderMailService
         $st=$pdo->prepare('SELECT r.*, COALESCE(t.title, "") AS tender_title, t.submission_deadline, t.price_request_mail_text, COALESCE(c.name, "") AS customer_name, wc.name AS contact_name, wc.email AS contact_email FROM tender_price_requests r LEFT JOIN tenders t ON t.id=r.tender_id LEFT JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id WHERE r.id=:id LIMIT 1');
         $st->execute([':id'=>$requestId]); $r=$st->fetch(); if(!$r) return ['ok'=>false,'error'=>'Preisanfrage wurde für den Mailversand nicht gefunden.'];
         $to=trim((string)($r['contact_email'] ?? ''));
+        if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'tender_price_request',(int)($r['assigned_contact_id']??0))) { return ['ok'=>true,'skipped'=>true,'error'=>'']; }
         $subjectPrefix = $isUpdate ? 'Aktualisierte Preisanfrage zur Ausschreibung: ' : 'Neue Preisanfrage zur Ausschreibung: ';
         $subject=$subjectPrefix.(string)$r['tender_title'];
         $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
@@ -134,6 +135,7 @@ final class TenderMailService
         $sent=0; $failed=0; $errors=[];
         foreach($contacts as $contact){
             $to=trim((string)($contact['email'] ?? ''));
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'tender_price_request',(int)$contact['id'])) { continue; }
             $customText=\App\Services\TenderMailService::priceRequestMailTextHtml($tender,(string)($contact['name'] ?? ''),true);
             $documentsHtml='<p><strong>Freigegebene Dokumente:</strong></p>';
             if(!$documents){
@@ -167,6 +169,7 @@ final class TenderMailService
         $st=$pdo->prepare('SELECT r.*, t.title AS tender_title, c.name AS customer_name, wc.name AS contact_name, wc.email AS contact_email, m.message_text FROM tender_price_requests r JOIN tenders t ON t.id=r.tender_id JOIN customers c ON c.id=t.customer_id LEFT JOIN wenzel_contacts wc ON wc.id=r.assigned_contact_id LEFT JOIN tender_price_request_messages m ON m.id=:message_id WHERE r.id=:id LIMIT 1');
         $st->execute([':id'=>$requestId,':message_id'=>$messageId]); $r=$st->fetch(); if(!$r) return;
         $to=trim((string)($r['contact_email'] ?? '')); if(!filter_var($to,FILTER_VALIDATE_EMAIL)) return;
+        if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'tender_result')) { return; }
         $link=wenzel_absolute_admin_url('/tender/request?token='.rawurlencode((string)$r['access_token']));
         $subject='Antwort übernommen: '.(string)$r['tender_title'];
         $body='<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag '.e((string)($r['contact_name'] ?: '')).',</p><p>Ihre Antwort zur Preisanfrage wurde als gewünschtes Ergebnis markiert.</p><p><strong>Ausschreibung:</strong> '.e((string)$r['tender_title']).'<br><strong>Kunde:</strong> '.e((string)$r['customer_name']).'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Anfrage öffnen</a></p></div>';
@@ -303,6 +306,10 @@ final class TenderMailService
             $t['owner_email'] ?? '',
         ];
         $to = \App\Services\TenderMailService::mailRecipientList($selectedEmails === null ? $defaultEmails : $selectedEmails);
+        if ($to !== '') {
+            $to=UserNotificationPreferenceService::filterEmails($pdo,$to,'tender_approval');
+            if ($to==='') { return ['ok'=>true,'skipped'=>true,'error'=>'']; }
+        }
         $subject = 'Ausschreibung zur Freigabe: ' . (string)$t['title'];
         $link = wenzel_absolute_admin_url('/admin/tenders/show?id=' . $tenderId);
         $body = '<div style="'.\App\Services\MailStyleService::base('1.55').'"><p>Guten Tag,</p><p>die Ausschreibung <strong>'.e((string)$t['title']).'</strong> wurde zur Freigabe gesendet.</p><p><strong>Kunde:</strong> '.e((string)$t['customer_name']).'<br><strong>Status:</strong> '.e(\App\Services\TenderCatalogService::statusLabel('approval')).(!empty($t['submission_deadline'])?'<br><strong>Abgabefrist:</strong> '.e(date('d.m.Y H:i', strtotime((string)$t['submission_deadline']))):'').'</p><p><a href="'.e($link).'" style="display:inline-block;background:#82BC21;color:#111429;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px">Ausschreibung öffnen</a></p></div>';

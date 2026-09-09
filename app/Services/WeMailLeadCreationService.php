@@ -77,7 +77,7 @@ final class WeMailLeadCreationService
 
         $warning = '';
         try {
-            $importResult = \App\Services\LeadMailImportService::import($currentUserId, $pdo, $leadId, $messageId, $importMode !== 'mail_only', $connectionId, $mailboxId, $folderId, $importMode);
+            $importResult = \App\Services\LeadMailImportService::import($currentUserId, $pdo, $leadId, $messageId, $importMode !== 'mail_only', $connectionId, $mailboxId, $folderId, $importMode, notify:false);
             if (!empty($importResult['errors'])) {
                 $warning = implode(' | ', $importResult['errors']);
             }
@@ -86,6 +86,7 @@ final class WeMailLeadCreationService
             error_log('Lead mail inbox import '.$leadId.': '.$importError->getMessage());
         }
         Audit::log('lead.created_from_outlook_mail', $currentUserId ?: null, 'lead', (string)$leadId, ['message_id' => $messageId, 'connection_id' => $connectionId, 'mailbox_id' => $mailboxId, 'mailbox' => (string)$mailbox['mailbox_address'], 'sender_email' => $sender['email'], 'customer_id' => $customerId, 'contact_id' => $contactId, 'import_mode' => $importMode]);
+        CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId,$currentUserId);
         return compact('leadId', 'importMode', 'warning');
     }
 }

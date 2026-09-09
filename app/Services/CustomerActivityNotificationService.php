@@ -1,0 +1,44 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+use App\Core\Audit;
+use App\Core\DatabaseSchema;
+use PDO;
+use Throwable;
+
+/** Notification failures must not undo a successfully stored business record. */
+final class CustomerActivityNotificationService
+{
+    public static function notify(PDO $pdo,string $event,int $entityId,?int $actorId=null,string $change='',?MailTransport $transport=null): array
+    {
+        $sent=[];
+        try {
+            if (!in_array($event,['customer_offer_created','customer_lead_created','customer_lead_changed'],true) || $entityId<1 || $pdo->inTransaction()) { return []; }
+            $isOffer=$event==='customer_offer_created';
+            $table=$isOffer?'offers':'leads';
+            $title=$isOffer?'title':'subject';
+            $stmt=$pdo->prepare('SELECT e.id,e.'.$title.' AS title,e.customer_id,c.name AS customer_name,c.default_sales_contact_id FROM '.$table.' e JOIN customers c ON c.id=e.customer_id WHERE e.id=:id');
+            $stmt->execute([':id'=>$entityId]);$row=$stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$row || (int)$row['default_sales_contact_id']<1) { return []; }
+            $contactId=(int)$row['default_sales_contact_id'];
+            if (!OfferContactRoleService::isValid($pdo,$contactId,'sales')) { return []; }
+            $users=UserNotificationPreferenceService::usersForContact($pdo,$contactId);
+            $label=['customer_offer_created'=>'Neues Angebot','customer_lead_created'=>'Neuer Lead','customer_lead_changed'=>'Lead geändert'][$event];
+            $subject=$label.': '.(string)$row['customer_name'].' · '.(string)$row['title'];
+            $url=rtrim(\wenzel_public_base_url(),'/').'/admin/'.($isOffer?'offers':'leads').'/show?id='.$entityId;
+            $body=$label.' für Ihren Kunden '.(string)$row['customer_name'].".\n\n".(string)$row['title'].($change!==''?"\n\n".$change:'')."\n\n".$url;
+            $sender=null;
+            foreach ($users as $user) {
+                $email=trim((string)($user['email']??''));
+                if (!UserNotificationPreferenceService::active($user) || !filter_var($email,FILTER_VALIDATE_EMAIL)
+                    || !UserNotificationPreferenceService::enabled($pdo,(int)$user['id'],$event) || in_array(strtolower($email),$sent,true)) { continue; }
+                $sender??=MailSenderService::context([]);
+                if (MailDeliveryService::text($email,$subject,$body,$sender[0],$sender[1],$sender[2],transportAdapter:$transport)) {
+                    $sent[]=strtolower($email);
+                    Audit::log('user.notification.sent',$actorId,$isOffer?'offer':'lead',(string)$entityId,['event'=>$event,'recipient_user_id'=>(int)$user['id']]);
+                } else { error_log('Customer activity notification delivery failed: '.$event.' #'.$entityId); }
+            }
+        } catch (Throwable $error) { error_log('Customer activity notification failed: '.$error->getMessage()); }
+        return $sent;
+    }
+}

@@ -28,7 +28,7 @@ final class CustomerFormService
     try { LoadSecuringService::ensureSchema($pdo); } catch (Throwable $e) { error_log('Customer load securing schema init failed: '.$e->getMessage()); }
     $shippingnetSchemaError = null;
     try { RevenueService::ensureShippingnetAddressSchema($pdo); } catch (Throwable $e) { $shippingnetSchemaError = $e->getMessage(); error_log('Shipping.net customer schema init failed: '.$e->getMessage()); }
-    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>0,'default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
+    $customer=['main_customer_number'=>'','name'=>'','name_addition'=>'','legal_name'=>'','uid_number'=>'','street'=>'','street_addition'=>'','zip'=>'','city'=>'','country_code'=>'AT','region_id'=>0,'email'=>'','phone'=>'','website'=>'','industry'=>'','company_register_number'=>'','zvr_number'=>'','bmd_debitor_number'=>'','payment_terms_days'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_payment_terms_days', 30),'invoice_cycle'=>(string)\App\Services\CustomerPaymentTermsService::defaultDays('customer_default_invoice_cycle_days', 30),'status'=>'active','general_info'=>'','financial_data'=>'','financial_data_source'=>'','financial_data_updated_at'=>'','internal_note'=>'','cas_notes'=>'','customer_logo_path'=>'','default_processor_contact_id'=>0,'default_sales_contact_id'=>'','default_delivery_equipment'=>'','default_loading_time_from'=>'','default_loading_time_to'=>'','default_loading_schedule_json'=>'','parent_customer_id'=>0]; $numbers=['TL'=>'']; $shippingnetMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0]; $translogicaMain=['id'=>0,'source_customer_number'=>'','external_address_id'=>'','is_active'=>0];
     $customerRequestAccess = null;
     $customerOrderAccess = null;
     $customerOrderAddresses = [];
@@ -121,6 +121,21 @@ final class CustomerFormService
             'updated_by'=>$actorId,
         ];
         if (!$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
+        if ($id === 0 && !self::validCreationSalesSelection($pdo, $input['default_sales_contact_id'] ?? null)) {
+            $state['customer_upload_error'] = 'Bitte wählen Sie einen Außendienst oder ausdrücklich „Kein Standard-Außendienst“.';
+            $customerData['default_sales_contact_id'] = '';
+            $state['customer_form_recovery'] = [
+                'customer_id'=>0,
+                'customer'=>$customerData,
+                'system_TL'=>(string)($input['system_TL'] ?? ''),
+                'shippingnet_customer_number'=>(string)($input['shippingnet_customer_number'] ?? ''),
+                'shippingnet_address_number'=>(string)($input['shippingnet_address_number'] ?? ''),
+                'translogica_address_number'=>(string)($input['translogica_address_number'] ?? ''),
+                'payment_discount_tiers'=>array_map(static fn($days, $percent): array => ['days'=>$days, 'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
+            ];
+            return ['redirect'=>'/admin/customers/create?error=sales-selection'];
+        }
+
         $paymentTermsDaysRaw = trim((string)($input['payment_terms_days'] ?? ''));
         if ($paymentTermsDaysRaw !== '' && (!preg_match('/^\d+$/', $paymentTermsDaysRaw) || (int)$paymentTermsDaysRaw > 3650)) {
             $state['customer_upload_error'] = 'Das Netto-Zahlungsziel muss zwischen 0 und 3650 Tagen liegen.';
@@ -233,6 +248,7 @@ final class CustomerFormService
             }
             try { Audit::log('customer.created', $actorId,'customer',(string)$id, ['name'=>$customerData['name'], 'main_customer_number'=>$customerData['main_customer_number']]); } catch (Throwable $auditException) { error_log('Customer audit create failed: '.$auditException->getMessage()); }
         }
+        if (!$canManageSales && $id > 0) { CustomerOfferContactService::fillUnassignedSales($pdo, $id, $input); }
         if ($id > 0 && (\App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_processor_contact_id') || \App\Core\DatabaseSchema::hasColumn($pdo, 'customers','default_sales_contact_id'))) {
             $defaultSets = [];
             $defaultParams = [':id'=>$id];
@@ -320,7 +336,18 @@ final class CustomerFormService
     $requestAccessUrl = $requestAccessCode !== '' ? CustomerAccessUrlService::url($pdo, $server, $requestAccessCode) : '';
     $orderAccessUrl = $orderAccessCode !== '' ? CustomerAccessUrlService::url($pdo, $server, $orderAccessCode) : '';
     $data = get_defined_vars();
+    $data['canManageSales'] = $canManageSales || ($id > 0 && SalesAssignmentService::customerSalesId($pdo, $id) === 0);
     unset($data['pdo'], $data['state'], $data['files'], $data['server']);
     return ['data'=>$data];
     }
+
+    public static function validCreationSalesSelection(PDO $pdo, mixed $selection): bool
+    {
+        if (!is_int($selection) && !is_string($selection)) { return false; }
+        if (!preg_match('/^(0|[1-9][0-9]*)$/D', (string)$selection)) { return false; }
+        $contactId = filter_var($selection, FILTER_VALIDATE_INT, ['options'=>['min_range'=>0]]);
+        if ($contactId === false) { return false; }
+        return $contactId === 0 || OfferContactRoleService::isValid($pdo, $contactId, 'sales');
+    }
+
 }

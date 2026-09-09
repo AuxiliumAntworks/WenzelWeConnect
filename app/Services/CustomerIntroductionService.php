@@ -81,6 +81,7 @@ final class CustomerIntroductionService
             $pdo->rollBack();
             throw $e;
         }
+        CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId,$userId);
         return ['lead_id'=>$leadId, 'to'=>$to, 'subject'=>$subject];
     }
 }

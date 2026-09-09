@@ -63,6 +63,7 @@ use App\Http\Router;
 
 $router = new Router();
 
+$router->post('/admin/users/notification-preferences', [\App\Http\Controller\UserNotificationSettingsController::class, 'save'], 'users.manage');
 $router->post('/admin/users/sales-assignment-access', [\App\Http\Controller\SalesAssignmentController::class, 'userSettings'], [Router::SUPERADMIN, 'users.manage']);
 $router->get('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);
 $router->post('/admin/sales-assignment-requests', [\App\Http\Controller\SalesAssignmentController::class, 'review'], Router::LOGIN);

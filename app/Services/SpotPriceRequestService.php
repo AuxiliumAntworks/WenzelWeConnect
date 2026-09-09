@@ -594,6 +594,7 @@ final class SpotPriceRequestService
         $bcc = trim((string)offer_setting_value('offer_mail_archive_bcc',''));
         $payload = is_array($r['payload'] ?? null) ? $r['payload'] : [];
         $customer = trim((string)($r['customer_name'] ?? '')) !== '' ? (string)$r['customer_name'] : 'ohne Kunde';
+        if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'spot_price_changed')) { return; }
         $subject = 'Statusänderung Tagespreis-Preisanfrage #'.$requestId.': '.\App\Services\SpotPriceRequestService::statusLabel($newStatus);
         $actor = trim((string)((Auth::user()['name'] ?? '') ?: 'System'));
         $link = wenzel_absolute_admin_url('/admin/offers/price-requests/show?id='.(int)$requestId);
@@ -1176,6 +1177,7 @@ final class SpotPriceRequestService
         $upd = $pdo->prepare('UPDATE spot_price_request_dispatchers SET mail_status=:status, mail_error=:error, sent_at=IF(:status_for_sent="sent",NOW(),sent_at) WHERE id=:id');
         foreach($dispatchers as $d){
             $to=trim((string)($d['email'] ?? '')); $status='failed'; $error='';
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'spot_price_request')) { continue; }
             try {
                 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Keine gültige E-Mail-Adresse beim Disponenten.'); }
                 if (!\App\Services\MailDeliveryService::text($to,$subject,$body,$fromEmail,$fromName,$replyTo,'',$bcc,true)) { throw new RuntimeException('Mail konnte nicht übergeben werden.'); }

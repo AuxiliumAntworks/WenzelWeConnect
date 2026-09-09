@@ -216,7 +216,7 @@ final class CustomerShowService
     $customerOffers = \App\Views\OfferStatusRenderer::rows($customerOffers, $customerOfferStatusLabels);
     $customerOfferContactsError=(string)($state['customer_offer_contacts_error']??'');
     unset($state['customer_offer_contacts_error']);
-    $canManageSales=$salesAllowed;
+    $canManageSales=$salesAllowed || (int)($c['default_sales_contact_id'] ?? 0) === 0;
     $leadStatusLabels = \App\Services\LeadCatalogService::statuses($pdo, false);
     $shippingnetMainOverview = CustomerExternalNumberService::shippingnet($pdo, $id, null);
     $shippingnetMainAddress = $shippingnetMainOverview;

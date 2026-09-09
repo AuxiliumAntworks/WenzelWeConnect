@@ -194,6 +194,7 @@ final class LeadCalendarSyncService
             $pdo->prepare('UPDATE leads SET '.$set.',updated_at=NOW() WHERE id=:lead_id')->execute($params);
             if(isset($event['attendees']) && is_array($event['attendees'])) \App\Services\LeadAttendeeService::syncFromGraph($pdo,$leadId,$event['attendees']);
             $pdo->prepare('UPDATE user_m365_calendar_connections SET last_synced_at=NOW(),connection_status="connected",last_error=NULL,updated_at=NOW() WHERE user_id=:user_id')->execute([':user_id'=>$userId]);
+            CustomerActivityNotificationService::notify($pdo,'customer_lead_changed',$leadId,$actorId,'Termin aus Outlook aktualisiert.');
             Audit::log('lead.outlook.pulled',$actorId,'lead',(string)$leadId,['start_at'=>$params[':start_at'],'end_at'=>$params[':end_at'],'title_synced'=>\App\Services\LeadCalendarSettingsService::reverseTitleEnabled($pdo)]); return 'updated';
         }catch(Throwable $e){
             try{$pdo->prepare('UPDATE leads SET outlook_sync_status="error",outlook_last_pulled_at=NOW(),outlook_sync_error=:error WHERE id=:lead_id')->execute([':error'=>mb_substr($e->getMessage(),0,2000),':lead_id'=>$leadId]);}catch(Throwable $ignored){}

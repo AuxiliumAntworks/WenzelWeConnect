@@ -144,6 +144,7 @@ final class OfferCloneService
             'version_number'=>$mode === 'version' ? (int)($data['version_number'] ?? 1) : 1,
             'version_root_id'=>$mode === 'version' ? (int)($data['version_root_id'] ?? 0) : null,
         ]);
+        CustomerActivityNotificationService::notify($pdo,'customer_offer_created',$newId,$actorId);
         return $newId;
     }
 }

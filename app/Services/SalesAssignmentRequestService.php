@@ -56,6 +56,10 @@ final class SalesAssignmentRequestService
             $desired=$requested>0?($names[$requested]??('Kontakt #'.$requested)):'Zuordnung entfernen';
             $body='<p>Gewünschter Außendienst: '.e($desired).'</p><p>Für '.e((string)$target['label']).' wurde eine Änderung der Außendienst-Zuordnung angefordert.</p><p>'.nl2br(e((string)$request['reason'])).'</p><p><a href="'.e(rtrim(\wenzel_public_base_url(),'/').'/admin/sales-assignment-requests#request-'.(int)$request['id']).'">Anforderung prüfen</a></p>';
             [$from,$name,$reply]=MailSenderService::context([]);
+            if (!UserNotificationPreferenceService::enabled($pdo,(int)$recipient['id'],'sales_assignment_requested')) {
+                $pdo->prepare('UPDATE sales_assignment_requests SET notification_status=:status,notification_error=:error WHERE id=:id')->execute([':status'=>'pending',':error'=>'E-Mail vom Empfänger deaktiviert.',':id'=>(int)$request['id']]);
+                return array_replace($request,['notification_status'=>'pending','notification_error'=>'E-Mail vom Empfänger deaktiviert.']);
+            }
             if(!MailDeliveryService::text((string)$recipient['email'],$subject,$body,$from,$name,$reply,'','',true,null,$transport))throw new RuntimeException('Benachrichtigung konnte nicht übergeben werden.');
             $status='sent';
         } catch(Throwable $e){$error=$e->getMessage();error_log('Sales assignment request notification failed: '.$error);}

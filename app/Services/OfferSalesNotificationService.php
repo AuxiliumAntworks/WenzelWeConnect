@@ -37,6 +37,7 @@ final class OfferSalesNotificationService
                 $seen[$emailKey]=true;
                 if(isset($alreadyInformed[$emailKey])){$result['already_informed']++;continue;}
 
+                if (!UserNotificationPreferenceService::allowsEmail($pdo,$salesEmail,'offer_sent',(int)$sales['id'])) { $result['disabled']=($result['disabled']??0)+1; continue; }
                 $salesName=trim((string)($sales['name']??''));
                 $legacySubjectTemplate='Angebot versendet: {offer.number} · {customer.name}';
                 $defaultSubjectTemplate='Angebot versendet: {offer.number} · {offer.title} · {customer.name}';

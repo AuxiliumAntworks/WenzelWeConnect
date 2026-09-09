@@ -363,7 +363,10 @@ echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bott
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
 foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
-echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
+$salesSelection = ($customer['default_sales_contact_id'] ?? null) === null ? '0' : (string)$customer['default_sales_contact_id'];
+echo '<div class="uk-width-1-2@m"><label for="customerDefaultSales">Außendienst Standard'.(!$id ? ' *' : '').'</label><select class="uk-select" id="customerDefaultSales" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').(!$id?' required':'').'>';
+if (!$id) { echo '<option value=""'.selected($salesSelection, '').'>Bitte wählen</option>'; }
+echo '<option value="0"'.selected($salesSelection, '0').'>Kein Standard-Außendienst</option>';
 foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div>';
 $loadSecuringText = (string)($loadSecuringProfile['text'] ?? '');
@@ -468,11 +471,20 @@ if(!target){return;}
 var details=target.matches("details")?target:target.closest("details[data-customer-edit-section]");
 if(details){details.open=true;}
   }
-  form.addEventListener("submit",function(){
-Array.prototype.forEach.call(form.querySelectorAll("details[data-customer-edit-section]"),function(details){
-  if(details.querySelector(":invalid")){details.open=true;}
-});
-  });
+  // Native validation runs before submit; invalid does not bubble.
+  form.addEventListener("invalid",function(event){
+var field=event.target;
+var details=field.closest("details[data-customer-edit-section]");
+while(details){
+  details.open=true;
+  details=details.parentElement&&details.parentElement.closest("details[data-customer-edit-section]");
+}
+var firstInvalid=form.querySelector("input:invalid,select:invalid,textarea:invalid");
+if(field===firstInvalid){
+  field.focus({preventScroll:true});
+  field.scrollIntoView({block:"center",behavior:"instant"});
+}
+  },true);
   revealHashTarget();
   window.addEventListener("hashchange",revealHashTarget);
   if(window.UIkit&&typeof window.UIkit.update==="function"){window.UIkit.update();}

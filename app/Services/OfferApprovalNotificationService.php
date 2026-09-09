@@ -31,6 +31,7 @@ final class OfferApprovalNotificationService
             $result['to'] = $to;
             if ($to === '' || !filter_var($to, FILTER_VALIDATE_EMAIL)) { throw new RuntimeException('Freigabeverantwortlicher hat keine gültige E-Mail-Adresse.'); }
 
+            if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_approval_requested',$responsibleContactId)) { return array_replace($result,['ok'=>true,'skipped'=>true]); }
             $user = $actor;
             $fromEmail = trim((string)OfferSettingStore::get($pdo, 'offer_mail_from_email','angebote@wenzel-logistics.com'));
             $fromName = trim((string)OfferSettingStore::get($pdo, 'offer_mail_from_name','Wenzel Logistics'));
@@ -108,6 +109,8 @@ final class OfferApprovalNotificationService
                 throw new RuntimeException('Weder der Anforderer noch der zugeordnete Außendienst hat eine gültige E-Mail-Adresse.');
             }
 
+            $recipients=array_filter($recipients,static fn(array $recipient): bool=>UserNotificationPreferenceService::allowsEmail($pdo,(string)$recipient['email'],'offer_approval_granted'));
+            if (!$recipients) { return array_replace($result,['ok'=>true,'skipped'=>true]); }
             $recipientRows = array_values($recipients);
             $to = (string)$recipientRows[0]['email'];
             $cc = implode(', ', array_map(static fn(array $row): string => (string)$row['email'], array_slice($recipientRows, 1)));

@@ -1,5 +1,65 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 08.09.2026 – Persönliche E-Mail-Schalter und PDF-Vorbelegung
+
+- Drei neue Kundenaktivitätsmeldungen: Angebot angelegt, Lead angelegt, Lead geändert. Empfänger ist der aktive Benutzer zum Standard-Außendienst des Kunden; explizite Kontaktverknüpfung vor E-Mail-Rückfall. Doppelte Kunden-/Lead-Verantwortlichenmeldungen werden vermieden.
+- Persönliche Schalter für insgesamt 22 Mailarten, darunter Versandkopie, Freigaben, Portalreaktionen, Reminder, Ausschreibungen, Preisanfragen, Außendienst-Änderungsanforderungen, Verbesserungsvorschläge und automatische Berichte. Pflege im eigenen Profil und separat in der Benutzerverwaltung, geschützt durch `users.manage`, CSRF und Sysadmin-Kontenschutz. Standard ohne gespeicherte Vorgabe: ein.
+- PDF-Anzeige für neue Ansprechpartner-Zuordnungen aus Benutzervorgabe; bestehende oder bewusst geänderte Sichtbarkeit bleibt erhalten. Rollen-/Zuordnungsrechte bleiben unabhängig.
+- Vorhandene Tabelle `user_preferences` (Migration 299), keine neue Migration/Konfiguration/Runtime-URL. Sicherheits-, ausdrücklich versendete Kunden- und Testmails bleiben außerhalb der persönlichen Benachrichtigungsfilter. Details unter `20-benutzer-benachrichtigungen.md`.
+- Neue Logik in benannten Services, Controller und View; Verbesserungsvorschlagsmails aus dem Frontcontroller ausgelagert, dort nur Kompatibilitätsaufrufe. Keine Bootstrap-Ausnahme und keine neue Fachlogik in Übergangs-Handlern. Regressionen für Präferenzspeicherung/Rollback, Zugriffsrechte, Empfängerfilter, Versandunterdrückung, Kundenereignisse und PDF-Bestandsschutz ergänzt.
+- Alle 346 PHP-Regressionstests, Syntaxprüfung der 45 betroffenen PHP-Dateien, Klassenimporte, deklarative Berechtigungen und Monolith-Schranke erfolgreich. PDF-Ausblendung bleibt von Benachrichtigungsempfängern unabhängig; gespeicherte ausgeblendete Bereichsleiter werden nicht erneut als automatisch fehlend ergänzt. Lokal mit SQLite und kontrollierten Mailtransporten geprüft; kein Deployment oder produktiver Microsoft-/MySQL-Test.
+
+## 08.09.2026 – Außendienst-SQL für Klaus Kurzmann vorbereitet
+
+- `outputs/ad_zuordnung_klaus_kurzmann.sql` für 20 Firmen mit 20 UIDs erstellt. Zielkontakt 14 als Klaus Kurzmann in der Oberfläche bestätigt. Da dessen Außendienst-Häkchen bisher nicht gesetzt ist, enthält die SQL-Transaktion zunächst die gezielte Aktivierung von `is_sales=1`; Bereichsleitung und Benutzerrechte bleiben erhalten.
+- Alle UID-Treffer einschließlich Mehrfachtreffern werden zugeordnet. Kontaktfreigabe, Wiederholbarkeit und UID-Normalisierung getestet. SQL noch nicht durch den Assistenten ausgeführt; Betriebsanleitung ergänzt.
+
+## 08.09.2026 – Außendienst-SQL für Michael Pink vorbereitet
+
+- `outputs/ad_zuordnung_michael_pink.sql` aus 53 Firmenzeilen mit 52 unterschiedlichen nicht leeren UIDs erstellt. Zielkontakt 4 (Michael Pink) in der Oberfläche als aktiv und für Außendienst freigegeben bestätigt; Benutzerrolle und Kontaktklassifikation bleiben unverändert.
+- Alle UID-Treffer einschließlich Mehrfachtreffern werden berücksichtigt; HTML-codierte Leerzeichen werden normalisiert. Eine Firma ohne UID bleibt ausgenommen. Regression erfolgreich; SQL noch nicht durch den Assistenten ausgeführt.
+
+## 08.09.2026 – Benutzer-ID und Außendienst-Kontakt-ID korrigiert
+
+- Browserprüfung des tatsächlichen phpMyAdmin-Ergebnisses: 146 Unternehmen gefunden, 0 geändert. Kontakt-ID 14 gehört Klaus Kurzmann; die Benutzerseite bestätigt für Bernhard Sardelic Benutzer-ID 14 und verknüpfte Kontakt-ID 11. Damit war die Identitätsprüfung des Zielkontakts der verbleibende Blocker.
+- Beide SQL-Zuordnungsdateien und Diagnose auf Kontakt-ID 11 berichtigt. Regression verwendet die bestätigte Kontaktkonstellation. Anleitung um reale Trefferzahlen und Identitätsunterscheidung bereinigt. Korrigierte Datei vom Assistenten nicht auf der Zieldatenbank ausgeführt.
+
+## 08.09.2026 – HTML-codierte Leerzeichen beim UID-Abgleich berücksichtigen
+
+- Konkreter Fehlerfall `ATU49975601&#x20;`: Der bisherige SQL-Abgleich entfernte nur echte Leerzeichen. `ad_zuordnung2_bernhard_sardelic.sql` normalisiert nun HTML-codierte Leerzeichen vor der Entfernung von Trennzeichen auf beiden Seiten; alle passenden Unternehmensdatensätze erhalten weiterhin Kontakt-ID 14.
+- Regressionen für den gemeldeten Fall, weitere Leerzeichenkodierungen, UID-Mehrfachtreffer und abweichende UIDs erfolgreich. Reine Diagnose `ad_zuordnung2_pruefung.sql` ergänzt. SQL nicht auf der Zieldatenbank ausgeführt; Versionsvoraussetzung und Betriebsanleitung dokumentiert.
+
+## 08.09.2026 – Neue Außendienst-Liste AD_Zuordnung2.csv
+
+- Separate SQL-Datei `outputs/ad_zuordnung2_bernhard_sardelic.sql` aus allen 159 Firmenzeilen der neuen zweispaltigen Quelle erstellt. Alle UID-Treffer einschließlich mehrfach vorhandener Unternehmens-UIDs erhalten Kontakt-ID 14; drei Quellfirmen ohne UID bleiben ausgenommen.
+- Übernahme und Abgleichlogik geprüft; SQL nicht auf der Zieldatenbank ausgeführt. Anleitung in `19-ad-zuordnung-csv.md` ergänzt.
+
+## 08.09.2026 – Alle Unternehmensdatensätze mit passender UID zuordnen
+
+- SQL für Bernhard Sardelic (Kontakt-ID 14) korrigiert: Gemäß Vorgabe wird jeder Unternehmensdatensatz mit einer UID aus der CSV-Registernummer zugeordnet. Die bisherige Einschränkung auf genau einen Datenbanktreffer entfällt; Mehrfachtreffer werden vollständig berücksichtigt. Keine Ersatzsuche über Namen oder TL-Nummern.
+- Wiederholung ändert bereits korrekt zugeordnete Unternehmen nicht. Leere und nicht gefundene UIDs bleiben in der Ausnahmeliste. SQL weiterhin nur erstellt, nicht auf der Zieldatenbank ausgeführt.
+
+## 08.09.2026 – SQL für Außendienst-Zuordnung nach UID vorbereitet
+
+- `outputs/ad_zuordnung_bernhard_sardelic.sql` aus 159 Firmenzeilen der AD-Liste erstellt: eindeutiger UID-Abgleich über die CSV-Registernummer und Zuordnung zu Bernhard Sardelic (Kontakt-ID 14), einschließlich Kontrolle fehlender beziehungsweise mehrdeutiger Treffer. Drei Firmen besitzen keine UID in der Quelle.
+- Ausführung und Grenzen in `19-ad-zuordnung-csv.md` beschrieben. SQL nicht auf der Datenbank ausgeführt; die Verbindung ist derzeit nicht erreichbar.
+
+## 08.09.2026 – Fehlenden Unternehmensaußendienst ergänzen
+
+- Innendienst und andere Benutzer mit Kundenbearbeitungsrecht können einen Standard-Außendienst ergänzen, solange beim Unternehmen „Kein Standard-Außendienst“ gespeichert ist. Auswahl in Bearbeitungsformular und Detailansicht freigegeben; bestehende Zuordnungen bleiben durch die bisherigen Änderungsrechte geschützt.
+- Beide Speicherwege verwenden eine bedingte Aktualisierung für leere/0-Zuordnungen. Auch veraltete Formulare überschreiben keine inzwischen gespeicherte Person. Die Detailaktion speichert Innendienst und Außendienst gemeinsam in einer Transaktion. Gültige aktive Kontakte bleiben Voraussetzung.
+- Regressionen für leere und 0-Zuordnungen, ungültige Kontakte, veraltete Formulare, geschützte Entfernung/Ersetzung und ausdrücklich berechtigte Benutzer ergänzt. Keine neue Migration oder Einstellung.
+
+## 08.09.2026 – Pflichtfelder in zugeklappten Kundenbereichen
+
+- Die Kundenformularprüfung öffnet den Bereich eines ungültigen Pflichtfelds bereits beim nativen `invalid`-Ereignis. Das erste ungültige Feld erhält Fokus und wird in die Bildschirmmitte gescrollt; die Browserfehlermeldung bleibt aktiv. Dadurch ist insbesondere die fehlende Außendienst-Auswahl trotz zunächst zugeklapptem Angebotsbereich erreichbar.
+- JavaScript-Regression für Öffnen verschachtelter Bereiche, Fokus, Scrollen, mehrere Pflichtfehler und wiederholte Speicherversuche erfolgreich; bestehende Pflichtauswahl- und Formularstrukturtests sowie PHP-Syntax erfolgreich. Keine Migration oder Konfiguration erforderlich.
+
+## 08.09.2026 – Pflichtauswahl Außendienst bei Kundenneuanlage
+
+- Das Feld startet mit „Bitte wählen“. Vor dem Anlegen muss der Benutzer ausdrücklich „Kein Standard-Außendienst“ oder einen gültigen aktiven Außendienstkontakt auswählen. Browser und Formularservice prüfen die Auswahl; fehlende, ungültige oder inzwischen deaktivierte Kontakte verhindern das Speichern.
+- Bei Validierungsfehlern werden die Formularwerte über die bestehende Wiederherstellung erhalten. Bestehende Kunden und deren Änderungsrechte bleiben unverändert. Keine Migration oder Konfigurationsänderung. Regression für Pflichtauswahl, explizite Leerauswahl und Kontaktvalidierung ergänzt.
+
 ## 08.09.2026 – Kontrollprotokoll für Kundenneuanlagen
 
 - Separate Superadmin-Liste unter **Kunden → Neuanlageprotokoll**, deklarativ geschützte GET-Route `/admin/customers/creation-log`, eigener Controller, Service und View. Vorhandene Anlageereignisse mit Datum, Ersteller, Kundennummer und Kundenlink; 50 Einträge pro Seite. Neue manuelle Anlagen bewahren Name und Nummer als Momentaufnahme.

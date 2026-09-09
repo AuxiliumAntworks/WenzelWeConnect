@@ -27,7 +27,7 @@ final class UserPreferenceService
                 'group' => 'Kundenübersicht',
                 'permission' => 'revenue.view',
             ],
-        ];
+        ] + UserNotificationPreferenceService::definitions();
     }
 
     /** @return array<string,string> */
@@ -93,7 +93,7 @@ final class UserPreferenceService
                     continue;
                 }
                 $inputName = (string)$definition['input_name'];
-                $value = isset($input[$inputName]) && in_array(strtolower(trim((string)$input[$inputName])), ['1', 'true', 'yes', 'on'], true);
+                $value = isset($input[$inputName]) && is_scalar($input[$inputName]) && in_array(strtolower(trim((string)$input[$inputName])), ['1', 'true', 'yes', 'on'], true);
                 $stmt->execute([
                     ':user_id' => $userId,
                     ':preference_key' => $key,

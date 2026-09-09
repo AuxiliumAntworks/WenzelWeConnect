@@ -90,6 +90,7 @@ final class OfferCommentService
         }
 
         Audit::log('offer.comment.lead_created', $userId, 'offer', (string)$offerId, ['lead_id' => $leadId, 'offer_link' => $offerLink, 'comment_length' => mb_strlen($commentText)]);
+        CustomerActivityNotificationService::notify($pdo,'customer_lead_created',$leadId,$userId);
         return $leadId;
     }
 
