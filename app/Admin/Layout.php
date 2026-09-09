@@ -570,6 +570,7 @@ final class Layout
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
                 ['/admin/system/cron-jobs', 'Cronjobs', 'clock'],
                 ['/admin/settings/backups', 'Backups', 'cloud-upload'],
+                ['/admin/settings/shippingnet-companies', 'Shipping.net-Unternehmensabgleich', 'database'],
                 ['/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
@@ -585,7 +586,7 @@ final class Layout
         if (!$isSuperadmin && isset($settingsSections['System & Kontrolle'])) {
             $settingsSections['System & Kontrolle'] = array_values(array_filter(
                 $settingsSections['System & Kontrolle'],
-                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), ['/admin/system/compatibility', '/admin/settings/backups'], true)
+                static fn(array $item): bool => !in_array((string)($item[0] ?? ''), ['/admin/system/compatibility', '/admin/settings/backups', '/admin/settings/shippingnet-companies'], true)
             ));
         }
         if (!$isSysadmin && isset($settingsSections['System & Kontrolle'])) {

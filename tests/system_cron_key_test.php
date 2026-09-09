@@ -39,7 +39,7 @@ foreach ([
 }
 
 foreach ([
-    '/cron/revenue-import',
+    '/cron/shippingnet-companies',
     '/cron/monthly-vat-check',
     '/cron/mssql-address-jobs',
     '/cron/address0-bmd-import',

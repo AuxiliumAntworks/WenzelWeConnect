@@ -95,7 +95,7 @@ final class LeadController extends AbstractController
                     if($pdo->inTransaction()){$pdo->commit();}
                 }catch(Throwable $e){
                     if($pdo->inTransaction())$pdo->rollBack();
-                    http_response_code(500); exit('Lead konnte nicht gelöscht werden: '.$e->getMessage());
+                    \App\Core\ServerErrorMonitor::capture($e);http_response_code(500); exit('Lead konnte nicht gelöscht werden: '.$e->getMessage());
                 }
                 \App\Services\LeadFollowUpCalendarService::sync(\current_user_id(), $_SERVER, $pdo,$deleteLeadId,false);
                 redirect('/admin/leads?deleted=1');

@@ -577,7 +577,7 @@ final class SystemCompatibilityService
             'App\\Database\\MigrationRunner'=>'Migrationsverwaltung',
             'App\\Services\\OfferMailSendService'=>'Mailversand',
             'App\\Services\\CustomerDocumentService'=>'Kundendokumente',
-            'App\\Services\\RevenueService'=>'Umsatzmodul',
+            'App\\Services\\RevenueReportingService'=>'Umsatzmodul',
             'Mpdf\\Mpdf'=>'PDF-Komponente',
             'Endroid\\QrCode\\Writer\\SvgWriter'=>'QR-Code-Komponente',
             'OTPHP\\TOTP'=>'Zwei-Faktor-Komponente',

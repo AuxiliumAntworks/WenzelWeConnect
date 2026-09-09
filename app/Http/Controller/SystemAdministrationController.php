@@ -45,7 +45,6 @@ final class SystemAdministrationController extends AbstractController
         echo $this->render('system/european-holidays', get_defined_vars());
     }
     public function oauthLoginAlias(): never { $this->redirect('/admin/system/oauth-login'); }
-    public function shippingnetCompanyImport(): never { http_response_code(404); exit; }
     public function users(): void
     {
             require_login(); Auth::requirePermission('users.manage'); $pdo=Database::pdo(); \App\Services\UserSignatureSchemaService::ensureUserMail($pdo);

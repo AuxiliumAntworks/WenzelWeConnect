@@ -5,6 +5,7 @@ use App\Admin\Layout;
 use App\Views\OfferContactCardRenderer;
 
     $offerCompanyHeaderName = trim((string)($o['offer_company_name'] ?? '')) ?: 'Unternehmen nicht zugeordnet';
+    page_back_action('/admin/offers/', 'Zurück zur Übersicht');
     Layout::pageStart('Angebot '.$o['offer_number'], (string)$o['title'], Auth::user(), $offerCompanyHeaderName); alert_saved();
     if (isset($_GET['logistics_imported'])) { echo '<div class="uk-alert-success" uk-alert><strong>Logistikdaten übernommen.</strong><br>Die Logistikbausteine und Frachtkostentabellen wurden als unabhängige Kopien in dieses Angebot importiert. Bitte Inhalte und Reihenfolge prüfen.</div>'; }
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch für den Einleitungstext übernommen.</div>'; }

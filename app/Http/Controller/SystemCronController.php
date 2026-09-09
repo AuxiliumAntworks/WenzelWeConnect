@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controller;
 
 use App\Core\Database;
+use App\Core\ServerErrorMonitor;
 use App\Services\MonthlyVatCheckService;
 use App\Services\SystemCronService;
 use Throwable;
 
 final class SystemCronController extends AbstractController
 {
-    public function revenueImport(): never { $this->run(fn(): array=>$this->service()->revenueImport()); }
+    public function shippingnetCompanies(): never { $this->run(fn(): array=>$this->service()->shippingnetCompanies(),null,true); }
+    public function shippingnetCompaniesWorker(): never { $this->run(fn(): array=>$this->service()->shippingnetCompaniesWorker(),null,true); }
     public function monthlyVatCheck(): never { $this->run(fn(): array=>$this->service()->monthlyVatCheck(),'monthly_vat_check'); }
     public function mssqlAddressJobs(): never { $this->run(fn(): array=>$this->service()->mssqlAddressJobs(),null,true); }
     public function address0BmdImport(): never { $this->run(fn(): array=>$this->service()->address0BmdImport(),'address0_bmd_import'); }
@@ -49,6 +51,7 @@ final class SystemCronController extends AbstractController
             }
             echo json_encode(['ok'=>true,'runs'=>$runs],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
+            ServerErrorMonitor::capture($exception);
             http_response_code(500);
             echo json_encode(['ok'=>false,'message'=>$exception->getMessage()],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
         }
@@ -71,6 +74,7 @@ final class SystemCronController extends AbstractController
         try {
             echo json_encode($action(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_INVALID_UTF8_SUBSTITUTE);
         } catch (Throwable $exception) {
+            ServerErrorMonitor::capture($exception);
             http_response_code(500);
             $response=['ok'=>false,'build'=>defined('WENZEL_BUILD_ID')?(string)WENZEL_BUILD_ID:null,'status'=>'error','error'=>$exception->getMessage()];
             if ($statusKey!==null) { \wenzel_cron_status_record($statusKey,$response); }

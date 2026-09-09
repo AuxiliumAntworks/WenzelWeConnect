@@ -8,7 +8,7 @@
 | OneDrive | Offsite-Backup | `rclone`, geschützte Konfiguration |
 | MariaDB/MySQL | operative Datenbank | `pdo_mysql` |
 | MSSQL | externe Kontakte/Adressabgleich | `pdo_sqlsrv` oder HTTPS-Connector |
-| Shipping.net / Translogica | Firmen- und Umsatzimporte | CSV-Dateien, Importprofile, Dateirechte |
+| Shipping.net | Unabhängiger Unternehmensabgleich; neuer Umsatzimport wartet auf Format | Adress-CSV, Zuordnungen, Dateirechte |
 | BMD | UID-/Adressimport | Importdateien, Cron, Dateirechte |
 | EU-VIES | UID-Prüfung | ausgehendes HTTPS/cURL |
 | HMRC | britische VAT-Prüfung | HMRC-App, Client ID/Secret, cURL/OpenSSL |
@@ -42,19 +42,11 @@ php tools/check-mssql-drivers.php
 
 Adminseiten: `/admin/system/mssql-contacts` und für Sysadmins `/admin/system/mssql-drivers`. Zugangsdaten und Feldmapping stehen in `.env`; Muster siehe `_manual/env.example` und `_readme/ENV_MSSQL_CONTACTS_EXAMPLE.env`.
 
-## Umsatzimport Shipping.net/Translogica
+## Shipping.net-Unternehmen und Umsätze
 
-Standardpfad ist `import/import_sn`, überschreibbar mit `REVENUE_IMPORT_DIR`. Automatisch erzeugte Unterordner:
+Der alte gemeinsame OrgUnits-/Umsatzimport samt Translogica-Importzweig und Profilverwaltung wurde entfernt. Der neue Unternehmensabgleich arbeitet ausschließlich im Ordner `import/import_sn/adresses`, mit eigener Vorschau, Zuordnungsoberfläche, Sperre, Archivierung und stündlichem Cron. Einrichtung und Datenregeln: [Kapitel 21](21-shippingnet-unternehmen.md).
 
-- `processing`
-- `archive/YYYY/MM`
-- `error`
-
-Dateien werden erst nach einem Mindestalter verarbeitet, gegen parallele Läufe gesperrt und per SHA-256 gegen Doppelimport geschützt. Quelle und externe Umsatz-ID sichern Upserts. Unbekannte Strukturen werden nicht still importiert.
-
-Der Umsatz-Cron läuft alle 15 Minuten. Importprofile und Zuordnungen werden im Adminbereich „Umsätze“ verwaltet. Vor Änderung von Profilen einen Testlauf mit kleiner Datei durchführen.
-
-Shipping.net-OrgUnits werden vor Shipments verarbeitet. Automatische Firmenanlage setzt gültige fachliche Bedingungen voraus; VIES-Ausfälle führen zu Bericht/Fehlerablage statt ungeprüfter Anlage.
+Der neue Umsatzimport ist unabhängig davon vorgesehen, aber mangels Umsatz-Musterdatei noch nicht implementiert. Die gelieferte Adressdatei definiert kein Umsatzformat. Offene Datenanforderungen: [Kapitel 22](22-shippingnet-umsaetze.md). Alte Umsatz-Cronaufgaben beim Deployment deaktivieren. Bestehende Auswertungen lesen weiterhin gespeicherte Daten; Importprofile werden nicht mehr ausgeführt.
 
 Angenommene Angebote können auf ihrer Detailseite mit der externen Shipping.net-Auftragsnummer ergänzt werden. Die Angabe liegt in `offers.shippingnet_order_number`, ist unabhängig von der inhaltlichen Angebotssperre pflegbar und erfordert `offers.edit`. Der zugeordnete Disponent wird aus der bestehenden Rollen-Zuordnung `offer_contact_assignments` angezeigt. Migration `303_offer_shippingnet_order_number.sql` ergänzt das Datenfeld samt Suchindex.
 

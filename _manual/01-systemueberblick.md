@@ -422,7 +422,7 @@ Im Baustein **Frachtkosten Tagespreis** können Stückgut-/LTL- und FTL-Relation
 - `_docs/migration-runner.md`: Details zum Migrationswerkzeug
 - `_docs/backup-onedrive.md`: vollständige Backup-Implementierung
 - `_readme/MICROSOFT_MULTI_ACCOUNT_MAIL.md`: Microsoft-Mehrkontenmodell
-- `_readme/REVENUE_IMPORT.md`: Umsatzimport und Datenmodell
+- `_manual/21-shippingnet-unternehmen.md`: neuer Unternehmensabgleich; `_manual/22-shippingnet-umsaetze.md`: neuer Umsatzimport wartet auf Format. `_readme/REVENUE_IMPORT.md` beschreibt nur den abgelösten Altimport.
 - `docs/helpdesk/`: Anwenderhilfe, nicht technisches Betriebshandbuch
 
 Das Newsletter-Modul verwendet die Berechtigung `newsletters.manage`. Die Migration weist sie initial ausschließlich den Rollen `superadmin` und `sysadmin` zu. Danach kann sie unter `/admin/roles` bewusst weiteren Rollen zugewiesen werden.

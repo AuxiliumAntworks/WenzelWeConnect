@@ -1,0 +1,149 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+use PDO;
+use RuntimeException;
+
+final class ShippingnetAddressRepository
+{
+    public function __construct(private readonly PDO $pdo) {}
+
+    public function snapshot(bool $lock = false): array
+    {
+        $suffix=$lock && $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
+        return [
+            'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,zip,city,country_code FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            'addresses'=>$this->pdo->query('SELECT id,customer_id,label,name FROM customer_addresses'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            'mappings'=>$this->pdo->query("SELECT * FROM customer_external_ids WHERE source='shippingnet' AND is_active=1".$suffix)->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+
+    public function persist(array $plan, string $filename, string $hash, int $mtime, int $actor): array
+    {
+        if (!$this->pdo->inTransaction()) throw new RuntimeException('Adressabgleich benötigt eine Transaktion.');
+        $now=date('Y-m-d H:i:s');
+        $plan=$this->applyRows($plan,$actor);
+        foreach ($plan['missing'] as $missing) if ($missing['new_missing']) {
+            $this->update('customer_external_ids', (int)$missing['id'], ['shippingnet_missing_since'=>$now,'shippingnet_missing_ack_at'=>null,'updated_at'=>$now]);
+        }
+        // Any readable returning number clears the absence warning, even if its current row is invalid/excluded.
+        foreach ($this->snapshot()['mappings'] as $mapping) if (!empty($mapping['shippingnet_missing_since']) && in_array('#'.$mapping['source_customer_number'], $plan['seen'], true)) {
+            $this->update('customer_external_ids',(int)$mapping['id'],['shippingnet_missing_since'=>null,'shippingnet_missing_ack_at'=>null,'updated_at'=>$now]);
+        }
+        $plan['simulation']=false;
+        $plan['counts']=array_count_values(array_column($plan['rows'],'status'));
+        $id=$this->insert('shippingnet_address_runs',['filename'=>$filename,'sha256'=>$hash,'source_mtime'=>$mtime,'status'=>'completed','result_json'=>json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),'notification_status'=>'pending','created_by'=>$actor ?: null,'created_at'=>$now]);
+        return $plan + ['id'=>$id];
+    }
+
+    public function applyRows(array $plan, int $actor): array
+    {
+        if (!$this->pdo->inTransaction()) throw new RuntimeException('Zuordnung benötigt eine Transaktion.');
+        $now=date('Y-m-d H:i:s');
+        foreach ($plan['rows'] as &$row) {
+            if ($row['action'] === '') continue;
+            $data=$row['data'];
+            $customerId=(int)$row['customer_id']; $addressId=$row['customer_address_id'] ? (int)$row['customer_address_id'] : null;
+            $values=['name'=>$data['AddressName1'],'street'=>$data['AddressLine1'],'zip'=>$data['AddressPostalCode'],'city'=>$data['AddressCity'],'country_code'=>$data['AddressCountryID'],'updated_by'=>$actor ?: null,'updated_at'=>$now];
+            if ($row['action'] === 'new_customer') {
+                $number=CustomerNumberService::reserveUnique($this->pdo);
+                $customerId=$this->insert('customers', $values + ['main_customer_number'=>$number,'external_customer_id'=>$row['number'],'uid_number'=>($data['_uid'] ?? '') ?: null,'name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail'],'source'=>'import','created_by'=>$actor ?: null,'created_at'=>$now]);
+            } elseif ($row['action'] === 'new_branch') {
+                $addressId=$this->insert('customer_addresses', $values + ['customer_id'=>$customerId,'address_type'=>'branch','label'=>mb_substr($data['AddressName1'].' · '.$row['number'],0,150),'created_by'=>$actor ?: null,'created_at'=>$now]);
+            } elseif ($row['action'] === 'sync') {
+                if ($addressId) $this->update('customer_addresses', $addressId, $values);
+                else {
+                    if (($data['_uid'] ?? '') !== '') $values['uid_number']=$data['_uid'];
+                    $this->update('customers', $customerId, $values + ['name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']]);
+                }
+            }
+            // Manual assign only links. Existing local address data is synced on the next run.
+            $mapping=['source'=>'shippingnet','external_address_id'=>$data['ID'],'customer_id'=>$customerId,'customer_address_id'=>$addressId,'source_customer_number'=>$row['number'],'source_customer_name'=>$data['AddressName1'],'is_active'=>1,'is_customer_flag'=>$row['is_customer_flag'],'shippingnet_seen_at'=>$now,'shippingnet_missing_since'=>null,'shippingnet_missing_ack_at'=>null,'updated_by'=>$actor ?: null,'updated_at'=>$now];
+            if ($row['mapping_id']) $this->update('customer_external_ids', (int)$row['mapping_id'], $mapping);
+            else $row['mapping_id']=$this->insert('customer_external_ids', $mapping + ['created_by'=>$actor ?: null,'created_at'=>$now]);
+            $row['customer_id']=$customerId; $row['customer_address_id']=$addressId;
+            $row['message']=$row['action'] === 'sync' ? 'Automatisch zugeordnet und abgeglichen.' : 'Manuelle Entscheidung gespeichert.';
+            $row['status']='matched';
+        }
+        unset($row);
+        return $plan;
+    }
+
+    public function latestRunId(): int
+    {
+        return (int)$this->pdo->query("SELECT MAX(id) FROM shippingnet_address_runs WHERE status='completed'")->fetchColumn();
+    }
+
+    public function failed(string $filename, string $hash, int $mtime, string $error, int $actor): array
+    {
+        $plan=['simulation'=>false,'rows'=>[],'missing'=>[],'error'=>$error];
+        $id=$this->insert('shippingnet_address_runs',['filename'=>$filename,'sha256'=>$hash,'source_mtime'=>$mtime,'status'=>'invalid','result_json'=>json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),'notification_status'=>'pending','created_by'=>$actor ?: null,'created_at'=>date('Y-m-d H:i:s')]);
+        return $plan + ['id'=>$id];
+    }
+
+    public function run(int $id): ?array
+    {
+        $stmt=$this->pdo->prepare('SELECT * FROM shippingnet_address_runs WHERE id=?'); $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+    public function runPage(int $id, int $page): array
+    {
+        $length=$this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite' ? "json_array_length(result_json,'$.rows')" : "JSON_LENGTH(result_json,'$.rows')";
+        $stmt=$this->pdo->prepare("SELECT id,filename,created_at,status,notification_status,notification_error,JSON_REMOVE(result_json,'$.rows') AS metadata,".$length.' AS total FROM shippingnet_address_runs WHERE id=?');
+        $stmt->execute([$id]);$run=$stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$run) throw new RuntimeException('Importlauf nicht gefunden.');
+        $plan=json_decode($run['metadata'],true,512,JSON_THROW_ON_ERROR);
+        $plan['total_rows']=(int)$run['total'];$plan['pages']=max(1,(int)ceil($plan['total_rows']/50));$plan['page']=max(1,min($page,$plan['pages']));
+        $fields=[];$offset=($plan['page']-1)*50;
+        for ($i=$offset;$i<min($offset+50,$plan['total_rows']);$i++) $fields[]="JSON_EXTRACT(result_json,'$.rows[".$i."]') AS row_".$i;
+        $plan['rows']=[];
+        if ($fields) {
+            $stmt=$this->pdo->prepare('SELECT '.implode(',',$fields).' FROM shippingnet_address_runs WHERE id=?');$stmt->execute([$id]);
+            foreach ($stmt->fetch(PDO::FETCH_ASSOC) as $json) if ($json !== null) $plan['rows'][]=json_decode($json,true,512,JSON_THROW_ON_ERROR);
+        }
+        unset($run['metadata'],$run['total']);return ['run'=>$run,'plan'=>$plan];
+    }
+    public function existing(string $file, string $hash): ?array
+    {
+        $stmt=$this->pdo->prepare('SELECT * FROM shippingnet_address_runs WHERE filename=? AND sha256=?'); $stmt->execute([$file,$hash]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+    public function runs(): array { return $this->pdo->query('SELECT id,filename,status,created_at,notification_status,notification_error FROM shippingnet_address_runs ORDER BY id DESC LIMIT 100')->fetchAll(PDO::FETCH_ASSOC); }
+    public function latestMtime(): int { return (int)$this->pdo->query("SELECT MAX(source_mtime) FROM shippingnet_address_runs WHERE status='completed'")->fetchColumn(); }
+    public function updateRun(int $id, array $values): void { $this->update('shippingnet_address_runs',$id,$values); }
+    public function acknowledge(int $id): void
+    {
+        $stmt=$this->pdo->prepare("UPDATE customer_external_ids SET shippingnet_missing_ack_at=? WHERE id=? AND source='shippingnet' AND shippingnet_missing_since IS NOT NULL");
+        $stmt->execute([date('Y-m-d H:i:s'),$id]);
+    }
+    public function customerStatus(int $customerId): array
+    {
+        $stmt=$this->pdo->prepare("SELECT source_customer_number,is_customer_flag,shippingnet_seen_at,shippingnet_missing_since,shippingnet_missing_ack_at FROM customer_external_ids WHERE customer_id=? AND source='shippingnet' AND is_active=1");
+        $stmt->execute([$customerId]); return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    public function search(string $query): array
+    {
+        $query=trim($query);
+        if ($query === '') return [];
+        $stmt=$this->pdo->prepare('SELECT id,name,main_customer_number,zip,city FROM customers WHERE name LIKE ? OR main_customer_number LIKE ? OR external_customer_id LIKE ? OR city LIKE ? ORDER BY name,id LIMIT 30');
+        $stmt->execute(array_fill(0,4,'%'.$query.'%')); return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    public function addresses(int $customerId): array
+    {
+        $stmt=$this->pdo->prepare('SELECT id,label,name FROM customer_addresses WHERE customer_id=? ORDER BY label,name,id');
+        $stmt->execute([$customerId]); return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+    private function insert(string $table, array $values): int
+    {
+        $this->pdo->prepare('INSERT INTO '.$table.' ('.implode(',',array_keys($values)).') VALUES ('.implode(',',array_fill(0,count($values),'?')).')')->execute(array_values($values));
+        $id=$this->pdo instanceof \App\Core\AuditedPDO && $this->pdo->auditEnabled() ? $this->pdo->lastInsertIdForTable($table) : $this->pdo->lastInsertId();
+        if (!(int)$id) throw new RuntimeException('Neue Datensatz-ID konnte nicht ermittelt werden.');
+        return (int)$id;
+    }
+    private function update(string $table, int $id, array $values): void
+    {
+        $sets=array_map(static fn($key) => $key.'=?',array_keys($values));
+        $this->pdo->prepare('UPDATE '.$table.' SET '.implode(',',$sets).' WHERE id=?')->execute([...array_values($values),$id]);
+    }
+}

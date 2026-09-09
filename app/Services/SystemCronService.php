@@ -8,11 +8,17 @@ use App\Core\Database;
 
 final class SystemCronService
 {
-    public function revenueImport(): array
+    public function shippingnetCompanies(): array
     {
-        return ['ok'=>true,'build'=>$this->buildId(),'results'=>RevenueService::scanAndImport(Database::pdo(),0)];
+        $pdo=Database::pdo();$queue=new ShippingnetAddressQueue($pdo);
+        return $queue->enqueueIncoming((string)($_GET['dry_run'] ?? '') === '1');
     }
-
+    public function shippingnetCompaniesWorker(): array
+    {
+        if (PHP_SAPI !== 'cli') throw new \RuntimeException('Den Queue-Worker als PHP-CLI-Cron starten; HTTP führt keine langen Importaufträge aus.');
+        set_time_limit(0);
+        return ['ok'=>true,'job'=>(new ShippingnetAddressQueue(Database::pdo()))->processNext()];
+    }
     public function monthlyVatCheck(): array
     {
         $pdo=Database::pdo();

@@ -107,7 +107,7 @@ final class CustomerDocumentController extends AbstractController
             }
             echo json_encode(['ok'=>true, 'items'=>$items], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         } catch (Throwable $exception) {
-            http_response_code(500);
+            \App\Core\ServerErrorMonitor::capture($exception);http_response_code(500);
             echo json_encode(['ok'=>false, 'items'=>[], 'error'=>'offer_search_failed'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
     }

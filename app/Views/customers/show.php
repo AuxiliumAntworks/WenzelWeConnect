@@ -5,10 +5,18 @@ use App\Admin\Layout;
 use App\Admin\Ui;
 use App\Auth\Auth;
 use App\Services\CustomerDocumentService;
-use App\Services\RevenueService;
+use App\Services\RevenueReportingService;
 
 page_start(($c['name'] ?? 'Kunde'), 'Kundendetail mit Systemnummern, Ansprechpartnern und Adressen.'); alert_saved(); if(isset($_GET['contact_deleted'])){ Ui::toast('Der Ansprechpartner wurde gelöscht und archiviert. Historische Verknüpfungen bleiben erhalten.','success','Ansprechpartner gelöscht'); } if(isset($_GET['contact_delete_error'])){ Ui::toast('Der Ansprechpartner konnte nicht gelöscht werden.','danger','Löschen fehlgeschlagen'); }
 $customerPresentationFlash=$_SESSION['customer_presentation_flash'] ?? null;
+foreach ($shippingnetAddressStatus ?? [] as $shippingnetStatus) {
+    if ($shippingnetStatus['is_customer_flag'] !== null) {
+        echo '<p class="w-small">Shipping.net '.e($shippingnetStatus['source_customer_number']).': Kunde laut Shipping.net: '.($shippingnetStatus['is_customer_flag'] ? 'ja' : 'nein').'</p>';
+    }
+    if ($shippingnetStatus['shippingnet_missing_since'] && !$shippingnetStatus['shippingnet_missing_ack_at']) {
+        echo '<div class="uk-alert-warning" data-w-toast-ignore="1">Shipping.net '.e($shippingnetStatus['source_customer_number']).': Adresse fehlt im aktuellen Shipping.net-Abgleich vom '.e($shippingnetStatus['shippingnet_missing_since']).'.</div>';
+    }
+}
 unset($_SESSION['customer_presentation_flash']);
 if (is_array($customerPresentationFlash)) {
     Ui::toast((string)($customerPresentationFlash['message'] ?? 'Die Firmenvorstellung konnte nicht vorbereitet werden.'),(string)($customerPresentationFlash['type'] ?? 'danger'),'Firmenvorstellung');
@@ -514,7 +522,7 @@ if ($customerRevenueReady) {
         $chartTeamPalette[] = $chartColor($chartSettings['chart_team_color_'.($chartTeamIndex + 1)] ?? '', $chartTeamFallback);
     }
 
-    $customerChartSeries = RevenueService::adaptiveChartSeries(
+    $customerChartSeries = RevenueReportingService::adaptiveChartSeries(
         $customerRevenueByMonth,
         (string)$customerRevenueRange['from'],
         (string)$customerRevenueRange['to']
@@ -588,7 +596,7 @@ if ($customerRevenueReady) {
     echo '</section></div><script src="/assets/admin/revenue-charts.js?v=1385" defer></script>';
     echo '<div class="uk-grid-small uk-child-width-1-2@l uk-margin-top" uk-grid><div><div class="wc-card"><h4>Quellenvergleich · '.e($customerRevenuePeriodLabel).'</h4><div class="wc-table-wrap"><table class="uk-table uk-table-small uk-table-divider"><thead><tr><th>Quelle</th><th class="uk-text-right">Umsatz</th><th class="uk-text-right">Kosten</th><th class="uk-text-right">DB</th><th class="uk-text-right">DB %</th></tr></thead><tbody>';
     foreach ($customerRevenueBySource as $revRow) {
-        echo '<tr><td><strong>'.e(RevenueService::sourceLabel((string)$revRow['group_key'])).'</strong></td><td class="uk-text-right">'.$revMoney((float)$revRow['revenue']).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney((float)$revRow['contribution_margin']).'</strong></td><td class="uk-text-right">'.$revPercent($revRow['contribution_margin_percent']).'</td></tr>';
+        echo '<tr><td><strong>'.e(RevenueReportingService::sourceLabel((string)$revRow['group_key'])).'</strong></td><td class="uk-text-right">'.$revMoney((float)$revRow['revenue']).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney((float)$revRow['contribution_margin']).'</strong></td><td class="uk-text-right">'.$revPercent($revRow['contribution_margin_percent']).'</td></tr>';
     }
     if ($customerRevenueBySource) {
         echo '<tr class="wc-revenue-total-row"><td><strong>Gesamt / kumuliert</strong></td><td class="uk-text-right"><strong>'.$revMoney($companyRevenue).'</strong></td><td class="uk-text-right"><strong>'.$revMoney((float)($customerRevenueTotals['costs'] ?? 0)).'</strong></td><td class="uk-text-right"><strong>'.$revMoney($companyMargin).'</strong></td><td class="uk-text-right"><strong>'.$revPercent($companyMarginPercent).'</strong></td></tr>';
@@ -604,7 +612,7 @@ if ($customerRevenueReady) {
         $externalAddressNumber = trim((string)($extRow['external_address_id'] ?? ''));
         $isShippingnetExternal = (string)($extRow['source'] ?? '') === 'shippingnet';
         $externalAddressHint = $isShippingnetExternal ? 'Nur informativ' : 'Umsatzabgleich';
-        echo '<tr><td>'.e(RevenueService::sourceLabel((string)$extRow['source'])).'</td><td>'.($externalCustomerNumber !== ''?'<code>'.e($externalCustomerNumber).'</code>'.($isShippingnetExternal?'<div class="w-small w-muted">Primärschlüssel Umsatz</div>':''):'—').'</td><td>'.($externalAddressNumber !== ''?'<code>'.e($externalAddressNumber).'</code><div class="w-small w-muted">'.e($externalAddressHint).'</div>':'—').'</td><td><strong>'.e($addressLabel).'</strong>'.($addressMeta !== '' ? '<div class="w-small w-muted">'.e($addressMeta).'</div>' : '').'</td></tr>';
+        echo '<tr><td>'.e(RevenueReportingService::sourceLabel((string)$extRow['source'])).'</td><td>'.($externalCustomerNumber !== ''?'<code>'.e($externalCustomerNumber).'</code>'.($isShippingnetExternal?'<div class="w-small w-muted">Primärschlüssel Umsatz</div>':''):'—').'</td><td>'.($externalAddressNumber !== ''?'<code>'.e($externalAddressNumber).'</code><div class="w-small w-muted">'.e($externalAddressHint).'</div>':'—').'</td><td><strong>'.e($addressLabel).'</strong>'.($addressMeta !== '' ? '<div class="w-small w-muted">'.e($addressMeta).'</div>' : '').'</td></tr>';
     }
     if (!$customerExternalIds) { echo '<tr><td colspan="4" class="w-muted">Noch keine Shipping.net- oder Translogica-Kunden-/Adressnummer zugeordnet.</td></tr>'; }
     echo '</tbody></table></div></div></div></div>';
@@ -615,7 +623,7 @@ if ($customerRevenueReady) {
         $rowSource = (string)($revRow['source'] ?? '');
         $rowExternalNumber = in_array($rowSource, ['shippingnet','translogica'], true) ? (string)($revRow['source_customer_number'] ?? '') : (string)($revRow['external_address_id'] ?? '');
         $rowExternalLabel = $rowSource === 'shippingnet' ? 'SN-Kundennr.' : ($rowSource === 'translogica' ? 'TL-Kundennr.' : 'Adressnr.');
-        echo '<tr><td><strong>'.e((string)($revRow['group_label'] ?: 'Hauptadresse')).'</strong><div class="w-small w-muted">'.e(RevenueService::sourceLabel($rowSource)).($rowExternalNumber !== ''?' · '.e($rowExternalLabel).' <code>'.e($rowExternalNumber).'</code>':'').'</div></td><td class="uk-text-right">'.(int)$revRow['booking_count'].'</td><td class="uk-text-right">'.$revMoney($rowRevenue).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney($rowMargin).'</strong></td><td class="uk-text-right">'.$revPercent($rowRevenue != 0.0 ? $rowMargin / $rowRevenue * 100 : null).'</td></tr>';
+        echo '<tr><td><strong>'.e((string)($revRow['group_label'] ?: 'Hauptadresse')).'</strong><div class="w-small w-muted">'.e(RevenueReportingService::sourceLabel($rowSource)).($rowExternalNumber !== ''?' · '.e($rowExternalLabel).' <code>'.e($rowExternalNumber).'</code>':'').'</div></td><td class="uk-text-right">'.(int)$revRow['booking_count'].'</td><td class="uk-text-right">'.$revMoney($rowRevenue).'</td><td class="uk-text-right">'.$revMoney((float)$revRow['costs']).'</td><td class="uk-text-right"><strong>'.$revMoney($rowMargin).'</strong></td><td class="uk-text-right">'.$revPercent($rowRevenue != 0.0 ? $rowMargin / $rowRevenue * 100 : null).'</td></tr>';
     }
     if (!$customerRevenueByAddress) { echo '<tr><td colspan="6" class="w-muted">Für '.e($customerRevenuePeriodSentence).' sind keine Adressumsätze vorhanden.</td></tr>'; }
     echo '</tbody></table></div></div></div>';

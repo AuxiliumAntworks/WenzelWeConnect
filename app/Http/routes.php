@@ -57,6 +57,7 @@ use App\Http\Controller\RevenueController;
 use App\Http\Controller\SignatureSettingsController;
 use App\Http\Controller\SystemAdministrationController;
 use App\Http\Controller\SystemCronController;
+use App\Http\Controller\ShippingnetAddressController;
 use App\Http\Controller\TenderController;
 use App\Http\Controller\UserSignatureController;
 use App\Http\Router;
@@ -133,9 +134,16 @@ $router->get('/asset/favicon', [BrandAssetController::class, 'favicon'], Router:
 $router->get('/favicon.ico', [BrandAssetController::class, 'favicon'], Router::PUBLIC);
 $router->get('/asset/login-background', [BrandAssetController::class, 'loginBackground'], Router::PUBLIC);
 $router->get('/admin/asset', [BrandAssetController::class, 'adminAsset'], Router::LOGIN);
-$router->get('/cron/revenue-import', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
-$router->get('/cron/revenue-import/index.php', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
-$router->get('/public/cron/revenue-import/index.php', [SystemCronController::class, 'revenueImport'], Router::PUBLIC);
+$router->get('/cron/shippingnet-companies', [SystemCronController::class, 'shippingnetCompanies'], Router::PUBLIC);
+$router->get('/cron/shippingnet-companies/index.php', [SystemCronController::class, 'shippingnetCompanies'], Router::PUBLIC);
+$router->get('/public/cron/shippingnet-companies/index.php', [SystemCronController::class, 'shippingnetCompanies'], Router::PUBLIC);
+$router->get('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
+$router->post('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
+$router->get('/admin/settings/shippingnet-companies/search', [ShippingnetAddressController::class, 'search'], Router::SUPERADMIN);
+$router->get('/admin/settings/shippingnet-companies/status', [ShippingnetAddressController::class, 'status'], Router::SUPERADMIN);
+$router->get('/cron/shippingnet-companies-worker', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
+$router->get('/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
+$router->get('/public/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/cron/monthly-vat-check', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
 $router->get('/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
 $router->get('/public/cron/monthly-vat-check/index.php', [SystemCronController::class, 'monthlyVatCheck'], Router::PUBLIC);
@@ -390,7 +398,6 @@ $router->get('/admin/settings/customer-defaults', [SystemAdministrationControlle
 $router->post('/admin/settings/customer-defaults', [SystemAdministrationController::class, 'customerDefaults'], 'settings.view');
 $router->get('/admin/settings/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
 $router->get('/admin/tools/european-holidays', [SystemAdministrationController::class, 'europeanHolidays'], Router::LOGIN);
-$router->get('/admin/settings/shippingnet-company-import', [SystemAdministrationController::class, 'shippingnetCompanyImport'], 'settings.view');
 $router->get('/admin/settings/upload-info', [SystemAdministrationController::class, 'uploadInfo'], 'settings.design');
 $router->get('/admin/settings/m365-login', [SystemAdministrationController::class, 'oauthLoginAlias'], 'system.view');
 $router->get('/admin/settings/microsoft-login', [SystemAdministrationController::class, 'oauthLoginAlias'], 'system.view');
@@ -722,23 +729,10 @@ $revenueGetRoutes = [
     '/admin/revenue/customer-mappings',
     '/admin/revenue/customer-mapping-save',
     '/admin/revenue/customer-mapping-disable',
-    '/admin/revenue/imports',
-    '/admin/revenue/imports/show',
-    '/admin/revenue/import-now',
-    '/admin/revenue/import-reprocess',
-    '/admin/revenue/encoding-repair',
-    '/admin/revenue/profiles',
-    '/admin/revenue/profile-edit',
-    '/admin/revenue/profile-save',
-    '/admin/revenue/profile-preview',
-    '/admin/revenue/company-imports',
-    '/admin/revenue/company-imports/show',
-    '/admin/revenue/company-import-reprocess',
-    '/admin/revenue/company-import-report-send',
     '/admin/revenue/customer-search',
     '/admin/revenue/customer-addresses',
 ];
-$revenueImportRoutes = ['/admin/revenue/imports','/admin/revenue/imports/show','/admin/revenue/import-now','/admin/revenue/import-reprocess','/admin/revenue/encoding-repair','/admin/revenue/profiles','/admin/revenue/profile-edit','/admin/revenue/profile-save','/admin/revenue/profile-preview','/admin/revenue/company-imports','/admin/revenue/company-imports/show','/admin/revenue/company-import-reprocess','/admin/revenue/company-import-report-send'];
+$revenueImportRoutes = [];
 $revenueManageRoutes = ['/admin/revenue/mappings','/admin/revenue/mapping-edit','/admin/revenue/mapping-save','/admin/revenue/customer-mappings','/admin/revenue/customer-mapping-save','/admin/revenue/customer-mapping-disable'];
 foreach ($revenueGetRoutes as $routePath) {
     $access = in_array($routePath, $revenueImportRoutes, true) ? 'revenue.import'
@@ -750,12 +744,6 @@ $revenuePostRoutes = [
     '/admin/revenue/mapping-save',
     '/admin/revenue/customer-mapping-save',
     '/admin/revenue/customer-mapping-disable',
-    '/admin/revenue/import-now',
-    '/admin/revenue/import-reprocess',
-    '/admin/revenue/encoding-repair',
-    '/admin/revenue/profile-save',
-    '/admin/revenue/company-import-reprocess',
-    '/admin/revenue/company-import-report-send',
 ];
 foreach ($revenuePostRoutes as $routePath) {
     $access = in_array($routePath, ['/admin/revenue/mapping-save','/admin/revenue/customer-mapping-save','/admin/revenue/customer-mapping-disable'], true)

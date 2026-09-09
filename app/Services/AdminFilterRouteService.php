@@ -27,8 +27,6 @@ final class AdminFilterRouteService
         '/admin/revenue/bookings' => ['period','from','to','source','customer_id','group_customer_id','external_address_id','team','dispatcher','q','unmatched','warnings','import_file_id','page','per_page'],
         '/admin/revenue/mappings' => ['source','q','page','per_page'],
         '/admin/revenue/customer-mappings' => ['customer_id','source','q','page','per_page'],
-        '/admin/revenue/imports' => ['status','source','q','page','per_page'],
-        '/admin/revenue/profiles' => ['source','status','q','page','per_page'],
         '/admin/offers/blocks' => ['q','status','group_code','category_id','block_type','page','per_page'],
         '/admin/settings/blocks' => ['q','status','group_code','category_id','block_type','page','per_page'],
         '/admin/offers/block-templates' => ['q','status','freight_type','page','per_page'],

@@ -5,6 +5,10 @@ error_reporting(E_ALL);
 ini_set('display_errors', '0');
 ini_set('display_startup_errors', '0');
 
+// Early technical error capture also covers autoload/environment bootstrap failures.
+require_once __DIR__ . '/../app/Core/ServerErrorMonitor.php';
+\App\Core\ServerErrorMonitor::register(dirname(__DIR__));
+
 use App\Core\Env;
 use App\Core\ErrorDisplay;
 use App\Core\SecurityHeaders;
@@ -20,7 +24,6 @@ use App\Admin\SuperadminDataDashboard;
 use App\Pdf\SimplePdf;
 use App\External\MssqlContacts;
 use App\Services\RouteDistanceService;
-use App\Services\RevenueService;
 use App\Services\Address0ImportAnalysisService;
 use App\Services\MonthlyVatCheckService;
 use App\Services\ContactDataCompletionService;
@@ -149,25 +152,6 @@ if (!function_exists('wenzel_render_static_500_page')) {
         echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fehler 500</title></head><body><h1>Fehler 500</h1><p>Diese Seite konnte nicht geladen werden.</p></body></html>';
     }
 }
-
-register_shutdown_function(static function () use ($path): void {
-    $error = error_get_last();
-    if (!$error || !in_array((int)($error['type'] ?? 0), [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR, E_RECOVERABLE_ERROR], true)) {
-        return;
-    }
-    // JSON-Endpunkte sollen keine HTML-Fehlerseite erhalten.
-    if (in_array($path, ['/anfrage/uid-check', '/request/uid-check'], true) || str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')) {
-        return;
-    }
-    error_log('HTTP 500 fatal: ' . ($error['message'] ?? 'Unbekannter Fehler') . ' in ' . ($error['file'] ?? '') . ':' . ($error['line'] ?? ''));
-    while (ob_get_level() > 0) { @ob_end_clean(); }
-    if (!headers_sent()) {
-        http_response_code(500);
-        header('Content-Type: text/html; charset=utf-8');
-        header('X-Robots-Tag: noindex, nofollow, noarchive, nosnippet', true);
-    }
-    wenzel_render_static_500_page();
-});
 
 // SEO-Schutz für die geschlossene Angebotsanwendung. Standardmäßig aktiv.
 $seoNoindexNofollow = true;

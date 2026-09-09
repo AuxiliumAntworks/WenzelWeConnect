@@ -80,6 +80,7 @@ final class OfferSettingsController extends AbstractController
                 ['/admin/system/oauth-login','Microsoft Login','Microsoft-365-Anmeldung konfigurieren.','sign-in'],
                 ['/admin/system/mssql-contacts','MSSQL-Datenbank','Externe Kontaktdatenbank prüfen.','database'],
                 ['/admin/settings/backups','Backups','OneDrive-Sicherung, Aufbewahrung und Reporting konfigurieren.','cloud-upload'],
+                ['/admin/settings/shippingnet-companies','Shipping.net-Unternehmensabgleich','Adressdateien simulieren, zuordnen und unabhängig abgleichen.','database'],
                 ['/admin/users','Benutzer','Benutzerkonten verwalten.','users'],
                 ['/admin/roles','Rollen & Berechtigungen','Rollen und Rechte administrieren.','lock'],
                 ['/admin/networks','Sicherheit','Sicherheits- und Netzwerkfreigaben verwalten.','shield'],
@@ -89,7 +90,7 @@ final class OfferSettingsController extends AbstractController
             ],
         ];
         if (!\current_user_is_superadmin()) {
-            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>$card[0]!=='/admin/settings/backups'));
+            $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/admin/settings/backups','/admin/settings/shippingnet-companies'],true)));
         }
         if (!\current_user_is_sysadmin()) {
             $groups['System']=array_values(array_filter($groups['System'],static fn(array $card): bool=>!in_array($card[0],['/admin/settings/improvement-suggestions','/admin/system'],true)));
@@ -696,7 +697,7 @@ final class OfferSettingsController extends AbstractController
         exit;
         } catch (Throwable $e) {
             error_log('Frachtkosten-Seite Fehler: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
-            http_response_code(500);
+            \App\Core\ServerErrorMonitor::capture($e);http_response_code(500);
             page_start('Frachtkosten konnten nicht geladen werden', 'Die Seite wurde abgefangen, damit der konkrete Fehler sichtbar wird.');
             echo '<div class="uk-alert-danger" uk-alert><h3>Technischer Fehler in der Frachtkosten-Seite</h3><p>Bitte die untenstehende Meldung prüfen. Häufige Ursache: Live-Datenbankstruktur passt noch nicht zum aktuellen Paket.</p></div>';
             echo '<div class="w-form-panel"><h3 class="w-section-title">Fehlerdetails</h3><pre class="w-debug">'.e($e->getMessage().'\n'.$e->getFile().':'.$e->getLine()).'</pre>';

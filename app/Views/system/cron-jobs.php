@@ -33,8 +33,10 @@ $jobs = [
     ['MSSQL-Adressjobs', $projectRoot.'/public/cron/mssql-address-jobs/index.php', '* * * * *'],
     ['Kontaktdaten-Prüfung', $projectRoot.'/public/cron/contact-data-completion/index.php', '15 3 * * *'],
     ['Monatliche UID-Prüfung', $projectRoot.'/public/cron/monthly-vat-check/index.php', '*/5 * * * *'],
+    ['Shipping.net-Unternehmensabgleich', $projectRoot.'/public/cron/shippingnet-companies/index.php', '0 * * * *'],
+    ['Globale 500-Fehlerberichte', $projectRoot.'/tools/process-system-errors.php', '* * * * *'],
+    ['Shipping.net-Queue-Worker', $projectRoot.'/public/cron/shippingnet-companies-worker/index.php', '* * * * *'],
     ['BMD-UID-Import', $projectRoot.'/public/cron/address0-bmd-import/index.php', '*/5 * * * *'],
-    ['Umsatzimport', $projectRoot.'/public/cron/revenue-import/index.php', '*/15 * * * *'],
     ['Außendienst-Reminder', $projectRoot.'/public/cron/sales-reminders/index.php', '0 7 * * *'],
 ];
 ?>
@@ -58,7 +60,7 @@ $jobs = [
                     <td><strong><?= e($label) ?></strong></td>
                     <td>
                         <div><code><?= e($script) ?></code></div>
-                        <div class="w-small uk-margin-small-top"><strong>Argument:</strong> <code>--key=&lt;System-Cron-Schlüssel&gt;</code></div>
+                        <div class="w-small uk-margin-small-top"><strong>Argument:</strong> <?php if (basename($script)==='process-system-errors.php'): ?>keines (nur lokaler CLI-Aufruf)<?php else: ?><code>--key=&lt;System-Cron-Schlüssel&gt;</code><?php endif; ?></div>
                         <div class="w-small uk-margin-small-top"><strong>Zeitplan:</strong> <code><?= e($schedule) ?></code></div>
                     </td>
                 </tr>

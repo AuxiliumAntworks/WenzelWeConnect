@@ -21,6 +21,6 @@ final class PublicOfferAssetController
             try{OfferPublicDownloadService::track($pdo,$offer,$filename,strlen($pdf),$_SERVER);}
             catch(Throwable $error){error_log('Offer public PDF access tracking failed for offer '.(int)$offer['id'].': '.$error->getMessage());}
             header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="'.str_replace('"','',$filename).'"');header('Content-Length: '.strlen($pdf));echo $pdf;
-        }catch(Throwable){http_response_code(500);echo 'PDF konnte nicht erzeugt werden.';}
+        }catch(Throwable $error){\App\Core\ServerErrorMonitor::capture($error);http_response_code(500);echo 'PDF konnte nicht erzeugt werden.';}
     }
 }

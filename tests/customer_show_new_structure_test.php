@@ -20,7 +20,7 @@ $assert(str_contains($routes, "\$router->get('/admin/customers/show', [CustomerC
 $assert(str_contains($controller, '(new CustomerShowService())->pageData('), 'CustomerController verwendet den Detailservice nicht.');
 $assert(str_contains($controller, "Auth::requirePermission('customers.view')"), 'Berechtigungsprüfung fehlt im Detailservice.');
 $assert(str_contains($service, 'RouteDistanceService::ensureSchema'), 'Routeninformationen fehlen im Detailservice.');
-$assert(str_contains($service, 'RevenueService::isReady'), 'Umsatzinformationen fehlen im Detailservice.');
+$assert(str_contains($service, 'RevenueReportingService::isReady'), 'Umsatzinformationen fehlen im Detailservice.');
 $assert(str_contains($controller, "render('customers/show', \$data)"), 'Detailservice rendert die neue View nicht.');
 $assert(!str_contains($service, 'customer-tab-panel-offers'), 'Kundendetail-Markup liegt noch im Service.');
 $assert(str_contains($view, 'customer-tab-panel-offers'), 'Kundendetail-Markup fehlt in der View.');

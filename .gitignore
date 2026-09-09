@@ -13,3 +13,11 @@ node_modules/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
+
+# Shipping.net source files and reports contain customer data.
+/import/import_sn/adresses/*
+!/import/import_sn/adresses/.htaccess
+
+# Private runtime queues (diagnostics / cached company CSV rows).
+/storage/system-error-reports/
+/storage/shippingnet-companies-queue/

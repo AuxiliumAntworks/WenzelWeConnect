@@ -908,6 +908,7 @@ final class TenderController extends AbstractController
             $this->redirect('/admin/tenders/show?id='.$tenderId.'&reminder_saved=1#tender-general-reminders');
         } catch (Throwable $e) {
             $ref = $this->errorReference('TENDER-REMINDER-SAVE', $e);
+            \App\Core\ServerErrorMonitor::capture($e);
             http_response_code(500);
             \page_start('Reminder konnte nicht gespeichert werden', 'Ausschreibung');
             echo '<div class="uk-alert-danger" uk-alert><h3>Reminder konnte nicht gespeichert werden</h3><p>Fehlerreferenz: <strong>'.\e($ref).'</strong></p><p>'.\e($e->getMessage()).'</p></div><p><a class="uk-button uk-button-default" href="/admin/tenders/show?id='.(int)($_POST['tender_id'] ?? 0).'#tender-general-reminders">Zur Ausschreibung</a> <a class="uk-button uk-button-default" href="/admin/tenders">Zur Übersicht</a></p>';

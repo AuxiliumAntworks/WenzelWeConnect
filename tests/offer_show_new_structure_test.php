@@ -7,6 +7,8 @@ foreach(['owner.name owner_name','LEFT JOIN users owner ON owner.id=o.created_by
 foreach(['offerOwnerInitials','wc-offer-owner-chip','<small>Inhaber</small>','uk-tooltip'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer owner display missing: '.$needle);
 foreach(['$offerCompanyHeaderName', "Layout::pageStart('Angebot '.\$o['offer_number']", 'Auth::user(), $offerCompanyHeaderName'] as $needle)if(!str_contains($view,$needle))throw new RuntimeException('offer company page kicker missing: '.$needle);
 if(str_contains($view,'<strong>Anbietendes Unternehmen:</strong>'))throw new RuntimeException('offer company must not be repeated in a separate alert');
+$overviewBackAction="page_back_action('/admin/offers/', 'Zurück zur Übersicht')";
+if(!str_contains($view,$overviewBackAction)||strpos($view,$overviewBackAction)>strpos($view,'Layout::pageStart('))throw new RuntimeException('offer overview back action must be registered before rendering the global page header');
 $preferredLinkSend = '<a class="w-offer-action-button is-primary" href="/admin/offers/send-link-mail?id=';
 $standardPdfSend = '<a class="w-offer-action-button" href="/admin/offers/send-mail?id=';
 if(!str_contains($view,$preferredLinkSend)||!str_contains($view,$standardPdfSend)||strpos($view,$preferredLinkSend)>strpos($view,$standardPdfSend))throw new RuntimeException('preferred customer link send action missing');

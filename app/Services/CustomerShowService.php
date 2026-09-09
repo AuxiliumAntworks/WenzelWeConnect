@@ -137,10 +137,10 @@ final class CustomerShowService
     $customerRevenuePeriodLabel = (string)$customerRevenueYear;
     $customerRevenuePeriodSentence = 'Jahr '.$customerRevenueYear;
     $customerRevenueRange = ['from'=>$customerRevenueYear.'-01-01','to'=>$customerRevenueYear.'-12-31'];
-    if (!empty($permissions['revenue.view']) && RevenueService::isReady($pdo)) {
+    if (!empty($permissions['revenue.view']) && RevenueReportingService::isReady($pdo)) {
         try {
             $customerRevenueReady = true;
-            $groupIds = array_values(array_unique(array_filter(array_map('intval', RevenueService::customerGroupIds($pdo, $id)), static fn(int $value): bool => $value > 0)));
+            $groupIds = array_values(array_unique(array_filter(array_map('intval', RevenueReportingService::customerGroupIds($pdo, $id)), static fn(int $value): bool => $value > 0)));
             if (!$groupIds) { $groupIds = [$id]; }
 
             $yearPlaceholders = [];
@@ -194,15 +194,15 @@ final class CustomerShowService
             $state['customer_revenue_years'][$id] = $customerRevenueSelection;
 
             $revenueFilters = ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_id'=>$id];
-            $customerRevenueTotals = RevenueService::totals($pdo, $revenueFilters);
-            $customerRevenueBySource = RevenueService::aggregate($pdo, $revenueFilters, 'source');
-            $customerRevenueByAddress = RevenueService::aggregate($pdo, $revenueFilters, 'address');
-            $customerRevenueByMonth = RevenueService::aggregate($pdo, $revenueFilters, 'month');
-            $customerRevenueByTeam = RevenueService::aggregate($pdo, $revenueFilters, 'team');
+            $customerRevenueTotals = RevenueReportingService::totals($pdo, $revenueFilters);
+            $customerRevenueBySource = RevenueReportingService::aggregate($pdo, $revenueFilters, 'source');
+            $customerRevenueByAddress = RevenueReportingService::aggregate($pdo, $revenueFilters, 'address');
+            $customerRevenueByMonth = RevenueReportingService::aggregate($pdo, $revenueFilters, 'month');
+            $customerRevenueByTeam = RevenueReportingService::aggregate($pdo, $revenueFilters, 'team');
             $countStmt = $pdo->prepare('SELECT COUNT(*) FROM revenue_facts WHERE customer_id=:customer_id');
             $countStmt->execute([':customer_id'=>$id]);
             $customerRevenueCount = (int)($countStmt->fetchColumn() ?: 0);
-            $customerGroupRevenueTotals = RevenueService::totals($pdo, ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_ids'=>$groupIds]);
+            $customerGroupRevenueTotals = RevenueReportingService::totals($pdo, ['from'=>$customerRevenueRange['from'],'to'=>$customerRevenueRange['to'],'customer_ids'=>$groupIds]);
             $externalStmt = $pdo->prepare('SELECT cei.*,ca.label AS address_label,ca.name AS address_name,ca.street AS address_street,ca.zip AS address_zip,ca.city AS address_city FROM customer_external_ids cei LEFT JOIN customer_addresses ca ON ca.id=cei.customer_address_id WHERE cei.customer_id=:customer_id AND cei.is_active=1 ORDER BY cei.source,cei.customer_address_id,COALESCE(cei.external_address_id,""),COALESCE(cei.source_customer_number,"")');
             $externalStmt->execute([':customer_id'=>$id]);
             $customerExternalIds = $externalStmt->fetchAll() ?: [];
@@ -219,6 +219,8 @@ final class CustomerShowService
     $canManageSales=$salesAllowed || (int)($c['default_sales_contact_id'] ?? 0) === 0;
     $leadStatusLabels = \App\Services\LeadCatalogService::statuses($pdo, false);
     $shippingnetMainOverview = CustomerExternalNumberService::shippingnet($pdo, $id, null);
+    $shippingnetAddressStatus = [];
+    try { $shippingnetAddressStatus = (new ShippingnetAddressRepository($pdo))->customerStatus($id); } catch (\PDOException) { /* Migration 311 may still be pending during rollout. */ }
     $shippingnetMainAddress = $shippingnetMainOverview;
     $customerDefaultProcessorOptions = OfferContactRoleService::options($pdo, 'processor');
     $customerDefaultSalesOptions = OfferContactRoleService::options($pdo, 'sales');

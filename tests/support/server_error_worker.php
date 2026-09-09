@@ -1,0 +1,14 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__,2).'/app/Core/ServerErrorMonitor.php';
+$_ENV['SYSTEM_ERROR_REPORT_DIR']=$argv[2] ?? getenv('SYSTEM_ERROR_REPORT_DIR');
+$_SERVER['REQUEST_URI']='/admin/settings/shippingnet-companies?id=7&token=hidden-value';
+$_SERVER['REQUEST_METHOD']='GET';
+ini_set('display_errors','0');
+App\Core\ServerErrorMonitor::register(dirname(__DIR__,2));
+switch ($argv[1] ?? $_GET['mode'] ?? 'normal') {
+    case 'exception': throw new TypeError('Failure with token=hidden-value');
+    case 'fatal': trigger_error('Fatal fixture',E_USER_ERROR); break;
+    case 'handled': http_response_code(500); echo 'Generic error'; break;
+    default: http_response_code(200); echo 'OK';
+}

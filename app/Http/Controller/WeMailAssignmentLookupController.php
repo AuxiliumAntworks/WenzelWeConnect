@@ -22,7 +22,7 @@ final class WeMailAssignmentLookupController
             return (string)json_encode(['ok'=>true]+$result,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
         }catch(Throwable $error){
             error_log('WeMail assignment search failed: '.$error->getMessage());
-            http_response_code(500);return '{"ok":false,"items":[]}';
+            \App\Core\ServerErrorMonitor::capture($error);http_response_code(500);return '{"ok":false,"items":[]}';
         }
     }
 }

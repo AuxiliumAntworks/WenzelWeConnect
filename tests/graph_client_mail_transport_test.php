@@ -37,6 +37,7 @@ mailThrows(fn()=>(new GraphMailTransport($noShared))->send($mail), 'Mail.Send.Sh
 mailSame(2, count($http->requests), 'Denied scopes never access network');
 
 $GLOBALS['mail_settings'] = ['offer_mail_m365_client_id'=>'system-id', 'offer_mail_m365_client_secret'=>'system-secret'];
+foreach ($GLOBALS['mail_settings'] as $key=>$value) OfferSettingStore::save($pdo,$key,$value);
 OfferSettingStore::save($pdo, 'offer_mail_m365_refresh_token', 'system-refresh');
 $http->responses = [['body'=>'{"access_token":"system-access","refresh_token":"system-refresh-new","expires_in":3600}']];
 GraphClient::usingTransport($http, fn()=>mailSame('system-access', M365SystemConnectionService::accessToken($pdo), 'System token refresh'));

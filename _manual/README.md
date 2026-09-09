@@ -15,6 +15,8 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 7. [Sicherheit, Notfälle und Störungsbehebung](07-sicherheit-und-notfall.md)
 8. [Umgebungsvariablen-Vorlage](env.example)
 9. [Änderungsprotokoll dieses Handbuchs](CHANGELOG.md)
+10. [Shipping.net-Unternehmensabgleich](21-shippingnet-unternehmen.md)
+11. [Neuer Shipping.net-Umsatzimport – Format noch offen](22-shippingnet-umsaetze.md)
 
 ## Übernahme-Checkliste
 
@@ -43,6 +45,8 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 | Importeingang | standardmäßig `import/import_sn/` und `import/import_adressen/` |
 | Backup | `.backup.env`, geschützte `rclone.conf`, `tools/backup-to-onedrive.sh` |
 | Datenbankschema | `_database/migrations/` und `schema_migrations` |
+
+- [23 – Globale 500-Fehlerberichte](23-globale-fehlerberichte.md)
 
 ## Pflegepflicht
 

@@ -38,7 +38,9 @@ Aktueller Sollplan:
 | Kontaktdaten-Prüfung | `public/cron/contact-data-completion/index.php` | `15 3 * * *` |
 | Monatliche UID-/VAT-Prüfung | `public/cron/monthly-vat-check/index.php` | `*/5 * * * *` |
 | BMD-UID-Import | `public/cron/address0-bmd-import/index.php` | `*/5 * * * *` |
-| Umsatzimport | `public/cron/revenue-import/index.php` | `*/15 * * * *` |
+| Shipping.net-Queue-Worker | `public/cron/shippingnet-companies-worker/index.php` | `* * * * *` |
+| Globale 500-Fehlerberichte (CLI, ohne Schlüsselargument) | `tools/process-system-errors.php` | `* * * * *` |
+| Shipping.net-Unternehmensabgleich | `public/cron/shippingnet-companies/index.php` | `0 * * * *` |
 | Außendienst-Reminder | `public/cron/sales-reminders/index.php` | `0 7 * * *` |
 
 ### Newsletter-Versandqueue
@@ -230,3 +232,7 @@ Bei macOS `shasum -a 256 -c` statt `sha256sum -c` verwenden. Importbefehl an Hos
 - Importarchive/Fehler: `import/.../archive` und `import/.../error`
 
 Keine Logs mit Tokens oder Secrets an Tickets anhängen. Vor Weitergabe personenbezogene und geschäftliche Daten minimieren.
+
+## Diagnose- und Importqueues
+
+Der Shipping.net-Cron reiht Dateien ein; der separate minütliche Worker verarbeitet sie. Private Queue-/Vorschauablage `storage/shippingnet-companies-queue/` in Rechte-, Speicher- und Backup-Prüfung aufnehmen ([Kapitel 21](21-shippingnet-unternehmen.md)). Globale PHP-500-Berichte liegen in `storage/system-error-reports/` und werden durch `tools/process-system-errors.php` an aktive Sysadmins versendet. Dieser lokale CLI-Cron benötigt kein Schlüsselargument. Einrichtung, Ausfallzustellung, Aufbewahrung und Grenzen: [Kapitel 23](23-globale-fehlerberichte.md).

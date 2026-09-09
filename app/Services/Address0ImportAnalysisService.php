@@ -395,7 +395,7 @@ final class Address0ImportAnalysisService
                 continue;
             }
             try {
-                RevenueService::saveMapping(
+                CustomerExternalMappingService::saveMapping(
                     $pdo,
                     (string)$candidate['source'],
                     (string)$candidate['external_address_id'],
@@ -2055,7 +2055,7 @@ final class Address0ImportAnalysisService
         ] as $source => $candidates) {
             if (count($candidates) !== 1) { continue; }
             $external = reset($candidates);
-            RevenueService::saveMapping(
+            CustomerExternalMappingService::saveMapping(
                 $pdo,
                 $source,
                 (string)($external['external_address_id'] ?? ''),

@@ -282,7 +282,7 @@ final class OfferController extends AbstractController
                 ], (array)($loadSecuring['images'] ?? [])),
             ];
             echo json_encode(['ok'=>true,'customer_id'=>(int)$row['id'],'customer_name'=>(string)($row['name'] ?? ''),'customer_number'=>(string)($row['main_customer_number'] ?? ''),'note'=>$note,'has_note'=>$note!=='','load_securing'=>$loadSecuringPayload,'has_load_securing'=>$loadSecuringPayload['text']!=='' || $loadSecuringPayload['images']!==[]], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
-        } catch(\Throwable) { http_response_code(500); echo json_encode($empty+['error'=>'note_lookup_failed'], JSON_UNESCAPED_UNICODE); }
+        } catch(\Throwable $e) { http_response_code(500);\App\Core\ServerErrorMonitor::capture($e); echo json_encode($empty+['error'=>'note_lookup_failed'], JSON_UNESCAPED_UNICODE); }
     }
 
     public function priceRequestUnlock(): void
@@ -504,7 +504,7 @@ final class OfferController extends AbstractController
             if(ob_get_level()>0){@ob_end_clean();}
             $reference='KV-PDF-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);
             error_log($reference.' cooperation pdf failed agreement '.$id.': '.$e->getMessage().' in '.$e->getFile().':'.$e->getLine()."\n".$e->getTraceAsString());
-            http_response_code(500);
+            http_response_code(500);\App\Core\ServerErrorMonitor::capture($e);
             $message = $e->getMessage();
             echo $this->render('offers/cooperation-pdf-error', get_defined_vars());
         }
@@ -581,7 +581,7 @@ final class OfferController extends AbstractController
             $customerReminderDefaultDays=\App\Services\OfferReminderSettingsService::customerDays($pdo);
             $salesReminderDefaultDays=\App\Services\OfferReminderSettingsService::salesDays($pdo);
             echo $this->render('offers/form',get_defined_vars());
-        }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
+        }catch(\Throwable $e){$reference='OFFER-FORM-'.date('Ymd-His').'-'.substr(sha1($e->getMessage().microtime(true)),0,8);error_log($reference.' '.$e::class.': '.$e->getMessage());if(!headers_sent())http_response_code(500);\App\Core\ServerErrorMonitor::capture($e);echo $this->render('offers/form-error',['reference'=>$reference,'message'=>$e->getMessage()]);}
     }
 
     public function blockEdit(): void

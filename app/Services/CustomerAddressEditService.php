@@ -72,7 +72,7 @@ final class CustomerAddressEditService
             $shippingnetAddressNumber = trim((string)($_POST['shippingnet_address_number'] ?? ''));
             if ($shippingnetCustomerNumber !== '') {
                 try {
-                    RevenueService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($shippingnetAddress['id'] ?? 0));
+                    CustomerExternalMappingService::assertShippingnetCustomerNumberAvailable($pdo, $shippingnetCustomerNumber, $customerId, $id > 0 ? $id : -1, (int)($shippingnetAddress['id'] ?? 0));
                 } catch (Throwable $e) {
                     $_SESSION['customer_address_error'] = $e->getMessage();
                     redirect('/admin/customer-address/edit?customer_id='.$customerId.($id > 0 ? '&id='.$id : '').'&error=shippingnet-number');
