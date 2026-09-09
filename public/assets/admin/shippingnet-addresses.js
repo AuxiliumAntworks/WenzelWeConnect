@@ -46,18 +46,70 @@
           }).catch(function (error) { if (current === sequence && error.name !== 'AbortError') feedback.textContent = 'Suche fehlgeschlagen. Bitte erneut versuchen.'; });
       }, 250);
     });
-    customers.addEventListener('change', function () {
+    var comparison = box.closest('article').querySelector('.sn-comparison');
+    var comparisonData = null;
+    function showComparison(target, message) {
+      comparison.querySelector('.sn-comparison-context').textContent = target
+        ? target.customer_name + ' · ' + target.number + ' · ' + target.label
+        : 'Kein WeConnect-Datensatz zum Vergleich verfügbar.';
+      comparison.querySelector('.sn-comparison-hint').textContent = message || 'Aktuelle WeConnect-Stammdaten. Erst eine ausdrücklich gewählte Entscheidung wird übernommen.';
+      var link = comparison.querySelector('.sn-comparison-link');
+      link.hidden = !target;
+      if (target) link.href = '/admin/customers/show?id=' + encodeURIComponent(target.customer_id);
+      else link.removeAttribute('href');
+      comparison.querySelectorAll('tr[data-field]').forEach(function (row) {
+        var value = target ? String(target.fields[row.dataset.field] || '') : '';
+        var normalize = function (text) { return text.trim().replace(/\s+/g, ' '); };
+        var different = !!target && normalize(row.dataset.source) !== normalize(value);
+        row.querySelector('.sn-local-value').textContent = value || '—';
+        row.classList.toggle('is-different', different);
+        row.querySelector('.sn-difference').hidden = !different;
+      });
+    }
+    function selectedComparison() {
+      if (!comparisonData) return;
+      var id = Number(addresses.value || 0);
+      var target = id ? comparisonData.addresses.find(function (item) { return Number(item.address_id) === id; }) : comparisonData.customer;
+      showComparison(target || null, target ? '' : 'Diese Adresse ist nicht mehr verfügbar. Bitte eine vorhandene Adresse auswählen.');
+    }
+    function loadComparison(customerId, addressId) {
       var current = ++addressSequence;
       if (addressController) addressController.abort();
+      comparisonData = null;
       addresses.replaceChildren(option('Hauptadresse', ''));
-      if (!customers.value) return;
+      if (!customerId) { addresses.disabled = false; showComparison(null, 'Bitte ein Unternehmen zum Vergleich auswählen.'); return; }
+      addresses.disabled = true;
+      showComparison(null, 'WeConnect-Adresse wird geladen …');
       addressController = new AbortController();
-      fetch('/admin/settings/shippingnet-companies/search?customer_id=' + encodeURIComponent(customers.value), {credentials:'same-origin', signal:addressController.signal})
+      fetch('/admin/settings/shippingnet-companies/comparison?customer_id=' + encodeURIComponent(customerId), {credentials:'same-origin', signal:addressController.signal})
         .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
         .then(function (data) {
           if (current !== addressSequence) return;
-          data.results.forEach(function (row) { addresses.add(option(row.label || row.name || ('Adresse #' + row.id), row.id)); });
-        }).catch(function (error) { if (current === addressSequence && error.name !== 'AbortError') feedback.textContent = 'Adressen konnten nicht geladen werden.'; });
+          comparisonData = data;
+          data.addresses.forEach(function (row) { addresses.add(option(row.label + ' · ' + row.fields.street + ' · ' + row.fields.zip + ' ' + row.fields.city, row.address_id)); });
+          if (addressId && !data.addresses.some(function (row) { return String(row.address_id) === String(addressId); })) addresses.add(option('Adresse nicht mehr verfügbar', addressId));
+          addresses.value = addressId || '';
+          selectedComparison();
+        }).catch(function (error) {
+          if (current === addressSequence && error.name !== 'AbortError') {
+            showComparison(null, 'Vergleich konnte nicht geladen werden. Unternehmen erneut auswählen.');
+            feedback.textContent = 'Adressvergleich fehlgeschlagen. Bitte erneut versuchen.';
+          }
+        }).finally(function () { if (current === addressSequence) addresses.disabled = false; });
+    }
+    customers.addEventListener('change', function () { loadComparison(customers.value, ''); });
+    addresses.addEventListener('change', function () {
+      if (comparisonData) selectedComparison();
+      else if (customers.value) loadComparison(customers.value, addresses.value);
+    });
+    addresses.addEventListener('focus', function () {
+      if (!comparisonData && customers.value && !addresses.disabled) loadComparison(customers.value, addresses.value);
+    });
+    box.querySelectorAll('[data-sn-compare-customer]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        customers.value = button.dataset.snCompareCustomer;
+        customers.dispatchEvent(new Event('change'));
+      });
     });
   });
 }());

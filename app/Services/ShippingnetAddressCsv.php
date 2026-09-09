@@ -47,7 +47,7 @@ final class ShippingnetAddressCsv
                 $record = $valid ? array_combine($headers, array_map(static fn($v) => self::cleanCsvValue((string)$v), $values)) : [];
                 $uidValues=[];
                 if ($valid) foreach ($record as $column=>$value) {
-                    if (in_array(strtoupper(str_replace('_','',$column)),['UID','VATID','UIDNUMBER','UIDNUMMER'],true) && $value !== '') $uidValues[]=strtoupper(preg_replace('/\s+/u','',$value));
+                    if (in_array(strtoupper(str_replace('_','',$column)),['UID','VATID','UIDNUMBER','UIDNUMMER'],true) && $value !== '') $uidValues[]=self::normalizeUid($value);
                 }
                 if ($valid) $record['_uid']=$uidValues[0] ?? '';
                 $uidConflict=count(array_unique($uidValues)) > 1;
@@ -58,6 +58,16 @@ final class ShippingnetAddressCsv
             }
             if (!feof($stream)) throw new RuntimeException('Adressdatei konnte nicht vollständig gelesen werden.');
         } finally { fclose($stream); }
+    }
+
+    private static function normalizeUid(string $value): string
+    {
+        $uid=strtoupper(preg_replace('/\s+/u','',$value));
+        // Recognize the Swiss display format without stripping arbitrary damaged source values.
+        if (preg_match('/^CHE-\d{3}\.\d{3}\.\d{3}(?:MWST|TVA|IVA)?$/D',$uid)) {
+            return VatNumberService::normalize($uid)['display'];
+        }
+        return $uid;
     }
 
     private static function validQuotes(string $line): bool

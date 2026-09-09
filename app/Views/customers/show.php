@@ -14,7 +14,7 @@ foreach ($shippingnetAddressStatus ?? [] as $shippingnetStatus) {
         echo '<p class="w-small">Shipping.net '.e($shippingnetStatus['source_customer_number']).': Kunde laut Shipping.net: '.($shippingnetStatus['is_customer_flag'] ? 'ja' : 'nein').'</p>';
     }
     if ($shippingnetStatus['shippingnet_missing_since'] && !$shippingnetStatus['shippingnet_missing_ack_at']) {
-        echo '<div class="uk-alert-warning" data-w-toast-ignore="1">Shipping.net '.e($shippingnetStatus['source_customer_number']).': Adresse fehlt im aktuellen Shipping.net-Abgleich vom '.e($shippingnetStatus['shippingnet_missing_since']).'.</div>';
+        echo '<div class="uk-alert-warning" data-w-toast-ignore="1">Shipping.net '.e($shippingnetStatus['source_customer_number']).': Diese hinterlegte Kundennummer fehlt in der Shipping.net-Importdatei; erstmals festgestellt am '.e($shippingnetStatus['shippingnet_missing_since']).'. Das Unternehmen ist weiterhin in WeConnect vorhanden. Bitte Exportumfang und Kundennummer prüfen.</div>';
     }
 }
 unset($_SESSION['customer_presentation_flash']);

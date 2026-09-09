@@ -44,6 +44,18 @@ Queue-Verzeichnis für Web- und Cronbenutzer beschreibbar halten (gleicher Benut
 
 Die Einstellungsseite verarbeitet beim GET keine CSV-Datei. Verzeichniszugriffe liegen innerhalb der Fehlerbehandlung; ältere skalare Empfänger-/Ausschlusskonfigurationen werden normalisiert. Datenbank-/PHP-Fehler zeigen einen Hinweis mit Referenz und werden als 500 an die globale Diagnose übergeben; gewöhnliche Validierungsfehler bleiben direkt korrigierbar. Bei fehlender Tabelle `shippingnet_address_runs` zuerst Migration 311 prüfen. Die konkrete Ursache des gemeldeten produktiven 500ers wurde mangels Serverlog nicht nachgewiesen. Globale Benachrichtigungen und deren eigener Worker: [Kapitel 23](23-globale-fehlerberichte.md).
 
+## Kategorien und Adressvergleich
+
+Die Ergebniszahlen sind direkt anwählbar: **Alle**, **Zugeordnet**, **Niederlassungsvorschlag**, **Manuelle Zuordnung erforderlich**, **Ausgeschlossen** und **Zeile fehlerhaft**. Die Auswahl gilt für den gesamten Testlauf beziehungsweise Importbericht, mit jeweils 50 passenden Einträgen pro Seite. Ein Kategorienwechsel beginnt auf Seite 1; innerhalb einer Kategorie bleiben Filter und vorgemerkte Entscheidungen beim Blättern erhalten. Leere Kategorien werden ausdrücklich angezeigt. Ein echter Lauf verarbeitet weiterhin die gesamte Datei und die Entscheidungen aus allen Kategorien; die Anzeigeauswahl schränkt den Import nicht ein.
+
+Jede Zeile stellt Importadresse und aktuelle WeConnect-Adresse feldweise gegenüber: Firma/Adressname, Straße, PLZ, Ort, Land und UID des Unternehmens. Abweichungen werden textlich und farblich markiert. Bei Niederlassungen zeigt die rechte Spalte die gewählte Niederlassungsadresse; die separat beschriftete UID stammt vom zugehörigen Unternehmen. Die Gegenüberstellung ist eine aktuelle Stammdatenansicht, kein historischer Vorher-Snapshot eines bereits ausgeführten Imports.
+
+Bei offenen Vorschlägen wird zunächst der erste Vorschlag mit ausdrücklichem Hinweis verglichen. „Vergleichen“ beziehungsweise die Unternehmensauswahl lädt ein anderes Unternehmen samt dessen Adressen; die Adressauswahl wechselt zur entsprechenden Niederlassung. Dies allein führt keine Zuordnung aus: Die Aktion muss weiterhin ausdrücklich ausgewählt und gespeichert beziehungsweise im echten Lauf verarbeitet werden. Ein Link öffnet das Unternehmen in einem neuen Tab. Fehlgeschlagene oder überholte Suchantworten dürfen keine veralteten Vergleichswerte unter einem neu ausgewählten Unternehmen anzeigen.
+
+Bestehende abgeschlossene Testläufe benötigen keinen erneuten CSV-Lauf. Ein fehlender `category-index.json` wird einmalig aus den vorhandenen Vorschauseiten erzeugt; Quelldatei und Datenbank werden dafür nicht verändert. Neue Worker schreiben diesen Index beim Abschluss. Gespeicherte Importberichte werden anhand der Zeilenstatus in ihrem JSON gefiltert; nur die gewählten Ergebniszeilen werden übertragen. Die Vergleichsdaten werden pro Seite gebündelt gelesen; Views führen keine Datenbankabfragen aus. Alle Vergleichs-/Suchpfade bleiben Superadmins und Sysadmins vorbehalten.
+
+Auslieferung: `ShippingnetAddressResultService`, `ShippingnetAddressComparisonService`, Queue, Repository, Controller, Routes, beide Views unter `app/Views/shippingnet-addresses/` und die CSS-/JS-Dateien gemeinsam aktualisieren. Keine neue Migration und kein neuer Cron erforderlich. Bestehende Queue- und Berichtsdaten erhalten.
+
 ## Fachregeln und Daten
 
 - Pflichtformat: die 27 Spalten der gelieferten `addresses.20260827233153.csv`, Semikolon, physische Einzelzeilen. Keine UID-, Änderungszeit- oder Aktiv-Spalte erforderlich. `IsCustomer` und `IsSubCarrier` müssen `true` oder `false` enthalten. `AddressCountryID` ist ein zweistelliger Ländercode.
@@ -56,9 +68,27 @@ Die Einstellungsseite verarbeitet beim GET keine CSV-Datei. Verzeichniszugriffe 
 
 ## Fehler, fehlende Adressen und Simulation
 
+„In der Importdatei nicht enthaltene Kundennummern“ listet aktive Shipping.net-Zuordnungen aus WeConnect, deren exakte `source_customer_number` nicht als `BusinessPartnerNumber` in der geprüften CSV vorkommt. Das zugeordnete Unternehmen kann und soll dabei bereits in WeConnect vorhanden sein. „Fehlen erstmals festgestellt“ bezeichnet einen neuen Fehlhinweis, keinen neu erkannten Kunden. Der Bericht nennt die Datei und bietet einen Link zum zugeordneten Unternehmen. Die Kundenansicht zeigt das Datum der erstmaligen Feststellung, nicht ein vermeintlich aktuelles Laufdatum.
+
+Bei unerwarteten Hinweisen zuerst **dieselbe Datei wie im Laufbericht** auf die hinterlegte Kundennummer prüfen und klären, ob der Shipping.net-Export vollständig oder gefiltert ist. Dann die aktive Kundennummer-Zuordnung kontrollieren. Name, UID, lokale Kundennummer und externe Adress-ID ersetzen die BusinessPartnerNumber nicht. Die Schwellen für Ähnlichkeitsvorschläge beeinflussen die Fehlend-Erkennung nicht; eine Senkung behebt fehlende Quellzeilen nicht. Ein anderer Schlüssel bei gleichem Namen benötigt eine geprüfte manuelle Zuordnung. Keine automatische Kundenneuanlage allein aufgrund eines Fehlhinweises.
+
 Der Parser prüft Anführungszeichen und genaue Spaltenzahl pro physischer Zeile mit `str_getcsv`. Eine beschädigte Zeile nimmt keine Folgezeilen mit. Rohtext und unveränderte Rohbytes (Base64) stehen im Bericht zur Diagnose. Solche Exportfehler sind bei Shipping.net zu melden. Windows-1252 und reversibel falsch dekodiertes UTF-8 werden normalisiert; unwiederbringlich verlorene Zeichen werden nicht geraten.
 
 In der bereitgestellten Beispieldatei wurden 4.402 Adresszeilen gelesen, davon 269 mit abweichender Spaltenzahl. Einschließlich weiterer Inhaltsfehler werden insgesamt 278 Zeilen als fehlerhaft und 92 WENZEL-ILV-Zeilen als ausgeschlossen eingestuft (Dateiprüfung ohne produktive Kundendatenbank). Die Datei enthält keine Umsatzspalten. Diese Qualitätsprüfung wurde nur lesend durchgeführt; keine Kundendaten wurden damit importiert.
+
+### Neuer Export vom 09.09.2026
+
+`addresses.20260909120949.csv` enthält 4.413 Adresszeilen mit durchgehend 28 Spalten. `VATID` steht an dritter Stelle; die Zuordnung nach Spaltennamen unterstützt diese Position bereits. 4.044 VATID-Felder sind befüllt. Alle bisherigen Strukturfehler sind in dieser Datei behoben; eingebettete Semikolons und Anführungszeichen werden korrekt eingelesen. SHA-256 der unveränderten Quelle: `696276a52ce74e50212ae536ee7d5615fb5359b27cc3cad0e9ad5427308de4dc`.
+
+Schweizer UIDs im Format `CHE-123.456.789` werden jetzt gezielt zu `CHE123456789` normalisiert, einschließlich optionalem MWST-/TVA-/IVA-Zusatz. Der Originalwert bleibt unter `VATID` im Quelldatensatz erhalten. Gleichwertige UID-Aliase werden nach Normalisierung verglichen; beschädigte Werte werden nicht pauschal durch Entfernen beliebiger Zeichen repariert. Grundlage für die Schreibweise: [Eidgenössische Steuerverwaltung](https://www.estv.admin.ch/de/unternehmens-identifikationsnummer-uid). Dies ist keine Register- oder Gültigkeitsprüfung.
+
+Nach dieser Ergänzung ergibt die reine Dateiprüfung mit Standardausschluss:
+
+- 4.288 Zeilen bestehen die vorhandene Inhaltsprüfung und sind nicht ausgeschlossen. Ob sie bestehenden Unternehmen zugeordnet werden, zeigt erst der Testlauf gegen die jeweilige WeConnect-Datenbank.
+- 111 Zeilen sind über `WENZEL ILV` ausgeschlossen.
+- 14 Zeilen bleiben fehlerhaft: doppelte BusinessPartnerNumber in Zeilen 120, 233, 276, 318, 412, 548, 675 und 3480; auffällige UID-Werte in Zeilen 268, 841, 1318, 1898 und 3673; fehlender Ländercode in Zeile 3004. Zeilennummern zählen die Kopfzeile mit.
+
+Die Datei wurde lokal nur gelesen, nicht in die Eingangsqueue gelegt oder produktiv importiert. Tests enthalten ausschließlich synthetische Adressen. Für die Schweizer Formatunterstützung `app/Services/ShippingnetAddressCsv.php` ausliefern; keine neue Migration nötig.
 
 Fehlt eine bekannte Nummer im vollständigen Export, wird am Kunden ein Hinweis mit Datum gesetzt. Der Bericht zeigt alle fehlenden Nummern; die Benachrichtigung nennt nur erstmals fehlende Fälle. Wiederholte Abwesenheit erzeugt keinen neuen Fall. Quittieren verbirgt den Kundenhinweis, ohne die Abwesenheit zu löschen. Wiederauftauchen entfernt Abwesenheit und Quittierung; ein späteres erneutes Fehlen ist ein neuer Fall. Bei fehlerhafter Zeile mit eindeutig lesbaren ersten beiden Feldern zählt die Nummer ausschließlich als anwesend; es erfolgen keine Adressänderungen. Ist eine Nummer gar nicht lesbar, wird die Erkennung fehlender Adressen für diesen Lauf zurückgestellt, um keine falschen Warnungen zu erzeugen.
 

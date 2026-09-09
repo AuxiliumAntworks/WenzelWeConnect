@@ -7,6 +7,8 @@ use App\Services\ShippingnetAddressImportService;
 use App\Services\ShippingnetAddressRepository;
 use App\Services\ShippingnetAddressSettings;
 use App\Services\ShippingnetAddressQueue;
+use App\Services\ShippingnetAddressResultService;
+use App\Services\ShippingnetAddressComparisonService;
 use RuntimeException;
 use Throwable;
 
@@ -22,9 +24,11 @@ final class ShippingnetAddressController extends AbstractController
             $pdo=Database::pdo(); $service=new ShippingnetAddressImportService($pdo); $repo=new ShippingnetAddressRepository($pdo);
             $queue=new ShippingnetAddressQueue($pdo);
             $config=ShippingnetAddressSettings::load($pdo);
+            $category=ShippingnetAddressResultService::category((string)($_POST['category'] ?? $_POST['current_category'] ?? $_GET['category'] ?? ''));
+            $categoryQuery='&category='.rawurlencode($category);
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 \csrf_check();
-                $action=(string)($_POST['action'] ?? '');
+                $action=(string)($_POST['action'] ?? (array_key_exists('category',$_POST) ? 'page' : ''));
                 if ($action === 'settings') {
                     ShippingnetAddressSettings::save($pdo,$_POST);
                     $this->redirect('/admin/settings/shippingnet-companies?saved=1');
@@ -34,10 +38,10 @@ final class ShippingnetAddressController extends AbstractController
                 } elseif ($action === 'resolve') {
                     $runId=(int)($_POST['run_id'] ?? 0);
                     $service->resolve($runId,(int)($_POST['line'] ?? 0),(array)($_POST['choice'] ?? []),\current_user_id());
-                    $this->redirect('/admin/settings/shippingnet-companies?run='.$runId.'&saved=1');
+                    $this->redirect('/admin/settings/shippingnet-companies?run='.$runId.'&saved=1'.$categoryQuery.'&page='.max(1,(int)($_POST['page'] ?? 1)));
                 } elseif ($action === 'retry') {
                     $queued=$queue->retry((string)($_POST['job_id'] ?? ''));
-                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id']);
+                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
                 } elseif (in_array($action,['preview','run','page'],true)) {
                     $filename=(string)($_POST['filename'] ?? '');
                     $previous=json_decode((string)($_POST['previous_decisions'] ?? '{}'),true,512,JSON_THROW_ON_ERROR);
@@ -48,11 +52,11 @@ final class ShippingnetAddressController extends AbstractController
                         $id=(string)($_POST['job_id'] ?? '');$parent=$queue->job($id);
                         if ($parent['kind'] !== 'preview' || $parent['status'] !== 'completed') throw new RuntimeException('Vorschau ist nicht verfügbar.');
                         $_SESSION['sn_address_draft'][$id]=$decisions;
-                        $this->redirect('/admin/settings/shippingnet-companies?job='.$id.'&page='.max(1,(int)($_POST['page'] ?? 1)));
+                        $this->redirect('/admin/settings/shippingnet-companies?job='.$id.$categoryQuery.'&page='.(isset($_POST['category']) ? 1 : max(1,(int)($_POST['page'] ?? 1))));
                     }
                     if ($action === 'run' && !preg_match('/^[a-f0-9]{64}$/D',$hash)) throw new RuntimeException('Zuerst einen Testlauf ansehen.');
                     $queued=$queue->enqueue($action === 'run' ? 'import' : 'preview',$filename,\current_user_id(),$hash,$decisions);
-                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id']);
+                    $this->redirect('/admin/settings/shippingnet-companies?job='.$queued['id'].$categoryQuery);
                 } else throw new RuntimeException('Unbekannte Aktion.');
             }
             $page=max(1,(int)($_GET['page'] ?? 1));
@@ -61,7 +65,7 @@ final class ShippingnetAddressController extends AbstractController
                 $job=$queue->job($jobId);
                 if ($job['status']==='completed') {
                     if ($job['kind']==='preview') {
-                        $plan=$queue->previewPage($jobId,$page);
+                        $plan=$queue->previewPage($jobId,$page,$category);
                         $plan['decisions']=$_SESSION['sn_address_draft'][$jobId] ?? $plan['decisions'];
                         foreach ($plan['rows'] as &$row) if (in_array($row['status'],['manual','branch'],true)) {
                             $choice=$plan['decisions'][$row['line']] ?? ['action'=>'','customer_id'=>null,'customer_address_id'=>null];
@@ -73,9 +77,9 @@ final class ShippingnetAddressController extends AbstractController
                 }
             }
             if ($runId) {
-                $report=$repo->runPage($runId,$page);$run=$report['run'];$plan=$report['plan'];
+                $report=$repo->runPage($runId,$page,$category);$run=$report['run'];$plan=$report['plan'];
             }
-            if ($plan) { $visibleRows=$plan['rows'];$page=$plan['page'];$pages=$plan['pages']; }
+            if ($plan) { $visibleRows=(new ShippingnetAddressComparisonService($pdo))->prepare($plan['rows']);$page=$plan['page'];$pages=$plan['pages']; }
             $runs=$repo->runs();$latestRunId=$repo->latestRunId();
             $jobs=$queue->recent();
             $files=$service->files();
@@ -98,6 +102,14 @@ final class ShippingnetAddressController extends AbstractController
         try { $status=(new ShippingnetAddressQueue(Database::pdo()))->status((string)($_GET['id'] ?? '')); }
         catch (Throwable $e) { http_response_code(404);$status=['status'=>'unavailable','message'=>$e->getMessage()]; }
         return json_encode($status,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+    }
+    public function comparison(): string
+    {
+        $this->authorize();
+        header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+        try { $data=(new ShippingnetAddressComparisonService(Database::pdo()))->customer((int)($_GET['customer_id'] ?? 0)); }
+        catch (RuntimeException $error) { http_response_code(404);$data=['error'=>'Unternehmen nicht verfügbar.']; }
+        return json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
     }
     public function search(): string
     {

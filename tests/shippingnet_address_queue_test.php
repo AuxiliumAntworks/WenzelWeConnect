@@ -29,6 +29,15 @@ try {
     mailSame(52,$plan['rows'][0]['line'],'Physical row numbers preserved');
     $status=$queue->status($job['id']);mailCheck(!isset($status['decisions'],$status['rows']),'Polling excludes row data');
     mailSame([],$pdo->queries,'Reading cached pages/status does not query database');
+    $filtered=$queue->previewPage($job['id'],2,'branch');
+    mailSame(54,$filtered['filtered_rows'],'Category count spans the whole preview');mailSame(4,count($filtered['rows']),'Category pagination slices matching rows, not the displayed all-category page');
+    mailSame(53,$filtered['rows'][0]['line'],'Filtered page retains physical source line numbers');
+    mailSame(1,$filtered['counts']['matched'],'Other category counts retained');
+    $empty=$queue->previewPage($job['id'],100,'error');mailSame([],$empty['rows'],'Empty category readable');mailSame(1,$empty['page'],'Empty category clamps page');
+    unlink($root.'/queue/'.$job['id'].'/category-index.json');
+    mailSame($filtered,$queue->previewPage($job['id'],2,'branch'),'Existing completed previews get a category index without reimporting');
+    mailSame([],$pdo->queries,'Category selection and legacy cache upgrade do not query PDO');
+    mailThrows(fn()=>$queue->previewPage($job['id'],1,'invalid'),'Unbekannte Ergebniskategorie');
     mailSame('idle',$queue->processNext()['status'],'No replay of completed simulation');
     $lock=fopen($root.'/queue/.worker.lock','c');flock($lock,LOCK_EX);
     mailSame('busy',$queue->processNext()['status'],'Concurrent scheduler exits normally');flock($lock,LOCK_UN);fclose($lock);
@@ -51,6 +60,9 @@ try {
     $page=(new ShippingnetAddressRepository($pdo))->runPage($result['run_id'],2);
     mailSame(5,count($page['plan']['rows']),'Persisted report paginated in database');mailSame(55,$page['plan']['total_rows'],'Persisted total retained');
     mailSame(1,$page['plan']['counts']['matched'],'Persisted totals cover all pages');
+    $filteredRun=(new ShippingnetAddressRepository($pdo))->runPage($result['run_id'],2,'branch');
+    mailSame(54,$filteredRun['plan']['filtered_rows'],'Stored run category total');mailSame(4,count($filteredRun['plan']['rows']),'Stored run filtered pagination');
+    mailSame([], (new ShippingnetAddressRepository($pdo))->runPage($result['run_id'],99,'manual')['plan']['rows'],'Stored empty category');
     App\Services\OfferSettingStore::save($pdo,'shippingnet_companies_config',json_encode(['recipients'=>'admin@example.test','excluded_prefixes'=>'WENZEL ILV','name_threshold'=>[], 'cron_enabled'=>'false']));
     $settings=ShippingnetAddressSettings::load($pdo);mailSame(['admin@example.test'],$settings['recipients'],'Old scalar recipient config normalized');mailSame(82,$settings['name_threshold'],'Malformed threshold defaults safely');mailSame(false,$settings['cron_enabled'],'String false is not enabled');
     echo "shippingnet address queue tests passed\n";

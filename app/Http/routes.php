@@ -140,6 +140,7 @@ $router->get('/public/cron/shippingnet-companies/index.php', [SystemCronControll
 $router->get('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
 $router->post('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/search', [ShippingnetAddressController::class, 'search'], Router::SUPERADMIN);
+$router->get('/admin/settings/shippingnet-companies/comparison', [ShippingnetAddressController::class, 'comparison'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/status', [ShippingnetAddressController::class, 'status'], Router::SUPERADMIN);
 $router->get('/cron/shippingnet-companies-worker', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);

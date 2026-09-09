@@ -1,5 +1,28 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 09.09.2026 – Shipping.net: Fehlende Importnummern eindeutig erklären
+
+- Die bisherige Meldung „Adresse fehlt … Neu erkannt“ bezog sich auf eine hinterlegte Shipping.net-Kundennummer, die in der geprüften Datei fehlt, nicht auf ein fehlendes WeConnect-Unternehmen. Bericht, Kundenansicht und Benachrichtigung benennen nun diese Bedeutung ausdrücklich. Der Bericht nennt die Quelldatei und verlinkt das zugeordnete Unternehmen; eine erfundene aktuelle Abgleichzeit entfällt.
+- Prüfung der gelieferten Exporte mit dem produktiven CSV-Parser: Die gemeldete Kundennummer kommt weder im Export vom 27.08. noch vom 09.09. vor; auch beide Bestandteile des gemeldeten Firmennamens fehlen. Eine direkte produktive DB-Prüfung war wegen nicht erreichbarer Verbindung nicht möglich. Exportumfang und tatsächlich eingesetzte Datei bleiben serverseitig zu prüfen.
+- Regressionen sichern vorhandene lokale Firma bei fehlender Importnummer, unabhängig von Ähnlichkeitsschwellen, keine automatische Zusammenführung bei gleichem Namen/Adress-ID und anderer Kundennummer, Rückkehr der Nummer, beschädigte Zeilen sowie eindeutige und escapte Berichtsausgabe ab. Keine Änderung der Matching-Schwellen, Stammdaten oder Importfreigaben; keine Migration erforderlich.
+
+## 09.09.2026 – Shipping.net-Kategoriefilter und Adressvergleich
+
+- Ergebniszahlen werden direkt anwählbare Kategorien für den gesamten Testlauf/Importbericht, jeweils mit 50 passenden Zeilen pro Seite. Kategorienwechsel setzt die Seite zurück; vorgemerkte Entscheidungen bleiben auch über Kategorien hinweg erhalten. Der tatsächliche Lauf verarbeitet weiterhin die gesamte Datei, ausdrücklich in der Oberfläche erläutert.
+- Importadresse und aktuelle WeConnect-Haupt-/Niederlassungsadresse stehen feldweise nebeneinander, mit sichtbaren Abweichungen, Unternehmens-UID und Link zu den Stammdaten. Vorschläge lassen sich vergleichen; Unternehmens-/Adresswechsel laden den passenden aktuellen Datensatz. Vergleichen erzeugt keine automatische Zuordnung. Fehler leeren veraltete Vergleichswerte; überholte Antworten werden verworfen.
+- Bestehende Vorschauen werden über einen aus gecachten Seiten erzeugten Kategorieindex unterstützt, ohne erneuten Import. Persistierte Berichte filtern anhand ihrer JSON-Zeilenstatus. Benannter Vergleichsservice und explizit geschützte Route, gebündelte Abfragen und reine Views; keine Erweiterung des Frontcontrollers.
+- Regressionen für alte/neue Vorschaucaches, Filter vor Pagination, leere Kategorien, MySQL-JSON-Pfadformen, aktuelle Haupt-/Niederlassungsdaten, fremde Adresszuordnungen, Rechte und tatsächliche Controller-Navigation ergänzt. Chromium prüft Kategorien, Entscheidungen, Adresswechsel, Fehler, überholte Antworten und mobile Darstellung; Ansichten visuell kontrolliert.
+- Alle 370 PHP-Tests sowie Browser-, Syntax-, Klassenimport-, Struktur-, Routenrechte- und Monolithprüfungen erfolgreich.
+- Services, Controller, Routes, Views und CSS/JS gemeinsam ausliefern; keine Migration oder zusätzliche Cronaufgabe. Details in Kapitel 21. Lokal umgesetzt, nicht deployt.
+
+## 09.09.2026 – Neuer Shipping.net-Adressexport mit VATID
+
+- Neue Musterdatei `addresses.20260909120949.csv` mit bestehendem Parser und Inhaltsprüfung nur lesend geprüft: 4.413 Zeilen, korrekt 28 Spalten, 4.044 befüllte VATID-Felder. Die bisherigen CSV-Strukturfehler sind behoben; VATID an dritter Position wird über den Spaltennamen erkannt.
+- Schweizer UID-Schreibweise `CHE-123.456.789` gezielt normalisiert; Originalwert bleibt im Bericht, gleichwertige Aliaswerte erzeugen keinen Konflikt. Sonstige beschädigte UID-Werte werden weiterhin abgewiesen.
+- Ergebnis nach Anpassung ohne produktiven Kundenabgleich: 4.288 nicht ausgeschlossene Zeilen bestehen die Inhaltsprüfung, 111 intern ausgeschlossen, 14 fehlerhaft (8 Duplikatzeilen, 5 UID-Werte, 1 fehlender Ländercode). Fehlerzeilen und Dateihash in Kapitel 21 dokumentiert.
+- Neue Formatregression für VATID-Spaltenposition, führende Nullen, Umlaute, korrekt gequotete Semikolons/Anführungszeichen, Schweizer Normalisierung und UID-Konflikte erfolgreich. Bestehende Import-, Queue-, VAT- und Architekturtests ebenfalls erfolgreich. Keine echten Daten importiert oder in die Queue gelegt.
+- `app/Services/ShippingnetAddressCsv.php` ausliefern; keine Migration oder neue Konfiguration. Lokal umgesetzt, nicht deployt.
+
 ## 09.09.2026 – Rücksprung zur Angebotsübersicht
 
 - Angebotsdetailansicht zeigt „Zurück zur Übersicht“ über die globale Header-Komponente mit Pfeil nach links und sekundärer Gestaltung. Ziel ist `/admin/offers/`; der Rücksprung funktioniert auch bei direkt geöffneten Angebotslinks.

@@ -92,11 +92,11 @@ try {
     App\Services\ShippingnetAddressNotificationService::send($pdo,$result['id'],$config);
     mailSame(1,count(App\Services\MailDeliveryService::$calls),'One configured summary');
     mailSame('operations@example.test',App\Services\MailDeliveryService::$calls[0][0],'Recipient comes only from company settings');
-    mailCheck(str_contains(App\Services\MailDeliveryService::$calls[0][2],'Neu fehlende Adressen: 1'),'First absence is summarized');
+    mailCheck(str_contains(App\Services\MailDeliveryService::$calls[0][2],'Erstmals in der Importdatei fehlende Kundennummern: 1'),'First absence is summarized');
     App\Services\ShippingnetAddressNotificationService::send($pdo,$result['id'],$config);
     mailSame(1,count(App\Services\MailDeliveryService::$calls),'Already sent summary is not sent again');
     App\Services\ShippingnetAddressNotificationService::send($pdo,$again['id'],$config);
-    mailCheck(str_contains(App\Services\MailDeliveryService::$calls[1][2],'Neu fehlende Adressen: 2'),'Only newly missing branch/company numbers are included');
+    mailCheck(str_contains(App\Services\MailDeliveryService::$calls[1][2],'Erstmals in der Importdatei fehlende Kundennummern: 2'),'Only newly missing branch/company numbers are included');
     mailCheck(!str_contains(App\Services\MailDeliveryService::$calls[1][2],'MISSING'),'Previously missing address omitted from repeated summary');
     App\Services\MailDeliveryService::$succeed=false;
     App\Services\ShippingnetAddressNotificationService::send($pdo,$bad['id'],$config);

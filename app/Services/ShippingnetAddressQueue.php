@@ -49,14 +49,36 @@ final class ShippingnetAddressQueue
         $job=$this->job($id);
         return array_intersect_key($job,array_flip(['id','kind','filename','status','message','error','run_id','created_at','started_at','finished_at']));
     }
-    public function previewPage(string $id, int $page): array
+    public function previewPage(string $id, int $page, string $category = ''): array
     {
+        $category=ShippingnetAddressResultService::category($category);
         $job=$this->job($id);
         if ($job['kind'] !== 'preview' || $job['status'] !== 'completed') throw new RuntimeException('Testlauf ist noch nicht abgeschlossen.');
-        $meta=$this->read($this->root().'/'.$id.'/report.json');
-        $page=max(1,min((int)$meta['pages'],$page));
-        $meta['rows']=$this->read($this->root().'/'.$id.'/page-'.$page.'.json');
-        $meta['page']=$page; $meta['decisions']=$job['decisions'];
+        $dir=$this->root().'/'.$id;
+        $meta=$this->read($dir.'/report.json');
+        $indexFile=$dir.'/category-index.json';
+        if (is_file($indexFile)) $index=$this->read($indexFile);
+        else {
+            // Existing completed previews remain usable; scan only cached pages, never source or PDO.
+            $index=array_fill_keys(array_keys(ShippingnetAddressResultService::LABELS),[]);
+            for ($p=1;$p<=(int)$meta['pages'];$p++) {
+                foreach ($this->read($dir.'/page-'.$p.'.json') as $offset=>$row) {
+                    if (isset($index[$row['status']])) $index[$row['status']][]=($p-1)*50+$offset;
+                }
+            }
+            $this->write($indexFile,$index);
+        }
+        $indices=$category!=='' ? $index[$category] : ($meta['total_rows'] ? range(0,$meta['total_rows']-1) : []);
+        $selection=ShippingnetAddressResultService::page($indices,$page);
+        $meta=array_replace($meta,array_diff_key($selection,['indices'=>true]));
+        $meta['category']=$category;$meta['counts']=array_map('count',$index);$meta['rows']=[];
+        $cachedPage=0;$rows=[];
+        foreach ($selection['indices'] as $offset) {
+            $p=intdiv($offset,50)+1;
+            if ($p!==$cachedPage) { $rows=$this->read($dir.'/page-'.$p.'.json');$cachedPage=$p; }
+            $meta['rows'][]=$rows[$offset%50];
+        }
+        $meta['decisions']=$job['decisions'];
         return $meta;
     }
     public function retry(string $id): array
@@ -137,6 +159,7 @@ final class ShippingnetAddressQueue
         $dir=$this->root().'/'.$id;
         if (is_link($dir) || (!is_dir($dir) && !mkdir($dir,0700))) throw new RuntimeException('Vorschauverzeichnis kann nicht angelegt werden.');
         $rows=$plan['rows'];$plan['total_rows']=count($rows);$plan['pages']=max(1,(int)ceil(count($rows)/50));$plan['counts']=array_count_values(array_column($rows,'status'));
+        $this->write($dir.'/category-index.json',ShippingnetAddressResultService::index($rows));
         unset($plan['rows']);
         if (!$rows) $this->write($dir.'/page-1.json',[]);
         foreach (array_chunk($rows,50) as $index=>$chunk) $this->write($dir.'/page-'.($index+1).'.json',$chunk);

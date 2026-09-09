@@ -6,10 +6,11 @@ foreach(['app/Services/RevenueService.php','app/Services/ShippingnetCompanyImpor
 foreach(['/cron/revenue-import','/admin/revenue/import-now','/admin/revenue/profile-save','/admin/revenue/company-import-reprocess'] as $removed) mailCheck(!str_contains($routes,"'".$removed."'"),'Retired import route must not return');
 foreach(['get','post'] as $method) mailCheck(str_contains($routes,"->".$method."('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN)"),'Import settings and mutations require superadmin route access');
 mailCheck(str_contains($routes,"->get('/admin/settings/shippingnet-companies/search', [ShippingnetAddressController::class, 'search'], Router::SUPERADMIN)"),'Company lookup has explicit access');
+mailCheck(str_contains($routes,"->get('/admin/settings/shippingnet-companies/comparison', [ShippingnetAddressController::class, 'comparison'], Router::SUPERADMIN)"),'Address comparison requires explicit access');
 foreach(glob($root.'/app/Services/ShippingnetAddress*.php') as $file) mailCheck(!preg_match('/Revenue(?:Service|ReportingService)|revenue_(?:facts|import)|Translogica/i',file_get_contents($file)),'Company services are independent of revenues');
 $reporting=file_get_contents($root.'/app/Services/RevenueReportingService.php');
 mailCheck(!preg_match('/\b(INSERT INTO|UPDATE revenue|DELETE FROM)\b/',$reporting),'Reporting service is read-only');
-foreach(['index','search','status'] as $method) foreach(['anonymous'=>401,'denied'=>403] as $mode=>$status) {
+foreach(['index','search','status','comparison'] as $method) foreach(['anonymous'=>401,'denied'=>403] as $mode=>$status) {
     $process=proc_open([PHP_BINARY,__DIR__.'/support/shippingnet_address_access_worker.php',$method,$mode],[1=>['pipe','w'],2=>['pipe','w']],$pipes);
     $out=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);
     mailSame(0,proc_close($process),'Access worker: '.$error);$response=json_decode($out,true,512,JSON_THROW_ON_ERROR);

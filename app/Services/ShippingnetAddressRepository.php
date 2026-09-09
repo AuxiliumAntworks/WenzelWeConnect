@@ -87,22 +87,56 @@ final class ShippingnetAddressRepository
         $stmt=$this->pdo->prepare('SELECT * FROM shippingnet_address_runs WHERE id=?'); $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
-    public function runPage(int $id, int $page): array
+    public function runPage(int $id, int $page, string $category = ''): array
     {
+        $category=ShippingnetAddressResultService::category($category);
         $length=$this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite' ? "json_array_length(result_json,'$.rows')" : "JSON_LENGTH(result_json,'$.rows')";
         $stmt=$this->pdo->prepare("SELECT id,filename,created_at,status,notification_status,notification_error,JSON_REMOVE(result_json,'$.rows') AS metadata,".$length.' AS total FROM shippingnet_address_runs WHERE id=?');
         $stmt->execute([$id]);$run=$stmt->fetch(PDO::FETCH_ASSOC);
         if (!$run) throw new RuntimeException('Importlauf nicht gefunden.');
         $plan=json_decode($run['metadata'],true,512,JSON_THROW_ON_ERROR);
-        $plan['total_rows']=(int)$run['total'];$plan['pages']=max(1,(int)ceil($plan['total_rows']/50));$plan['page']=max(1,min($page,$plan['pages']));
-        $fields=[];$offset=($plan['page']-1)*50;
-        for ($i=$offset;$i<min($offset+50,$plan['total_rows']);$i++) $fields[]="JSON_EXTRACT(result_json,'$.rows[".$i."]') AS row_".$i;
+        $plan['total_rows']=(int)$run['total'];$plan['category']=$category;
+        if (!isset($plan['counts'])) {
+            $plan['counts']=[];
+            foreach (array_keys(ShippingnetAddressResultService::LABELS) as $status) $plan['counts'][$status]=count($this->categoryIndices($id,$status));
+        }
+        $indices=$category!=='' ? $this->categoryIndices($id,$category) : ($plan['total_rows'] ? range(0,$plan['total_rows']-1) : []);
+        $selection=ShippingnetAddressResultService::page($indices,$page);
+        $plan=array_replace($plan,array_diff_key($selection,['indices'=>true]));
+        $fields=[];
+        foreach ($selection['indices'] as $i) $fields[]="JSON_EXTRACT(result_json,'$.rows[".$i."]') AS row_".$i;
         $plan['rows']=[];
         if ($fields) {
             $stmt=$this->pdo->prepare('SELECT '.implode(',',$fields).' FROM shippingnet_address_runs WHERE id=?');$stmt->execute([$id]);
             foreach ($stmt->fetch(PDO::FETCH_ASSOC) as $json) if ($json !== null) $plan['rows'][]=json_decode($json,true,512,JSON_THROW_ON_ERROR);
         }
         unset($run['metadata'],$run['total']);return ['run'=>$run,'plan'=>$plan];
+    }
+    private function categoryIndices(int $id,string $category): array
+    {
+        if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME)==='sqlite') {
+            $stmt=$this->pdo->prepare("SELECT CAST(j.key AS INTEGER) FROM shippingnet_address_runs r, json_each(r.result_json,'$.rows') j WHERE r.id=? AND json_extract(j.value,'$.status')=? ORDER BY CAST(j.key AS INTEGER)");
+            $stmt->execute([$id,$category]);return array_map('intval',$stmt->fetchAll(PDO::FETCH_COLUMN));
+        }
+        $stmt=$this->pdo->prepare("SELECT JSON_SEARCH(result_json,'all',?,NULL,'$.rows[*].status') FROM shippingnet_address_runs WHERE id=?");
+        $stmt->execute([$category,$id]);$paths=json_decode((string)$stmt->fetchColumn(),true);
+        $indices=[];
+        foreach ((array)$paths as $path) if (preg_match('/^\\$\\.rows\\[(\\d+)\\]\\.status$/D',$path,$match)) $indices[]=(int)$match[1];
+        sort($indices,SORT_NUMERIC);return $indices;
+    }
+    public function comparisonCustomers(array $ids): array
+    {
+        $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn($id)=>$id>0)));
+        if (!$ids) return [];
+        $stmt=$this->pdo->prepare('SELECT id,main_customer_number,external_customer_id,name,name_addition,street,zip,city,country_code,uid_number,phone,email FROM customers WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt->execute($ids);return array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'id');
+    }
+    public function comparisonAddresses(array $ids): array
+    {
+        $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn($id)=>$id>0)));
+        if (!$ids) return [];
+        $stmt=$this->pdo->prepare('SELECT id,customer_id,label,name,street,zip,city,country_code FROM customer_addresses WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt->execute($ids);return array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'id');
     }
     public function existing(string $file, string $hash): ?array
     {
@@ -131,7 +165,7 @@ final class ShippingnetAddressRepository
     }
     public function addresses(int $customerId): array
     {
-        $stmt=$this->pdo->prepare('SELECT id,label,name FROM customer_addresses WHERE customer_id=? ORDER BY label,name,id');
+        $stmt=$this->pdo->prepare('SELECT id,customer_id,label,name,street,zip,city,country_code FROM customer_addresses WHERE customer_id=? ORDER BY label,name,id');
         $stmt->execute([$customerId]); return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
     private function insert(string $table, array $values): int
