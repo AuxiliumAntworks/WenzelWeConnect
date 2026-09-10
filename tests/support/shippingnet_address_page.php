@@ -8,13 +8,19 @@ $_SESSION['_csrf']='fixture-csrf';
 parse_str($argv[1]??'',$_GET);parse_str($argv[2]??'',$_POST);$_REQUEST=array_replace($_GET,$_POST);
 $config=['recipients'=>[],'excluded_prefixes'=>['WENZEL ILV'],'name_threshold'=>82,'score_threshold'=>80,'cron_enabled'=>false];
 $error='';$jobs=[];$job=['id'=>str_repeat('b',32),'kind'=>'preview','status'=>'completed','filename'=>'beliebiger-name.csv','message'=>'Simulation abgeschlossen','error'=>''];$runs=[];$run=null;$latestRunId=0;$files=[['name'=>'beliebiger-name.csv']];
-$customers=[['id'=>42,'name'=>'Müller Logistik GmbH','external_customer_id'=>null,'zip'=>'8010','city'=>'Graz','country_code'=>'AT','street'=>'WeConnect Straße 1','main_customer_number'=>'K0042','uid_number'=>'ATU12345678']];
+$customers=[['id'=>42,'name'=>'MÜLLER LOGISTIK GMBH','external_customer_id'=>null,'shippingnet_numbers'=>[0=>['SN2']],'zip'=>'8010','city'=>'Graz','country_code'=>'AT','street'=>'WeConnect Straße 1','main_customer_number'=>'K0042','uid_number'=>'ATU12345678']];
+$customers[0]['latest_vat_check']=['uid_checked'=>'ATU12345678','checked_at'=>'2026-09-09 10:00:00','check_ok'=>1,'is_valid'=>1,'name_match_score'=>98,'address_match_score'=>72,'name_match_status'=>'ok','address_match_status'=>'warning','vies_name'=>'Müller Logistik GmbH','vies_address'=>"Amtliche Straße 1\n8010 Graz",'system_name'=>'Müller Logistik GmbH','system_address'=>'WeConnect Straße 1','message'=>'UID gültig'];
 $records=[];
 for($i=2;$i<=56;$i++) {
  $data=array_fill_keys(App\Services\ShippingnetAddressCsv::HEADERS,'');
  $data=array_replace($data,['ID'=>'A'.$i,'BusinessPartnerNumber'=>'SN'.$i,'AddressName1'=>'Müller Logistik GmbH','AddressLine1'=>'Musterstraße 5','AddressCountryID'=>'AT','AddressPostalCode'=>'8010','AddressCity'=>'Graz','IsCustomer'=>'false','IsSubCarrier'=>'true']);
  $records[]=['line'=>$i,'raw'=>'<script>window.sourceExecuted=true</script>; Rohdaten','raw_base64'=>'','data'=>$data,'error'=>$i===5?'Zeile fehlerhaft':''];
 }
+if (isset($_GET['identity'])) {
+ $records[0]['data']['_uid']=$customers[0]['uid_number'];$records[0]['data']['AddressLine1']=$customers[0]['street'];
+ unset($customers[0]['shippingnet_numbers']);
+}
+if (isset($_GET['field'])) unset($customers[0]['shippingnet_numbers']);
 $previous=json_decode((string)($_POST['previous_decisions']??'{}'),true)?:[];
 $decisions=App\Services\ShippingnetAddressQueue::decisions(array_replace($previous,(array)($_POST['decision']??[])));
 $plan=ShippingnetAddressMatcher::calculate($records,['customers'=>$customers,'addresses'=>[['id'=>5,'customer_id'=>42]],'mappings'=>[]],$config,$decisions)+['simulation'=>true,'filename'=>'beliebiger-name.csv','sha256'=>str_repeat('a',64)];

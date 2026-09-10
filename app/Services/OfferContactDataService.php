@@ -204,11 +204,23 @@ final class OfferContactDataService
 
     public static function groupPersons(array $rows): array {
         $assignmentRoleLabels = [
-            'sales' => ['label' => 'Außendienst', 'sort' => 10],
-            'processor' => ['label' => 'Innendienst', 'sort' => 20],
-            'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 30],
+            'area_lead' => ['label' => 'Bereichsleitung', 'sort' => 10],
+            'sales' => ['label' => 'Außendienst', 'sort' => 20],
+            'processor' => ['label' => 'Innendienst', 'sort' => 30],
             'dispatcher' => ['label' => 'Disposition', 'sort' => 40],
         ];
+        // The caller has already applied PDF visibility and offer/profile filters.
+        // Pick one highest visible role per contact across all department groups.
+        $persons = [];
+        foreach ($rows as $row) {
+            $id = (int)($row['id'] ?? 0);
+            if ($id <= 0) { continue; }
+            $priority = $assignmentRoleLabels[self::personOutputRole($row)]['sort'] ?? 999;
+            if (!isset($persons[$id]) || $priority < $persons[$id]['priority']) {
+                $persons[$id] = ['priority' => $priority, 'row' => $row];
+            }
+        }
+        $rows = array_column(array_values($persons), 'row');
         $groups = [];
         foreach ($rows as $row) {
             $id = (int)($row['id'] ?? 0);
@@ -223,7 +235,7 @@ final class OfferContactDataService
             $departmentTitle = $area !== '' ? $area : ($dept !== '' && !in_array($deptNorm, $roleLikeDepartments, true) ? $dept : 'Allgemein');
             $departmentSort = $area !== '' ? (int)($row['area_sort'] ?? 999) : (int)($row['department_sort'] ?? 999);
 
-            $assignmentRole = (string)($row['assignment_role'] ?? '');
+            $assignmentRole = self::personOutputRole($row);
             if (isset($assignmentRoleLabels[$assignmentRole])) {
                 $roleTitle = $assignmentRoleLabels[$assignmentRole]['label'];
                 $roleSort = (int)$assignmentRoleLabels[$assignmentRole]['sort'];
@@ -252,6 +264,23 @@ final class OfferContactDataService
 
 
         return $groups;
+    }
+
+    private static function personOutputRole(array $row): string {
+        $role = trim((string)($row['assignment_role'] ?? ''));
+        if ($role !== '') { return $role; }
+        $role = trim((string)($row['contact_role_code'] ?? ''));
+        if ($role !== '') { return $role; }
+        // Contextless historical previews can expose only the role label.
+        $label = trim((string)($row['contact_role_name'] ?? ''));
+        if ($label === '') { $label = trim((string)($row['role_title'] ?? '')); }
+        return match (mb_strtolower($label, 'UTF-8')) {
+            'bereichsleitung' => 'area_lead',
+            'außendienst', 'aussendienst' => 'sales',
+            'innendienst' => 'processor',
+            'disposition' => 'dispatcher',
+            default => '',
+        };
     }
 
     public static function bookingRowsForPdf(?int $offerId = null): array {

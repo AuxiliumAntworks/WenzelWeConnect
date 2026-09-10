@@ -13,8 +13,8 @@ final class ShippingnetAddressRepository
     {
         $suffix=$lock && $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql' ? ' FOR UPDATE' : '';
         return [
-            'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,zip,city,country_code FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
-            'addresses'=>$this->pdo->query('SELECT id,customer_id,label,name FROM customer_addresses'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            'customers'=>$this->pdo->query('SELECT id,main_customer_number,external_customer_id,name,zip,city,country_code,street,uid_number FROM customers'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
+            'addresses'=>$this->pdo->query('SELECT id,customer_id,label,name,street,zip,city,country_code FROM customer_addresses'.$suffix)->fetchAll(PDO::FETCH_ASSOC),
             'mappings'=>$this->pdo->query("SELECT * FROM customer_external_ids WHERE source='shippingnet' AND is_active=1".$suffix)->fetchAll(PDO::FETCH_ASSOC),
         ];
     }
@@ -58,12 +58,16 @@ final class ShippingnetAddressRepository
                     $this->update('customers', $customerId, $values + ['name_addition'=>mb_substr(trim(implode(' ',[$data['AddressName2'],$data['AddressName3'],$data['AddressName4']])),0,255),'phone'=>$data['AddressTel1'],'email'=>$data['AddressEmail']]);
                 }
             }
-            // Manual assign only links. Existing local address data is synced on the next run.
+            // Manual and identity-based assignments only link; existing data syncs on the next run.
             $mapping=['source'=>'shippingnet','external_address_id'=>$data['ID'],'customer_id'=>$customerId,'customer_address_id'=>$addressId,'source_customer_number'=>$row['number'],'source_customer_name'=>$data['AddressName1'],'is_active'=>1,'is_customer_flag'=>$row['is_customer_flag'],'shippingnet_seen_at'=>$now,'shippingnet_missing_since'=>null,'shippingnet_missing_ack_at'=>null,'updated_by'=>$actor ?: null,'updated_at'=>$now];
             if ($row['mapping_id']) $this->update('customer_external_ids', (int)$row['mapping_id'], $mapping);
             else $row['mapping_id']=$this->insert('customer_external_ids', $mapping + ['created_by'=>$actor ?: null,'created_at'=>$now]);
             $row['customer_id']=$customerId; $row['customer_address_id']=$addressId;
-            $row['message']=$row['action'] === 'sync' ? 'Automatisch zugeordnet und abgeglichen.' : 'Manuelle Entscheidung gespeichert.';
+            $row['message']=match($row['action']) {
+                'sync'=>'Automatisch zugeordnet und abgeglichen.',
+                'auto_assign'=>'Automatisch über identische UID, Firmenname und vollständige Adresse zugeordnet. Shipping.net-Kundennummer ergänzt.',
+                default=>'Manuelle Entscheidung gespeichert.',
+            };
             $row['status']='matched';
         }
         unset($row);
@@ -129,7 +133,28 @@ final class ShippingnetAddressRepository
         $ids=array_values(array_unique(array_filter(array_map('intval',$ids),static fn($id)=>$id>0)));
         if (!$ids) return [];
         $stmt=$this->pdo->prepare('SELECT id,main_customer_number,external_customer_id,name,name_addition,street,zip,city,country_code,uid_number,phone,email FROM customers WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
-        $stmt->execute($ids);return array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'id');
+        $stmt->execute($ids);$customers=array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'id');
+        $stmt=$this->pdo->prepare("SELECT customer_id,customer_address_id,source_customer_number FROM customer_external_ids WHERE source='shippingnet' AND is_active=1 AND customer_id IN (".implode(',',array_fill(0,count($ids),'?')).') ORDER BY id');
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $mapping) {
+            $id=(int)$mapping['customer_id'];
+            if (isset($customers[$id])) $customers[$id]['shippingnet_numbers'][(int)($mapping['customer_address_id'] ?? 0)][]=(string)$mapping['source_customer_number'];
+        }
+        $checks=$this->latestVatChecks(array_keys($customers));
+        foreach ($customers as $id=>&$customer) $customer['latest_vat_check']=$checks[$id] ?? null;
+        unset($customer);
+        return $customers;
+    }
+    private function latestVatChecks(array $ids): array
+    {
+        if (!$ids || !\App\Core\DatabaseSchema::tableExists($this->pdo,'customer_vat_checks')) return [];
+        // Latest attempt, including failures; never silently reuse an older successful result.
+        $stmt=$this->pdo->prepare('SELECT v.customer_id,v.uid_checked,v.uid_input,v.checked_at,v.check_ok,v.is_valid,v.message,
+            v.name_match_score,v.address_match_score,v.name_match_status,v.address_match_status,
+            v.vies_name,v.vies_address,v.system_name,v.system_address,v.comparison_summary
+            FROM customer_vat_checks v WHERE v.customer_id IN ('.implode(',',array_fill(0,count($ids),'?')).')
+            AND v.id=(SELECT latest.id FROM customer_vat_checks latest WHERE latest.customer_id=v.customer_id ORDER BY latest.checked_at DESC,latest.id DESC LIMIT 1)');
+        $stmt->execute($ids);return array_column($stmt->fetchAll(PDO::FETCH_ASSOC),null,'customer_id');
     }
     public function comparisonAddresses(array $ids): array
     {

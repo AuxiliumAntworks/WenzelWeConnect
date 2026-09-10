@@ -34,13 +34,14 @@ final class ShippingnetAddressImportService
         $file=$this->path($filename);
         return ['filename'=>$filename,'sha256'=>hash_file('sha256',$file),'mtime'=>(int)filemtime($file)];
     }
-    public function preview(string $filename, array $decisions = []): array
+    public function preview(string $filename, array $decisions = [], ?callable $progress = null): array
     {
         $file=$this->path($filename);
         $hash=hash_file('sha256',$file);
-        $records=iterator_to_array(ShippingnetAddressCsv::rows($file));
+        $records=$this->readRecords($file,$progress);
         if (!$records) throw new RuntimeException('Die Datei enthält keine Adresszeilen; kein vollständiger Abgleich möglich.');
-        $plan=ShippingnetAddressMatcher::calculate($records,$this->repository->snapshot(),ShippingnetAddressSettings::load($this->pdo),$decisions);
+        $progress && $progress(['phase'=>'loading','processed'=>0,'total'=>count($records),'counts'=>[]]);
+        $plan=ShippingnetAddressMatcher::calculate($records,$this->repository->snapshot(),ShippingnetAddressSettings::load($this->pdo),$decisions,$progress);
         if (!hash_equals($hash,hash_file('sha256',$file))) throw new RuntimeException('Die Datei wurde während des Lesens geändert. Bitte erneut testen.');
         return $plan + ['simulation'=>true,'filename'=>$filename,'sha256'=>$hash,'id'=>null];
     }
@@ -56,7 +57,7 @@ final class ShippingnetAddressImportService
         }
         return ['ok'=>!array_filter($results,static fn($r) => !empty($r['error'])),'simulation'=>$simulation,'results'=>$results];
     }
-    public function run(string $filename, int $actor, string $expectedHash = '', array $decisions = []): array
+    public function run(string $filename, int $actor, string $expectedHash = '', array $decisions = [], ?callable $progress = null): array
     {
         $file=$this->path($filename);
         if (!$this->oldEnough((int)filemtime($file))) throw new RuntimeException('Datei ist noch zu jung; Übertragung abwarten.');
@@ -78,7 +79,7 @@ final class ShippingnetAddressImportService
             if ($mtime < $this->repository->latestMtime()) throw new RuntimeException('Die Datei ist älter als der letzte Abgleich. Nur Testlauf zulässig.');
             $config=ShippingnetAddressSettings::load($this->pdo);
             try {
-                $records=iterator_to_array(ShippingnetAddressCsv::rows($file));
+                $records=$this->readRecords($file,$progress);
                 if (!$records) throw new RuntimeException('Datei enthält keine Adresszeilen.');
             } catch (RuntimeException $e) {
                 if (!hash_equals($hash,hash_file('sha256',$file))) throw new RuntimeException('Datei während des Lesens geändert.');
@@ -90,11 +91,14 @@ final class ShippingnetAddressImportService
             if (!hash_equals($hash,hash_file('sha256',$file))) throw new RuntimeException('Datei während des Lesens geändert.');
             $this->pdo->beginTransaction();
             try {
-                $plan=ShippingnetAddressMatcher::calculate($records,$this->repository->snapshot(true),$config,$decisions);
+                $progress && $progress(['phase'=>'loading','processed'=>0,'total'=>count($records),'counts'=>[]]);
+                $plan=ShippingnetAddressMatcher::calculate($records,$this->repository->snapshot(true),$config,$decisions,$progress);
                 $plan['filename']=$filename; $plan['sha256']=$hash;
+                $progress && $progress(['phase'=>'saving','processed'=>count($records),'total'=>count($records),'counts'=>array_count_values(array_column($plan['rows'],'status'))]);
                 $plan=$this->repository->persist($plan,$filename,$hash,$mtime,$actor);
                 $this->pdo->commit();
             } catch (Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
+            $progress && $progress(['phase'=>'archiving','processed'=>count($records),'total'=>count($records),'counts'=>$plan['counts']]);
             // Commit before archival. An interrupted move can be retried without repeating writes.
             $this->archive($file,'success',$plan['id']);
             ShippingnetAddressNotificationService::send($this->pdo,$plan['id'],$config);
@@ -131,6 +135,17 @@ final class ShippingnetAddressImportService
                 $this->pdo->commit();
             } catch (Throwable $e) { if ($this->pdo->inTransaction()) $this->pdo->rollBack(); throw $e; }
         } finally { flock($lock,LOCK_UN); fclose($lock); }
+    }
+
+    private function readRecords(string $file,?callable $progress): array
+    {
+        $records=[];
+        $progress && $progress(['phase'=>'reading','processed'=>0,'total'=>null,'counts'=>[]]);
+        foreach (ShippingnetAddressCsv::rows($file) as $record) {
+            $records[]=$record;
+            $progress && $progress(['phase'=>'reading','processed'=>count($records),'total'=>null,'counts'=>[]]);
+        }
+        return $records;
     }
 
     private function archive(string $file, string $bucket, int $id): void

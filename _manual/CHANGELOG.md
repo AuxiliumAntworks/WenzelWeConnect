@@ -1,5 +1,69 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 10.09.2026 – PDF-Ansprechpartner: höchste Funktion je Person
+
+- Der Ansprechpartnerabschnitt im Angebots-PDF zeigt jede Kontakt-ID einmal über alle Funktions- und Abteilungsgruppen hinweg. Bei mehrfacher Zuordnung gilt Bereichsleitung vor Außendienst vor Innendienst; Disposition folgt anschließend. Innerhalb einer Abteilung werden die Funktionen in dieser Reihenfolge ausgegeben. Die vorhandene Abteilungssortierung bleibt bestehen.
+- Berücksichtigt werden ausschließlich die zuvor für das Angebot und den PDF-Baustein freigegebenen Kontakte/Funktionen. Eine ausgeblendete höhere Funktion verdrängt keine sichtbare niedrigere. Die Bereichszuständigkeiten der gewinnenden Bereichsleitung bleiben erhalten. Gleichnamige Kontakte mit unterschiedlichen IDs werden nicht zusammengefasst.
+- Die Auswahl erfolgt in `OfferContactDataService::groupPersons` vor der PDF-Gruppierung. Keine Änderung an gespeicherten Zuordnungen, Berechtigungen oder Schema. Historische Vorschauen berücksichtigen Rollencodes beziehungsweise bekannte Rollenbezeichnungen.
+- Regressionen prüfen alle drei Prioritäten, Disposition, unterschiedliche Eingabereihenfolge, abteilungsübergreifende Dubletten, gleichnamige Personen, Altvorschauen sowie tatsächliche PDF-Auswahl mit ausgeblendeten Rollen.
+
+## 10.09.2026 – Seefracht: separate Kosten unabhängig von Relationen
+
+- Zusätzlicher optionaler Bereich „Separate Kosten für den gesamten Baustein“ unterhalb der Relationsliste. Auswahl, Werte, Import-/Exportvorlagen und freie Kostenpositionen verwenden denselben gespeicherten Kostenkatalog wie die Relationen, werden jedoch unabhängig davon gepflegt. Bereits ausgewählte übergreifende Kosten sind beim erneuten Öffnen aufgeklappt.
+- PDF und Klartext geben die übergreifenden Kosten einmalig nach allen Relationen und vor der Gültigkeit aus. Kosten in einzelnen Relationen bleiben zusätzlich bestehen. Verschieben, Duplizieren und Entfernen von Relationen verändern keine übergreifenden Kosten; Schnellvorlagen wirken nur innerhalb ihres jeweiligen Kostenbereichs.
+- Speicherung unter `sea_freight.block_costs` im bestehenden JSON-Snapshot. Alte Angebote erhalten keine automatisch aktivierten Kosten. Ein Formularmarker ermöglicht vollständiges Abwählen, während Speichervorgänge ohne den neuen Bereich vorhandene Werte erhalten. Keine Migration, neue Route oder Berechtigungsänderung erforderlich. Service, Renderer und `sea-freight-relations.js` (Assetversion 2) gemeinsam veröffentlichen.
+- Regressionen für unabhängige Speicherung, Katalog-Snapshot, unbekannte Felder, vollständiges Abwählen, HTML-Escaping, Prozent-/Promille-/Pauschalpreise, einmalige PDF-/Klartextausgabe sowie Browserbedienung und mobiles Layout ergänzt.
+
+## 10.09.2026 – Seefracht: Zollstopps und Reihenfolge der Relationen
+
+- Im Seefracht-Angebotsbaustein fügt „Zollstopp hinzufügen“ einen eigenen Eintrag mit Pflichtfeld Ort und optionalem Hinweis ein. PLZ/Ort kann wie bei Transportrelationen aus einer Kundenadresse übernommen werden. Zollstopps benötigen weder Container noch Preis oder Incoterms.
+- Alle Transportrelationen und Zollstopps lassen sich über „Nach oben“/„Nach unten“ verschieben sowie duplizieren. Die Reihenfolge wird beim Speichern als geordnete Relationsliste im bestehenden JSON-Snapshot abgelegt und in Bearbeitung, PDF und Klartext identisch verwendet. Keine Datenbankmigration erforderlich.
+- Bestehende Relationen ohne Typangabe bleiben Transportrelationen. Zollstopps erscheinen im PDF mit Ort und Hinweis ohne Transportvorgaben oder künstliche Incoterm-Legende. Fehlende Ortsangaben werden im Formular sowie serverseitig abgewiesen (HTTP 422).
+- Die Relationsbedienung liegt in `public/assets/admin/sea-freight-relations.js`; dieses neue Asset gemeinsam mit Service, Renderer und Fehler-View veröffentlichen. PHP- und Browserregressionen prüfen Reihenfolge, JSON-/POST-Rundlauf, Duplikate, erhaltene Feldwerte, Umlaute, HTML-Escaping, Pflichtfelder und responsives Layout.
+
+## 10.09.2026 – Einzelne Shipping.net-Werte direkt übernehmen
+
+- Abweichende, nichtleere Importwerte bieten in ihrer Vergleichszeile „Wert übernehmen“, bei der Kundennummer „Shipping.net-Nummer übernehmen“. Die Aktion bezieht sich auf das aktuell verglichene Unternehmen und seine Haupt-/Zusatzadresse. Ein Bestätigungsdialog nennt Feld, Wert und Ziel; danach wird sofort gespeichert, auch bei Anzeige eines Testlaufs. Die Testlaufüberschrift und der Hinweis zur sofortigen Speicherung wurden angepasst.
+- Die Übernahme einer Shipping.net-Nummer erstellt/ergänzt ausschließlich die Systemzuordnung; Straßen-, Kontakt- und sonstige Stammdaten bleiben erhalten. Bereits anderweitig verwendete Nummern oder widersprüchliche Zielnummern werden abgelehnt. Andere Aktionen ändern nur das gewählte Feld; UID betrifft das Unternehmen, bei geändertem Land wird eine bisherige Region zurückgesetzt.
+- Benannter Service und explizite Superadmin-POST-Route mit CSRF: Der Importwert wird ausschließlich aus einer abgeschlossenen serverseitigen Vorschau oder dem neuesten Importbericht gelesen. Keine vom Browser gelieferten Importwerte. Vorschauen prüfen den Dateihash. Fehlerhafte/ausgeschlossene Zeilen, leere Werte, fremde Adressen, laufende Importe und veraltete WeConnect-Vergleichswerte werden abgewiesen. Speicherung transaktional, Protokollierung als `shippingnet.field_adopted`.
+- Die laufende Ansicht aktualisiert Vergleich und Übernahme-Buttons nach Erfolg; die historische Einstufung des Testlaufs bleibt erhalten. Ein neuer Testlauf berechnet die Zuordnung neu. Ein späterer vollständiger Import verwendet weiterhin seinen normalen Stammdatenabgleich; Einzelübernahmen sind keine dauerhafte Feldsperre. Keine Migration erforderlich.
+- Regressionen für vertrauenswürdige Quellen, gezielte Nummern-/Feldübernahme, Kontaktdatenerhalt, Adresszugehörigkeit, Paralleländerungen, Nummernkonflikte, Hashprüfung, Import-Sperre, Rollback, Rechte/CSRF und Browser-Speichern/Abbrechen/Fehler ergänzt.
+
+## 10.09.2026 – Shipping.net: automatische Erstzuordnung identischer Adressen
+
+- Bei fehlender exakter Shipping.net-Nummernzuordnung erkennt ein benannter, indizierter Identitätsabgleich bestehende Haupt-/Zusatzadressen über übereinstimmende UID, Firmenname, Straße, PLZ, Ort und Land. Alle Werte sind erforderlich; Groß-/Kleinschreibung und Leerraum werden ignoriert. Die bestehende exakte Nummernzuordnung behält Vorrang.
+- Nur ein eindeutiger Adressdatensatz ohne widersprüchliche Zielnummer wird automatisch zugeordnet. Mehrere Treffer, andere Zielnummern und konkurrierende Importzeilen bleiben zur Prüfung offen beziehungsweise fehlerhaft. Eine einzelne vorhandene Zuordnung ohne Nummer wird ergänzt, statt dupliziert.
+- Die Vorschau kennzeichnet diese Treffer als „Zugeordnet“ mit eigener Begründung. Erst der echte Lauf hinterlegt die Shipping.net-Nummer; dabei bleiben vorhandene Adress-/Kontaktdaten erhalten und es wird keine Niederlassung angelegt. Folgeläufe nutzen die normale Nummernzuordnung. Keine neue UID-Abfrage, keine Auswertung von Umsatzdaten und keine Migration.
+- Regressionen sichern eindeutige Haupt-/Niederlassungstreffer, Normalisierung, unvollständige/abweichende Daten, Dubletten, Nummernkonflikte, konkurrierende Zeilen, alte Entscheidungen, schreibfreie Vorschau, tatsächliche Nummernverknüpfung und Folgeläufe ab. Browser prüft die automatische Einstufung ohne manuelle Niederlassungsaktion.
+
+## 09.09.2026 – Shipping.net-Livestatus während der Prüfung
+
+- Queue-Aufträge melden Vorbereitung, CSV-Einlesen, Laden der WeConnect-Stammdaten, zeilenweise Zuordnungsprüfung, Konflikt-/Fehlend-Prüfung und Ergebnisspeicherung. Während der Zuordnungsprüfung zeigt die Seite geprüfte/gesamte Zeilen, Prozent, Laufzeit und vorläufige Kategorie-Zahlen. Importaufträge melden zusätzlich die Archivierung/Benachrichtigung.
+- Fortschritt wird atomar in der vorhandenen Queue-Datei gespeichert: sofort bei Phasenwechseln, sonst höchstens zweimal pro Sekunde. Der bestehende geschützte Status-Endpunkt liefert ausschließlich Statusdaten und aggregierte Zähler, keine Rohzeilen oder Entscheidungen. Testläufe schreiben weiterhin keine Datenbankdaten.
+- Browser fragt alle drei Sekunden ab, mit zehn Sekunden Request-Timeout. Bei Verbindungsproblemen bleibt der letzte Stand sichtbar und die Abfrage wird wiederholt. Das Alter der letzten Fortschrittsmeldung wird angezeigt; ab 30 Sekunden ohne neue Meldung erscheint ein Hinweis, ohne den Auftrag als fehlgeschlagen auszugeben. Abschluss/Fehler laden die Ergebnisseite neu.
+- Wiederholungen und Wiederaufnahme löschen alte Fortschritts-/Zeitangaben. Alte Aufträge ohne Fortschrittsdaten bleiben lesbar. Neue Fortschrittsmeldungen setzen einen mit dem aktualisierten Code gestarteten Worker voraus; kein Schema- oder Cronwechsel nötig.
+- Regressionen prüfen unveränderte Berechnungsergebnisse, alle Zeilentypen, Korrektur vorläufiger Zähler bei Konflikten, während des laufenden Workers lesbare Phasen, Zeitangaben, Wiederholungen, Datenschutz des Status-Payloads und Browser-Verhalten bei Fortschritt, Stillstand, Verbindungsfehlern und Abschluss.
+
+## 09.09.2026 – Zusatzadressen löschen
+
+- Nutzer mit `customers.edit` können nicht verwendete Zusatzadressen (unter anderem Niederlassungen, Lade-, Liefer- und Lageradressen) beim Unternehmen, in der zentralen Adressverwaltung und in der Adressbearbeitung löschen. Eigene POST-Route mit Zugriffsregel, CSRF und Bestätigungsdialog; Rückmeldung und Rückkehr zur passenden Ansicht. Die Hauptadresse im Unternehmensstamm ist nicht betroffen.
+- Ein benannter Service prüft Adresse und Unternehmenszugehörigkeit in einer Transaktion. Vor dem Löschen werden bestehende Fremdschlüssel sowie ältere Adressverweise ohne Fremdschlüssel geprüft. Angebote, Kontakte, Leads, Routen, Bestellzugänge und System-/Importzuordnungen verhindern die Löschung mit einer verständlichen Meldung. Auch inaktive/historische Verknüpfungen bleiben geschützt; keine automatische Entkopplung oder Kaskadenlöschung. Umsatzbeträge werden weder ausgewertet noch verändert.
+- Erfolgreiche Löschungen erzeugen `customer.address_deleted` mit vorherigem Adressstand im Änderungsprotokoll. Technische Fehler werden über den bestehenden globalen Fehlermonitor erfasst. Keine Migration notwendig.
+- Regressionen prüfen unbenutzte und referenzierte Adressen, Fremdschlüssel einschließlich SET NULL/CASCADE, ältere Verweise ohne Fremdschlüssel, Rollback, Unternehmensgrenzen, Rechte, CSRF, feste lokale Rücksprungziele, Protokollierung und Formularausgabe. MySQL-Metadatenpfad zusätzlich über SQLite-Testadapter abgedeckt.
+
+## 09.09.2026 – Shipping.net: letzte UID-Prüfung im Adressvergleich
+
+- Unter der Gegenüberstellung erscheinen die letzte gespeicherte UID-Prüfung des gewählten Unternehmens mit Prüfzeit, geprüfter UID, Gültigkeitsstatus und Übereinstimmung für Firmenname und Adresse in Prozent. Zur Entscheidung werden auch Firmenname/Adresse aus der Prüfrückmeldung sowie aufklappbar die damals geprüften WeConnect-Stammdaten angezeigt.
+- Maßgeblich ist der letzte Prüfversuch nach `checked_at`, bei gleicher Zeit nach ID; ein aktueller Fehler wird nicht durch einen älteren Erfolg verdeckt. Nicht verfügbare Vergleiche erscheinen als „nicht prüfbar“, echte 0-%-Ergebnisse bleiben erhalten. Fehlende Historie ist explizit. Eine abweichende aktuelle/Import-UID wird kenntlich gemacht.
+- Die Historie aus `customer_vat_checks` wird pro Seite gebündelt und ausschließlich lesend geladen, auch für Vorschläge und dynamische Unternehmens-/Adresswechsel. Prozentwerte beziehen sich auf die Unternehmensdaten zum damaligen Prüfzeitpunkt, nicht auf eine neue Prüfung der Import-/Niederlassungsadresse. Keine externe Anfrage, Schemaänderung oder neue UID-Prüfung beim Anzeigen.
+- Regressionen für letzte Versuche, Zeitgleichheit, Fehler, fehlende Historie, Haupt-/Niederlassungswechsel, historische Adressdaten, sichere Ausgabe und Browser-Zustände ergänzt.
+
+## 09.09.2026 – Shipping.net: kompakte Gegenüberstellung mit Kundennummer
+
+- Die Vergleichstabelle zeigt die Shipping.net-Kundennummer aus der CSV und die aktiven Nummern der jeweiligen WeConnect-Haupt-/Niederlassungsadresse. Nur Hauptadressen ohne aktive Zuordnung verwenden die bisherige externe Kundennummer als Rückfallwert. Mehrere hinterlegte Nummern bleiben sichtbar; die Abfragen erfolgen gebündelt.
+- Groß-/Kleinschreibung und Leerraum allein erzeugen keine Abweichungsmarkierung, auch nach dynamischem Adresswechsel. Die exakte Schlüsselzuordnung des Imports bleibt unverändert.
+- Redundante Kontakt-/Adresszeilen, Stammdaten-Kopf und allgemeiner Vergleichshinweis vor der Tabelle entfallen. Unternehmenslink, Vorschlags- und Fehlhinweise stehen unterhalb der Tabelle. Regressionen für Nummern je Adresse, inaktive/fremde Zuordnungen und PHP-/Browser-Vergleich ergänzt. Keine Migration erforderlich.
+
 ## 09.09.2026 – Shipping.net: Fehlende Importnummern eindeutig erklären
 
 - Die bisherige Meldung „Adresse fehlt … Neu erkannt“ bezog sich auf eine hinterlegte Shipping.net-Kundennummer, die in der geprüften Datei fehlt, nicht auf ein fehlendes WeConnect-Unternehmen. Bericht, Kundenansicht und Benachrichtigung benennen nun diese Bedeutung ausdrücklich. Der Bericht nennt die Quelldatei und verlinkt das zugeordnete Unternehmen; eine erfundene aktuelle Abgleichzeit entfällt.

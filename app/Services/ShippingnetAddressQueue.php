@@ -47,7 +47,11 @@ final class ShippingnetAddressQueue
     public function status(string $id): array
     {
         $job=$this->job($id);
-        return array_intersect_key($job,array_flip(['id','kind','filename','status','message','error','run_id','created_at','started_at','finished_at']));
+        $status=array_intersect_key($job,array_flip(['id','kind','filename','status','message','error','run_id','created_at','started_at','finished_at','progress']));
+        $end=strtotime($job['finished_at'] ?? '') ?: time();
+        $status['elapsed_seconds']=isset($job['started_at']) ? max(0,$end-(strtotime($job['started_at']) ?: $end)) : 0;
+        $status['heartbeat_age_seconds']=isset($job['progress']['updated_unix']) ? max(0,time()-(int)$job['progress']['updated_unix']) : null;
+        return $status;
     }
     public function previewPage(string $id, int $page, string $category = ''): array
     {
@@ -90,8 +94,21 @@ final class ShippingnetAddressQueue
             $job=$this->job($id);
             if ($job['status'] !== 'failed') throw new RuntimeException('Auftrag wurde inzwischen geändert.');
             $job['attempts']=0;$job['status']='queued';$job['message']='Erneut eingereiht.';$job['error']='';
+            unset($job['progress'],$job['started_at'],$job['finished_at']);
             $this->write($this->jobPath($id),$job);return $job;
         });
+    }
+    public function previewRow(string $id,int $line): array
+    {
+        $job=$this->job($id);
+        if ($job['kind']!=='preview' || $job['status']!=='completed') throw new RuntimeException('Testlauf ist nicht verfügbar.');
+        $source=$this->service()->source($job['filename']);
+        if (!hash_equals($job['sha256'],$source['sha256'])) throw new RuntimeException('Importdatei wurde geändert. Neuen Testlauf starten.');
+        $meta=$this->read($this->root().'/'.$id.'/report.json');
+        for ($page=1;$page<=(int)$meta['pages'];$page++) {
+            foreach ($this->read($this->root().'/'.$id.'/page-'.$page.'.json') as $row) if ((int)$row['line']===$line) return $row;
+        }
+        throw new RuntimeException('Importzeile nicht gefunden.');
     }
     public function processNext(): array
     {
@@ -101,7 +118,28 @@ final class ShippingnetAddressQueue
             if (!$job) return ['status'=>'idle'];
             // A running job with an obtainable worker lock was interrupted; recover it safely.
             $job['status']='running';$job['started_at']=date('Y-m-d H:i:s');$job['message']=$job['kind']==='preview' ? 'Adressdatei wird geprüft.' : 'Adressdatei wird abgeglichen.';
+            unset($job['finished_at'],$job['progress']);
             $this->write($this->jobPath($job['id']),$job);
+            $lastWrite=0.0;$lastPhase='';
+            $progress=function(array $value)use(&$job,&$lastWrite,&$lastPhase):void {
+                $phase=(string)$value['phase'];$now=microtime(true);
+                $job['progress']=$value+['updated_at'=>date('Y-m-d H:i:s'),'updated_unix'=>time()];
+                $job['message']=match($phase) {
+                    'reading'=>'CSV wird eingelesen: '.$value['processed'].' Zeilen.',
+                    'loading'=>'WeConnect-Stammdaten werden geladen.',
+                    'matching'=>'Zuordnung wird geprüft: '.$value['processed'].' von '.$value['total'].' Zeilen.',
+                    'checking'=>'Zuordnungen auf Konflikte und fehlende Kundennummern prüfen.',
+                    'saving'=>'Ergebnis wird gespeichert.',
+                    'archiving'=>'Datei wird archiviert und Benachrichtigung verarbeitet.',
+                    default=>'Quelldatei wird vorbereitet.',
+                };
+                // Publish immediately on phase changes, otherwise at most twice per second.
+                if ($phase===$lastPhase && $now-$lastWrite<0.5) return;
+                $lastWrite=$now;$lastPhase=$phase;
+                try {$this->write($this->jobPath($job['id']),$job);}
+                catch (Throwable $e) {error_log('Shipping.net progress update failed: '.$e->getMessage());}
+            };
+            $progress(['phase'=>'preparing','processed'=>0,'total'=>null,'counts'=>[]]);
             try {
                 $job['attempts']=(int)($job['attempts'] ?? 0)+1;
                 $this->write($this->jobPath($job['id']),$job);
@@ -109,8 +147,9 @@ final class ShippingnetAddressQueue
                 if ($job['kind']==='preview') {
                     $source=$this->service()->source($job['filename']);
                     if (!hash_equals($job['sha256'],$source['sha256'])) throw new RuntimeException('Quelldatei wurde nach dem Einreihen geändert. Neuen Testlauf starten.');
-                    $plan=$this->service()->preview($job['filename'],$job['decisions']);
+                    $plan=$this->service()->preview($job['filename'],$job['decisions'],$progress);
                     if (!hash_equals($job['sha256'],$plan['sha256'])) throw new RuntimeException('Quelldatei wurde während des Testlaufs geändert.');
+                    $progress(['phase'=>'saving','processed'=>count($plan['rows']),'total'=>count($plan['rows']),'counts'=>array_count_values(array_column($plan['rows'],'status'))]);
                     $this->storePreview($job['id'],$plan);
                 } else {
                     $repo=new ShippingnetAddressRepository($this->pdo);
@@ -119,11 +158,12 @@ final class ShippingnetAddressQueue
                         $job['run_id']=(int)$committed['id'];
                         ShippingnetAddressNotificationService::send($this->pdo,$job['run_id'],ShippingnetAddressSettings::load($this->pdo));
                     } else {
-                        $plan=$this->service()->run($job['filename'],(int)$job['actor'],$job['sha256'],$job['decisions']);
+                        $plan=$this->service()->run($job['filename'],(int)$job['actor'],$job['sha256'],$job['decisions'],$progress);
                         $job['run_id']=(int)$plan['id'];
                     }
                 }
                 $job['status']='completed';$job['message']=$job['kind']==='preview' ? 'Simulation abgeschlossen. Keine Datenbankänderungen.' : 'Abgleich abgeschlossen. Ergebnisbericht prüfen.';
+                $job['progress']['phase']='completed';
             } catch (Throwable $e) {
                 $job['status']='failed';$job['error']=mb_substr($e->getMessage(),0,2000);$job['message']='Verarbeitung fehlgeschlagen. Der Auftrag kann erneut eingereiht werden.';
             }

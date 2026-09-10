@@ -248,11 +248,19 @@ final class OfferBlockEditSaveService
                 );
                 $existingSeaFreightData['load_equipment_options'] = \App\Services\LoadEquipmentCatalogService::optionsForCategory($pdo, 'sea_freight');
                 $dataJson['editor'] = 'sea_freight';
-                $dataJson['sea_freight'] = \App\Services\SeaFreightOfferService::dataFromPost(
-                    $existingSeaFreightData,
-                    \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, $offerId),
-                    \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block)
-                );
+                try {
+                    $dataJson['sea_freight'] = \App\Services\SeaFreightOfferService::dataFromPost(
+                        $existingSeaFreightData,
+                        \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, $offerId),
+                        \App\Services\SeaFreightOfferService::definitionsForBlockInstance($block)
+                    );
+                } catch (\InvalidArgumentException $exception) {
+                    http_response_code(422);
+                    echo (new \App\Views\ViewRenderer())->render('offers/sea-freight-validation-error', [
+                        'message' => $exception->getMessage(), 'offerId' => $offerId, 'blockInstanceId' => $blockInstanceId,
+                    ]);
+                    exit;
+                }
             }
     
             if ($saveEditorKind === 'freight_spot') {

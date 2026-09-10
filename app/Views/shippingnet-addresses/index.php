@@ -4,13 +4,14 @@ page_start('Shipping.net – Unternehmensabgleich','Adressdateien prüfen, zuord
 $labels=\App\Services\ShippingnetAddressResultService::LABELS;
 $jobs=$jobs ?? []; $job=$job ?? null;
 ?>
-<link rel="stylesheet" href="/assets/admin/shippingnet-addresses.css?v=1">
+<link rel="stylesheet" href="/assets/admin/shippingnet-addresses.css?v=3">
 <?php if ($error): ?><div class="uk-alert-danger" role="alert" data-w-toast-ignore="1"><?= e($error) ?></div><?php endif; ?>
 <?php if ($job): ?>
 <section class="w-form-panel uk-margin-bottom" id="snQueueStatus" data-job="<?= e($job['id']) ?>" data-status="<?= e($job['status']) ?>">
 <h2><?= $job['kind']==='preview' ? 'Testlauf' : 'Importauftrag' ?> · <?= e($job['filename']) ?></h2>
 <p class="sn-queue-message" role="status" aria-live="polite"><?= e($job['message']) ?></p>
-<?php if ($job['status']==='queued'): ?><p class="w-small">Der Worker startet über den minütlichen Cron. Diese Seite kann geschlossen werden.</p><?php endif; ?>
+<?php require __DIR__.'/progress.php'; ?>
+<?php if ($job['status']==='queued'): ?><p class="w-small sn-queue-waiting">Der Worker startet über den minütlichen Cron. Diese Seite kann geschlossen werden.</p><?php endif; ?>
 <?php if ($job['error']): ?><p class="uk-text-danger"><?= e($job['error']) ?></p><?php endif; ?>
 <?php if ($job['status']==='failed'): ?><form method="post" action="/admin/settings/shippingnet-companies"><?= csrf_field() ?><input type="hidden" name="job_id" value="<?= e($job['id']) ?>"><button type="submit" name="action" value="retry" class="uk-button uk-button-default">Erneut einreihen</button></form><?php endif; ?>
 </section>
@@ -34,7 +35,7 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <p class="w-small w-muted">Alle CSV-Dateinamen werden unterstützt. Testläufe laufen im Hintergrund; sie ändern keine Datenbankdaten und verschieben keine Quelldateien.</p></form>
 <?php if ($plan !== null): ?>
 <section class="w-form-panel uk-margin-bottom">
-<h2><?= !empty($plan['simulation']) ? 'Simulation – keine Daten wurden gespeichert' : 'Ergebnis des Unternehmensabgleichs' ?></h2>
+<h2><?= !empty($plan['simulation']) ? 'Ergebnis des Testlaufs' : 'Ergebnis des Unternehmensabgleichs' ?></h2>
 <p><?= e($plan['filename'] ?? $run['filename'] ?? '') ?> · <?= $plan['total_rows'] ?? count($plan['rows']) ?> Zeilen</p>
 <?php if (!empty($plan['error'])): ?><div class="uk-alert-danger" data-w-toast-ignore="1"><?= e($plan['error']) ?></div><?php endif; ?>
 <?php if (!empty($plan['missing_deferred'])): ?><div class="uk-alert-warning" data-w-toast-ignore="1">Mindestens eine Zeile hat keine lesbare Kundennummer. Die Erkennung fehlender Adressen ist für diesen Lauf zurückgestellt.</div><?php endif; ?>
@@ -69,8 +70,6 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <article class="uk-card uk-card-default uk-card-body uk-margin-top" data-line="<?= (int)$row['line'] ?>" data-status="<?= e($row['status']) ?>">
 <h3>Zeile <?= (int)$row['line'] ?> · <?= e($row['number']) ?> · <?= e($row['data']['AddressName1'] ?? '') ?></h3>
 <p><strong><?= e($labels[$row['status']] ?? $row['status']) ?></strong> · <?= e($row['message']) ?></p>
-<p class="w-small"><?= e(trim(($row['data']['AddressPostalCode'] ?? '').' '.($row['data']['AddressCity'] ?? '').' '.($row['data']['AddressCountryID'] ?? ''))) ?> · Interner Name: <?= e($row['data']['InternalName'] ?? '') ?> · Kunde laut Shipping.net: <?= $row['is_customer_flag'] === null ? 'unbekannt' : ($row['is_customer_flag'] ? 'ja' : 'nein') ?></p>
-<p class="w-small uk-text-break"><?= e($row['data']['AddressLine1'] ?? '') ?> · <?= e($row['data']['AddressTel1'] ?? '') ?> · <?= e($row['data']['AddressEmail'] ?? '') ?><?php if (!empty($row['data']['_uid'])): ?> · UID: <?= e($row['data']['_uid']) ?><?php endif; ?></p>
 <?php require __DIR__.'/comparison.php'; ?>
 <?php if ($row['status'] === 'error'): ?><details><summary>Rohinhalt zur Diagnose</summary><pre class="uk-text-break"><?= e($row['raw']) ?></pre></details><?php endif; ?>
 <?php if (in_array($row['status'],['manual','branch'],true) && (!empty($plan['simulation']) || (int)$run['id'] === $latestRunId)):
@@ -95,5 +94,6 @@ $jobs=$jobs ?? []; $job=$job ?? null;
 <?php endif; ?>
 <section class="w-form-panel"><h2>Importläufe</h2><div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Datum</th><th>Datei</th><th>Status</th><th>Benachrichtigung</th></tr></thead><tbody><?php foreach ($runs as $item): ?><tr><td><?= e($item['created_at']) ?></td><td><a href="?run=<?= (int)$item['id'] ?>"><?= e($item['filename']) ?></a></td><td><?= e($item['status']) ?></td><td><?= e($item['notification_status']) ?><?php if ($item['notification_error']): ?><div><?= e($item['notification_error']) ?></div><?php endif; ?></td></tr><?php endforeach; ?></tbody></table></div></section>
 <section class="w-form-panel uk-margin-top"><h2>Warteschlange</h2><p class="w-small">Status: queued = wartet, running = läuft, completed = abgeschlossen, failed = fehlgeschlagen.</p><div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Datei</th><th>Auftrag</th><th>Status</th><th>Datum</th></tr></thead><tbody><?php foreach ($jobs as $queued): ?><tr><td><a href="?job=<?= e($queued['id']) ?>"><?= e($queued['filename']) ?></a></td><td><?= $queued['kind']==='preview' ? 'Testlauf' : 'Import' ?></td><td><?= e($queued['status']) ?></td><td><?= e($queued['created_at']) ?></td></tr><?php endforeach; ?></tbody></table></div></section>
-<script src="/assets/admin/shippingnet-addresses.js?v=3" defer></script>
+<script src="/assets/admin/shippingnet-addresses.js?v=7" defer></script>
+<script src="/assets/admin/shippingnet-address-fields.js?v=1" defer></script>
 <?php page_end(); ?>

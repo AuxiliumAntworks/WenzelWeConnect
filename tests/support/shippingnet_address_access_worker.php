@@ -2,7 +2,8 @@
 declare(strict_types=1);
 require __DIR__.'/../../app/bootstrap.php';
 function require_login(): void { if ($GLOBALS['mode'] === 'anonymous') { http_response_code(401); exit; } }
-function current_user_is_superadmin(): bool { return false; }
+function current_user_is_superadmin(): bool { return $GLOBALS['mode']==='csrf'; }
+function csrf_check():void {http_response_code(419);exit;}
 [$script,$method,$mode]=$argv;
 final class ShippingnetAccessProbePdo extends PDO
 {

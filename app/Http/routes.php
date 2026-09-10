@@ -141,6 +141,7 @@ $router->get('/admin/settings/shippingnet-companies', [ShippingnetAddressControl
 $router->post('/admin/settings/shippingnet-companies', [ShippingnetAddressController::class, 'index'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/search', [ShippingnetAddressController::class, 'search'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/comparison', [ShippingnetAddressController::class, 'comparison'], Router::SUPERADMIN);
+$router->post('/admin/settings/shippingnet-companies/adopt-field', [ShippingnetAddressController::class, 'adoptField'], Router::SUPERADMIN);
 $router->get('/admin/settings/shippingnet-companies/status', [ShippingnetAddressController::class, 'status'], Router::SUPERADMIN);
 $router->get('/cron/shippingnet-companies-worker', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
 $router->get('/cron/shippingnet-companies-worker/index.php', [SystemCronController::class, 'shippingnetCompaniesWorker'], Router::PUBLIC);
@@ -226,6 +227,7 @@ $router->get('/admin/customer-addresses', [CustomerAddressController::class, 'in
 $router->get('/admin/customer-addresses/search', [CustomerAddressController::class, 'search'], 'customers.view');
 $router->get('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');
 $router->post('/admin/customer-address/edit', [CustomerAddressController::class, 'edit'], 'customers.edit');
+$router->post('/admin/customer-address/delete', [CustomerAddressController::class, 'delete'], 'customers.edit');
 $router->get('/admin/newsletters', [NewsletterController::class, 'index'], 'newsletters.manage');
 $router->get('/admin/newsletters/templates', [NewsletterController::class, 'templates'], 'newsletters.manage');
 $router->get('/admin/newsletters/templates/create', [NewsletterController::class, 'createCampaignTemplate'], 'newsletters.manage');

@@ -3,16 +3,36 @@
   var queueStatus = document.getElementById('snQueueStatus');
   if (queueStatus && ['queued', 'running'].includes(queueStatus.dataset.status)) {
     var poll = function () {
-      fetch('/admin/settings/shippingnet-companies/status?id=' + encodeURIComponent(queueStatus.dataset.job), {credentials:'same-origin'})
+      var requestController = new AbortController();
+      var timeout = window.setTimeout(function () { requestController.abort(); }, 10000);
+      fetch('/admin/settings/shippingnet-companies/status?id=' + encodeURIComponent(queueStatus.dataset.job), {credentials:'same-origin', cache:'no-store', signal:requestController.signal})
         .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
         .then(function (data) {
+          queueStatus.dataset.status = data.status;
           queueStatus.querySelector('.sn-queue-message').textContent = data.message;
+          queueStatus.querySelector('.sn-queue-live-error').hidden = true;
+          var waiting = queueStatus.querySelector('.sn-queue-waiting');
+          if (waiting) waiting.hidden = data.status !== 'queued';
+          var progress = data.progress;
+          queueStatus.querySelector('.sn-queue-progress-box').hidden = data.status === 'queued';
+          var bar = queueStatus.querySelector('.sn-queue-progress');
+          var percent = progress && progress.phase === 'matching' && progress.total > 0 ? Math.min(100, Math.floor(100 * progress.processed / progress.total)) : null;
+          if (percent == null) bar.removeAttribute('value'); else bar.value = percent;
+          var elapsed = Math.max(0, Number(data.elapsed_seconds || 0));
+          queueStatus.querySelector('.sn-queue-timing').textContent = (percent == null ? '' : 'Zeilenprüfung: ' + percent + ' % · ') + 'Laufzeit: ' + Math.floor(elapsed / 60) + ' Min. ' + (elapsed % 60) + ' Sek.';
+          var age = data.heartbeat_age_seconds;
+          queueStatus.querySelector('.sn-queue-heartbeat').textContent = age == null ? 'Noch keine Fortschrittsmeldung des Workers.' : 'Letzte Fortschrittsmeldung vor ' + age + ' Sekunden.' + (age >= 30 ? ' Seit mindestens 30 Sekunden kein neuer Fortschritt gemeldet.' : '');
+          var counts = progress && progress.counts || {};
+          queueStatus.querySelector('.sn-queue-counts').hidden = !Object.keys(counts).length;
+          queueStatus.querySelectorAll('[data-progress-count]').forEach(function (element) { element.textContent = counts[element.dataset.progressCount] || 0; });
           if (['completed', 'failed'].includes(data.status)) { window.location.reload(); return; }
           window.setTimeout(poll, 3000);
         }).catch(function () {
-          queueStatus.querySelector('.sn-queue-message').textContent = 'Status momentan nicht verfügbar. Der Auftrag bleibt in der Warteschlange.';
+          var error = queueStatus.querySelector('.sn-queue-live-error');
+          error.textContent = 'Live-Abfrage momentan nicht verfügbar. Der zuletzt gemeldete Fortschritt bleibt sichtbar; die Abfrage wird wiederholt.';
+          error.hidden = false;
           window.setTimeout(poll, 10000);
-        });
+        }).finally(function () { window.clearTimeout(timeout); });
     };
     window.setTimeout(poll, 1000);
   }
@@ -48,18 +68,36 @@
     });
     var comparison = box.closest('article').querySelector('.sn-comparison');
     var comparisonData = null;
+    function showVatCheck(target) {
+      var panel = comparison.querySelector('.sn-vat-check');
+      var check = target && target.vat_check;
+      panel.querySelector('.sn-vat-empty').hidden = !!check;
+      panel.querySelector('.sn-vat-empty').textContent = target ? 'Keine gespeicherte UID-Prüfung vorhanden.' : 'Bitte ein Unternehmen zum Vergleich auswählen.';
+      panel.querySelector('.sn-vat-result').hidden = !check;
+      panel.querySelector('.sn-vat-status').textContent = check ? ({valid:'UID gültig',invalid:'UID ungültig',failed:'Prüfung nicht erfolgreich'}[check.status] || '') : '';
+      panel.querySelectorAll('[data-vat-field]').forEach(function (element) {
+        var key = element.dataset.vatField;
+        var value = check ? check[key] : null;
+        element.textContent = key.endsWith('_score') ? (value == null ? 'nicht prüfbar' : value + ' %') : (value || '—');
+      });
+      var normalizeUid = function (value) { return String(value || '').replace(/[^a-z0-9]/gi, '').toUpperCase(); };
+      var importUid = comparison.querySelector('tr[data-field="uid_number"]').dataset.source;
+      var mismatch = !!check && [importUid, target.fields.uid_number].some(function (uid) { return !!uid && normalizeUid(uid) !== normalizeUid(check.uid); });
+      panel.querySelector('.sn-vat-uid-warning').hidden = !mismatch;
+    }
     function showComparison(target, message) {
-      comparison.querySelector('.sn-comparison-context').textContent = target
-        ? target.customer_name + ' · ' + target.number + ' · ' + target.label
-        : 'Kein WeConnect-Datensatz zum Vergleich verfügbar.';
-      comparison.querySelector('.sn-comparison-hint').textContent = message || 'Aktuelle WeConnect-Stammdaten. Erst eine ausdrücklich gewählte Entscheidung wird übernommen.';
+      comparison.dispatchEvent(new CustomEvent('sn:comparison-changed',{detail:{target:target}}));
+      showVatCheck(target);
+      var hint = comparison.querySelector('.sn-comparison-hint');
+      hint.textContent = message || '';
+      hint.hidden = !message;
       var link = comparison.querySelector('.sn-comparison-link');
       link.hidden = !target;
       if (target) link.href = '/admin/customers/show?id=' + encodeURIComponent(target.customer_id);
       else link.removeAttribute('href');
       comparison.querySelectorAll('tr[data-field]').forEach(function (row) {
         var value = target ? String(target.fields[row.dataset.field] || '') : '';
-        var normalize = function (text) { return text.trim().replace(/\s+/g, ' '); };
+        var normalize = function (text) { return text.trim().replace(/\s+/g, ' ').toLowerCase(); };
         var different = !!target && normalize(row.dataset.source) !== normalize(value);
         row.querySelector('.sn-local-value').textContent = value || '—';
         row.classList.toggle('is-different', different);
@@ -72,6 +110,15 @@
       var target = id ? comparisonData.addresses.find(function (item) { return Number(item.address_id) === id; }) : comparisonData.customer;
       showComparison(target || null, target ? '' : 'Diese Adresse ist nicht mehr verfügbar. Bitte eine vorhandene Adresse auswählen.');
     }
+    comparison.addEventListener('sn:field-adopted',function(event) {
+      comparisonData=event.detail.comparison;
+      if (!Array.from(customers.options).some(function(item) {return item.value===String(event.detail.customerId);})) customers.add(option(comparisonData.customer.customer_name,event.detail.customerId));
+      customers.value=String(event.detail.customerId);
+      addresses.replaceChildren(option('Hauptadresse',''));
+      comparisonData.addresses.forEach(function(row) {addresses.add(option(row.label,row.address_id));});
+      addresses.value=event.detail.addressId ? String(event.detail.addressId) : '';
+      selectedComparison();
+    });
     function loadComparison(customerId, addressId) {
       var current = ++addressSequence;
       if (addressController) addressController.abort();

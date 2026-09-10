@@ -17,6 +17,7 @@ Dieses Verzeichnis ist die erste Anlaufstelle für eine technische Übernahme oh
 9. [Änderungsprotokoll dieses Handbuchs](CHANGELOG.md)
 10. [Shipping.net-Unternehmensabgleich](21-shippingnet-unternehmen.md)
 11. [Neuer Shipping.net-Umsatzimport – Format noch offen](22-shippingnet-umsaetze.md)
+12. [Unternehmensadressen verwalten und löschen](24-unternehmensadressen.md)
 
 ## Übernahme-Checkliste
 

@@ -7,10 +7,11 @@ use RuntimeException;
 /** Calculation only: no database writes, numbering reservations, notifications or filesystem changes. */
 final class ShippingnetAddressMatcher
 {
-    public static function calculate(array $records, array $snapshot, array $config, array $decisions = []): array
+    public static function calculate(array $records, array $snapshot, array $config, array $decisions = [], ?callable $progress = null): array
     {
         $customers = array_column($snapshot['customers'], null, 'id');
         $addresses = array_column($snapshot['addresses'], null, 'id');
+        $identities=new ShippingnetAddressIdentityMatcher($snapshot);
         $mappings = []; $legacy = []; $counts = []; $seen = []; $unknownNumber = false;
         foreach ($snapshot['mappings'] as $mapping) $mappings['#'.$mapping['source_customer_number']][] = $mapping;
         foreach ($customers as $customer) {
@@ -21,16 +22,21 @@ final class ShippingnetAddressMatcher
             if ($number !== '') { $counts['#'.$number] = ($counts['#'.$number] ?? 0) + 1; $seen['#'.$number] = true; }
             else $unknownNumber = true;
         }
-        $rows = [];
+        $rows = []; $categoryCounts=[]; $total=count($records);
+        $progress && $progress(['phase'=>'matching','processed'=>0,'total'=>$total,'counts'=>[]]);
+        $append=static function(array $row)use(&$rows,&$categoryCounts,$total,$progress):void {
+            $rows[]=$row;$categoryCounts[$row['status']]=($categoryCounts[$row['status']] ?? 0)+1;
+            $progress && $progress(['phase'=>'matching','processed'=>count($rows),'total'=>$total,'counts'=>$categoryCounts]);
+        };
         foreach ($records as $record) {
             $data = $record['data']; $number = $data['BusinessPartnerNumber'] ?? ($record['key_hint'] ?? '');
             $row = $record + ['number'=>$number, 'status'=>'manual', 'message'=>'Manuelle Zuordnung erforderlich; neuer Kunde vorgeschlagen.', 'suggestions'=>[], 'customer_id'=>null, 'customer_address_id'=>null, 'mapping_id'=>null, 'action'=>'', 'is_customer_flag'=>null];
-            if ($record['error'] !== '') { $row['status']='error'; $row['message']=$record['error']; $rows[]=$row; continue; }
+            if ($record['error'] !== '') { $row['status']='error'; $row['message']=$record['error']; $append($row); continue; }
             $error = self::validate($data);
             if (($counts['#'.$number] ?? 0) > 1) $error = 'BusinessPartnerNumber mehrfach in der Datei: alle betroffenen Zeilen bleiben ungeändert.';
-            if ($error !== '') { $row['status']='error'; $row['message']=$error; $rows[]=$row; continue; }
+            if ($error !== '') { $row['status']='error'; $row['message']=$error; $append($row); continue; }
             $row['is_customer_flag'] = $data['IsCustomer'] === 'true' ? 1 : 0;
-            if (self::excluded($data, $config)) { $row['status']='excluded'; $row['message']='Interner Datensatz: Ausschlusspräfix.'; $rows[]=$row; continue; }
+            if (self::excluded($data, $config)) { $row['status']='excluded'; $row['message']='Interner Datensatz: Ausschlusspräfix.'; $append($row); continue; }
             $exact = $mappings['#'.$number] ?? [];
             $old = $legacy['#'.$number] ?? [];
             if (count($exact) > 1 || (!$exact && count($old) > 1)) {
@@ -43,8 +49,18 @@ final class ShippingnetAddressMatcher
                     $row['status']='error'; $row['message']='Zugeordnetes Unternehmen oder Adresse fehlt.';
                 } else { $row['status']='matched'; $row['action']='sync'; $row['message']='Automatisch über exakte BusinessPartnerNumber zugeordnet.'; }
             } else {
+                $identity=$identities->find($data);
+                if ($identity['match']) {
+                    if (!empty($decisions[$record['line']]['action'])) throw new RuntimeException('Zeile '.$record['line'].' ist über UID, Firmenname und Adresse eindeutig zuordenbar. Vorgemerkte Entscheidung entfernen und erneut prüfen.');
+                    $match=$identity['match'];
+                    $row['customer_id']=$match['customer_id'];$row['customer_address_id']=$match['customer_address_id'];$row['mapping_id']=$match['id'];
+                    $row['status']='matched';$row['action']='auto_assign';
+                    $row['message']='Automatisch über identische UID, Firmenname und vollständige Adresse zugeordnet. Shipping.net-Kundennummer wird im echten Lauf ergänzt.';
+                    $append($row);continue;
+                }
                 $row['suggestions']=self::suggestions($data, $snapshot['customers'], $config);
                 if ($row['suggestions']) { $row['status']='branch'; $row['message']='Niederlassungsadresse beim bestehenden Kunden vorgeschlagen; Bestätigung erforderlich.'; }
+                if ($identity['reason']!=='') {$row['status']='manual';$row['message']=$identity['reason'];}
                 $decision = $decisions[$record['line']] ?? [];
                 $action = (string)($decision['action'] ?? '');
                 if ($action !== '') {
@@ -58,14 +74,19 @@ final class ShippingnetAddressMatcher
                     $row['message']='Vorgeprüfte Entscheidung: '.(['assign'=>'zuordnen','new_customer'=>'neuer Kunde','new_branch'=>'neue Niederlassung'][$action]).'. Wird erst im echten Lauf gespeichert.';
                 }
             }
-            $rows[]=$row;
+            $append($row);
         }
+        $progress && $progress(['phase'=>'checking','processed'=>$total,'total'=>$total,'counts'=>$categoryCounts]);
         $missing = [];
         $targets=[];
-        foreach ($rows as $index=>$row) if ($row['action'] === 'sync') $targets[$row['customer_id'].':'.($row['customer_address_id'] ?? 'main')][]=$index;
-        foreach ($targets as $indices) if (count($indices) > 1) foreach ($indices as $index) {
+        foreach ($rows as $index=>$row) if (in_array($row['action'],['sync','auto_assign','assign'],true)) $targets[$row['customer_id'].':'.($row['customer_address_id'] ?? 'main')][]=$index;
+        foreach ($targets as $indices) {
+            $automatic=array_filter($indices,static fn($index)=>in_array($rows[$index]['action'],['sync','auto_assign'],true));
+            if (count($indices)<2 || !$automatic) continue;
+            foreach ($indices as $index) {
             $rows[$index]['action']=''; $rows[$index]['status']='error';
             $rows[$index]['message']='Mehrere Shipping.net-Kundennummern zeigen auf dieselbe WeConnect-Adresse. Zuordnungen prüfen; keine Zusammenführung oder überschreibende Mehrfachaktualisierung.';
+            }
         }
         // A damaged line with no readable key cannot prove the absence of an address.
         if (!$unknownNumber) foreach ($snapshot['mappings'] as $mapping) {
@@ -73,6 +94,7 @@ final class ShippingnetAddressMatcher
             if (self::excluded(['AddressName1'=>$mapping['source_customer_name'] ?? '', 'InternalName'=>''], $config)) continue;
             $missing[] = $mapping + ['new_missing'=>empty($mapping['shippingnet_missing_since'])];
         }
+        $progress && $progress(['phase'=>'checking','processed'=>$total,'total'=>$total,'counts'=>array_count_values(array_column($rows,'status'))]);
         return ['rows'=>$rows, 'missing'=>$missing, 'seen'=>array_keys($seen), 'missing_deferred'=>$unknownNumber];
     }
 

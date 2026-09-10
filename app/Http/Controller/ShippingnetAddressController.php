@@ -111,6 +111,21 @@ final class ShippingnetAddressController extends AbstractController
         catch (RuntimeException $error) { http_response_code(404);$data=['error'=>'Unternehmen nicht verfügbar.']; }
         return json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
     }
+    public function adoptField(): string
+    {
+        $this->authorize();\csrf_check();
+        header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');
+        try {
+            $result=(new \App\Services\ShippingnetAddressFieldService(Database::pdo()))->apply($_POST,(int)\current_user_id());
+            \App\Core\Audit::change('customer',(string)$result['customer_id'],$result['before'],$result['after'],(int)\current_user_id(),'shippingnet.field_adopted',['table_name'=>$result['table'],'record_id'=>$result['record_id'],'field'=>$result['field'],'customer_address_id'=>$result['address_id'],'source_line'=>(int)$_POST['line']]);
+            return json_encode(['ok'=>true,'message'=>'Wert gespeichert.','comparison'=>(new ShippingnetAddressComparisonService(Database::pdo()))->customer($result['customer_id'])],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        } catch (\PDOException|\Error $e) {
+            http_response_code(500);$reference=\App\Core\ServerErrorMonitor::capture($e);
+            return json_encode(['ok'=>false,'message'=>'Übernahme nicht bestätigt. Vergleich neu laden und prüfen. Fehlerreferenz: '.$reference],JSON_THROW_ON_ERROR);
+        } catch (RuntimeException $e) {
+            http_response_code(409);return json_encode(['ok'=>false,'message'=>$e->getMessage()],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        }
+    }
     public function search(): string
     {
         $this->authorize();

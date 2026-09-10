@@ -7,6 +7,7 @@ if (!empty($tablesUnavailable)) {
     return;
 }
 \alert_saved();
+require __DIR__.'/delete-flash.php';
 
 $addressTitle = static function (array $address) use ($typeLabels): string {
     $type = (string)($address['address_type'] ?? 'main');
@@ -89,7 +90,9 @@ foreach ($addresses as $address) {
         echo !empty($address['is_default']) ? '<span class="uk-label w-badge-active">Standard</span>' : '<span class="uk-label w-badge-inactive">-</span>';
     }
     echo '</td>';
-    echo '<td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($editUrl).'" title="Adresse bearbeiten" aria-label="Adresse bearbeiten"><span uk-icon="pencil"></span></a></div></td>';
+    echo '<td class="uk-text-right"><div class="w-table-actions"><a class="uk-button uk-button-default uk-button-small w-icon-button" href="'.e($editUrl).'" title="Adresse bearbeiten" aria-label="Adresse bearbeiten"><span uk-icon="pencil"></span></a>';
+    $deleteCustomerId=(int)$address['customer_id'];$deleteAddressId=(int)$address['id'];$deleteReturnTo='list';require __DIR__.'/delete-button.php';
+    echo '</div></td>';
     echo '</tr>';
 }
 if (!$addresses) {

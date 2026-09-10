@@ -240,6 +240,8 @@ final class SeaFreightOfferService
         $loadEquipmentOptions = self::loadEquipmentOptions($loadEquipmentOptions);
         $defaultLoadEquipment = $loadEquipmentOptions[0] ?? ['code'=>'', 'label'=>'20 ft DC'];
         return [
+            'relation_type' => 'transport',
+            'customs_place' => '',
             'origin_incoterm' => self::defaultIncotermFor($incotermDefinitions, 'origin_enabled', 'FCA'),
             'origin_place' => '',
             'destination_incoterm' => self::defaultIncotermFor($incotermDefinitions, 'destination_enabled', 'DAP'),
@@ -272,6 +274,7 @@ final class SeaFreightOfferService
         $loadEquipmentOptions = self::loadEquipmentOptions($catalogs['load_equipment_options'] ?? null);
         return [
             'relations' => [self::emptyRelation($definitions, $incotermDefinitions, $loadEquipmentOptions)],
+            'block_costs' => self::normalizeCosts([], $definitions),
             'valid_until' => self::date($validUntil),
             'validity_basis' => 'shipment',
             'extra_definitions' => $definitions,
@@ -312,6 +315,7 @@ final class SeaFreightOfferService
 
         return [
             'relations' => $relations,
+            'block_costs' => self::normalizeCosts($raw['block_costs'] ?? [], $definitions),
             'valid_until' => self::date($validUntil !== '' ? $validUntil : (string)($raw['valid_until'] ?? '')),
             'validity_basis' => $basis,
             'extra_definitions' => $definitions,
@@ -331,6 +335,9 @@ final class SeaFreightOfferService
         if (is_array($postedRelations)) {
             $raw['relations'] = $postedRelations;
         }
+        if (isset($_POST['sea_block_costs_present'])) {
+            $raw['block_costs'] = $_POST['sea_block_costs'] ?? [];
+        }
         if (isset($_POST['sea_validity_basis'])) {
             $raw['validity_basis'] = (string)$_POST['sea_validity_basis'];
         }
@@ -343,7 +350,13 @@ final class SeaFreightOfferService
         if ($definitions !== null) {
             $raw['extra_definitions'] = self::extraDefinitions($definitions);
         }
-        return self::effectiveData($raw, $validUntil, $definitions);
+        $data = self::effectiveData($raw, $validUntil, $definitions);
+        foreach ($data['relations'] as $index => $relation) {
+            if ($relation['relation_type'] === 'customs_stop' && $relation['customs_place'] === '') {
+                throw new \InvalidArgumentException('Bitte für den Zollstopp in Relation '.($index + 1).' einen Ort angeben.');
+            }
+        }
+        return $data;
     }
 
     public static function validUntilForOffer(PDO $pdo, int $offerId): string
@@ -363,6 +376,9 @@ final class SeaFreightOfferService
     public static function hasBusinessData(array $relation): bool
     {
         $relation = self::normalizeRelation($relation);
+        if ($relation['relation_type'] === 'customs_stop') {
+            return $relation['customs_place'] !== '';
+        }
         return trim((string)$relation['origin_place']) !== ''
             || trim((string)$relation['destination_place']) !== ''
             || trim((string)$relation['price']) !== '';
@@ -382,6 +398,8 @@ final class SeaFreightOfferService
             }
         }
 
+        $relation['relation_type'] = $relation['relation_type'] === 'customs_stop' ? 'customs_stop' : 'transport';
+        $relation['customs_place'] = mb_substr($relation['customs_place'], 0, 250);
         $relation['origin_incoterm'] = self::incoterm((string)$relation['origin_incoterm'], self::defaultIncotermFor($incotermDefinitions, 'origin_enabled', 'FCA'));
         $relation['destination_incoterm'] = self::incoterm((string)$relation['destination_incoterm'], self::defaultIncotermFor($incotermDefinitions, 'destination_enabled', 'DAP'));
         $relation['quantity'] = self::unsignedDecimal((string)$relation['quantity'], '1');
@@ -410,16 +428,27 @@ final class SeaFreightOfferService
         $relation['free_time_hours'] = self::unsignedDecimal((string)$relation['free_time_hours'], '2');
         $relation['transit_days'] = self::unsignedDecimal((string)$relation['transit_days'], '');
 
-        $definitions = self::extraDefinitions($definitions);
+        return array_replace($relation, self::normalizeCosts($raw, self::extraDefinitions($definitions)));
+    }
+
+    /** Shared normalization for relation costs and independent block costs. */
+    private static function normalizeCosts(mixed $raw, array $definitions): array
+    {
+        $raw = is_array($raw) ? $raw : [];
+        $extras = [];
         $postedExtras = isset($raw['extras']) && is_array($raw['extras']) ? $raw['extras'] : [];
         foreach ($definitions as $code => $definition) {
             $posted = isset($postedExtras[$code]) && is_array($postedExtras[$code]) ? $postedExtras[$code] : [];
-            $relation['extras'][$code] = [
-                'enabled' => self::truthy($posted['enabled'] ?? false),
-                'value' => trim((string)($posted['value'] ?? $definition['value'])),
+            $value = $posted['value'] ?? $definition['value'];
+            $extras[$code] = [
+                'enabled' => is_scalar($posted['enabled'] ?? false) && self::truthy($posted['enabled'] ?? false),
+                'value' => is_scalar($value) ? trim((string)$value) : (string)$definition['value'],
             ];
         }
-        return $relation;
+        return [
+            'extras' => $extras,
+            'other_costs' => is_scalar($raw['other_costs'] ?? '') ? trim((string)($raw['other_costs'] ?? '')) : '',
+        ];
     }
 
     private static function defaultExtraDefinitions(): array
