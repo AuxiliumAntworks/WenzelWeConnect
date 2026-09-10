@@ -727,7 +727,13 @@ final class OfferController extends AbstractController
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             csrf_check();
+            try {
             (new \App\Services\OfferBlockEditSaveService())->handle($pdo, $offerId, $blockInstanceId, $block, $offerCustomerIdForBlock);
+            } catch (\DomainException $exception) {
+                if (\App\Services\OfferBlockEditorRegistry::kind($block) !== 'intermodal_route') { throw $exception; }
+                $intermodalError = $exception->getMessage();
+                http_response_code(422);
+            }
         }
 
         $blockData = \App\Services\OfferBlockDataService::instanceData($block);
@@ -861,6 +867,14 @@ final class OfferController extends AbstractController
         }
 
         $editorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
+        $intermodalConnections = [];
+        if ($editorKind === 'intermodal_route') {
+            $intermodalConnections = (new \App\Services\IntermodalConnectionService())->options($pdo);
+            if (isset($intermodalError)) {
+                $blockData['intermodal'] = \App\Services\IntermodalBlockService::formData($blockData['intermodal'] ?? $blockData, $_POST);
+            }
+        }
+
         if ($editorKind === 'freight_spot') {
             $loadingUnits = \App\Services\LoadEquipmentCatalogService::labels($pdo);
             $spotDispatcherUsers = \App\Services\SpotPriceRequestService::dispatcherUsers($pdo);

@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-07-28
+Stand: 2026-09-10
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -132,6 +132,15 @@ Diagrammfarben für Umsatz, Deckungsbeitrag und Teamreihen werden zentral als De
 - Hauptnavigation bleibt kompakt und fachlich gruppiert.
 - Administrative Detailpunkte gehören in Einstellungen oder in fachlich passende Unterbereiche.
 - Seltene oder administrative Aktionen werden in einen getrennten Verwaltungsbereich oder ein geordnetes Mehr-Menü verschoben.
+
+### Untermenüs: leichtgewichtige Aktion „In neuem Tab öffnen“
+
+- Jeder Navigationslink in einem Untermenü erhält ganz rechts eine separate Icon-Klickfläche mit UIkit `push` und Tooltip **In neuem Tab öffnen**. Der Menütext öffnet im aktuellen Tab, das Icon dasselbe Ziel in einem neuen Tab/Fenster (`target="_blank"`, `rel="noopener"`).
+- Das Icon wird **randlos, ohne Schatten und ohne dauerhafte Hintergrundfläche** dargestellt. Keine Umrandung, Trennlinie oder optisch hervorgehobene Button-Kachel; die Aktion bleibt dem Menütext untergeordnet.
+- Hover erhält nur eine dezente Hintergrundtönung. Ein sichtbarer Tastatur-Fokusindikator bleibt ausdrücklich erhalten und ist keine dauerhafte Button-Umrandung.
+- Die unsichtbare Klickfläche bleibt mindestens 38 × 38 px auf Desktop und 44 × 44 px mobil. Rechtsbündige Ausrichtung, Tooltip und aussagekräftiger zugänglicher Name bleiben erhalten.
+- Vertikale Trennlinien zwischen Untermenüspalten reichen bis zur letzten Zeile der längsten Spalte. Die Spalten werden auf gleiche Höhe gestreckt; in einspaltiger Darstellung entfallen vertikale Trennlinien.
+- Menüs dürfen für lange Beschriftungen verbreitert werden, müssen aber innerhalb des Viewports bleiben. Diese Vorgabe gilt für Hauptnavigation-Untermenüs, Benutzermenü und mobile Navigation. Abmelden bleibt eine einzelne Aktion.
 
 ### Fokusbereiche
 

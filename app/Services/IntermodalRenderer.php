@@ -21,136 +21,22 @@ final class IntermodalRenderer
         return implode(', ', $parts);
     }
     
-    public static function formHtml(array $data): string {
-        $data = IntermodalOfferService::effectiveData($data);
-        $countries = IntermodalOfferService::countryOptions();
-        $renderStation = static function(string $prefix, string $type, array $row, string $headline) use ($countries): string {
-            $html = '<div class="uk-card uk-card-default uk-card-body w-card"><h4 class="uk-margin-small-bottom">'.e($headline).'</h4><div class="uk-grid-small" uk-grid>';
-            $html .= '<div class="uk-width-1-1"><label>Adress-/Bahnhofssuche</label><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><input class="uk-input" data-intermodal-search-input="'.$prefix.'" value="" placeholder="Adresse, Bahnhof, Terminal oder Ort suchen"></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default" data-intermodal-place-search="'.$prefix.'"><span uk-icon="search"></span> Suchen</button></div></div><div class="w-small w-muted uk-margin-xsmall-top">Die Suche läuft kontrolliert über den Backend-Proxy und befüllt Adresse sowie Koordinaten nach Auswahl.</div><div class="w-intermodal-search-results" data-intermodal-search-results="'.$prefix.'"></div></div>';
-            $html .= '<div class="uk-width-1-1"><label>Bezeichnung / Firma</label><input class="uk-input" name="'.$prefix.'_name" value="'.e((string)($row['name'] ?? '')).'" placeholder="z.B. Ladestelle Kunde"></div>';
-            $html .= '<div class="uk-width-1-2@m"><label>Straße</label><input class="uk-input" name="'.$prefix.'_street" value="'.e((string)($row['street'] ?? '')).'"></div>';
-            $html .= '<div class="uk-width-1-6@m"><label>PLZ</label><input class="uk-input" name="'.$prefix.'_zip" value="'.e((string)($row['zip'] ?? '')).'"></div>';
-            $html .= '<div class="uk-width-1-3@m"><label>Ort</label><input class="uk-input" name="'.$prefix.'_city" value="'.e((string)($row['city'] ?? '')).'"></div>';
-            $html .= '<div class="uk-width-1-3@m"><label>Land</label><select class="uk-select" name="'.$prefix.'_country">';
-            foreach ($countries as $code=>$label) { $html .= '<option value="'.e($code).'"'.selected((string)($row['country'] ?? ''), $code).'>'.e($label).'</option>'; }
-            $html .= '</select></div>';
-            $html .= '<div class="uk-width-1-3@m"><label>Latitude</label><input class="uk-input" name="'.$prefix.'_latitude" value="'.e((string)($row['latitude'] ?? '')).'" placeholder="optional"></div>';
-            $html .= '<div class="uk-width-1-3@m"><label>Longitude</label><input class="uk-input" name="'.$prefix.'_longitude" value="'.e((string)($row['longitude'] ?? '')).'" placeholder="optional"></div>';
-            $html .= '<div class="uk-width-1-3@m uk-flex uk-flex-bottom"><button type="button" class="uk-button uk-button-default uk-width-1-1" data-intermodal-geocode="'.$prefix.'"><span uk-icon="location"></span> Koordinaten ermitteln</button></div>';
-            $html .= '<div class="uk-width-1-1"><label>Hinweis</label><input class="uk-input" name="'.$prefix.'_notes" value="'.e((string)($row['notes'] ?? '')).'" placeholder="optional"></div>';
-            $html .= '</div></div>';
-            return $html;
-        };
-        $renderTerminal = static function(string $type, string $field, string $headline, array $row): string {
-            $options = IntermodalOfferService::terminalOptions($type);
-            $html = '<div class="uk-card uk-card-default uk-card-body w-card"><h4 class="uk-margin-small-bottom">'.e($headline).'</h4><label>Umschlagplatz aus Einstellungen</label><select class="uk-select" name="'.$field.'"><option value="0">Bitte Umschlagplatz wählen …</option>';
-            foreach ($options as $terminal) {
-                $label = trim((string)($terminal['name'] ?? ''));
-                $place = trim((string)($terminal['zip'] ?? '').' '.(string)($terminal['city'] ?? ''));
-                if ($place !== '') { $label .= ' · '.$place; }
-                if (trim((string)($terminal['country_code'] ?? '')) !== '') { $label .= ' · '.strtoupper((string)$terminal['country_code']); }
-                $html .= '<option value="'.(int)$terminal['id'].'"'.selected((int)($row['terminal_id'] ?? 0), (int)$terminal['id']).'>'.e($label).'</option>';
-            }
-            $html .= '</select><div class="w-small w-muted uk-margin-small-top">Umschlagplätze werden zentral unter Einstellungen → Intermodal-Umschlagplätze gepflegt. Für eine korrekte Karte müssen dort Koordinaten hinterlegt sein.</div>';
-            $addr = IntermodalRenderer::addressLine($row);
-            if (trim((string)($row['name'] ?? '')) !== '' || $addr !== '') {
-                $html .= '<div class="w-soft uk-padding-small uk-margin-small-top"><strong>'.e((string)($row['name'] ?? '')).'</strong><div class="w-small w-muted">'.e($addr ?: 'Adresse noch nicht übernommen. Nach dem Speichern wird der ausgewählte Umschlagplatz als Angebotskopie gespeichert.').'</div>';
-                if (trim((string)($row['latitude'] ?? '')) !== '' && trim((string)($row['longitude'] ?? '')) !== '') { $html .= '<div class="w-small w-muted">Koordinaten: '.e((string)$row['latitude']).', '.e((string)$row['longitude']).'</div>'; }
-                $html .= '</div>';
-            }
-            $html .= '<label class="uk-margin-small-top">Hinweis für diese Station</label><input class="uk-input" name="intermodal_'.$type.'_notes" value="'.e((string)($row['notes'] ?? '')).'" placeholder="optional"></div>';
-            return $html;
-        };
-        $html = '<input type="hidden" name="intermodal_form_present" value="1">';
-        $html .= '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>Intermodale Zustellung</strong><br>Die Ladestelle und der Abladeort werden im Angebot erfasst. Umschlagplätze LKW/Schiene werden zentral in den Einstellungen gepflegt und hier ausgewählt.</div></div>';
-        $html .= '<div class="uk-width-1-2@m"><label>Titel</label><input class="uk-input" name="intermodal_title" value="'.e((string)($data['title'] ?? 'Intermodale Zustellung')).'"></div>';
-        $html .= '<div class="uk-width-1-2@m"><label>Kurzbeschreibung</label><input class="uk-input" name="intermodal_description" value="'.e((string)($data['description'] ?? '')).'" placeholder="z.B. Intermodale Zustellung AT → PL"></div>';
-        $html .= '<div class="uk-width-1-2@m">'.$renderStation('intermodal_pickup','pickup',$data['stops']['pickup'],'1. Ladestelle').'</div>';
-        $html .= '<div class="uk-width-1-2@m">'.$renderTerminal('road_to_rail','intermodal_road_to_rail_terminal_id','2. Verladung LKW → Schiene',$data['stops']['road_to_rail']).'</div>';
-        $html .= '<div class="uk-width-1-2@m">'.$renderTerminal('rail_to_road','intermodal_rail_to_road_terminal_id','3. Verladung Schiene → LKW',$data['stops']['rail_to_road']).'</div>';
-        $html .= '<div class="uk-width-1-2@m">'.$renderStation('intermodal_delivery','delivery',$data['stops']['delivery'],'4. Abladeort').'</div>';
-        $html .= '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card"><h3 class="w-section-title uk-margin-remove">Kartenvorschau</h3><p class="w-card-subtitle uk-margin-small-top">Leaflet/OpenStreetMap zeigt die Karte. Straßenabschnitte werden über OSRM als echte Fahrroute berechnet, der Schienenabschnitt wird dunkel gestrichelt als Verbindung der Umschlagplätze angezeigt.</p>'.IntermodalRenderer::leafletPreviewHtml($data).'</div></div>';
-        $html .= '<script>(function(){if(window.__wIntermodalToolsBound)return;window.__wIntermodalToolsBound=true;function n(prefix,field){return document.querySelector("[name=\\""+prefix+"_"+field+"\\"]");}function notify(msg,status){if(window.UIkit&&UIkit.notification){UIkit.notification({message:msg,status:status||"primary",timeout:5500});}else{alert(msg);}}function fill(prefix,item){var map={name:"name",street:"street",zip:"zip",city:"city",country:"country",lat:"latitude",lng:"longitude"};Object.keys(map).forEach(function(k){var el=n(prefix,map[k]);if(el&&item[k])el.value=item[k];});}document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-intermodal-place-search]");if(!btn)return;var prefix=btn.getAttribute("data-intermodal-place-search");var input=document.querySelector("[data-intermodal-search-input=\\""+prefix+"\\"]");var results=document.querySelector("[data-intermodal-search-results=\\""+prefix+"\\"]");var country=n(prefix,"country");var q=input&&input.value?input.value.trim():"";if(q.length<3){notify("Bitte mindestens 3 Zeichen suchen.","warning");return;}var old=btn.innerHTML;btn.disabled=true;btn.innerHTML="Suche …";if(results)results.innerHTML="";fetch("/admin/intermodal/place-search?"+new URLSearchParams({q:q,country:country?country.value:""}),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(res){if(!res.ok)throw new Error(res.message||"Keine Ergebnisse.");var list=res.results||[];if(!list.length){if(results)results.innerHTML="<div class=\\"w-small w-muted uk-margin-small-top\\">Keine Treffer gefunden.</div>";return;}if(results){results.innerHTML=list.map(function(item,i){return "<button type=\\"button\\" class=\\"uk-button uk-button-default uk-button-small uk-margin-small-top uk-margin-small-right\\" data-intermodal-pick=\\""+i+"\\">"+(item.name||item.city||"Treffer")+"<br><span class=\\"w-small w-muted\\">"+item.label.replace(/[<>&]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;"}[c];})+"</span></button>";}).join("");results.__items=list;}}).catch(function(e){notify(e.message,"danger");}).finally(function(){btn.disabled=false;btn.innerHTML=old;});});document.addEventListener("click",function(ev){var pick=ev.target.closest("[data-intermodal-pick]");if(!pick)return;var box=pick.closest("[data-intermodal-search-results]");if(!box||!box.__items)return;var prefix=box.getAttribute("data-intermodal-search-results");var item=box.__items[Number(pick.getAttribute("data-intermodal-pick"))];if(item){fill(prefix,item);box.innerHTML="<div class=\\"uk-alert-success uk-margin-small-top\\">Adresse und Koordinaten wurden übernommen. Bitte Baustein speichern, damit die Karte aktualisiert wird.</div>";}});document.addEventListener("click",function(ev){var btn=ev.target.closest("[data-intermodal-geocode]");if(!btn)return;var prefix=btn.getAttribute("data-intermodal-geocode");var parts=[];["name","street","zip","city"].forEach(function(f){var el=n(prefix,f);if(el&&el.value.trim())parts.push(el.value.trim());});var country=n(prefix,"country");var cc=country?country.value:"";if(cc)parts.push(cc);var address=parts.join(", ");if(!address){notify("Bitte zuerst Adresse erfassen.","warning");return;}var old=btn.innerHTML;btn.disabled=true;btn.innerHTML="Koordinaten werden ermittelt …";fetch("/admin/intermodal/geocode?"+new URLSearchParams({q:address,country:cc}),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(res){if(!res.ok){throw new Error(res.message||"Keine Koordinaten gefunden.");}var lat=n(prefix,"latitude"), lng=n(prefix,"longitude");if(lat)lat.value=res.lat;if(lng)lng.value=res.lng;notify("Koordinaten eingetragen. Bitte Baustein speichern, damit die Kartenvorschau aktualisiert wird.","success");}).catch(function(e){notify(e.message,"danger");}).finally(function(){btn.disabled=false;btn.innerHTML=old;});});})();</script>';
-        $html .= '<style>.w-intermodal-search-results .uk-button{white-space:normal;text-align:left;line-height:1.25;max-width:100%;}</style>';
-        return $html;
+    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = []): string {
+        return (new \App\Views\ViewRenderer())->render('intermodal/form', [
+            'intermodalData'=>IntermodalOfferService::effectiveData($data), 'connections'=>$connections,
+            'countries'=>$countries ?: IntermodalOfferService::countryOptions(), 'post'=>$post,
+        ]);
     }
-    
-    
+
     public static function leafletPreviewHtml(array $rawData): string {
-        // v1164: Die Kartenvorschau darf keine literalen \\n-Sequenzen im Inline-JavaScript ausgeben.
-        // Diese Sequenzen brechen den Browser-JavaScript-Parser und verhindern Leaflet komplett.
-        $points = IntermodalMapService::mapPoints($rawData);
-        $valid = array_values(array_filter($points, static fn($p) => !empty($p['has_coords'])));
-        $id = 'intermodal-map-'.bin2hex(random_bytes(4));
-        $json = json_encode($points, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_AMP|JSON_HEX_QUOT);
-        $missing = IntermodalMapService::missingCoordinateLabels($rawData);
-        $tileUrl = IntermodalRoutingService::osmTileUrl();
-        $svgFallback = IntermodalRenderer::svg($rawData, false);
-        $html = '<div class="w-intermodal-map-wrap">';
-        if ($missing) {
-            $html .= '<div class="uk-alert-warning" uk-alert><strong>Kartenvorschau unvollständig.</strong><br>Für folgende Stationen fehlen Latitude/Longitude: '.e(implode(', ', $missing)).'. Die Karte bleibt sichtbar; Routen werden nur für Stationen mit Koordinaten berechnet.</div>';
-        }
-        $html .= '<div id="'.e($id).'" class="w-intermodal-map" style="height:460px;border:1px solid #d9dee7;border-radius:14px;overflow:hidden;background:#eef2f6;"></div>';
-        $html .= '<div id="'.e($id).'-fallback" style="display:none;margin-top:8px;">'.$svgFallback.'</div>';
-        $html .= '<div id="'.e($id).'-routes" class="w-intermodal-route-info uk-margin-small-top"></div>';
-        $html .= '<div class="w-small w-muted uk-margin-small-top"><span style="display:inline-block;width:26px;height:5px;background:#82BC21;border-radius:3px;vertical-align:middle;margin-right:6px;"></span>Straße / OSRM-Route <span style="display:inline-block;width:26px;height:0;border-top:5px dashed #111429;vertical-align:middle;margin:0 6px 0 18px;"></span>Schiene / direkte Verbindung</div>';
-        $html .= '<script>(function(){'
-            .'var points='.$json.';'
-            .'var id='.json_encode($id).';'
-            .'var tileUrl='.json_encode($tileUrl).';'
-            .'function fmtDistance(m){m=Number(m)||0;return m>=1000?(m/1000).toLocaleString("de-AT",{maximumFractionDigits:1})+" km":Math.round(m)+" m";}'
-            .'function fmtDuration(s){s=Number(s)||0;var min=Math.round(s/60);if(min<60)return min+" min";var h=Math.floor(min/60), r=min%60;return h+" h"+(r?" "+r+" min":"");}'
-            .'function showFallback(msg){var fb=document.getElementById(id+"-fallback");if(fb){fb.style.display="block";}var info=document.getElementById(id+"-routes");if(info&&msg){info.innerHTML+="<div class=\\"uk-alert-warning uk-margin-small-top\\">"+msg+"</div>";}}'
-            .'function init(){'
-            .' var el=document.getElementById(id); if(!el || !window.L || el.dataset.ready){return;} el.dataset.ready="1";'
-            .' var valid=points.filter(function(p){return p.has_coords && p.lat!==null && p.lng!==null;});'
-            .' var center=valid.length? [valid[0].lat, valid[0].lng] : [50.2, 14.4];'
-            .' var map=L.map(el,{scrollWheelZoom:false, attributionControl:true}).setView(center, valid.length>1?6:5);'
-            .' L.tileLayer(tileUrl,{maxZoom:18,attribution:"&copy; <a href=\\"https://www.openstreetmap.org/copyright\\" target=\\"_blank\\" rel=\\"noopener\\">OpenStreetMap</a> contributors",referrerPolicy:"strict-origin-when-cross-origin"}).addTo(map);'
-            .' var bounds=[];'
-            .' valid.forEach(function(p){'
-            .'   bounds.push([p.lat,p.lng]);'
-            .'   var icon=L.divIcon({className:"w-intermodal-marker", html:"<span>"+p.idx+"</span>", iconSize:[30,30], iconAnchor:[15,15]});'
-            .'   var title=(p.idx+". "+p.label+(p.name?"<br><strong>"+p.name+"</strong>":"")+(p.address?"<br>"+p.address:""));'
-            .'   L.marker([p.lat,p.lng],{icon:icon}).addTo(map).bindPopup(title);'
-            .' });'
-            .' function straight(a,b,isRail){var ll=[[a.lat,a.lng],[b.lat,b.lng]];L.polyline(ll,{color:isRail?"#111429":"#82BC21",weight:isRail?5:4,opacity:.9,dashArray:isRail?"12 8":"6 8"}).addTo(map);bounds.push(ll[0],ll[1]);}'
-            .' function addInfo(html){var info=document.getElementById(id+"-routes");if(info){info.innerHTML+=html;}}'
-            .' function roadRoute(a,b,label){'
-            .'   var params=new URLSearchParams({from_lat:a.lat,from_lng:a.lng,to_lat:b.lat,to_lng:b.lng});'
-            .'   fetch("/admin/intermodal/road-route?"+params.toString(),{credentials:"same-origin"}).then(function(r){return r.json();}).then(function(res){'
-            .'     if(!res.ok||!res.coords||!res.coords.length) throw new Error(res.message||"Route nicht verfügbar");'
-            .'     L.polyline(res.coords,{color:"#82BC21",weight:6,opacity:.95}).addTo(map);'
-            .'     res.coords.forEach(function(c){bounds.push(c);});'
-            .'     addInfo("<div class=\\"w-soft uk-padding-small uk-margin-small-top\\"><strong>"+label+"</strong>: "+fmtDistance(res.distance_m)+" · "+fmtDuration(res.duration_s)+"</div>");'
-            .'     if(bounds.length>1){map.fitBounds(bounds,{padding:[32,32]});}'
-            .'   }).catch(function(){straight(a,b,false);addInfo("<div class=\\"w-soft uk-padding-small uk-margin-small-top\\"><strong>"+label+"</strong>: Route nicht berechnet, direkte Verbindung angezeigt.</div>");});'
-            .' }'
-            .' for(var i=0;i<points.length-1;i++){'
-            .'   var a=points[i], b=points[i+1]; if(!a.has_coords || !b.has_coords){continue;}'
-            .'   var isRail=(a.mode_after==="rail");'
-            .'   if(isRail){straight(a,b,true);addInfo("<div class=\\"w-soft uk-padding-small uk-margin-small-top\\"><strong>Schiene</strong>: direkte Verbindung zwischen Umschlagplätzen dargestellt.</div>");}'
-            .'   else{roadRoute(a,b,(a.idx===1?"Straße Ladestelle → Umschlag":"Straße Umschlag → Abladeort"));}'
-            .' }'
-            .' if(bounds.length>1){ map.fitBounds(bounds,{padding:[32,32]}); }'
-            .' setTimeout(function(){map.invalidateSize(); if(bounds.length>1){map.fitBounds(bounds,{padding:[32,32]});}},350);'
-            .'}'
-            .'function waitLeaflet(tries){if(window.L){init();return;}if(tries<=0){showFallback("Leaflet konnte nicht geladen werden. Schematische Kartenfallback-Anzeige wird verwendet.");return;}setTimeout(function(){waitLeaflet(tries-1);},250);}'
-            .'function load(){'
-            .' if(window.L){init();return;}'
-            .' if(!document.querySelector("link[data-w-intermodal-leaflet]")){var l=document.createElement("link");l.rel="stylesheet";l.href="/vendor/leaflet/leaflet.css?v=1";l.setAttribute("data-w-intermodal-leaflet","1");document.head.appendChild(l);}'
-            .' var existing=document.querySelector("script[data-w-intermodal-leaflet]");'
-            .' if(!existing){var s=document.createElement("script");s.src="/vendor/leaflet/leaflet.js?v=1";s.setAttribute("data-w-intermodal-leaflet","1");s.onload=function(){waitLeaflet(20);};s.onerror=function(){showFallback("Leaflet konnte nicht geladen werden. Schematische Kartenfallback-Anzeige wird verwendet.");};document.body.appendChild(s);}else{waitLeaflet(30);}'
-            .'}'
-            .'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",load);}else{load();}'
-            .'})();</script>';
-        $html .= '<style>.w-intermodal-marker span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#111429;color:#fff;border:3px solid #fff;box-shadow:0 2px 8px rgba(17,20,41,.25);font-weight:800;font-family:Montserrat,Arial;font-size:14px;}.w-intermodal-route-info .w-soft{border-radius:10px;background:#f5f7fa;color:#2d3340;font-size:13px;}</style>';
-        $html .= '</div>';
-        return $html;
+        $points=IntermodalMapService::mapPoints($rawData);
+        return (new \App\Views\ViewRenderer())->render('intermodal/map', [
+            'points'=>$points, 'missing'=>IntermodalMapService::missingCoordinateLabels($rawData),
+            'missingRail'=>!IntermodalMapService::hasFixedRailRoute($rawData),
+            'tileUrl'=>IntermodalRoutingService::osmTileUrl(),
+        ]);
     }
-    
-    
-    
+
     public static function pdfMapCell(string $content = '', string $style = ''): string {
         return '<td style="height:18mm;border:0.2mm solid #dfe5ec;background:#f5f7fa;text-align:center;vertical-align:middle;'.$style.'">'.$content.'</td>';
     }
@@ -229,34 +115,16 @@ final class IntermodalRenderer
     }
     
     public static function pdfMapHtml(array $rawData): string {
-        /*
-         * v1168: Die Karte darf nicht mehr ausschließlich als Bild/SVG eingebettet
-         * werden. Auf der Live-Installation wurde weder Data-URI noch lokaler PNG-Pfad
-         * zuverlässig von mPDF ausgegeben. Deshalb bleibt die reine HTML-/Tabellen-Karte
-         * als garantiert renderbarer Fallback erhalten, falls das Kartenbild nicht
-         * eingebettet werden kann (z.B. kein GD oder Kachelserver nicht erreichbar).
-         */
-        $realSvg = IntermodalMapService::pdfRealMapSvg($rawData);
-        if ($realSvg !== null) {
-            $html = '<div style="page-break-inside:avoid;margin:6px 0 6px 0;border:0.3mm solid #d9dee7;background:#f5f7fa;padding:3mm;">';
-            $html .= '<div style="font-size:8.2pt;font-weight:bold;color:#111429;margin-bottom:2mm;">Intermodale Route · Kartenansicht</div>';
-            $html .= '<div style="width:100%;page-break-inside:avoid;border:1px solid #d9dee7;">' . $realSvg . '</div>';
-            $html .= '<div style="font-size:6.6pt;color:#8a93a3;margin-top:1.5mm;">Kartendaten &copy; OpenStreetMap-Mitwirkende (openstreetmap.org/copyright) · Grün = Straße · Dunkel gestrichelt = Schiene.</div>';
-            $html .= '</div>';
-        } else {
-            $html = IntermodalRenderer::pdfStaticMapHtml($rawData);
-            $fileSrc = IntermodalRenderer::pdfMapFileSrc($rawData);
-            if ($fileSrc !== null) {
-                $html .= '<div style="width:100%;margin:4px 0 2px 0;page-break-inside:avoid;">';
-                $html .= '<img src="'.htmlspecialchars($fileSrc, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8').'" style="display:block;width:100%;max-width:100%;height:auto;border:1px solid #d9dee7;" alt="Intermodale Route">';
-                $html .= '</div>';
-            }
+        $data=IntermodalOfferService::effectiveData($rawData);
+        if (empty($data['show_map_pdf'])) { return ''; }
+        if (!IntermodalMapService::hasFixedRailRoute($data)) {
+            return '<p style="font-size:8pt;color:#555b66">Karte nicht verfügbar: kein geprüfter oder vollständiger Schienenverlauf gespeichert.</p>';
         }
-    
-        $html .= IntermodalRenderer::pdfMapFallbackHtml($rawData);
-        return $html;
+        $svg=IntermodalMapService::pdfRealMapSvg($data);
+        if ($svg === null) { return '<p style="font-size:8pt;color:#555b66">Karte derzeit nicht verfügbar.</p>'; }
+        return '<div style="page-break-inside:avoid;margin:6px 0">'.$svg.'<div style="font-size:7pt;color:#555b66">Kartendaten © OpenStreetMap-Mitwirkende · Grün: Straße · Dunkel: Schiene</div></div>';
     }
-    
+
     public static function svg(array $rawData, bool $forPdf = false): string {
         $points = IntermodalMapService::mapPoints($rawData);
         $valid = array_values(array_filter($points, static fn($p) => !empty($p['has_coords'])));
@@ -352,11 +220,12 @@ final class IntermodalRenderer
     
     public static function pdfHtml(array $rawData): string {
         $data = IntermodalOfferService::effectiveData($rawData);
+        $targetNumber = max(3, count($data['rail_connection']['terminals'] ?? []) + 1);
         $rows = [
             ['1','Ladestelle',$data['stops']['pickup']],
             ['2','Verladung LKW → Schiene',$data['stops']['road_to_rail']],
-            ['3','Verladung Schiene → LKW',$data['stops']['rail_to_road']],
-            ['4','Abladeort',$data['stops']['delivery']],
+            [(string)$targetNumber,'Verladung Schiene → LKW',$data['stops']['rail_to_road']],
+            [(string)($targetNumber+1),'Abladeort',$data['stops']['delivery']],
         ];
         $html = '<div style="page-break-inside:avoid;margin-bottom:8px;">';
         if (trim((string)$data['description']) !== '') { $html .= '<p style="margin:0 0 6px 0;color:#2d3340;">'.e((string)$data['description']).'</p>'; }
@@ -372,6 +241,9 @@ final class IntermodalRenderer
             $html .= '</td>';
         }
         $html .= '</tr></table>';
+        if (!empty($data['rail_connection']['terminals'])) {
+            $html .= '<p><strong>Bahnverbindung:</strong> '.e((string)$data['rail_connection']['name']).'<br>'.e(implode(' → ', array_column($data['rail_connection']['terminals'], 'name'))).'</p>';
+        }
         $html .= IntermodalRenderer::pdfMapHtml($data);
         $html .= '</div>';
         return $html;
@@ -383,6 +255,9 @@ final class IntermodalRenderer
         foreach ([['Ladestelle','pickup'],['Verladung LKW → Schiene','road_to_rail'],['Verladung Schiene → LKW','rail_to_road'],['Abladeort','delivery']] as [$label,$key]) {
             $s = $data['stops'][$key] ?? [];
             $lines[] = $label.': '.trim((string)($s['name'] ?? '')).' · '.IntermodalRenderer::addressLine($s);
+        }
+        if (!empty($data['rail_connection']['terminals'])) {
+            $lines[]='Bahnverbindung: '.$data['rail_connection']['name'].' · '.implode(' → ',array_column($data['rail_connection']['terminals'],'name'));
         }
         return implode("\n", array_filter($lines));
     }

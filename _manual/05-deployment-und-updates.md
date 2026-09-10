@@ -141,3 +141,12 @@ Für die angebotsweite Ansprechpartner-PDF-Steuerung Migration `312_offer_contac
 ### Angebotsbezogener Auftragsmail-Ersatztext (Migration 313)
 
 `_database/migrations/313_offer_booking_fallback_text.sql` vor Veröffentlichung ausführen. Sie ergänzt wiederholbar die nullable TEXT-Spalte `offers.booking_fallback_text`; bestehende Angebote erhalten ohne Datenumschreibung den Standardtext. Alternativ kann der benannte Service die Spalte beim ersten Speichern ergänzen, wofür der Datenbankbenutzer ALTER-Rechte benötigt. Für den geregelten Betrieb Migration vorab ausführen. Service, Formular-/PDF-Views, Formulardaten-/Speicherintegration und Kopierdienst gemeinsam ausliefern. Kein Cronjob erforderlich.
+
+### Feste Intermodal-Verbindungen (Migration 314)
+
+1. `314_intermodal_fixed_connections.sql` ausführen; bestehende Angebotsdaten werden nicht geändert.
+2. Intermodal-Controller/-Services/-Views und die Frontend-Assets gemeinsam bereitstellen.
+3. Unter Einstellungen → Intermodal eine Strecke prüfen und eine Verbindung daraus anlegen. Ungeprüfte Netzvorschläge werden nicht automatisch freigegeben.
+4. In einem Testangebot die Verbindung auswählen, Zwischenhalte und Kartenlinien prüfen. „Karte im PDF anzeigen“ aus- und wieder einschalten; Stationen müssen in beiden Fällen erhalten bleiben. Eine spätere Katalogänderung darf das gespeicherte Angebot erst nach ausdrücklichem Aktualisieren verändern.
+
+Rollback: Die beiden zusätzlichen Katalogtabellen und gespeicherte JSON-Daten nicht löschen. Vorherigen Anwendungscode ausrollen; die neuen Katalogdaten bleiben für eine erneute Bereitstellung erhalten.

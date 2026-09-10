@@ -10,11 +10,18 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  const page=await context.newPage();await page.goto('http://nav.test/fixture');await page.waitForFunction(()=>document.querySelector('.w-navbar-dropdown').classList.contains('uk-drop'));
  assert.ok(await page.locator('.w-submenu-item').count()>50,'Real full navigation rendered');
  assert.equal(await page.locator('.w-submenu-item').evaluateAll(rows=>rows.every(row=>{const links=row.querySelectorAll(':scope > a');return links.length===2&&links[0].href===links[1].href&&!links[0].target&&links[1].target==='_blank'&&links[1].rel==='noopener';})),true);
+ for(const [href,label] of Object.entries({'/admin/offers/price-requests/create':'Neue Anfrage','/admin/settings/sales-assignments':'AD-Zuordnungen','/admin/sales-assignment-requests':'AD-Änderungen','/admin/settings/shippingnet-companies':'SN-Abgleich','/admin/settings/sea-freight':'Seefracht','/admin/settings/intermodal':'Intermodal'})){
+  assert.deepEqual(await page.locator('a.w-submenu-link[href="'+href+'"]').allTextContents(),[label,label],'Short label on desktop and mobile');
+  assert.deepEqual(await page.locator('a.w-submenu-new-tab[href="'+href+'"]').evaluateAll(els=>els.map(e=>e.getAttribute('aria-label'))),[label+' – In neuem Tab öffnen',label+' – In neuem Tab öffnen']);
+ }
  assert.equal(await page.locator('[href="/admin/logout"].w-submenu-new-tab').count(),0);
+ await page.locator('.w-settings-dropdown a.w-submenu-link[href="/admin/networks"] [uk-icon=lock] svg').waitFor({state:'attached'});
+ assert.equal(await page.locator('a.w-submenu-link[href="/admin/networks"] [uk-icon=lock] svg').count(),2,'Security icon rendered on desktop and mobile');
  const header=page.locator('.uk-navbar-nav');await page.mouse.move(0,800);await header.locator(':scope > li > a[href="/admin/customers"]').hover();
  const menu=page.locator('.w-navbar-dropdown').filter({has:page.locator('a.w-submenu-link[href="/admin/customers"]')});await menu.waitFor({state:'visible'});
  const icon=menu.locator('a.w-submenu-new-tab[href="/admin/customers"]');
  await icon.locator('svg').waitFor();
+ assert.equal(await icon.evaluate(e=>{const s=getComputedStyle(e);return ['borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth'].every(k=>s[k]==='0px')&&s.boxShadow==='none'&&s.backgroundColor==='rgba(0, 0, 0, 0)';}),true,'Lightweight icon has no border, shadow or permanent background');
  const row=await icon.locator('..').boundingBox();const button=await icon.boundingBox();assert.ok(Math.abs(row.x+row.width-button.x-button.width)<1,'Icon aligned at far right');
  assert.ok(button.width>=36&&button.height>=36,'Separate comfortable target');
  const newPage=context.waitForEvent('page');await icon.click();const popup=await newPage;await popup.waitForLoadState();assert.equal(new URL(popup.url()).pathname,'/admin/customers');assert.equal(await popup.evaluate(()=>window.opener),null);await popup.close();
@@ -22,7 +29,9 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await page.mouse.move(0,800);await header.locator(':scope > li > a[href="/admin/customers"]').hover();await menu.screenshot({animations:'disabled',path:'/tmp/weconnect-submenu-customers.png'});
  await menu.locator('a.w-submenu-link[href="/admin/customers"]').click();await page.waitForURL('**/admin/customers');assert.equal(context.pages().length,1,'Text opens same tab');
  await page.goto('http://nav.test/fixture');await page.waitForFunction(()=>document.querySelector('.w-navbar-dropdown').classList.contains('uk-drop'));await page.mouse.move(0,800);await header.locator(':scope > li > a[href="/admin/offers?scope=mine"]').hover();
- await page.locator('.wc-nav-mega--offers').waitFor({state:'visible'});await page.locator('.wc-nav-mega--offers').screenshot({animations:'disabled',path:'/tmp/weconnect-submenu-offers.png'});
+ await page.locator('.wc-nav-mega--offers').waitFor({state:'visible'});const columns=await page.locator('.wc-nav-mega--offers .wc-nav-mega__section').evaluateAll(els=>els.map(e=>({bottom:e.getBoundingClientRect().bottom,last:e.querySelector('li:last-child').getBoundingClientRect().bottom,border:getComputedStyle(e).borderLeftWidth})));
+ assert.ok(columns.every(c=>Math.abs(c.bottom-columns[0].bottom)<1),'Submenu dividers extend to equal column bottoms');assert.ok(columns.slice(1).every(c=>c.border==='1px'),'Existing vertical dividers retained');assert.ok(Math.abs(Math.max(...columns.map(c=>c.last))-columns[0].bottom)<1,'Dividers reach the last row of longest column');
+ await page.locator('.wc-nav-mega--offers').screenshot({animations:'disabled',path:'/tmp/weconnect-submenu-offers.png'});
  await page.mouse.move(0,800);await header.locator(':scope > li > a[href="/admin/settings/offers"]').hover();await page.locator('.w-settings-dropdown').waitFor({state:'visible'});
  assert.equal(await page.locator('.w-settings-dropdown .w-submenu-item').evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1)),true,'Long settings labels fit');
  await page.locator('.w-settings-dropdown').screenshot({animations:'disabled',path:'/tmp/weconnect-submenu-settings.png'});

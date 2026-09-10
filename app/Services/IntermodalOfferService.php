@@ -147,6 +147,8 @@ final class IntermodalOfferService
         return [
             'title'=>'Intermodale Zustellung',
             'description'=>'',
+            'show_map_pdf'=>true,
+            'rail_connection'=>[],
             'stops'=>[
                 'pickup'=>IntermodalOfferService::emptyStation('pickup'),
                 'road_to_rail'=>IntermodalOfferService::emptyStation('road_to_rail'),
@@ -232,24 +234,10 @@ final class IntermodalOfferService
     }
     
     public static function dataFromPost(array $existing = []): array {
-        $data = IntermodalOfferService::effectiveData($existing);
-        $data['title'] = trim((string)($_POST['intermodal_title'] ?? ($data['title'] ?? 'Intermodale Zustellung'))) ?: 'Intermodale Zustellung';
-        $data['description'] = trim((string)($_POST['intermodal_description'] ?? ($data['description'] ?? '')));
-        $data['stops']['pickup'] = IntermodalOfferService::stationFromPost('intermodal_pickup', 'pickup', $data['stops']['pickup'] ?? []);
-        $data['stops']['delivery'] = IntermodalOfferService::stationFromPost('intermodal_delivery', 'delivery', $data['stops']['delivery'] ?? []);
-        foreach (['road_to_rail'=>'intermodal_road_to_rail_terminal_id','rail_to_road'=>'intermodal_rail_to_road_terminal_id'] as $type=>$field) {
-            $terminalId = (int)($_POST[$field] ?? 0);
-            if ($terminalId > 0 && ($terminal = IntermodalOfferService::terminalById($terminalId))) {
-                $station = IntermodalOfferService::stationFromTerminal($terminal, $type);
-                $station['notes'] = trim((string)($_POST['intermodal_'.$type.'_notes'] ?? ($station['notes'] ?? '')));
-                $data['stops'][$type] = $station;
-            } else {
-                $data['stops'][$type] = IntermodalOfferService::emptyStation($type);
-            }
-        }
-        return $data;
+        return (new IntermodalBlockService())->saveData(Database::pdo(), $existing, $_POST);
     }
     
+
     public static function countryOptions(): array {
         return ['DE'=>'Deutschland','AT'=>'Österreich','PL'=>'Polen','RS'=>'Serbien'];
     }

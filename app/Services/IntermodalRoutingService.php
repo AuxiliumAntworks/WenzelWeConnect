@@ -15,7 +15,7 @@ final class IntermodalRoutingService
         $address = trim(preg_replace('/\s+/u', ' ', $address) ?? $address);
         $countryCode = strtolower(substr(trim($countryCode), 0, 2));
         if ($address === '') { return ['ok'=>false, 'message'=>'Keine Adresse für die Geokodierung übergeben.']; }
-        $countryCodes = in_array($countryCode, ['de','at','pl','rs'], true) ? $countryCode : 'de,at,pl,rs';
+        $countryCodes = preg_match('/^[a-z]{2}$/', $countryCode) ? $countryCode : '';
         $cacheKey = sha1(mb_strtolower($address.'|'.$countryCodes, 'UTF-8'));
         try {
             $pdo = Database::pdo();
@@ -110,7 +110,7 @@ final class IntermodalRoutingService
         $query = trim(preg_replace('/\s+/u', ' ', $query) ?? $query);
         $countryCode = strtolower(substr(trim($countryCode), 0, 2));
         if (mb_strlen($query, 'UTF-8') < 3) { return ['ok'=>false, 'message'=>'Bitte mindestens 3 Zeichen für die Suche eingeben.']; }
-        $countryCodes = in_array($countryCode, ['de','at','pl','rs'], true) ? $countryCode : 'de,at,pl,rs';
+        $countryCodes = preg_match('/^[a-z]{2}$/', $countryCode) ? $countryCode : '';
         $cacheKey = sha1(mb_strtolower($query.'|'.$countryCodes.'|search-v2', 'UTF-8'));
         try {
             $pdo = Database::pdo();

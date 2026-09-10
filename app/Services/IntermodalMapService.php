@@ -28,14 +28,32 @@ final class IntermodalMapService
     
     public static function orderedStations(array $rawData): array {
         $data = IntermodalOfferService::effectiveData($rawData);
-        return [
-            ['idx'=>1,'key'=>'pickup','label'=>'Ladestelle','mode_after'=>'road','station'=>$data['stops']['pickup'] ?? []],
-            ['idx'=>2,'key'=>'road_to_rail','label'=>'LKW → Schiene','mode_after'=>'rail','station'=>$data['stops']['road_to_rail'] ?? []],
-            ['idx'=>3,'key'=>'rail_to_road','label'=>'Schiene → LKW','mode_after'=>'road','station'=>$data['stops']['rail_to_road'] ?? []],
-            ['idx'=>4,'key'=>'delivery','label'=>'Abladeort','mode_after'=>'','station'=>$data['stops']['delivery'] ?? []],
-        ];
+        $rows=[['key'=>'pickup','label'=>'Ladestelle','mode_after'=>'road','station'=>$data['stops']['pickup']]];
+        $connection=$data['rail_connection'] ?? [];
+        if (self::hasFixedRailRoute($data)) {
+            foreach ($connection['terminals'] as $i=>$terminal) {
+                $last=$i===count($connection['terminals'])-1;
+                $rows[]=['key'=>'terminal_'.$i,'label'=>$i===0?'Abgangsterminal':($last?'Zielterminal':'Zwischenterminal'),
+                    'mode_after'=>$last?'road':'rail','station'=>$terminal,
+                    'rail_coords'=>$last?[]:$connection['segments'][$i]['coords']];
+            }
+        } else {
+            $rows[]=['key'=>'road_to_rail','label'=>'Abgangsterminal','mode_after'=>'rail','station'=>$data['stops']['road_to_rail']];
+            $rows[]=['key'=>'rail_to_road','label'=>'Zielterminal','mode_after'=>'road','station'=>$data['stops']['rail_to_road']];
+        }
+        $rows[]=['key'=>'delivery','label'=>'Abladeort','mode_after'=>'','station'=>$data['stops']['delivery']];
+        foreach ($rows as $i=>&$row) { $row['idx']=$i+1; } unset($row);
+        return $rows;
     }
-    
+
+    public static function hasFixedRailRoute(array $rawData): bool {
+        $data=IntermodalOfferService::effectiveData($rawData);
+        $route=$data['rail_connection'] ?? [];
+        if (empty($route['segments']) || count($route['terminals'] ?? []) !== count($route['segments'])+1) { return false; }
+        foreach ($route['segments'] as $segment) { if (!IntermodalRailGeometry::complete($segment['coords'] ?? [])) { return false; } }
+        return true;
+    }
+
     public static function mapPoints(array $rawData): array {
         $out = [];
         foreach (IntermodalMapService::orderedStations($rawData) as $i=>$row) {
@@ -48,6 +66,7 @@ final class IntermodalMapService
                 'key'=>(string)$row['key'],
                 'label'=>(string)$row['label'],
                 'mode_after'=>(string)$row['mode_after'],
+                'rail_coords'=>$row['rail_coords'] ?? [],
                 'name'=>$name,
                 'address'=>$address,
                 'lat'=>$point ? $point[0] : null,
@@ -502,7 +521,7 @@ final class IntermodalMapService
     // Baut aus den Overpass-Way-Geometrien einen Graphen und sucht per Dijkstra den
     // kürzesten Pfad entlang des tatsächlichen Schienennetzes. Rein defensiv: jede
     // Größen-/Zeitüberschreitung bricht mit leerem Ergebnis ab, der Aufrufer fällt
-    // dann auf die bisherige Luftlinie zurück statt die PDF-Erzeugung zu blockieren.
+    // dann keinen Vorschlag, statt fehlende Schienenverbindungen zu erfinden.
     public static function pdfRailGraphShortestPath(array $elements, float $fromLat, float $fromLng, float $toLat, float $toLng): array {
         if (!$elements || count($elements) > 20000) { return []; }
     
@@ -511,10 +530,11 @@ final class IntermodalMapService
         foreach ($elements as $el) {
             if (($el['type'] ?? '') !== 'way' || !is_array($el['geometry'] ?? null)) { continue; }
             $prevKey = null; $prevLat = null; $prevLon = null;
-            foreach ($el['geometry'] as $pt) {
-                if (!isset($pt['lat'], $pt['lon'])) { continue; }
+            foreach ($el['geometry'] as $pointIndex=>$pt) {
+                if (!isset($pt['lat'], $pt['lon'])) { $prevKey=null; continue; }
                 $lat = round((float)$pt['lat'], 6); $lon = round((float)$pt['lon'], 6);
-                $k = $lat . ',' . $lon;
+                // Equal coordinates alone do not prove a rail junction (bridges/tunnels).
+                $k = isset($el['nodes'][$pointIndex]) ? 'node:'.(string)$el['nodes'][$pointIndex] : $lat . ',' . $lon;
                 $nodeCoord[$k] = [$lat, $lon];
                 if ($prevKey !== null) {
                     $wkm = IntermodalMapService::haversineKm($prevLat, $prevLon, $lat, $lon);
@@ -583,11 +603,11 @@ final class IntermodalMapService
     // echten Strecke von der Luftlinie zu verkraften). Findet Stufe 1 wegen
     // lückenhaftem "usage"-Tagging keine Verbindung, folgt ein zweiter Versuch mit
     // einem schmaleren Korridor ohne dieses Tag. Beide Stufen sind reine
-    // Bonus-Optik: schlägt auch Stufe 2 fehl, bleibt es bei der Luftlinie.
+    // Vorschlagsermittlung: schlägt auch Stufe 2 fehl, gibt es keinen Verlauf.
     public static function pdfRailRoutePath(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
         // Jenseits von ~700 km Luftlinie würde selbst der schmalere Korridor aus
         // Stufe 2 durch dicht befahrene Regionen (z.B. Deutschland) zu große
-        // Antworten liefern; darüber bleibt es bei der Luftlinie (wie zuvor).
+        // Antworten liefern; darüber wird kein automatischer Vorschlag geliefert.
         $directKm = IntermodalMapService::haversineKm($fromLat, $fromLng, $toLat, $toLng);
         if ($directKm > 700) { return []; }
     
@@ -610,7 +630,7 @@ final class IntermodalMapService
     public static function pdfRailRouteCachePath(float $fromLat, float $fromLng, float $toLat, float $toLng): string {
         $dir = IntermodalMapService::pdfMapStorageRoot() . '/rail-routes';
         if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
-        $key = sha1(sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
+        $key = sha1('continuous-rail-v2|'.sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
         return $dir . '/' . $key . '.json';
     }
     
@@ -691,14 +711,14 @@ final class IntermodalMapService
     }
     
     // Ermittelt für einen Punkt alle hinterlegten Linien, denen er nahe genug
-    // (<=10 km) liegt, samt Position darauf.
+    // (<=1 km) liegt, samt Position darauf.
     public static function pdfRailMatchingLines(float $lat, float $lng): array {
         $matches = [];
         foreach (IntermodalMapService::pdfRailStaticLines() as $key => $line) {
             $poly = $line['path'] ?? [];
             if (count($poly) < 2) { continue; }
             $p = IntermodalMapService::projectPointOntoPolyline($lat, $lng, $poly);
-            if ($p !== null && $p['distanceKm'] <= 10.0) {
+            if ($p !== null && $p['distanceKm'] <= 1.0) {
                 $matches[$key] = ['position' => $p['position'], 'distanceKm' => $p['distanceKm'], 'poly' => $poly];
             }
         }
@@ -720,7 +740,7 @@ final class IntermodalMapService
         foreach ($fromMatches as $key => $fm) {
             if (isset($toMatches[$key])) {
                 $sub = IntermodalMapService::pdfRailTrimPolyline($fm['poly'], $fm['position'], $toMatches[$key]['position']);
-                if ($sub) { return $sub; }
+                if (IntermodalRailGeometry::complete($sub)) { return $sub; }
             }
         }
     
@@ -744,20 +764,23 @@ final class IntermodalMapService
         $legA = IntermodalMapService::pdfRailTrimPolyline($fm['poly'], $fm['position'], $hubPosFrom);
         $legB = IntermodalMapService::pdfRailTrimPolyline($tm['poly'], $hubPosTo, $tm['position']);
         if (count($legA) < 2 || count($legB) < 2) { return []; }
-        array_pop($legA); // Duplikat des gemeinsamen Knotenpunkts vermeiden
-        return array_merge($legA, $legB);
+        $lastA=$legA[count($legA)-1]; $firstB=$legB[0];
+        if (self::haversineKm($lastA[0],$lastA[1],$firstB[0],$firstB[1])>0.25) { return []; }
+        if ($lastA===$firstB) { array_pop($legA); }
+        $joined=array_merge($legA,$legB);
+        return IntermodalRailGeometry::complete($joined) ? $joined : [];
     }
     
     public static function pdfRailRouteGeometry(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
         $static = IntermodalMapService::pdfRailStaticRoute($fromLat, $fromLng, $toLat, $toLng);
-        if ($static) { return $static; }
+        if (IntermodalRailGeometry::complete($static)) { return $static; }
     
         $path = IntermodalMapService::pdfRailRouteCachePath($fromLat, $fromLng, $toLat, $toLng);
         if (is_file($path)) {
             $cached = json_decode((string)file_get_contents($path), true);
             if (is_array($cached) && array_key_exists('coords', $cached)) {
                 $fresh = !empty($cached['coords']) || ((int)($cached['ts'] ?? 0) > (time() - 3600));
-                if ($fresh) { return $cached['coords']; }
+                if ($fresh && IntermodalRailGeometry::complete($cached['coords'])) { return $cached['coords']; }
             }
         }
         try {
@@ -766,6 +789,7 @@ final class IntermodalMapService
             error_log('offer intermodal rail route failed: ' . $e->getMessage());
             $coords = [];
         }
+        if (!IntermodalRailGeometry::complete($coords)) { $coords=[]; }
         @file_put_contents($path, json_encode(['ts' => time(), 'coords' => $coords], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         return $coords;
     }
@@ -776,7 +800,7 @@ final class IntermodalMapService
         if (!$valid) { return null; }
     
         // Für Straßensegmente die tatsächliche OSRM-Route und für Schienensegmente
-        // den realen Gleisverlauf (via Overpass) laden, damit die Karte dem echten
+        // den gespeicherten Gleisverlauf laden, damit die Karte dem echten
         // Verkehrsweg folgt statt einer Luftlinie zwischen den Stationen.
         for ($i = 0; $i < count($points) - 1; $i++) {
             if (empty($points[$i]['has_coords']) || empty($points[$i + 1]['has_coords'])) { continue; }
@@ -786,16 +810,9 @@ final class IntermodalMapService
             if ($mode === 'road') {
                 $coords = IntermodalMapService::pdfRoadRouteGeometry($fromLat, $fromLng, $toLat, $toLng);
             } elseif ($mode === 'rail') {
-                $coords = IntermodalMapService::pdfRailRouteGeometry($fromLat, $fromLng, $toLat, $toLng);
+                $coords = $points[$i]['rail_coords'] ?? [];
             } else {
                 continue;
-            }
-            if (count($coords) > 240) {
-                $step = count($coords) / 240;
-                $decimated = [];
-                for ($k = 0.0; $k < count($coords) - 1; $k += $step) { $decimated[] = $coords[(int)round($k)]; }
-                $decimated[] = $coords[count($coords) - 1];
-                $coords = $decimated;
             }
             $points[$i]['segment_route'] = $coords;
         }
@@ -938,8 +955,7 @@ final class IntermodalMapService
                 $pts = [];
                 foreach ($routePx as $rp) { $pts[] = round((float)$rp[0], 1) . ',' . round((float)$rp[1], 1); }
                 $svg .= '<polyline points="'.implode(' ', $pts).'" fill="none" stroke="'.$color.'" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"'.$dash.' />';
-            } else {
-                $svg .= '<line x1="'.round((float)$a['x'], 1).'" y1="'.round((float)$a['y'], 1).'" x2="'.round((float)$b['x'], 1).'" y2="'.round((float)$b['y'], 1).'" stroke="'.$color.'" stroke-width="7" stroke-linecap="round"'.$dash.' />';
+
             }
         }
         foreach ($points as $p) {

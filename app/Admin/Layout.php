@@ -499,7 +499,7 @@ final class Layout
             ],
             'Preisanfragen' => [
                 ['/admin/offers/price-requests', 'Preisanfragen', 'comments'],
-                ['/admin/offers/price-requests/create', 'Neue Preisanfrage', 'plus-circle'],
+                ['/admin/offers/price-requests/create', 'Neue Anfrage', 'plus-circle'],
             ],
             'Ausschreibungen' => $tenderItems,
         ];
@@ -531,8 +531,9 @@ final class Layout
                 ['/admin/settings/text-templates', 'Mustertexte', 'file-edit'],
                 ['/admin/settings/services', 'Leistungen', 'cog'],
                 ['/admin/settings/service-categories', 'Leistungskategorien', 'tag'],
+                ['/admin/settings/sea-freight', 'Seefracht', 'world'],
                 ['/admin/settings/warehouse-logistics', 'Lagerlogistik', 'home'],
-                ['/admin/settings/intermodal-terminals', 'Intermodal-Umschlagplätze', 'location'],
+                ['/admin/settings/intermodal', 'Intermodal', 'location'],
                 ['/admin/settings/freight-import', 'Frachtkosten-Import', 'upload'],
                 ['/admin/offers/surcharges/', 'Zuschläge', 'bolt'],
                 ['/admin/settings/price-adjustments', 'Preiswartung', 'refresh'],
@@ -564,20 +565,20 @@ final class Layout
                 ['/admin/vat-checks', 'UID-Prüfberichte', 'file-text'],
                 ['/admin/system/mssql-contacts', 'MSSQL-Datenbank', 'database'],
                 ['/admin/system/mssql-drivers', 'MSSQL-Treiberprüfung', 'cog'],
-                ['/admin/networks', 'Sicherheit', 'shield'],
+                ['/admin/networks', 'Sicherheit', 'lock'],
                 ['/admin/settings/trusted-networks#browser-test-access', 'Browser-Testzugang', 'link'],
                 ['/admin/settings/help', 'Hilfesystem', 'question'],
                 ['/admin/settings/logging', 'Änderungsprotokoll', 'history'],
                 ['/admin/settings/improvement-suggestions', 'Verbesserungsvorschläge', 'comments'],
                 ['/admin/system/cron-jobs', 'Cronjobs', 'clock'],
                 ['/admin/settings/backups', 'Backups', 'cloud-upload'],
-                ['/admin/settings/shippingnet-companies', 'Shipping.net-Unternehmensabgleich', 'database'],
+                ['/admin/settings/shippingnet-companies', 'SN-Abgleich', 'database'],
                 ['/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check'],
                 ['/admin/system', 'Systemstatus', 'server'],
             ],
         ];
-        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/sales-assignments', 'Außendienst-Zuordnungen', 'users']; }
-        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/sales-assignment-requests', 'Außendienst-Änderungsanforderungen', 'users']; }
+        if (Auth::isSuperadmin()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/sales-assignments', 'AD-Zuordnungen', 'users']; }
+        if (\App\Services\SalesAssignmentPolicy::canManage()) { $settingsSections['Kontakte & Kommunikation'][] = ['/admin/sales-assignment-requests', 'AD-Änderungen', 'users']; }
         if (Auth::can('customer_tags.manage')) {
             $settingsSections['Kontakte & Kommunikation'][] = ['/admin/settings/customer-tags', 'Unternehmens-Tags', 'tag'];
         }

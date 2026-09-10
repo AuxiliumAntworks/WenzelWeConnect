@@ -2124,7 +2124,7 @@
   display: grid !important;
   grid-template-columns: minmax(14rem, 1.15fr) minmax(12rem, 0.85fr) minmax(15rem, 1.1fr) !important;
   gap: var(--wc-space-5) !important;
-  align-items: start;
+  align-items: stretch;
   width: 100%;
 }
 

@@ -367,31 +367,12 @@ final class OfferBlockCatalogActionService
                 'default_edit_status' => \App\Services\OfferBlockEditStatusService::normalize($_POST['default_edit_status'] ?? 'open'),
             ];
             if (\App\Services\OfferBlockEditorRegistry::kind($editBlock) === 'sea_freight') {
-                $seaDefinitions = array_key_exists('sea_extra_definitions', $_POST)
-                    ? SeaFreightOfferService::definitionsFromPost($_POST['sea_extra_definitions'])
-                    : SeaFreightOfferService::definitionsFromBlock($editBlock);
-                $existingSeaData = isset($existingDefaultData['sea_freight']) && is_array($existingDefaultData['sea_freight'])
+                // Sea-freight catalogs are maintained on their own settings page.
+                // General block edits must preserve them, including explicitly empty lists.
+                $defaultData['editor'] = 'sea_freight';
+                $defaultData['sea_freight'] = isset($existingDefaultData['sea_freight']) && is_array($existingDefaultData['sea_freight'])
                     ? $existingDefaultData['sea_freight']
                     : [];
-                unset($existingSeaData['extra_definitions']);
-                $existingSeaData['carrier_options'] = isset($_POST['sea_carrier_options_present'])
-                    ? SeaFreightOfferService::carrierOptionsFromPost($_POST['sea_carrier_options'] ?? [])
-                    : SeaFreightOfferService::carrierOptions($existingSeaData['carrier_options'] ?? null);
-                $existingSeaData['incoterm_definitions'] = isset($_POST['sea_incoterm_definitions_present'])
-                    ? SeaFreightOfferService::incotermDefinitionsFromPost($_POST['sea_incoterm_definitions'] ?? [])
-                    : SeaFreightOfferService::incotermDefinitions($existingSeaData['incoterm_definitions'] ?? null);
-                if (isset($_POST['sea_default_incoterm_legend_setting_present'])) {
-                    $existingSeaData['show_incoterm_legend_pdf'] = isset($_POST['sea_default_show_incoterm_legend_pdf']);
-                } elseif (!array_key_exists('show_incoterm_legend_pdf', $existingSeaData)) {
-                    $existingSeaData['show_incoterm_legend_pdf'] = true;
-                }
-                $defaultData['editor'] = 'sea_freight';
-                $defaultData['sea_freight'] = SeaFreightOfferService::effectiveData(
-                    $existingSeaData,
-                    (string)($existingSeaData['valid_until'] ?? ''),
-                    $seaDefinitions
-                );
-                $defaultData['sea_freight']['extra_definitions'] = $seaDefinitions;
             }
             if ($id > 0) {
                 $postedBlockName = trim((string)($_POST['block_name'] ?? ''));

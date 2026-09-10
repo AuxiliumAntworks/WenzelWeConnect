@@ -796,8 +796,8 @@ HTML;
         echo \App\Views\OfferWarehouseRenderer::formHtml((isset($blockData['warehouse']) && is_array($blockData['warehouse'])) ? $blockData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($blockData));
     }
     if ($editorKind === 'intermodal_route') {
-        \App\Services\IntermodalOfferService::schemaEnsure($pdo);
-        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData);
+        if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert">'.e($intermodalError).'</div></div>'; }
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, $intermodalConnections ?? [], $countryOptions, isset($intermodalError) ? $_POST : []);
     }
     if ($editorKind === 'sea_freight') {
         $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);

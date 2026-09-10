@@ -165,9 +165,9 @@ if (str_contains($settings, 'name="sea_default_show_incoterm_legend_pdf" value="
 }
 
 $root = dirname(__DIR__);
-$catalogAction = (string)file_get_contents($root.'/app/Services/OfferBlockCatalogActionService.php');
+$catalogAction = (string)file_get_contents($root.'/app/Services/SeaFreightSettingsService.php');
 $blockSave = (string)file_get_contents($root.'/app/Services/OfferBlockEditSaveService.php');
-$settingsView = (string)file_get_contents($root.'/app/Views/settings/blocks.php');
+$settingsView = (string)file_get_contents($root.'/app/Views/settings/sea-freight.php');
 foreach ([
     'SeaFreightOfferService::definitionsFromPost' => $catalogAction,
     'SeaFreightOfferService::carrierOptionsFromPost' => $catalogAction,

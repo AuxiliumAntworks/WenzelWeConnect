@@ -143,6 +143,10 @@ final class OfferBlockEditSaveService
                 ? !empty($_POST['spot_show_ftl_total_price_pdf'])
                 : (bool)$existingSpotPdfTotalSettings['ftl'];
     
+            $intermodalData = ($saveEditorKind === 'intermodal_route' || isset($_POST['intermodal_form_present']))
+                ? (new IntermodalBlockService())->saveData($pdo, $existingData['intermodal'] ?? $existingData, $_POST)
+                : IntermodalOfferService::effectiveData($existingData['intermodal'] ?? $existingData);
+
             $dataJson = [
                 'amount' => isset($_POST['amount']) ? trim((string)$_POST['amount']) : ($existingData['amount'] ?? ''),
                 'percent' => isset($_POST['percent']) ? trim((string)$_POST['percent']) : ($existingData['percent'] ?? ''),
@@ -195,9 +199,7 @@ final class OfferBlockEditSaveService
                 'warehouse' => ($saveEditorKind === 'warehouse_logistics' || isset($_POST['warehouse_form_present']))
                     ? \App\Services\OfferWarehouseService::dataFromPost($_POST, \App\Services\OfferWarehouseService::effectiveData($existingData))
                     : (isset($existingData['warehouse']) && is_array($existingData['warehouse']) ? $existingData['warehouse'] : \App\Services\OfferWarehouseService::effectiveData($existingData)),
-                'intermodal' => ($saveEditorKind === 'intermodal_route' || isset($_POST['intermodal_form_present']))
-                    ? \App\Services\IntermodalOfferService::dataFromPost($existingData['intermodal'] ?? $existingData)
-                    : (isset($existingData['intermodal']) && is_array($existingData['intermodal']) ? \App\Services\IntermodalOfferService::effectiveData($existingData['intermodal']) : \App\Services\IntermodalOfferService::effectiveData($existingData)),
+                'intermodal' => $intermodalData,
                 'page_break_before' => (bool)$pageBreakBefore,
                 'page_break_after' => (bool)$pageBreakAfter,
                 'page_break_mode' => $pageBreakMode,
@@ -237,7 +239,7 @@ final class OfferBlockEditSaveService
     
             if ($saveEditorKind === 'intermodal_route') {
                 $dataJson['editor'] = 'intermodal_route';
-                $dataJson['intermodal'] = \App\Services\IntermodalOfferService::dataFromPost($existingData['intermodal'] ?? $existingData);
+                $dataJson['intermodal'] = $intermodalData;
             }
 
             if ($saveEditorKind === 'sea_freight') {

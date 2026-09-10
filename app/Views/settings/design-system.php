@@ -206,6 +206,8 @@ use App\Admin\Ui;
                 <li>Der Bereich bündelt Identität, Status, wenige Kernfakten und die häufigsten Aktionen; längere Inhalte bleiben außerhalb.</li>
                 <li>Pro Seite gibt es höchstens einen Fokusbereich. Er ersetzt weder den Seiten-Header noch den Filterbereich.</li>
                 <li>Primäraktionen sind grün, sekundäre Aktionen weiß. Administrative oder seltene Aktionen gehören in ein Mehr-Menü.</li>
+                <li>Vertikale Trennlinien in mehrspaltigen Untermenüs reichen bis zur letzten Zeile der längsten Spalte. Einspaltige Menüs haben keine vertikalen Trennlinien.</li>
+                <li>„In neuem Tab öffnen“ steht rechts im Untermenü als randloses Icon ohne Schatten oder dauerhafte Hintergrundfläche. Dezentes Hover, sichtbarer Tastaturfokus und ausreichend große Klickflächen bleiben erhalten.</li>
                 <li>Auf Mobilgeräten stehen Inhalt und Aktionen untereinander; alle Bedienelemente behalten mindestens 44 px Klickhöhe.</li>
             </ul>
         </section>

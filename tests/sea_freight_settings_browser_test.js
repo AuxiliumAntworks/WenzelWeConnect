@@ -1,0 +1,36 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');const path=require('node:path');const {execFileSync}=require('node:child_process');const {chromium}=require('playwright');
+(async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));let submission;
+ await page.route('**/*',route=>{const url=new URL(route.request().url());
+  if(route.request().method()==='POST'){submission=new URLSearchParams(route.request().postData());return route.fulfill({contentType:'text/html',body:'Gespeichert'});}
+  if(url.pathname==='/fixture')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/sea_freight_settings_page.php')])});
+  const file=path.join(__dirname,'../public',url.pathname);if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});return route.abort();
+ });
+ await page.goto('http://sea-settings.test/fixture');
+ await page.locator('[data-sea-carrier-add]').click();
+ await page.locator('[data-sea-carrier-row]').last().locator('input[type=text]').fill('Österreich Carrier');
+ const carrierCount=await page.locator('[data-sea-carrier-row]').count();
+ await page.locator('[data-sea-carrier-row]').first().locator('[data-sea-catalog-remove]').click();
+ assert.equal(await page.locator('[data-sea-carrier-row]').count(),carrierCount-1);
+ await page.locator('[data-sea-incoterm-add]').click();
+ const term=page.locator('[data-sea-incoterm-row]').last();
+ await term.locator('input[name$="[code]"]').fill('XYZ');
+ await term.locator('input[name$="[description]"]').fill('Übergabe am Hafen');
+ await page.locator('[data-sea-cost-add]').click();
+ const cost=page.locator('[data-sea-cost-row]').last();
+ await cost.locator('input[name$="[title]"]').fill('Zollgebühr');
+ await cost.locator('input[name$="[value]"]').fill('42');
+ await page.locator('[name=sea_default_show_incoterm_legend_pdf]').uncheck();
+ await page.screenshot({path:'/tmp/weconnect-sea-settings-desktop.png',fullPage:true,animations:'disabled'});
+ await page.setViewportSize({width:375,height:900});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile horizontal overflow');
+ await page.screenshot({path:'/tmp/weconnect-sea-settings-mobile.png',fullPage:true,animations:'disabled'});
+ await page.getByRole('button',{name:'Seefracht-Einstellungen speichern'}).click();
+ await page.waitForURL('**/admin/settings/sea-freight');
+ assert.equal(submission.get('block_id'),'1');assert.equal(submission.get('revision'),'fixture-revision');assert.ok(submission.get('_csrf'));
+ assert.equal(submission.has('sea_default_show_incoterm_legend_pdf'),false);
+ assert.ok([...submission.values()].includes('Österreich Carrier'));assert.ok([...submission.values()].includes('Übergabe am Hafen'));assert.ok([...submission.values()].includes('Zollgebühr'));
+ assert.deepEqual(errors,[]);console.log('sea freight settings browser tests passed');
+}finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

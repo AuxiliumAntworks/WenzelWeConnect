@@ -8,6 +8,7 @@ namespace App\Auth {
         public static function user():array{return ['id'=>1,'name'=>'Test User'];}
     }
 }
+namespace App\Services { final class SalesAssignmentPolicy { public static function canManage():bool{return empty($_GET['restricted']);} } }
 namespace App\Core { final class Database { public static function pdo(): \PDO {throw new \RuntimeException('No database in navigation fixture');} } }
 namespace App\Help { final class HelpService { public static function canView(?array $user=null):bool{return empty($_GET['restricted']);} } }
 namespace {

@@ -306,6 +306,8 @@ $router->get('/admin/settings/services', [OfferSettingsController::class, 'servi
 $router->post('/admin/settings/services', [OfferSettingsController::class, 'services'], 'offers.services');
 $router->get('/admin/offers/services', [OfferSettingsController::class, 'legacyServices'], 'offers.services');
 $router->post('/admin/offers/services', [OfferSettingsController::class, 'legacyServices'], 'offers.services');
+$router->get('/admin/settings/sea-freight', [\App\Http\Controller\SeaFreightSettingsController::class, 'index'], 'offers.blocks');
+$router->post('/admin/settings/sea-freight', [\App\Http\Controller\SeaFreightSettingsController::class, 'index'], 'offers.blocks');
 $router->get('/admin/settings/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
 $router->post('/admin/settings/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
 $router->get('/admin/offers/blocks', [OfferSettingsController::class, 'blocks'], 'offers.blocks');
@@ -615,6 +617,10 @@ $router->get('/admin/settings/freight-costs', [OfferSettingsController::class, '
 $router->post('/admin/settings/freight-costs', [OfferSettingsController::class, 'offerScopedFreightNotice'], 'offers.tariffs');
 $router->get('/admin/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates');
 $router->post('/admin/settings/text-templates', [OfferSettingsController::class, 'textTemplates'], 'offers.templates');
+$router->get('/admin/settings/intermodal/proposal', [\App\Http\Controller\IntermodalSettingsController::class, 'proposal'], 'offers.templates');
+$router->get('/admin/settings/intermodal/template', [\App\Http\Controller\IntermodalSettingsController::class, 'template'], 'offers.templates');
+$router->get('/admin/settings/intermodal', [\App\Http\Controller\IntermodalSettingsController::class, 'index'], 'offers.templates');
+$router->post('/admin/settings/intermodal', [\App\Http\Controller\IntermodalSettingsController::class, 'index'], 'offers.templates');
 $router->get('/admin/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');
 $router->post('/admin/settings/intermodal-terminals', [OfferSettingsController::class, 'intermodalTerminals'], 'offers.templates');
 $router->get('/admin/settings/offer-structure', [OfferSettingsController::class, 'offerStructure'], 'settings.view');

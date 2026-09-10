@@ -1,5 +1,49 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 10.09.2026 – Intermodal: tatsächliche Gleispunkte statt langer Geraden
+
+- Ursache im vorhandenen Datensatz: In der Vorlage Belgrad–Wels wurden zwischen Bruck an der Mur und Linz zwei fehlende Abschnitte von rund 48 und 87 km durch einzelne Platzhalterpunkte überbrückt. Diese Lücken wurden mit 4.614 Punkten eines durchgehenden OSM-Schienenpfads ersetzt. Zusätzliche Vorlage **Graz Hbf → Bruck an der Mur → Linz Hbf → Wels Hbf** mit 6.704 Punkten. Die Netzgeometrie ist ein Vorschlag und ersetzt nicht die betriebliche Freigabe der gefahrenen Verbindung.
+- `intermodal-rail-lines.sources.json` dokumentiert Abrufdatum, Overpass-Abfragen, OSM-Way-/Node-IDs, Lizenz und Berechnung. Der Pfad folgt tatsächlichen OSM-Verbindungen; Anschluss-/Rangiergleise wurden bei der Ermittlung nachrangig gewichtet. Keine künstliche Verdichtung gerader Lücken.
+- Zentrale Vollständigkeitsprüfung: Abstände über 5 km zwischen benachbarten Streckenpunkten sowie ungültige Punkte verhindern Freigabe/Übernahme. Das ist eine Geometrieprüfung, keine Garantie für den betrieblich richtigen Zuglauf. Die Vorschau zeigt verbleibende Lücken offen und markiert deren Enden, statt sie mit einer Bahnlinie zu verbinden. Unvollständige Angebots-Snapshots werden als nicht verfügbare Karte kenntlich gemacht.
+- Alte Bahn-Routencaches werden durch einen neuen Cache-Schlüssel ausgeschlossen; statische, berechnete und gecachte Vorschläge werden geprüft. Zuordnung zu statischen Linien auf 1 km begrenzt; Verknüpfung verschiedener Linien nur bei übereinstimmenden Enden. Netzgraph verwendet OSM-Knoten-IDs und überbrückt keine fehlenden Geometriepunkte.
+- Deployment ohne zusätzliche Migration: Daten-/Quelldatei, Services und neues Asset `intermodal-rail-geometry.js` zusammen mit `intermodal-settings.js?v=2` bereitstellen. Bereits gespeicherte fehlerhafte Abschnitte neu laden, prüfen und speichern; vorhandene Angebots-Snapshots anschließend ausdrücklich über „Aktuelle Streckenfassung beim Speichern übernehmen“ aktualisieren. Keine unbemerkte Änderung gespeicherter Angebote.
+- Regressionen prüfen die konkreten 48-/87-km-Lücken, die korrigierte Graz–Wels-Geometrie in beiden Richtungen, alte Snapshots/Caches, fehlende OSM-Knoten und getrennte Gleiskreuzungen. Browserprüfung kontrolliert sichtbare Lücken und den vollständigen neuen Verlauf.
+
+## 10.09.2026 – Intermodal mit festen Bahnverbindungen und optionalem Kartendruck
+
+- **Einstellungen → Intermodal** verwaltet gerichtete Streckenabschnitte und deren feste Reihenfolge als Bahnverbindung. Terminals werden weiterhin zentral gepflegt; importierte GeoJSON-LineStrings, vorhandene ungeprüfte Vorlagen und einmalige Bahnnetz-Vorschläge können in einer zoombaren Karte geprüft werden. RailsMaps ist als externer Prüflink erreichbar. Nur aktive, geprüfte und anschließende Abschnitte mit aktiven Terminals werden für neue Angebotszuordnungen angeboten.
+- Migration `314_intermodal_fixed_connections.sql` legt `offer_intermodal_rail_segments` und `offer_intermodal_connections` an. Zuerst Migration ausführen, dann Controller, Services, Views und die neuen Assets `intermodal-form.js`, `intermodal-map.js`, `intermodal-settings.js` ausliefern. Einstellungen einschließlich Vorschlags-/Vorlagenabruf benötigen `offers.templates`; Mutationen prüfen CSRF und schreiben Audit-Ereignisse. Versionsprüfung verhindert das Überschreiben paralleler Katalogänderungen.
+- Im Baustein: freie Lade-/Abladeadresse mit Adresssuche und automatischer Verortung beim Speichern, Auswahl einer festen Bahnverbindung, daraus abgeleitete Abgangs-/Zielterminals und Zwischenterminals. Keine Koordinateneingabe und keine frei austauschbaren Terminals im Angebot. Länderfilter der Adresssuche ist nicht mehr auf DE/AT/PL/RS begrenzt.
+- **Karte im PDF anzeigen** ist je Angebotsbaustein schaltbar. Ausgeschaltet unterbleiben Kartenberechnung und Kartenersatztexte im PDF; Stationen und Bahnverbindung bleiben erhalten. Vorschau und PDF verwenden dieselben gespeicherten Schienenpunkte ohne pauschale Ausdünnung. Im Angebot/PDF wird keine Bahnroute neu berechnet und keine Luftlinie als Schienenverlauf verwendet. Nicht verfügbare Karten werden kenntlich gemacht.
+- Bahnverbindungen einschließlich Terminaldaten, Abschnittsversionen und Geometrien werden im Angebots-JSON gespeichert. Katalogänderungen wirken erst bei Auswahl einer anderen Verbindung oder ausdrücklichem Aktualisieren. Bestehende ungeprüfte Terminalzuordnungen bleiben bearbeitbar; auch dort kann die Karte abgeschaltet werden. Keine automatische Umdeutung alter Kartenverläufe als geprüft.
+- Tests sichern Reihenfolge, Anschlussprüfung, ungültige/ungeprüfte/inaktive Abschnitte, GeoJSON, Koordinatenübernahme, unveränderte Snapshots, ausdrückliches Aktualisieren, Kartenschalter und erhaltene Textausgabe ab. Lokale Browsertests prüfen Linienverlauf, Terminalwahl, Adresssuche, Abschnittsreihenfolge sowie Desktop/Mobil.
+
+## 10.09.2026 – Eigene Seefracht-Einstellungen
+
+- Neuer Menüpunkt **Einstellungen → Seefracht** unter „Bausteine & Kalkulation“, auch mobil und mit Neu-Tab-Icon. `/admin/settings/sea-freight` übernimmt Carrier, Abgangs-/Zielarten, separate Kosten und die Vorgabe für die Incoterm-Legende. Aus der allgemeinen Bausteinmaske entfernt.
+- Eigener Controller, Service und View; GET/POST mit `offers.blocks`, CSRF-Prüfung und Audit-Ereignis `offer.block.sea_freight.settings.updated`. Auswahl bei mehreren Seefracht-Bausteinen; bestehende Vorgaben werden direkt weiterverwendet. Kein neuer Speicherort, keine Datenmigration.
+- Speichern verändert ausschließlich die Seefracht-Vorgaben des gewählten Bibliotheksbausteins. Bestehende Angebots-Snapshots und andere Vorgaben bleiben erhalten. Allgemeine Bausteinbearbeitung übernimmt keine Seefracht-Formularwerte mehr. Leere Kosten- und Carrierlisten lassen sich bewusst speichern; bei leeren Abgangs-/Zielarten gilt weiterhin der vorhandene Standardkatalog. Schutz vor dem Überschreiben zwischenzeitlicher Änderungen.
+
+- Prüfung: Seefracht-Speicher-/Snapshot-Regressionen, bestehende Kosten-/PDF-/Zollstopp-Tests, Monolith-Architekturprüfung sowie Browsertests für Formularbedienung und Desktop-/Mobilmenü erfolgreich.
+
+## 10.09.2026 – Sicherheitsmenü mit Schloss-Icon
+
+- Nicht verfügbares UIkit-Icon `shield` beim Menüpunkt „Sicherheit“ durch das vorhandene Schloss-Icon `lock` ersetzt. Browserregression prüft die tatsächlich gerenderten SVGs im Desktop- und Mobilmenü.
+
+## 10.09.2026 – Kürzere Menübezeichnungen
+
+- Untermenüs verwenden „AD-Zuordnungen“, „AD-Änderungen“, „SN-Abgleich“ und „Neue Anfrage“ (bisher „Neue Preisanfrage“). Gilt auch mobil sowie für die zugänglichen Beschriftungen der Neu-Tab-Icons; Linkziele und Berechtigungen bleiben erhalten.
+
+## 10.09.2026 – Durchgehende Untermenü-Trennlinien
+
+- Spalten im Angebots-Untermenü werden auf die Höhe der längsten Spalte gestreckt. Vertikale Trennlinien reichen damit bis zur letzten Menüzeile; in einspaltiger Darstellung bleibt die vorhandene horizontale Trennung erhalten.
+- Vorgabe in Designrichtlinie und UI-Katalog ergänzt; Browserregression prüft gleiche Spaltenunterkanten und die Ausdehnung bis zum letzten Eintrag.
+
+## 10.09.2026 – Randlose Untermenü-Icons
+
+- „In neuem Tab öffnen“ erscheint ohne Rand, Schatten oder dauerhafte Hintergrundfläche. Dezentes Hover und sichtbarer Tastaturfokus bleiben erhalten; Klickfläche und Öffnungsverhalten unverändert.
+- Verbindliche Vorgabe in `_docs/grafik-und-designregeln.md` ergänzt, einschließlich Desktop-/Mobilgrößen und zugänglicher Beschriftung.
+
 ## 10.09.2026 – Untermenüs in neuem Tab öffnen
 
 - Untermenüeinträge in Kunden, Leads, Angeboten, Tools, Einstellungen und Benutzermenü erhalten ganz rechts ein separates UIkit-Icon `push` mit Tooltip „In neuem Tab öffnen“. Menütext und Icon sind eigenständige Links: Text öffnet im aktuellen Tab, Icon mit `target="_blank"` und `rel="noopener"`. Auch das Anfrageformular folgt dieser Aufteilung.

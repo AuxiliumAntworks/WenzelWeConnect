@@ -1,6 +1,6 @@
 # Externe Quellen und Lokal-Regel
 
-Stand: 2026-07-02
+Stand: 2026-09-10
 
 ## Grundsatz
 
@@ -28,7 +28,7 @@ in dieser Datei mit Zweck, Ausloeser und Lokal-Alternative dokumentiert werden.
 | OpenStreetMap Tiles `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | `app/Services/IntermodalMapService.php`, `app/Services/IntermodalRoutingService.php` | Kartenkacheln fuer Intermodal-Karten | Kartenansicht wird geladen | Immer extern, ausser ein eigener Tile-Server wird betrieben. Konfigurierbar ueber `intermodal_tile_url`. |
 | Nominatim `https://nominatim.openstreetmap.org/search` | `app/Services/IntermodalRoutingService.php`, `app/Services/RouteDistanceService.php` | Geocoding von Adressen | Adresssuche/Routenberechnung | Eigener Nominatim-/Geocoding-Dienst moeglich. |
 | OSRM `https://router.project-osrm.org` | `app/Services/IntermodalRoutingService.php`, `app/Http/Controller/RouteDistanceController.php`, `app/Services/RouteDistanceService.php` | Strassenrouting und Distanzen | Routenberechnung | Eigener OSRM-Server moeglich; konfigurierbar ueber `ROUTE_OSRM_BASE_URL`, `OSRM_BASE_URL` bzw. `intermodal_osrm_base_url`. |
-| Overpass API `https://overpass-api.de/api/interpreter` | `app/Services/IntermodalMapService.php` | Bahn-/Infrastrukturabfragen fuer Intermodal-PDFs | Intermodal-PDF / Bahnkorridor | Eigene Overpass-Instanz moeglich. |
+| Overpass API `https://overpass-api.de/api/interpreter` | `app/Services/IntermodalMapService.php`, `IntermodalConnectionService.php` | Ungeprüfte Bahnnetz-Vorschläge in der Streckenverwaltung; keine automatische Bahn-Neuberechnung im Angebot/PDF | Benutzeraktion „Verlauf aus Bahnnetz vorschlagen“ | Eigene Overpass-Instanz moeglich. |
 | Microsoft Login `https://login.microsoftonline.com/...` | `public/index.php` | OAuth fuer Microsoft 365 | Kalender/Mail/Profile verbinden | Fachlich extern erforderlich. |
 | Microsoft Graph `https://graph.microsoft.com/v1.0/...` | `public/index.php` | Mailversand, Kalender, Profilfoto, Shared Mailboxes | Microsoft-365-Funktionen | Fachlich extern erforderlich. |
 | VIES `https://ec.europa.eu/taxation_customs/vies/services/checkVatService` | `public/index.php`, `app/Services/ShippingnetCompanyImportService.php` | UID-/USt-Pruefung | UID-Pruefung, Firmenimport | Fachlich extern erforderlich; Ergebnisse werden im System dokumentiert/gecacht. |
@@ -39,6 +39,8 @@ in dieser Datei mit Zweck, Ausloeser und Lokal-Alternative dokumentiert werden.
 | App-Basis-URL `https://weconnect.wenzel-logistics.com` | `public/index.php`, `app/Services/ShippingnetCompanyImportService.php` | Absolute Links in Mails/Reports und User-Agent-Hinweise | Link-Erzeugung / HTTP-User-Agent | Keine externe Fremdquelle, aber als oeffentliche Basis-URL dokumentiert. |
 | Wenzel Website `https://www.wenzel-logistics.com` | `public/index.php` | Footer-/Signatur-/Platzhalter-Link | Kundenportal-Footer, Mail-Signatur | Wenzel-eigener externer Link, keine technische Abhaengigkeit. |
 | MSSQL-Kontakt-Connector `MSSQL_CONTACTS_HTTP_URL` | `public/index.php` | Externer Kontaktimport per Connector | Nur wenn konfiguriert | Muss produktiv auf einen kontrollierten internen/vertraglichen Endpunkt zeigen. |
+
+| RailsMaps `https://railsmaps.com/de/europe` | `app/Views/settings/intermodal.php` | Externe zoombare Bahnkarte zur manuellen Streckenprüfung | Nur Klick auf „Bahnnetz prüfen“, neuer Tab | Keine Einbettung und kein automatischer Import von RailsMaps-Bildern oder Kartendaten. |
 
 ## Technische URLs ohne Runtime-Verbindung
 
@@ -76,3 +78,7 @@ Treffer sind entweder zu lokalisieren oder in dieser Datei zu begruenden.
 ## Ladungssicherungsplaner (06.09.2026)
 
 Die Quellen in [trailer-ladungssicherung-grundlagen.md](trailer-ladungssicherung-grundlagen.md) werden als anklickbare fachliche Referenzen im Tool angezeigt. Neue Linkziele: `www.ris.bka.gv.at`, `eur-lex.europa.eu`, `www.bg-verkehr.de`, `auva.at`. Keine serverseitigen Abrufe, keine externen Skripte, keine Übermittlung von Ladungs- oder Fahrzeugdaten; Links öffnen erst auf Benutzeraktion.
+
+### Intermodal-Streckengeometrie, Korrektur vom 10.09.2026
+
+Die korrigierten Gleispunkte zwischen Bruck an der Mur und Linz wurden aus OpenStreetMap über die bereits dokumentierte Overpass-API abgerufen. Herkunft, Abfragen und verwendete OSM-Knoten/-Wege stehen in `app/data/intermodal-rail-lines.sources.json`; Lizenz ODbL 1.0, Attribution OpenStreetMap-Mitwirkende. Keine Datenübernahme aus RailsMaps. Die Daten sind eine Netzgeometrie, keine bestätigte Betreiberroute.
