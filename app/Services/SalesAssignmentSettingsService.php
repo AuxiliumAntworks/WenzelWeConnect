@@ -11,7 +11,7 @@ final class SalesAssignmentSettingsService
 
     public static function users(PDO $pdo): array
     {
-        return $pdo->query("SELECT id,name,email FROM users WHERE status='active' ORDER BY name,id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return $pdo->query("SELECT id,name,email,".PersonNameQueryService::columns($pdo,'users')." FROM users WHERE status='active' ORDER BY name,id")->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
     public static function config(PDO $pdo): array
     {

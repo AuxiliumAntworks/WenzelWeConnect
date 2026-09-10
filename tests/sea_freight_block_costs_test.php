@@ -27,7 +27,7 @@ foreach (['EUR 123,45','2,5 %','4 ‰ von Warenwert und Frachtkosten','nach Prü
 checkBlockCosts(str_contains($html,'EUR 91,00'), 'Relation cost preserved');
 checkBlockCosts(str_contains($html,'Dokumente &lt;Original&gt;'), 'Escaping');
 checkBlockCosts(strpos($html,'data-sea-block-costs-pdf')>strpos($html,'DAP Graz'), 'Output after relations');
-checkBlockCosts(substr_count($plain,'Separate Kosten für den gesamten Baustein')===1, 'Single heading');
+checkBlockCosts(substr_count($plain,'Separate Kosten')===1, 'Single heading');
 checkBlockCosts(str_contains(Renderer::formHtml($data),'data-sea-block-costs><input type="hidden" name="sea_block_costs_present" value="1"><details open>'), 'Reopened selection visible');
 $_POST=[];
 checkBlockCosts(Service::dataFromPost($data)['block_costs']===$data['block_costs'], 'Missing marker preserves costs');

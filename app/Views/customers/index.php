@@ -35,8 +35,10 @@ $customerSortHead = static function (string $column, string $label) use ($custom
     return '<a class="w-table-sort'.($active ? ' is-active' : '').'" href="'.e($customerSortUrl($column)).'" aria-label="'.e($label.' '.$aria).'">'.e($label).' <span uk-icon="icon: '.$icon.'; ratio: .7"></span></a>';
 };
 
+$salesContactLabels = [];
+foreach ($salesOptions as $contact) { $salesContactLabels[(int)$contact['id']] = \App\Services\PersonNameService::listLabel($contact); }
 $salesFilter = '<div><label for="customerSalesFilter">Außendienst</label><select class="uk-select" id="customerSalesFilter" name="sales_contact_id"><option value="">Alle Außendienste</option><option value="0"'.selected($salesContactId,'0').'>Ohne Zuordnung</option>';
-foreach ($salesOptions as $contact) { $salesFilter .= '<option value="'.(int)$contact['id'].'"'.selected($salesContactId,(string)$contact['id']).'>'.e((string)$contact['name'].(empty($contact['is_active'])?' (inaktiv)':'')).'</option>'; }
+foreach (\App\Services\PersonNameService::forList($salesOptions) as $contact) { $salesFilter .= '<option value="'.(int)$contact['id'].'"'.selected($salesContactId,(string)$contact['id']).'>'.e((string)$contact['name'].(empty($contact['is_active'])?' (inaktiv)':'')).'</option>'; }
 $salesFilter .= '</select></div>';
 $dateFilter = '<div><label for="customerCreatedSince">Neukunden seit Stichtag</label><input class="uk-input" id="customerCreatedSince" name="created_since" type="date" aria-describedby="customerCreatedSinceHint" value="'.e($createdSince).'"></div>';
 $tagFilter = '';
@@ -94,7 +96,7 @@ foreach ($customers as $c) {
         $customerTagHtml .= '<a class="uk-label uk-margin-small-right uk-margin-small-top" style="'.e(wenzel_tag_badge_style($rowTagColor)).'" href="'.e($tagUrl).'" title="Nach diesem Tag filtern">'.e($rowTagName).'</a>';
     }
 
-    $salesName = (string)($c['sales_contact_name'] ?? '') ?: '—';
+    $salesName = ($salesContactLabels[(int)($c['default_sales_contact_id'] ?? 0)] ?? \App\Services\PersonNameService::admin(['name'=>$c['sales_contact_name'] ?? ''])) ?: '—';
     $createdLabel = !empty($c['created_at']) ? date('d.m.Y',strtotime((string)$c['created_at'])) : '—';
     $customerDetailUrl = '/admin/customers/show?id='.$customerId;
     $customerLocation = trim(($c['zip'] ?? '').' '.($c['city'] ?? '')) ?: '—';

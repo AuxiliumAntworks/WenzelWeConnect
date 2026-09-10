@@ -242,7 +242,7 @@ final class TenderRepository
                 $cols=db_table_columns($pdo,'customer_contacts');
                 $first=isset($cols['first_name'])?'first_name':'NULL'; $last=isset($cols['last_name'])?'last_name':'NULL'; $email=isset($cols['email'])?'email':'NULL'; $pos=isset($cols['position'])?'position':'NULL';
                 $where=isset($cols['status'])?' WHERE status<>"archived"':''; $order=(isset($cols['last_name'])?'last_name,':'').(isset($cols['first_name'])?'first_name':'id');
-                $customerContacts=$pdo->query('SELECT id,customer_id,TRIM(CONCAT_WS(" ",'.$first.','.$last.')) AS name,'.$email.' AS email,'.$pos.' AS position FROM customer_contacts'.$where.' ORDER BY '.$order.' LIMIT 2000')->fetchAll() ?: [];
+                $customerContacts=$pdo->query('SELECT id,customer_id,TRIM(CONCAT_WS(" ",'.$first.','.$last.')) AS name,'.$first.' AS first_name,'.$last.' AS last_name,'.$email.' AS email,'.$pos.' AS position FROM customer_contacts'.$where.' ORDER BY '.$order.' LIMIT 2000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender customer contacts select failed: '.$e->getMessage()); }
         try {
@@ -255,7 +255,7 @@ final class TenderRepository
         try {
             if (db_table_exists($pdo,'users')) {
                 $cols=db_table_columns($pdo,'users'); $name=isset($cols['name'])?'name':(isset($cols['username'])?'username':'id'); $email=isset($cols['email'])?'email':'NULL'; $where=isset($cols['status'])?' WHERE status="active"':''; $order=isset($cols['name'])?'name':'id';
-                $users=$pdo->query('SELECT id,'.$name.' AS name,'.$email.' AS email FROM users'.$where.' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
+                $users=$pdo->query('SELECT id,'.$name.' AS name,'.$email.' AS email,'.PersonNameQueryService::columns($pdo,'users').' FROM users'.$where.' ORDER BY '.$order.' LIMIT 1000')->fetchAll() ?: [];
             }
         } catch (Throwable $e) { error_log('Tender users select failed: '.$e->getMessage()); }
         return [$customers,$customerContacts,$wenzelContacts,$users];

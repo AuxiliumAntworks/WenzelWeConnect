@@ -110,7 +110,7 @@ final class LeadOutlookInboxController extends AbstractController
             $this->convertToLead($item, $id);
         }
 
-        $users = $pdo->query('SELECT id,name FROM users WHERE status="active" ORDER BY name')->fetchAll();
+        $users = $pdo->query('SELECT id,name,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll();
         $types = $pdo->query('SELECT code,name FROM lead_types WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
         $statuses = $pdo->query('SELECT code,name FROM lead_statuses WHERE is_active=1 ORDER BY sort_order,name')->fetchAll();
 
@@ -130,7 +130,7 @@ final class LeadOutlookInboxController extends AbstractController
             echo '<option value="'.\e($status['code']).'">'.\e($status['name']).'</option>';
         }
         echo '</select></div><div class="uk-width-1-1"><label>Betreff *</label><input class="uk-input" name="subject" value="'.\e($item['subject']).'" required></div><div class="uk-width-1-1"><label for="outlookLocation">Ort *</label><div class="uk-grid-small" uk-grid><div class="uk-width-1-2@m"><select class="uk-select" id="outlookAddressPicker" disabled><option value="">Freitext verwenden</option></select></div><div class="uk-width-1-2@m"><input class="uk-input" name="location" id="outlookLocation" value="'.\e((string)($_POST['location'] ?? '')).'" placeholder="Adresse auswählen oder freien Ort eingeben"></div></div><div class="w-small w-muted uk-margin-small-top">Kundenadresse auswählen oder den Ort frei eintragen.</div></div><div class="uk-width-1-2@m"><label>Verantwortlich</label><select class="uk-select" name="responsible_user_id">';
-        foreach ($users as $user) {
+        foreach (\App\Services\PersonNameService::forList($users) as $user) {
             echo '<option value="'.(int)$user['id'].'"'.\selected((string)$item['user_id'], (string)$user['id']).'>'.\e($user['name']).'</option>';
         }
         echo '</select></div><div class="uk-width-1-4@m"><label>Beginn</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['start_at']))).'" disabled></div><div class="uk-width-1-4@m"><label>Ende</label><input class="uk-input" value="'.\e(date('d.m.Y H:i', strtotime($item['end_at']))).'" disabled></div><div class="uk-width-1-1"><label>Beschreibung</label><textarea class="uk-textarea" name="description" rows="5" data-editorjs="off">'.\e($item['body_preview']).'</textarea></div><div class="uk-width-1-1"><label>Wiedervorlage</label><input class="uk-input" type="datetime-local" name="follow_up_at"></div></div><div class="uk-margin-top uk-flex uk-flex-between"><a class="uk-button uk-button-default" href="/admin/leads/outlook-inbox">Zurück</a><button class="uk-button w-primary">Als Lead übernehmen</button></div></form>';

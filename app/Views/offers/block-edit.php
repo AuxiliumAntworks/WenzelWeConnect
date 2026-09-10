@@ -598,7 +598,7 @@ HTML;
         echo '<div class="w-actions"><a class="uk-button w-primary js-spot-search-popup" href="'.$spotSearchUrl.'" target="_blank" rel="noopener"><span uk-icon="search"></span> Schnell-Preisanfrage suchen</a></div>';
         echo '</div><div class="w-soft uk-margin-small-top" style="padding:12px 14px;border-radius:14px"><div class="w-small w-muted">Die Übernahme bringt Transportdaten, Positionen, vorhandene Positionspreise und – falls vorhanden – den Bearbeiter der Preisantwort in diesen Baustein. Bei manueller Preiseingabe kann optional ein zuständiger Disponent hinterlegt werden.</div></div>';
         echo '<div class="uk-grid-small uk-margin-top" uk-grid><div class="uk-width-1-2@m"><label><strong>Disponent suchen</strong></label><input class="uk-input" type="search" id="spotDispatcherSearch" autocomplete="off" placeholder="Name oder E-Mail durchsuchen"></div><div class="uk-width-1-2@m"><label><strong>Zuständiger Disponent (optional)</strong></label><select class="uk-select" id="spotDispatcherSelect" name="spot_dispatcher_user_id"><option value="">Kein Disponent ausgewählt</option>';
-        foreach ($spotDispatcherUsers as $dispatcherUser) {
+        foreach (\App\Services\PersonNameService::forList($spotDispatcherUsers) as $dispatcherUser) {
             $dispatcherUserId = (int)($dispatcherUser['id'] ?? 0);
             $dispatcherName = trim((string)($dispatcherUser['name'] ?? ''));
             $dispatcherEmail = trim((string)($dispatcherUser['email'] ?? ''));
@@ -713,21 +713,13 @@ HTML;
         $placeholderSource = \App\Services\OfferContactBlockService::placeholderSource($block, $blockData);
         $placeholderTitle = $placeholderSource === 'contact_persons' ? 'Ansprechpartner-Platzhalter' : ($placeholderSource === 'booking_contact' ? 'Auftragskontakt / Editorial Operations' : 'Kontakt-Platzhalter');
         $placeholderText = $placeholderSource === 'contact_persons'
-            ? 'Die Ansprechpartner werden in den Grunddaten des Angebots gewählt. Dieser Baustein regelt ausschließlich, welche Rollen im PDF ausgegeben werden.'
+            ? 'Die Ansprechpartner werden in den Grunddaten des Angebots gewählt. Auch der PDF-Andruck wird dort für das gesamte Angebot festgelegt.'
             : ($placeholderSource === 'booking_contact'
                 ? 'Kontaktdaten kommen zentral aus den Einstellungen. Headline, Hinweistext und Zusatzhinweis sind hier im Baustein wartbar.'
                 : 'Dieser Baustein ist bewusst gesperrt. Der Inhalt wird aus zentral administrierten Kontaktdaten erzeugt.');
         echo '<div class="uk-width-1-1"><div class="uk-alert-primary" uk-alert><strong>'.e($placeholderTitle).'</strong><br>'.e($placeholderText).'</div></div>';
         if ($placeholderSource === 'contact_persons') {
-            $contactOutputRoles = \App\Services\OfferContactBlockService::outputRoles($blockData);
-            echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default w-card"><div class="uk-card-body">';
-            echo '<div class="w-actionbar uk-margin-remove"><div><h3 class="w-section-title uk-margin-remove">Ausgabe im PDF</h3><p class="w-card-subtitle uk-margin-small-top">Die Zuordnung der Personen bleibt in den Angebotsgrunddaten. Nicht besetzte Rollen werden automatisch ausgelassen.</p></div><div class="w-actions"><a class="uk-button uk-button-default uk-button-small" href="/admin/offers/edit?id='.(int)$offerId.'"><span uk-icon="users"></span> Grunddaten</a></div></div>';
-            echo '<input type="hidden" name="contact_output_roles_present" value="1"><div class="uk-grid-small uk-child-width-1-2@s uk-child-width-1-4@m uk-margin-top" uk-grid>';
-            foreach (['processor'=>'Innendienst','sales'=>'Außendienst','dispatcher'=>'Disponent','area_lead'=>'Bereichsleitung'] as $outputRole => $outputLabel) {
-                echo '<div><label class="uk-card uk-card-default uk-card-body" style="display:block;padding:12px;cursor:pointer"><input class="uk-checkbox" type="checkbox" name="contact_output_roles['.e($outputRole).']" value="1"'.checked(!empty($contactOutputRoles[$outputRole])).'> <strong>'.e($outputLabel).'</strong></label></div>';
-            }
-            echo '</div>';
-            echo '</div></div></div>';
+            echo '<div class="uk-width-1-1"><a class="uk-button uk-button-default" href="/admin/offers/edit?id='.(int)$offerId.'#offer-contact-pdf"><span uk-icon="users"></span> PDF-Andruck in den Angebotsgrunddaten einstellen</a></div>';
         }
         if ($placeholderSource === 'booking_contact') {
             echo '<div class="uk-width-1-1"><label>Headline / Editorial-Titel</label><input class="uk-input" name="booking_headline" value="'.e((string)($blockData['booking_headline'] ?? '')).'" placeholder="z.B. Auftragsabwicklung"><div class="w-small w-muted">Große typografische Headline der Auftragssektion.</div></div>';

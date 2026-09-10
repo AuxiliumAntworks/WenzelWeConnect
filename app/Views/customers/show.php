@@ -236,10 +236,10 @@ if ($customerOfferContactsError!=='') { echo '<div class="uk-alert-danger" uk-al
 if (Auth::can('customers.edit')) {
     echo '<form method="post" action="/admin/customers/default-offer-contacts" class="uk-margin-top"><input type="hidden" name="_csrf" value="'.e(csrf_token()).'"><input type="hidden" name="customer_id" value="'.(int)$id.'"><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
-    foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
+    foreach (\App\Services\PersonNameService::forList($customerDefaultProcessorOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select></div>';
     echo '<div class="uk-width-1-2@m"><label>Außendienst Standard</label>'.'<select class="uk-select" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').'><option value="0">Kein Standard-Außendienst</option>';
-    foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
+    foreach (\App\Services\PersonNameService::forList($customerDefaultSalesOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($c['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
     echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div><div class="uk-width-1-1"><button class="uk-button w-primary"><span uk-icon="check"></span> Zuständigkeit speichern</button></div></div></form>';
 }
 echo '</div>';
@@ -359,10 +359,10 @@ return false;
 })();
 </script>';
 echo '<div id="customer-tab-panel-contacts" class="uk-card uk-card-default uk-card-body w-card w-tab-panel" data-customer-tab-panel="contacts" role="tabpanel" aria-labelledby="customer-tab-button-contacts" hidden><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap" style="gap:10px"><div><h3 class="uk-margin-remove">Ansprechpartner</h3><div class="w-small w-muted">Alle dem Unternehmen zugeordneten Ansprechpartner und Kontaktkanäle.</div></div><a class="uk-button uk-button-small w-primary" href="/admin/customer-contact/edit?customer_id='.$id.'"><span uk-icon="plus"></span> Ansprechpartner anlegen</a></div><div class="uk-overflow-auto uk-margin-top"><table class="uk-table uk-table-small uk-table-divider uk-table-middle"><thead><tr><th>Name</th><th>Funktion</th><th>Kontakt</th><th class="uk-text-right">Aktion</th></tr></thead><tbody>';
-foreach($contacts as $r) {
+foreach(\App\Services\PersonNameService::forList($contacts) as $r) {
     $contactStatus = strtolower(trim((string)($r['status'] ?? 'active')));
     $contactIsInactive = $contactStatus === 'inactive';
-    $contactName = trim(($r['title']?' '.$r['title']:'').' '.$r['first_name'].' '.$r['last_name']);
+    $contactName = \App\Services\PersonNameService::listLabel($r);
     $contactEmail = trim((string)($r['email'] ?? ''));
     $contactPhone = trim((string)($r['phone'] ?: ($r['mobile'] ?? '')));
     $contactChannels = [];
@@ -660,19 +660,19 @@ foreach ($customerLeads as $leadRowForFilter) {
 }
 asort($customerLeadTypeOptions, SORT_NATURAL | SORT_FLAG_CASE);
 asort($customerLeadStatusOptions, SORT_NATURAL | SORT_FLAG_CASE);
-asort($customerLeadOwnerOptions, SORT_NATURAL | SORT_FLAG_CASE);
+uasort($customerLeadOwnerOptions, [\App\Services\PersonNameService::class, 'compareLabels']);
 $customerPresentationContacts=[];
 foreach ((array)$contacts as $presentationContact) {
     $presentationEmail=trim((string)($presentationContact['email'] ?? ''));
     if ($presentationEmail==='' || filter_var($presentationEmail,FILTER_VALIDATE_EMAIL)===false) { continue; }
-    $presentationName=trim((string)($presentationContact['title'] ?? '').' '.(string)($presentationContact['first_name'] ?? '').' '.(string)($presentationContact['last_name'] ?? ''));
+    $presentationName=\App\Services\PersonNameService::listLabel($presentationContact);
     $customerPresentationContacts[]=[
         'id'=>(int)$presentationContact['id'],
         'label'=>($presentationName!=='' ? $presentationName : $presentationEmail).' · '.$presentationEmail,
         'is_primary'=>!empty($presentationContact['is_primary']),
     ];
 }
-usort($customerPresentationContacts,static fn(array $left,array $right): int => ((int)$right['is_primary'] <=> (int)$left['is_primary']) ?: strcasecmp((string)$left['label'],(string)$right['label']));
+usort($customerPresentationContacts,static fn(array $left,array $right): int => \App\Services\PersonNameService::compareLabels((string)$left['label'],(string)$right['label']));
 $customerPresentationGeneralEmail=trim((string)($c['email'] ?? ''));
 if (filter_var($customerPresentationGeneralEmail,FILTER_VALIDATE_EMAIL)===false) { $customerPresentationGeneralEmail=''; }
 $canPrepareCustomerPresentation=Auth::can('customers.edit') && Auth::can('newsletters.manage');

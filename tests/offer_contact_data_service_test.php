@@ -41,8 +41,7 @@ orderingAssertSame(['store@example.test'],array_column(Data::warehouseBookingCon
 orderingAssertSame(['store@example.test'],array_column(Data::bookingRowsForPdf(3),'email'),'Offer-specific warehouse mail did not replace central defaults.');
 orderingAssertSame([],Data::warehouseBookingContacts(0),'Invalid offer acquired warehouse contacts.');
 
-// Use the real offer profile when no offer-specific mail exists; retain the
-// existing fallback when none of the configured contacts matches that profile.
+// Missing department and warehouse mail uses the offer text, never unrelated central defaults.
 $contactPdo->exec("INSERT INTO offer_blocks (id,code,name,structure_area_key) VALUES (5,'warehouse.logistics','Lagerlogistik','warehouse_logistics')");
 logisticsTestBlock(50,'warehouse.logistics',[],0,5);
 $contactPdo->exec('UPDATE offer_block_instances SET block_id=5 WHERE id=50');
@@ -50,7 +49,7 @@ contactTestSettings(['wenzel_booking_contacts_json'=>json_encode([
     ['title'=>'Warehouse','area_name'=>'Lagerlogistik','email'=>'warehouse@example.test','is_active'=>1],
     ['title'=>'Sea','area_name'=>'Seefracht','email'=>'sea@example.test','is_active'=>1],
 ],JSON_THROW_ON_ERROR)]);
-orderingAssertSame(['warehouse@example.test'],array_column(Data::bookingRowsForPdf(5),'email'),'Offer profile did not filter central booking contacts.');
+orderingAssertSame(\App\Services\OfferBookingFallbackService::DEFAULT_TEXT,Data::bookingRowsForPdf(5)[0]['fallback_text'],'Missing booking mail must use offer fallback.');
 contactTestSettings(['wenzel_booking_contacts_json'=>'[{"title":"Sea","area_name":"Seefracht","email":"sea@example.test","is_active":1}]']);
-orderingAssertSame(['sea@example.test'],array_column(Data::bookingRowsForPdf(5),'email'),'Legacy profile mismatch removed all active booking contacts.');
+orderingAssertSame([''],array_column(Data::bookingRowsForPdf(5),'email'),'Unrelated global mail must not replace missing offer booking mail.');
 echo "offer contact data service test passed\n";

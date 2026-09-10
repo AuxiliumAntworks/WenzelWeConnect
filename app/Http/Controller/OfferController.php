@@ -1002,6 +1002,8 @@ final class OfferController extends AbstractController
 
         $q = trim((string)($_GET['q'] ?? ''));
         $status = trim((string)($_GET['status'] ?? ''));
+        $personFilters = \App\Services\OfferListPersonFilterService::input($_GET);
+        $personPredicates = \App\Services\OfferListPersonFilterService::predicates($pdo, $personFilters, $q);
         $offerCompanyId = max(0, (int)($_GET['offer_company_id'] ?? 0));
         $scope = trim((string)($_GET['scope'] ?? ''));
         if ($scope === 'all') { $scope = ''; }
@@ -1037,8 +1039,10 @@ final class OfferController extends AbstractController
                 $where[] = '1=0';
             }
         }
+        $where = array_merge($where, $personPredicates['where']);
+        $params = array_merge($params, $personPredicates['params']);
         if ($q !== '') {
-            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number OR oc.name LIKE :q_company)';
+            $where[] = '(o.offer_number LIKE :q_offer OR o.title LIKE :q_title OR o.project_name LIKE :q_project OR c.name LIKE :q_customer OR c.main_customer_number LIKE :q_number OR oc.name LIKE :q_company OR '.$personPredicates['search'].')';
             $like = '%'.$q.'%';
             foreach ([':q_offer', ':q_title', ':q_project', ':q_customer', ':q_number', ':q_company'] as $key) { $params[$key] = $like; }
         }
@@ -1069,6 +1073,7 @@ final class OfferController extends AbstractController
         $offers = \App\Views\OfferStatusRenderer::rows($offers, $statusOptions);
 
         return $this->render('offers/index', [
+            'personFilters'=>$personFilters,
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,

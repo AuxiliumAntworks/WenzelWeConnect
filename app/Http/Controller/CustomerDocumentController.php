@@ -280,7 +280,7 @@ final class CustomerDocumentController extends AbstractController
         $approvals = CustomerDocumentService::approvalRows($pdo, $id);
         $attachments = CustomerDocumentService::attachmentRows($pdo, $id);
         $events = CustomerDocumentService::eventRows($pdo, $id);
-        $users = $pdo->query('SELECT id,name,email FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
+        $users = $pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
         $documentFeatureWarnings = [];
         if (!db_has_column($pdo, 'customer_documents', 'approval_mode')) {
             $documentFeatureWarnings[] = 'Migration 245 für die wählbare Freigaberegel fehlt.';

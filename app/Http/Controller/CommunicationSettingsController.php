@@ -128,8 +128,8 @@ final class CommunicationSettingsController extends AbstractController
     {
         $options = [];
         try {
-            $rows = $pdo->query("SELECT u.id,u.name,u.email,CASE WHEN EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND (r.code='superadmin' OR r.name='Superadmin')) THEN 1 ELSE 0 END AS is_superadmin FROM users u WHERE COALESCE(u.status,'active')='active' AND u.email IS NOT NULL AND TRIM(u.email)<>'' ORDER BY u.name,u.email")->fetchAll(PDO::FETCH_ASSOC) ?: [];
-            foreach ($rows as $row) { $email=trim((string)$row['email']); if (!filter_var($email,FILTER_VALIDATE_EMAIL)) continue; $options[mb_strtolower($email,'UTF-8')]=['email'=>$email,'name'=>trim((string)$row['name']) ?: $email,'is_superadmin'=>!empty($row['is_superadmin']),'external'=>false]; }
+            $rows = $pdo->query("SELECT u.id,u.name,u.email,".\App\Services\PersonNameQueryService::columns($pdo,'users','u')." ,CASE WHEN EXISTS (SELECT 1 FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=u.id AND (r.code='superadmin' OR r.name='Superadmin')) THEN 1 ELSE 0 END AS is_superadmin FROM users u WHERE COALESCE(u.status,'active')='active' AND u.email IS NOT NULL AND TRIM(u.email)<>'' ORDER BY u.name,u.email")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            foreach ($rows as $row) { $email=trim((string)$row['email']); if (!filter_var($email,FILTER_VALIDATE_EMAIL)) continue; $options[mb_strtolower($email,'UTF-8')]=['email'=>$email,'name'=>\App\Services\PersonNameService::listLabel($row) ?: $email,'is_superadmin'=>!empty($row['is_superadmin']),'external'=>false]; }
         } catch (Throwable $e) { error_log('Kontaktdaten-Berichtsempfänger konnten nicht geladen werden: '.$e->getMessage()); }
         foreach (preg_split('/[\s,;]+/u', trim($configured)) ?: [] as $email) { if (!filter_var($email,FILTER_VALIDATE_EMAIL)) continue; $key=mb_strtolower($email,'UTF-8'); $options[$key] ??= ['email'=>$email,'name'=>$email,'is_superadmin'=>false,'external'=>true]; }
         return $options;

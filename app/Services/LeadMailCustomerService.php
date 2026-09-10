@@ -22,7 +22,7 @@ final class LeadMailCustomerService
             $hasActiveColumn = isset($contactColumns['is_active']);
             $hasSortColumn = isset($contactColumns['sort_order']);
 
-            $select = ['wc.id'];
+            $select = ['wc.id', PersonNameQueryService::columns($pdo,'wenzel_contacts','wc')];
             if ($hasNameColumn) {
                 $select[] = 'wc.name';
             } elseif ($hasFirstNameColumn || $hasLastNameColumn) {
@@ -61,7 +61,7 @@ final class LeadMailCustomerService
             $rows = $stmt ? $stmt->fetchAll() ?: [] : [];
             $recipients = [];
             foreach ($rows as $row) {
-                $name = trim((string)($row['name'] ?? ''));
+                $name = PersonNameService::listLabel($row);
                 $email = trim((string)($row['email'] ?? ''));
                 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     continue;
@@ -160,7 +160,7 @@ final class LeadMailCustomerService
             $uCols=DatabaseSchema::columns($pdo,'users');
             $name=isset($uCols['name'])?'name':(isset($uCols['username'])?'username AS name':"CONCAT('User #',id) AS name");
             $where=isset($uCols['status'])?" WHERE status='active'":'';
-            $users=$pdo->query('SELECT id,'.$name.' FROM users'.$where.' ORDER BY name,id')->fetchAll()?:[];
+            $users=$pdo->query('SELECT id,'.$name.','.PersonNameQueryService::columns($pdo,'users').' FROM users'.$where.' ORDER BY name,id')->fetchAll()?:[];
         }catch(Throwable $ignored){}
         return [$customers,$contacts,$users];
     }

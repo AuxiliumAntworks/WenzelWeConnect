@@ -17,7 +17,7 @@ final class SeaFreightRenderer
             $html .= self::relationForm($relation, (string)$index, $data['extra_definitions'], $customerPlaces, $data['carrier_options'], $data['incoterm_definitions'], $data['load_equipment_options']);
         }
         $html .= '</div><button type="button" class="uk-button uk-button-default uk-margin-small-top" data-sea-add><span uk-icon="plus"></span> Weitere Relation</button> <button type="button" class="uk-button uk-button-default uk-margin-small-top" data-sea-add-customs>Zollstopp hinzufügen</button></div>';
-        $html .= '<div class="uk-width-1-1"><section class="w-sea-relation uk-margin-small-top" data-sea-block-costs><input type="hidden" name="sea_block_costs_present" value="1"><details'.(self::extraLines($data['block_costs'], $data['extra_definitions']) ? ' open' : '').'><summary><strong>Separate Kosten für den gesamten Baustein</strong></summary><p class="w-small w-muted">Diese Kosten gelten unabhängig von den einzelnen Relationen und werden einmalig nach allen Relationen ausgegeben. Kosten innerhalb einer Relation gelten zusätzlich.</p>'.self::costsForm($data['block_costs'], $data['extra_definitions'], 'sea_block_costs').'</details></section></div>';
+        $html .= '<div class="uk-width-1-1"><section class="w-sea-relation uk-margin-small-top" data-sea-block-costs><input type="hidden" name="sea_block_costs_present" value="1"><details'.(self::extraLines($data['block_costs'], $data['extra_definitions']) ? ' open' : '').'><summary><strong>Separate Kosten</strong></summary><p class="w-small w-muted">Diese Kosten gelten unabhängig von den einzelnen Relationen und werden einmalig nach allen Relationen ausgegeben. Kosten innerhalb einer Relation gelten zusätzlich.</p>'.self::costsForm($data['block_costs'], $data['extra_definitions'], 'sea_block_costs').'</details></section></div>';
         $html .= '<div class="uk-width-1-1"><div class="w-soft uk-padding-small"><div class="uk-grid-small uk-flex-middle" uk-grid><div class="uk-width-expand@m"><strong>Gültigkeit</strong><div class="w-small w-muted">Das Datum wird automatisch aus dem Angebot übernommen.</div></div><div class="uk-width-1-4@m"><input class="uk-input" type="date" name="sea_valid_until" value="'.self::h((string)$data['valid_until']).'" readonly></div><div class="uk-width-1-3@m"><select class="uk-select" name="sea_validity_basis">'.self::options(['shipment'=>'bezogen auf Verschiffungsdatum','booking'=>'bezogen auf Buchungsdatum','departure'=>'bezogen auf Abfahrtsdatum'], (string)$data['validity_basis']).'</select></div><div class="uk-width-1-1"><input type="hidden" name="sea_incoterm_legend_setting_present" value="1"><label><input class="uk-checkbox" type="checkbox" name="sea_show_incoterm_legend_pdf" value="1"'.(!empty($data['show_incoterm_legend_pdf']) ? ' checked' : '').'> Verwendete Incoterms am Ende des Bausteins im PDF erklären</label></div></div></div></div>';
         $html .= '<template data-sea-template>'.self::relationForm(SeaFreightOfferService::emptyRelation($data['extra_definitions'], $data['incoterm_definitions'], $data['load_equipment_options']), '__INDEX__', $data['extra_definitions'], $customerPlaces, $data['carrier_options'], $data['incoterm_definitions'], $data['load_equipment_options']).'</template>';
         $html .= '<template data-sea-customs-template>'.self::relationForm(['relation_type'=>'customs_stop'], '__INDEX__', $data['extra_definitions'], $customerPlaces, $data['carrier_options'], $data['incoterm_definitions'], $data['load_equipment_options']).'</template>';
@@ -35,7 +35,8 @@ final class SeaFreightRenderer
         $html .= '<input type="hidden" name="'.$name('relation_type').'" value="'.self::h($relation['relation_type']).'">';
         if ($isCustoms) {
             $html .= '<div class="uk-grid-small w-sea-compact" uk-grid><div class="uk-width-1-2@m"><label for="sea-customs-'.$index.'">Ort des Zollstopps *</label><input class="uk-input" id="sea-customs-'.$index.'" required maxlength="250" name="'.$name('customs_place').'" value="'.self::h($relation['customs_place']).'" placeholder="z.B. Koper">'.self::customerPlaceControl('customs', 'Zollstopp', $customerPlaces).'</div>';
-            $html .= '<div class="uk-width-1-2@m"><label for="sea-customs-notes-'.$index.'">Hinweis (optional)</label><input class="uk-input" id="sea-customs-notes-'.$index.'" name="'.$name('notes').'" value="'.self::h($relation['notes']).'"></div></div></section>';
+            $html .= '<div class="uk-width-1-2@m"><label for="sea-customs-notes-'.$index.'">Hinweis (optional)</label><input class="uk-input" id="sea-customs-notes-'.$index.'" name="'.$name('notes').'" value="'.self::h($relation['notes']).'"></div>';
+            $html .= '<div class="uk-width-1-1"><details'.(self::extraLines($relation, $definitions) ? ' open' : '').'><summary><strong>Separate Kosten</strong> <span class="w-small w-muted">für diesen Zollstopp</span></summary>'.self::costsForm($relation, $definitions, 'sea_relations['.$index.']').'</details></div></div></section>';
             return $html;
         }
         $html .= '<div class="uk-grid-small w-sea-compact" uk-grid>';
@@ -214,6 +215,7 @@ HTML;
             if ($relation['relation_type'] === 'customs_stop') {
                 $html .= '<div data-sea-customs-stop="1" style="page-break-inside:avoid;margin:0 0 10px 0;border:1px solid #dfe5ec;padding:9px 10px;font-size:'.$baseFontSizeCss.'"><div style="font-size:7pt;color:#667085;font-weight:bold">Relation '.($index + 1).'</div><strong>Zollstopp: '.self::h($relation['customs_place']).'</strong>';
                 if ($relation['notes'] !== '') { $html .= '<div>Hinweis: '.self::h($relation['notes']).'</div>'; }
+                $html .= self::relationCostsPdf($relation, $data['extra_definitions'], $baseFontSizeCss);
                 $html .= '</div>';
                 continue;
             }
@@ -242,16 +244,11 @@ HTML;
                 }
                 $html .= '</table>';
             }
-            $extras = self::extraLines($relation, $data['extra_definitions']);
-            if ($extras) {
-                $html .= '<table data-sea-separate-costs="1" style="width:100%;border-collapse:collapse;font-size:'.$baseFontSizeCss.';margin-top:7px">';
-                foreach ($extras as [$title, $value]) { $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4"><strong>'.self::h(rtrim($title, ':')).':</strong></td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>'; }
-                $html .= '</table>';
-            }
+            $html .= self::relationCostsPdf($relation, $data['extra_definitions'], $baseFontSizeCss);
             $html .= '</div>';
         }
         if ($blockCosts) {
-            $html .= '<div data-sea-block-costs-pdf="1" style="margin:10px 0;font-size:'.$baseFontSizeCss.'"><strong>Separate Kosten für den gesamten Baustein</strong><table style="width:100%;border-collapse:collapse;margin-top:7px">';
+            $html .= '<div data-sea-block-costs-pdf="1" style="margin:10px 0;font-size:'.$baseFontSizeCss.'"><strong>Separate Kosten</strong><table style="width:100%;border-collapse:collapse;margin-top:7px">';
             foreach ($blockCosts as [$title, $value]) {
                 $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4"><strong>'.self::h(rtrim($title, ':')).':</strong></td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>';
             }
@@ -273,7 +270,10 @@ HTML;
         foreach ($data['relations'] as $relation) {
             if (!SeaFreightOfferService::hasBusinessData($relation)) { continue; }
             if ($relation['relation_type'] === 'customs_stop') {
-                $sections[] = 'Zollstopp: '.$relation['customs_place'].($relation['notes'] !== '' ? "\nHinweis: ".$relation['notes'] : '');
+                $lines = ['Zollstopp: '.$relation['customs_place']];
+                if ($relation['notes'] !== '') { $lines[] = 'Hinweis: '.$relation['notes']; }
+                foreach (self::extraLines($relation, $data['extra_definitions']) as [$title, $value]) { $lines[] = $title.($value !== '' ? ': '.$value : ''); }
+                $sections[] = implode("\n", $lines);
                 continue;
             }
             $lines = [trim($relation['origin_incoterm'].' '.$relation['origin_place'].' – '.$relation['destination_incoterm'].' '.$relation['destination_place'])];
@@ -289,12 +289,21 @@ HTML;
         }
         $blockCosts = self::extraLines($data['block_costs'], $data['extra_definitions']);
         if ($blockCosts) {
-            $lines = ['Separate Kosten für den gesamten Baustein'];
+            $lines = ['Separate Kosten'];
             foreach ($blockCosts as [$title, $value]) { $lines[] = $title.($value !== '' ? ': '.$value : ''); }
             $sections[] = implode("\n", $lines);
         }
         if (($validity = self::validityText($data)) !== '') { $sections[] = 'Gültigkeit: '.$validity; }
         return implode("\n\n", $sections);
+    }
+
+    private static function relationCostsPdf(array $relation, array $definitions, string $baseFontSizeCss): string
+    {
+        $extras = self::extraLines($relation, $definitions);
+        if (!$extras) { return ''; }
+        $html = '<table data-sea-separate-costs="1" style="width:100%;border-collapse:collapse;font-size:'.$baseFontSizeCss.';margin-top:7px">';
+        foreach ($extras as [$title, $value]) { $html .= '<tr><td style="padding:2px 8px 2px 0;border-bottom:1px solid #edf0f4"><strong>'.self::h(rtrim($title, ':')).':</strong></td><td style="padding:2px 0;text-align:right;border-bottom:1px solid #edf0f4">'.self::h($value).'</td></tr>'; }
+        return $html.'</table>';
     }
 
     private static function extraLines(array $relation, array $definitions): array

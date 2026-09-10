@@ -1,5 +1,54 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 10.09.2026 – Angebotsübersicht: klares Filterraster
+
+- Filterüberschrift oberhalb des Formulars; zwei bündige Reihen mit jeweils drei gleich breiten und 42 px hohen Feldern: Livesuche/Status/Unternehmen und Innendienst/Außendienst/Disponent. Filteraktionen stehen rechts unter den Eingaben.
+- Angebotsansichten und Papierkorb links, Einstellungen und „Angebot anlegen“ rechts in einer durch eine Linie getrennten Aktionszeile. Die berechtigungspflichtigen Außendienstaktionen sind unter „Außendienst verwalten“ aufklappbar. Ihre Berechtigungen, POST-Verarbeitung und Bestätigung bleiben bestehen.
+- Mobile Filter bleiben nativ aufklappbar, Felder und Navigation werden untereinander dargestellt. Assetversion `mobile-entity-lists.css?v=9`; Browserregression prüft beide Feldreihen bei 1440/1024/768 px, Mobilansicht, Livesuche, Zurücksetzen und Verwaltungsrechte.
+
+## 10.09.2026 – Angebotstext bei fehlender Auftragsmail
+
+- Bearbeitbarer Klartext im Auftragsmail-Bereich der Angebotsgrunddaten; Standard „Wird bei Beauftragung bekanntgegben.“. Leerstellen/leere Eingabe stellen den Standard wieder her. Speicherung je Angebot, Übernahme in neue Versionen/Kopien.
+- PDF-Auftragskontakt verwendet bei fehlender Abteilungs-Auftragsmail den Angebotstext anstelle allgemeiner/alter Mailbox-Rückfälle. Verfügbare Abteilungs-Auftragsmails und konkrete Lager-Buchungsadressen behalten Vorrang gemäß Systemhandbuch. Kein E-Mail-/QR-Platzhalter beim Ersatztext; entfernte Kontaktabschnitte bleiben unterdrückt.
+- Neuer `OfferBookingFallbackService`, Formularpartial und Migration `313_offer_booking_fallback_text.sql`. Regressionen sichern alte Schemas, Speicherung, Angebotsgrenzen, HTML-Escaping, mehrzeiligen Text, verfügbare/inaktive/leere Auftragsmails, Lageradressen und Versionierung.
+
+## 10.09.2026 – Alphabetische Personenlisten
+
+- Gemeinsame Darstellung „Nachname, Vorname“ und alphabetische Sortierung in Personenlisten, Dropdowns und Empfängerauswahl für Angebote/Tagespreise, Unternehmen, Leads, Ausschreibungen und Benutzer-/Kontakteinstellungen. Titel stehen hinter dem Namen; vorhandene strukturierte Namensfelder haben Vorrang.
+- `PersonNameService` bündelt Darstellung und Sortierung einschließlich Umlauten, stabiler Reihenfolge und Rückfallwerten. `PersonNameQueryService` lädt vorhandene getrennte Namensfelder auch in bisher auf den Gesamtnamen begrenzten Abfragen; ältere Schemas bleiben unterstützt. IDs, Zuordnungen und Berechtigungen bleiben erhalten. Kein Schreiben an Namensstammdaten, keine Migration.
+- Paginiertes Ansprechpartnerverzeichnis und Kontaktsuchen sortieren vor der Begrenzung nach Nach-/Vorname; kommagetrennte Suchbegriffe werden unterstützt. Regression prüft Namen, Umlautsortierung, tatsächliche Formularausgabe und bestehende Auswahl.
+
+## 10.09.2026 – Kostenüberschrift verkürzt
+
+- Der relationsunabhängige Kostenbereich heißt in Formular, PDF und Klartext jetzt „Separate Kosten“. Umfang und Speicherung bleiben unverändert.
+
+## 10.09.2026 – Separate Kosten beim Zollstopp
+
+- Zollstopps im Seefracht-Baustein bieten den bestehenden separaten Kostenkatalog einschließlich Import-/Exportvorlagen, individuellen Werten und freien Positionen. Bereits erfasste Kosten werden aufgeklappt angezeigt.
+- Kosten werden im vorhandenen Relations-Snapshot gespeichert und in PDF sowie Klartext direkt beim Zollstopp ausgegeben. Duplizieren und Verschieben übernehmen sie mit dem Stopp; Transport- und übergreifende Bausteinkosten bleiben unabhängig. Keine Datenbankmigration notwendig.
+- PHP-Regressionen prüfen Speicherung, erneutes Laden, Ausgabe, leere Auswahl und HTML-Escaping. Browserregression prüft Vorlagen, Duplizieren, Verschieben sowie Desktop-/Mobilansicht.
+
+## 10.09.2026 – Desktop: Personenfilter in einer Zeile
+
+- In der Angebotsübersicht stehen Innendienst, Außendienst und Disponent ab 761 px gemeinsam in einer eigenen Zeile mit identischen Feldbreiten und -höhen. Auf Mobilgeräten bleiben die Felder untereinander.
+- Listen-CSS auf Assetversion 8 erhöht; Browserregression prüft gemeinsame Zeile bei 1440, 1024 und 768 px sowie die mobile Reihenfolge. Filterlogik und Suchparameter bleiben erhalten.
+
+## 10.09.2026 – PDF-Andruck der Ansprechpartner in Angebotsgrunddaten
+
+- Neuer Abschnitt „Ansprechpartner im PDF“ in Angebot anlegen/bearbeiten, direkt nach den internen Ansprechpartnern. Vier Schalter steuern Bereichsleitung, Außendienst, Innendienst und Disponent angebotsweit. Der Kontaktbaustein bietet nur noch einen direkten Link auf diesen Abschnitt; alte POST-Felder zur Sichtbarkeit werden dort nicht mehr verarbeitet.
+- `OfferContactPdfService` speichert Rollenüberschreibungen in `offers.contact_pdf_roles_json`. Migration `312_offer_contact_pdf_roles.sql` ist wiederholbar; beim ersten Speichern kann der benannte Service die nullable Spalte ebenfalls ergänzen. NULL bedeutet noch nicht umgestelltes Altangebot, ein leeres JSON-Array bedeutet ausdrücklich weiterhin individuelle Zuordnungs-/Benutzervorgaben. Vorhandene Blockrollen werden beim Speichern in den Grunddaten übernommen; mehrere historische Ansprechpartnerblöcke werden über ihre freigegebenen Rollen vereinigt.
+- Alte Angebote behalten bis zur Umstellung ihre vorhandene Block-/Kontaktsteuerung. Unveränderte aktivierte Rollen ohne explizite Vorgabe behalten individuelle PDF-Sichtbarkeiten, ausdrücklich deaktivierte beziehungsweise wieder aktivierte Rollen werden als Überschreibung gespeichert. Vollständiges Abwählen ergibt keine Ansprechpartnerausgabe. Angebotsweite Werte gewinnen anschließend auch gegen alte oder neu geladene Bausteinvorlagen. Historische Blockwerte bleiben zur Rückverfolgbarkeit gespeichert, werden durch neue Angebotswerte jedoch nicht mehr angewendet.
+- Kontaktzuordnungen, Außendienst-Änderungsrechte, automatische Bereichsleitung und Sonderregeln reiner Tagespreisangebote bleiben bestehen. PDF-Auswahl berücksichtigt Rollenüberschreibungen vor der Priorisierung mehrfach zugeordneter Personen. Angebotskopien und neue Versionen übernehmen die neue Spalte.
+- Regressionen für Übernahme, Vorrang, vollständiges Abwählen, individuelle Vorgaben, erneut Aktivieren, Angebotsgrenzen, unveränderte Zuordnungen, Alt-PDFs, neue Formulare und Versionskopien ergänzt.
+
+## 10.09.2026 – Angebotsübersicht: Suche nach Zuständigkeiten
+
+- Die allgemeine Livesuche findet zusätzlich Namen zugeordneter Disponenten, Außendienst- und Innendienst-Kontakte. Drei separate Namensfilter erlauben die gezielte, kombinierte Suche je Funktion. Teilnamen und Groß-/Kleinschreibung werden berücksichtigt. Die Eingabe lädt nach kurzer Pause serverseitig neu und setzt die Seite auf 1.
+- Namensfilter ergänzen bestehende Text-, Status-, Firmen- und Bereichsfilter („Meine Angebote“/„Meine Freigaben“). Trefferzahl und paginierte Liste verwenden dieselben EXISTS-Bedingungen; Mehrfachzuordnungen erzeugen keine doppelten Angebotszeilen. Die vorhandene Behandlung ausgeblendeter Angebote bleibt erhalten.
+- Datenquelle sind gespeicherte Angebotszuordnungen, unabhängig von PDF-Sichtbarkeit und aktuellem Aktivstatus des Kontakts. Die separate Tagespreis-Zuordnung `spot_dispatcher_user_id` wird zusätzlich als Disponent durchsucht. Innendienst wird nicht mit dem Datensatzinhaber gleichgesetzt. Keine Änderung an Zuordnungen oder Berechtigungen.
+- Neue Fachlogik in `OfferListPersonFilterService`, Darstellung in der vorhandenen Angebots-View. GET-Parameter `dispatcher_q`, `sales_q`, `processor_q`; keine neue Route oder Migration. Aktive Namensfilter öffnen auch mobil die Filterleiste und zählen zur Filteranzeige. Zurücksetzen leert die Namensfilter unter Beibehaltung des Listenbereichs.
+- SQL-Regressionen für Rollen, Kombinationen, Umlaute, ausgeblendete PDF-Kontakte, historische Zuordnungen, Tagespreise, Mehrfachzuordnungen, fehlende Tabellen und manipulierte Eingaben; Browserprüfung für Livesuche, erhaltene Filter, Zurücksetzen und Feldhöhen ergänzt.
+
 ## 10.09.2026 – PDF-Ansprechpartner: höchste Funktion je Person
 
 - Der Ansprechpartnerabschnitt im Angebots-PDF zeigt jede Kontakt-ID einmal über alle Funktions- und Abteilungsgruppen hinweg. Bei mehrfacher Zuordnung gilt Bereichsleitung vor Außendienst vor Innendienst; Disposition folgt anschließend. Innerhalb einer Abteilung werden die Funktionen in dieser Reihenfolge ausgegeben. Die vorhandene Abteilungssortierung bleibt bestehen.

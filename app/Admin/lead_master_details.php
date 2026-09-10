@@ -139,7 +139,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                     </div>
                     <div class="w-lead-master-field">
                         <label for="leadMasterResponsible">Verantwortlicher User *</label>
-                        <select class="uk-select" name="responsible_user_id" id="leadMasterResponsible"><?php foreach ($leadEditUsers as $userRow): ?><option value="<?= (int)$userRow['id'] ?>"<?= selected((string)$currentResponsibleId,(string)$userRow['id']) ?>><?= e((string)$userRow['name']) ?></option><?php endforeach; ?></select>
+                        <select class="uk-select" name="responsible_user_id" id="leadMasterResponsible"><?php foreach (\App\Services\PersonNameService::forList($leadEditUsers) as $userRow): ?><option value="<?= (int)$userRow['id'] ?>"<?= selected((string)$currentResponsibleId,(string)$userRow['id']) ?>><?= e((string)$userRow['name']) ?></option><?php endforeach; ?></select>
                     </div>
                 </div>
             </section>
@@ -174,7 +174,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                     <div class="w-lead-master-field">
                         <label>Interne Teilnehmer</label>
                         <select class="uk-select w-lead-attendee-native" name="attendee_user_ids[]" multiple size="6" data-attendee-user-select>
-                            <?php foreach ($leadEditUsers as $userRow): ?><?php $userEmail = trim((string)($userRow['email'] ?? '')); if ($userEmail === '') { continue; } ?>
+                            <?php foreach (\App\Services\PersonNameService::forList($leadEditUsers) as $userRow): ?><?php $userEmail = trim((string)($userRow['email'] ?? '')); if ($userEmail === '') { continue; } ?>
                                 <option value="<?= (int)$userRow['id'] ?>"<?= in_array((int)$userRow['id'], $selectedAttendeeUsers, true) ? ' selected' : '' ?>><?= e((string)$userRow['name'].' · '.$userEmail) ?></option>
                             <?php endforeach; ?>
                         </select>
@@ -183,7 +183,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                     <div class="w-lead-master-field">
                         <label>Kundenkontakte</label>
                         <select class="uk-select w-lead-attendee-native" name="attendee_contact_ids[]" multiple size="6" data-attendee-contact-select data-customer-input="leadMasterCustomerId">
-                            <?php foreach ($leadEditContacts as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = trim((string)($contactRow['first_name'] ?? '').' '.(string)($contactRow['last_name'] ?? '')); $contactCustomerId = (int)($contactRow['customer_id'] ?? 0); ?>
+                            <?php foreach (\App\Services\PersonNameService::forList($leadEditContacts) as $contactRow): ?><?php $contactEmail = trim((string)($contactRow['email'] ?? '')); if ($contactEmail === '') { continue; } $contactLabel = \App\Services\PersonNameService::listLabel($contactRow); $contactCustomerId = (int)($contactRow['customer_id'] ?? 0); ?>
                                 <option data-customer="<?= $contactCustomerId ?>" value="<?= (int)$contactRow['id'] ?>"<?= in_array((int)$contactRow['id'], $selectedAttendeeContacts, true) ? ' selected' : '' ?>><?= e(($contactLabel !== '' ? $contactLabel : 'Kontakt #'.(int)$contactRow['id']).' · '.$contactEmail) ?></option>
                             <?php endforeach; ?>
                         </select>

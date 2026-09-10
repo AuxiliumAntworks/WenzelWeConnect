@@ -11,7 +11,7 @@
 <?php if($type==='customer'): ?><p>Diese Anforderung betrifft die Standard-Zuordnung des Kunden. Bestehende Angebote mit eigener Zuordnung werden dadurch nicht überschrieben.</p><?php endif; ?>
 <p>Bisheriger Außendienst: <strong><?= e($currentLabel) ?></strong></p>
 <label>Gewünschter Außendienst</label><select class="uk-select" name="contact_id"><option value="0">Zuordnung entfernen</option>
-<?php foreach($options as $contact): ?><option value="<?= (int)$contact['id'] ?>"<?= ((int)($_POST['contact_id']??-1)===(int)$contact['id']?' selected':'') ?>><?= e(\App\Services\OfferContactRoleService::optionLabel($contact)) ?></option><?php endforeach; ?>
+<?php foreach(\App\Services\PersonNameService::forList($options) as $contact): ?><option value="<?= (int)$contact['id'] ?>"<?= ((int)($_POST['contact_id']??-1)===(int)$contact['id']?' selected':'') ?>><?= e(\App\Services\OfferContactRoleService::optionLabel($contact)) ?></option><?php endforeach; ?>
 </select><label class="uk-margin-top uk-display-block">Begründung *</label><textarea data-editorjs="off" data-plain-text="1" class="uk-textarea" name="reason" rows="4" maxlength="4000" required><?= e((string)($_POST['reason']??'')) ?></textarea>
 <button type="submit" class="uk-button w-primary uk-margin-top">Änderung anfordern</button>
 </form>

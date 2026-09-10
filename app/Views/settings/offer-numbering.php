@@ -26,7 +26,7 @@
     echo '</div></div>';
     echo '<div class="w-form-section"><h3 class="w-section-title">Standard-Wenzel-Ansprechpartner für Einleitung / Signatur</h3><div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-1-2@m"><label>Standard-Ansprechpartner</label><select class="uk-select" name="default_wenzel_contact_id"><option value="0">Automatisch ersten aktiven Bearbeiter verwenden</option>';
-    foreach($wenzelContacts as $wc) {
+    foreach(\App\Services\PersonNameService::forList($wenzelContacts) as $wc) {
         $label = trim($wc['name'].($wc['role_title'] ? ' · '.$wc['role_title'] : '').($wc['email'] ? ' · '.$wc['email'] : ''));
         echo '<option value="'.(int)$wc['id'].'"'.selected($settings['default_wenzel_contact_id']['setting_value'] ?? '0', $wc['id']).'>'.e($label).'</option>';
     }

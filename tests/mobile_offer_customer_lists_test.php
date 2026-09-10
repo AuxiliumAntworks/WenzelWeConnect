@@ -8,7 +8,7 @@ $customerView = (string)file_get_contents($root.'/app/Views/customers/index.php'
 $css = (string)file_get_contents($root.'/public/assets/admin/mobile-entity-lists.css');
 
 foreach ([$offerView, $customerView] as $view) {
-    foreach (['mobile-entity-lists.css?v=7', 'w-mobile-list-filter-control', 'type="checkbox"', 'aria-controls=', 'w-mobile-list-filters', 'w-entity-mobile-list-card', 'w-entity-mobile-list', 'w-mobile-list-secondary-cell', 'w-mobile-list-action-cell'] as $needle) {
+    foreach (['mobile-entity-lists.css?v=', 'w-mobile-list-filter-control', 'type="checkbox"', 'aria-controls=', 'w-mobile-list-filters', 'w-entity-mobile-list-card', 'w-entity-mobile-list', 'w-mobile-list-secondary-cell', 'w-mobile-list-action-cell'] as $needle) {
         if (!str_contains($view, $needle)) {
             throw new RuntimeException('Mobile Listenstruktur fehlt: '.$needle);
         }

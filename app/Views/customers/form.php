@@ -361,13 +361,13 @@ echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key=
 echo '<div class="uk-width-1-1"><label>Kundenlogo für Deckseite</label><input class="uk-input" type="file" name="customer_logo_file" accept=".jpg,.jpeg,.png,.webp,.svg,image/*"><div class="w-small w-muted">Wird auf der Angebots-Deckseite rechts ausgerichtet ca. 10 cm von oben platziert. Erlaubt: JPG, PNG, WEBP, SVG; maximal 5 MB.</div>'.$logoPreview.'</div>';
 echo '<div class="uk-width-1-1"><h4 class="w-section-title uk-margin-remove-bottom">Standard-Zuständigkeit für Angebote</h4><div class="w-small w-muted uk-margin-small-bottom">Diese Ansprechpartner werden bei neuen Angeboten dieses Kunden automatisch als Innendienst und Außendienst vorbelegt.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>Innendienst Standard</label><select class="uk-select" name="default_processor_contact_id"><option value="0">Kein Standard-Innendienst</option>';
-foreach ($customerDefaultProcessorOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
+foreach (\App\Services\PersonNameService::forList($customerDefaultProcessorOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_processor_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select></div>';
 $salesSelection = ($customer['default_sales_contact_id'] ?? null) === null ? '0' : (string)$customer['default_sales_contact_id'];
 echo '<div class="uk-width-1-2@m"><label for="customerDefaultSales">Außendienst Standard'.(!$id ? ' *' : '').'</label><select class="uk-select" id="customerDefaultSales" name="default_sales_contact_id"'.(!$canManageSales?' disabled':'').(!$id?' required':'').'>';
 if (!$id) { echo '<option value=""'.selected($salesSelection, '').'>Bitte wählen</option>'; }
 echo '<option value="0"'.selected($salesSelection, '0').'>Kein Standard-Außendienst</option>';
-foreach ($customerDefaultSalesOptions as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
+foreach (\App\Services\PersonNameService::forList($customerDefaultSalesOptions) as $wc) { echo '<option value="'.(int)$wc['id'].'"'.selected((int)($customer['default_sales_contact_id'] ?? 0), (int)$wc['id']).'>'.e(\App\Services\OfferContactRoleService::optionLabel($wc)).'</option>'; }
 echo '</select>'.(!$canManageSales && $id>0 ? '<div class="uk-margin-small-top"><a class="uk-button uk-button-text uk-button-small" href="/admin/sales-assignment-requests/create?entity_type=customer&amp;entity_id='.(int)$id.'">Änderung anfordern</a></div>' : '').'</div>';
 $loadSecuringText = (string)($loadSecuringProfile['text'] ?? '');
 $loadSecuringImages = (array)($loadSecuringProfile['images'] ?? []);

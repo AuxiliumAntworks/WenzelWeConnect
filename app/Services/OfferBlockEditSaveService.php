@@ -323,13 +323,16 @@ final class OfferBlockEditSaveService
                     $placeholderSource = 'offer_contacts';
                 }
                 $dataJson['placeholder_source'] = (string)$placeholderSource;
+                // Preserve historical role settings until the offer-wide controls are saved.
+                // Posted block controls are intentionally ignored.
+                $historicalContactData = json_decode((string)($block['data_json'] ?? ''), true);
+                if (is_array($historicalContactData['contact_output_roles'] ?? null)) {
+                    $dataJson['contact_output_roles'] = $historicalContactData['contact_output_roles'];
+                }
+
                 $postContent = $existingData['post_content'] ?? '';
                 $dataJson['post_content'] = is_scalar($postContent) ? (string)$postContent : '';
-                if (\App\Services\OfferContactBlockService::placeholderSource($block, $dataJson) === 'contact_persons'
-                    && isset($_POST['contact_output_roles_present'])) {
-                    $postedOutputRoles = is_array($_POST['contact_output_roles'] ?? null) ? $_POST['contact_output_roles'] : [];
-                    $dataJson['contact_output_roles'] = \App\Services\OfferContactBlockService::outputRoles(['contact_output_roles'=>$postedOutputRoles]);
-                }
+
             }
     
             if (\App\Services\OfferPaymentTermsService::isPaymentTermsBlock($block)) {

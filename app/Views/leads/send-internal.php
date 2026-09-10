@@ -19,7 +19,7 @@ page_start('Lead intern senden', 'PDF-Bericht und Lead-Dokumente intern weiterle
             <?php if ($contactRecipients): ?>
                 <div class="w-recipient-toolbar"><input class="uk-input w-recipient-search" type="search" placeholder="Ansprechpartner suchen ..." data-recipient-search><button type="button" class="uk-button uk-button-default uk-button-small" data-recipient-select-all>Alle sichtbaren auswählen</button><button type="button" class="uk-button uk-button-default uk-button-small" data-recipient-clear>Auswahl löschen</button></div>
                 <div class="w-recipient-list">
-                    <?php foreach ($contactRecipients as $recipient):
+                    <?php foreach (\App\Services\PersonNameService::forList($contactRecipients) as $recipient):
                         $email = trim((string) ($recipient['email'] ?? ''));
                         $label = trim((string) ($recipient['name'] ?? '')) ?: $email;
                         $checkedDefault = $toDefault !== '' && mb_strtolower($email, 'UTF-8') === mb_strtolower($toDefault, 'UTF-8'); ?>

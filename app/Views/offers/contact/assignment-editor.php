@@ -10,7 +10,7 @@
             $html .= '<div class="w-contact-role-empty">Keine aktiven Kontakte für diese Rolle gepflegt.</div>';
         } else {
             $html .= '<div class="w-contact-choice-list">';
-            foreach ($contacts as $contact) {
+            foreach (\App\Services\PersonNameService::forList($contacts) as $contact) {
                 $cid = (int)($contact['id'] ?? 0);
                 if ($cid <= 0) { continue; }
                 $meta = array_values(array_filter([

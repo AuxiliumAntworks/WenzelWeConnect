@@ -4,6 +4,10 @@ require __DIR__.'/support/offer_foundation_bootstrap.php';
 use App\Services\OfferCloneService as Clones;
 function db_column_exists(string $table,string $column): bool {return App\Core\DatabaseSchema::hasColumn(App\Core\Database::pdo(),$table,$column);}
 $p=foundationFixture();
+$p->exec('ALTER TABLE offers ADD COLUMN contact_pdf_roles_json TEXT');
+$p->exec('ALTER TABLE offers ADD COLUMN booking_fallback_text TEXT');
+$p->prepare('UPDATE offers SET booking_fallback_text=? WHERE id=11')->execute(['Rückmeldung bei Beauftragung']);
+$p->prepare('UPDATE offers SET contact_pdf_roles_json=? WHERE id=11')->execute(['{"processor":0,"sales":1}']);
 $p->exec('ALTER TABLE customers ADD COLUMN default_sales_contact_id INTEGER');
 $p->exec('UPDATE customers SET default_sales_contact_id=41');
 $p->exec('CREATE TABLE wenzel_contacts (id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,is_sales INTEGER)');
@@ -14,6 +18,8 @@ trashSame('AN26-00001',Clones::baseNumber(' AN26-00001-v002 '),'Version suffix n
 trashSame('-V3',Clones::baseNumber('-V3'),'Empty base fallback');
 $p->noisyInsertId=true;
 $id=Clones::create($p,11,7);$row=trashOffer($p,$id);
+trashSame('Rückmeldung bei Beauftragung',$row['booking_fallback_text'],'Version must preserve booking fallback text');
+trashSame('{"processor":0,"sales":1}',$row['contact_pdf_roles_json'],'Version must preserve offer PDF controls');
 trashSame(['AN26-00001-V2',11,2,11,'draft','not_requested','Größe & Süd',7,7,null,null],array_map(fn($k)=>$row[$k],['offer_number','version_root_id','version_number','source_offer_id','status','approval_status','title','created_by','updated_by','public_token','sent_at']),'Version family and reset fields');
 trashSame([41],App\Services\SalesAssignmentService::offerSalesIds($p,$id),'New version inherits customer sales, not an old override');
 trashSame([42],App\Services\SalesAssignmentService::offerSalesIds($p,11),'Versioning preserves source sales');

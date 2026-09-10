@@ -39,6 +39,7 @@ final class ContactTestPdo extends \Pdo\Sqlite
         if (preg_match('/^ALTER TABLE offer_contact_assignments ADD COLUMN (show_on_pdf|sort_order) (.+) AFTER \w+$/', $statement, $match)) {
             return parent::exec('ALTER TABLE offer_contact_assignments ADD COLUMN '.$match[1].' '.$match[2]);
         }
+        if ($statement === 'ALTER TABLE offers ADD COLUMN contact_pdf_roles_json LONGTEXT NULL' || $statement === 'ALTER TABLE offers ADD COLUMN booking_fallback_text TEXT NULL') { return parent::exec($statement); }
         if (str_starts_with($statement, 'ALTER TABLE')) { return 0; }
         if (str_contains($statement, 'CREATE TABLE IF NOT EXISTS wenzel_contact_area_roles')) {
             if (!$this->schemaDdlEnabled) { return 0; }

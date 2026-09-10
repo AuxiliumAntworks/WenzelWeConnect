@@ -14,7 +14,8 @@ final class OfferContactAssignmentService
     {
         if(isset($post['customer_contacts_present'])){\App\Services\OfferCustomerContactService::save($pdo,$offerId,$customerId,(int)$saved['customer_contact_id'],(array)$saved['customer_contact_ids'],(array)$saved['customer_contact_email_ids']);}
         SalesAssignmentService::fromOfferForm($pdo,$offerId,$customerId,$post,$canManageSales,!empty($saved['is_new']),!empty($saved['customer_changed']));
-        if(!isset($post['wenzel_contacts_present'])){ return; }
+        OfferBookingFallbackService::save($pdo,$offerId,$post);
+        if(!isset($post['wenzel_contacts_present'])){ OfferContactPdfService::save($pdo,$offerId,$post); return; }
         $posted=is_array($post['wenzel_contacts']??null)?$post['wenzel_contacts']:[];
         if(isset($post['wenzel_processor_contact_id']))$posted['processor'][]=(int)$post['wenzel_processor_contact_id'];
         if(isset($post['wenzel_sales_contact_id']))$posted['sales'][]=(int)$post['wenzel_sales_contact_id'];
@@ -26,6 +27,7 @@ final class OfferContactAssignmentService
         if(!array_filter($assignments,static fn(array $row): bool=>$row['role']==='processor')&&!$this->isPureDailyPriceOffer($pdo,$offerId)){try{$fallback=\App\Services\OfferContactDefaultService::authorContact($offerId);if($fallback&&(int)($fallback['id']??0)>0&&\App\Services\OfferContactRoleService::isValid($pdo, (int)$fallback['id'], 'processor'))$assignments[]=['contact_id'=>(int)$fallback['id'],'role'=>'processor','show_on_pdf'=>1];}catch(Throwable){}}
         $assignments=\App\Services\OfferContactAreaService::applyLeadAssignments($pdo, $assignments, !\App\Services\OfferContactRoleService::isPureDailyPriceOffer($pdo, $offerId));
         if(\db_table_exists($pdo,'offer_contact_assignments'))self::saveAssignments($pdo, $offerId, $assignments, applyUserDefaults:true);
+        OfferContactPdfService::save($pdo,$offerId,$post);
     }
 
     private function isPureDailyPriceOffer(PDO $pdo,int $offerId): bool
@@ -152,8 +154,8 @@ final class OfferContactAssignmentService
         $hasArea = db_table_exists($pdo, 'wenzel_contact_areas') && db_column_exists('wenzel_contacts', 'area_id');
         $hasRole = db_table_exists($pdo, 'wenzel_contact_roles') && db_column_exists('wenzel_contacts', 'role_id');
         $hasFunctionTitle = db_column_exists('wenzel_contacts', 'function_title');
-        $hasExplicitOutputRoles = is_array($outputData['contact_output_roles'] ?? null);
-        $contactOutputRoles = \App\Services\OfferContactBlockService::outputRoles($outputData);
+        $pdfOverrides = OfferContactPdfService::forPdf($pdo, (int)$offerId, $outputData);
+        $contactOutputRoles = array_replace(array_fill_keys(array_keys(OfferContactPdfService::LABELS), 1), $pdfOverrides);
 
         $areaSelect = $hasArea ? ', ca.name AS area_name, COALESCE(ca.sort_order, 999) AS area_sort' : ', NULL AS area_name, 999 AS area_sort';
         $roleSelect = $hasRole ? ', cr.name AS contact_role_name, COALESCE(cr.sort_order, 999) AS contact_role_sort, cr.code AS contact_role_code' : ', NULL AS contact_role_name, 999 AS contact_role_sort, NULL AS contact_role_code';
@@ -192,7 +194,9 @@ final class OfferContactAssignmentService
                 $assignmentOrderParts[] = $hasRole ? 'COALESCE(cr.sort_order, 999)' : '999';
                 $assignmentOrderParts[] = 'wc.name';
                 $assignmentOrderParts[] = 'wc.id';
-                $assignmentPdfWhere = $hasExplicitOutputRoles ? '' : ' AND '.$pdfExpr.'=1';
+                $overrideRoles = array_keys($pdfOverrides);
+                $overrideSql = $overrideRoles ? "oca.assignment_role IN ('".implode("','", $overrideRoles)."') OR " : '';
+                $assignmentPdfWhere = ' AND ('.$overrideSql.$pdfExpr.'=1)';
                 $sql = 'SELECT wc.*, oca.assignment_role, COALESCE(d.name, "Allgemein") AS department_name, COALESCE(d.sort_order, 999) AS department_sort'
                     . $areaSelect . $roleSelect . $functionSelect . ', '.$pdfExpr.' AS assignment_show_on_pdf
                     FROM offer_contact_assignments oca
@@ -244,7 +248,7 @@ final class OfferContactAssignmentService
                     foreach ($expandedAssignments as $expandedAssignment) {
                         $contactId = (int)($expandedAssignment['contact_id'] ?? 0);
                         if ((string)($expandedAssignment['role'] ?? '') === 'area_lead' && $contactId > 0 && empty($existingAreaLeadIds[$contactId])) {
-                            if (UserNotificationPreferenceService::pdfVisible($pdo,$contactId)) { $missingAreaLeadIds[$contactId] = true; }
+                            if (($pdfOverrides['area_lead'] ?? null) === 1 || (!array_key_exists('area_lead',$pdfOverrides) && UserNotificationPreferenceService::pdfVisible($pdo,$contactId))) { $missingAreaLeadIds[$contactId] = true; }
                         }
                     }
                     if ($missingAreaLeadIds) {

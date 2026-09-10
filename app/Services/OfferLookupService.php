@@ -26,7 +26,7 @@ final class OfferLookupService
             }
             $where = [];
             $params = [];
-            $terms = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $terms = preg_split('/[\s,]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
             foreach ($terms as $index => $term) {
                 $parts = ['name LIKE :customer_name_'.$index];
                 $params[':customer_name_'.$index] = '%'.$term.'%';
@@ -163,7 +163,7 @@ final class OfferLookupService
             foreach (['name','main_customer_number','city'] as $column) {
                 if (isset($customerColumns[$column])) { $searchColumns[] = 'COALESCE(c.`'.$column.'`,"")'; }
             }
-            $terms = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $terms = preg_split('/[\s,]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [];
             foreach ($terms as $index => $term) {
                 if (!$searchColumns) { break; }
                 $placeholder = ':contact_term_'.$index;
@@ -171,9 +171,6 @@ final class OfferLookupService
                 $params[$placeholder] = '%'.$term.'%';
             }
             $order = [];
-            if ($customerId <= 0 && isset($customerColumns['name'])) { $order[] = 'c.name'; }
-            if (isset($columns['is_offer_contact'])) { $order[] = 'cc.is_offer_contact DESC'; }
-            if (isset($columns['is_primary'])) { $order[] = 'cc.is_primary DESC'; }
             if (isset($columns['last_name'])) { $order[] = 'cc.last_name'; }
             if (isset($columns['first_name'])) { $order[] = 'cc.first_name'; }
             $order[] = 'cc.id';
@@ -185,7 +182,7 @@ final class OfferLookupService
             $stmt->execute($params);
             $items = [];
             foreach ($stmt->fetchAll() ?: [] as $row) {
-                $name = trim(((string)($row['title'] ?? '') !== '' ? (string)$row['title'].' ' : '').(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
+                $name = \App\Services\PersonNameService::listLabel($row);
                 $email = trim((string)($row['email'] ?? ''));
                 if ($name === '') { $name = $email !== '' ? $email : 'Kontakt #'.(int)($row['id'] ?? 0); }
                 $position = trim((string)($row['position'] ?? ''));

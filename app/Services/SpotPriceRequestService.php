@@ -52,7 +52,7 @@ final class SpotPriceRequestService
         \App\Services\SpotPriceRequestSchemaService::schemaEnsure($pdo);
         try {
             if (!db_table_exists($pdo, 'roles') || !db_table_exists($pdo, 'user_roles')) { return []; }
-            $sql = 'SELECT DISTINCT u.id, u.name, u.email, u.status
+            $sql = 'SELECT DISTINCT u.id, u.name, u.email, u.status,'.PersonNameQueryService::columns($pdo,'users','u').'
                     FROM users u
                     JOIN user_roles ur ON ur.user_id=u.id
                     JOIN roles r ON r.id=ur.role_id

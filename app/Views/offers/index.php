@@ -1,7 +1,7 @@
 <?php
 
 \page_start($title, $subtitle);
-echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=7">';
+echo '<link rel="stylesheet" href="/assets/admin/mobile-entity-lists.css?v=9">';
 \alert_saved();
 if (isset($_GET['sales_defaults_assigned'])) {
     echo '<div class="uk-alert-success" uk-alert><strong>Außendienst übernommen.</strong><br>'.(int)$_GET['sales_defaults_assigned'].' von '.(int)($_GET['sales_defaults_missing'] ?? 0).' Angeboten ohne aktiven Außendienst wurden aus den Unternehmensstammdaten ergänzt.';
@@ -26,15 +26,27 @@ if ($scope !== 'mine') { $scopeButtons .= '<a class="uk-button uk-button-default
 if ($scope !== 'approvals') { $scopeButtons .= '<a class="uk-button uk-button-default" href="/admin/offers?scope=approvals"><span uk-icon="check"></span> Meine Freigaben</a>'; }
 $scopeHidden = in_array($scope, ['mine', 'approvals'], true) ? '<input type="hidden" name="scope" value="'.e($scope).'">' : '';
 $resetUrl = '/admin/offers?'.http_build_query(array_filter(['scope' => in_array($scope, ['mine', 'approvals'], true) ? $scope : null, '_filter_reset' => 1], static fn(mixed $value): bool => $value !== null));
-$activeOfferFilterCount = ($q !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($offerCompanyId > 0 ? 1 : 0);
+$personFilters = $personFilters ?? \App\Services\OfferListPersonFilterService::input([]);
+$personFilterCount = count(array_filter($personFilters, static fn(string $value): bool => $value !== ''));
+$activeOfferFilterCount = $personFilterCount + ($q !== '' ? 1 : 0) + ($status !== '' ? 1 : 0) + ($offerCompanyId > 0 ? 1 : 0);
 $offerFiltersOpen = $activeOfferFilterCount > 0;
-echo '<div class="w-actionbar w-offers-actionbar w-mobile-list-toolbar"><input class="w-mobile-list-filter-control" id="offersMobileFilterToggle" type="checkbox" aria-controls="offersFilterForm"'.($offerFiltersOpen?' checked':'').'><label class="w-mobile-list-filter-toggle" for="offersMobileFilterToggle"><span class="w-mobile-list-filter-toggle__label"><span uk-icon="settings"></span> Suche &amp; Filter'.($activeOfferFilterCount?'<span class="w-mobile-list-filter-toggle__count">'.$activeOfferFilterCount.'</span>':'').'</span><span class="w-mobile-list-filter-toggle__chevron" uk-icon="chevron-down"></span></label><form class="w-filter-grid w-mobile-list-filters" method="get" id="offersFilterForm">'.$scopeHidden.'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div><label>Livesuche</label><input class="uk-input" id="offersLiveSearch" name="q" placeholder="Angebotsnummer, Titel, Projekt, Kunde, Firma" value="'.e($q).'" autocomplete="off"></div><div><label>Status</label><select class="uk-select" name="status" id="offersStatusFilter"><option value="">Alle Stati</option>';
+echo '<div class="w-actionbar w-offers-actionbar w-mobile-list-toolbar"><input class="w-mobile-list-filter-control" id="offersMobileFilterToggle" type="checkbox" aria-controls="offersFilterForm"'.($offerFiltersOpen?' checked':'').'><label class="w-mobile-list-filter-toggle" for="offersMobileFilterToggle"><span class="w-mobile-list-filter-toggle__label"><span uk-icon="settings"></span> Suche &amp; Filter'.($activeOfferFilterCount?'<span class="w-mobile-list-filter-toggle__count">'.$activeOfferFilterCount.'</span>':'').'</span><span class="w-mobile-list-filter-toggle__chevron" uk-icon="chevron-down"></span></label><form class="w-filter-grid w-mobile-list-filters" method="get" id="offersFilterForm">'.$scopeHidden.'<input type="hidden" name="page" value="1"><input type="hidden" name="per_page" value="'.(int)$pagination['per_page'].'"><div class="w-offer-main-filters"><div><label for="offersLiveSearch">Livesuche</label><input class="uk-input" id="offersLiveSearch" name="q" placeholder="Angebot, Kunde, Projekt, Person …" value="'.e($q).'" autocomplete="off"></div><div><label for="offersStatusFilter">Status</label><select class="uk-select" name="status" id="offersStatusFilter"><option value="">Alle Stati</option>';
 foreach ($statusOptions as $key => $label) { echo '<option value="'.e((string)$key).'"'.selected($status, (string)$key).'>'.e((string)$label).'</option>'; }
-echo '</select></div><div><label>Anbietendes Unternehmen</label><select class="uk-select" name="offer_company_id"><option value="0">Alle Unternehmen</option>';
+echo '</select></div><div><label for="offersCompanyFilter">Anbietendes Unternehmen</label><select class="uk-select" name="offer_company_id" id="offersCompanyFilter"><option value="0">Alle Unternehmen</option>';
 foreach($offerCompanies as $company) echo '<option value="'.(int)$company['id'].'"'.selected($offerCompanyId,(int)$company['id']).'>'.e((string)$company['name']).'</option>';
+echo '</select></div></div>';
+echo '<div class="w-offer-person-filters">';
+foreach (['processor', 'sales', 'dispatcher'] as $role) {
+    $label = \App\Services\OfferListPersonFilterService::ROLES[$role];
+    echo '<div><label for="offersPerson-'.e($role).'">'.e($label).'</label><input class="uk-input" type="search" id="offersPerson-'.e($role).'" name="'.e($role).'_q" value="'.e($personFilters[$role]).'" placeholder="Name suchen" autocomplete="off"></div>';
+}
+echo '</div>';
 $salesDefaultAction = \App\Services\SalesAssignmentPolicy::canManage() ? '<form method="post" action="/admin/offers/assign-default-sales" style="display:inline" onsubmit="return confirm(&quot;Bei allen Angeboten ohne aktiven Außendienst den Standard-Außendienst aus den Unternehmensstammdaten übernehmen? Bestehende aktive Zuordnungen bleiben unverändert.&quot;);">'.csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="users"></span> Außendienst übernehmen</button></form>' : '';
 if (\App\Services\SalesAssignmentPolicy::canManage()) { $salesDefaultAction .= ' <a class="uk-button uk-button-default" href="/admin/sales-assignment-requests">Außendienst-Änderungsanforderungen</a>'; }
-echo '</select></div><div><button class="uk-button uk-button-default">Filtern</button></div><div><a class="uk-button uk-button-default" href="'.e($resetUrl).'" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form><div class="w-actions">'.$scopeButtons.$salesDefaultAction.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create?return_to='.$returnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
+echo '<div class="w-offer-filter-actions"><button class="uk-button uk-button-default" type="submit">Filtern</button><a class="uk-button uk-button-default" href="'.e($resetUrl).'" data-filter-reset="true"><span uk-icon="refresh"></span> Zurücksetzen</a></div></form>';
+echo '<div class="w-offer-list-footer"><nav class="w-actions w-offer-list-views" aria-label="Angebotsansichten">'.$scopeButtons.'<a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a></nav><div class="w-actions w-offer-list-primary-actions"><a class="uk-button uk-button-default" href="/admin/settings/offer-numbering">Einstellungen</a><a class="uk-button w-primary" href="/admin/offers/create?return_to='.$returnParam.'"><span uk-icon="plus"></span> Angebot anlegen</a></div></div>';
+if ($salesDefaultAction !== '') { echo '<details class="w-offer-list-admin-actions"><summary>Außendienst verwalten</summary><div class="w-actions">'.$salesDefaultAction.'</div></details>'; }
+echo '</div><div class="w-muted w-small w-mobile-list-feedback" id="offersLiveSearchInfo">'.($q !== '' ? ((int)$total.' Treffer im Gesamtbestand') : '').'</div>';
 echo wenzel_admin_pagination_controls($pagination);
 $ownerInitials = static function (string $name): string {
     $parts = preg_split('/\s+/u', trim($name)) ?: [];
@@ -67,7 +79,7 @@ foreach ($offers as $offer) {
     $mobileOfferDate = !empty($offer['offer_date']) ? date('d.m.y', strtotime((string)$offer['offer_date'])) : '—';
     $mobileValidUntil = !empty($offer['valid_until']) ? date('d.m.y', strtotime((string)$offer['valid_until'])) : '—';
     $rowClass = match ($offer['status_key']) { 'accepted' => ' w-offer-list-row--accepted', 'rejected' => ' w-offer-list-row--rejected', default => '' };
-    $ownerName = trim((string)($offer['owner_name'] ?? ''));
+    $ownerName = \App\Services\PersonNameService::admin(['name'=>$offer['owner_name'] ?? '']);
     $ownerLabel = $ownerName !== '' ? $ownerName : 'Datensatzinhaber nicht hinterlegt';
     $ownerAvatar = '<span class="wc-owner-avatar'.($ownerName === '' ? ' wc-owner-avatar--empty' : '').'" title="'.e($ownerLabel).'" uk-tooltip="title: '.e($ownerLabel).'; pos: top">'.e($ownerInitials($ownerName)).'</span>';
     $salesNames = (array)($offer['sales_contact_names'] ?? []);
@@ -94,7 +106,8 @@ foreach ($offers as $offer) {
     $mobileOfferSummary .= '</div></div></div>'.$mobileApprovalAction.$approvalBadge.'</div>';
     echo '<tr id="offer-'.(int)$offer['id'].'" class="js-offer-row'.$rowClass.'" data-search="'.e(mb_strtolower($rowSearch.' '.$ownerName.' '.$roleSearch.' '.(string)($offer['offer_company_name']??''))).'"><td><div class="w-desktop-list-cell"><strong class="w-offer-number-nowrap">'.e($offer['offer_number']).'</strong><div class="w-small w-muted">'.e($offer['main_customer_number'] ?: '—').'</div></div>'.$mobileOfferSummary.'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$ownerAvatar.'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$roleAvatars($salesNames, 'wc-owner-avatar--sales').'</td><td class="wc-owner-cell w-mobile-list-secondary-cell">'.$roleAvatars($dispatcherNames, 'wc-owner-avatar--dispatcher').'</td><td class="w-mobile-list-secondary-cell">'.wenzel_truncated_tooltip_html((string)($offer['customer_name'] ?? '')).'<div class="w-small w-muted">'.wenzel_truncated_tooltip_html((string)($offer['title'] ?? '')).'</div></td><td class="w-mobile-list-secondary-cell">'.e($offer['project_name'] ?: '—').'</td><td class="w-mobile-list-secondary-cell">'.e($offerDate).'<div class="w-small w-muted">gültig bis '.e($validUntil).'</div></td><td class="w-mobile-list-secondary-cell">'.$offer['status_html'].$approvalBadge.'</td><td class="w-mobile-list-action-cell">'.$actions.'</td></tr>';
 }
-if (!$offers) { echo '<tr><td colspan="9"><div class="w-empty">Noch keine Angebote vorhanden. Lege das erste Angebot an, um die Struktur zu testen.</div></td></tr>'; }
+if (!$offers) { echo '<tr><td colspan="9"><div class="w-empty">Keine Angebote für die gewählten Filter gefunden.</div></td></tr>'; }
 echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
 echo wenzel_admin_server_live_search_script('offersLiveSearch');
+foreach (array_keys(\App\Services\OfferListPersonFilterService::ROLES) as $role) { echo wenzel_admin_server_live_search_script('offersPerson-'.$role); }
 \page_end();

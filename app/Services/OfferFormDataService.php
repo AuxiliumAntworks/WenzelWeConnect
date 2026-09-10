@@ -33,7 +33,7 @@ final class OfferFormDataService
             ? \App\Services\OfferContactAreaService::leadContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[])) : [];
         $derivedOrderMailContexts=\App\Services\OfferContactAreaService::orderMailContextsForDispatchers($pdo, (array)($assigned['dispatcher']??[]));
         $ownerUsers=$this->ownerUsers($pdo,$offerId,$offer);
-        return ['canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
+        return ['bookingFallbackText'=>OfferBookingFallbackService::text($pdo,$offerId),'contactPdfRoles'=>OfferContactPdfService::forForm($pdo,$offerId),'canManageSales'=>$canManageSales,'customers'=>$customers,'contacts'=>$contacts,'branchAddresses'=>$branches,'templates'=>$templates,'offerCompanies'=>$offerCompanies,'ownerUsers'=>$ownerUsers,'wenzelOfferContactRoles'=>$roles,'assignedWenzelContacts'=>$assigned,'assignedWenzelPdf'=>$pdf,'derivedAreaLeadContexts'=>$derivedAreaLeadContexts,'derivedOrderMailContexts'=>$derivedOrderMailContexts];
     }
 
     private function ownerUsers(PDO $pdo,int $offerId,array $offer): array
@@ -41,7 +41,7 @@ final class OfferFormDataService
         if($offerId<=0||!\current_user_is_superadmin()||!\db_table_exists($pdo,'users')||!\db_column_exists('offers','created_by'))return [];
         $ownerId=(int)($offer['created_by']??0);
         $columns=['id','name'];
-        if(\db_column_exists('users','email'))$columns[]='email';
+        foreach (['first_name','last_name','email'] as $column) { if (\db_column_exists('users',$column)) { $columns[]=$column; } }
         if(\db_column_exists('users','status'))$columns[]='status';
         $where=\db_column_exists('users','status')?'WHERE status="active" OR id=:owner_id':'';
         $sql='SELECT '.implode(', ',$columns).' FROM users '.$where.' ORDER BY name, id';

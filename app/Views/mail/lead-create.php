@@ -5,7 +5,7 @@ declare(strict_types=1);
         $selectedContact = (int)($input['customer_contact_id'] ?? $match['contact_id']);
         if ($selectedContact > 0) {
             $selectedContactCustomerId = 0;
-            foreach ($contacts as $contact) {
+            foreach (\App\Services\PersonNameService::forList($contacts) as $contact) {
                 if ((int)($contact['id'] ?? 0) === $selectedContact) {
                     $selectedContactCustomerId = (int)($contact['customer_id'] ?? 0);
                     break;
@@ -24,11 +24,11 @@ declare(strict_types=1);
             echo '<option value="'.(int)$selectedCustomerRow['id'].'" data-name="'.\e((string)$selectedCustomerRow['name']).'" data-number="'.\e((string)($selectedCustomerRow['main_customer_number'] ?? '')).'" selected>'.\e((string)$selectedCustomerRow['name']).'</option>';
         }
         echo '</select><div class="w-lead-help">Mindestens zwei Zeichen eingeben und das Unternehmen aus der Trefferliste wählen.</div></div></div><div class="uk-width-1-2@m"><label>Ansprechpartner</label><select class="uk-select" name="customer_contact_id" id="mailLeadContact"><option value="">Kein Ansprechpartner</option>';
-        foreach ($contacts as $contact) {
-            echo '<option value="'.(int)$contact['id'].'" data-customer="'.(int)$contact['customer_id'].'"'.\selected($selectedContact, (int)$contact['id']).'>'.\e(trim((string)$contact['first_name'].' '.(string)$contact['last_name']).' · '.(string)$contact['customer_name']).'</option>';
+        foreach (\App\Services\PersonNameService::forList($contacts) as $contact) {
+            echo '<option value="'.(int)$contact['id'].'" data-customer="'.(int)$contact['customer_id'].'"'.\selected($selectedContact, (int)$contact['id']).'>'.\e(\App\Services\PersonNameService::listLabel($contact).' · '.(string)$contact['customer_name']).'</option>';
         }
         echo '</select></div><div class="uk-width-1-2@m"><label>Verantwortlich</label><select class="uk-select" name="responsible_user_id">';
-        foreach ($users as $user) {
+        foreach (\App\Services\PersonNameService::forList($users) as $user) {
             echo '<option value="'.(int)$user['id'].'"'.\selected($currentUserId, (int)$user['id']).'>'.\e((string)$user['name']).'</option>';
         }
         echo '</select></div><div class="uk-width-1-2@m"><label>Status</label><select class="uk-select" name="status_code">';

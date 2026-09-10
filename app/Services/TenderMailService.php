@@ -352,7 +352,7 @@ final class TenderMailService
                 'default' => !empty($recipients[$key]['default']) || $default,
             ];
         };
-        $add((string)($tender['customer_contact_email'] ?? ''), (string)($tender['customer_contact_name'] ?? 'Kundenkontakt'), 'gewählter Ansprechpartner', true);
+        $add((string)($tender['customer_contact_email'] ?? ''), PersonNameService::listLabel(['name'=>$tender['customer_contact_name'] ?? 'Kundenkontakt']), 'gewählter Ansprechpartner', true);
         $add((string)($tender['customer_email'] ?? ''), (string)($tender['customer_name'] ?? 'Kunde'), 'Kundenstamm', empty($tender['customer_contact_email']));
         try {
             if (db_table_exists($pdo,'customer_contacts')) {
@@ -365,13 +365,13 @@ final class TenderMailService
                 $st=$pdo->prepare('SELECT id,TRIM(CONCAT_WS(" ",'.$first.','.$last.')) AS name,'.$email.' AS email,'.$pos.' AS position FROM customer_contacts WHERE customer_id=:customer_id'.$where.' ORDER BY '.(isset($cols['last_name'])?'last_name, ':'').'id');
                 $st->execute([':customer_id'=>(int)($tender['customer_id'] ?? 0)]);
                 foreach($st->fetchAll() ?: [] as $contact){
-                    $label = trim((string)($contact['name'] ?? ''));
+                    $label = PersonNameService::listLabel($contact);
                     if (!empty($contact['position'])) { $label .= ($label!==''?' · ':'').(string)$contact['position']; }
                     $add((string)($contact['email'] ?? ''), $label, 'Kundenansprechpartner', (int)($contact['id'] ?? 0)===(int)($tender['customer_contact_id'] ?? 0));
                 }
             }
         } catch (Throwable $e) { error_log('Tender final documents customer recipients failed: '.$e->getMessage()); }
-        uasort($recipients, static fn($a,$b) => ($a['default'] === $b['default']) ? strcasecmp((string)$a['label'], (string)$b['label']) : (!empty($a['default']) ? -1 : 1));
+        uasort($recipients, static fn($a,$b) => PersonNameService::compareLabels((string)$a['label'], (string)$b['label']));
         return array_values($recipients);
     }
 
@@ -445,7 +445,7 @@ final class TenderMailService
             $key = strtolower($mail);
             $recipients[$key] = [
                 'email' => $mail,
-                'label' => trim((string)($wc['name'] ?? 'Kontakt') . (((string)($wc['role_title'] ?? '')) !== '' ? ' · ' . (string)$wc['role_title'] : '')),
+                'label' => trim(PersonNameService::listLabel($wc) . (((string)($wc['role_title'] ?? '')) !== '' ? ' · ' . (string)$wc['role_title'] : '')),
                 'source' => 'Interner Ansprechpartner',
                 'default' => isset($defaults[$key]),
             ];
@@ -457,7 +457,7 @@ final class TenderMailService
             if (!isset($recipients[$key])) {
                 $recipients[$key] = [
                     'email' => $mail,
-                    'label' => trim((string)($userRow['name'] ?? 'User')),
+                    'label' => PersonNameService::listLabel($userRow),
                     'source' => 'Benutzer',
                     'default' => isset($defaults[$key]),
                 ];
@@ -465,7 +465,7 @@ final class TenderMailService
                 $recipients[$key]['default'] = true;
             }
         }
-        uasort($recipients, static fn($a, $b) => strcasecmp((string)$a['label'], (string)$b['label']));
+        uasort($recipients, static fn($a, $b) => PersonNameService::compareLabels((string)$a['label'], (string)$b['label']));
         return array_values($recipients);
     }
 }

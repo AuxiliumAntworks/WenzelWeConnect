@@ -27,7 +27,7 @@ final class OfferListContactService
         if (\db_table_exists($pdo, 'offer_contact_assignments') && \db_table_exists($pdo, 'wenzel_contacts')) {
             try {
                 $placeholders = implode(',', array_fill(0, count($offerIds), '?'));
-                $stmt = $pdo->prepare('SELECT oca.offer_id,oca.assignment_role,wc.id,wc.name
+                $stmt = $pdo->prepare('SELECT oca.offer_id,oca.assignment_role,wc.id,wc.name,'.PersonNameQueryService::columns($pdo,'wenzel_contacts','wc').'
                     FROM offer_contact_assignments oca
                     JOIN wenzel_contacts wc ON wc.id=oca.contact_id
                     WHERE oca.offer_id IN ('.$placeholders.')
@@ -39,7 +39,7 @@ final class OfferListContactService
                     $offerId = (int)($contact['offer_id'] ?? 0);
                     $role = (string)($contact['assignment_role'] ?? '');
                     $contactId = (int)($contact['id'] ?? 0);
-                    $name = trim((string)($contact['name'] ?? ''));
+                    $name = PersonNameService::listLabel($contact);
                     if ($offerId > 0 && $contactId > 0 && $name !== '' && isset($contactsByOffer[$offerId][$role])) {
                         $contactsByOffer[$offerId][$role][$contactId] = $name;
                     }
@@ -62,11 +62,11 @@ final class OfferListContactService
             try {
                 $ids = array_map('intval', array_keys($spotUserIds));
                 $placeholders = implode(',', array_fill(0, count($ids), '?'));
-                $stmt = $pdo->prepare('SELECT id,name,email FROM users WHERE id IN ('.$placeholders.')');
+                $stmt = $pdo->prepare('SELECT id,name,email,'.PersonNameQueryService::columns($pdo,'users').' FROM users WHERE id IN ('.$placeholders.')');
                 $stmt->execute($ids);
                 foreach ($stmt->fetchAll() ?: [] as $user) {
                     $userId = (int)($user['id'] ?? 0);
-                    $name = trim((string)(($user['name'] ?? '') ?: ($user['email'] ?? '')));
+                    $name = PersonNameService::listLabel($user);
                     if ($userId > 0 && $name !== '') { $spotUsers[$userId] = $name; }
                 }
             } catch (Throwable $e) {
@@ -82,6 +82,8 @@ final class OfferListContactService
                 $spotUserId = (int)($offer['spot_dispatcher_user_id'] ?? 0);
                 if ($spotUserId > 0 && isset($spotUsers[$spotUserId])) { $dispatchers[] = $spotUsers[$spotUserId]; }
             }
+            usort($sales, [PersonNameService::class, 'compareLabels']);
+            usort($dispatchers, [PersonNameService::class, 'compareLabels']);
             $offer['sales_contact_names'] = $sales;
             $offer['dispatcher_contact_names'] = $dispatchers;
         }

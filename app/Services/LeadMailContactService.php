@@ -33,10 +33,10 @@ final class LeadMailContactService
         $stmt=$pdo->prepare('SELECT id,first_name,last_name,email FROM customer_contacts WHERE '.$where.' ORDER BY last_name,first_name,id');
         $stmt->execute([':customer_id'=>$customerId]);
         return array_map(static function(array $row):array {
-            $name=trim((string)$row['first_name'].' '.(string)$row['last_name']);
+            $name=PersonNameService::listLabel($row);
             $email=trim((string)$row['email']);
             return ['id'=>(int)$row['id'],'name'=>($name!==''?$name:'Ansprechpartner #'.$row['id']).($email!==''?' · '.$email:''),'email'=>strtolower($email)];
-        },$stmt->fetchAll(PDO::FETCH_ASSOC));
+        },array_values(PersonNameService::sorted($stmt->fetchAll(PDO::FETCH_ASSOC))));
     }
 
     public static function suggested(array $options, array $addresses): int

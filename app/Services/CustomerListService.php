@@ -143,6 +143,6 @@ final class CustomerListService
         if (DatabaseSchema::hasColumn($pdo,'wenzel_contacts','is_sales')) {
             $where .= ' OR (wc.is_sales=1 AND wc.is_active=1)';
         }
-        return $pdo->query('SELECT wc.id,wc.name,wc.is_active FROM wenzel_contacts wc WHERE '.$where.' ORDER BY wc.name,wc.id')->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        return $pdo->query('SELECT wc.id,wc.name,wc.is_active,'.PersonNameQueryService::columns($pdo,'wenzel_contacts','wc').' FROM wenzel_contacts wc WHERE '.$where.' ORDER BY wc.name,wc.id')->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 }

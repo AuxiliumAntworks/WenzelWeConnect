@@ -133,3 +133,11 @@ Jeder betriebsrelevante Change aktualisiert im selben Commit/Arbeitspaket:
 - bei Sicherheitsauswirkungen zusätzlich `_docs/security-risiken.md`
 - bei neuen Cronjobs die Tabelle in `04-betrieb-und-backup.md`
 - bei neuen `.env`-Schlüsseln `_manual/env.example`
+
+
+Für die angebotsweite Ansprechpartner-PDF-Steuerung Migration `312_offer_contact_pdf_roles.sql` ausführen und `OfferContactPdfService`, Formular-/Kontaktbaustein-Views, Daten-/Speicherdienste, PDF-Auswahl sowie Klonservice gemeinsam ausliefern. Die Spalte `offers.contact_pdf_roles_json` ist nullable; bestehende Angebote bleiben bis zur ersten Speicherung in der bisherigen Ausgabelogik. Nach dem Deployment ein Altangebot öffnen, gespeicherte Schalter vergleichen, eine Rolle deaktivieren, speichern und PDF sowie eine neue Angebotsversion prüfen. Bei automatischer Schemaergänzung beim ersten Speichern sind ALTER-Rechte nötig.
+
+
+### Angebotsbezogener Auftragsmail-Ersatztext (Migration 313)
+
+`_database/migrations/313_offer_booking_fallback_text.sql` vor Veröffentlichung ausführen. Sie ergänzt wiederholbar die nullable TEXT-Spalte `offers.booking_fallback_text`; bestehende Angebote erhalten ohne Datenumschreibung den Standardtext. Alternativ kann der benannte Service die Spalte beim ersten Speichern ergänzen, wofür der Datenbankbenutzer ALTER-Rechte benötigt. Für den geregelten Betrieb Migration vorab ausführen. Service, Formular-/PDF-Views, Formulardaten-/Speicherintegration und Kopierdienst gemeinsam ausliefern. Kein Cronjob erforderlich.

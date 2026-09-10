@@ -33,18 +33,7 @@ if (($loadErrorReference ?? '') !== '') {
     return;
 }
 
-$contactDisplayName = static function (array $row): string {
-    $title = trim((string)($row['title'] ?? ''));
-    $firstName = trim((string)($row['first_name'] ?? ''));
-    $lastName = trim((string)($row['last_name'] ?? ''));
-    $lastName = $title !== '' && $lastName !== '' ? $title.' '.$lastName : $lastName;
-    $name = trim($lastName.($firstName !== '' ? ', '.$firstName : ''));
-    if ($name === '') {
-        $name = trim($title.' '.$firstName);
-    }
-
-    return $name !== '' ? $name : 'Ohne Namen';
-};
+$contactDisplayName = static fn(array $row): string => \App\Services\PersonNameService::listLabel($row) ?: 'Ohne Namen';
 $addressBookIsFieldSales = !empty($addressBookContext['is_field_sales']);
 $addressBookAvailable = !empty($addressBookContext['available']);
 $addressBookEligibleCustomers = array_fill_keys(array_map('intval', (array)($addressBookContext['eligible_customer_ids'] ?? [])), true);

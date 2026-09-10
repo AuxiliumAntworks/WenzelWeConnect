@@ -50,7 +50,7 @@ use App\Auth\Auth;
 
     if ($hasContactLink) {
         echo '<div class="uk-width-1-2@m"><label>Verknüpfter Ansprechpartner</label><select class="uk-select" name="wenzel_contact_id"><option value="">Nicht verknüpft</option>';
-        foreach ($contactOptions as $contact) {
+        foreach (\App\Services\PersonNameService::sorted($contactOptions) as $contact) {
             $label = \App\Services\PersonNameService::admin($contact);
             if (trim((string)($contact['role_title'] ?? '')) !== '') { $label .= ' · '.(string)$contact['role_title']; }
             elseif (trim((string)($contact['email'] ?? '')) !== '') { $label .= ' · '.(string)$contact['email']; }

@@ -113,7 +113,7 @@ if (isset($_GET['approval_rejected'])) { echo '<div class="uk-alert-warning" uk-
                         <span class="uk-label wc-approval-picker__count" data-approval-count>0 ausgewählt</span>
                     </div>
                     <div class="wc-approval-picker__list">
-                        <?php foreach ($approvalContacts as $contact):
+                        <?php foreach (\App\Services\PersonNameService::forList($approvalContacts) as $contact):
                             $contactName=trim((string)($contact['name'] ?? '')) ?: 'Kontakt #'.(int)$contact['id'];
                             $contactArea=trim((string)($contact['area_name'] ?? ''));
                             $contactRole=trim((string)($contact['role_name'] ?? ''));

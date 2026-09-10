@@ -284,8 +284,12 @@ final class OfferContactDataService
     }
 
     public static function bookingRowsForPdf(?int $offerId = null): array {
-        $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId) : [];
         $warehouseBookingRows = ($offerId !== null && $offerId > 0) ? self::warehouseBookingContacts((int)$offerId) : [];
+        if ($offerId !== null && $offerId > 0) {
+            $fallback = OfferBookingFallbackService::rowWhenMissing(Database::pdo(), $offerId, (bool)$warehouseBookingRows);
+            if ($fallback !== null) { return array_merge([$fallback], $warehouseBookingRows); }
+        }
+        $dispatcherBookingRows = ($offerId !== null && $offerId > 0) ? \App\Services\OfferContactAssignmentService::dispatcherBookingContacts((int)$offerId) : [];
         $offerSpecificRows = array_values(array_merge($dispatcherBookingRows, $warehouseBookingRows));
         $rows = $offerSpecificRows ?: array_values(array_filter(self::bookingData(), static fn($r) => !empty($r['is_active'])));
 

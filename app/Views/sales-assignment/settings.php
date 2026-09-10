@@ -6,13 +6,13 @@
 <fieldset class="uk-fieldset"><legend class="uk-legend">Benutzer mit Änderungsrecht</legend>
 <p>Diese Einstellungen können auch unter <a href="/admin/users">Benutzerverwaltung → Benutzer bearbeiten → Außendienst-Zuordnungen</a> je Benutzer gepflegt werden.</p>
 <p>Diese Benutzer dürfen Außendienst-Zuordnungen ändern und Änderungsanforderungen entscheiden. Auch Superadmins und Sysadmin benötigen hierfür eine ausdrückliche Auswahl.</p>
-<?php foreach($users as $user): ?>
+<?php foreach(\App\Services\PersonNameService::forList($users) as $user): ?>
 <label class="uk-display-block uk-margin-small"><input class="uk-checkbox" type="checkbox" name="user_ids[]" value="<?= (int)$user['id'] ?>"<?= in_array((int)$user['id'],$config['user_ids'],true)?' checked':'' ?>> <?= e($user['name'].' · '.$user['email']) ?></label>
 <?php endforeach; ?>
 </fieldset>
 <label class="uk-display-block uk-margin-top">Benutzer für Benachrichtigungen</label>
 <select class="uk-select" name="recipient_id"><option value="0">Kein Empfänger</option>
-<?php foreach($users as $user): ?><option value="<?= (int)$user['id'] ?>"<?= $config['recipient_id']===(int)$user['id']?' selected':'' ?>><?= e($user['name'].' · '.$user['email']) ?></option><?php endforeach; ?>
+<?php foreach(\App\Services\PersonNameService::forList($users) as $user): ?><option value="<?= (int)$user['id'] ?>"<?= $config['recipient_id']===(int)$user['id']?' selected':'' ?>><?= e($user['name'].' · '.$user['email']) ?></option><?php endforeach; ?>
 </select><p class="w-small w-muted">Der Empfänger muss oben ausgewählt sein und eine gültige E-Mail-Adresse haben. Ohne ausgewählte Benutzer ist die Zuordnungsänderung deaktiviert. Die Konfiguration bleibt Superadmins und Sysadmin vorbehalten.</p>
 <button class="uk-button w-primary">Einstellungen speichern</button>
 </form>

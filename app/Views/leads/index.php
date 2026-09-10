@@ -115,7 +115,7 @@ foreach ($rows as $periodRow) {
             <select class="wc-select" id="leadResponsibleFilter" name="responsible_user_id">
                 <option value="">Alle Verantwortlichen</option>
                 <option value="unassigned"<?= \selected($responsibleUserFilter, 'unassigned') ?>>Nicht zugewiesen</option>
-                <?php foreach ($leadFilterUsers as $user): ?>
+                <?php foreach (\App\Services\PersonNameService::forList($leadFilterUsers) as $user): ?>
                     <option value="<?= (int)$user['id'] ?>"<?= \selected($responsibleUserFilter, (string)$user['id']) ?>><?= e((string)$user['display_name']) ?></option>
                 <?php endforeach; ?>
             </select>
@@ -215,9 +215,9 @@ foreach ($rows as $periodRow) {
                 <tr id="lead-<?= (int)$row['id'] ?>" class="js-lead-row w-lead-period-row is-<?= e($leadPeriod) ?><?= $isFollowUpDate ? ' has-follow-up is-follow-up-'.e($followUpState) : '' ?>" data-search="<?= e(mb_strtolower($searchText, 'UTF-8')) ?>" data-row-link="/admin/leads/show?id=<?= (int)$row['id'] ?>">
                     <td class="w-lead-type-cell"><span class="w-lead-type-icon" uk-icon="<?= e($typeIcon) ?>" title="<?= e($typeLabel) ?>" aria-label="<?= e($typeLabel) ?>"></span></td>
                     <td class="w-lead-date-cell"><div class="w-lead-date-day"><?= e(date('d.m.Y', $leadDateTimestamp)) ?></div><div class="w-small w-muted w-lead-date-time"><?= e(date('H:i', $leadDateTimestamp)) ?></div><?php if ($isFollowUpDate): ?><span class="w-lead-follow-up-label is-<?= e($followUpState) ?>"><span uk-icon="clock"></span><?= $followUpState==='overdue'?'Überfällige Wiedervorlage':($followUpState==='today'?'Wiedervorlage heute':'Wiedervorlage') ?><?= $followUpCount>1?' · '.$followUpCount:'' ?></span><?php endif; ?></td>
-                    <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e((string)$row['contact_name']) : '' ?></div></td>
+                    <td><strong><?= e((string)$row['subject']) ?></strong><div class="w-small w-muted"><?= e($typeLabel) ?><?= !empty($row['contact_name']) ? ' · '.e(\App\Services\PersonNameService::admin(['name'=>$row['contact_name']])) : '' ?></div></td>
                     <td><a href="/admin/customers/show?id=<?= (int)$row['customer_id'] ?>"><?= e((string)$row['customer_name']) ?></a><div class="w-small w-muted"><?= e((string)($row['offer_number'] ?: 'ohne Angebotsbezug')) ?></div></td>
-                    <td><?= e((string)($row['user_name'] ?: '—')) ?></td>
+                    <td><?= e(\App\Services\PersonNameService::admin(['name'=>$row['user_name'] ?? '']) ?: '—') ?></td>
                     <td><?= Ui::badge(\App\Services\LeadCatalogService::label($leadStatusLabels, $statusCode), $statusVariant) ?></td>
                     <td>
                         <div class="w-lead-list-actions">

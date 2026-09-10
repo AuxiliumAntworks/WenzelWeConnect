@@ -96,8 +96,8 @@
         if ($accessContacts) {
             echo '<select class="uk-select" id="req_customer_contact_id" name="customer_contact_id">';
             echo '<option value="0"'.selected($accessSelectedContactId,0).'>Andere Person / Kontaktdaten manuell eingeben</option>';
-            foreach ($accessContacts as $accessContactRow) {
-                $accessContactName=trim((string)($accessContactRow['title'] ?? '').' '.(string)($accessContactRow['first_name'] ?? '').' '.(string)($accessContactRow['last_name'] ?? ''));
+            foreach (\App\Services\PersonNameService::forList($accessContacts) as $accessContactRow) {
+                $accessContactName=\App\Services\PersonNameService::listLabel($accessContactRow);
                 $accessContactMeta=trim((string)($accessContactRow['position'] ?? '') ?: (string)($accessContactRow['department'] ?? ''));
                 $accessContactEmail=trim((string)($accessContactRow['email'] ?? ''));
                 $accessContactPhone=(string)(($accessContactRow['phone'] ?? '') ?: ($accessContactRow['mobile'] ?? ''));

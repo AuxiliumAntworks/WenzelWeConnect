@@ -69,7 +69,7 @@ $pdo->assignmentRoleType = 'varchar(40)';
 
 function checked(bool $value): string { return $value ? ' checked' : ''; }
 $html = Renderer::assignmentEditorHtml($pdo,11,['customer_id'=>10],104);
-contactRoleAssert(str_contains($html,'Processor &lt;One&gt;') && str_contains($html,'wenzel_contacts[processor][]') && str_contains($html,'value="1" checked'),'Assignment editor lost escaping, input names or selected contact.');
+contactRoleAssert(str_contains($html,'&lt;One&gt;, Processor') && str_contains($html,'wenzel_contacts[processor][]') && str_contains($html,'value="1" checked'),'Assignment editor lost escaping, input names or selected contact.');
 $cards = Renderer::customerDefaultCards($pdo,['default_processor_contact_id'=>8,'default_sales_contact_id'=>2]);
 contactRoleAssert(str_contains($cards,'Unassigned') && str_contains($cards,'Sales Two'),'Customer default cards lost selected defaults.');
 echo "offer contact defaults and assignment test passed\n";

@@ -6,7 +6,7 @@ use App\Admin\Ui;
     echo '<div class="wc-card"><div class="wc-card__header"><div><h2 class="wc-card__title">Benutzer ersetzen</h2><p class="wc-card__subtitle">Quell- und Zielbenutzer auswählen und alle fachlichen Zuordnungen übertragen. Rollen und Berechtigungen des Zielbenutzers bleiben unverändert.</p></div><div class="wc-actions">'.Ui::button('Zur Benutzerliste', '/admin/users', 'secondary', 'users').'</div></div>';
     echo '<form method="post" class="uk-form-stacked">'.csrf_field().'<div class="uk-grid-small" uk-grid>';
     echo '<div class="uk-width-2-5@m"><label class="uk-form-label">Quell-Benutzer</label><select class="uk-select" name="source_user_id"><option value="0">Quellbenutzer wählen</option>';
-    foreach ($sourceUsers as $userRow) {
+    foreach (\App\Services\PersonNameService::forList($sourceUsers) as $userRow) {
         $label = trim((string)($userRow['name'] ?: $userRow['username'] ?: ('Benutzer #'.(int)$userRow['id'])));
         $email = trim((string)($userRow['email'] ?? ''));
         $status = trim((string)($userRow['status'] ?? ''));
@@ -14,7 +14,7 @@ use App\Admin\Ui;
     }
     echo '</select></div>';
     echo '<div class="uk-width-2-5@m"><label class="uk-form-label">Ziel-Benutzer</label><select class="uk-select" name="target_user_id"><option value="0">Zielbenutzer wählen</option>';
-    foreach ($users as $userRow) {
+    foreach (\App\Services\PersonNameService::forList($users) as $userRow) {
         $label = trim((string)($userRow['name'] ?: $userRow['username'] ?: ('Benutzer #'.(int)$userRow['id'])));
         $email = trim((string)($userRow['email'] ?? ''));
         echo '<option value="'.(int)$userRow['id'].'"'.selected($targetUserId, (int)$userRow['id']).'>'.e($label.($email !== '' ? ' · '.$email : '').' (#'.(int)$userRow['id'].')').'</option>';

@@ -29,6 +29,10 @@
     $html .= '</td></tr></table>';
 
     foreach ($rows as $index => $row) {
+        if (isset($row['fallback_text'])) {
+            $html .= '<div data-offer-booking-fallback="1" style="font-size:'.$baseFontSizeCss.';line-height:1.4;margin:0 0 4mm 0;">'.nl2br(htmlspecialchars((string)$row['fallback_text'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')).'</div>';
+            continue;
+        }
         $title = trim((string)($row['title'] ?? '')) ?: 'Auftragsbuchungen';
         $area = trim((string)($row['area_name'] ?? ''));
         $phone = trim((string)($row['phone'] ?? ''));

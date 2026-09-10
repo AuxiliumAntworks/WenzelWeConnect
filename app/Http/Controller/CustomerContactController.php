@@ -133,7 +133,6 @@ final class CustomerContactController extends AbstractController
             $customerNumberSelect = isset($customerColumns['main_customer_number']) ? 'c.main_customer_number' : "''";
             $customerCitySelect = isset($customerColumns['city']) ? 'c.city' : "''";
             $orderParts = [];
-            if (isset($contactColumns['status'])) { $orderParts[] = "CASE WHEN cc.status = 'active' THEN 0 ELSE 1 END"; }
             if (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
             if (isset($contactColumns['first_name'])) { $orderParts[] = 'cc.first_name'; }
             $orderParts[] = 'c.name';
@@ -521,7 +520,6 @@ final class CustomerContactController extends AbstractController
             $customerNumberSelect = isset($customerColumns['main_customer_number']) ? 'c.main_customer_number' : "''";
             $customerCitySelect = isset($customerColumns['city']) ? 'c.city' : "''";
             $orderParts = [];
-            if (isset($contactColumns['status'])) { $orderParts[] = "CASE WHEN cc.status = 'active' THEN 0 ELSE 1 END"; }
             if (isset($contactColumns['last_name'])) { $orderParts[] = 'cc.last_name'; }
             if (isset($contactColumns['first_name'])) { $orderParts[] = 'cc.first_name'; }
             if (isset($customerColumns['name'])) { $orderParts[] = 'c.name'; }

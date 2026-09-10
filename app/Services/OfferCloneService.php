@@ -30,7 +30,7 @@ final class OfferCloneService
         }
 
         $data=[];
-        $copyCols = ['offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
+        $copyCols = ['booking_fallback_text','contact_pdf_roles_json','offer_company_id','customer_id','customer_address_id','customer_contact_id','template_id','project_name','currency','internal_note','customer_note','load_securing_mode','load_securing_requirements','show_load_securing','customer_reminder_days','sales_reminder_days'];
         foreach ($copyCols as $c) { if (isset($cols[$c])) { $data[$c]=$src[$c] ?? null; } }
         $data['title']=trim((string)($src['title'] ?? '')) . ($mode === 'duplicate' ? ' · Kopie' : '');
         if (isset($cols['status'])) { $data['status']='draft'; }

@@ -15,15 +15,13 @@ foreach (compact('form','block','blockSave','contacts','controller','areaService
 foreach (['wenzel_contacts_present','Interne Ansprechpartner','data-offer-dispatcher','derivedAreaLeadContexts','derivedOrderMailContexts'] as $needle) {
     if (!str_contains($form,$needle)) { throw new RuntimeException('offer base contact UI incomplete: '.$needle); }
 }
-foreach (['contact_output_roles_present','Ausgabe im PDF','Grunddaten'] as $needle) {
-    if (!str_contains($block,$needle)) { throw new RuntimeException('contact block output UI incomplete: '.$needle); }
+if (!str_contains($block, '#offer-contact-pdf') || str_contains($block, 'name="contact_output_roles[') || str_contains($block, 'OfferContactRenderer::assignmentEditorHtml')) {
+    throw new RuntimeException('Contact block must link to offer-wide PDF settings without editable output controls.');
 }
-if (str_contains($block,'OfferContactRenderer::assignmentEditorHtml')) {
-    throw new RuntimeException('contact assignment editor must no longer be rendered in the block');
+if (str_contains($blockSave, "\$_POST['contact_output_roles']") || str_contains($blockSave,'OfferContactAssignmentService::fromPost')) {
+    throw new RuntimeException('Contact block must not process posted role visibility.');
 }
-if (!str_contains($blockSave,"['contact_output_roles']") || str_contains($blockSave,'OfferContactAssignmentService::fromPost')) {
-    throw new RuntimeException('contact block must save output settings only');
-}
+if (!str_contains($form, "offers/contact/pdf-controls")) { throw new RuntimeException('Offer-wide PDF controls missing.'); }
 if (!str_contains($contacts,'Auftragsmail je Abteilung') || !str_contains($contacts,'order_mail_contact_id') || !str_contains($controller,'order_mail_contact_id')) {
     throw new RuntimeException('department order mail setting incomplete');
 }

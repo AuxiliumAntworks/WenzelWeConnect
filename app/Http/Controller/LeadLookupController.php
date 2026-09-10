@@ -25,7 +25,7 @@ final class LeadLookupController extends AbstractController
 
             $where = [];
             $params = [];
-            foreach (preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $index => $term) {
+            foreach (preg_split('/[\s,]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $index => $term) {
                 $parts = ['name LIKE :lead_customer_name_'.$index];
                 $params[':lead_customer_name_'.$index] = '%'.$term.'%';
                 foreach (['main_customer_number', 'city', 'zip', 'uid_number', 'email'] as $column) {
@@ -116,7 +116,7 @@ final class LeadLookupController extends AbstractController
                     $searchColumns[] = 'COALESCE(c.`'.$column.'`,"")';
                 }
             }
-            foreach (preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $index => $term) {
+            foreach (preg_split('/[\s,]+/u', $q, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $index => $term) {
                 if (!$searchColumns) {
                     break;
                 }
@@ -126,15 +126,6 @@ final class LeadLookupController extends AbstractController
             }
 
             $order = [];
-            if ($customerId <= 0 && isset($customerColumns['name'])) {
-                $order[] = 'c.name';
-            }
-            if (isset($columns['is_offer_contact'])) {
-                $order[] = 'cc.is_offer_contact DESC';
-            }
-            if (isset($columns['is_primary'])) {
-                $order[] = 'cc.is_primary DESC';
-            }
             if (isset($columns['last_name'])) {
                 $order[] = 'cc.last_name';
             }
@@ -149,7 +140,7 @@ final class LeadLookupController extends AbstractController
 
             $items = [];
             foreach ($stmt->fetchAll() ?: [] as $row) {
-                $name = trim(((string)($row['title'] ?? '') !== '' ? (string)$row['title'].' ' : '').(string)($row['first_name'] ?? '').' '.(string)($row['last_name'] ?? ''));
+                $name = \App\Services\PersonNameService::listLabel($row);
                 $email = trim((string)($row['email'] ?? ''));
                 if ($name === '') {
                     $name = $email !== '' ? $email : 'Kontakt #'.(int)($row['id'] ?? 0);

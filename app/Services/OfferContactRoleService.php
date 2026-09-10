@@ -110,7 +110,7 @@ final class OfferContactRoleService
                 if (empty($row['area_name']) && !empty($row['assigned_area_names'])) { $row['area_name'] = (string)$row['assigned_area_names']; }
             }
             unset($row);
-            return $rows;
+            return array_values(PersonNameService::sorted($rows));
         } catch (Throwable $e) {
             error_log('Wenzel contact options for offer role failed: '.$e->getMessage());
             return [];
@@ -127,7 +127,7 @@ final class OfferContactRoleService
     }
 
     public static function optionLabel(array $contact): string {
-        return trim((string)($contact['name'] ?? '')
+        return trim(PersonNameService::listLabel($contact)
             . (($contact['area_name'] ?? '') ? ' · '.(string)$contact['area_name'] : '')
             . (($contact['contact_role_name'] ?? '') ? ' · '.(string)$contact['contact_role_name'] : '')
             . (($contact['function_title'] ?? $contact['role_title'] ?? '') ? ' · '.(string)($contact['function_title'] ?? $contact['role_title']) : '')

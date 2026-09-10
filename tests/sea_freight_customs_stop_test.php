@@ -28,4 +28,28 @@ $_POST = ['sea_relations'=>[['relation_type'=>'customs_stop', 'customs_place'=>'
 try { Service::dataFromPost(); throw new RuntimeException('Empty customs place accepted.'); }
 catch (InvalidArgumentException $exception) { seaCheck(str_contains($exception->getMessage(), 'Relation 1'), 'Actionable validation.'); }
 seaCheck(Service::effectiveData(['relations'=>[$transport]])['relations'][0]['relation_type'] === 'transport', 'Legacy relation defaults to transport.');
+$costStop = array_replace($stop, ['extras'=>[
+    'import_customs'=>['enabled'=>1, 'value'=>'82.50'],
+    'customs_outlay'=>['enabled'=>1, 'value'=>'laut Prüfung <Beleg>'],
+    'bill_of_lading'=>['value'=>'999.99'],
+], 'other_costs'=>"Dokumente & Freigabe EUR 41\nPrüfung <Original>"]);
+$_POST = ['sea_relations'=>[4=>$transport, 8=>$costStop], 'sea_block_costs_present'=>1,
+    'sea_block_costs'=>['other_costs'=>'Übergreifend EUR 19']];
+$costData = Service::dataFromPost();
+$costReload = Service::effectiveData(json_decode(json_encode($costData, JSON_THROW_ON_ERROR), true));
+seaCheck($costReload === $costData, 'Customs costs survive POST and stored JSON roundtrip.');
+$costHtml = Renderer::pdfHtml($costReload);
+$costPlain = Renderer::plain($costReload);
+foreach ([$costHtml, $costPlain] as $output) {
+    seaCheck(substr_count($output, 'EUR 82,50') === 1, 'Customs amount output once.');
+    seaCheck(strpos($output, 'Zollstopp:') < strpos($output, 'EUR 82,50') && strpos($output, 'EUR 82,50') < strpos($output, 'Übergreifend'), 'Costs belong to customs stop before independent costs.');
+    seaCheck(!str_contains($output, '999,99'), 'Unchecked costs excluded.');
+}
+seaCheck(str_contains($costHtml, 'laut Prüfung &lt;Beleg&gt;') && str_contains($costHtml, 'Dokumente &amp; Freigabe'), 'Escape customs cost text.');
+$costForm = Renderer::formHtml($costReload);
+seaCheck(str_contains($costForm, '<details open><summary><strong>Separate Kosten</strong>') && str_contains($costForm, 'name="sea_relations[1][extras][import_customs][value]" value="82.50"'), 'Saved customs costs shown and expanded.');
+$_POST = ['sea_relations'=>[$stop]];
+$cleared = Service::dataFromPost($costData);
+seaCheck(!str_contains(Renderer::pdfHtml($cleared), 'data-sea-separate-costs'), 'Clearing customs costs removes its output.');
+seaCheck(str_contains(Renderer::pdfHtml($cleared), 'Übergreifend'), 'Clearing customs costs preserves independent costs.');
 echo "sea freight customs stop tests passed\n";
