@@ -103,7 +103,7 @@ $expectations = [
     'Adressbuch-Zugriff freigeben' => $mailAccountsView,
     'mode=contacts&connection_id=' => $mailAccountsView,
     'Adressbuch-Synchronisierung' => $layout,
-    'href="/admin/address-book-sync"' => $layout,
+    "SubmenuLinkRenderer::item('/admin/address-book-sync'," => $layout,
     "Auth::can('customers.view')" => $layout,
     'customer_contact_address_book_sync' => $migration,
     'payload_hash CHAR(64)' => $migration,

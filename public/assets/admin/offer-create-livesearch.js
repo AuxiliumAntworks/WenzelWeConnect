@@ -9,7 +9,6 @@
   var contactSelect = document.getElementById('offer-contact-select');
   var contactIdsSelect = document.getElementById('offer-contact-ids-select');
   var addressSelect = document.getElementById('offer-address-select');
-  var modalAddressSelect = document.getElementById('new-contact-address-select');
   var customerInput = document.getElementById('offer-customer-search');
   var contactInput = document.getElementById('offer-contact-search');
   var customerResults = document.getElementById('offer-customer-results');
@@ -221,6 +220,8 @@
 
     var customerOption = selectedOption(customerSelect);
     var contactOption = selectedOption(contactSelect);
+    contactInput.setCustomValidity(contactOption ? '' : 'Bitte mindestens einen Ansprechpartner aus der Livesuche auswählen.');
+    if (contactOption) contactInput.setAttribute('aria-invalid', 'false');
 
     if (customerOption) {
       var customerName = text(customerOption.dataset.customerName || customerOption.textContent);
@@ -233,6 +234,7 @@
       customerInput.setCustomValidity('');
       if (openCustomerButton) openCustomerButton.href = '/admin/customers/show?id=' + encodeURIComponent(customerSelect.value);
       if (newContactButton) {
+        newContactButton.href = '/admin/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
         newContactButton.classList.remove('is-disabled');
         newContactButton.setAttribute('aria-disabled', 'false');
       }
@@ -351,7 +353,7 @@
   }
 
   function renderAddressOptions(items, preferredAddressId) {
-    [addressSelect, modalAddressSelect].forEach(function (select) {
+    [addressSelect].forEach(function (select) {
       if (!select) return;
       var current = String(preferredAddressId || 0);
       select.innerHTML = '';
@@ -371,7 +373,7 @@
   }
 
   function loadAddresses(customerId, preferredAddressId) {
-    if (!addressSelect && !modalAddressSelect) return Promise.resolve();
+    if (!addressSelect) return Promise.resolve();
     if (addressAbort) addressAbort.abort();
     if (!customerId) { renderAddressOptions([], 0); return Promise.resolve(); }
     addressAbort = new AbortController();
@@ -631,6 +633,8 @@
         if (window.UIkit && UIkit.notification) {
           UIkit.notification({ message: 'Bitte zuerst ein Unternehmen auswählen.', status: 'warning', pos: 'bottom-right' });
         }
+      } else {
+        newContactButton.href = '/admin/offers/customer-contact/create?customer_id=' + encodeURIComponent(customerSelect.value) + '&customer_address_id=' + encodeURIComponent(addressSelect ? addressSelect.value || '0' : '0');
       }
     }, true);
   }
@@ -651,7 +655,14 @@
     }
     customerInput.setCustomValidity('');
     customerInput.setAttribute('aria-invalid', 'false');
+    if (!contactSelect.value) {
+      event.preventDefault();
+      contactInput.setCustomValidity('Bitte mindestens einen Ansprechpartner aus der Livesuche auswählen.');
+      contactInput.reportValidity();
+      contactInput.focus();
+    }
   });
+  contactInput.addEventListener('invalid', function () { contactInput.setAttribute('aria-invalid', 'true'); });
 
   var initialCustomer = selectedOption(customerSelect);
   var initialContact = selectedOption(contactSelect);

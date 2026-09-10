@@ -9,11 +9,16 @@ $aliases=['angenommen'=>'accepted',' Abgelehnt '=>'rejected','canceled'=>'cancel
 foreach ($aliases as $raw=>$key) { trashSame($key, Status::key($raw), 'Historical key '.$raw); }
 foreach (['draft','Entwurf','Kalkulation','Prüfung'] as $key) { trashSame(false, Status::isEditLocked($key), 'Editable status '.$key); }
 foreach (['created','sent','accepted','rejected','unknown',''] as $key) { trashSame(true, Status::isEditLocked($key), 'Locked status '.$key); }
+foreach (['review','Prüfung','In Prüfung'] as $raw) {
+    trashSame('In Prüfung',Status::selection(['draft'=>'Entwurf'],$raw)['label'],'Review label without catalog entry');
+    trashSame('In Prüfung',Status::selection(['review'=>'review'],$raw)['options']['review'],'Technical labels normalized');
+    trashSame('<span class="uk-label w-badge-locked">In Prüfung</span>',Renderer::badge($raw,['sent'=>'Gesendet']),'Review badge with old catalog');
+}
 $missing = statusFixture(false);
 $fallback = Status::options($missing);
 trashSame(['draft','calculation','review','approval_pending','sent','accepted','rejected','expired','cancelled','archived'], array_keys($fallback), 'Missing table uses historical selection fallback');
 $pdo = statusFixture(); $options = Status::options($pdo);
-trashSame(14, count($options), 'Empty table receives 14 defaults');
+trashSame(15, count($options), 'Empty table receives 15 defaults');
 trashSame('Änderung angefordert', $options['change_requested'], 'UTF-8 default label');
 trashSame(false, isset($options['calculation']), 'Seed and legacy fallback intentionally differ');
 $before = Status::rows($pdo); Schema::seed($pdo); trashSame($before, Status::rows($pdo), 'Seeding is idempotent');

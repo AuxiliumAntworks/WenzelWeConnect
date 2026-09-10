@@ -19,7 +19,7 @@ final class OfferStatusRenderer
             'rejected','expired','cancelled','archived' => 'w-badge-disabled',
             default => 'w-badge-inactive',
         };
-        $label = $labels[$statusKey] ?? trim($status);
+        $label = OfferStatusService::label($status, $labels);
         return '<span class="uk-label '.$class.'">'.e($label !== '' ? $label : '—').'</span>';
     }
 

@@ -12,6 +12,7 @@ final class OfferStatusService
         return [
             ['draft','Entwurf',10,1,0,0,0],
             ['created','Angelegt',20,1,0,0,0],
+            ['review','In Prüfung',23,1,0,0,0],
             ['approval_pending','Warte auf Freigabe',25,1,0,0,0],
             ['approved','Freigegeben',28,1,0,0,0],
             ['sent','Gesendet',30,1,0,1,1],
@@ -43,6 +44,7 @@ final class OfferStatusService
             'entwurf'=>'draft','draft'=>'draft',
             'kalkulation'=>'calculation','calculation'=>'calculation',
             'prüfung'=>'review','pruefung'=>'review','review'=>'review',
+            'in prüfung'=>'review','in pruefung'=>'review',
             'angelegt'=>'created','created'=>'created',
             'warte auf freigabe'=>'approval_pending','warte_auf_freigabe'=>'approval_pending','approval_pending'=>'approval_pending','pending_approval'=>'approval_pending','waiting_approval'=>'approval_pending',
             'änderung_angefordert'=>'change_requested','aenderung_angefordert'=>'change_requested','change_requested'=>'change_requested',
@@ -54,7 +56,7 @@ final class OfferStatusService
         $fallback = [
             'draft'=>'Entwurf',
             'calculation'=>'Kalkulation',
-            'review'=>'Prüfung',
+            'review'=>'In Prüfung',
             'approval_pending'=>'Warte auf Freigabe',
             'sent'=>'Gesendet',
             'accepted'=>'Angenommen',
@@ -70,7 +72,7 @@ final class OfferStatusService
                 $out = [];
                 foreach ($rows as $row) {
                     $key = trim((string)($row['status_key'] ?? ''));
-                    if ($key !== '') { $out[$key] = trim((string)($row['label'] ?? $key)) ?: $key; }
+                    if ($key !== '') { $out[$key] = self::label($key, [$key=>trim((string)($row['label'] ?? $key)) ?: $key]); }
                 }
                 if ($out) { return $out; }
             }
@@ -118,8 +120,15 @@ final class OfferStatusService
     {
         $key = self::key($raw);
         if ($key !== '' && !isset($options[$key])) {
-            $options = [$key => (trim($raw) !== '' ? trim($raw) : $key)] + $options;
+            $options = [$key => self::label($raw)] + $options;
         }
-        return ['options'=>$options, 'key'=>$key, 'label'=>(string)($options[$key] ?? ($raw !== '' ? $raw : $key))];
+        if (isset($options['review'])) { $options['review'] = 'In Prüfung'; }
+        return ['options'=>$options, 'key'=>$key, 'label'=>self::label($raw, $options)];
+    }
+
+    public static function label(string $raw, array $options = []): string
+    {
+        $key = self::key($raw);
+        return $key === 'review' ? 'In Prüfung' : (string)($options[$key] ?? trim($raw));
     }
 }

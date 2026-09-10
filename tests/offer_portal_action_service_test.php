@@ -26,6 +26,20 @@ mailSame(0,(int)$pdo->query('SELECT COUNT(*) FROM offer_customer_actions')->fetc
 mailSame(['done'=>'change_requested'],$apply(['customer_action'=>'change_requested','reason'=>'Größe ändern – Süd','customer_name'=>'Müller & Söhne']),'Change accepted');
 mailSame('review',$pdo->query('SELECT status FROM offers WHERE id=21')->fetchColumn(),'Review status mapping preserved');
 mailSame('Größe ändern – Süd',$pdo->query('SELECT reason FROM offer_customer_actions')->fetchColumn(),'Unicode history preserved');
+$renderChange = static function(array $o): string {
+    $fmtDateTime = static fn(string $value): string => date('d.m.Y H:i', strtotime($value));
+    ob_start(); require __DIR__.'/../app/Views/offers/customer-change-request.php'; return (string)ob_get_clean();
+};
+$storedOffer = $pdo->query('SELECT * FROM offers WHERE id=21')->fetch();
+$html = $renderChange($storedOffer);
+mailSame(true,str_contains($html,'Änderungswunsch des Kunden'),'Customer change request directly visible');
+mailSame(true,str_contains($html,'Größe ändern – Süd'),'Persisted portal objection reaches detail view');
+mailSame(true,str_contains($html,'Rückmeldung vom'),'Response timestamp shown');
+mailSame(false,str_contains($html,'uk-modal'),'No modal needed to read objection');
+mailSame(true,str_contains($renderChange(array_replace($storedOffer,['customer_response_reason'=>"<script>alert(1)</script>\nZweite Zeile"])), '&lt;script&gt;alert(1)&lt;/script&gt;'),'Customer text escaped');
+mailSame('',trim($renderChange(['customer_response_status'=>'change_requested','customer_response_reason'=>'  '])),'Empty objection omitted');
+mailSame('',trim($renderChange(['customer_response_status'=>'rejected','customer_response_reason'=>'Ablehnungsgrund'])),'Rejection keeps existing separate display');
+mailSame('',trim($renderChange([])),'Legacy offer without response fields');
 $pdo->exec("CREATE TRIGGER fail_portal BEFORE UPDATE ON offers WHEN NEW.status='rejected' BEGIN SELECT RAISE(FAIL,'forced update failure'); END");
 mailSame(['error'=>'save'],$apply(['customer_action'=>'rejected','reason'=>'Zu spät']),'Failed update reported');
 mailSame(1,(int)$pdo->query('SELECT COUNT(*) FROM offer_customer_actions')->fetchColumn(),'Action log rolled back with status');

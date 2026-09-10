@@ -1,0 +1,6 @@
+.w-offer-recipient-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;max-height:224px;overflow:auto;margin-top:10px;padding:2px}
+.w-offer-recipient-choice{display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:#111429;background:#fff;border:1px solid #dce1ea;border-radius:10px;padding:10px 12px;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.w-offer-recipient-choice:hover,.w-offer-recipient-choice[aria-pressed=true]{background:#f4f9ea;border-color:#82bc21}
+.w-offer-recipient-choice:focus-visible{outline:2px solid #111429;outline-offset:1px}
+.w-offer-recipient-choice span{font-size:.875rem;color:#647087}
+.w-offer-recipient-choice[hidden]{display:none!important}

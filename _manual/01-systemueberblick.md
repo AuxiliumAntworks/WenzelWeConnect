@@ -506,7 +506,7 @@ Die Kontaktliste führt eine Person anhand ihrer Kontakt-ID nur einmal auf, auch
 
 ### Angebotsübersicht: Disponent, Außendienst und Innendienst suchen
 
-Die allgemeine Livesuche der Angebotsübersicht berücksichtigt neben Angebots- und Kundendaten auch die Namen zugeordneter Disponenten, Außendienst- und Innendienst-Kontakte. Die drei zusätzlichen Namensfelder erlauben Teilnamensuche je Funktion. Mehrere ausgefüllte Felder werden mit UND kombiniert. Nach kurzer Eingabepause wird im gesamten gefilterten Bestand gesucht und auf die erste Seite gewechselt; Status, anbietendes Unternehmen und Listenbereich bleiben erhalten. Die Filter sind unabhängig von der PDF-Ausgabe und finden auch historische Zuordnungen inzwischen inaktiver Kontakte. Tagespreis-Disponenten aus der separaten Benutzerzuordnung werden ebenfalls berücksichtigt. Innendienst meint die entsprechende Kontaktzuordnung, nicht den Datensatzinhaber. „Zurücksetzen“ entfernt die Namensfilter zusammen mit den anderen Suchfiltern und behält „Meine Angebote“ beziehungsweise „Meine Freigaben“ bei. Die Änderung benötigt keine Migration.
+Die allgemeine Livesuche der Angebotsübersicht berücksichtigt neben Angebots- und Kundendaten auch die Namen zugeordneter Disponenten, Außendienst- und Innendienst-Kontakte. Die drei zusätzlichen Dropdowns wählen je Funktion eine konkrete Person anhand ihrer ID aus. Namen erscheinen alphabetisch als „Nachname, Vorname“; „Alle“ hebt die jeweilige Einschränkung auf. Die Optionen enthalten zugeordnete Personen des zugänglichen Listenbereichs vor Suchfiltern und Pagination. Mehrere ausgewählte Personen werden mit UND kombiniert. Nach Auswahl wird sofort im gesamten gefilterten Bestand gesucht und auf die erste Seite gewechselt; Status, anbietendes Unternehmen und Listenbereich bleiben erhalten. Die Filter sind unabhängig von der PDF-Ausgabe und finden auch historische Zuordnungen inzwischen inaktiver Kontakte. Tagespreis-Disponenten aus der separaten Benutzerzuordnung werden ebenfalls berücksichtigt und im Dropdown mit „(Tagespreis)“ gekennzeichnet. Innendienst meint die entsprechende Kontaktzuordnung, nicht den Datensatzinhaber. „Zurücksetzen“ entfernt die Namensfilter zusammen mit den anderen Suchfiltern und behält „Meine Angebote“ beziehungsweise „Meine Freigaben“ bei. Die Änderung benötigt keine Migration.
 
 
 ### PDF-Andruck der Ansprechpartner im Angebot steuern
@@ -537,3 +537,23 @@ Der Ersatztext wird sicher als Klartext ohne E-Mail-Link und ohne QR-Platzhalter
 ### Angebotsübersicht: Filter und Aktionen
 
 Die Angebotsfilter stehen am Desktop in zwei bündigen Reihen: **Livesuche · Status · Anbietendes Unternehmen** und **Innendienst · Außendienst · Disponent**. „Filtern“ und „Zurücksetzen“ stehen darunter. Ansichtswechsel und Papierkorb sind von Einstellungen und „Angebot anlegen“ getrennt. Berechtigte Benutzer finden „Außendienst übernehmen“ und die Änderungsanforderungen im aufklappbaren Abschnitt **Außendienst verwalten**. Mobil bleiben die Filter über „Suche & Filter“ aufklappbar; aktive Filter werden direkt eingeblendet.
+
+### Benutzer-Livesuche beim internen Angebotsversand
+
+Unter **Angebot → Intern senden** lässt sich der Empfänger über **Benutzer suchen** nach Name oder E-Mail-Adresse finden. Angezeigt werden aktive Benutzer mit gültiger E-Mail-Adresse, alphabetisch als „Nachname, Vorname“. Mehrere Suchwörter können in beliebiger Reihenfolge eingegeben werden. Ein Klick auf einen Treffer übernimmt dessen Adresse in **Empfänger**; die Adresse kann weiterhin manuell geändert werden. Mit Pfeil ab gelangt der Fokus zum ersten Treffer, mit Enter wird dieser übernommen. Die Suche selbst sendet keine Nachricht und erhält Empfänger, Betreff und Nachrichtentext. Der Versand erfolgt erst über **Intern senden**. Der Benutzerfilter gilt ausschließlich für diese interne Versandmaske; keine Migration erforderlich.
+
+### Pflicht-Ansprechpartner und separate Kontaktanlage im Angebot
+
+Beim Anlegen und Bearbeiten eines Angebots ist **Ansprechpartner** ein Pflichtfeld. Mindestens ein Kontakt muss über die Livesuche ausgewählt sein; bloße Texteingabe reicht nicht. Der erste Kontakt ist der Hauptansprechpartner, weitere Kontakte und ihre CC-Auswahl bleiben möglich. Der Server prüft die Zugehörigkeit zum Unternehmen vor dem Speichern. Auch bestehende Angebote ohne Ansprechpartner benötigen beim nächsten Speichern eine Auswahl.
+
+**Neuen Ansprechpartner anlegen** öffnet nach Unternehmensauswahl eine separate Seite in einem neuen Fenster oder Tab. Unternehmen und ausgewählte Niederlassung werden mitgegeben. Die Angebotsmaske mit ihren ungespeicherten Daten bleibt geöffnet. Nach dem Speichern des Kontakts zur ursprünglichen Angebotsmaske wechseln und den neuen Kontakt über die Livesuche auswählen. Die Kontaktanlage selbst speichert oder verändert kein Angebot. Signaturübernahme ist in der separaten Kontaktmaske verfügbar. Die Berechtigung bleibt `offers.edit`; keine Migration erforderlich.
+
+### Status „In Prüfung“ und Änderungswünsche des Kunden
+
+Der technische Status `review` wird als **In Prüfung** angezeigt. Er wird unter anderem bei einem Änderungswunsch im Kundenportal oder einer abgelehnten internen Freigabe gesetzt. Das Angebot ist in diesem Status grundsätzlich bearbeitbar; die bestehenden Freigaberegeln bleiben bestehen.
+
+Die Angebotsdetailseite zeigt den zuletzt gespeicherten Änderungswunsch aus dem Kundenportal unter **Änderungswunsch des Kunden** direkt oberhalb der Angebotsaktionen, einschließlich Rückmeldedatum und vollständigem Begründungstext. Diese Anzeige richtet sich nach der Kundenrückmeldung und bleibt bei einer reinen internen Statusänderung sichtbar. Kundenablehnungen behalten ihre bisherige Begründungsanzeige. Eine neue Portalrückmeldung ersetzt die angezeigte letzte Rückmeldung.
+
+### Untermenüs öffnen, ohne die aktuelle Maske zu verlassen
+
+Am rechten Rand jedes Navigationseintrags in den Untermenüs steht ein **Extern-öffnen-Icon (↗)**. Ein Klick auf den Menütext öffnet die Seite im aktuellen Tab. Das Icon mit Tooltip **In neuem Tab öffnen** öffnet dasselbe Ziel separat; die aktuelle Maske und ungespeicherte Eingaben bleiben erhalten. Ob ein neuer Tab oder ein Fenster erscheint, bestimmt der Browser. Beide Links sind per Tastatur erreichbar. Die Funktion gilt auch für das Benutzermenü und die mobile Navigation; Abmelden bleibt eine einzelne Aktion. Vorhandene Berechtigungen gelten unverändert.

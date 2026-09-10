@@ -225,6 +225,7 @@ use App\Views\OfferContactCardRenderer;
         echo '<div class="uk-alert-warning" uk-alert><h3>Angebot liegt im Papierkorb</h3><p>Dieses Angebot ist in der normalen Angebotsübersicht ausgeblendet. Es wurde nicht gelöscht und kann jederzeit wiederhergestellt werden.</p><div class="uk-flex uk-flex-wrap uk-flex-middle" style="gap:8px"><form method="post" action="/admin/offers/restore">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$o['id'].'"><button class="uk-button w-primary" type="submit"><span uk-icon="refresh"></span> Wiederherstellen</button></form><a class="uk-button uk-button-default" href="/admin/offers/trash"><span uk-icon="trash"></span> Papierkorb</a></div></div>';
     }
     if (isset($_GET['restored'])) { echo '<div class="uk-alert-success" uk-alert>Angebot wurde wiederhergestellt.</div>'; }
+    require __DIR__.'/customer-change-request.php';
 
     echo '<section class="w-offer-action-surface tone-'.e((string)$currentStatusVisual['tone']).' uk-margin-bottom" aria-label="Angebotsaktionen">';
     echo '<div class="w-offer-action-surface__head">';

@@ -38,7 +38,11 @@ echo '</select></div></div>';
 echo '<div class="w-offer-person-filters">';
 foreach (['processor', 'sales', 'dispatcher'] as $role) {
     $label = \App\Services\OfferListPersonFilterService::ROLES[$role];
-    echo '<div><label for="offersPerson-'.e($role).'">'.e($label).'</label><input class="uk-input" type="search" id="offersPerson-'.e($role).'" name="'.e($role).'_q" value="'.e($personFilters[$role]).'" placeholder="Name suchen" autocomplete="off"></div>';
+    $choices = $personFilterOptions[$role] ?? [];
+    if ($personFilters[$role] !== '' && !isset($choices[$personFilters[$role]])) { $choices[$personFilters[$role]] = 'Auswahl nicht mehr verfügbar'; }
+    echo '<div><label for="offersPerson-'.e($role).'">'.e($label).'</label><select class="uk-select" id="offersPerson-'.e($role).'" name="'.e($role).'_id" onchange="this.form.requestSubmit()"><option value="">Alle</option>';
+    foreach ($choices as $value => $name) { echo '<option value="'.e($value).'"'.selected($personFilters[$role], $value).'>'.e($name).'</option>'; }
+    echo '</select></div>';
 }
 echo '</div>';
 $salesDefaultAction = \App\Services\SalesAssignmentPolicy::canManage() ? '<form method="post" action="/admin/offers/assign-default-sales" style="display:inline" onsubmit="return confirm(&quot;Bei allen Angeboten ohne aktiven Außendienst den Standard-Außendienst aus den Unternehmensstammdaten übernehmen? Bestehende aktive Zuordnungen bleiben unverändert.&quot;);">'.csrf_field().'<button class="uk-button uk-button-default" type="submit"><span uk-icon="users"></span> Außendienst übernehmen</button></form>' : '';
@@ -109,5 +113,4 @@ foreach ($offers as $offer) {
 if (!$offers) { echo '<tr><td colspan="9"><div class="w-empty">Keine Angebote für die gewählten Filter gefunden.</div></td></tr>'; }
 echo '</tbody></table></div>'.wenzel_admin_pagination_controls($pagination);
 echo wenzel_admin_server_live_search_script('offersLiveSearch');
-foreach (array_keys(\App\Services\OfferListPersonFilterService::ROLES) as $role) { echo wenzel_admin_server_live_search_script('offersPerson-'.$role); }
 \page_end();

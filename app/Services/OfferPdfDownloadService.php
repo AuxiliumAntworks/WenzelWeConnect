@@ -27,8 +27,9 @@ final class OfferPdfDownloadService
                 $uniqueIpCount=(int)$ipCountStmt->fetchColumn();
             }
         $statusOptions=\App\Services\OfferStatusService::options($pdo);
+        $statusOptions['review']=OfferStatusService::label('review');
         $statusKey=\App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
-        $statusLabel=$statusOptions[$statusKey] ?? $statusKey;
+        $statusLabel=OfferStatusService::label($statusKey, $statusOptions);
         foreach ($rows as &$row) {
             $row['status_before_key'] = OfferStatusService::key(trim((string)($row['status_before'] ?? '')));
             $row['status_after_key'] = OfferStatusService::key(trim((string)($row['status_after'] ?? '')));

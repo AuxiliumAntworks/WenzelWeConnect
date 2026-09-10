@@ -47,7 +47,7 @@ final class OfferEditLockService
         $status = OfferStatusService::key((string)($offer['status'] ?? 'draft'));
         if (OfferStatusService::isEditLocked($status)) {
             $options = [
-                'review'=>'Prüfung',
+                'review'=>'In Prüfung',
                 'approval_pending'=>'Warte auf Freigabe',
                 'sent'=>'Gesendet',
                 'accepted'=>'Angenommen',

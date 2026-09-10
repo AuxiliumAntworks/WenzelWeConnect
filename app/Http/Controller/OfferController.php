@@ -174,6 +174,7 @@ final class OfferController extends AbstractController
         foreach ($archives as &$archive) { $archive['event_label'] = \App\Services\OfferPdfArchiveService::eventLabel((string)($archive['archive_event'] ?? '')); $archive['status_key'] = \App\Services\OfferStatusService::key((string)($archive['offer_status_snapshot'] ?? '')); }
         unset($archive);
         $statusOptions = \App\Services\OfferStatusService::options($pdo);
+        $statusOptions['review'] = \App\Services\OfferStatusService::label('review');
         $statusKey = \App\Services\OfferStatusService::key((string)($offer['status'] ?? 'draft'));
 
         return $this->render('offers/pdf-archives', [
@@ -528,17 +529,26 @@ final class OfferController extends AbstractController
 
     public function customerContactCreate(): void
     {
-        \require_offers_ready(); \csrf_check(); $pdo=Database::pdo();
-        $offerId=(int)($_POST['offer_id'] ?? 0); $customerId=(int)($_POST['customer_id'] ?? 0);
-        $hasAddress=\db_column_exists('customer_contacts','customer_address_id'); $addressId=$hasAddress?(int)($_POST['customer_address_id'] ?? 0):0;
-        if($customerId<=0){\redirect($offerId?'/admin/offers/edit?id='.$offerId:'/admin/offers/create');}
-        if($addressId>0 && !\App\Services\CustomerAddressService::isValidBranch($pdo,$customerId,$addressId)){\redirect($offerId?'/admin/offers/edit?id='.$offerId.'&error=address_invalid':'/admin/offers/create?customer_id='.$customerId.'&error=address_invalid');}
-        $data=[':customer_id'=>$customerId,':customer_address_id'=>$addressId?:null,':salutation'=>trim((string)($_POST['salutation'] ?? '')),':title'=>trim((string)($_POST['title'] ?? '')),':first_name'=>trim((string)($_POST['first_name'] ?? '')),':last_name'=>trim((string)($_POST['last_name'] ?? '')),':position'=>trim((string)($_POST['position'] ?? '')),':department'=>trim((string)($_POST['department'] ?? '')),':email'=>trim((string)($_POST['email'] ?? '')),':phone'=>trim((string)($_POST['phone'] ?? '')),':mobile'=>trim((string)($_POST['mobile'] ?? '')),':is_primary'=>isset($_POST['is_primary'])?1:0,':is_offer_contact'=>1,':created_by'=>\current_user_id(),':updated_by'=>\current_user_id()];
-        if($hasAddress){$sql='INSERT INTO customer_contacts (customer_id,customer_address_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:customer_address_id,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:created_by,:updated_by,NOW(),NOW())';}
-        else{unset($data[':customer_address_id']);$sql='INSERT INTO customer_contacts (customer_id,salutation,title,first_name,last_name,position,department,email,phone,mobile,is_primary,is_offer_contact,created_by,updated_by,created_at,updated_at) VALUES (:customer_id,:salutation,:title,:first_name,:last_name,:position,:department,:email,:phone,:mobile,:is_primary,:is_offer_contact,:created_by,:updated_by,NOW(),NOW())';}
-        $pdo->prepare($sql)->execute($data); $contactId=(int)$pdo->lastInsertIdForTable('customer_contacts');
-        if($offerId>0){$addressSet=\db_column_exists('offers','customer_address_id')?', customer_address_id=:customer_address_id':'';$params=[':contact_id'=>$contactId,':uid'=>\current_user_id(),':offer_id'=>$offerId];if($addressSet!==''){$params[':customer_address_id']=$addressId?:null;}$pdo->prepare('UPDATE offers SET customer_contact_id=:contact_id'.$addressSet.',updated_by=:uid,updated_at=NOW() WHERE id=:offer_id')->execute($params);\redirect('/admin/offers/edit?id='.$offerId.'&saved=1');}
-        \redirect('/admin/offers/create?customer_id='.$customerId.'&customer_contact_id='.$contactId.($addressId>0?'&customer_address_id='.$addressId:''));
+        \require_login(); Auth::requirePermission('offers.edit'); \require_offers_ready();
+        $isPost = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+        if ($isPost) { \csrf_check(); }
+        $pdo = Database::pdo();
+        $input = $isPost ? $_POST : $_GET;
+        $customerId = (int)($input['customer_id'] ?? 0);
+        $service = new \App\Services\OfferCustomerContactCreateService();
+        $customer = $service->customer($pdo, $customerId);
+        if (!$customer) { http_response_code(404); echo $this->render('offers/customer-contact-create', ['customer'=>null]); return; }
+        $error = '';
+        $contactId = $isPost ? 0 : max(0, (int)($_GET['created_contact_id'] ?? 0));
+        if ($isPost) {
+            try {
+                $contactId = $service->save($pdo, $customerId, $input, (int)\current_user_id());
+                $this->redirect('/admin/offers/customer-contact/create?customer_id='.$customerId.'&created_contact_id='.$contactId);
+            }
+            catch (\InvalidArgumentException $exception) { $error = $exception->getMessage(); http_response_code(422); }
+        }
+        $branches = \App\Services\CustomerAddressService::branches($pdo, $customerId);
+        echo $this->render('offers/customer-contact-create', compact('customer','input','error','contactId','branches'));
     }
 
     public function sendInternalMail(): void
@@ -1039,6 +1049,7 @@ final class OfferController extends AbstractController
                 $where[] = '1=0';
             }
         }
+        $personFilterOptions = \App\Services\OfferListPersonFilterService::options($pdo, $where, $params);
         $where = array_merge($where, $personPredicates['where']);
         $params = array_merge($params, $personPredicates['params']);
         if ($q !== '') {
@@ -1074,6 +1085,7 @@ final class OfferController extends AbstractController
 
         return $this->render('offers/index', [
             'personFilters'=>$personFilters,
+            'personFilterOptions'=>$personFilterOptions,
             'q'=>$q, 'status'=>$status, 'scope'=>$scope, 'offerCompanyId'=>$offerCompanyId, 'offerCompanies'=>OfferCompanyService::all($pdo,true), 'statusOptions'=>$statusOptions,
             'approvalScopeActive'=>$approvalScopeActive, 'approvalSchemaReady'=>$approvalSchemaReady,
             'approvalContactIds'=>$approvalContactIds, 'approvalContactLabels'=>$approvalContactLabels,

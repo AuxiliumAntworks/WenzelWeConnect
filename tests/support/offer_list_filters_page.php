@@ -14,6 +14,11 @@ parse_str($argv[1]??'',$_GET);$_SERVER['REQUEST_URI']='/admin/offers?'.http_buil
 $title='Angebote';$subtitle='';$scope=$_GET['scope']??'all';$offerListScope=null;$approvalScopeActive=false;$approvalSchemaReady=true;$approvalContactIds=[];$approvalContactLabels=[];
 $q=$_GET['q']??'';$status=$_GET['status']??'';$offerCompanyId=(int)($_GET['offer_company_id']??0);$offerCompanies=[['id'=>1,'name'=>'Wenzel Logistics']];$statusOptions=['draft'=>'Entwurf','sent'=>'Versendet'];$total=0;$offers=[];$pagination=['per_page'=>25];
 $personFilters=App\Services\OfferListPersonFilterService::input($_GET);
+$personFilterOptions=[
+    'processor'=>['contact:3'=>'Innen, Eva'],
+    'sales'=>['contact:2'=>'Außen, Anna','contact:1'=>'Müller, Jörg'],
+    'dispatcher'=>['user:8'=>'Dispo, Spot (Tagespreis)','contact:1'=>'Müller, Jörg'],
+];
 require __DIR__.'/../../app/Views/offers/index.php';
 
 }

@@ -7,6 +7,7 @@ use App\Core\PageRuntime;
 use App\Core\Database;
 use App\Auth\Auth;
 use App\Help\HelpService;
+use App\Views\SubmenuLinkRenderer;
 use Throwable;
 
 final class Layout
@@ -687,7 +688,7 @@ final class Layout
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
         echo '<li class="w-dropdown-intro"><strong>Kunden</strong><span>Unternehmen, Ansprechpartner und Adressen</span></li>';
         foreach ($customerItems as [$href, $label, $icon]) {
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '</ul></div></li>';
 
@@ -698,7 +699,7 @@ final class Layout
         foreach ($leadSections as $sectionLabel => $sectionItems) {
             echo '<li class="uk-nav-header">' . e($sectionLabel) . '</li>';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
         echo '</ul></div></li>';
@@ -712,7 +713,7 @@ final class Layout
         foreach ($offerSections as $sectionLabel => $sectionItems) {
             echo '<div class="wc-nav-mega__section"><div class="wc-nav-mega__title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
             echo '</ul></div>';
         }
@@ -723,8 +724,7 @@ final class Layout
         echo '<div class="uk-navbar-dropdown w-navbar-dropdown w-tools-navbar-dropdown"><ul class="uk-nav uk-navbar-dropdown-nav">';
         echo '<li class="w-dropdown-intro"><strong>Tools</strong><span>Aktuelle Tabellen und Berechnungen</span></li>';
         foreach ($toolItems as [$href, $label, $icon]) {
-            $toolLinkAttrs = $href === '/anfrage' ? ' target="_blank" rel="noopener"' : '';
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"' . $toolLinkAttrs . '><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '</ul></div></li>';
 
@@ -734,7 +734,7 @@ final class Layout
         foreach ($settingsSections as $sectionLabel => $sectionItems) {
             echo '<div class="w-settings-dropdown-section"><div class="w-settings-dropdown-title">' . e($sectionLabel) . '</div><ul class="uk-nav uk-navbar-dropdown-nav">';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span><span>' . e($label) . '</span></a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
             echo '</ul></div>';
         }
@@ -755,16 +755,16 @@ final class Layout
             echo '<div class="w-user-dropdown">';
             echo '<div class="w-user-dropdown-head"><span class="w-user-avatar">' . e($initial) . '</span><div><strong>' . e($name) . '</strong><span>Angemeldeter Benutzer</span></div></div>';
             echo '<ul class="uk-nav uk-dropdown-nav">';
-            echo '<li' . ($isActive('/admin/profile') ? ' class="uk-active"' : '') . '><a href="/admin/profile"><span uk-icon="user"></span><span>Meine Benutzerdaten</span></a></li>';
-            echo '<li' . ($isActive('/admin/signature') ? ' class="uk-active"' : '') . '><a href="/admin/signature"><span uk-icon="pencil"></span><span>Signaturgenerator</span></a></li>';
-            echo '<li' . ($isActive('/admin/leads/mail-accounts') ? ' class="uk-active"' : '') . '><a href="/admin/leads/mail-accounts"><span uk-icon="mail"></span><span>Microsoft-Mailkonten</span></a></li>';
-            if (Auth::can('customers.view')) { echo '<li' . ($isActive('/admin/address-book-sync') ? ' class="uk-active"' : '') . '><a href="/admin/address-book-sync"><span uk-icon="refresh"></span><span>Adressbuch-Synchronisierung</span></a></li>'; }
-            if ($helpVisible) { echo '<li' . ($isActive('/admin/help') ? ' class="uk-active"' : '') . '><a href="/admin/help"><span uk-icon="question"></span><span>Hilfe &amp; Handbuch</span></a></li>'; }
+            echo SubmenuLinkRenderer::item('/admin/profile', 'Meine Benutzerdaten', 'user', $isActive('/admin/profile'));
+            echo SubmenuLinkRenderer::item('/admin/signature', 'Signaturgenerator', 'pencil', $isActive('/admin/signature'));
+            echo SubmenuLinkRenderer::item('/admin/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/admin/leads/mail-accounts'));
+            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/admin/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/admin/address-book-sync')); }
+            if ($helpVisible) { echo SubmenuLinkRenderer::item('/admin/help', 'Hilfe & Handbuch', 'question', $isActive('/admin/help')); }
             if ($user && Auth::isSuperadmin((int)($user['id'] ?? 0))) {
-                echo '<li' . ($isActive('/admin/system/view-as-role') ? ' class="uk-active"' : '') . '><a href="/admin/system/view-as-role"><span uk-icon="eye"></span><span>Ansicht als Funktion</span></a></li>';
-                echo '<li' . ($isActive('/admin/system/compatibility') ? ' class="uk-active"' : '') . '><a href="/admin/system/compatibility"><span uk-icon="check"></span><span>Kompatibilitätsprüfung</span></a></li>';
+                echo SubmenuLinkRenderer::item('/admin/system/view-as-role', 'Ansicht als Funktion', 'eye', $isActive('/admin/system/view-as-role'));
+                echo SubmenuLinkRenderer::item('/admin/system/compatibility', 'Kompatibilitätsprüfung', 'check', $isActive('/admin/system/compatibility'));
             }
-            if ($isSysadmin) { echo '<li' . ($isActive('/admin/system/test-500') ? ' class="uk-active"' : '') . '><a href="/admin/system/test-500"><span uk-icon="bolt"></span><span>500-Fehlerseite testen</span></a></li>'; }
+            if ($isSysadmin) { echo SubmenuLinkRenderer::item('/admin/system/test-500', '500-Fehlerseite testen', 'bolt', $isActive('/admin/system/test-500')); }
             echo '<li class="uk-nav-divider"></li><li><a class="w-user-logout" href="/admin/logout"><span uk-icon="sign-out"></span><span>Abmelden</span></a></li>';
             echo '</ul>';
             echo '</div></details>';
@@ -776,10 +776,13 @@ final class Layout
         echo '<div id="w-offcanvas" uk-offcanvas="overlay:true; flip:true"><div class="uk-offcanvas-bar">';
         echo '<img src="' . e(self::assetUrl('main_logo_dark', '/asset/public-logo-dark')) . '" style="max-height:42px;display:block" alt="Wenzel">';
         if ($user) {
-            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/profile"><span uk-icon="user"></span> Meine Benutzerdaten</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/signature"><span uk-icon="pencil"></span> Signaturgenerator</a></div><div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/leads/mail-accounts"><span uk-icon="mail"></span> Microsoft-Mailkonten</a></div>';
-            if (Auth::can('customers.view')) { echo '<div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/address-book-sync"><span uk-icon="refresh"></span> Adressbuch-Synchronisierung</a></div>'; }
-            if ($helpVisible) { echo '<div class="uk-margin-small-top"><a class="uk-link-muted" href="/admin/help"><span uk-icon="question"></span> Hilfe &amp; Handbuch</a></div>'; }
-            echo '</div>';
+            echo '<div class="uk-margin-top w-small">Angemeldet als<br><strong>' . e((string)($user['name'] ?? $user['username'] ?? '')) . '</strong><ul class="uk-nav uk-nav-default uk-margin-small-top">';
+            echo SubmenuLinkRenderer::item('/admin/profile', 'Meine Benutzerdaten', 'user', $isActive('/admin/profile'));
+            echo SubmenuLinkRenderer::item('/admin/signature', 'Signaturgenerator', 'pencil', $isActive('/admin/signature'));
+            echo SubmenuLinkRenderer::item('/admin/leads/mail-accounts', 'Microsoft-Mailkonten', 'mail', $isActive('/admin/leads/mail-accounts'));
+            if (Auth::can('customers.view')) { echo SubmenuLinkRenderer::item('/admin/address-book-sync', 'Adressbuch-Synchronisierung', 'refresh', $isActive('/admin/address-book-sync')); }
+            if ($helpVisible) { echo SubmenuLinkRenderer::item('/admin/help', 'Hilfe & Handbuch', 'question', $isActive('/admin/help')); }
+            echo '</ul></div>';
         }
         echo '<ul class="uk-nav uk-nav-default uk-margin-top">';
         foreach ($mainItems as [$href, $label, $icon]) {
@@ -788,32 +791,31 @@ final class Layout
         }
         echo '<li class="uk-nav-header">Kunden</li>';
         foreach ($customerItems as [$href, $label, $icon]) {
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '<li class="uk-nav-header">Leads</li>';
         foreach ($leadSections as $sectionLabel => $sectionItems) {
             echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
         echo '<li class="uk-nav-header">Angebote</li>';
         foreach ($offerSections as $sectionLabel => $sectionItems) {
             echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
         echo '<li class="uk-nav-header">Tools</li>';
         foreach ($toolItems as [$href, $label, $icon]) {
-            $toolLinkAttrs = $href === '/anfrage' ? ' target="_blank" rel="noopener"' : '';
-            echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"' . $toolLinkAttrs . '><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+            echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
         }
         echo '<li class="uk-nav-header">Einstellungen</li>';
         foreach ($settingsSections as $sectionLabel => $sectionItems) {
             echo '<li class="w-offcanvas-section-label">' . e($sectionLabel) . '</li>';
             foreach ($sectionItems as [$href, $label, $icon]) {
-                echo '<li' . ($isActive($href) ? ' class="uk-active"' : '') . '><a href="' . e($href) . '"><span uk-icon="' . e($icon) . '"></span> ' . e($label) . '</a></li>';
+                echo SubmenuLinkRenderer::item($href, $label, $icon, $isActive($href));
             }
         }
         echo '<li class="uk-nav-divider"></li><li><a href="/admin/logout">Logout</a></li></ul></div></div>';

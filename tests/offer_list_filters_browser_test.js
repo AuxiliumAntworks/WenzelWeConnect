@@ -3,14 +3,16 @@ const assert=require('node:assert/strict');const path=require('node:path');const
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
  const page=await browser.newPage({viewport:{width:1440,height:1000}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.pathname==='/admin/offers')return route.fulfill({contentType:'text/html',body:execFileSync('php',[path.join(__dirname,'support/offer_list_filters_page.php'),u.search.slice(1)])});const file=path.join(__dirname,'../public',u.pathname);if(fs.existsSync(file)&&fs.statSync(file).isFile())return route.fulfill({path:file});return route.abort();});
- await page.goto('http://offers.test/admin/offers?scope=mine&status=sent&q=Transport&sales_q=Anna');
- await page.locator('[name=dispatcher_q]').fill('Jörg Müller');
- await page.waitForURL(u=>u.searchParams.get('dispatcher_q')==='Jörg Müller');
- assert.equal(new URL(page.url()).searchParams.get('sales_q'),'Anna');assert.equal(new URL(page.url()).searchParams.get('q'),'Transport');assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(new URL(page.url()).searchParams.get('page'),'1');
- await page.locator('[name=processor_q]').fill('Eva');await page.waitForURL(u=>u.searchParams.get('processor_q')==='Eva');
+ await page.goto('http://offers.test/admin/offers?scope=mine&status=sent&q=Transport&sales_id=contact%3A2');
+ await page.locator('[name=dispatcher_id]').selectOption('contact:1');
+ await page.waitForURL(u=>u.searchParams.get('dispatcher_id')==='contact:1');
+ assert.equal(new URL(page.url()).searchParams.get('sales_id'),'contact:2');assert.equal(new URL(page.url()).searchParams.get('q'),'Transport');assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(new URL(page.url()).searchParams.get('page'),'1');
+ await page.locator('[name=processor_id]').selectOption('contact:3');await page.waitForURL(u=>u.searchParams.get('processor_id')==='contact:3');
+ assert.deepEqual(await page.locator('[name=sales_id] option').allTextContents(),['Alle','Außen, Anna','Müller, Jörg']);
+ assert.equal(await page.locator('[name=dispatcher_id]').inputValue(),'contact:1');
  const heights=await page.locator('#offersFilterForm input:not([type=hidden]),#offersFilterForm select').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().height));assert.equal(new Set(heights).size,1,'Equal field heights');
- const people=page.locator('.w-offer-person-filters input');
- assert.deepEqual(await people.evaluateAll(els=>els.map(e=>e.name)),['processor_q','sales_q','dispatcher_q']);
+ const people=page.locator('.w-offer-person-filters select');
+ assert.deepEqual(await people.evaluateAll(els=>els.map(e=>e.name)),['processor_id','sales_id','dispatcher_id']);
  for(const width of [1440,1024,768]) {
   await page.setViewportSize({width,height:1000});
   const boxes=await people.evaluateAll(els=>els.map(e=>({top:e.getBoundingClientRect().top,width:e.getBoundingClientRect().width})));
@@ -36,15 +38,15 @@ const assert=require('node:assert/strict');const path=require('node:path');const
  await admin.locator('summary').click();
  await page.screenshot({path:'/tmp/weconnect-offer-person-filters-desktop.png'});
  await page.setViewportSize({width:375,height:1000});
- assert.equal(await page.locator('[name=processor_q]').isVisible(),true,'Active filters open on mobile');
+ assert.equal(await page.locator('[name=processor_id]').isVisible(),true,'Active filters open on mobile');
  const tops=await people.evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top));assert.ok(tops[0]<tops[1]&&tops[1]<tops[2],'Person filters stack on mobile');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No mobile overflow');
  await page.screenshot({path:'/tmp/weconnect-offer-person-filters-mobile.png'});
  await page.locator('[data-filter-reset]').click();await page.waitForURL(u=>u.searchParams.has('_filter_reset'));
- assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(await page.locator('[name=dispatcher_q]').inputValue(),'');assert.equal(await page.locator('[name=sales_q]').inputValue(),'');assert.equal(await page.locator('[name=processor_q]').inputValue(),'');
- assert.equal(await page.locator('[name=processor_q]').isVisible(),false,'Reset leaves mobile filters collapsed');
+ assert.equal(new URL(page.url()).searchParams.get('scope'),'mine');assert.equal(await page.locator('[name=dispatcher_id]').inputValue(),'');assert.equal(await page.locator('[name=sales_id]').inputValue(),'');assert.equal(await page.locator('[name=processor_id]').inputValue(),'');
+ assert.equal(await page.locator('[name=processor_id]').isVisible(),false,'Reset leaves mobile filters collapsed');
  await page.locator('label[for=offersMobileFilterToggle]').click();
- assert.equal(await page.locator('[name=processor_q]').isVisible(),true,'Mobile toggle opens filters');
+ assert.equal(await page.locator('[name=processor_id]').isVisible(),true,'Mobile toggle opens filters');
  await page.goto('http://offers.test/admin/offers?no_manage=1');
  assert.equal(await page.locator('.w-offer-list-admin-actions').count(),0,'Administrative actions stay permission-gated');
  assert.deepEqual(errors,[]);console.log('offer list filters browser tests passed');

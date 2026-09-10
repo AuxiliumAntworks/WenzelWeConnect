@@ -540,6 +540,7 @@ $router->post('/admin/offers/create-version', [OfferController::class, 'createVe
 $router->post('/admin/offers/hide', [OfferController::class, 'hide'], 'offers.view');
 $router->post('/admin/offers/restore', [OfferController::class, 'restore'], 'offers.view');
 $router->post('/admin/offers/blocks-finish-all', [OfferController::class, 'blocksFinishAll'], 'offers.edit');
+$router->get('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->post('/admin/offers/customer-contact/create', [OfferController::class, 'customerContactCreate'], 'offers.edit');
 $router->get('/admin/offers/customer-internal-note', [OfferController::class, 'customerInternalNote'], 'customers.view');
 $router->post('/admin/offers/comment-create', [OfferController::class, 'commentCreate'], 'offers.edit');

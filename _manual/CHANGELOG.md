@@ -1,5 +1,37 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 10.09.2026 – Untermenüs in neuem Tab öffnen
+
+- Untermenüeinträge in Kunden, Leads, Angeboten, Tools, Einstellungen und Benutzermenü erhalten ganz rechts ein separates UIkit-Icon `push` mit Tooltip „In neuem Tab öffnen“. Menütext und Icon sind eigenständige Links: Text öffnet im aktuellen Tab, Icon mit `target="_blank"` und `rel="noopener"`. Auch das Anfrageformular folgt dieser Aufteilung.
+- Gleiche Funktion in der mobilen Navigation; zusätzliche Links werden nur innerhalb der vorhandenen Berechtigungszweige gerendert. Abmelden bleibt eine einzelne Aktion. Keine Änderung an Zielen, Abfrageparametern oder Berechtigungen.
+- Gemeinsamer `SubmenuLinkRenderer`, ausgerichtete Iconspalte, fokussierbare Klickflächen und breitere kompakte Menüs. Das Einstellungsmenü nutzt auf großen Bildschirmen mehr Breite für seine fünf Spalten; mobile Iconflächen mindestens 44 px. CSS-Versionierung erfolgt über den vorhandenen Asset-Zeitstempel.
+- Regressionen prüfen getrennte Links, unveränderte Ziele, HTML-Escaping, aktive Markierung, neue Tabs, erhaltene Formulareingaben, Tastaturbedienung, lange Beschriftungen und mobile Darstellung. Keine Migration erforderlich.
+
+## 10.09.2026 – „In Prüfung“ und sichtbarer Kundeneinwand
+
+- Technischer Angebotsstatus `review` erscheint als „In Prüfung“, auch bei älteren Statuskatalogen ohne diesen Eintrag oder mit technischem/älterem Label. Zentraler Anzeige-Rückfall für Detailseite, Formular, Status-Badges, PDF-Sperrhinweis und Protokoll-/Archivansichten; Standards neuer Kataloge enthalten den Status. Statusschlüssel und Bearbeitungsregeln bleiben unverändert.
+- Bei `customer_response_status=change_requested` wird der gespeicherte Einwand samt Rückmeldedatum direkt oberhalb der Angebotsaktionen angezeigt. Bisher gab es eine Begründungsanzeige ausschließlich für Kundenablehnungen. Text wird HTML-geschützt mit Zeilenumbrüchen ausgegeben, auch wenn der interne Angebotsstatus später geändert wurde.
+- Statuskatalog- und Portalregression prüfen ältere Kataloge, Anzeigenamen sowie die Ausgabe einer tatsächlich gespeicherten Portalrückmeldung. Keine Datenmigration erforderlich.
+
+## 10.09.2026 – Angebots-Ansprechpartner verpflichtend, Kontaktanlage separat
+
+- Beim Anlegen und Bearbeiten eines Angebots ist mindestens ein Kunden-Ansprechpartner verpflichtend. Der Hauptansprechpartner muss zum gewählten Unternehmen gehören. Browserprüfung verlangt eine tatsächliche Livesuche-Auswahl; Serverprüfung erfolgt vor Angebotsanlage oder Aktualisierung.
+- „Neuen Ansprechpartner anlegen“ öffnet ein separates Fenster/einen Tab mit dem gewählten Unternehmen und der Niederlassung. Die ursprüngliche Angebotsmaske und ihre ungespeicherten Eingaben bleiben erhalten. Nach der Kontaktanlage wird der Kontakt in der ursprünglichen Maske über die Livesuche ausgewählt; der Kontaktvorgang verändert kein bestehendes Angebot.
+- Bestehender Kontakt-POST wird über `OfferCustomerContactCreateService` verarbeitet; ergänzende GET-Route mit `offers.edit`. CSRF-Prüfung bleibt auf POST. Separate View mit Signaturparser-Asset, Validierung und Bestätigungsseite nach Weiterleitung. Keine Migration; bestehende Angebote ohne Kontakt benötigen beim nächsten Speichern eine Auswahl.
+- Regressionen prüfen Pflichtfeld bei Anlage/Bearbeitung, ungültige/fremde Kontakte und Niederlassungen, Umlautdaten, unveränderte Angebote bei Kontaktanlage sowie Fensterwechsel, erhaltene Eingaben und Auswahl des Kontakts im Browser.
+
+## 10.09.2026 – Internes Angebot: Benutzer-Livesuche
+
+- „Intern senden“ bietet eine lokale Livesuche nach Name oder E-Mail-Adresse aktiver Benutzer mit gültiger Mailadresse. Namen sind alphabetisch als „Nachname, Vorname“ dargestellt. Auswahl übernimmt die Adresse ins bestehende Empfängerfeld; dieses bleibt manuell bearbeitbar.
+- Suche unterstützt mehrere Namensbestandteile unabhängig von Reihenfolge, Groß-/Kleinschreibung und Akzenten. Treffer lassen sich per Tastatur auswählen. Suchen verändert keine Empfängeradresse und löst keinen Versand aus.
+- Datenbereitstellung in `OfferMailRecipientService`, Darstellung als View-Partial und getrennte Frontend-Assets. Bestehende Versandberechtigung und Verarbeitung bleiben erhalten; keine neue Route oder Migration. PHP- und Browserregressionen prüfen Benutzerauswahl, ungültige/inaktive Benutzer, Sortierung, HTML-Escaping, Tastatur, Empfängerübernahme und Mobilansicht.
+
+## 10.09.2026 – Personenfilter als Dropdowns
+
+- Angebotsübersicht: Innendienst, Außendienst und Disponent als alphabetische Dropdowns „Nachname, Vorname“ mit „Alle“. Auswahl filtert sofort anhand eindeutiger Kontakt-/Benutzer-IDs; mehrere Funktionen werden mit UND kombiniert. Tagespreis-Benutzer sind gekennzeichnet.
+- Optionen stammen aus den zugeordneten Personen des zugänglichen Listenbereichs vor Suche und Pagination, einschließlich inaktiver Kontakte. Keine Änderung an Zuordnungen oder PDF-Ausgabe, keine Migration. Frühere Teilnamensfilter werden durch die Auswahl ersetzt; die allgemeine Livesuche nach Namen bleibt verfügbar.
+- Regressionen prüfen Rollen, gleiche Namen, getrennte Kontakt-/Benutzer-IDs, Tagespreisangebote, Bereichsgrenzen, Sortierung, Desktop-/Mobilraster und Zurücksetzen.
+
 ## 10.09.2026 – Angebotsübersicht: klares Filterraster
 
 - Filterüberschrift oberhalb des Formulars; zwei bündige Reihen mit jeweils drei gleich breiten und 42 px hohen Feldern: Livesuche/Status/Unternehmen und Innendienst/Außendienst/Disponent. Filteraktionen stehen rechts unter den Eingaben.

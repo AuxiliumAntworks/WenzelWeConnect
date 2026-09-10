@@ -17,6 +17,7 @@ final class OfferMailPageService
         if ($mailMode !== 'internal' && !OfferApprovalService::customerSendAllowed($offer)) { return ['error'=>'approval', 'id'=>$id]; }
         \App\Services\M365ConnectionSchemaService::ensure($pdo);$senderOptions=\App\Services\M365SenderService::options($pdo,(int)($user['id'] ?? 0));$senderSelected=\App\Services\M365SenderService::selection($pdo,(int)($user['id'] ?? 0),$senderMailboxId,false);
         $toDefault = $mailMode === 'internal' ? trim((string)($user['email'] ?? '')) : trim((string)($offer['contact_email'] ?: $offer['customer_email']));
+        $internalRecipients = $mailMode === 'internal' ? OfferMailRecipientService::users($pdo) : [];
         $ccDefault = $mailMode === 'internal' ? '' : \App\Services\OfferCustomerContactService::ccEmails($pdo, $id);
         $replyToDefault=\App\Services\MailSenderService::replyTo($user);
         $archiveBcc=trim((string)OfferSettingStore::get($pdo, 'offer_mail_archive_bcc',''));

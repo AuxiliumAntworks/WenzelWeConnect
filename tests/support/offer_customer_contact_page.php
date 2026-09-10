@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../../app/bootstrap.php';
+function selected($a,$b):string{return (string)$a===(string)$b?' selected':'';}
+function db_column_exists(string $table,string $column):bool{return false;}
+function page_start(string $title,string $subtitle=''):void{echo '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/vendor/uikit/uikit.min.css"><link rel="stylesheet" href="/assets/admin/admin-pro.css"><link rel="stylesheet" href="/assets/admin/offer-create-livesearch.css"></head><body><main class="uk-container"><h1>'.e($title).'</h1>';}
+function page_end():void{echo '</main></body></html>';}
+if(($argv[1]??'')==='create'){
+    $customer=['id'=>1,'name'=>'Firma Ä'];$input=['customer_id'=>1];$error='';$contactId=0;$branches=[];
+    require __DIR__.'/../../app/Views/offers/customer-contact-create.php';return;
+}
+page_start('Angebot anlegen');
+echo '<form id="offer-form"><label>Projekttitel<input class="uk-input" name="title" value="Ungespeicherter Entwurf"></label><input name="internal_note" value="Notiz erhalten"><input name="mail_message_id" value="original-mail">';
+$offer=['customer_id'=>1,'customer_contact_id'=>0];$id=0;$customers=[['id'=>1,'name'=>'Firma Ä']];$contacts=[];$branchAddresses=[];
+$source=file_get_contents(__DIR__.'/../../app/Views/offers/form.php');
+$start=strpos($source,"    echo '<div class=\"w-form-section w-offer-party-section\"");
+$end=strpos($source,"    echo '</div><div class=\"w-offer-party-actions\"",$start);
+$end=strpos($source,"\n",$end);
+eval(substr($source,$start,$end-$start));
+echo '<button type="submit" id="save">Speichern</button></form><script src="/assets/admin/offer-create-livesearch.js?v=1432" defer></script>';
+page_end();
