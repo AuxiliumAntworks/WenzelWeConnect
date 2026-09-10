@@ -12,7 +12,8 @@ try {
     $row=Documents::download($pdo,31,$id,$root);
     mailSame($binary,file_get_contents($row['absolute_path']),'Binary bytes preserved');
     mailSame(strlen($binary),$row['actual_size'],'Actual file size');
-    mailSame('Größe.eml',$row['original_name'],'Unicode filename retained');
+    mailSame('Groesse.eml',$row['original_name'],'German umlauts transliterated in download filename');
+    mailCheck(str_ends_with($row['stored_name'],'_Groesse.eml'),'Stored filename uses the same umlaut replacement');
     mailThrows(static fn()=>Documents::download($pdo,32,$id,$root),'Dokument nicht gefunden');
     Documents::delete($pdo,32,$id,0,$root);mailCheck(is_file($row['absolute_path']),'Foreign lead delete cannot remove file');
     $pdo->exec("CREATE TRIGGER fail_document BEFORE INSERT ON lead_documents BEGIN SELECT RAISE(FAIL,'forced document failure'); END");

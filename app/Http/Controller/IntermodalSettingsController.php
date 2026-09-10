@@ -5,6 +5,10 @@ use App\Auth\Auth;
 use App\Core\Database;
 use App\Core\Audit;
 use App\Services\IntermodalConnectionService;
+use App\Services\IntermodalMapService;
+use App\Services\IntermodalRouteProposalService;
+use App\Services\IntermodalRoutingService;
+use App\Services\OfferSettingStore;
 use DomainException;
 
 final class IntermodalSettingsController extends AbstractController
@@ -12,6 +16,7 @@ final class IntermodalSettingsController extends AbstractController
     public function template(): void
     {
         \require_login(); Auth::requirePermission('offers.templates');
+        if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         $template=IntermodalConnectionService::templates()[(string)($_GET['key'] ?? '')] ?? null;
         header('Content-Type: application/json; charset=utf-8');
         if (!$template) { http_response_code(404); echo '{"error":"Vorlage fehlt"}'; return; }
@@ -21,12 +26,14 @@ final class IntermodalSettingsController extends AbstractController
     public function proposal(): void
     {
         \require_login(); Auth::requirePermission('offers.templates');
+        if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
+        $source=(string)($_GET['source'] ?? 'auto');
         try {
-            $coords=(new IntermodalConnectionService())->proposal(Database::pdo(),(int)($_GET['from'] ?? 0),(int)($_GET['to'] ?? 0));
-            echo json_encode(['coords'=>$coords],JSON_THROW_ON_ERROR);
+            $result=(new IntermodalRouteProposalService())->resolve(Database::pdo(),(int)($_GET['from'] ?? 0),(int)($_GET['to'] ?? 0),$source,(int)($_GET['exclude_id'] ?? 0));
+            echo json_encode($result,JSON_THROW_ON_ERROR);
         } catch (DomainException $error) {
-            http_response_code(422); echo json_encode(['error'=>$error->getMessage()],JSON_UNESCAPED_UNICODE);
+            http_response_code(422); echo json_encode(['error'=>$error->getMessage(),'source'=>$source],JSON_UNESCAPED_UNICODE);
         }
     }
 
@@ -35,7 +42,7 @@ final class IntermodalSettingsController extends AbstractController
         \require_login(); Auth::requirePermission('offers.templates'); \require_offers_ready();
         $pdo=Database::pdo(); $service=new IntermodalConnectionService();
         if (!$service->ready($pdo)) {
-            echo $this->render('settings/migration-required',['title'=>'Intermodal-Verbindungen einrichten','subtitle'=>'Die Streckenverwaltung benötigt ein Datenbankupdate.','migration'=>'314_intermodal_fixed_connections.sql']); return;
+            echo $this->render('settings/migration-required',['title'=>'Intermodal-Verbindungen einrichten','subtitle'=>'Die Streckenverwaltung benötigt ein Datenbankupdate.','migration'=>'316_intermodal_segment_status.sql (setzt Migrationen 314 und 315 voraus)']); return;
         }
         $error=''; $post=[];
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST') {
@@ -50,6 +57,15 @@ final class IntermodalSettingsController extends AbstractController
                     $id=$service->saveSegment($pdo,$post,$upload,(int)\current_user_id());$kind='segment';
                 } elseif (($post['action'] ?? '')==='connection') {
                     $id=$service->saveConnection($pdo,$post,(int)\current_user_id());$kind='connection';
+                } elseif (($post['action'] ?? '')==='services') {
+                    $profile=strtolower(trim((string)($post['intermodal_rail_router_profile'] ?? '')));
+                    if ($profile!=='' && !preg_match('/^[a-z_]{1,30}$/',$profile)) { throw new DomainException('Ungültiges Bahn-Router-Profil (nur Kleinbuchstaben und _).'); }
+                    OfferSettingStore::save($pdo,'intermodal_overpass_url',IntermodalRoutingService::normalizeServiceUrl((string)($post['intermodal_overpass_url'] ?? '')),'text','Intermodal: Overpass-URL','Bahnnetz-Suche; leer = öffentlicher Server overpass-api.de');
+                    OfferSettingStore::save($pdo,'intermodal_railway_overlay_url',IntermodalRoutingService::normalizeServiceUrl((string)($post['intermodal_railway_overlay_url'] ?? ''),true),'text','Intermodal: OpenRailwayMap-Overlay','Kachel-URL mit {z}/{x}/{y}; leer = OpenRailwayMap-Standard');
+                    OfferSettingStore::save($pdo,'intermodal_rail_router_url',IntermodalRoutingService::normalizeServiceUrl((string)($post['intermodal_rail_router_url'] ?? '')),'text','Intermodal: Bahn-Router-Basis-URL','OSRM-kompatibel; leer = kein Bahn-Router');
+                    OfferSettingStore::save($pdo,'intermodal_rail_router_profile',$profile,'text','Intermodal: Bahn-Router-Profil','z. B. train');
+                    Audit::log('intermodal.services.saved',\current_user_id(),'offer_settings','intermodal_services');
+                    $this->redirect('/admin/settings/intermodal?saved=1#services');
                 } else { throw new DomainException('Unbekannte Aktion.'); }
                 Audit::log('intermodal.'.$kind.'.saved',\current_user_id(),'intermodal_'.$kind,(string)$id);
                 $this->redirect('/admin/settings/intermodal?'.$kind.'='.$id.'&saved=1#'.$kind.'-editor');
@@ -60,11 +76,22 @@ final class IntermodalSettingsController extends AbstractController
         foreach ($segments as $row) { if ((int)$row['id']===(int)($_GET['segment'] ?? 0)) { $segment=$row; } }
         foreach ($connections as $row) { if ((int)$row['id']===(int)($_GET['connection'] ?? 0)) { $connection=$row; } }
         if ($error!=='') {
-            if (($post['action'] ?? '')==='segment') { $segment=$post+['is_active'=>0,'is_verified'=>0]; }
+            if (($post['action'] ?? '')==='segment') {
+                $segment=$post+['is_active'=>0,'status'=>'unreviewed'];
+                $storedJson='[]';
+                foreach ($segments as $row) { if ((int)$row['id']===(int)($post['id'] ?? 0)) { $storedJson=(string)($row['geometry_json'] ?? '[]'); } }
+                $segment['geometry_json']=IntermodalConnectionService::editorPreviewGeometry((string)($post['geometry_geojson'] ?? ''), $storedJson);
+            }
             else { $connection=$post+['is_active'=>0];$connection['segment_ids_json']=json_encode($post['segment_ids'] ?? []); }
         }
         $templates=IntermodalConnectionService::templates();
         $availableConnectionIds=array_column($service->options($pdo),'id');
+        $serviceSettings=[
+            'overpass'=>IntermodalMapService::overpassUrl(),
+            'overlay'=>IntermodalRoutingService::railwayOverlayUrl(),
+            'router'=>IntermodalRoutingService::railRouterBaseUrl(),
+            'profile'=>IntermodalRoutingService::railRouterProfile(),
+        ];
         echo $this->render('settings/intermodal',get_defined_vars());
     }
 }

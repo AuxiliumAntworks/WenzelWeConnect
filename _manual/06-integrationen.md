@@ -62,11 +62,22 @@ Für GB kann HMRC unter `/admin/settings/monthly-vat-check` aktiviert werden. Cl
 
 ## Routing und Karten
 
+**Automatische Abschnittssuche:** `IntermodalRouteProposalService` verwendet zuerst passende aktive funktionale/geprüfte Abschnitte (der aktuelle Bearbeitungsdatensatz ist ausgeschlossen), dann durch `IntermodalCatalogRouteService` verknüpfte Ketten und vollständige lokale Vorlagen. Ketten verwenden dieselben Terminal-IDs und physisch zusammenfallende Gleisenden (höchstens 1 m Rundungsabweichung). Erst bei Bedarf folgen Bahn-Router und Overpass mit einem gemeinsamen Budget von 10 Sekunden einschließlich Netzgraph; der optionale Router erhält bei automatischer Suche höchstens 4 Sekunden. Einzelne Vergleichsabfragen bleiben ebenfalls innerhalb von 10 Sekunden, der Browser beendet jede Variante nach 13 Sekunden und bietet Abbrechen an. Erfolge aller externen Varianten werden 24 Stunden unter `storage/generated/intermodal-maps/proposals` gecacht; Fehler werden 120 Sekunden gespeichert. Ein nicht blockierender Dateilock verhindert parallele identische Anfragen. Der Ordner muss für PHP beschreibbar sein, sonst entfallen Cache und Parallelitätsschutz. Neue Terminalpositionen oder Änderungen an Router/Profil/Overpass-URL verwenden andere Schlüssel. Aktuelle Katalogentscheidungen werden immer vor dem automatischen Cache geprüft. Erfolgscaches können bei Bedarf gelöscht werden; aktive `.lock`-Dateien nicht während einer Ermittlung entfernen.
+
+Der Bahn-Router muss das OSRM-v1-GeoJSON-Format unterstützen. Angefordert werden vollständige LineStrings und maximal 3.000 m Suchradius je Terminal (`radiuses=3000;3000`). Die Netzsuche projiziert Terminalpositionen auf vorhandene Gleiskanten und berücksichtigt nahe parallele, durchgehend verbundene Gleise. Anschlussgleise im Terminalumkreis werden mit der Hauptnetzabfrage geladen. Tatsächliche Gleisenden bleiben erhalten; kein gerader Terminal-Zubringer. Die Antwort enthält Originalposition, verwendete Gleisposition und Abstand je Terminal. Ab 20 m wird die Annäherung sichtbar markiert. Dieselbe 3-km-Grenze gilt beim Speichern und Zusammensetzen funktionaler/geprüfter Abschnitte. Ein geometrisch vollständiger Vorschlag bestätigt nicht den betrieblich gefahrenen Zuglauf.
+
 Standardmäßig werden öffentliche OSRM-/Nominatim-/OpenStreetMap-/Overpass-Dienste verwendet. Für stabilen größeren Produktionsbetrieb sind eigene oder vertraglich abgesicherte Endpunkte vorzuziehen. Konfigurationsschlüssel:
 
 - `ROUTE_OSRM_BASE_URL` beziehungsweise `OSRM_BASE_URL`
 - `ROUTE_NOMINATIM_EMAIL`
+- `intermodal_osrm_base_url`, `intermodal_tile_url` (Straßenrouting/Kacheln der Intermodal-Karte)
 - zusätzliche fachliche Einstellungen in `offer_settings`
+
+**Kartendienste der Streckenverwaltung** – editierbar unter **Einstellungen → Intermodal → Kartendienste** (keine SQL nötig); Feld leer = Vorgabe:
+
+- `intermodal_overpass_url` (Vorgabe `https://overpass-api.de/api/interpreter`) für die Bahnnetz-Suche. Der öffentliche Server begrenzt die Rate stark (HTTP 429/504); für zuverlässigen Betrieb auf einen Mirror (`https://overpass.kumi.systems/api/interpreter`, `https://overpass.private.coffee/api/interpreter`) oder eine eigene Overpass-Instanz zeigen lassen
+- `intermodal_railway_overlay_url` (Vorgabe `https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png`, Platzhalter `{z}/{x}/{y}` erforderlich) für das OpenRailwayMap-Schienennetz-Overlay; kommerzielle Nutzung erfordert einen eigenen Kachelserver
+- `intermodal_rail_router_url` (Vorgabe **leer** = Bahn-Router aus) und `intermodal_rail_router_profile` (Vorgabe `train`): optionaler OSRM-kompatibler Bahn-Router hinter „Verlauf über Bahn-Router laden“. Ohne Wert entfällt die Schaltfläche und die Streckenermittlung läuft über das OpenStreetMap-/OpenRailwayMap-Schienennetz (Overpass). Nur eine eigene OSRM-Rail-/OpenRailRouting-Instanz eintragen (`signal.eu.org` ist zu unzuverlässig)
 
 Nominatim-Nutzungsregeln, User-Agent/Contact und Rate Limits beachten. Caches liegen in der Datenbank beziehungsweise unter `storage/generated`.
 

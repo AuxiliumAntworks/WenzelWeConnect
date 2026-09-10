@@ -91,7 +91,33 @@ final class IntermodalMapService
         if (!is_dir($root)) { @mkdir($root, 0775, true); }
         return $root;
     }
+
+    // Hebt memory_limit für den laufenden Request auf mindestens $bytes an, senkt
+    // aber niemals ein bereits höheres oder unbegrenztes Limit. Nur für die
+    // speicherintensive Admin-Vorschlagssuche gedacht.
+    public static function raiseMemoryLimit(int $bytes): void {
+        $current = trim((string)ini_get('memory_limit'));
+        if ($current === '' || $current === '-1') { return; }
+        $value = (int)$current;
+        $unit = strtolower((string)substr($current, -1));
+        $currentBytes = match ($unit) {
+            'g' => $value * 1024 * 1024 * 1024,
+            'm' => $value * 1024 * 1024,
+            'k' => $value * 1024,
+            default => $value,
+        };
+        if ($currentBytes < $bytes) { @ini_set('memory_limit', (string)$bytes); }
+    }
     
+    private static function remainingMemoryBytes(): ?int {
+        $value=trim((string)ini_get('memory_limit'));
+        if ($value==='' || $value==='-1') { return null; }
+        $bytes=(int)$value * match(strtolower(substr($value,-1))) {
+            'g'=>1024*1024*1024,'m'=>1024*1024,'k'=>1024,default=>1,
+        };
+        return max(0,$bytes-memory_get_usage(true));
+    }
+
     public static function pngRgb(string $hex): array {
         $hex = ltrim(trim($hex), '#');
         if (strlen($hex) === 3) { $hex = $hex[0].$hex[0].$hex[1].$hex[1].$hex[2].$hex[2]; }
@@ -446,45 +472,62 @@ final class IntermodalMapService
     // Overpass ist ein geteilter, nicht für Routing-Lasten gedachter Dienst - daher
     // strikte Timeouts und Größenlimits; bei jedem Fehler liefert die Funktion
     // einfach ein leeres Ergebnis.
-    // Die öffentliche Overpass-API antwortet unter Last unzuverlässig (in Tests
-    // abwechselnd HTTP 200, 429 "Too Many Requests" und 504 "Gateway Timeout" für
-    // exakt dieselbe Anfrage). Ein einzelner sofortiger Retry auf einen
-    // Verbindungsfehler/5xx fängt einen guten Teil dieser transienten Ausfälle ab,
-    // ohne die PDF-Erzeugung spürbar zu verlangsamen.
-    // $mainOnly beschränkt zusätzlich auf railway=rail+usage=main: das reduziert
-    // das Datenvolumen in dicht befahrenen Regionen (Ruhrgebiet, Rotterdamer
-    // Hafen) drastisch (mehrfach kleiner als nur mit dem service!=spur-Filter),
-    // birgt aber das Risiko, eine Strecke zu verpassen, die in OSM nicht sauber
-    // als "main" getaggt ist - deshalb nur als erster, breiterer Versuch.
-    public static function pdfRailOverpassFetch(array $polygonLatLon, bool $mainOnly): array {
-        if (!function_exists('curl_init')) { return []; }
+    // Wird auf true gesetzt, wenn eine Overpass-Abfrage nicht mit HTTP 200
+    // beantwortet wurde (Timeout, 429 Ratenbegrenzung, 5xx Überlastung). Der
+    // Aufrufer kann so „Dienst nicht erreichbar" von „keine Strecke in den Daten"
+    // unterscheiden. pdfRailRoutePath() setzt das Flag pro Lauf zurück.
+    public static bool $overpassUnreachable = false;
+
+    public static function overpassUrl(): string {
+        $url = trim((string)offer_setting_value('intermodal_overpass_url', 'https://overpass-api.de/api/interpreter'));
+        return $url !== '' ? $url : 'https://overpass-api.de/api/interpreter';
+    }
+
+    public static function pdfRailOverpassFetch(array $polygonLatLon, bool $mainOnly, int $timeoutMs = 4000, array $terminals = []): array {
+        if (!function_exists('curl_init') || $timeoutMs < 100) { return []; }
         $parts = [];
         foreach ($polygonLatLon as [$lat, $lon]) { $parts[] = sprintf('%.6F %.6F', $lat, $lon); }
         $poly = implode(' ', $parts);
-        // "spur" (kurze Stichgleise/Anschlussenden) macht in dicht befahrenen
-        // Regionen (Ruhrgebiet, Rotterdam etc.) einen großen Teil des Datenvolumens
-        // aus, ist für den Streckenverlauf aber praktisch nie relevant.
-        $filter = '["railway"="rail"]["service"!="spur"]' . ($mainOnly ? '["usage"="main"]' : '');
-        $query = '[out:json][timeout:25];way'.$filter.'(poly:"'.$poly.'");out geom;';
-        for ($attempt = 1; $attempt <= 2; $attempt++) {
-            $ch = curl_init('https://overpass-api.de/api/interpreter');
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => http_build_query(['data' => $query]),
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_TIMEOUT => 35,
-                CURLOPT_USERAGENT => 'WenzelOfferIntermodal/1.1 (weconnect.wenzel-logistics.com)',
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2,
-            ]);
-            $body = curl_exec($ch);
-            $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            if ($body !== false && $status === 200) {
-                $json = json_decode($body, true);
-                if (is_array($json) && is_array($json['elements'] ?? null)) { return $json['elements']; }
+        // Main lines keep the corridor small, while local terminal tracks are
+        // fetched in the same request. A terminal's loading track is often tagged
+        // service=spur/yard and must remain connected to the through route.
+        $filter='["railway"="rail"]';
+        $selectors=['way'.$filter.($mainOnly?'["usage"="main"]':'').'(poly:"'.$poly.'");'];
+        if ($mainOnly) {
+            foreach ($terminals as [$lat,$lng]) {
+                $selectors[]='way'.$filter.'(around:'.(int)(IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM*1000).','.sprintf('%.6F,%.6F',$lat,$lng).');';
             }
         }
+        $query='[out:json][timeout:'.max(1,(int)ceil($timeoutMs/1000)).'];('.implode('',$selectors).');out geom;';
+        // One request only; callers share a deadline including fallbacks.
+        $remainingMemory=self::remainingMemoryBytes();
+        $maxBodyBytes=$remainingMemory===null ? 8*1024*1024 : min(8*1024*1024,max(0,(int)(($remainingMemory-16*1024*1024)/32)));
+        if ($maxBodyBytes<1024) { return []; }
+        $ch = curl_init(self::overpassUrl());
+        $body='';
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_WRITEFUNCTION => static function($handle,string $chunk) use (&$body,$maxBodyBytes): int {
+                if (strlen($body)+strlen($chunk)>$maxBodyBytes) { return 0; }
+                $body.=$chunk;return strlen($chunk);
+            },
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query(['data' => $query]),
+            CURLOPT_CONNECTTIMEOUT_MS => min(1500, $timeoutMs),
+            CURLOPT_TIMEOUT_MS => $timeoutMs,
+            CURLOPT_USERAGENT => 'WenzelOfferIntermodal/1.1 (weconnect.wenzel-logistics.com)',
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        ]);
+        $success = curl_exec($ch);
+        $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($success !== false && $status === 200) {
+            $json = json_decode($body, true);
+            if (is_array($json) && is_array($json['elements'] ?? null)) { return $json['elements']; }
+        }
+        // Timeout, 429 (Ratenbegrenzung) oder 5xx (Überlastung): der Dienst hat
+        // nicht geantwortet - das ist keine Aussage über die Schienendaten.
+        if ($status !== 200) { self::$overpassUnreachable = true; }
         return [];
     }
     
@@ -522,81 +565,141 @@ final class IntermodalMapService
     // kürzesten Pfad entlang des tatsächlichen Schienennetzes. Rein defensiv: jede
     // Größen-/Zeitüberschreitung bricht mit leerem Ergebnis ab, der Aufrufer fällt
     // dann keinen Vorschlag, statt fehlende Schienenverbindungen zu erfinden.
-    public static function pdfRailGraphShortestPath(array $elements, float $fromLat, float $fromLng, float $toLat, float $toLng): array {
-        if (!$elements || count($elements) > 20000) { return []; }
-    
-        $adj = [];
-        $nodeCoord = [];
-        foreach ($elements as $el) {
+    public static function pdfRailGraphShortestPath(array $elements, float $fromLat, float $fromLng, float $toLat, float $toLng, array $caps = []): array {
+        $maxElements = (int)($caps['max_elements'] ?? 20000);
+        $maxNodes = (int)($caps['max_nodes'] ?? 30000);
+        $remainingMemory=self::remainingMemoryBytes();
+        if ($remainingMemory!==null) { $maxNodes=min($maxNodes,max(0,(int)(($remainingMemory-16*1024*1024)/4096))); }
+        $maxIterations = (int)($caps['max_iterations'] ?? 200000);
+        $snapKm = min(IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM, max(0.1, (float)($caps['snap_km'] ?? IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM)));
+        $clock = $caps['clock'] ?? static fn(): float => hrtime(true) / 1e9;
+        $deadline = (float)($caps['deadline'] ?? ($clock() + 3.0));
+        $expired = static fn(): bool => $clock() >= $deadline || (self::remainingMemoryBytes() ?? PHP_INT_MAX)<8*1024*1024;
+        if (!$elements || count($elements) > $maxElements || $expired()) { return []; }
+        foreach ([[$fromLat,$fromLng],[$toLat,$toLng]] as [$lat,$lng]) {
+            if (!is_finite($lat) || !is_finite($lng) || abs($lat)>90 || abs($lng)>180) { return []; }
+        }
+
+        $nodeCoord=[];$edges=[];$parents=[];$work=0;
+        $root = static function(string $node) use (&$parents): string {
+            while ($parents[$node] !== $node) {
+                $parents[$node]=$parents[$parents[$node]];$node=$parents[$node];
+            }
+            return $node;
+        };
+        foreach ($elements as $elementIndex=>$el) {
             if (($el['type'] ?? '') !== 'way' || !is_array($el['geometry'] ?? null)) { continue; }
-            $prevKey = null; $prevLat = null; $prevLon = null;
-            foreach ($el['geometry'] as $pointIndex=>$pt) {
-                if (!isset($pt['lat'], $pt['lon'])) { $prevKey=null; continue; }
-                $lat = round((float)$pt['lat'], 6); $lon = round((float)$pt['lon'], 6);
-                // Equal coordinates alone do not prove a rail junction (bridges/tunnels).
-                $k = isset($el['nodes'][$pointIndex]) ? 'node:'.(string)$el['nodes'][$pointIndex] : $lat . ',' . $lon;
-                $nodeCoord[$k] = [$lat, $lon];
-                if ($prevKey !== null) {
-                    $wkm = IntermodalMapService::haversineKm($prevLat, $prevLon, $lat, $lon);
-                    $adj[$prevKey][] = [$k, $wkm];
-                    $adj[$k][] = [$prevKey, $wkm];
+            $tags=$el['tags'] ?? [];
+            if (isset($tags['railway']) && $tags['railway']!=='rail') { continue; }
+            $penalty=in_array($tags['service'] ?? '',['yard','siding','spur'],true) || in_array($tags['usage'] ?? '',['industrial','military','test'],true) ? 25.0 : 1.0;
+            $previous=null;
+            foreach ($el['geometry'] as $index=>$point) {
+                if ((++$work % 128)===0 && $expired()) { return []; }
+                if (!isset($point['lat'],$point['lon']) || !is_numeric($point['lat']) || !is_numeric($point['lon']) || !is_finite((float)$point['lat']) || !is_finite((float)$point['lon']) || abs((float)$point['lat'])>90 || abs((float)$point['lon'])>180) { $previous=null;continue; }
+                $lat=round((float)$point['lat'],6);$lng=round((float)$point['lon'],6);
+                // Only shared OSM nodes establish a junction, never a crossing's coordinates.
+                $key=isset($el['nodes'][$index]) ? 'node:'.(string)$el['nodes'][$index] : 'way:'.$elementIndex.':point:'.$index;
+                $nodeCoord[$key]=[$lat,$lng];$parents[$key] ??= $key;
+                if ($previous!==null && $previous!==$key) {
+                    $km=self::haversineKm($nodeCoord[$previous][0],$nodeCoord[$previous][1],$lat,$lng);
+                    $edgeKey=strcmp($previous,$key)<0 ? $previous.'|'.$key : $key.'|'.$previous;
+                    if (!isset($edges[$edgeKey]) || $km*$penalty<$edges[$edgeKey]['weight']) {
+                        $edges[$edgeKey]=['a'=>$previous,'b'=>$key,'km'=>$km,'weight'=>$km*$penalty];
+                    }
+                    $parents[$root($key)]=$root($previous);
                 }
-                $prevKey = $k; $prevLat = $lat; $prevLon = $lon;
-                // Bei PHPs Standard-memory_limit von 128 MB führt ein größerer Graph
-                // (Knoten + Adjazenzlisten + Dijkstra-Queue) zu einem Fatal Error
-                // statt einer sauberen Rückgabe - dieser Cap ist bewusst konservativ.
-                if (count($nodeCoord) > 30000) { return []; }
+                $previous=$key;
+                if (count($nodeCoord)>$maxNodes || count($edges)>$maxNodes*6) { return []; }
             }
         }
-        if (count($nodeCoord) < 2) { return []; }
-    
-        $startKey = null; $startDist = null;
-        $endKey = null; $endDist = null;
-        foreach ($nodeCoord as $k => [$nlat, $nlon]) {
-            $ds = IntermodalMapService::haversineKm($fromLat, $fromLng, $nlat, $nlon);
-            if ($startDist === null || $ds < $startDist) { $startDist = $ds; $startKey = $k; }
-            $de = IntermodalMapService::haversineKm($toLat, $toLng, $nlat, $nlon);
-            if ($endDist === null || $de < $endDist) { $endDist = $de; $endKey = $k; }
+        if (!$edges || $expired()) { return []; }
+
+        $adj=[];$candidates=[[],[]];$nearest=[INF,INF];
+        foreach ($edges as $edgeKey=>$edge) {
+            if ((++$work % 128)===0 && $expired()) { return []; }
+            $a=$edge['a'];$b=$edge['b'];
+            $adj[$a][]=[$b,$edge['weight']];$adj[$b][]=[$a,$edge['weight']];
+            $component=$root($a);
+            foreach ([[$fromLat,$fromLng],[$toLat,$toLng]] as $side=>[$lat,$lng]) {
+                $projection=self::projectPointOntoPolyline($lat,$lng,[$nodeCoord[$a],$nodeCoord[$b]]);
+                if ($projection!==null && $projection['distanceKm']<=$snapKm) {
+                    $candidates[$side][$component][]=$projection+['edge'=>$edgeKey];
+                    $nearest[$side]=min($nearest[$side],$projection['distanceKm']);
+                }
+            }
         }
-        if ($startKey === null || $endKey === null || $startDist > 3.0 || $endDist > 3.0) { return []; }
-        if ($startKey === $endKey) { return []; }
-    
-        $dist = [$startKey => 0.0];
-        $prev = [];
-        $visited = [];
-        $queue = new SplPriorityQueue();
-        $queue->insert($startKey, 0.0);
-        $iterations = 0;
-        $found = false;
+        // A nearby disconnected siding must not crowd the connected main line out
+        // of the candidate list. Only components reachable at both terminals qualify.
+        $components=[];
+        foreach ($candidates[0] as $component=>$fromCandidates) {
+            if (!isset($candidates[1][$component])) { continue; }
+            foreach ([0,1] as $side) {
+                // Nearby parallel tracks are alternatives; a distant component
+                // must not shorten the route by skipping an on-track terminal.
+                $limit=min($snapKm,$nearest[$side]+0.5);
+                $candidates[$side][$component]=array_values(array_filter($candidates[$side][$component],static fn(array $candidate): bool => $candidate['distanceKm']<=$limit));
+                usort($candidates[$side][$component],static fn(array $a,array $b): int => $a['distanceKm']<=>$b['distanceKm']);
+                $candidates[$side][$component]=array_slice($candidates[$side][$component],0,8);
+            }
+            if (!$candidates[0][$component] || !$candidates[1][$component]) { continue; }
+            $components[$component]=$candidates[0][$component][0]['distanceKm']+$candidates[1][$component][0]['distanceKm'];
+        }
+        if (!$components || $expired()) { return []; }
+        asort($components,SORT_NUMERIC);$components=array_slice($components,0,4,true);
+        $endsBySide=[[],[]];$edgeSnaps=[];
+        foreach ($components as $component=>$score) {
+            foreach ([0,1] as $side) {
+                foreach ($candidates[$side][$component] as $candidate) {
+                    $edge=$edges[$candidate['edge']];$t=$candidate['position'];
+                    $key=$t<=0 ? $edge['a'] : ($t>=1 ? $edge['b'] : 'snap:'.$candidate['edge'].':'.sprintf('%.8F',$t));
+                    $nodeCoord[$key]=$candidate['point'];
+                    $endsBySide[$side][$key]=min($endsBySide[$side][$key] ?? INF,$candidate['distanceKm']);
+                    if ($key===$edge['a'] || $key===$edge['b']) { continue; }
+                    // Virtual points divide an existing edge. They do not connect
+                    // unrelated tracks or draw a line from an off-track terminal.
+                    foreach ([[$edge['a'],$t],[$edge['b'],1-$t]] as [$neighbor,$fraction]) {
+                        $weight=$fraction*$edge['weight'];$adj[$key][]=[$neighbor,$weight];$adj[$neighbor][]=[$key,$weight];
+                    }
+                    foreach ($edgeSnaps[$candidate['edge']] ?? [] as $other=>$otherT) {
+                        $weight=abs($otherT-$t)*$edge['weight'];$adj[$key][]=[$other,$weight];$adj[$other][]=[$key,$weight];
+                    }
+                    $edgeSnaps[$candidate['edge']][$key]=$t;
+                }
+            }
+        }
+        [$starts,$ends]=$endsBySide;
+        $dist=[];$prev=[];$visited=[];$queue=new SplPriorityQueue();
+        foreach ($starts as $key=>$offset) { $dist[$key]=$offset*10;$queue->insert($key,-$dist[$key]); }
+        $bestEnd=null;$bestScore=INF;$iterations=0;
         while (!$queue->isEmpty()) {
-            $u = $queue->extract();
+            if ((++$iterations % 128)===0 && $expired()) { return []; }
+            if ($iterations>$maxIterations) { return []; }
+            $u=$queue->extract();
             if (isset($visited[$u])) { continue; }
-            $visited[$u] = true;
-            if ($u === $endKey) { $found = true; break; }
-            if (++$iterations > 200000) { return []; }
-            foreach ($adj[$u] ?? [] as [$v, $wkm]) {
+            $visited[$u]=true;
+            if ($dist[$u]>=$bestScore) { break; }
+            if (isset($ends[$u]) && isset($prev[$u])) {
+                $score=$dist[$u]+10*$ends[$u];
+                if ($score<$bestScore) { $bestScore=$score;$bestEnd=$u; }
+            }
+            foreach ($adj[$u] ?? [] as [$v,$weight]) {
                 if (isset($visited[$v])) { continue; }
-                $nd = $dist[$u] + $wkm;
-                if (!isset($dist[$v]) || $nd < $dist[$v]) {
-                    $dist[$v] = $nd;
-                    $prev[$v] = $u;
-                    $queue->insert($v, -$nd);
+                $next=$dist[$u]+$weight;
+                if (!isset($dist[$v]) || $next<$dist[$v]) {
+                    $dist[$v]=$next;$prev[$v]=$u;$queue->insert($v,-$next);
                 }
             }
         }
-        if (!$found) { return []; }
-    
-        $path = [];
-        $cur = $endKey;
-        while ($cur !== $startKey) {
-            $path[] = $nodeCoord[$cur];
-            if (!isset($prev[$cur])) { return []; }
-            $cur = $prev[$cur];
+        if ($bestEnd===null || $expired()) { return []; }
+        $path=[];$current=$bestEnd;
+        while (true) {
+            $path[]=$nodeCoord[$current];
+            if (!isset($prev[$current])) { break; }
+            $current=$prev[$current];
         }
-        $path[] = $nodeCoord[$startKey];
         return array_reverse($path);
     }
-    
+
     // Zweistufige Suche: zuerst ein breiter Korridor beschränkt auf "usage=main"
     // (klein genug, um auch über 100+ km in dicht befahrenen Regionen noch eine
     // handhabbare Overpass-Antwort zu bleiben, aber großzügig genug, um Umwege der
@@ -604,33 +707,59 @@ final class IntermodalMapService
     // lückenhaftem "usage"-Tagging keine Verbindung, folgt ein zweiter Versuch mit
     // einem schmaleren Korridor ohne dieses Tag. Beide Stufen sind reine
     // Vorschlagsermittlung: schlägt auch Stufe 2 fehl, gibt es keinen Verlauf.
-    public static function pdfRailRoutePath(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
-        // Jenseits von ~700 km Luftlinie würde selbst der schmalere Korridor aus
-        // Stufe 2 durch dicht befahrene Regionen (z.B. Deutschland) zu große
-        // Antworten liefern; darüber wird kein automatischer Vorschlag geliefert.
+    // $budget hebt für die bewusste Admin-Vorschlagssuche die sonst engen Grenzen
+    // an (Gesamtzeit, Luftlinien-Obergrenze, erstes Overpass-Zeitfenster,
+    // Korridorbreite und Graph-Caps). Ohne $budget bleibt das für die PDF-Erzeugung
+    // getunte, kurze Standardverhalten unverändert.
+    public static function pdfRailRoutePath(float $fromLat, float $fromLng, float $toLat, float $toLng, ?callable $fetch = null, ?callable $clock = null, array $budget = []): array {
+        foreach ([[$fromLat,$fromLng],[$toLat,$toLng]] as [$lat,$lng]) {
+            if (!is_finite($lat) || !is_finite($lng) || abs($lat)>90 || abs($lng)>180) { return []; }
+        }
+        $fetch ??= static fn(array $polygon,bool $main,int $timeout): array => self::pdfRailOverpassFetch($polygon,$main,$timeout,[[$fromLat,$fromLng],[$toLat,$toLng]]);
+        $clock ??= static fn(): float => hrtime(true) / 1e9;
+        $totalSeconds = max(1.0, (float)($budget['total_seconds'] ?? 8.0));
+        $maxDirectKm  = max(1.0, (float)($budget['max_direct_km'] ?? 700.0));
+        $firstCallMs  = max(500, (int)($budget['first_call_ms'] ?? 4000));
+        $widthFactor  = max(0.3, (float)($budget['width_factor'] ?? 1.0));
+        $graphCaps    = is_array($budget['graph_caps'] ?? null) ? $budget['graph_caps'] : [];
+        $graphCaps['snap_km']=min(IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM,max(0.1,(float)($graphCaps['snap_km'] ?? IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM)));
+        self::$overpassUnreachable = false;
+        $deadline = $clock() + $totalSeconds;
+        $graphCaps['clock']=$clock;$graphCaps['deadline']=$deadline;
+        // Jenseits der Luftlinien-Obergrenze würde selbst der schmalere Korridor
+        // aus Stufe 2 durch dicht befahrene Regionen zu große Antworten liefern;
+        // darüber wird kein automatischer Vorschlag geliefert.
         $directKm = IntermodalMapService::haversineKm($fromLat, $fromLng, $toLat, $toLng);
-        if ($directKm > 700) { return []; }
-    
+        if ($directKm > $maxDirectKm) { return []; }
+
         if ($directKm <= 30) { $wideHalfWidthKm = 20.0; $narrowHalfWidthKm = 10.0; }
         elseif ($directKm <= 100) { $wideHalfWidthKm = 25.0; $narrowHalfWidthKm = 6.0; }
         elseif ($directKm <= 300) { $wideHalfWidthKm = 20.0; $narrowHalfWidthKm = 4.0; }
         else { $wideHalfWidthKm = 12.0; $narrowHalfWidthKm = 3.0; }
-        $extendKm = 5.0;
-    
+        $wideHalfWidthKm *= $widthFactor; $narrowHalfWidthKm *= $widthFactor;
+        // Verlängerung des Korridors über die Terminals hinaus - mindestens so weit
+        // wie der Terminal-Suchradius, damit ein abseits liegender Gleisanschluss
+        // noch in der Abfrage liegt.
+        $extendKm = max(5.0, (float)($budget['extend_km'] ?? 5.0), (float)($graphCaps['snap_km'] ?? 0.0) + 2.0);
+
         $widePolygon = IntermodalMapService::pdfRailCorridorPolygon($fromLat, $fromLng, $toLat, $toLng, $wideHalfWidthKm, $extendKm);
-        $wideElements = IntermodalMapService::pdfRailOverpassFetch($widePolygon, true);
-        $path = IntermodalMapService::pdfRailGraphShortestPath($wideElements, $fromLat, $fromLng, $toLat, $toLng);
+        $wideElements = $fetch($widePolygon, true, min($firstCallMs, max(0, (int)(($deadline - $clock()) * 1000))));
+        if ($clock()>=$deadline) { return []; }
+        $path = IntermodalMapService::pdfRailGraphShortestPath($wideElements, $fromLat, $fromLng, $toLat, $toLng, $graphCaps);
         if ($path) { return $path; }
-    
+
         $narrowPolygon = IntermodalMapService::pdfRailCorridorPolygon($fromLat, $fromLng, $toLat, $toLng, $narrowHalfWidthKm, $extendKm);
-        $narrowElements = IntermodalMapService::pdfRailOverpassFetch($narrowPolygon, false);
-        return IntermodalMapService::pdfRailGraphShortestPath($narrowElements, $fromLat, $fromLng, $toLat, $toLng);
+        $remainingMs = max(0, (int)(($deadline - $clock()) * 1000));
+        if ($remainingMs < 100) { return []; }
+        $narrowElements = $fetch($narrowPolygon, false, $remainingMs);
+        if ($clock()>=$deadline) { return []; }
+        return IntermodalMapService::pdfRailGraphShortestPath($narrowElements, $fromLat, $fromLng, $toLat, $toLng, $graphCaps);
     }
     
     public static function pdfRailRouteCachePath(float $fromLat, float $fromLng, float $toLat, float $toLng): string {
         $dir = IntermodalMapService::pdfMapStorageRoot() . '/rail-routes';
         if (!is_dir($dir)) { @mkdir($dir, 0775, true); }
-        $key = sha1('continuous-rail-v2|'.sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
+        $key = sha1('continuous-rail-v7|'.sprintf('%.5F,%.5F-%.5F,%.5F', $fromLat, $fromLng, $toLat, $toLng));
         return $dir . '/' . $key . '.json';
     }
     
@@ -676,7 +805,7 @@ final class IntermodalMapService
             $px = $ax + $t * $dx; $py = $ay + $t * $dy;
             $distKm = sqrt($px * $px + $py * $py);
             if ($best === null || $distKm < $best['distanceKm']) {
-                $best = ['distanceKm' => $distKm, 'position' => $i + $t];
+                $best = ['distanceKm' => $distKm, 'position' => $i + $t, 'point' => [$aLat+($bLat-$aLat)*$t, $aLng+($bLng-$aLng)*$t]];
             }
         }
         return $best;
@@ -711,14 +840,14 @@ final class IntermodalMapService
     }
     
     // Ermittelt für einen Punkt alle hinterlegten Linien, denen er nahe genug
-    // (<=1 km) liegt, samt Position darauf.
+    // innerhalb der erlaubten Terminaltoleranz liegt, samt Position darauf.
     public static function pdfRailMatchingLines(float $lat, float $lng): array {
         $matches = [];
         foreach (IntermodalMapService::pdfRailStaticLines() as $key => $line) {
             $poly = $line['path'] ?? [];
             if (count($poly) < 2) { continue; }
             $p = IntermodalMapService::projectPointOntoPolyline($lat, $lng, $poly);
-            if ($p !== null && $p['distanceKm'] <= 1.0) {
+            if ($p !== null && $p['distanceKm'] <= IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM) {
                 $matches[$key] = ['position' => $p['position'], 'distanceKm' => $p['distanceKm'], 'poly' => $poly];
             }
         }
@@ -780,17 +909,28 @@ final class IntermodalMapService
             $cached = json_decode((string)file_get_contents($path), true);
             if (is_array($cached) && array_key_exists('coords', $cached)) {
                 $fresh = !empty($cached['coords']) || ((int)($cached['ts'] ?? 0) > (time() - 3600));
-                if ($fresh && IntermodalRailGeometry::complete($cached['coords'])) { return $cached['coords']; }
+                if ($fresh && ($cached['coords'] === [] || (is_array($cached['coords']) && IntermodalRailGeometry::complete($cached['coords'])))) { return $cached['coords']; }
             }
         }
+        // Admin proposals share a bounded time and memory budget. Existing PHP
+        // limits remain unchanged; oversized graphs stop with an empty result.
         try {
-            $coords = IntermodalMapService::pdfRailRoutePath($fromLat, $fromLng, $toLat, $toLng);
+            $coords = IntermodalMapService::pdfRailRoutePath($fromLat, $fromLng, $toLat, $toLng, null, null, [
+                'total_seconds' => 10.0,
+                'max_direct_km' => 1200.0,
+                'first_call_ms' => 6500,
+                'graph_caps'    => ['max_elements' => 40000, 'max_nodes' => 60000, 'max_iterations' => 500000, 'snap_km' => IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM],
+            ]);
         } catch (Throwable $e) {
             error_log('offer intermodal rail route failed: ' . $e->getMessage());
             $coords = [];
         }
         if (!IntermodalRailGeometry::complete($coords)) { $coords=[]; }
-        @file_put_contents($path, json_encode(['ts' => time(), 'coords' => $coords], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        // Ein leeres Ergebnis wegen eines nicht erreichbaren Overpass-Dienstes darf
+        // nicht als „keine Strecke" für eine Stunde gecacht werden.
+        if ($coords !== [] || !self::$overpassUnreachable) {
+            @file_put_contents($path, json_encode(['ts' => time(), 'coords' => $coords], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        }
         return $coords;
     }
     

@@ -26,6 +26,7 @@ namespace {
     use App\Services\TenderDocumentService;
     use App\Services\TenderRepository;
 
+    require dirname(__DIR__).'/app/Services/UploadFilename.php';
     require dirname(__DIR__).'/app/Services/TenderDocumentService.php';
 
     function tenderUploadAssert(bool $condition, string $message): void {
@@ -52,9 +53,10 @@ namespace {
         tenderUploadAssert($result === ['count'=>1, 'errors'=>[]], 'PDF upload must succeed.');
         $row = $pdo->query('SELECT * FROM tender_documents')->fetch(PDO::FETCH_ASSOC);
         tenderUploadAssert($row['mime_type'] === 'application/pdf', 'Use real fileinfo MIME detection.');
-        tenderUploadAssert($row['original_name'] === 'Ausschreibung Österreich.pdf' && $row['note'] === 'Prüfung', 'Preserve umlauts.');
+        tenderUploadAssert($row['original_name'] === 'Ausschreibung_Oesterreich.pdf' && $row['note'] === 'Prüfung', 'Transliterate filename; preserve umlauts in document notes.');
         tenderUploadAssert((int)$row['tender_id'] === $id && (int)$row['uploaded_by'] === 7, 'Preserve document ownership.');
         tenderUploadAssert(file_get_contents($root.'/tender_documents/'.$row['storage_path']) === $bytes, 'Preserve uploaded bytes.');
+        tenderUploadAssert(str_ends_with($row['storage_path'], '_Ausschreibung_Oesterreich.pdf'), 'Stored filename retains transliterated umlauts.');
         tenderUploadAssert(count(TenderRepository::$events) === 1, 'Record successful upload activity.');
 
         // A misleading extension must not bypass the actual MIME check, in

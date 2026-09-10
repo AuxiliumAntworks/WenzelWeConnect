@@ -84,6 +84,10 @@ final class OfferPortalNotificationService
         $body .= "Name: " . ($customerName !== '' ? $customerName : '—') . "\n";
         $body .= "E-Mail: " . ($customerEmail !== '' ? $customerEmail : '—') . "\n\n";
         if ($reason !== '') { $body .= "Nachricht / Grund:\n" . $reason . "\n\n"; }
+        if ($action === 'accepted') {
+            $pdfUrl = OfferPortalTokenService::downloadUrl($pdo, (int)$offer['id']);
+            if ($pdfUrl !== '') { $body .= "Angebots-PDF (ohne WeConnect-Anmeldung):\n" . $pdfUrl . "\n\n"; }
+        }
         $body .= "Direkt zum Angebot: " . wenzel_public_base_url() . '/admin/offers/show?id=' . (int)$offer['id'] . "\n";
         foreach ($recipients as $to) {
             if (!UserNotificationPreferenceService::allowsEmail($pdo,$to,'offer_customer_response')) { continue; }

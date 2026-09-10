@@ -473,7 +473,7 @@ final class CustomerDocumentService
         if ($tmp === '' || !is_uploaded_file($tmp)) {
             throw new RuntimeException('Ungültige Upload-Datei.');
         }
-        $original = basename((string)($file['name'] ?? 'dokument'));
+        $original = UploadFilename::normalize((string)($file['name'] ?? 'dokument'));
         $extension = strtolower(pathinfo($original, PATHINFO_EXTENSION));
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($tmp) ?: 'application/octet-stream';
         $allowed = [
@@ -489,12 +489,12 @@ final class CustomerDocumentService
         if ($isEml) {
             $mime = 'message/rfc822';
         }
-        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', $original) ?: 'dokument';
+        $safe = UploadFilename::normalize($original, 'dokument', 120);
         $dir = self::storageRoot().'/'.$customerId;
         if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
             throw new RuntimeException('Kundenordner konnte nicht angelegt werden.');
         }
-        $stored = bin2hex(random_bytes(18)).'_'.substr($safe, -120);
+        $stored = bin2hex(random_bytes(18)).'_'.$safe;
         if (!move_uploaded_file($tmp, $dir.'/'.$stored)) {
             throw new RuntimeException('Dokument konnte nicht gespeichert werden.');
         }
@@ -529,7 +529,7 @@ final class CustomerDocumentService
         if ($size < 1 || $size > 25 * 1024 * 1024) {
             throw new RuntimeException('Maximal 25 MB je Dokument erlaubt.');
         }
-        $original = basename(str_replace(["\r", "\n", '\\'], '_', trim($originalName))) ?: 'mail_anhang';
+        $original = UploadFilename::normalize($originalName, 'mail_anhang');
         $extension = strtolower(pathinfo($original, PATHINFO_EXTENSION));
         $detectedMime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($binary) ?: 'application/octet-stream';
         $allowed = [
@@ -543,12 +543,12 @@ final class CustomerDocumentService
             throw new RuntimeException('Dateityp '.$detectedMime.' ist nicht erlaubt.');
         }
         $mime = $isEml ? 'message/rfc822' : ($detectedMime !== 'application/octet-stream' ? $detectedMime : (trim($declaredMime) ?: $detectedMime));
-        $safe = preg_replace('/[^A-Za-z0-9._-]+/', '_', $original) ?: 'mail_anhang';
+        $safe = UploadFilename::normalize($original, 'mail_anhang', 120);
         $dir = self::storageRoot().'/'.$customerId;
         if (!is_dir($dir) && !@mkdir($dir, 0770, true) && !is_dir($dir)) {
             throw new RuntimeException('Kundenordner konnte nicht angelegt werden.');
         }
-        $stored = bin2hex(random_bytes(18)).'_'.substr($safe, -120);
+        $stored = bin2hex(random_bytes(18)).'_'.$safe;
         $full = $dir.'/'.$stored;
         if (file_put_contents($full, $binary, LOCK_EX) === false) {
             throw new RuntimeException('Mailanhang konnte nicht gespeichert werden.');

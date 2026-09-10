@@ -586,7 +586,7 @@ final class NewsletterService
         $statement->execute([':token'=>$token]);
         $attachment=$statement->fetch() ?: null;
         if (!$attachment && $this->globalAttachmentSchemaReady()) {
-            $statement=$this->pdo->prepare('SELECT *,display_name AS original_name FROM newsletter_global_attachments WHERE public_token=:token LIMIT 1');
+            $statement=$this->pdo->prepare('SELECT * FROM newsletter_global_attachments WHERE public_token=:token LIMIT 1');
             $statement->execute([':token'=>$token]);
             $attachment=$statement->fetch() ?: null;
         }
@@ -677,7 +677,7 @@ final class NewsletterService
         if (!$upload || (int)$upload['error']!==UPLOAD_ERR_OK || !is_file((string)$upload['tmp_name'])) { throw new RuntimeException('Bitte eine gültige Datei auswählen.'); }
         $size=(int)$upload['size'];
         if ($size<1 || $size>15*1024*1024) { throw new RuntimeException('Ein zentraler Anhang darf maximal 15 MB groß sein.'); }
-        $original=mb_substr(preg_replace('/[^\\pL\\pN._ -]+/u','_',basename((string)$upload['name'])) ?: 'Anhang',0,255);
+        $original=UploadFilename::normalize((string)$upload['name'], 'Anhang');
         $displayName=mb_substr(trim($displayName),0,190) ?: pathinfo($original,PATHINFO_FILENAME);
         $extension=strtolower(pathinfo($original,PATHINFO_EXTENSION));
         $allowed=['pdf'=>['application/pdf'],'jpg'=>['image/jpeg'],'jpeg'=>['image/jpeg'],'png'=>['image/png'],'doc'=>['application/msword','application/octet-stream'],'xls'=>['application/vnd.ms-excel','application/octet-stream'],'ppt'=>['application/vnd.ms-powerpoint','application/octet-stream'],'docx'=>['application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/zip','application/octet-stream'],'xlsx'=>['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip','application/octet-stream'],'pptx'=>['application/vnd.openxmlformats-officedocument.presentationml.presentation','application/zip','application/octet-stream']];
@@ -1680,7 +1680,7 @@ final class NewsletterService
             if ((int)$file['error'] !== UPLOAD_ERR_OK || !is_file((string)$file['tmp_name'])) { throw new RuntimeException('Ein Anhang konnte nicht hochgeladen werden.'); }
             $size = (int)$file['size']; $totalSize += $size;
             if ($size < 1 || $size > 15*1024*1024 || $totalSize > 30*1024*1024) { throw new RuntimeException('Anhänge dürfen einzeln 15 MB und gemeinsam 30 MB nicht überschreiten.'); }
-            $original = mb_substr(preg_replace('/[^\pL\pN._ -]+/u','_',basename((string)$file['name'])) ?: 'Anhang',0,255);
+            $original = UploadFilename::normalize((string)$file['name'], 'Anhang');
             $extension = strtolower(pathinfo($original,PATHINFO_EXTENSION));
             if (!in_array($extension,$allowedExtensions,true)) { throw new RuntimeException('Nicht unterstützter Anhangstyp: '.$extension); }
             $mime = (new \finfo(FILEINFO_MIME_TYPE))->file((string)$file['tmp_name']) ?: 'application/octet-stream';
@@ -2114,7 +2114,7 @@ final class NewsletterService
         $statement->execute([':id'=>$campaignId]); $attachments=[];
         $rows=$statement->fetchAll() ?: [];
         if ($this->globalAttachmentSchemaReady()) {
-            $global=$this->pdo->prepare('SELECT a.display_name original_name,a.storage_path,a.mime_type,a.size_bytes FROM newsletter_campaign_global_attachments selection INNER JOIN newsletter_global_attachments a ON a.id=selection.attachment_id WHERE selection.campaign_id=:id ORDER BY a.display_name,a.id');
+            $global=$this->pdo->prepare('SELECT a.original_name,a.storage_path,a.mime_type,a.size_bytes FROM newsletter_campaign_global_attachments selection INNER JOIN newsletter_global_attachments a ON a.id=selection.attachment_id WHERE selection.campaign_id=:id ORDER BY a.display_name,a.id');
             $global->execute([':id'=>$campaignId]); $rows=array_merge($rows,$global->fetchAll() ?: []);
         }
         foreach ($rows as $row) {

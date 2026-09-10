@@ -118,7 +118,7 @@ final class IntermodalRenderer
         $data=IntermodalOfferService::effectiveData($rawData);
         if (empty($data['show_map_pdf'])) { return ''; }
         if (!IntermodalMapService::hasFixedRailRoute($data)) {
-            return '<p style="font-size:8pt;color:#555b66">Karte nicht verfügbar: kein geprüfter oder vollständiger Schienenverlauf gespeichert.</p>';
+            return '<p style="font-size:8pt;color:#555b66">Karte nicht verfügbar: kein verwendbarer, vollständiger Schienenverlauf gespeichert.</p>';
         }
         $svg=IntermodalMapService::pdfRealMapSvg($data);
         if ($svg === null) { return '<p style="font-size:8pt;color:#555b66">Karte derzeit nicht verfügbar.</p>'; }

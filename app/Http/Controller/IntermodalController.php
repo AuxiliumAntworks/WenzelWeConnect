@@ -10,6 +10,7 @@ final class IntermodalController extends AbstractController
     public function placeSearch(): never
     {
         require_offers_ready();
+        if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         try {
             echo json_encode(\App\Services\IntermodalRoutingService::nominatimSearch(trim((string) ($_GET['q'] ?? '')), trim((string) ($_GET['country'] ?? ''))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -23,6 +24,7 @@ final class IntermodalController extends AbstractController
     public function roadRoute(): never
     {
         require_offers_ready();
+        if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         $number = static fn (mixed $value): float => (float) str_replace(',', '.', (string) $value);
         try {
@@ -37,6 +39,7 @@ final class IntermodalController extends AbstractController
     public function geocode(): never
     {
         require_offers_ready();
+        if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
         header('Content-Type: application/json; charset=utf-8');
         try {
             echo json_encode(\App\Services\IntermodalRoutingService::geocodeAddress(trim((string) ($_GET['q'] ?? '')), trim((string) ($_GET['country'] ?? ''))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

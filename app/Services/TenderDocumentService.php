@@ -124,7 +124,7 @@ final class TenderDocumentService
         if(!is_file($source)){ error_log('Tender response document source missing for attachment '.$attachmentId); return 0; }
         $targetDir=\App\Services\TenderDocumentService::storageRoot().'/'.$tenderId;
         if(!is_dir($targetDir)&&!@mkdir($targetDir,0770,true)&&!is_dir($targetDir)){ throw new RuntimeException('Ordner für Preisanfrage-Dokumente konnte nicht angelegt werden.'); }
-        $safe=preg_replace('/[^A-Za-z0-9_.-]+/','_',basename((string)($attachment['original_name'] ?? 'antwortdokument'))) ?: 'antwortdokument';
+        $safe=UploadFilename::normalize((string)($attachment['original_name'] ?? ''), 'antwortdokument');
         $stored=date('Ymd_His').'_'.bin2hex(random_bytes(5)).'_'.$safe;
         $target=$targetDir.'/'.$stored;
         if(!copy($source,$target)){ throw new RuntimeException('Antwortdokument konnte nicht in die Preisanfrage-Dokumente übernommen werden.'); }
@@ -181,13 +181,13 @@ final class TenderDocumentService
             if ($size > $maxBytes) { $errors[] = (string)$name.': Datei ist größer als 25 MB.'; continue; }
             $mime = $finfo->file($tmp) ?: 'application/octet-stream';
             if (!in_array($mime, $allowed, true)) { $errors[] = (string)$name.': Dateityp nicht erlaubt ('.$mime.').'; continue; }
-            $safe = preg_replace('/[^A-Za-z0-9_.-]+/', '_', basename((string)$name)) ?: 'anhang';
+            $safe = UploadFilename::normalize((string)$name, 'anhang');
             $stored = date('Ymd_His').'_'.bin2hex(random_bytes(5)).'_'.$safe;
             $target = $dir.'/'.$stored;
             if (!move_uploaded_file($tmp, $target)) { $errors[] = (string)$name.': konnte nicht gespeichert werden.'; continue; }
             $rel = $tenderId.'/'.$requestId.'/'.$stored;
             $st = $pdo->prepare('INSERT INTO tender_price_request_message_attachments (message_id,request_id,tender_id,original_name,storage_path,mime_type,size_bytes,uploaded_by,created_at) VALUES (:mid,:rid,:tid,:name,:path,:mime,:size,:user,NOW())');
-            $st->execute([':mid'=>$messageId,':rid'=>$requestId,':tid'=>$tenderId,':name'=>(string)$name,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target) ?: $size,':user'=>current_user_id() ?: null]);
+            $st->execute([':mid'=>$messageId,':rid'=>$requestId,':tid'=>$tenderId,':name'=>$safe,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target) ?: $size,':user'=>current_user_id() ?: null]);
             $attachmentId=(int)$pdo->lastInsertId();
             try{
                 $attachment=$pdo->prepare('SELECT * FROM tender_price_request_message_attachments WHERE id=:id LIMIT 1');
@@ -238,13 +238,13 @@ final class TenderDocumentService
             $err=(int)($files['error'][$i] ?? UPLOAD_ERR_NO_FILE); if($err===UPLOAD_ERR_NO_FILE) continue; if($err!==UPLOAD_ERR_OK){$errors[]=(string)$name.': Uploadfehler '.$err; continue;}
             $tmp=(string)($files['tmp_name'][$i] ?? ''); if($tmp===''||!is_uploaded_file($tmp)){$errors[]=(string)$name.': Datei nicht lesbar.'; continue;}
             $mime=$finfo->file($tmp) ?: 'application/octet-stream'; if(!in_array($mime,$allowed,true)){$errors[]=(string)$name.': Dateityp nicht erlaubt ('.$mime.').'; continue;}
-            $safe=preg_replace('/[^A-Za-z0-9_.-]+/','_',basename((string)$name)) ?: 'dokument';
+            $safe=UploadFilename::normalize((string)$name);
             $stored=date('Ymd_His').'_'.bin2hex(random_bytes(5)).'_'.$safe;
             $target=$dir.'/'.$stored;
             if(!move_uploaded_file($tmp,$target)){$errors[]=(string)$name.': konnte nicht gespeichert werden.'; continue;}
             $rel=$tenderId.'/'.$stored;
             $st=$pdo->prepare('INSERT INTO tender_documents (tender_id,document_group,original_name,storage_path,mime_type,size_bytes,version_no,note,uploaded_by,created_at) VALUES (:tender_id,:grp,:name,:path,:mime,:size,1,:note,:user,NOW())');
-            $st->execute([':tender_id'=>$tenderId,':grp'=>$group,':name'=>(string)$name,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target)?:0,':note'=>$note,':user'=>current_user_id()]);
+            $st->execute([':tender_id'=>$tenderId,':grp'=>$group,':name'=>$safe,':path'=>$rel,':mime'=>$mime,':size'=>filesize($target)?:0,':note'=>$note,':user'=>current_user_id()]);
             $count++;
         }
         if($count>0){ \App\Services\TenderRepository::activity($pdo,$tenderId,'documents.uploaded',$count.' Dokument(e) hochgeladen',['group'=>$group]); }

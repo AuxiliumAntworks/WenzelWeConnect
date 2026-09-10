@@ -5,12 +5,31 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use DomainException;
 use PDO;
 use SplPriorityQueue;
 use Throwable;
 
 final class IntermodalRoutingService
 {
+    /**
+     * Prüft/normalisiert eine externe Dienst-URL aus dem Einstellungsformular.
+     * Leer ist erlaubt und bedeutet „Vorgabe verwenden bzw. Funktion aus".
+     */
+    public static function normalizeServiceUrl(string $url, bool $requireTileTokens = false): string
+    {
+        $url = trim($url);
+        if ($url === '') { return ''; }
+        if (!preg_match('#^https://[^\s<>"]+$#i', $url)) {
+            throw new DomainException('Bitte eine vollständige https://-Adresse angeben oder das Feld leer lassen.');
+        }
+        if ($requireTileTokens && !(str_contains($url, '{z}') && str_contains($url, '{x}') && str_contains($url, '{y}'))) {
+            throw new DomainException('Die Kachel-URL muss die Platzhalter {z}, {x} und {y} enthalten.');
+        }
+        return $url;
+    }
+
+
     public static function geocodeAddress(string $address, string $countryCode = ''): array {
         $address = trim(preg_replace('/\s+/u', ' ', $address) ?? $address);
         $countryCode = strtolower(substr(trim($countryCode), 0, 2));
@@ -197,7 +216,85 @@ final class IntermodalRoutingService
         $url = trim((string)offer_setting_value('intermodal_tile_url', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'));
         return $url !== '' ? $url : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     }
+
+    // OpenRailwayMap-Kachel-Overlay zum Ermitteln und Prüfen des Streckenverlaufs
+    // über dem tatsächlichen Schienennetz. Leerer Wert schaltet das Overlay ab.
+    // Kommerzielle Nutzung setzt laut OpenRailwayMap einen eigenen Kachelserver
+    // voraus - dann diese Einstellung auf die interne URL zeigen lassen.
+    public static function railwayOverlayUrl(): string {
+        return trim((string)offer_setting_value('intermodal_railway_overlay_url', 'https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'));
+    }
     
+    // Optionaler, selbst gehosteter OSRM-kompatibler Bahn-Router. Standardmäßig
+    // nicht gesetzt: der öffentliche Dienst signal.eu.org ist unzuverlässig
+    // erreichbar, daher wird der Verlauf über das OpenStreetMap-/OpenRailwayMap-
+    // Schienennetz (Overpass-Suche) ermittelt. Wird hier eine eigene Instanz
+    // hinterlegt, steht der Bahn-Router wieder als Vergleichsverfahren bereit.
+    public static function railRouterBaseUrl(): string {
+        return rtrim(trim((string)offer_setting_value('intermodal_rail_router_url', '')), '/');
+    }
+
+    public static function railRouterConfigured(): bool {
+        return IntermodalRoutingService::railRouterBaseUrl() !== '';
+    }
+
+    public static function railRouterProfile(): string {
+        $profile = trim((string)offer_setting_value('intermodal_rail_router_profile', 'train'));
+        return preg_match('/^[a-z_]{1,30}$/', $profile) ? $profile : 'train';
+    }
+
+    // Zweite, vom Overpass-/Dijkstra-Vorschlag unabhängige Streckenermittlung: ein
+    // vorberechneter, OSRM-kompatibler Bahn-Routing-Dienst (Vorgabe signal.eu.org
+    // "OSM routing for trains"). Antwortform entspricht OSRM v1, daher identisch zu
+    // roadRoute() ausgewertet. Kein Runtime-Aufruf im Angebot/PDF - nur die
+    // Benutzeraktion in der Streckenverwaltung. $transport ist für Tests injizierbar.
+    public static function railRoute(float $fromLat, float $fromLng, float $toLat, float $toLng, ?callable $transport = null, int $timeout = 10): array {
+        if ($transport === null && !IntermodalRoutingService::railRouterConfigured()) {
+            return ['ok'=>false, 'message'=>'Kein Bahn-Router konfiguriert. Der Verlauf wird über das OpenStreetMap-/OpenRailwayMap-Schienennetz ermittelt; für ein zweites Verfahren eine eigene OSRM-Rail-Instanz unter intermodal_rail_router_url hinterlegen.'];
+        }
+        foreach ([$fromLat, $toLat] as $lat) { if (!is_finite($lat) || $lat < -90 || $lat > 90) { return ['ok'=>false, 'message'=>'Ungültige Latitude.']; } }
+        foreach ([$fromLng, $toLng] as $lng) { if (!is_finite($lng) || $lng < -180 || $lng > 180) { return ['ok'=>false, 'message'=>'Ungültige Longitude.']; } }
+        $transport ??= static fn(string $url, int $timeout): array => IntermodalRoutingService::httpGetJson($url, $timeout);
+        $coords = $fromLng.','.$fromLat.';'.$toLng.','.$toLat;
+        $url = IntermodalRoutingService::railRouterBaseUrl().'/route/v1/'.IntermodalRoutingService::railRouterProfile().'/'.$coords.'?'.http_build_query([
+            'overview'=>'full',
+            'geometries'=>'geojson',
+            'steps'=>'false',
+            'alternatives'=>'false',
+            'radiuses'=>implode(';',array_fill(0,2,(int)(IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM*1000))),
+        ]);
+        $res = $transport($url, max(1,min(10,$timeout)));
+        if (empty($res['ok'])) { return ['ok'=>false, 'message'=>(string)($res['message'] ?? 'Der Bahn-Router konnte nicht erreicht werden.')]; }
+        $json = is_array($res['json'] ?? null) ? $res['json'] : [];
+        if (($json['code'] ?? '') !== 'Ok') {
+            $code = (string)($json['message'] ?? $json['code'] ?? 'keine Route');
+            return ['ok'=>false, 'message'=>'Der Bahn-Router lieferte keine Strecke ('.$code.').'];
+        }
+        $route = $json['routes'][0] ?? null;
+        if (!is_array($route) || !isset($route['geometry']['coordinates']) || !is_array($route['geometry']['coordinates'])) {
+            return ['ok'=>false, 'message'=>'Der Bahn-Router lieferte keinen Streckenverlauf.'];
+        }
+        if (($route['geometry']['type'] ?? '') !== 'LineString' || count($route['geometry']['coordinates'])>50000) {
+            return ['ok'=>false,'message'=>'Der Bahn-Router lieferte keinen verwendbaren Streckenverlauf.'];
+        }
+        $latLngs = [];
+        foreach ($route['geometry']['coordinates'] as $c) {
+            if (!is_array($c) || !isset($c[0],$c[1]) || !is_numeric($c[0]) || !is_numeric($c[1])
+                || !is_finite((float)$c[0]) || !is_finite((float)$c[1]) || abs((float)$c[0])>180 || abs((float)$c[1])>90) {
+                return ['ok'=>false,'message'=>'Der Bahn-Router lieferte ungültige Gleispunkte.'];
+            }
+            $latLngs[] = [(float)$c[1], (float)$c[0]];
+        }
+        if (count($latLngs) < 2) { return ['ok'=>false, 'message'=>'Der Bahn-Router lieferte einen zu kurzen Streckenverlauf.']; }
+        return [
+            'ok'=>true,
+            'distance_m'=>(float)($route['distance'] ?? 0),
+            'duration_s'=>(float)($route['duration'] ?? 0),
+            'coords'=>$latLngs,
+            'provider'=>IntermodalRoutingService::railRouterBaseUrl(),
+        ];
+    }
+
     public static function roadRoute(float $fromLat, float $fromLng, float $toLat, float $toLng): array {
         foreach ([$fromLat,$toLat] as $lat) { if ($lat < -90 || $lat > 90) { return ['ok'=>false, 'message'=>'Ungültige Latitude.']; } }
         foreach ([$fromLng,$toLng] as $lng) { if ($lng < -180 || $lng > 180) { return ['ok'=>false, 'message'=>'Ungültige Longitude.']; } }
@@ -227,4 +324,3 @@ final class IntermodalRoutingService
         ];
     }
 }
-

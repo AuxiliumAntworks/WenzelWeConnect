@@ -12,7 +12,7 @@ final class IntermodalConnectionService
     public function ready(PDO $pdo): bool
     {
         try {
-            $pdo->query('SELECT id FROM offer_intermodal_rail_segments LIMIT 1');
+            $pdo->query('SELECT id,status FROM offer_intermodal_rail_segments LIMIT 1');
             $pdo->query('SELECT id FROM offer_intermodal_connections LIMIT 1');
             return true;
         } catch (Throwable) { return false; }
@@ -60,8 +60,23 @@ final class IntermodalConnectionService
 
     public static function templates(): array
     {
-        $data = json_decode((string)file_get_contents(dirname(__DIR__).'/data/intermodal-rail-lines.json'), true);
-        return is_array($data) ? $data : [];
+        return IntermodalMapService::pdfRailStaticLines();
+    }
+
+    /**
+     * Verlauf, den die Editor-Vorschau nach einem abgelehnten Speichern weiter
+     * zeigt: bevorzugt der übermittelte GeoJSON-Verlauf (als [lat,lng]-JSON),
+     * sonst der bereits gespeicherte Verlauf des Abschnitts. So verschwindet die
+     * Strecke bei einem Validierungsfehler nicht aus Karte und Formular.
+     */
+    public static function editorPreviewGeometry(string $postedGeoJson, string $storedJson = '[]'): string
+    {
+        if (trim($postedGeoJson) !== '') {
+            try { return json_encode(self::geometry($postedGeoJson), JSON_THROW_ON_ERROR); }
+            catch (Throwable) { /* auf den gespeicherten Verlauf zurückfallen */ }
+        }
+        $decoded = json_decode($storedJson, true);
+        return is_array($decoded) && $decoded !== [] ? $storedJson : '[]';
     }
 
     public function proposal(PDO $pdo, int $fromId, int $toId): array
@@ -71,8 +86,26 @@ final class IntermodalConnectionService
         $to=IntermodalMapService::stationPoint($terminals[$toId] ?? []);
         if (!$from || !$to || $fromId===$toId) { throw new DomainException('Zwei verschiedene Terminals mit hinterlegter Kartenposition auswählen.'); }
         $coords=IntermodalMapService::pdfRailRouteGeometry($from[0],$from[1],$to[0],$to[1]);
-        if (count($coords)<2) { throw new DomainException('Kein durchgehender Netzvorschlag gefunden. Bitte einen Streckenverlauf importieren.'); }
+        if (count($coords)<2) { throw new DomainException('Kein durchgehender Netzvorschlag innerhalb der kurzen Suchzeit verfügbar. Bitte eine passende Vorlage wählen oder einen Streckenverlauf importieren.'); }
         IntermodalRailGeometry::requireComplete($coords);
+        return $coords;
+    }
+
+    /**
+     * Zweiter, unabhängiger Vorschlag aus dem externen Bahn-Router. Wird in der
+     * Streckenverwaltung dem Overpass-/Netzvorschlag gegenübergestellt; der bessere
+     * Verlauf wird vom Bearbeiter übernommen und gespeichert. Kein Angebotszugriff.
+     */
+    public function routerProposal(PDO $pdo, int $fromId, int $toId, ?callable $transport = null): array
+    {
+        $terminals = array_column($this->terminals($pdo), null, 'id');
+        $from = IntermodalMapService::stationPoint($terminals[$fromId] ?? []);
+        $to = IntermodalMapService::stationPoint($terminals[$toId] ?? []);
+        if (!$from || !$to || $fromId === $toId) { throw new DomainException('Zwei verschiedene Terminals mit hinterlegter Kartenposition auswählen.'); }
+        $result = IntermodalRoutingService::railRoute($from[0], $from[1], $to[0], $to[1], $transport, 10);
+        if (empty($result['ok'])) { throw new DomainException((string)($result['message'] ?? 'Der Bahn-Router lieferte keinen Streckenverlauf.')); }
+        $coords = is_array($result['coords'] ?? null) ? $result['coords'] : [];
+        IntermodalRailGeometry::terminalOffsets($coords, $from, $to);
         return $coords;
     }
 
@@ -96,23 +129,21 @@ final class IntermodalConnectionService
         } else { $geometry = json_decode((string)($old['geometry_json'] ?? '[]'), true); }
         if (!is_array($geometry) || count($geometry) < 2) { throw new DomainException('Bitte einen Streckenverlauf als GeoJSON importieren oder eine Vorlage wählen.'); }
         if (isset($post['reverse_geometry'])) { $geometry = array_reverse($geometry); }
-        $verified = isset($post['is_verified']);
+        $status = IntermodalSegmentStatus::validate($post['status'] ?? 'unreviewed');
+        $verified = $status === 'verified';
         $source = mb_substr(trim((string)($post['source_note'] ?? '')), 0, 500);
-        if ($verified) {
+        if ($status !== 'unreviewed') {
             IntermodalRailGeometry::requireComplete($geometry);
-            if ($source === '') { throw new DomainException('Bitte die Quelle beziehungsweise Grundlage der Streckenprüfung angeben.'); }
-            foreach ([[$from, $geometry[0]], [$to, $geometry[count($geometry)-1]]] as [$terminal, $point]) {
-                $location = IntermodalMapService::stationPoint($terminal);
-                if (!$location || IntermodalMapService::haversineKm($location[0], $location[1], $point[0], $point[1]) > 1) {
-                    throw new DomainException('Die Streckenenden müssen innerhalb von 1 km bei den gewählten Terminals liegen. Bitte Verlauf, Richtung und Terminalpositionen prüfen.');
-                }
-            }
+            if ($verified && $source === '') { throw new DomainException('Bitte die Quelle beziehungsweise Grundlage der Streckenprüfung angeben.'); }
+            $fromPoint=IntermodalMapService::stationPoint($from);$toPoint=IntermodalMapService::stationPoint($to);
+            if (!$fromPoint || !$toPoint) { throw new DomainException('Die gewählten Terminals benötigen eine Kartenposition.'); }
+            IntermodalRailGeometry::terminalOffsets($geometry,$fromPoint,$toPoint);
             if (empty($from['is_active']) || empty($to['is_active'])) { throw new DomainException('Die Terminals müssen aktiv sein.'); }
         }
         return $this->saveRow($pdo, 'offer_intermodal_rail_segments', $old, [
             'name'=>mb_substr($name,0,190), 'from_terminal_id'=>$from['id'], 'to_terminal_id'=>$to['id'],
             'geometry_json'=>json_encode($geometry, JSON_THROW_ON_ERROR), 'source_note'=>$source,
-            'is_verified'=>(int)$verified, 'is_active'=>(int)isset($post['is_active']),
+            'status'=>$status, 'is_verified'=>(int)$verified, 'is_active'=>(int)isset($post['is_active']),
         ], (int)($post['revision'] ?? 0), $userId);
     }
 
@@ -133,31 +164,30 @@ final class IntermodalConnectionService
         ], (int)($post['revision'] ?? 0), $userId);
     }
 
-    /** Only reviewed, connected legs are eligible. Geometries remain separate; no invented connecting line. */
+    /** Functional or reviewed connected legs are eligible; geometries remain separate. */
     public function compose(array $ids, array $segments, array $terminals): array
     {
         if (!$ids || count($ids) > 30 || count(array_unique($ids)) !== count($ids)) { throw new DomainException('Bitte 1 bis 30 unterschiedliche Streckenabschnitte in Fahrtrichtung auswählen.'); }
         $out=[]; $stops=[]; $last=null;
         foreach ($ids as $id) {
             $leg=$segments[$id] ?? null;
-            if (!$leg || empty($leg['is_active']) || empty($leg['is_verified'])) { throw new DomainException('Alle Streckenabschnitte müssen aktiv und geprüft sein.'); }
+            if (!$leg || !IntermodalSegmentStatus::usable($leg)) { throw new DomainException('Alle Streckenabschnitte müssen aktiv und funktional oder geprüft sein.'); }
             $from=$terminals[$leg['from_terminal_id']] ?? null; $to=$terminals[$leg['to_terminal_id']] ?? null;
             if (!$from || !$to || empty($from['is_active']) || empty($to['is_active'])) { throw new DomainException('Ein Terminal fehlt oder ist inaktiv.'); }
             if ($last !== null && $last !== (int)$from['id']) { throw new DomainException('Die Streckenabschnitte schließen nicht aneinander an. Zielterminal und nächstes Abgangsterminal müssen gleich sein.'); }
             $coords=json_decode($leg['geometry_json'],true);
-            if (!is_array($coords) || count($coords)<2) { throw new DomainException('Ein geprüfter Streckenverlauf fehlt.'); }
+            if (!is_array($coords) || count($coords)<2) { throw new DomainException('Ein vollständiger Streckenverlauf fehlt.'); }
             IntermodalRailGeometry::requireComplete($coords);
-            foreach ([[$from,$coords[0]],[$to,$coords[count($coords)-1]]] as [$terminal,$point]) {
-                $position=IntermodalMapService::stationPoint($terminal);
-                if (!$position || IntermodalMapService::haversineKm($position[0],$position[1],$point[0],$point[1])>1) { throw new DomainException('Terminalposition und geprüfter Streckenverlauf stimmen nicht überein.'); }
-            }
+            $fromPoint=IntermodalMapService::stationPoint($from);$toPoint=IntermodalMapService::stationPoint($to);
+            if (!$fromPoint || !$toPoint) { throw new DomainException('Die gewählten Terminals benötigen eine Kartenposition.'); }
+            IntermodalRailGeometry::terminalOffsets($coords,$fromPoint,$toPoint);
             if ($out) {
                 $previous=$out[count($out)-1]['coords']; $end=$previous[count($previous)-1]; $start=$coords[0];
                 if (IntermodalMapService::haversineKm($end[0],$end[1],$start[0],$start[1]) > 0.25) { throw new DomainException('Die Streckenverläufe schließen am Zwischenterminal nicht zusammen (mehr als 250 m Abstand).'); }
             }
             if (!$stops) { $stops[]=IntermodalOfferService::stationFromTerminal($from,'road_to_rail'); }
             $stops[]=IntermodalOfferService::stationFromTerminal($to,'rail_to_road');
-            $out[]=['id'=>(int)$id,'name'=>$leg['name'],'revision'=>(int)$leg['revision'],'source_note'=>$leg['source_note'],'coords'=>$coords];
+            $out[]=['id'=>(int)$id,'name'=>$leg['name'],'revision'=>(int)$leg['revision'],'status'=>IntermodalSegmentStatus::fromRow($leg),'source_note'=>$leg['source_note'],'coords'=>$coords];
             $last=(int)$to['id'];
         }
         $first=$terminals[$segments[$ids[0]]['from_terminal_id']]; $end=$terminals[$last];

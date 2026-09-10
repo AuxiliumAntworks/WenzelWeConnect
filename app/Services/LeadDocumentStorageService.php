@@ -52,8 +52,9 @@ final class LeadDocumentStorageService
             $isEml=$extension==='eml';
             if(!in_array($mime,$allowed,true) && !($isEml && in_array($mime,$emlMimeTypes,true))){$errors[]=$original.': Dateityp '.$mime.' nicht erlaubt.';continue;}
             if($isEml){$mime='message/rfc822';}
-            $safe=preg_replace('/[^A-Za-z0-9._-]+/','_',basename((string)$original))?:'dokument';
-            $stored=bin2hex(random_bytes(18)).'_'.substr($safe,-120);
+            $original=UploadFilename::normalize((string)$original);
+            $safe=UploadFilename::normalize($original, 'dokument', 120);
+            $stored=bin2hex(random_bytes(18)).'_'.$safe;
             $full=$dir.'/'.$stored;
             if(!move_uploaded_file($tmp,$full)){$errors[]=$original.': konnte nicht gespeichert werden.';continue;}
             $rel=$leadId.'/'.$stored;
@@ -86,10 +87,11 @@ final class LeadDocumentStorageService
         if(!$pdo->inTransaction()) \App\Services\LeadMailImportSchemaService::ensure($pdo);
         $size=strlen($binary);
         if($size<1 || $size>25*1024*1024) throw new RuntimeException('Datei „'.$originalName.'“ ist leer oder größer als 25 MB.');
-        $safe=preg_replace('/[^A-Za-z0-9._-]+/','_',basename($originalName))?:'outlook_anhang';
+        $originalName=UploadFilename::normalize($originalName, 'outlook_anhang');
+        $safe=UploadFilename::normalize($originalName, 'outlook_anhang', 120);
         $dir=self::root($projectRoot).'/'.$leadId;
         if(!is_dir($dir) && !@mkdir($dir,0770,true) && !is_dir($dir)) throw new RuntimeException('Lead-Dokumentenordner konnte nicht angelegt werden.');
-        $stored=bin2hex(random_bytes(18)).'_'.substr($safe,-120);
+        $stored=bin2hex(random_bytes(18)).'_'.$safe;
         $full=$dir.'/'.$stored;
         if(file_put_contents($full,$binary)!==$size) { @unlink($full); throw new RuntimeException('Anhang „'.$originalName.'“ konnte nicht gespeichert werden.'); }
         $rel=$leadId.'/'.$stored;

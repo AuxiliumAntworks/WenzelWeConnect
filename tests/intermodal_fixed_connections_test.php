@@ -12,7 +12,7 @@ function must(bool $value,string $message): void { if(!$value)throw new RuntimeE
 function rejects(callable $action,string $fragment): void { try{$action();}catch(DomainException $e){must(str_contains($e->getMessage(),$fragment),$e->getMessage());return;}throw new RuntimeException('Expected validation: '.$fragment); }
 $pdo=new PDO('sqlite::memory:');(new ReflectionProperty(App\Core\Database::class,'pdo'))->setValue(null,$pdo);$pdo->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
 $pdo->exec('CREATE TABLE offer_intermodal_terminals (id INTEGER PRIMARY KEY, name TEXT, direction TEXT, street TEXT, zip TEXT, city TEXT, country_code TEXT, latitude REAL, longitude REAL, notes TEXT, is_active INTEGER)');
-$pdo->exec('CREATE TABLE offer_intermodal_rail_segments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,from_terminal_id INTEGER,to_terminal_id INTEGER,geometry_json TEXT,source_note TEXT,is_verified INTEGER,is_active INTEGER,revision INTEGER DEFAULT 1,updated_by INTEGER,updated_at TEXT)');
+$pdo->exec('CREATE TABLE offer_intermodal_rail_segments (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,from_terminal_id INTEGER,to_terminal_id INTEGER,geometry_json TEXT,source_note TEXT,status TEXT,is_verified INTEGER,is_active INTEGER,revision INTEGER DEFAULT 1,updated_by INTEGER,updated_at TEXT)');
 $pdo->exec('CREATE TABLE offer_intermodal_connections (id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT,segment_ids_json TEXT,is_active INTEGER,revision INTEGER DEFAULT 1,updated_by INTEGER,updated_at TEXT)');
 $st=$pdo->prepare('INSERT INTO offer_intermodal_terminals VALUES (?,?,?,?,?,?,?,?,?,?,?)');
 foreach([[1,'Güterterminal Süd',48,14],[2,'Terminal Mitte',48.1,14.1],[3,'Terminal Nord',48.2,14.2],[4,'Anderes Terminal',49,15]] as [$id,$name,$lat,$lon])$st->execute([$id,$name,'both','Gleisstraße 1','1000','Ort','AT',$lat,$lon,'',1]);
@@ -22,7 +22,7 @@ $coordsA=[[48,14],[48.04,14.02],[48.1,14.1]];$coordsB=[[48.1,14.1],[48.13,14.18]
 function denseRailFixture(array $points): array { $out=[];for($i=0;$i<count($points)-1;$i++){for($step=0;$step<20;$step++){$t=$step/20;$out[]=[(float)($points[$i][0]+($points[$i+1][0]-$points[$i][0])*$t),(float)($points[$i][1]+($points[$i+1][1]-$points[$i][1])*$t)];}}$out[]=$points[count($points)-1];return json_decode(json_encode($out),true); }
 $coordsA=denseRailFixture($coordsA);$coordsB=denseRailFixture($coordsB);
 
-$base=['name'=>'Abschnitt Süd','from_terminal_id'=>1,'to_terminal_id'=>2,'source_note'=>'Testdaten für Regression','is_verified'=>1,'is_active'=>1];
+$base=['name'=>'Abschnitt Süd','from_terminal_id'=>1,'to_terminal_id'=>2,'source_note'=>'Testdaten für Regression','status'=>'verified','is_active'=>1];
 $a=$service->saveSegment($pdo,$base,$geo($coordsA),7);
 $b=$service->saveSegment($pdo,array_replace($base,['name'=>'Abschnitt Nord','from_terminal_id'=>2,'to_terminal_id'=>3]),$geo($coordsB),7);
 $c=$service->saveConnection($pdo,['name'=>'Süd → Nord','segment_ids'=>[$a,$b],'is_active'=>1],7);
@@ -35,6 +35,11 @@ rejects(fn()=>$service->saveSegment($pdo,array_replace($base,['to_terminal_id'=>
 rejects(fn()=>Catalog::geometry('{"type":"Point","coordinates":[1,2]}'),'LineString');
 rejects(fn()=>Catalog::geometry('{"type":"LineString","coordinates":[[999,2],[1,2]]}'),'ungültige');
 rejects(fn()=>Catalog::geometry('not json'),'Ungültige');
+// Nach einem abgelehnten Speichern bleibt der Verlauf in der Vorschau erhalten.
+must(Catalog::editorPreviewGeometry('')==='[]','Ohne Eingabe und ohne gespeicherten Verlauf leere Vorschau');
+must(Catalog::editorPreviewGeometry('','[[48,14],[48.1,14.1]]')==='[[48,14],[48.1,14.1]]','Gespeicherter Verlauf bleibt in der Vorschau');
+must(json_decode(Catalog::editorPreviewGeometry('{"type":"LineString","coordinates":[[14,48],[14.1,48.1]]}'),true)==[[48,14],[48.1,14.1]],'Übermittelter GeoJSON-Verlauf bleibt als lat/lng-Vorschau erhalten');
+must(Catalog::editorPreviewGeometry('kein json','[[1,2],[3,4]]')==='[[1,2],[3,4]]','Ungültige Eingabe fällt auf den gespeicherten Verlauf zurück');
 rejects(fn()=>$service->saveSegment($pdo,$base,$geo([[48,14],[49,15],[48.1,14.1]]),7),'Schienenverlauf unvollständig');
 $draft=$service->saveSegment($pdo,['name'=>'Ungeprüft','from_terminal_id'=>1,'to_terminal_id'=>3,'is_active'=>1],$geo([[48,14],[48.2,14.2]]),7);
 rejects(fn()=>$service->saveConnection($pdo,['name'=>'Nicht zulässig','segment_ids'=>[$draft],'is_active'=>1],7),'geprüft');
@@ -67,7 +72,7 @@ $pdfEngine->WriteHTML($html);$pdfBytes=$pdfEngine->Output('', 'S');
 must(str_starts_with($pdfBytes,'%PDF-') && strlen($pdfBytes)>1000,'Actual mPDF output succeeds with disabled map and saved terminal chain');
 must(str_contains(Renderer::plain($without),'Terminal Mitte'),'Plain output includes route');
 must(Offer::effectiveData([])['show_map_pdf']===true,'Legacy map default retained');
-must(str_contains(Renderer::pdfMapHtml(Offer::emptyData()),'kein geprüfter'),'No invented legacy rail path');
+must(str_contains(Renderer::pdfMapHtml(Offer::emptyData()),'kein verwendbarer'),'No invented legacy rail path');
 $changed=$post;$changed['intermodal_pickup_street']='Unbekannt 22';$failed=$block->saveData($pdo,$data,$changed,fn()=>['ok'=>false]);must($failed['stops']['pickup']['latitude']==='','Failed geocode clears old location after address change');
 $pdo->exec('UPDATE offer_intermodal_terminals SET is_active=0 WHERE id=2');must($service->options($pdo)===[],'Inactive intermediate terminal disables new selections');
 $still=$block->saveData($pdo,$data,$off,$geocode);must($still['rail_connection']===$snapshot,'Archived route snapshot remains usable');
@@ -81,4 +86,41 @@ must($legacySaved['show_map_pdf']===false && $legacySaved['stops']['road_to_rail
 $legacy=file_get_contents(__DIR__.'/../app/Services/IntermodalMapService.php');$plan=substr($legacy,strpos($legacy,'public static function pdfRealMapPlan'));
 must(!str_contains($plan,'pdfRailRouteGeometry('),'PDF never recalculates railway route');
 $routes=file_get_contents(__DIR__.'/../app/Http/routes.php');foreach(['get','post'] as $method)must(str_contains($routes,"\$router->{$method}('/admin/settings/intermodal', [\\App\\Http\\Controller\\IntermodalSettingsController::class, 'index'], 'offers.templates');"),'Settings access rules');
+
+// Functional status is eligible without claiming a completed expert review.
+$pdo->exec('UPDATE offer_intermodal_terminals SET is_active=1 WHERE id=2');
+$functionalPost=array_replace($base,['name'=>'Funktional','status'=>'functional','source_note'=>'']);
+$functional=$service->saveSegment($pdo,$functionalPost,$geo($coordsA),7);
+// The same safe approximation accepted by the proposal must also save and compose.
+$pdo->exec('UPDATE offer_intermodal_terminals SET latitude=48.012 WHERE id=1');
+$nearby=$service->saveSegment($pdo,array_replace($functionalPost,['name'=>'Terminal neben Gleis']),$geo($coordsA),7);
+$nearbyConnection=$service->saveConnection($pdo,['name'=>'Mit angenäherter Gleisposition','segment_ids'=>[$nearby],'is_active'=>1],7);
+$nearbySnapshot=$service->snapshot($pdo,$nearbyConnection);
+must($nearbySnapshot['segments'][0]['coords']===$coordsA,'Saving an approximation preserves actual rail points');
+must((float)$nearbySnapshot['terminals'][0]['latitude']===48.012,'Terminal address position remains available for road legs');
+$pdo->exec('UPDATE offer_intermodal_terminals SET latitude=48.04 WHERE id=1');
+rejects(fn()=>$service->saveSegment($pdo,$functionalPost,$geo($coordsA),7),'3 km');
+rejects(fn()=>$service->snapshot($pdo,$nearbyConnection),'3 km');
+$pdo->exec('UPDATE offer_intermodal_terminals SET latitude=48 WHERE id=1');
+$functionalRow=$pdo->query('SELECT * FROM offer_intermodal_rail_segments WHERE id='.(int)$functional)->fetch(PDO::FETCH_ASSOC);
+must($functionalRow['status']==='functional' && (int)$functionalRow['is_verified']===0,'Functional does not mean reviewed');
+$functionalConnection=$service->saveConnection($pdo,['name'=>'Funktionale Verbindung','segment_ids'=>[$functional,$b],'is_active'=>1],7);
+must(in_array($functionalConnection,array_column($service->options($pdo),'id'),true),'Functional route available for new offers');
+$functionalData=$block->saveData($pdo,Offer::emptyData(),['intermodal_connection_id'=>$functionalConnection],fn()=>['ok'=>false]);
+must($functionalData['rail_connection']['segments'][0]['status']==='functional','Functional status retained in offer snapshot');
+must(Map::hasFixedRailRoute($functionalData),'Functional geometry usable by map and PDF');
+rejects(fn()=>$service->saveSegment($pdo,array_replace($functionalPost,['status'=>'verified']),$geo($coordsA),7),'Grundlage');
+rejects(fn()=>$service->saveSegment($pdo,$functionalPost,$geo([[48,14],[48.1,14.1]]),7),'unvollständig');
+rejects(fn()=>$service->saveSegment($pdo,array_replace($functionalPost,['to_terminal_id'=>4]),$geo($coordsA),7),'Streckenenden');
+foreach (['invented',['functional']] as $invalid) rejects(fn()=>$service->saveSegment($pdo,array_replace($functionalPost,['status'=>$invalid]),$geo($coordsA),7),'Abschnittsstatus');
+$service->saveSegment($pdo,array_replace($functionalPost,['id'=>$functional,'revision'=>1,'status'=>'verified','source_note'=>'Fachlich geprüft']), '',7);
+$reviewed=$pdo->query('SELECT * FROM offer_intermodal_rail_segments WHERE id='.(int)$functional)->fetch(PDO::FETCH_ASSOC);
+must($reviewed['status']==='verified' && (int)$reviewed['is_verified']===1,'Promotion to reviewed persists');
+$service->saveSegment($pdo,array_replace($functionalPost,['id'=>$functional,'revision'=>2,'status'=>'unreviewed']), '',7);
+must(!in_array($functionalConnection,array_column($service->options($pdo),'id'),true),'Downgrade blocks new selections');
+rejects(fn()=>$service->snapshot($pdo,$functionalConnection),'funktional oder geprüft');
+must($functionalData['rail_connection']['segments'][0]['status']==='functional','Existing offer version unchanged by status change');
+$service->saveSegment($pdo,array_replace($functionalPost,['id'=>$functional,'revision'=>3]), '',7);
+$pdo->exec('UPDATE offer_intermodal_rail_segments SET is_active=0 WHERE id='.(int)$functional);
+must(!in_array($functionalConnection,array_column($service->options($pdo),'id'),true),'Inactive functional section remains unavailable');
 echo "intermodal fixed connections tests passed\n";
