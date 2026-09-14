@@ -10,7 +10,7 @@ function offer_setting_value(string $key, mixed $default = null): mixed { return
 function check(bool $condition, string $message): void { if (!$condition) { throw new RuntimeException($message); } }
 
 $wien = [48.181337,16.467182];
-$wola = [51.5641139,19.0200930];
+$wola = [51.5792461,19.0074081];
 $lines = Map::pdfRailStaticLines();
 $line = $lines['wien_wola_terminals']['path'];
 check(count($line) > 6000 && Geometry::complete($line), 'Wien–Wola has continuous detailed geometry');

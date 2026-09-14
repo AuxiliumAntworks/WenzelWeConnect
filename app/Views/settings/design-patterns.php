@@ -195,6 +195,10 @@ $nameTag = static function (string $name, string $code = ''): string {
             <div class="w-pattern-surface">
                 <?= $nameTag('Elementgruppe: Formularfelder', 'form-fields') ?>
                 <h3>Felder</h3>
+                <div class="wc-form-grid uk-margin-bottom">
+                    <div class="wc-field"><label for="pattern-grid-name">Unternehmen / ausführliche Firmenbezeichnung</label><input class="wc-input" id="pattern-grid-name" value="Musterunternehmen Österreich GmbH"><small class="wc-field__help">Formularraster: wc-form-grid</small></div>
+                    <div class="wc-field"><label for="pattern-grid-country">Land</label><select class="wc-select" id="pattern-grid-country"><option>Österreich</option><option>Bosnien und Herzegowina</option></select></div>
+                </div>
                 <div class="wc-stack wc-stack--vertical">
                     <?= $nameTag('Textfeld Pflicht', 'field.text.required') ?>
                     <?= Ui::textField('pattern_customer', 'Kunde', 'Musterfirma GmbH', ['required' => true], 'Pflichtfeld mit Hilfetext.') ?>

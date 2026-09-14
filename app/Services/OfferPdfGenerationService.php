@@ -77,7 +77,7 @@ final class OfferPdfGenerationService
         $htmlBuiltAt = microtime(true);
         self::debugLog('PDF HTML ready offer '.(int)($offer['id'] ?? 0).': '.number_format($htmlBuiltAt - $renderStartedAt, 3, '.', '').'s; html='.strlen($html).' bytes; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
 
-        $binary = self::writeHtmlSafely($mpdf, $html);
+        $binary = self::writeHtmlSafely($mpdf, $html, static fn() => AddressMapPdfService::appendToOffer($pdo, $mpdf, (int)$offer['id']));
         $renderSeconds = microtime(true) - $renderStartedAt;
         if ($renderSeconds >= 8.0) {
             self::debugLog('PDF render slow offer '.(int)($offer['id'] ?? 0).': '.number_format($renderSeconds, 3, '.', '').'s; html='.strlen($html).' bytes; blocks='.count((array)($rows['blocks'] ?? [])).'; freight='.count((array)($rows['freight'] ?? [])));
@@ -125,7 +125,7 @@ final class OfferPdfGenerationService
         }
     }
 
-    public static function writeHtmlSafely(object $mpdf, string $html): string {
+    public static function writeHtmlSafely(object $mpdf, string $html, ?callable $afterBody = null): string {
         // Seitenumbrüche werden segmentiert und per AddPage() ausgeführt. Ab v1433 werden
         // mPDF-Kernwarnungen nicht mehr unterdrückt: die Tabellenursache wird beseitigt,
         // damit echte Fehler sichtbar bleiben und nicht bis zum FastCGI-Timeout weiterlaufen.
@@ -140,6 +140,7 @@ final class OfferPdfGenerationService
         });
         try {
             self::writeHtmlSegmented($mpdf, $html);
+            if ($afterBody !== null) { $afterBody(); }
             $outputStartedAt = microtime(true);
             self::debugLog('PDF Output start: pages='.(int)($mpdf->page ?? 0));
             $binary = (string)$mpdf->Output('', 'S');

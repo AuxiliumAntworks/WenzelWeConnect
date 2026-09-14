@@ -39,6 +39,8 @@ $canUploadOfferDocuments = Auth::can('customers.edit') && $relatedCustomerDocume
     </div>
 </div>
 
+<?php require __DIR__.'/address-maps.php'; ?>
+
 <section class="wc-card uk-margin-top">
     <div class="wc-card__header">
         <div>

@@ -19,7 +19,7 @@ final class OfferBlockEditorRegistry
             'contact_group' => 'Überbaustein Kontakt',
             'contact_placeholder' => 'Kontakt-Platzhalter',
             'warehouse_logistics' => 'Lagerlogistik',
-            'intermodal_route' => 'Intermodale Zustellung',
+            'intermodal_route' => 'FTL intermodal',
             'sea_freight' => 'Seefracht',
         ];
     }

@@ -21,10 +21,12 @@ final class IntermodalRenderer
         return implode(', ', $parts);
     }
     
-    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = []): string {
+    public static function formHtml(array $data, array $connections = [], array $countries = [], array $post = [], array $customerAddresses = [], string $customerAddressError = '', array $terminalOptions = [], int $customerId = 0): string {
         return (new \App\Views\ViewRenderer())->render('intermodal/form', [
             'intermodalData'=>IntermodalOfferService::effectiveData($data), 'connections'=>$connections,
             'countries'=>$countries ?: IntermodalOfferService::countryOptions(), 'post'=>$post,
+            'customerAddresses'=>$customerAddresses, 'customerAddressError'=>$customerAddressError,
+            'terminalOptions'=>$terminalOptions, 'customerId'=>$customerId,
         ]);
     }
 
@@ -220,19 +222,36 @@ final class IntermodalRenderer
     
     public static function pdfHtml(array $rawData): string {
         $data = IntermodalOfferService::effectiveData($rawData);
+        if (($data['entry_mode'] ?? '')==='ftl_terminals') {
+            return \App\Views\OfferFreightSpotRenderer::html(IntermodalQuickEntryService::freightData($data))
+                .\App\Views\IntermodalTransportDiagramRenderer::html(IntermodalQuickEntryService::relations($data));
+        }
         $targetNumber = max(3, count($data['rail_connection']['terminals'] ?? []) + 1);
+        $pickupCount=count(IntermodalFtlService::roadStops($data,'pickup'));
+        $targetNumber+=$pickupCount-1;
         $rows = [
             ['1','Ladestelle',$data['stops']['pickup']],
-            ['2','Verladung LKW → Schiene',$data['stops']['road_to_rail']],
+            [(string)($pickupCount+1),'Verladung LKW → Schiene',$data['stops']['road_to_rail']],
             [(string)$targetNumber,'Verladung Schiene → LKW',$data['stops']['rail_to_road']],
             [(string)($targetNumber+1),'Abladeort',$data['stops']['delivery']],
         ];
         $html = '<div style="page-break-inside:avoid;margin-bottom:8px;">';
+        if (isset($data['ftl'])) {
+            // The regular FTL renderer owns addresses, load details and pricing.
+            $html=\App\Views\OfferFreightSpotRenderer::html(IntermodalFtlService::freightData($data));
+            $html.='<div>';
+            $rows=[$rows[1],$rows[2]];
+            foreach (['pickup','delivery'] as $type) {
+                foreach (IntermodalFtlService::roadStops($data,$type) as $station) {
+                    if (trim((string)($station['notes'] ?? ''))!=='') { $html.='<p>'.e(($station['name'] ?: ($type==='pickup'?'Abholstelle':'Zustellstelle')).': '.$station['notes']).'</p>'; }
+                }
+            }
+        }
         if (trim((string)$data['description']) !== '') { $html .= '<p style="margin:0 0 6px 0;color:#2d3340;">'.e((string)$data['description']).'</p>'; }
         $html .= '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:8px;"><tr>';
         foreach ($rows as $r) {
             $s = $r[2];
-            $html .= '<td style="width:25%;vertical-align:top;padding:6px;border:1px solid #e2e7ef;">';
+            $html .= '<td style="width:'.(count($rows)===2?'50':'25').'%;vertical-align:top;padding:6px;border:1px solid #e2e7ef;">';
             $html .= '<div style="font-size:7.4pt;text-transform:uppercase;letter-spacing:.04em;color:#555b66;font-weight:bold;">'.$r[0].' · '.e($r[1]).'</div>';
             $html .= '<div style="font-size:9pt;font-weight:bold;color:#111429;margin-top:3px;">'.e((string)($s['name'] ?: '—')).'</div>';
             $addr = IntermodalRenderer::addressLine($s);
@@ -251,8 +270,17 @@ final class IntermodalRenderer
     
     public static function plain(array $rawData): string {
         $data = IntermodalOfferService::effectiveData($rawData);
+        if (($data['entry_mode'] ?? '')==='ftl_terminals') {
+            $lines=[\App\Views\OfferFreightSpotRenderer::plain(IntermodalQuickEntryService::freightData($data))];
+            foreach (IntermodalQuickEntryService::relations($data) as $index=>$relation) {
+                $lines[]='Relation '.($index+1).' · Startterminal: '.($relation['from_terminal']['name'] ?? '').' · Zielterminal: '.($relation['to_terminal']['name'] ?? '');
+            }
+            return implode("\n",$lines);
+        }
         $lines = [$data['title']];
+        if (isset($data['ftl'])) { $lines[]=\App\Views\OfferFreightSpotRenderer::plain(IntermodalFtlService::freightData($data)); }
         foreach ([['Ladestelle','pickup'],['Verladung LKW → Schiene','road_to_rail'],['Verladung Schiene → LKW','rail_to_road'],['Abladeort','delivery']] as [$label,$key]) {
+            if (isset($data['ftl']) && in_array($key,['pickup','delivery'],true)) { continue; }
             $s = $data['stops'][$key] ?? [];
             $lines[] = $label.': '.trim((string)($s['name'] ?? '')).' · '.IntermodalRenderer::addressLine($s);
         }
@@ -262,4 +290,3 @@ final class IntermodalRenderer
         return implode("\n", array_filter($lines));
     }
 }
-

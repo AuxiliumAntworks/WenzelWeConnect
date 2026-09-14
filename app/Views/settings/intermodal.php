@@ -7,6 +7,7 @@ $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true)
 ?>
 <div class="w-actionbar uk-margin-bottom"><h2 class="w-card-title">Intermodal</h2><div class="w-actions">
 <a class="uk-button uk-button-default" href="/admin/settings/intermodal-terminals">Terminals verwalten</a>
+<?php if (\App\Auth\Auth::can('settings.design')): ?><a class="uk-button uk-button-default" href="/admin/settings/design/#intermodal-icons">PDF-Symbole verwalten</a><?php endif; ?>
 <a class="uk-button uk-button-default" href="https://railsmaps.com/de/europe" target="_blank" rel="noopener">Bahnnetz prüfen <span uk-icon="push"></span></a>
 </div></div>
 <?php if ($error!==''): ?><div class="uk-alert-danger" role="alert"><?= e($error) ?><?php if (($post['action'] ?? '')==='segment'): ?> Bitte eine ausgewählte Datei vor dem erneuten Speichern nochmals auswählen.<?php endif; ?></div><?php endif; ?>
@@ -54,9 +55,30 @@ $selectedIds=json_decode((string)($connection['segment_ids_json'] ?? '[]'),true)
 <div class="uk-width-1-1"><p class="w-small w-muted">Ungeprüft: Entwurf. Funktional: in Angeboten verwendbar. Geprüft: zusätzlich fachlich geprüft.</p></div>
 </div><button class="uk-button w-primary uk-margin-top" type="submit">Streckenabschnitt speichern</button>
 </form>
-<section id="connections" class="w-form-panel uk-margin-bottom"><h2 class="w-section-title">Bahnverbindungen</h2><div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Name</th><th>Streckenfolge</th><th>Status</th><th></th></tr></thead><tbody>
+<section id="connections" class="w-form-panel uk-margin-bottom">
+<div class="wc-stack wc-stack--vertical uk-margin-bottom">
+    <h2 class="w-section-title uk-margin-remove">Bahnverbindungen</h2>
+    <form method="post" action="/admin/settings/intermodal" class="wc-actions" data-generate-connections>
+        <?= csrf_field() ?><input type="hidden" name="action" value="generate_connections">
+        <button class="uk-button w-primary" type="submit"><span uk-icon="git-branch" aria-hidden="true"></span> Alle Bahnverbindungen erstellen</button>
+        <a class="uk-button uk-button-default" href="/admin/settings/intermodal#connection-editor">Neue Bahnverbindung</a>
+    </form>
+    <p class="wc-field__help uk-margin-remove">Aktive, funktionale oder geprüfte Abschnitte · alle durchgehenden Streckenfolgen in Fahrtrichtung · keine Rundfahrten. Vorhandene Verbindungen bleiben erhalten.</p>
+    <?php if (is_array($generationResult ?? null)): ?>
+    <div class="uk-alert-success" role="status">
+        <strong><?= (int)$generationResult['created'] ?> Bahnverbindungen erstellt.</strong>
+        <?= (int)$generationResult['existing'] ?> Streckenfolgen bereits vorhanden.
+        <?= (int)$generationResult['usable_segments'] ?> verwendbare Abschnitte;
+        <?= (int)$generationResult['excluded_segments'] ?> Abschnitte nicht verwendbar.
+    </div>
+    <?php if (!empty($generationResult['disconnected_junctions'])): ?>
+    <div class="uk-alert-warning" role="status"><?= (int)$generationResult['disconnected_junctions'] ?> Abschnittsübergänge mit mehr als 250 m Gleisabstand wurden ausgelassen. Betroffene Terminals: <?= e(implode(', ', $generationResult['junction_terminals'])) ?>.</div>
+    <?php endif; ?>
+    <?php endif; ?>
+</div>
+<div class="uk-overflow-auto"><table class="uk-table uk-table-divider"><thead><tr><th>Name</th><th>Streckenfolge</th><th>Status</th><th></th></tr></thead><tbody>
 <?php foreach ($connections as $row): ?><tr><td><?= e($row['name']) ?></td><td><?= e(implode(' → ',array_map(static fn($id)=>$segmentChoices[$id]['name'] ?? 'Abschnitt fehlt',json_decode($row['segment_ids_json'],true)))) ?></td><td><?= empty($row['is_active'])?'Inaktiv':(in_array((int)$row['id'],$availableConnectionIds ?? [],true)?'Aktiv':'Abschnitte / Terminals prüfen') ?></td><td><a class="uk-button uk-button-default uk-button-small" href="?connection=<?= (int)$row['id'] ?>#connection-editor">Bearbeiten</a></td></tr><?php endforeach; ?>
-</tbody></table></div><a class="uk-button uk-button-default" href="/admin/settings/intermodal#connection-editor">Neue Bahnverbindung</a></section>
+</tbody></table></div></section>
 <form id="connection-editor" method="post" class="w-form-panel" data-intermodal-connection-form>
 <?= csrf_field() ?><input type="hidden" name="action" value="connection"><input type="hidden" name="id" value="<?= (int)($connection['id'] ?? 0) ?>"><input type="hidden" name="revision" value="<?= (int)($connection['revision'] ?? 0) ?>">
 <h2 class="w-section-title"><?= $connection?'Bahnverbindung bearbeiten':'Bahnverbindung anlegen' ?></h2>

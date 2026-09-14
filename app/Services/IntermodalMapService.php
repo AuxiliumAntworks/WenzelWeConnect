@@ -29,6 +29,9 @@ final class IntermodalMapService
     public static function orderedStations(array $rawData): array {
         $data = IntermodalOfferService::effectiveData($rawData);
         $rows=[['key'=>'pickup','label'=>'Ladestelle','mode_after'=>'road','station'=>$data['stops']['pickup']]];
+        foreach (($data['additional_stops']['pickup'] ?? []) as $index=>$station) {
+            $rows[]=['key'=>'pickup_'.($index+1),'label'=>'Weitere Abholstelle','mode_after'=>'road','station'=>$station];
+        }
         $connection=$data['rail_connection'] ?? [];
         if (self::hasFixedRailRoute($data)) {
             foreach ($connection['terminals'] as $i=>$terminal) {
@@ -42,6 +45,10 @@ final class IntermodalMapService
             $rows[]=['key'=>'rail_to_road','label'=>'Zielterminal','mode_after'=>'road','station'=>$data['stops']['rail_to_road']];
         }
         $rows[]=['key'=>'delivery','label'=>'Abladeort','mode_after'=>'','station'=>$data['stops']['delivery']];
+        foreach (($data['additional_stops']['delivery'] ?? []) as $index=>$station) {
+            $rows[count($rows)-1]['mode_after']='road';
+            $rows[]=['key'=>'delivery_'.($index+1),'label'=>'Weitere Zustellstelle','mode_after'=>'','station'=>$station];
+        }
         foreach ($rows as $i=>&$row) { $row['idx']=$i+1; } unset($row);
         return $rows;
     }
@@ -498,7 +505,10 @@ final class IntermodalMapService
                 $selectors[]='way'.$filter.'(around:'.(int)(IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM*1000).','.sprintf('%.6F,%.6F',$lat,$lng).');';
             }
         }
-        $query='[out:json][timeout:'.max(1,(int)ceil($timeoutMs/1000)).'];('.implode('',$selectors).');out geom;';
+        // Overpass defaults to a 512 MiB resource declaration. Our bounded rail
+        // queries need much less; a 64 MiB declaration avoids requesting scarce
+        // server capacity unnecessarily (resource rejection can return HTTP 504).
+        $query='[out:json][timeout:'.max(1,(int)ceil($timeoutMs/1000)).'][maxsize:67108864];('.implode('',$selectors).');out geom;';
         // One request only; callers share a deadline including fallbacks.
         $remainingMemory=self::remainingMemoryBytes();
         $maxBodyBytes=$remainingMemory===null ? 8*1024*1024 : min(8*1024*1024,max(0,(int)(($remainingMemory-16*1024*1024)/32)));
@@ -523,6 +533,12 @@ final class IntermodalMapService
         $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
         if ($success !== false && $status === 200) {
             $json = json_decode($body, true);
+            if (is_array($json) && !empty($json['remark'])) {
+                // Resource exhaustion can also arrive as HTTP 200 with partial
+                // elements. Do not mistake an interrupted query for a full net.
+                self::$overpassUnreachable = true;
+                return [];
+            }
             if (is_array($json) && is_array($json['elements'] ?? null)) { return $json['elements']; }
         }
         // Timeout, 429 (Ratenbegrenzung) oder 5xx (Überlastung): der Dienst hat
@@ -842,11 +858,43 @@ final class IntermodalMapService
     // Ermittelt für einen Punkt alle hinterlegten Linien, denen er nahe genug
     // innerhalb der erlaubten Terminaltoleranz liegt, samt Position darauf.
     public static function pdfRailMatchingLines(float $lat, float $lng): array {
+        static $bounds = [];
         $matches = [];
         foreach (IntermodalMapService::pdfRailStaticLines() as $key => $line) {
             $poly = $line['path'] ?? [];
             if (count($poly) < 2) { continue; }
-            $p = IntermodalMapService::projectPointOntoPolyline($lat, $lng, $poly);
+            $p = null;
+            // Explicit terminal templates share an actual rail endpoint. Keep
+            // that junction for the recorded terminal rather than trimming each
+            // adjacent section to a different projection a few metres away.
+            foreach (['from'=>0,'to'=>count($poly)-1] as $side=>$index) {
+                $anchor=$line['terminal_positions'][$side] ?? null;
+                if (!is_array($anchor) || count($anchor)!==2 || !is_numeric($anchor[0] ?? null) || !is_numeric($anchor[1] ?? null)) { continue; }
+                if (self::haversineKm($lat,$lng,(float)$anchor[0],(float)$anchor[1])<=0.001) {
+                    $p=['position'=>$index,'distanceKm'=>self::haversineKm($lat,$lng,...$poly[$index])];
+                    break;
+                }
+            }
+            if ($p === null) {
+                // The immutable per-request catalog can contain many long
+                // routes. Reject distant routes before projecting every edge.
+                if (!isset($bounds[$key])) {
+                    $minLat=$maxLat=(float)$poly[0][0];
+                    $minLng=$maxLng=(float)$poly[0][1];
+                    foreach ($poly as [$pointLat,$pointLng]) {
+                        $minLat=min($minLat,$pointLat);$maxLat=max($maxLat,$pointLat);
+                        $minLng=min($minLng,$pointLng);$maxLng=max($maxLng,$pointLng);
+                    }
+                    $bounds[$key]=[$minLat,$maxLat,$minLng,$maxLng];
+                }
+                [$minLat,$maxLat,$minLng,$maxLng]=$bounds[$key];
+                // Slightly wider than the local projection's 111 km/degree,
+                // so edge-of-tolerance matches are never filtered out early.
+                $latMargin=IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM/110.0;
+                $lngMargin=$latMargin/max(0.2,cos(deg2rad($lat)));
+                if ($lat<$minLat-$latMargin || $lat>$maxLat+$latMargin || $lng<$minLng-$lngMargin || $lng>$maxLng+$lngMargin) { continue; }
+                $p = IntermodalMapService::projectPointOntoPolyline($lat, $lng, $poly);
+            }
             if ($p !== null && $p['distanceKm'] <= IntermodalRailGeometry::MAX_TERMINAL_OFFSET_KM) {
                 $matches[$key] = ['position' => $p['position'], 'distanceKm' => $p['distanceKm'], 'poly' => $poly];
             }

@@ -43,6 +43,8 @@ $addressBookEmail = trim((string)($addressBookConnection['microsoft_email'] ?? '
 $addressBookConnectUrl = '/admin/leads/microsoft/connect?mode=contacts&return='.rawurlencode('/admin/customer-contacts');
 if ($addressBookEmail !== '') { $addressBookConnectUrl .= '&login_hint='.rawurlencode($addressBookEmail); }
 
+echo '<div class="wc-actions uk-flex-right uk-margin-bottom"><a class="wc-button wc-button--primary" href="#customer-contact-create-form"><span uk-icon="plus" aria-hidden="true"></span> Ansprechpartner anlegen</a></div>';
+
 echo '<div class="uk-grid-large" uk-grid>';
 echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body w-card">';
 if ($addressBookIsFieldSales) {
@@ -121,7 +123,7 @@ foreach ($contacts as $r) {
 if (!$contacts) { echo '<tr><td colspan="5" class="w-muted">Noch keine Ansprechpartner vorhanden.</td></tr>'; }
 echo '</tbody></table></div><div id="customerContactPaginationBottom">'.wenzel_admin_pagination_controls($pagination).'</div></div></div>';
 
-echo '<div class="uk-width-1-1"><form method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
+echo '<div class="uk-width-1-1"><form id="customer-contact-create-form" tabindex="-1" method="post" class="uk-card uk-card-default uk-card-body w-card w-customer-contact-create-form">'.csrf_field();
 echo '<h2 class="uk-margin-remove">Ansprechpartner anlegen</h2><div class="w-small w-muted uk-margin-small-bottom">Direkt einem Unternehmen zuordnen.</div>';
 echo '<div class="uk-alert-primary" uk-alert>Bitte den Kontakt so vollständig wie möglich befüllen. Anrede, Vorname, Nachname und E-Mail sind Pflicht.</div>';
 echo '<div class="uk-width-1-1"><div class="w-signature-parser-box js-contact-signature-parser"><label>Signatur des Kunden einfügen</label><textarea class="uk-textarea" rows="6" data-signature-source data-editorjs="off" data-plain-text="1" placeholder="Kundensignatur hier einfügen, z. B. aus einer E-Mail …"></textarea><div class="w-signature-parser-actions"><button class="uk-button uk-button-default uk-button-small" type="button" data-signature-parse><span uk-icon="bolt"></span> Kontaktdaten aus Signatur auslesen</button><span class="w-small w-muted" data-signature-status>Die Felder darunter können danach manuell korrigiert werden.</span></div></div></div>';
@@ -134,7 +136,7 @@ echo '<div class="w-lead-live-results" id="customerContactCustomerResults"></div
 echo '<div class="w-lead-selected-value" id="customerContactCustomerSelected">Kein Unternehmen ausgewählt</div>';
 echo '<div class="w-small w-muted uk-margin-small-top">Die Suche lädt maximal 20 passende Unternehmen direkt aus der Kundendatenbank.</div></div></div>';
 echo '<div class="uk-grid-small uk-margin-small-top" uk-grid>';
-echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactSalutation">Anrede</label><select class="uk-select" id="customerContactSalutation" name="salutation" required><option value=""></option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div>';
+echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactSalutation">Anrede *</label><select class="uk-select" id="customerContactSalutation" name="salutation" required><option value=""></option><option value="frau">Frau</option><option value="herr">Herr</option><option value="divers">Divers</option></select></div>';
 echo '<div class="uk-width-1-2"><label class="uk-form-label" for="customerContactTitle">Titel</label><input class="uk-input" id="customerContactTitle" name="title"></div>';
 foreach (["first_name"=>"Vorname","last_name"=>"Nachname","position"=>"Position","department"=>"Abteilung","email"=>"E-Mail","phone"=>"Telefon","mobile"=>"Mobil"] as $n=>$l) {
     $fieldId = 'customerContact'.str_replace(' ', '', ucwords(str_replace('_', ' ', $n)));
@@ -486,6 +488,11 @@ readSignatureText(source).then(function(text){
   var data=parseSignature(text); var count=0;
   Object.keys(data).forEach(function(k){if(setField(form,k,data[k])){count++;}});
   if(status){status.textContent=count>0 ? (count+' Feld(er) automatisch befüllt. Bitte kurz prüfen.') : 'Es konnten keine eindeutigen Kontaktdaten erkannt werden.'; status.className='w-small '+(count>0?'w-signature-parser-hit':'w-signature-parser-warn');}
+      var salutation=form.querySelector('[name="salutation"]');
+      if(salutation && !salutation.value && status){
+        status.textContent+=' Bitte die Anrede manuell auswählen; sie ist eine Pflichtangabe.';
+        status.className='w-small w-signature-parser-warn';
+      }
 });
   });
 })();

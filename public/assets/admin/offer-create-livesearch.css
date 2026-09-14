@@ -1,9 +1,12 @@
-.w-offer-party-section {
+.w-offer-party-section,
+.w-offer-live-field {
   --offer-dark: #111429;
   --offer-green: #82bc21;
   --offer-green-soft: #f2f8e9;
   --offer-line: rgba(17, 20, 41, .11);
   --offer-muted: #697184;
+}
+.w-offer-party-section {
   overflow: visible;
   border: 1px solid var(--offer-line);
   border-radius: 20px;

@@ -6,14 +6,14 @@ namespace App\Views;
 /** PDF HTML and plain-text presentation of Tagespreis offer rows. */
 final class OfferFreightSpotRenderer
 {
-    public static function moneyText(float $value): string {
-        return number_format($value, 2, ',', '.').' EUR';
+    public static function moneyText(float $value, bool $currencyPrefix = false): string {
+        return $currencyPrefix ? '€ '.number_format($value, 2, ',', '.') : number_format($value, 2, ',', '.').' EUR';
     }
 
-    public static function rowPriceText(array $row): string {
+    public static function rowPriceText(array $row, bool $currencyPrefix = false): string {
         foreach (['price', 'unit_price', 'einzelpreis'] as $key) {
             $raw = trim((string)($row[$key] ?? ''));
-            if ($raw !== '') { return self::moneyText(\App\Services\OfferFreightSpotService::priceFloat($raw)); }
+            if ($raw !== '') { return self::moneyText(\App\Services\OfferFreightSpotService::priceFloat($raw), $currencyPrefix); }
         }
         return '';
     }
@@ -175,6 +175,7 @@ final class OfferFreightSpotRenderer
     }
 
     public static function html(array $data): string {
+        $currencyPrefix=!empty($data['pdf_currency_prefix']);
         $rows = \App\Services\OfferFreightSpotService::normalizeRows($data['spot_rows'] ?? []);
         $dateFrom = trim((string)($data['spot_service_date_from'] ?? ''));
         $dateTo = trim((string)($data['spot_service_date_to'] ?? ''));
@@ -324,8 +325,8 @@ final class OfferFreightSpotRenderer
                 // FTL ist relationsbezogen: kein künstlicher Lademittel-/Gewichtsaufbau.
                 $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
                 $html .= '<thead><tr>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Anzahl</th>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? '26' : '31').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
+                $html .= '<th style="width:10%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
+                $html .= '<th style="width:'.($showGroupUnitPrice ? '24' : '30').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Fahrzeug / Trailer</th>';
                 $html .= '<th style="width:'.($showGroupUnitPrice ? '22' : '27').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Beladungsart</th>';
                 $html .= '<th style="width:'.($showGroupUnitPrice ? '26' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
                 if ($showGroupUnitPrice) {
@@ -351,7 +352,7 @@ final class OfferFreightSpotRenderer
                     $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$ePdf($loadingTypeText).'</td>';
                     $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
                     if ($showGroupUnitPrice) {
-                        $rowPriceText = self::rowPriceText($row);
+                        $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
                         $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:700;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
@@ -370,7 +371,7 @@ final class OfferFreightSpotRenderer
                 // Stückgut/LTL bleibt positionsbezogen und kann mehrere Lademittelzeilen je Relation enthalten.
                 $html .= '<table style="width:100%;border-collapse:separate;border-spacing:0;margin:0;font-size:10pt;">';
                 $html .= '<thead><tr>';
-                $html .= '<th style="width:'.($showGroupUnitPrice ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Anzahl</th>';
+                $html .= '<th style="width:'.($showGroupUnitPrice ? '8' : '9').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 6px 5px 0;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;white-space:nowrap;">Anzahl</th>';
                 $html .= '<th style="width:'.($showGroupUnitPrice ? '25' : '30').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Lademittel</th>';
                 $html .= '<th style="width:'.($showGroupUnitPrice ? '24' : '28').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">'.($showRelationTotalWeight ? 'Höhe' : 'Gewicht / Höhe').'</th>';
                 $html .= '<th style="width:'.($showGroupUnitPrice ? '25' : '33').'%;border-bottom:0.35mm solid #e9edf2;padding:5px 7px;text-align:left;color:#7a8491;font-size:8.1pt;font-weight:bold;text-transform:uppercase;letter-spacing:.25px;">Leistungsmerkmale</th>';
@@ -412,7 +413,7 @@ final class OfferFreightSpotRenderer
                     $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$weightHeightHtml.'</td>';
                     $html .= '<td style="'.$rowBorder.'padding:8px 7px;vertical-align:top;color:#202634;font-size:10pt;line-height:1.42;">'.$featuresHtml.'</td>';
                     if ($showGroupUnitPrice) {
-                        $rowPriceText = self::rowPriceText($row);
+                        $rowPriceText = self::rowPriceText($row, $currencyPrefix);
                         $rowPriceHtml = $rowPriceText !== '' ? $ePdf($rowPriceText) : '<span style="color:#8a94a3;">—</span>';
                         $html .= '<td style="'.$rowBorder.'padding:8px 0 8px 7px;vertical-align:top;text-align:right;color:#111429;font-size:10pt;font-weight:600;white-space:nowrap;">'.$rowPriceHtml.'</td>';
                     }
@@ -449,14 +450,14 @@ final class OfferFreightSpotRenderer
                     $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '37' : '44').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
                     $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '20' : '23').'%;padding:'.$topPadding.' 7px 0 7px;text-align:left;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtgewicht</span><br><strong style="font-size:12.4pt;">'.$ePdf($totalWeightText).'</strong></td>';
                     if ($ltlHasUnitPriceColumn) { $html .= '<td style="width:25%;padding:'.$topPadding.' 7px 0 7px;"></td>'; }
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'])).'</strong></td>';
+                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } elseif ((string)($totalRow['type'] ?? '') === 'ltl') {
                     $ltlHasUnitPriceColumn = !empty($pdfPriceSettings['ltl']);
                     $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '82' : '67').'%;padding:'.$topPadding.' 7px 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'])).'</strong></td>';
+                    $html .= '<td style="width:'.($ltlHasUnitPriceColumn ? '18' : '33').'%;padding:'.$topPadding.' 0 0 7px;text-align:right;color:#111429;white-space:nowrap;"><span style="color:#6d7785;font-size:7.7pt;font-weight:bold;text-transform:uppercase;letter-spacing:.35px;">Gesamtpreis</span><br><strong style="font-size:12.4pt;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</strong></td>';
                 } else {
                     $html .= '<td style="width:65%;padding:'.$topPadding.' 0 0 0;text-align:left;color:#111429;font-size:9.5pt;font-weight:600;">'.$ePdf((string)$totalRow['label']).'</td>';
-                    $html .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;">'.$ePdf(self::moneyText((float)$totalRow['amount'])).'</td>';
+                    $html .= '<td style="width:35%;padding:'.$topPadding.' 0 0 0;text-align:right;color:#111429;font-size:12.4pt;font-weight:700;white-space:nowrap;">'.$ePdf(self::moneyText((float)$totalRow['amount'], $currencyPrefix)).'</td>';
                 }
                 $html .= '</tr>';
             }
@@ -466,6 +467,7 @@ final class OfferFreightSpotRenderer
     }
 
     public static function plain(array $data): string {
+        $currencyPrefix=!empty($data['pdf_currency_prefix']);
         $lines = [];
         $dateFrom = trim((string)($data['spot_service_date_from'] ?? ''));
         $dateTo = trim((string)($data['spot_service_date_to'] ?? ''));
@@ -509,8 +511,8 @@ final class OfferFreightSpotRenderer
                 $lines[] = trim(($row['quantity'] ?? '').' | '.implode(' / ', $loadingLines).' | '.implode(' · ', $meta).' | '.implode(' · ', $descLines));
             }
         }
-        if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl']); }
-        if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis FTL: '.self::moneyText($categoryTotals['ftl']); }
+        if ($categoryHasPrice['ltl'] && !empty($pdfTotalSettings['ltl'])) { $lines[] = 'Gesamtpreis Stückgut / LTL: '.self::moneyText($categoryTotals['ltl'], $currencyPrefix); }
+        if ($categoryHasPrice['ftl'] && !empty($pdfTotalSettings['ftl'])) { $lines[] = 'Gesamtpreis FTL: '.self::moneyText($categoryTotals['ftl'], $currencyPrefix); }
         return implode("\n", array_filter($lines));
     }
 }

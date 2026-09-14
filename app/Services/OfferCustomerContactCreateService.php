@@ -21,6 +21,10 @@ final class OfferCustomerContactCreateService
         foreach (['salutation','title','first_name','last_name','position','department','email','phone','mobile'] as $field) {
             $data[':'.$field] = is_scalar($input[$field] ?? '') ? trim((string)($input[$field] ?? '')) : '';
         }
+        $data[':salutation'] = strtolower($data[':salutation']);
+        if (!in_array($data[':salutation'], ['frau', 'herr', 'divers'], true)) {
+            throw new InvalidArgumentException('Bitte eine Anrede auswählen.');
+        }
         if ($data[':last_name'] === '') { throw new InvalidArgumentException('Bitte einen Nachnamen eingeben.'); }
         if ($data[':email'] !== '' && !filter_var($data[':email'], FILTER_VALIDATE_EMAIL)) { throw new InvalidArgumentException('Bitte eine gültige E-Mail-Adresse eingeben.'); }
         $hasAddress = \App\Core\DatabaseSchema::hasColumn($pdo, 'customer_contacts', 'customer_address_id');

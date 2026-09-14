@@ -1,6 +1,6 @@
 # Grafik- und Designregeln
 
-Stand: 2026-09-10
+Stand: 2026-09-11
 
 Wenzel WeConnect ist eine Arbeitsanwendung. Oberflächen sollen ruhig, scanbar, dicht genug für wiederholte Nutzung und fachlich klar sein.
 
@@ -178,6 +178,8 @@ Farbsemantik der Bausteinbearbeitung:
 
 ## Formulare
 
+- Zusammengehörige Felder verwenden `wc-form-grid` mit `wc-field`. Labels, Eingaben und optionale Hilfetexte teilen sich je Zeile die Rasterhöhen (Subgrid), damit mehrzeilige Beschriftungen Eingaben nicht gegeneinander verschieben. Standard: zwei Spalten ab 800 px, darunter eine Spalte; `wc-form-grid__third`, `wc-form-grid__wide` und `wc-form-grid__full` bilden Drittel-, Zweidrittel- und volle Breite. Nicht editierbare Werte verwenden `wc-field__value` und dürfen mehrzeilig umbrechen.
+- Bausteinbearbeitung: gemeinsame Sections für Position und Textbereiche, separate Akkordeons für Vorlagen/Texthilfen/Einstellungen. Intermodal gliedert sich in Bahnverbindung, Vorlauf, Terminalpaar, Nachlauf und Karte/PDF-Ausgabe. Keine äußere Formular-Karte um diese Sections. Die Speicherleiste behält Aktionsreihenfolge und Farbsemantik, verwendet jedoch eine deckende Fläche ohne Unschärfe.
 - Formulare werden in klare Arbeitsschritte gegliedert, wenn der Prozess mehr als eine fachliche Entscheidung enthält.
 - Direkte visuelle Auswahlkarten sind einem schwer erfassbaren Dropdown vorzuziehen, wenn die Anzahl der Optionen überschaubar ist.
 - Eingabeflächen, Abstände und Gruppen müssen konsistent bleiben.
@@ -351,3 +353,10 @@ Hinweise verlieren.
 - Halten Custom-Cards/-Panels die 8-px-Radiusgrenze ein?
 - Stammen neue Icons aus UIkit/Lucide statt aus Einmal-SVGs?
 - Nutzen verlinkte Tabellenzeilen das globale Zeilenlink-Muster (`Details` bzw. einzige Option, Hover-Feedback)?
+
+
+### Intermodaler Transportablauf im Angebots-PDF
+
+Im FTL-Terminalmodus zeigt jede Relation vier Kreise: Beladestelle, Terminal Vorlauf, Terminal Nachlauf, Entladestelle. Die verbindenden Abschnitte tragen LKW-, Lok- und LKW-Symbol; Schiene nutzt die zentrale Primärfarbe, Straße die dunkle Markenfarbe. Stationen zeigen gespeicherte Namen und Adressangaben, lange Texte umbrechen ohne Verschiebung der Grafik. Die Darstellung ist schematisch und unabhängig von Kartendiensten. Weitere Straßenstopps werden ausdrücklich erwähnt; vollständige Angaben bleiben in der FTL-Relation.
+
+LKW-/Lok-Symbole werden zentral unter Design → PDF-Ausgabe → Intermodal-Icons gepflegt und proportional in einer einheitlichen Größenbegrenzung dargestellt. Für mPDF bleiben die Zeichenanweisungen und Tabellenmaße in der abgegrenzten PDF-View; Farben werden aus den zentralen Designwerten übergeben.

@@ -30,6 +30,9 @@ orderingAssertSame([
     ['page'],['html',"\n<p>Grüße</p>",Mpdf\HTMLParserMode::HTML_BODY],['output','','S'],
 ], $writer->events, 'CSS, content boundaries, Unicode or output mode changed.');
 $writer = new PdfWriterRecorder();
+Generation::writeHtmlSafely($writer,'<p>Offer</p>',static function() use($writer):void{$writer->events[]=['map-append'];});
+orderingAssertSame(['map-append'],$writer->events[count($writer->events)-2],'Map pages must be appended before the final PDF output.');
+$writer = new PdfWriterRecorder();
 Generation::writeHtmlSegmented($writer,'');
 orderingAssertSame([['html','<p></p>',Mpdf\HTMLParserMode::HTML_BODY]], $writer->events, 'Empty document fallback changed.');
 $writer = new PdfWriterRecorder();

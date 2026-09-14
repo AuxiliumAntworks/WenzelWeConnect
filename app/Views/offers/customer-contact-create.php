@@ -24,8 +24,8 @@ $value = static fn(string $key): string => is_scalar($input[$key] ?? '') ? (stri
         <span class="w-small w-muted" data-signature-status>Die Felder darunter können danach korrigiert werden.</span>
     </div>
     <div class="uk-grid uk-grid-small" uk-grid>
-        <div class="uk-width-1-2@m"><label for="new-contact-salutation">Anrede</label><select class="uk-select" name="salutation" id="new-contact-salutation">
-            <?php foreach ([''=>'—','frau'=>'Frau','herr'=>'Herr','divers'=>'Divers'] as $key=>$label): ?><option value="<?= e($key) ?>"<?= $value('salutation')===$key?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?>
+        <div class="uk-width-1-2@m"><label for="new-contact-salutation">Anrede *</label><select class="uk-select" name="salutation" id="new-contact-salutation" required>
+            <?php foreach ([''=>'Bitte auswählen','frau'=>'Frau','herr'=>'Herr','divers'=>'Divers'] as $key=>$label): ?><option value="<?= e($key) ?>"<?= $value('salutation')===$key?' selected':'' ?>><?= e($label) ?></option><?php endforeach; ?>
         </select></div>
         <?php foreach (['title'=>'Titel','first_name'=>'Vorname','last_name'=>'Nachname','department'=>'Abteilung','position'=>'Position','email'=>'E-Mail','phone'=>'Telefon','mobile'=>'Mobil'] as $key=>$label): ?>
             <div class="uk-width-1-2@m"><label for="new-contact-<?= e($key) ?>"><?= e($label) ?><?= $key==='last_name'?' *':'' ?></label><input class="uk-input" type="<?= $key==='email'?'email':'text' ?>" name="<?= e($key) ?>" id="new-contact-<?= e($key) ?>" value="<?= e($value($key)) ?>"<?= $key==='last_name'?' required':'' ?>></div>
@@ -37,5 +37,5 @@ $value = static fn(string $key): string => is_scalar($input[$key] ?? '') ? (stri
     <div class="uk-margin-top"><label><input class="uk-checkbox" type="checkbox" name="is_primary"<?= !empty($input['is_primary'])?' checked':'' ?>> Hauptansprechpartner</label></div>
     <button class="uk-button w-primary uk-margin-top" type="submit">Ansprechpartner speichern</button>
 </form>
-<script src="/assets/admin/offer-contact-signature-parser.js?v=1" defer></script>
+<script src="/assets/admin/offer-contact-signature-parser.js?v=2" defer></script>
 <?php page_end(); ?>

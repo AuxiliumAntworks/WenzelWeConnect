@@ -22,6 +22,7 @@ final class UserNotificationPreferenceService
             'offer_approval_granted'=>'Angebotsfreigabe erteilt',
             'offer_customer_response'=>'Kundenreaktionen im Angebotsportal',
             'offer_reminder'=>'Erinnerungen an offene Angebote (Außendienst)',
+            'tender_portal_login'=>'Login-Erinnerungen für meine Ausschreibungsportale',
             'tender_reminder'=>'Erinnerungen an Ausschreibungen und Fristen',
             'tender_price_request'=>'Ausschreibungen: Preisanfragen und Informationen',
             'tender_result'=>'Ausschreibungen: Ergebnisse und Rückmeldungen',

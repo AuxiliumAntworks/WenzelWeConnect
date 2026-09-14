@@ -24,6 +24,7 @@ if (isset($_GET['deleted'])): ?>
         <p class="w-card-subtitle">Offene Ausschreibungen, Fristen und Preisabfragen im Überblick.</p>
     </div>
     <div class="w-actions">
+        <a class="uk-button uk-button-default" href="/admin/tenders/portals"><span uk-icon="link"></span> Portalliste</a>
         <a class="uk-button uk-button-default" href="/admin/tenders?send_reminders=1"><span uk-icon="bell"></span> Reminder prüfen</a>
         <a class="uk-button w-primary" href="/admin/tenders/create"><span uk-icon="plus"></span> Neue Ausschreibung</a>
     </div>

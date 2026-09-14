@@ -18,6 +18,13 @@ $data=App\Services\IntermodalOfferService::emptyData();$data['rail_connection']=
 $data['stops']['road_to_rail']=$stations[0];$data['stops']['rail_to_road']=$stations[2];
 $data['stops']['pickup']=array_replace($data['stops']['pickup'],['name'=>'Ladestelle Österreich','street'=>'Straße 1','city'=>'Ort','latitude'=>'47.9','longitude'=>'13.9']);
 $data['stops']['delivery']=array_replace($data['stops']['delivery'],['name'=>'Kunde Nord','street'=>'Straße 2','city'=>'Ort','latitude'=>'48.3','longitude'=>'14.3']);
+$customerAddresses=[
+ ['name'=>'Müller & Söhne <Logistik>','street'=>'Übergabe-Straße 42','zip'=>'01234','city'=>'Düsseldorf','country'=>'DE','label'=>'Müller & Söhne · Hauptadresse','type_label'=>'Hauptadresse','email'=>'not-for-the-form@example.test'],
+ ['name'=>'Niederlassung Süd','street'=>'Hafenstraße 9','zip'=>'','city'=>'Beograd','country'=>'RS','label'=>'Niederlassung Süd','type_label'=>'Niederlassung'],
+];
+$pdo->exec('CREATE TABLE offer_intermodal_terminals (id INTEGER PRIMARY KEY,name TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT,is_active INTEGER)');
+$insert=$pdo->prepare('INSERT INTO offer_intermodal_terminals VALUES (?,?,?,?,?,?,?)');
+foreach($terminals as $terminal)$insert->execute([$terminal['id'],$terminal['name'],$terminal['street'],$terminal['zip'],$terminal['city'],$terminal['country_code'],1]);
 if(($argv[1] ?? '')==='save'){
  parse_str(stream_get_contents(STDIN),$post);$data=(new App\Services\IntermodalBlockService())->saveData($pdo,$data,$post,fn()=>['ok'=>true,'lat'=>48.3,'lng'=>14.3]);
  echo json_encode(['data'=>$data,'pdf'=>App\Services\IntermodalRenderer::pdfHtml($data)],JSON_THROW_ON_ERROR);exit;
@@ -30,6 +37,23 @@ if(in_array(($argv[1] ?? ''),['settings','rail','wien'],true)){
  require __DIR__.'/../../app/Views/settings/intermodal.php';exit;
 }
 $connections=[['id'=>1,'name'=>'Süd → Nord','terminals'=>$stations],['id'=>2,'name'=>'Nur Süd → Mitte','terminals'=>array_slice($stations,0,2)]];
+if (($argv[1] ?? '')==='alternatives') {
+ $connections[]=['id'=>3,'name'=>'Alternative Süd → Nord','terminals'=>[$stations[0],$stations[2]]];
+ $connections[]=['id'=>4,'name'=>'Mitte → Nord','terminals'=>array_slice($stations,1)];
+}
+if (($argv[1] ?? '')==='new-offer') { $data=App\Services\IntermodalOfferService::emptyData(); }
+if (in_array(($argv[1] ?? ''), ['block', 'block-text', 'block-empty'], true)) {
+ $automaticIntroTemplateApplied=0;$offerId=486;$blockInstanceId=7340;$prevId=7339;$nextId=7341;
+ $isFreightBlock=false;$isCoverCustomerBlock=false;$sentEditOverride=false;$offerCustomerIdForBlock=1;
+ $editorKind=($argv[1] ?? '')==='block-text'?'free_text':'intermodal_route';
+ $block=['id'=>7340,'block_id'=>1,'title'=>'Intermodale Zustellung – Österreich / Niederlassung mit ausführlicher Bezeichnung','library_name'=>'Intermodal','group_name'=>'Transportleistungen','group_code'=>'transport','block_code'=>'intermodal.delivery','content'=>'Einleittext mit Umlauten: Österreich, Straße, Übergabe.','edit_status'=>'open'];
+ $blockData=['intermodal'=>$data,'post_content'=>'Ausleittext bleibt erhalten.'];
+ $intermodalTerminals=$terminals;$intermodalConnections=$connections;$intermodalCustomerAddresses=$customerAddresses;$countryOptions=['AT'=>'Österreich','DE'=>'Deutschland','BA'=>'Bosnien und Herzegowina'];
+ if (($argv[1] ?? '')==='block-empty') {$blockData['intermodal']=App\Services\IntermodalOfferService::emptyData();$intermodalConnections=[];$intermodalCustomerAddresses=[];}
+ $textTemplates=[];$globalVariables=[];
+ require __DIR__.'/../../app/Views/offers/block-edit.php';exit;
+}
+if (($argv[1] ?? '')==='ftl-reference') { echo App\Services\SpotPriceRequestRenderer::ftlFormHtml(App\Services\IntermodalQuickEntryService::relations($data));exit; }
 page_start();echo '<form method="post" action="/save"><div class="uk-grid-small" uk-grid>';
-echo App\Services\IntermodalRenderer::formHtml($data,$connections,['AT'=>'Österreich','DE'=>'Deutschland']);
+echo App\Services\IntermodalRenderer::formHtml($data,$connections,['AT'=>'Österreich','DE'=>'Deutschland'],[],$customerAddresses,'',$terminals,1);
 echo '</div><button class="uk-button w-primary uk-margin-top" type="submit">Baustein speichern</button></form>';page_end();

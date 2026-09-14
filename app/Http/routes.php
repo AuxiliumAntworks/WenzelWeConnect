@@ -421,6 +421,14 @@ $router->post('/admin/tools/trailer-loading', [TrailerLoadingController::class, 
 $router->get('/admin/tools/transport-vehicles', [TransportVehicleController::class, 'index'], 'transport.manage');
 $router->post('/admin/tools/transport-vehicles', [TransportVehicleController::class, 'index'], 'transport.manage');
 $router->get('/admin/tools/exchange-rates', [ReferenceDataToolsController::class, 'exchangeRates'], Router::LOGIN);
+$router->get('/admin/tools/address-map/saved', [\App\Http\Controller\AddressMapController::class, 'saved'], 'customers.view');
+$router->post('/admin/tools/address-map/save', [\App\Http\Controller\AddressMapController::class, 'save'], 'customers.edit');
+$router->post('/admin/tools/address-map/pdf', [\App\Http\Controller\AddressMapController::class, 'pdf'], 'customers.view');
+$router->post('/admin/offers/address-map', [\App\Http\Controller\OfferAddressMapController::class, 'assign'], 'offers.edit');
+$router->get('/admin/tools/address-map', [\App\Http\Controller\AddressMapController::class, 'index'], 'customers.view');
+$router->get('/admin/tools/address-map/customers', [\App\Http\Controller\AddressMapController::class, 'customers'], 'customers.view');
+$router->post('/admin/tools/address-map/prepare', [\App\Http\Controller\AddressMapController::class, 'prepare'], 'customers.view');
+$router->post('/admin/tools/address-map/locate', [\App\Http\Controller\AddressMapController::class, 'locate'], 'customers.view');
 $router->get('/admin/tools/route-distance', [RouteDistanceController::class, 'show'], 'customers.view');
 $router->get('/admin/tools/route-distance/address-search', [RouteDistanceController::class, 'addressSearch'], 'customers.view');
 $router->post('/admin/tools/route-distance/calculate', [RouteDistanceController::class, 'calculate'], 'customers.view');
@@ -629,6 +637,13 @@ $router->get('/admin/settings/zone-models', [OfferSettingsController::class, 'zo
 $router->post('/admin/settings/zone-models', [OfferSettingsController::class, 'zoneModels'], 'offers.tariffs');
 $router->get('/admin/settings/zone-model-import', [OfferSettingsController::class, 'zoneModelImport'], 'offers.tariffs');
 $router->post('/admin/settings/zone-model-import', [OfferSettingsController::class, 'zoneModelImport'], 'offers.tariffs');
+
+$router->get('/admin/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], 'tenders.view');
+$router->post('/admin/tenders/portals', [\App\Http\Controller\TenderPortalController::class, 'index'], ['tenders.view','tenders.edit']);
+$router->get('/admin/tenders/portals/customers', [\App\Http\Controller\TenderPortalController::class, 'customers'], 'tenders.view');
+$router->post('/admin/tenders/portals/login', [\App\Http\Controller\TenderPortalController::class, 'login'], ['tenders.view','tenders.edit']);
+$router->post('/admin/tenders/portals/credentials', [\App\Http\Controller\TenderPortalController::class, 'credentials'], ['tenders.view','tenders.credentials.reveal']);
+$router->get('/cron/tender-portal-reminders', [SystemCronController::class, 'tenderPortalReminders'], Router::PUBLIC);
 
 $tenderGetRoutes = [
     '/admin/tenders' => 'index',

@@ -1,5 +1,5 @@
 <?php declare(strict_types=1);
-    page_start('Baustein bearbeiten', 'Kategorie beschreibt die fachliche Zuordnung. Struktur und Nummerierung werden aus der Angebotsstruktur berechnet.'); alert_saved();
+    page_start('Baustein bearbeiten', 'Angebot #'.(int)$offerId); alert_saved();
     if ($automaticIntroTemplateApplied > 0) { echo '<div class="uk-alert-success" uk-alert>Die Textvorlage <strong>'.e($automaticIntroTemplateTitle).'</strong> wurde passend zur Angebotsart automatisch übernommen.</div>'; }
     if (isset($_GET['spot_request_sent'])) { echo '<div class="uk-alert-success" uk-alert>Preisanfrage an die Disposition wurde gespeichert und per Mail versendet. <a href="/admin/offers/price-requests/show?id='.(int)$_GET['spot_request_sent'].'">Preisanfrage öffnen</a></div>'; }
     if (isset($_GET['spot_request_error'])) { echo '<div class="uk-alert-danger" uk-alert>Preisanfrage konnte nicht gesendet werden: '.e((string)$_GET['spot_request_error']).'</div>'; }
@@ -8,16 +8,18 @@
 
     $blockDisplayTitle = trim((string)($block['title'] ?: $block['library_name']));
     $blockContextHint = trim((string)($block['library_name'] ?: $blockDisplayTitle)).' · '.trim((string)($block['group_name'] ?: $block['group_code']));
-    echo '<div class="w-actionbar"><div class="uk-flex uk-flex-middle"><h2 class="w-card-title uk-margin-remove">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
+    echo '<div class="wc-card uk-margin-bottom"><div class="wc-stack wc-stack--vertical"><div class="wc-stack"><h2 class="wc-card__title">'.e($blockDisplayTitle).'</h2><span class="uk-margin-small-left" data-block-context-info role="img" tabindex="0" aria-label="Bausteininformation: '.e($blockContextHint).'" title="'.e($blockContextHint).'" uk-icon="info" uk-tooltip></span></div><div class="w-actions">';
     echo '<a class="uk-button uk-button-default uk-button-small w-icon-button" href="/admin/offers/pdf?id='.(int)$offerId.'" target="_blank" rel="noopener" title="Angebots-PDF öffnen" aria-label="Angebots-PDF öffnen" uk-tooltip><span uk-icon="file-pdf"></span></a>';
-    echo '<a class="uk-button w-block-toolbar-close" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="close"></span> Schließen</a>';
+    echo '<a class="uk-button uk-button-default" href="/admin/offers/show?id='.(int)$offerId.'" title="Schließt die Bearbeitung; nicht gespeicherte Änderungen werden verworfen"><span uk-icon="arrow-left"></span> Zurück zur Übersicht</a>';
     if ($prevId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$prevId.'">← Vorheriger</a>';
     if ($nextId) echo '<a class="uk-button uk-button-default" href="/admin/offers/block-edit/?offer_id='.(int)$offerId.'&id='.(int)$nextId.'">Nächster →</a>';
     if ($isFreightBlock) echo '<a class="uk-button w-primary" href="/admin/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'"><span uk-icon="table"></span> Matrix laden</a>';
+    echo '</div></div></div>';
     if ((int)($block['block_id'] ?? 0) > 0) {
-        echo '<form method="post" action="/admin/offers/block-edit/" style="display:inline" onsubmit="return confirm(&quot;Aktuelle Bausteinvorlage laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Aktuelle Bausteinvorlage laden</button></form>';
+        echo '<details class="wc-accordion uk-margin-bottom"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Bausteinvorlage</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body">';
+        echo '<form method="post" action="/admin/offers/block-edit/" class="uk-margin-remove" onsubmit="return confirm(&quot;Aktuelle Bausteinvorlage laden? Der Inhalt dieses Angebotsbausteins wird durch den aktuellen Vorlagenstand ersetzt. Fortfahren?&quot;);">'.csrf_field().'<input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" name="w_save_action" value="load_current_block_template"><button class="uk-button uk-button-default" name="load_current_block_template" value="1"><span uk-icon="refresh"></span> Aktuelle Bausteinvorlage laden</button></form>';
+        echo '</div></details>';
     }
-    echo '</div></div>';
 
     if ($isFreightBlock) {
         echo '<div class="uk-card uk-card-default uk-card-body w-card uk-margin-bottom"><div class="uk-flex uk-flex-between uk-flex-middle uk-flex-wrap"><div><h3 class="w-section-title uk-margin-remove">Frachtkosten-Matrix laden</h3><p class="w-card-subtitle uk-margin-small-top">Matrix direkt aus diesem Frachtkosten-Baustein öffnen oder vollständig in den Baustein übernehmen.</p></div><a class="uk-button uk-button-default" href="/admin/offers/freight?offer_id='.(int)$offerId.'&block_instance_id='.(int)$blockInstanceId.'">Frachtkosten-Seite öffnen</a></div>';
@@ -200,7 +202,7 @@
         echo '</div>';
     }
 
-    echo '<form method="post" action="/admin/offers/block-edit/" class="w-form-panel">'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.($sentEditOverride?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
+    echo '<form method="post" action="/admin/offers/block-edit/" class="wc-stack wc-stack--vertical" data-block-edit-form>'.csrf_field().'<input type="hidden" name="w_save_action" id="wSaveActionField" value="save"><input type="hidden" name="offer_id" value="'.(int)$offerId.'"><input type="hidden" name="id" value="'.(int)$blockInstanceId.'"><input type="hidden" id="spotOfferCustomerId" value="'.(int)$offerCustomerIdForBlock.'">'.($sentEditOverride?'<input type="hidden" name="confirm_sent_block_edit" value="1">':'').'';
     $positionParts = [];
     try {
         $areaLabel = '';
@@ -226,19 +228,19 @@
         $introLayoutMode = $currentPageBreakMode === 'none' ? 'none' : 'before';
     }
 
-    echo '<div class="w-form-section" data-priority-step="1"><h3 class="w-section-title">Position im Angebot</h3><div class="uk-grid-small" uk-grid>';
-    echo '<div class="uk-width-2-3@m"><label>Struktur</label><div class="uk-input uk-flex uk-flex-middle w-soft">'.e(implode(' → ', $positionParts)).'</div><div class="w-small w-muted">Wird zentral über die Strukturzuordnung des Bausteins gesteuert.</div></div>';
-    echo '<div class="uk-width-1-3@m">';
+    echo '<section class="wc-section" data-priority-step="1"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title">Position im Angebot</h3></div></header><div class="wc-section__body"><div class="wc-form-grid">';
+    echo '<div class="wc-field wc-form-grid__wide"><label for="blockStructure">Struktur</label><output id="blockStructure" class="wc-field__value">'.e(implode(' → ', $positionParts)).'</output></div>';
+    echo '<div class="wc-field wc-form-grid__third">';
     if (\App\Services\OfferPdfDocumentService::isIntroBlock($block)) {
-        echo '<label>Deckblatt / Einleitung im PDF</label><select class="uk-select" name="page_break_mode"><option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option><option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option></select><div class="w-small w-muted">Steuert, ob Deckblatt und Einleitung gemeinsam oder getrennt ausgegeben werden.</div>';
+        echo '<label for="blockPageBreak">Deckblatt / Einleitung im PDF</label><select class="uk-select" id="blockPageBreak" name="page_break_mode"><option value="none"'.selected($introLayoutMode,'none').'>Gemeinsam auf einer Seite (Standard)</option><option value="before"'.selected($introLayoutMode,'before').'>Auf getrennten Seiten</option></select>';
     } else {
-        echo '<label>Seitenumbruch im PDF</label><select class="uk-select" name="page_break_mode">';
+        echo '<label for="blockPageBreak">Seitenumbruch im PDF</label><select class="uk-select" id="blockPageBreak" name="page_break_mode">';
         foreach (\App\Services\OfferBlockPageFlowService::options() as $modeKey=>$modeLabel) { echo '<option value="'.e($modeKey).'"'.selected($currentPageBreakMode,$modeKey).'>'.e($modeLabel).'</option>'; }
-        echo '</select><div class="w-small w-muted">Steuert den Seitenbeginn dieses Bausteins.</div>';
+        echo '</select>';
     }
-    echo '</div></div></div>';
+    echo '</div></div></div></section>';
 
-    echo '<div class="w-form-section"><div class="uk-grid-small" uk-grid>';
+    echo '<div><div class="uk-grid-small" uk-grid>';
     // v198: Seitenhinweis wird nicht mehr aktiv gepflegt. Der vorhandene Wert bleibt technisch erhalten, ist aber kein UI-Feld mehr.
     echo '<input type="hidden" name="page_hint" value="'.e((string)($block['page_hint'] ?? '')).'">';
     $currentAlign = \App\Services\OfferTextAlignmentService::normalize($blockData['text_align'] ?? ($block['default_text_align'] ?? 'left'));
@@ -758,11 +760,11 @@ HTML;
         echo '<div class="uk-width-1-1"><label>Inhaltsvariable</label><textarea class="uk-textarea" rows="2" name="content" readonly>'.e(\App\Services\OfferPaymentTermsService::customerPaymentTermsVariable()).'</textarea><div class="w-small w-muted">Die Variable wird in den Offertbedingungen durch die aktuell gültigen Kundenwerte ersetzt.</div></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } elseif ($isPlainTextEditor) {
-        echo '<div class="uk-width-1-1"><label>Text / Inhalt</label><textarea class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Dieser Text wird als normaler Textbaustein im PDF ausgegeben.</div></div>';
+        echo '<div class="uk-width-1-1"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">Text / Inhalt</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="8" name="content">'.e($block['content']).'</textarea></div></section></div>';
         echo '<input type="hidden" name="post_content" value="'.e((string)($blockData['post_content'] ?? '')).'">';
     } else {
         $introLabel = \App\Services\OfferBlockEditorRegistry::isFuelSurcharge($block) ? 'Einleittext vor der Treibstoffzuschlags-Tabelle' : 'Einleittext';
-        echo '<div class="uk-width-1-1" data-priority-step="2"><label>'.e($introLabel).'</label><textarea class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea><div class="w-small w-muted">Erscheint im PDF vor den bausteinbezogenen Detailinformationen.</div></div>';
+        echo '<div class="uk-width-1-1" data-priority-step="2"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockContent">'.e($introLabel).'</label></h3></div></header><div class="wc-section__body"><textarea id="blockContent" class="uk-textarea js-offer-block-content" rows="5" name="content">'.e($block['content']).'</textarea></div></section></div>';
         $deferStructuredPostContent = true;
     }
     if ($editorKind === 'scale') {
@@ -797,7 +799,7 @@ HTML;
     }
     if ($editorKind === 'intermodal_route') {
         if (!empty($intermodalError)) { echo '<div class="uk-width-1-1"><div class="uk-alert-danger" role="alert">'.e($intermodalError).'</div></div>'; }
-        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, $intermodalConnections ?? [], $countryOptions, isset($intermodalError) ? $_POST : []);
+        echo \App\Services\IntermodalRenderer::formHtml($blockData['intermodal'] ?? $blockData, [], $countryOptions, isset($intermodalError) ? $_POST : [], [], '', $intermodalTerminals ?? [], (int)$offerCustomerIdForBlock);
     }
     if ($editorKind === 'sea_freight') {
         $seaOfferValidUntil = \App\Services\SeaFreightOfferService::validUntilForOffer($pdo, (int)$offerId);
@@ -811,25 +813,25 @@ HTML;
         echo \App\Views\OfferServiceOptionsRenderer::optionsFormHtml($blockData['service_options'] ?? [], 'service', $block, $blockData);
     }
     if ($deferStructuredPostContent) {
-        echo '<div class="uk-width-1-1" data-priority-step="4"><label>Ausleittext</label><textarea class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea><div class="w-small w-muted">Erscheint im PDF nach den bausteinbezogenen Detailinformationen.</div></div>';
+        echo '<div class="uk-width-1-1" data-priority-step="4"><section class="wc-section"><header class="wc-section__header"><div class="wc-section__heading"><h3 class="wc-section__title"><label for="blockPostContent">Ausleittext</label></h3></div></header><div class="wc-section__body"><textarea id="blockPostContent" class="uk-textarea" rows="5" name="post_content">'.e((string)($blockData['post_content'] ?? '')).'</textarea></div></section></div>';
     }
     echo '</div></div>';
 
-    echo '<details class="w-form-section" data-block-details="text-tools"><summary class="w-section-title">Texthilfen &amp; Variablen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
+    echo '<details class="wc-accordion" data-block-details="text-tools"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="file-text" aria-hidden="true"></span><span class="wc-accordion__title">Texthilfen &amp; Variablen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-grid-small" uk-grid>';
     if ($textTemplates) {
-        echo '<div class="uk-width-1-1"><div class="uk-card uk-card-default uk-card-body"><label><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select"><option value="">Mustertext wählen …</option>';
+        echo '<div class="uk-width-1-1"><div><label for="blockTextTemplate"><strong>Mustertext einfügen</strong></label><div class="w-small w-muted uk-margin-small-bottom">'.e($templateTargetHint).'</div><div class="uk-grid-small" uk-grid><div class="uk-width-expand"><select class="uk-select js-text-template-select" id="blockTextTemplate"><option value="">Mustertext wählen …</option>';
         foreach ($textTemplates as $tpl) { echo '<option value="'.(int)$tpl['id'].'" data-content="'.e((string)$tpl['content']).'">'.e($tpl['title']).' · '.e(\App\Services\OfferTextTemplateService::freightTypes()[$tpl['freight_type']] ?? $tpl['freight_type']).'</option>'; }
         echo '</select></div><div class="uk-width-auto"><button type="button" class="uk-button uk-button-default js-insert-text-template">Text einfügen</button></div></div><div class="w-small w-muted uk-margin-small-top">Mustertexte werden unter Einstellungen → Mustertexte administriert.</div></div></div>';
     }
     echo '<div class="uk-width-1-1"><strong>Variablen für Textbereiche</strong><div class="uk-margin-small-top">'; $chips=[]; foreach($globalVariables as $gv){ $chips[]='<code>{'.e($gv['variable_key']).'}</code>'; } foreach($systemVariableChips as $chip){ $chips[]='<code>'.e($chip).'</code>'; } echo implode(' ', array_unique($chips)).'</div></div>';
-    echo '</div></details>';
+    echo '</div></div></details>';
 
-    echo '<details class="w-form-section" data-block-details="advanced-settings"><summary class="w-section-title">Weitere Einstellungen</summary><div class="uk-grid-small uk-margin-top" uk-grid>';
-    echo '<div class="uk-width-1-1"><label>Bausteintitel</label><input class="uk-input" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
-    echo '<div class="uk-width-1-1"><label>PDF-Textausrichtung</label><select class="uk-select" name="text_align">';
+    echo '<details class="wc-accordion" data-block-details="advanced-settings"><summary class="wc-accordion__summary"><span class="wc-accordion__icon" uk-icon="settings" aria-hidden="true"></span><span class="wc-accordion__title">Weitere Einstellungen</span><span class="wc-accordion__chevron" uk-icon="chevron-down" aria-hidden="true"></span></summary><div class="wc-accordion__body"><div class="uk-grid-small" uk-grid>';
+    echo '<div class="uk-width-1-2@m"><label for="blockTitle">Bausteintitel</label><input class="uk-input" id="blockTitle" name="title" value="'.e($block['title']).'" placeholder="z.B. Frachtmatrix Österreich 2026"><div class="w-small w-muted">Erscheint unter der Bausteinbezeichnung in der Angebotsübersicht und wird für PDF/Inhaltsverzeichnis vorbereitet.</div></div>';
+    echo '<div class="uk-width-1-2@m"><label for="blockTextAlign">PDF-Textausrichtung</label><select class="uk-select" id="blockTextAlign" name="text_align">';
     foreach (\App\Services\OfferTextAlignmentService::options() as $alignKey=>$alignLabel) { echo '<option value="'.e($alignKey).'"'.selected($currentAlign,$alignKey).'>'.e($alignLabel).'</option>'; }
     echo '</select><div class="w-small w-muted">Gilt für den gesamten freien Text dieses Bausteins.</div></div>';
-    echo '</div></details>';
+    echo '</div></div></details>';
 
     if (($block['block_code'] ?? '') === 'surcharge.svs' && function_exists('svs_scale_ready') && svs_scale_ready()) {
         $svsRows = $pdo->query('SELECT * FROM offer_svs_insurance_scale WHERE is_active=1 ORDER BY sort_order,id')->fetchAll();

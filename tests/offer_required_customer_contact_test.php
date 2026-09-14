@@ -40,9 +40,21 @@ same('Nachher',$pdo->query('SELECT title FROM offers')->fetchColumn());
 $before=$pdo->query('SELECT * FROM offers')->fetchAll();
 $create=new App\Services\OfferCustomerContactCreateService();
 foreach([['last_name'=>''],['last_name'=>'Name','email'=>'invalid'],['last_name'=>'Name','customer_address_id'=>2]] as $bad){
-    try{$create->save($pdo,1,$bad,7);throw new RuntimeException('Invalid creation accepted');}catch(InvalidArgumentException $e){}
+    try{$create->save($pdo,1,['salutation'=>'herr']+$bad,7);throw new RuntimeException('Invalid creation accepted');}catch(InvalidArgumentException $e){}
 }
-$new=$create->save($pdo,1,['offer_id'=>1,'first_name'=>'Jörg','last_name'=>'Müller','email'=>' joerg@example.test '],7);
+$contactsBefore=$pdo->query('SELECT * FROM customer_contacts')->fetchAll();
+foreach ([[], ['salutation'=>''], ['salutation'=>'  '], ['salutation'=>'unknown'], ['salutation'=>['herr']], ['salutation'=>false]] as $bad) {
+    try {
+        $create->save($pdo,1,$bad+['first_name'=>'Jörg','last_name'=>'Müller','email'=>'joerg@example.test'],7);
+        throw new RuntimeException('Missing or invalid salutation accepted');
+    } catch (InvalidArgumentException $e) { same('Bitte eine Anrede auswählen.',$e->getMessage()); }
+    same($contactsBefore,$pdo->query('SELECT * FROM customer_contacts')->fetchAll());
+}
+foreach (['frau','herr','divers',' HERR '] as $salutation) {
+    $contact=$create->save($pdo,1,['salutation'=>$salutation,'last_name'=>'Müller'],7);
+    same(strtolower(trim($salutation)),$pdo->query('SELECT salutation FROM customer_contacts WHERE id='.$contact)->fetchColumn());
+}
+$new=$create->save($pdo,1,['salutation'=>'herr','offer_id'=>1,'first_name'=>'Jörg','last_name'=>'Müller','email'=>' joerg@example.test '],7);
 $row=$pdo->query('SELECT * FROM customer_contacts WHERE id='.$new)->fetch();same('Müller',$row['last_name']);same('joerg@example.test',$row['email']);same(1,$row['is_offer_contact']);
 same($before,$pdo->query('SELECT * FROM offers')->fetchAll());
 echo "required offer customer contact tests passed\n";

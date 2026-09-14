@@ -81,6 +81,7 @@ final class DesignSettingsController extends AbstractController
         'main_logo', 'main_logo_dark', 'main_icon', 'site_favicon', 'login_background_image',
         'offer_letterhead_pdf', 'cooperation_letterhead_pdf', 'report_letterhead_pdf',
         'pdf_destination_pickup_icon_asset', 'pdf_destination_delivery_icon_asset',
+        'pdf_intermodal_truck_icon_asset', 'pdf_intermodal_train_icon_asset',
     ];
 
     public function index(): string
@@ -182,7 +183,7 @@ final class DesignSettingsController extends AbstractController
             $this->saveDesignSettings($pdo);
             $this->saveOfferSettings($pdo);
             $this->saveBrandingUploads($pdo, $errors);
-            $this->saveDestinationIcons($pdo, $errors);
+            $this->savePdfIcons($pdo, $errors);
             $this->saveLetterheads($pdo, $errors);
             $this->saveCustomerDocumentLetterhead($errors);
 
@@ -507,12 +508,15 @@ final class DesignSettingsController extends AbstractController
     }
 
     /** @param list<string> $errors */
-    private function saveDestinationIcons(PDO $pdo, array &$errors): void
+    private function savePdfIcons(PDO $pdo, array &$errors): void
     {
         $definitions = [
             'pdf_destination_pickup_icon_file' => ['pdf_destination_pickup_icon_asset', 'Destinationen-Icon Abholung / ausgehend'],
             'pdf_destination_delivery_icon_file' => ['pdf_destination_delivery_icon_asset', 'Destinationen-Icon Lieferung / eintreffend'],
         ];
+        foreach (\App\Services\IntermodalDiagramAssetService::DEFINITIONS as $definition) {
+            $definitions[$definition['file']]=[$definition['asset'],$definition['label']];
+        }
         foreach ($definitions as $fileKey => [$assetKey, $label]) {
             $this->storeUpload($pdo, $fileKey, $assetKey, 'icon', $label, 'destination-icons', ['svg', 'png', 'jpg', 'jpeg', 'webp'], 1024 * 1024, $errors);
         }

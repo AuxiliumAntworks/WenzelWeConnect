@@ -383,6 +383,37 @@
 }
 
 /* Formulare. */
+/* Gemeinsames Formularraster: Labels, Felder und Hilfetexte bleiben pro
+   Zeile bündig, auch wenn ein Label über mehrere Zeilen läuft. */
+.wc-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wc-gap-field);
+  min-width: 0;
+}
+.wc-form-grid > * { min-width: 0; }
+.wc-form-grid > .wc-field { grid-row: span 3; grid-template-rows: subgrid; }
+.wc-form-grid :where(input, select, textarea) { min-width: 0; width: 100%; }
+.wc-form-grid :where(label, output, .wc-field__help) { overflow-wrap: anywhere; }
+.wc-field__value {
+  display: flex;
+  align-items: center;
+  min-height: var(--wc-control-height);
+  padding: var(--wc-space-2) var(--wc-space-3);
+  border: 1px solid var(--wc-color-border);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface-muted);
+  line-height: var(--wc-line-height-normal);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 50rem) {
+  .wc-form-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .wc-form-grid > * { grid-column: span 6; }
+  .wc-form-grid > .wc-form-grid__third { grid-column: span 4; }
+  .wc-form-grid > .wc-form-grid__wide { grid-column: span 8; }
+  .wc-form-grid > .wc-form-grid__full { grid-column: 1 / -1; }
+}
+
 .wc-field {
   display: grid;
   gap: var(--wc-space-2);
@@ -1051,6 +1082,8 @@
   font-size: var(--wc-font-size-sm);
   line-height: var(--wc-line-height-normal);
 }
+
+.wc-section__title > label { font: inherit; color: inherit; }
 
 .wc-section__body {
   min-width: 0;
@@ -1972,6 +2005,42 @@
 
 .wc-stack { display: flex; flex-wrap: wrap; gap: var(--wc-space-3); align-items: center; }
 .wc-stack--vertical { display: grid; gap: var(--wc-space-4); align-items: initial; }
+.wc-stack--vertical > .wc-accordion + .wc-accordion { margin-top: 0; }
+
+/* Gemeinsame Bausteinaktionen: bestehende Reihenfolge und Farbsemantik,
+   mit zentralen Tokens und ohne dekorative Unschärfe. */
+.wc-design-system .w-block-save-dock {
+  gap: var(--wc-gap-block);
+  padding: var(--wc-gap-block);
+  margin-top: 0;
+  border-color: var(--wc-color-border);
+  border-radius: var(--wc-radius-sm);
+  background: var(--wc-color-surface);
+  box-shadow: var(--wc-shadow-sm);
+  backdrop-filter: none;
+}
+.wc-design-system .w-block-save-dock__info { gap: var(--wc-gap-inline); }
+.wc-design-system .w-block-action {
+  --wc-button-background-color: var(--wc-block-action-color);
+  --wc-button-border-color: var(--wc-block-action-color);
+  --wc-button-text-color: var(--wc-block-action-text, var(--wc-action-on-negative));
+  --wc-button-hover-background-color: color-mix(in srgb, var(--wc-block-action-color) 85%, var(--wc-color-dark));
+  --wc-button-hover-border-color: var(--wc-button-hover-background-color);
+  --wc-button-hover-text-color: var(--wc-button-text-color);
+  overflow-wrap: anywhere;
+}
+.wc-design-system .w-block-action--close { --wc-block-action-color: var(--wc-color-danger); }
+.wc-design-system .w-block-action--save { --wc-block-action-color: var(--wc-color-info); }
+.wc-design-system .w-block-action--overview { --wc-block-action-color: var(--wc-color-warning); }
+.wc-design-system .w-block-action--next { --wc-block-action-color: var(--wc-color-dark); }
+.wc-design-system .w-block-action--finish {
+  --wc-block-action-color: var(--wc-action-positive);
+  --wc-block-action-text: var(--wc-action-on-positive);
+}
+.wc-design-system .w-block-action:focus-visible {
+  outline: var(--wc-button-focus-width) solid var(--wc-button-focus-color);
+  outline-offset: var(--wc-space-1);
+}
 
 .wc-rule-list {
   display: grid;
@@ -3148,6 +3217,7 @@
 }
 
 .wc-design-system .wc-file-picker__button {
+  box-sizing: border-box;
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;

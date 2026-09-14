@@ -64,6 +64,10 @@ final class OfferDocumentService
             $dateComparison=strcmp((string)($right['created_at'] ?? ''),(string)($left['created_at'] ?? ''));
             return $dateComparison!==0?$dateComparison:((int)($right['id'] ?? 0)<=> (int)($left['id'] ?? 0));
         });
+        $mapStorage=new AddressMapSnapshotService();
+        $addressMapsReady=AddressMapSnapshotService::ready($pdo);
+        $customerAddressMaps=Auth::can('customers.view')?$mapStorage->forCustomer($pdo,(int)$documentOffer['customer_id']):[];
+        $offerAddressMaps=$mapStorage->forOffer($pdo,$offerId);
         echo (new ViewRenderer())->render('offers/documents',get_defined_vars());
     }
 

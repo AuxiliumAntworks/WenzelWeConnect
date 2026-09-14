@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480">
+ <title>Intermodal: Beladestelle – LKW – Startterminal – Bahn – Zielterminal – LKW – Entladestelle</title>
+ <desc>Gestaltungsvorschlag für das Angebots-PDF. Vier Kreise auf einer waagerechten Linie; LKW-, Lok- und LKW-Symbol kennzeichnen die drei Abschnitte. Beispieldaten, keine geografische Streckendarstellung.</desc>
+ <defs>
+  <g id="truck" fill="white" stroke="#111429" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M-29 8V-14H7V8M7-8H20L29 2V13H23M-29 13H-23M-13 13H13M7-8V13"/>
+   <path d="M12-4H18L24 3H12Z" fill="#f7f8fa"/>
+   <circle cx="-18" cy="13" r="5"/><circle cx="18" cy="13" r="5"/>
+  </g>
+  <g id="train" fill="white" stroke="#111429" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+   <path d="M-25 9V-12H12L27 4V11H-25Z"/>
+   <path d="M9-8H11L20 2H9ZM-18-6H-10V1H-18ZM-4-6H3V1H-4Z" fill="#f7f8fa"/>
+   <path d="M-7-12L0-20L9-12M-2-21H9M-30 23H32M-23 20L-26 26M-9 20L-12 26M5 20L2 26M19 20L16 26"/>
+   <circle cx="-16" cy="13" r="4"/><circle cx="14" cy="13" r="4"/>
+  </g>
+ </defs>
+ <rect width="1440" height="480" fill="white"/>
+ <g font-family="Arial, Helvetica, sans-serif" fill="#111429">
+  <text x="64" y="52" font-size="13" letter-spacing="1.7" fill="#667085">GESTALTUNGSVORSCHLAG · BEISPIELDATEN</text>
+  <text x="64" y="100" font-size="29" font-weight="700">FTL intermodal</text>
+  <text x="64" y="133" font-size="17" fill="#667085">Transportablauf</text>
+  <path d="M64 158H1376" stroke="#e4e7ec"/>
+  <g text-anchor="middle" font-size="16" fill="#667085">
+   <text x="328" y="211">Vorlauf Straße</text>
+   <text x="720" y="211">Hauptlauf Schiene</text>
+   <text x="1112" y="211">Nachlauf Straße</text>
+  </g>
+  <g fill="none" stroke-linecap="round" stroke-width="3">
+   <path d="M152 270H484" stroke="#111429"/>
+   <path d="M536 270H884" stroke="#82bc21" stroke-width="4"/>
+   <path d="M936 270H1268" stroke="#111429"/>
+   <path d="M473 264L484 270L473 276M1257 264L1268 270L1257 276" stroke="#111429"/>
+   <path d="M873 264L884 270L873 276" stroke="#82bc21"/>
+  </g>
+  <g fill="white"><rect x="280" y="242" width="96" height="56"/><rect x="672" y="236" width="96" height="64"/><rect x="1064" y="242" width="96" height="56"/></g>
+  <use href="#truck" transform="translate(328 264)"/>
+  <use href="#train" transform="translate(720 261)"/>
+  <use href="#truck" transform="translate(1112 264)"/>
+  <g fill="white" stroke="#111429" stroke-width="3">
+   <circle cx="136" cy="270" r="16"/><circle cx="520" cy="270" r="16"/>
+   <circle cx="920" cy="270" r="16"/><circle cx="1284" cy="270" r="16"/>
+  </g>
+  <g fill="#82bc21"><circle cx="520" cy="270" r="5"/><circle cx="920" cy="270" r="5"/></g>
+  <g text-anchor="middle">
+   <g font-size="17" font-weight="700">
+    <text x="136" y="328">Beladestelle</text><text x="520" y="328">Terminal Vorlauf</text>
+    <text x="920" y="328">Terminal Nachlauf</text><text x="1284" y="328">Entladestelle</text>
+   </g>
+   <g font-size="16">
+    <text x="136" y="358">Kundenadresse</text><text x="520" y="358">CCG Werndorf</text>
+    <text x="920" y="358">Wiencont</text><text x="1284" y="358">Empfängeradresse</text>
+   </g>
+   <g font-size="15" fill="#667085">
+    <text x="136" y="384">AT · Graz</text><text x="520" y="384">AT · Werndorf</text>
+    <text x="920" y="384">AT · Wien</text><text x="1284" y="384">AT · Wien</text>
+   </g>
+  </g>
+  <path d="M64 418H1376" stroke="#e4e7ec"/>
+  <text x="64" y="449" font-size="14" fill="#667085">Schematischer Transportablauf · Darstellung nicht maßstabsgetreu</text>
+ </g>
+</svg>

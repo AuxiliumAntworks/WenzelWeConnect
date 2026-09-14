@@ -868,8 +868,11 @@ final class OfferController extends AbstractController
 
         $editorKind = \App\Services\OfferBlockEditorRegistry::kind($block);
         $intermodalConnections = [];
+        $intermodalTerminals = [];
+        $intermodalCustomerAddresses = [];
+        $intermodalCustomerAddressError = '';
         if ($editorKind === 'intermodal_route') {
-            $intermodalConnections = (new \App\Services\IntermodalConnectionService())->options($pdo);
+            $intermodalTerminals = \App\Services\IntermodalQuickEntryService::terminals($pdo);
             if (isset($intermodalError)) {
                 $blockData['intermodal'] = \App\Services\IntermodalBlockService::formData($blockData['intermodal'] ?? $blockData, $_POST);
             }

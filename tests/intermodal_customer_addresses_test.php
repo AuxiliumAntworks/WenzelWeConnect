@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/mail_communication_bootstrap.php';
+use App\Services\SpotPriceRequestService;
+use App\Services\IntermodalRenderer;
+use App\Services\IntermodalOfferService;
+$pdo=mailFixture();
+$pdo->exec('CREATE TABLE customers (id INTEGER PRIMARY KEY,name TEXT,legal_name TEXT,main_customer_number TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT,status TEXT)');
+$pdo->exec("INSERT INTO customers VALUES(7,'Müller & Söhne','Müller','7','Straße 7','01234','Graz','AT','active'),(8,'Fremder Kunde','Fremder','8','Weg 8','1000','Wien','AT','active')");
+$pdo->exec('CREATE TABLE customer_addresses (id INTEGER PRIMARY KEY,customer_id INTEGER,address_type TEXT,label TEXT,name TEXT,street TEXT,zip TEXT,city TEXT,country_code TEXT,is_default INTEGER)');
+$pdo->exec("INSERT INTO customer_addresses VALUES(1,7,'branch','Niederlassung Süd','','Hafenstraße 1','2000','Ort','AT',1),(2,7,'loading','Ladeadresse','Ladestelle <Süd>','Weg 2','8000','Graz','AT',0),(3,8,'branch','Fremde Niederlassung','','Fremdweg','1000','Wien','AT',0)");
+$addresses=SpotPriceRequestService::customerMasterAddresses($pdo,7);
+mailSame(3,count($addresses),'Main, branch and loading address of offer customer');
+mailSame([],SpotPriceRequestService::customerMasterAddresses($pdo,0),'No customer does not enumerate global addresses');
+mailCheck(!str_contains(json_encode($addresses),'Fremd'),'Other customers excluded');
+mailSame('01234',$addresses[0]['zip'],'Leading zero remains text');
+$addresses[0]['email']='never-embedded@example.test';
+$html=IntermodalRenderer::formHtml(IntermodalOfferService::emptyData(),[],['AT'=>'Österreich'],[],$addresses);
+mailCheck(!str_contains($html,'never-embedded'),'Only required address fields enter takeover payload');
+mailCheck(!str_contains($html,'<Süd>'),'Names safely escaped');
+mailCheck(str_contains($html,'js-spot-load-customer-address'),'Uses the shared FTL address selection');
+$html=IntermodalRenderer::formHtml(IntermodalOfferService::emptyData(),[],[],[],[], '', [], 7);
+mailCheck(str_contains($html,'id="spotOfferCustomerId" value="7"'),'Server-resolved offer customer feeds the shared FTL lookup');
+mailCheck(str_contains($html,'/admin/offers/price-requests/customer-master-address?'),'Existing authorized FTL customer address endpoint reused');
+echo "intermodal customer address tests passed\n";

@@ -18,6 +18,15 @@ final class SystemCronController extends AbstractController
     public function mssqlAddressJobs(): never { $this->run(fn(): array=>$this->service()->mssqlAddressJobs(),null,true); }
     public function address0BmdImport(): never { $this->run(fn(): array=>$this->service()->address0BmdImport(),'address0_bmd_import'); }
     public function contactDataCompletion(): never { $this->run(fn(): array=>$this->service()->contactDataCompletion(),'contact_data_completion',true); }
+    public function tenderPortalReminders(): never
+    {
+        $this->run(function(): array {
+            $result=(new \App\Services\TenderPortalReminderService())->run(Database::pdo());
+            $status=!empty($result['migration_required'])?'migration_required':($result['failed']>0?'partial':'ok');
+            \wenzel_cron_status_record('tender_portal_reminders',['status'=>$status]+$result);
+            return ['ok'=>true,'status'=>$status]+$result;
+        },'tender_portal_reminders',true);
+    }
     public function salesReminders(): never { $this->run(fn(): array=>$this->service()->salesReminders()); }
 
     public function monthlyVatProgress(): never

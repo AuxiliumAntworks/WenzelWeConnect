@@ -1,0 +1,10 @@
+/* Anchor the shared offer picker to its input inside the portal form subgrid. */
+[data-portal-customer] .w-offer-live-results {
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+}
+[data-portal-customer] .w-offer-live-result__title,
+[data-portal-customer] .w-offer-live-result__meta {
+    display: block;
+}

@@ -1,0 +1,28 @@
+-- Customer-linked tender portals and recurring login reminders.
+CREATE TABLE IF NOT EXISTS tender_portals (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    name VARCHAR(180) NOT NULL,
+    url VARCHAR(2048) NOT NULL,
+    username VARCHAR(255) NOT NULL DEFAULT '',
+    password_encrypted MEDIUMTEXT NULL,
+    responsible_user_id BIGINT UNSIGNED NOT NULL,
+    login_interval_days INT UNSIGNED NULL,
+    next_login_due DATE NULL,
+    last_login_at DATETIME NULL,
+    last_login_by BIGINT UNSIGNED NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    revision INT UNSIGNED NOT NULL DEFAULT 1,
+    mail_sent_for DATE NULL,
+    mail_sent_at DATETIME NULL,
+    mail_claim_token VARCHAR(64) NULL,
+    mail_retry_at DATETIME NULL,
+    mail_error VARCHAR(255) NULL,
+    created_by BIGINT UNSIGNED NOT NULL,
+    updated_by BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NOT NULL,
+    INDEX idx_tender_portal_customer (customer_id),
+    INDEX idx_tender_portal_due (is_active,next_login_due),
+    INDEX idx_tender_portal_responsible (responsible_user_id,is_active,next_login_due)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

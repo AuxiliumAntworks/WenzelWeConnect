@@ -24,6 +24,7 @@ final class DashboardController extends AbstractController
         $dashboard['greetingData'] = \App\Services\DashboardGreetingPageService::data($pdo, $user);
         $dashboard['holidayRows'] = \App\Services\EuropeanHolidayService::upcoming($pdo, 30, 14);
         $dashboard['holidaysReady'] = \App\Services\EuropeanHolidayService::tableReady($pdo);
+        $dashboard['portalLoginReminders']=Auth::can('tenders.view')?(new \App\Services\TenderPortalService())->dueForUser($pdo,$userId):[];
         echo $this->render('dashboard/index',$dashboard);
     }
 }

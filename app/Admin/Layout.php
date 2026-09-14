@@ -448,6 +448,9 @@ final class Layout
             ['/admin/tools/european-holidays', 'Europäische Feiertage', 'calendar'],
             ['/admin/tools/route-distance', 'Entfernungsberechnung', 'world'],
         ];
+        if (Auth::can('customers.view')) {
+            $toolItems[] = ['/admin/tools/address-map', 'Adresskarte', 'location'];
+        }
         if (Auth::can('transport.manage')) {
             $toolItems[] = ['/admin/tools/transport-vehicles', 'Transportverwaltung', 'settings'];
         }
@@ -479,6 +482,7 @@ final class Layout
         $tenderStatuses = class_exists(\App\Services\TenderCatalogService::class) ? \App\Services\TenderCatalogService::statuses(false) : [];
         $tenderItems = [
             ['/admin/tenders', 'Alle Ausschreibungen', 'file-text'],
+            ['/admin/tenders/portals', 'Portalliste', 'link'],
             ['/admin/tenders?status=price_requests', (string)($tenderStatuses['price_requests'] ?? 'Preisabfrage läuft'), 'comments'],
             ['/admin/tenders?status=approval', (string)($tenderStatuses['approval'] ?? 'Zur Freigabe gesendet'), 'check'],
             ['/admin/tenders/create', 'Neue Ausschreibung', 'plus-circle'],

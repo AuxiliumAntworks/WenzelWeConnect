@@ -57,6 +57,11 @@ final class IntermodalSettingsController extends AbstractController
                     $id=$service->saveSegment($pdo,$post,$upload,(int)\current_user_id());$kind='segment';
                 } elseif (($post['action'] ?? '')==='connection') {
                     $id=$service->saveConnection($pdo,$post,(int)\current_user_id());$kind='connection';
+                } elseif (($post['action'] ?? '')==='generate_connections') {
+                    $result=(new \App\Services\IntermodalConnectionGenerationService())->generate($pdo,(int)\current_user_id());
+                    Audit::log('intermodal.connections.generated',\current_user_id(),'offer_intermodal_connections',null,$result);
+                    $_SESSION['intermodal_generation_result']=$result;
+                    $this->redirect('/admin/settings/intermodal#connections');
                 } elseif (($post['action'] ?? '')==='services') {
                     $profile=strtolower(trim((string)($post['intermodal_rail_router_profile'] ?? '')));
                     if ($profile!=='' && !preg_match('/^[a-z_]{1,30}$/',$profile)) { throw new DomainException('Ungültiges Bahn-Router-Profil (nur Kleinbuchstaben und _).'); }
@@ -82,8 +87,10 @@ final class IntermodalSettingsController extends AbstractController
                 foreach ($segments as $row) { if ((int)$row['id']===(int)($post['id'] ?? 0)) { $storedJson=(string)($row['geometry_json'] ?? '[]'); } }
                 $segment['geometry_json']=IntermodalConnectionService::editorPreviewGeometry((string)($post['geometry_geojson'] ?? ''), $storedJson);
             }
-            else { $connection=$post+['is_active'=>0];$connection['segment_ids_json']=json_encode($post['segment_ids'] ?? []); }
+            elseif (($post['action'] ?? '')==='connection') { $connection=$post+['is_active'=>0];$connection['segment_ids_json']=json_encode($post['segment_ids'] ?? []); }
         }
+        $generationResult=$_SESSION['intermodal_generation_result'] ?? null;
+        unset($_SESSION['intermodal_generation_result']);
         $templates=IntermodalConnectionService::templates();
         $availableConnectionIds=array_column($service->options($pdo),'id');
         $serviceSettings=[

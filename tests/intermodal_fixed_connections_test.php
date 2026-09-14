@@ -79,7 +79,7 @@ $still=$block->saveData($pdo,$data,$off,$geocode);must($still['rail_connection']
 rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),$post,$geocode),'inaktiv');
 $form=Renderer::formHtml($data,[['id'=>$c,'name'=>'Süd → Nord','terminals'=>$snapshot['terminals']]],['AT'=>'Österreich']);
 must(!str_contains($form,'name="intermodal_pickup_latitude"')&&!str_contains($form,'name="intermodal_road_to_rail_terminal_id"'),'No coordinate or arbitrary terminal fields');
-must(str_contains($form,'name="intermodal_show_map_pdf"')&&str_contains($form,'name="intermodal_connection_id"'),'Required form controls');
+must(str_contains($form,'name="intermodal_ftl_quick_present"')&&str_contains($form,'[from_terminal_id]'),'Required form controls');
 $oldData=$data;unset($oldData['rail_connection']);$oldPost=$off;$oldPost['intermodal_connection_id']=0;
 $legacySaved=$block->saveData($pdo,$oldData,$oldPost,$geocode);
 must($legacySaved['show_map_pdf']===false && $legacySaved['stops']['road_to_rail']['terminal_id']===1,'Legacy terminal assignments preserved when toggling PDF map');
@@ -123,4 +123,25 @@ must($functionalData['rail_connection']['segments'][0]['status']==='functional',
 $service->saveSegment($pdo,array_replace($functionalPost,['id'=>$functional,'revision'=>3]), '',7);
 $pdo->exec('UPDATE offer_intermodal_rail_segments SET is_active=0 WHERE id='.(int)$functional);
 must(!in_array($functionalConnection,array_column($service->options($pdo),'id'),true),'Inactive functional section remains unavailable');
+
+// Terminal-first selection resolves a unique directed route without a posted connection ID.
+$pair=['intermodal_from_terminal_id'=>'1','intermodal_to_terminal_id'=>'3','intermodal_connection_id'=>''];
+$automatic=$block->saveData($pdo,Offer::emptyData(),$pair,fn()=>['ok'=>false]);
+must($automatic['rail_connection']['id']===$c,'Unique terminal pair resolves server-side, including intermediate terminals');
+must(array_column($automatic['rail_connection']['terminals'],'terminal_id')===[1,2,3],'Automatic selection preserves full itinerary');
+rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),array_replace($pair,['intermodal_to_terminal_id'=>1]),fn()=>['ok'=>false]),'unterschiedliche');
+rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),array_replace($pair,['intermodal_from_terminal_id'=>3,'intermodal_to_terminal_id'=>1]),fn()=>['ok'=>false]),'keine verwendbare');
+rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),array_replace($pair,['intermodal_connection_id'=>$nearbyConnection]),fn()=>['ok'=>false]),'passt nicht');
+$alternative=$service->saveConnection($pdo,['name'=>'Alternativer Verlauf','segment_ids'=>[$a,$b],'is_active'=>1],7);
+rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),$pair,fn()=>['ok'=>false]),'Mehrere');
+$chosen=$block->saveData($pdo,Offer::emptyData(),array_replace($pair,['intermodal_connection_id'=>$alternative]),fn()=>['ok'=>false]);
+must($chosen['rail_connection']['id']===$alternative,'Explicit matching alternative accepted');
+$pdo->exec('UPDATE offer_intermodal_connections SET is_active=0 WHERE id='.(int)$alternative);
+$pdo->exec('UPDATE offer_intermodal_connections SET is_active=0 WHERE id='.(int)$c);
+$preserved=$block->saveData($pdo,$data,array_replace($pair,['intermodal_connection_id'=>$c]),fn()=>['ok'=>false]);
+must($preserved['rail_connection']===$snapshot,'Terminal-first saving preserves archived offer snapshot exactly');
+rejects(fn()=>$block->saveData($pdo,Offer::emptyData(),$pair,fn()=>['ok'=>false]),'keine verwendbare');
+rejects(fn()=>$block->saveData($pdo,$data,array_replace($pair,['intermodal_connection_id'=>$c,'intermodal_refresh_connection'=>1]),fn()=>['ok'=>false]),'aktive');
+$legacyPair=$block->saveData($pdo,$oldData,array_replace($pair,['intermodal_connection_id'=>'0']),fn()=>['ok'=>false]);
+must(empty($legacyPair['rail_connection']['id']) && $legacyPair['stops']['road_to_rail']['terminal_id']===1,'Existing legacy pair preserved, never invented for new offers');
 echo "intermodal fixed connections tests passed\n";

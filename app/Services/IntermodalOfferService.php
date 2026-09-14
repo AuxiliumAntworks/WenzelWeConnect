@@ -88,7 +88,7 @@ final class IntermodalOfferService
                 'category_id'=>$cat ?: null,
                 'code'=>'intermodal.delivery',
                 'name'=>'Intermodale Zustellung',
-                'description'=>'Strukturierter Logistik-Baustein mit vier Stationen, zentral gepflegten Umschlagplätzen und PDF-Landkarte mit Straße-/Schiene-Segmenten.',
+                'description'=>'FTL-Komplettladung mit Abhol- und Zustellstellen, Trailer, Beladung und Preisen; ergänzt um feste Terminals für den Bahnabschnitt und eine optionale PDF-Karte.',
                 'block_type'=>'custom',
                 'group_code'=>'intermodal_delivery',
                 'sector_code'=>'rail',
@@ -242,4 +242,3 @@ final class IntermodalOfferService
         return ['DE'=>'Deutschland','AT'=>'Österreich','PL'=>'Polen','RS'=>'Serbien'];
     }
 }
-

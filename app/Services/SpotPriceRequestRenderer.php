@@ -105,7 +105,7 @@ final class SpotPriceRequestRenderer
         return $html.'</div></div>';
     }
 
-    public static function ftlRelationHtml(string $relationIndex, array $relation = [], bool $includePrice = true): string {
+    public static function ftlRelationHtml(string $relationIndex, array $relation = [], bool $includePrice = true, ?array $terminals = null): string {
         $loading = \App\Services\FreightLoadingTypeService::normalize((string)($relation['loading_type'] ?? 'side'));
         $loadingOther = trim((string)($relation['loading_type_other'] ?? ''));
         $base = 'spot_request_ftl_relations['.$relationIndex.']';
@@ -120,17 +120,18 @@ final class SpotPriceRequestRenderer
             .'</div>';
         $html .= '<div class="uk-grid-small uk-margin-small-top" uk-grid><div class="uk-width-1-6@m"><label>Anzahl</label><input class="uk-input uk-text-right" name="'.e($base).'[quantity]" value="'.e((string)($relation['quantity'] ?? '1')).'"></div><div class="'.$fieldWidth.'"><label>Trailer</label><input class="uk-input" name="'.e($base).'[trailer]" value="'.e((string)($relation['trailer'] ?? 'Standard-Planentrailer')).'"></div><div class="'.$fieldWidth.'"><label>Beladung</label><select class="uk-select js-ftl-loading-type" name="'.e($base).'[loading_type]"><option value="define"'.selected($loading,'define').'>nicht definiert</option><option value="side"'.selected($loading,'side').'>seitliche Beladung</option><option value="rear"'.selected($loading,'rear').'>Heckbeladung</option><option value="side_rear"'.selected($loading,'side_rear').'>Seiten- und Heckbeladung möglich</option><option value="crane"'.selected($loading,'crane').'>Kranbeladung</option><option value="other"'.selected($loading,'other').'>Sonstiges</option></select></div>'.$priceField.'<div class="uk-width-1-1 js-ftl-loading-other"'.($loading === 'other' ? '' : ' hidden').'><label>Beladung – Beschreibung</label><input class="uk-input" name="'.e($base).'[loading_type_other]" value="'.e($loadingOther).'" placeholder="Beladungsart beschreiben"></div><div class="uk-width-1-1"><label>Beschreibung</label><input class="uk-input" name="'.e($base).'[description]" value="'.e((string)($relation['description'] ?? '')).'"></div></div>';
         $html .= '<div class="w-spot-relation-options uk-margin-small-top"><input type="hidden" name="'.e($base).'[adr]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[adr]" value="1"'.(!empty($relation['adr']) && (string)$relation['adr']==='1'?' checked':'').'> ADR</label><input type="hidden" name="'.e($base).'[b2c]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[b2c]" value="1"'.(!empty($relation['b2c']) && (string)$relation['b2c']==='1'?' checked':'').'> B2C</label><input type="hidden" name="'.e($base).'[aviso]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[aviso]" value="1"'.(!empty($relation['aviso']) && (string)$relation['aviso']==='1'?' checked':'').'> Aviso</label><input type="hidden" name="'.e($base).'[pallet_exchange]" value="0"><label><input class="uk-checkbox" type="checkbox" name="'.e($base).'[pallet_exchange]" value="1"'.(!empty($relation['pallet_exchange']) && (string)$relation['pallet_exchange']==='1'?' checked':'').'> Lademitteltausch</label></div>';
+        if ($terminals !== null) { $html .= (new \App\Views\ViewRenderer())->render('intermodal/terminal-fields', ['base'=>$base, 'relation'=>$relation, 'terminals'=>$terminals]); }
         return $html.'</div>';
     }
 
-    public static function ftlFormHtml(array $relations = [], bool $includePrice = true): string {
+    public static function ftlFormHtml(array $relations = [], bool $includePrice = true, ?array $terminals = null): string {
         if (!$relations) { $relations = [['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side']]; }
         $hint = $includePrice
             ? 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger, Anzahl, Trailerdaten und Positionspreis. Der Gesamtpreis ergibt sich aus Anzahl mal Positionspreis.'
             : 'Jede FTL-Relation hat einen eigenen Länderbereich mit Absender/Empfänger und Trailerdaten. Die Anfrage enthält ausschließlich Transportdaten.';
         $html = '<div class="uk-width-1-1 js-spot-request-ftl" style="display:none"><div class="uk-card uk-card-default uk-card-body w-spot-section-card"><div class="w-actionbar uk-margin-remove"><div><h4 class="uk-margin-remove">FTL-Daten</h4><div class="w-small w-muted uk-margin-small-top">'.e($hint).'</div></div><button type="button" class="uk-button uk-button-default uk-button-small js-spot-ftl-add-relation"><span uk-icon="plus"></span> FTL-Relation hinzufügen</button></div><input type="hidden" name="spot_request_ftl_relations_marker" value="1"><div class="js-spot-ftl-relations">';
-        foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ftlRelationHtml((string)$i, is_array($relation)?$relation:[], $includePrice); }
-        $html .= '</div><template class="js-spot-ftl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ftlRelationHtml('__FTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side'], $includePrice).'</template>';
+        foreach ($relations as $i => $relation) { $html .= \App\Services\SpotPriceRequestRenderer::ftlRelationHtml((string)$i, is_array($relation)?$relation:[], $includePrice, $terminals); }
+        $html .= '</div><template class="js-spot-ftl-relation-template">'.\App\Services\SpotPriceRequestRenderer::ftlRelationHtml('__FTL_INDEX__', ['sender_country'=>'AT','recipient_country'=>'AT','trailer'=>'Standard-Planentrailer','loading_type'=>'side'], $includePrice, $terminals).'</template>';
         return $html.'</div></div>';
     }
 

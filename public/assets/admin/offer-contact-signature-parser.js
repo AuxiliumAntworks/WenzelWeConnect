@@ -115,6 +115,11 @@
       var data=parseSignature(text); var count=0;
       Object.keys(data).forEach(function(k){if(setField(form,k,data[k])){count++;}});
       if(status){status.textContent=count>0 ? (count+' Feld(er) automatisch befüllt. Bitte kurz prüfen.') : 'Es konnten keine eindeutigen Kontaktdaten erkannt werden.'; status.className='w-small '+(count>0?'w-signature-parser-hit':'w-signature-parser-warn');}
+      var salutation=form.querySelector('[name="salutation"]');
+      if(salutation && !salutation.value && status){
+        status.textContent+=' Bitte die Anrede manuell auswählen; sie ist eine Pflichtangabe.';
+        status.className='w-small w-signature-parser-warn';
+      }
     });
   });
 })();

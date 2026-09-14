@@ -10,6 +10,7 @@ final class IntermodalBlockService
     public static function formData(array $existing, array $post): array
     {
         $data=IntermodalOfferService::effectiveData($existing);
+        if (isset($post['intermodal_ftl_quick_present'])) { return IntermodalQuickEntryService::formData($data,$post); }
         foreach (['title','description'] as $key) {
             if (isset($post['intermodal_'.$key]) && is_scalar($post['intermodal_'.$key])) { $data[$key]=trim((string)$post['intermodal_'.$key]); }
         }
@@ -20,14 +21,26 @@ final class IntermodalBlockService
                 if (isset($post[$key]) && is_scalar($post[$key])) { $data['stops'][$type][$field]=mb_substr(trim((string)$post[$key]),0,500); }
             }
         }
-        return $data;
+        return IntermodalFtlService::fromPost($data,$post);
     }
 
     public function saveData(PDO $pdo, array $existing, array $post, ?callable $geocode=null): array
     {
+        if (isset($post['intermodal_ftl_quick_present'])) {
+            return IntermodalQuickEntryService::save($pdo,IntermodalOfferService::effectiveData($existing),$post);
+        }
         $data=self::formData($existing,$post);
+        IntermodalFtlService::validate($data);
         $old=IntermodalOfferService::effectiveData($existing);
         $connectionId=(int)($post['intermodal_connection_id'] ?? ($old['rail_connection']['id'] ?? 0));
+        if (array_key_exists('intermodal_from_terminal_id',$post) || array_key_exists('intermodal_to_terminal_id',$post)) {
+            $selected=$post['intermodal_connection_id'] ?? null;
+            $connectionId=IntermodalConnectionSelectionService::resolve(
+                IntermodalConnectionSelectionService::choices((new IntermodalConnectionService())->options($pdo),$old),
+                (int)($post['intermodal_from_terminal_id'] ?? 0), (int)($post['intermodal_to_terminal_id'] ?? 0),
+                $selected===null || $selected==='' ? null : (int)$selected
+            );
+        }
         $keepLegacy = $connectionId <= 0 && empty($old['rail_connection']['id'])
             && !empty($old['stops']['road_to_rail']['terminal_id']) && !empty($old['stops']['rail_to_road']['terminal_id']);
         if ($connectionId <= 0 && !$keepLegacy) { throw new DomainException('Bitte eine gepflegte Bahnverbindung auswählen.'); }
@@ -58,6 +71,19 @@ final class IntermodalBlockService
                 }
             }
             unset($station);
+            foreach (($data['additional_stops'][$type] ?? []) as $index=>$additional) {
+                $query=$address($additional);
+                $previous=$old['additional_stops'][$type][$index] ?? [];
+                if ($query===$address($previous) && IntermodalMapService::stationPoint($previous)) {
+                    $additional['latitude']=$previous['latitude'];$additional['longitude']=$previous['longitude'];
+                } elseif (trim($additional['street'].' '.$additional['zip'].' '.$additional['city'])!=='') {
+                    $result=$geocode($query,(string)$additional['country']);
+                    if (!empty($result['ok']) && IntermodalMapService::stationPoint(['latitude'=>$result['lat'] ?? '', 'longitude'=>$result['lng'] ?? ''])) {
+                        $additional['latitude']=(string)$result['lat'];$additional['longitude']=(string)$result['lng'];
+                    }
+                }
+                $data['additional_stops'][$type][$index]=$additional;
+            }
         }
         return $data;
     }
