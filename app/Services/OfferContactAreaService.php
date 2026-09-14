@@ -14,11 +14,13 @@ final class OfferContactAreaService
         \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
         if (\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) {
             $select = 'car.area_id, car.contact_id, wc.name, wc.email';
+            $select .= db_column_exists('wenzel_contacts', 'department_id') ? ', wc.department_id' : ', NULL AS department_id';
             $select .= db_column_exists('wenzel_contacts', 'first_name') ? ', wc.first_name' : ', NULL AS first_name';
             $select .= db_column_exists('wenzel_contacts', 'last_name') ? ', wc.last_name' : ', NULL AS last_name';
             $select .= db_column_exists('wenzel_contacts', 'function_title') ? ', wc.function_title' : ', NULL AS function_title';
             $select .= db_column_exists('wenzel_contacts', 'role_title') ? ', wc.role_title' : ', NULL AS role_title';
             $where = 'car.is_active=1 AND wc.is_active=1 AND car.role_code=:role';
+            if (db_column_exists('wenzel_contacts', 'deleted_at')) { $where .= ' AND wc.deleted_at IS NULL'; }
             $params = [':role' => $role];
             if ($areaId > 0) {
                 $where .= ' AND car.area_id=:area_id';
@@ -38,11 +40,13 @@ final class OfferContactAreaService
         }
         $roleCheck = \App\Services\OfferContactRoleService::conditions($pdo, $role, 'wc');
         $select = 'wc.id AS contact_id, wc.name, wc.email, wc.area_id';
+        $select .= db_column_exists('wenzel_contacts', 'department_id') ? ', wc.department_id' : ', NULL AS department_id';
         $select .= db_column_exists('wenzel_contacts', 'first_name') ? ', wc.first_name' : ', NULL AS first_name';
         $select .= db_column_exists('wenzel_contacts', 'last_name') ? ', wc.last_name' : ', NULL AS last_name';
         $select .= db_column_exists('wenzel_contacts', 'function_title') ? ', wc.function_title' : ', NULL AS function_title';
         $select .= db_column_exists('wenzel_contacts', 'role_title') ? ', wc.role_title' : ', NULL AS role_title';
         $where = 'wc.is_active=1 AND wc.area_id IS NOT NULL AND '.$roleCheck['where'];
+        if (db_column_exists('wenzel_contacts', 'deleted_at')) { $where .= ' AND wc.deleted_at IS NULL'; }
         $params = [];
         if ($areaId > 0) {
             $where .= ' AND wc.area_id=:area_id';
@@ -68,6 +72,21 @@ final class OfferContactAreaService
         if (!$dispatcherContactIds || !db_column_exists('wenzel_contacts', 'area_id')) { return []; }
 
         $areaIds = [];
+        $departmentAssignments = DepartmentResponsibilityService::assignments($pdo);
+        if ($departmentAssignments && db_column_exists('wenzel_contacts','department_id')) {
+            $notDeleted = db_column_exists('wenzel_contacts','deleted_at') ? ' AND deleted_at IS NULL' : '';
+            $stmt=$pdo->prepare('SELECT id,department_id FROM wenzel_contacts WHERE is_active=1'.$notDeleted.' AND id IN ('.implode(',',array_fill(0,count($dispatcherContactIds),'?')).')');
+            $stmt->execute($dispatcherContactIds);
+            $handled=[];
+            foreach ($stmt->fetchAll() as $contact) {
+                $assignment=$departmentAssignments[(int)$contact['department_id']]??null;
+                if (!$assignment) continue;
+                $handled[(int)$contact['id']]=true;
+                if (!empty($assignment['area_active']) && !empty($assignment['department_active'])) $areaIds[(int)$assignment['area_id']]=true;
+            }
+            $dispatcherContactIds=array_values(array_filter($dispatcherContactIds,static fn(int $id): bool => !isset($handled[$id])));
+            if (!$dispatcherContactIds) { $ids=array_keys($areaIds); sort($ids,SORT_NUMERIC); return $ids; }
+        }
         $contactsWithAreaRelation = [];
         \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
         if (\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) {
@@ -113,10 +132,26 @@ final class OfferContactAreaService
 
     public static function leadContextsForDispatchers(PDO $pdo, array $dispatcherContactIds): array {
         $areaIds = self::dispatcherAreaIds($pdo, $dispatcherContactIds);
-        if (!$areaIds) { return []; }
+        $configured = DepartmentAreaLeadService::configured($pdo);
+        if (!$areaIds && !$configured) { return []; }
+
+        // Configured leadership belongs to the dispatcher's department in every area.
+        // An empty department/leader assignment must never fall back to an unrelated leader.
+        $departmentAreas = [];
+        $ids = array_values(array_unique(array_filter(array_map('intval', $dispatcherContactIds), static fn(int $id): bool => $id > 0)));
+        if (!$ids) { return []; }
+        if (!db_column_exists('wenzel_contacts', 'department_id') || !db_table_exists($pdo, 'wenzel_contact_departments')) { return []; }
+        $notDeleted = db_column_exists('wenzel_contacts', 'deleted_at') ? ' AND wc.deleted_at IS NULL' : '';
+        $stmt = $pdo->prepare('SELECT wc.id, wc.department_id FROM wenzel_contacts wc JOIN wenzel_contact_departments d ON d.id=wc.department_id AND d.is_active=1 WHERE wc.is_active=1'.$notDeleted.' AND wc.id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+        $stmt->execute($ids);
+        foreach ($stmt->fetchAll() ?: [] as $dispatcher) {
+            foreach (self::dispatcherAreaIds($pdo, [(int)$dispatcher['id']]) ?: [0] as $areaId) {
+                $departmentAreas[$areaId][(int)$dispatcher['department_id']] = true;
+            }
+        }
 
         $areaMeta = [];
-        if (db_table_exists($pdo, 'wenzel_contact_areas')) {
+        if ($areaIds && db_table_exists($pdo, 'wenzel_contact_areas')) {
             try {
                 $placeholders = implode(',', array_fill(0, count($areaIds), '?'));
                 $metaStmt = $pdo->prepare('SELECT id, name, COALESCE(sort_order,999) AS sort_order
@@ -137,9 +172,16 @@ final class OfferContactAreaService
         }
 
         $contexts = [];
-        foreach ($areaIds as $areaId) {
+        foreach (array_keys($departmentAreas) as $areaId) {
             $meta = $areaMeta[$areaId] ?? ['id'=>$areaId, 'name'=>'Bereich #'.$areaId, 'sort_order'=>999];
-            foreach (self::roleRows($pdo, 'area_lead', $areaId) as $leadContact) {
+            $legacy = $areaId > 0 ? self::roleRows($pdo, 'area_lead', $areaId) : [];
+            $leadContacts = [];
+            foreach (array_keys($departmentAreas[$areaId] ?? []) as $departmentId) {
+                $rows = array_key_exists($departmentId, $configured) ? $configured[$departmentId]
+                    : array_filter($legacy, static fn(array $row): bool => (int)($row['department_id'] ?? 0) === $departmentId);
+                foreach ($rows as $row) $leadContacts[(int)$row['contact_id']] = $row;
+            }
+            foreach ($leadContacts as $leadContact) {
                 $leadContactId = (int)($leadContact['contact_id'] ?? 0);
                 if ($leadContactId <= 0 || !\App\Services\OfferContactRoleService::isValid($pdo, $leadContactId, 'area_lead')) { continue; }
                 if (!isset($contexts[$leadContactId])) {
@@ -155,7 +197,7 @@ final class OfferContactAreaService
                         'areas'=>[],
                     ];
                 }
-                $contexts[$leadContactId]['areas'][$areaId] = $meta;
+                if ($areaId > 0) $contexts[$leadContactId]['areas'][$areaId] = $meta;
             }
         }
 
@@ -210,6 +252,7 @@ final class OfferContactAreaService
 
     public static function hasRole(PDO $pdo, int $contactId, string $role): bool {
         if ($contactId <= 0 || !in_array($role, ['dispatcher','area_lead'], true)) { return false; }
+        if ($role === 'area_lead' && DepartmentAreaLeadService::hasRole($pdo, $contactId)) { return true; }
         \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
         if (!\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) { return false; }
         try {
@@ -246,10 +289,10 @@ final class OfferContactAreaService
         }
     }
 
-    public static function saveAreaRoles(PDO $pdo, int $areaId, array $areaLeadIds, array $dispatcherIds): void {
+    public static function saveAreaRoles(PDO $pdo, int $areaId, array $areaLeadIds, array $dispatcherIds, bool $strict = false): void {
         if ($areaId <= 0 || !db_table_exists($pdo, 'wenzel_contacts')) { return; }
-        \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo);
-        if (!\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) { return; }
+        if (!$strict) { \App\Services\OfferContactSchemaService::ensureAreaRoles($pdo); }
+        if (!\App\Services\OfferContactSchemaService::areaRolesReady($pdo)) { if ($strict) throw new \RuntimeException('Verantwortungszuordnung nicht verfügbar.'); return; }
         $normalize = static function(array $ids): array {
             return array_values(array_unique(array_filter(array_map('intval', $ids), static fn(int $id): bool => $id > 0)));
         };
@@ -278,6 +321,7 @@ final class OfferContactAreaService
                 }
             }
         } catch (Throwable $e) {
+            if ($strict) { throw $e; }
             error_log('Wenzel contact area role save failed: '.$e->getMessage());
         }
     }

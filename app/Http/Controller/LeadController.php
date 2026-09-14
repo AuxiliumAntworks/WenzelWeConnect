@@ -262,6 +262,9 @@ final class LeadController extends AbstractController
                 if($leadId<1 || !$lead){http_response_code(404);exit('Lead nicht gefunden.');}
                 if(!empty($lead['deleted_at']) || (string)($lead['source']??'')==='offer_mail'){http_response_code(403);exit('Diese Lead-Stammdaten dürfen nicht bearbeitet werden.');}
                 $failMaster=static function(string $message) use($leadId):void{redirect('/admin/leads/show?id='.$leadId.'&master_error='.urlencode($message).'#lead-tab-details');};
+                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); }
+                catch(\DomainException $error){http_response_code(422);echo $this->render('leads/sales-potential-error',['message'=>$error->getMessage()]);return;}
+
                 $dt=static function($value):?string{$value=trim((string)$value);if($value==='')return null;$normalized=str_replace('T',' ',$value);return $normalized.(strlen($normalized)===16?':00':'');};
                 $customerId=max(0,(int)($_POST['customer_id']??0));$customerAddressColumnEnabled=db_column_exists('leads','customer_address_id');$customerAddressId=$customerAddressColumnEnabled?max(0,(int)($_POST['customer_address_id']??0)):0;$contactId=max(0,(int)($_POST['customer_contact_id']??0));$offerId=max(0,(int)($_POST['offer_id']??0));$tenderId=$leadTenderColumnEnabled?max(0,(int)($_POST['tender_id']??0)):0;$responsibleUserId=max(0,(int)($_POST['responsible_user_id']??0));
                 $type=trim((string)($_POST['lead_type_code']??'phone'));$status=trim((string)($_POST['status_code']??'open'));$subject=trim((string)($_POST['subject']??''));$description=trim((string)($_POST['description']??''));$resultText=trim((string)($_POST['result_text']??''));
@@ -300,8 +303,9 @@ final class LeadController extends AbstractController
                     if($customerAddressColumnEnabled){$masterUpdateData[':customer_address_id']=$customerAddressId?:null;}
                     if($leadTenderColumnEnabled){$masterUpdateData[':tender_id']=$tenderId?:null;}
                     $pdo->prepare('UPDATE leads SET customer_id=:customer_id'.$masterAddressUpdateSql.',customer_contact_id=:contact_id,offer_id=:offer_id'.$masterTenderUpdateSql.',responsible_user_id=:responsible_user_id,lead_type_code=:lead_type_code,status_code=:status_code,subject=:subject,description=:description,result_text=:result_text,start_at=:start_at,end_at=:end_at,follow_up_at=:follow_up_at,completed_at=:completed_at,location=:location,is_teams_meeting=:is_teams_meeting,teams_join_url=CASE WHEN :keep_teams_url=1 THEN teams_join_url ELSE NULL END,teams_online_meeting_id=CASE WHEN :keep_teams_id=1 THEN teams_online_meeting_id ELSE NULL END,updated_by=:updated_by,updated_at=NOW() WHERE id=:id')->execute($masterUpdateData);
+                    \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
                     \App\Services\LeadAttendeeService::save(\current_user_id(), $pdo,$leadId,$_POST);
-                    Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after]);
+                    Audit::log('lead.master_data.updated',$currentUid?:null,'lead',(string)$leadId,['before'=>$before,'after'=>$after,'sales_potential'=>$salesPotentialValues]);
                     $pdo->commit();
                 }catch(Throwable $masterSaveError){
                     if($pdo->inTransaction()){$pdo->rollBack();}
@@ -692,6 +696,7 @@ final class LeadController extends AbstractController
                 \App\Services\LeadSchemaService::ensureDocuments($pdo);
                 $leadDocuments=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId);
                 $leadAddressMapData=(new \App\Services\LeadAddressMapService())->pageData($pdo,$lead,\App\Auth\Auth::can('customers.edit'));
+                $leadSalesPotential=\App\Services\LeadSalesPotentialService::formData($pdo,$lead);
                 $followupUsers=$pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];
@@ -774,6 +779,8 @@ final class LeadController extends AbstractController
             }
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
+                try { $salesPotentialValues=\App\Services\LeadSalesPotentialService::fromPost($pdo,$_POST); }
+                catch(\DomainException $error){http_response_code(422);echo $this->render('leads/sales-potential-error',['message'=>$error->getMessage()]);return;}
                 $customer=(int)($_POST['customer_id']??0);
                 $contactId=(int)($_POST['customer_contact_id']??0);
                 // v1194: Livesuche kann optisch einen Ansprechpartner enthalten, ohne dass
@@ -891,6 +898,8 @@ final class LeadController extends AbstractController
                 }
                 $wasExistingLead = $leadId > 0;
                 $appointmentSnapshotBefore=$wasExistingLead?\App\Services\LeadAppointmentSnapshotService::snapshot($pdo,$leadId):[];
+                try {
+                $pdo->beginTransaction();
                 if($leadId){
                     $updateData=$data;
                     $updateData[':uid']=current_user_id();
@@ -944,6 +953,13 @@ final class LeadController extends AbstractController
                     if($leadId<1){
                         throw new RuntimeException('Der Lead wurde gespeichert, seine Datensatz-ID konnte jedoch nicht verifiziert werden.');
                     }
+                }
+                \App\Services\LeadSalesPotentialService::save($pdo,$leadId,$salesPotentialValues);
+                $pdo->commit();
+                } catch(Throwable $salesSaveError) {
+                    if($pdo->inTransaction())$pdo->rollBack();
+                    error_log('Lead master data and sales potential save failed: '.$salesSaveError->getMessage());
+                    http_response_code(422);echo $this->render('leads/sales-potential-error',['message'=>'Der Lead konnte nicht gespeichert werden. Bitte erneut versuchen.']);return;
                 }
                 if(!$wasExistingLead && $parentLeadId>0 && $parentLead){
                     $currentUid=(int)(current_user_id() ?: 0);
@@ -1007,7 +1023,7 @@ final class LeadController extends AbstractController
                     \App\Services\LeadAppointmentSnapshotService::hash($appointmentSnapshotAfter)
                 ));
                 \App\Services\LeadCalendarSyncService::sync(\current_user_id(), $_SERVER, $pdo,$leadId,false,$appointmentChanged);
-                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null]);
+                Audit::log('lead.saved',current_user_id(),'lead',(string)$leadId,['customer_id'=>$customer,'customer_address_id'=>$customerAddressId?:null,'type'=>$type,'status'=>$statusCode,'parent_lead_id'=>$parentLeadId?:null,'sales_potential'=>$salesPotentialValues]);
                 \App\Services\LeadResponsibleNotificationService::notify($pdo,$leadId,current_user_id(),($wasExistingLead ? 'Lead-Stammdaten gespeichert bzw. aktualisiert.' : ($parentLeadId>0?'Folgelead angelegt und zugewiesen.':'Lead angelegt und zugewiesen.')), created:!$wasExistingLead);
                 if((string)($_POST['save_action']??'save')==='save_close'){
                     redirect(wenzel_admin_url_with_query($leadReturnTo,['saved'=>'1']).'#lead-'.$leadId);
@@ -1234,6 +1250,7 @@ final class LeadController extends AbstractController
             foreach(\App\Services\LeadCatalogService::types() as $k=>$v){$icon=$leadTypeIconMap[$k]??'bolt';$help=$leadTypeHelpMap[$k]??'Aktivität erfassen';echo '<button type="button" class="w-lead-type-card'.(((string)$r['lead_type_code']===(string)$k)?' is-active':'').'" data-lead-type="'.e($k).'" aria-pressed="'.(((string)$r['lead_type_code']===(string)$k)?'true':'false').'"><span class="w-lead-type-card__icon" uk-icon="'.e($icon).'"></span><span><strong>'.e($v).'</strong><span>'.e($help).'</span></span></button>';}
             echo '</div></div><div class="w-lead-core-grid uk-margin-top"><div class="w-lead-field w-lead-field--full"><label for="leadSubject">Betreff *</label><input class="uk-input" id="leadSubject" name="subject" value="'.e($r['subject']).'" autocomplete="off" autocorrect="off" aria-required="true" placeholder="z. B. Angebotsnachfassung Stückgut Österreich"></div><div class="w-lead-field w-lead-field--full"><label for="leadDescription">Beschreibung / Gesprächsnotiz</label><textarea class="uk-textarea" id="leadDescription" name="description" rows="6" data-editorjs="off" data-plain-text="1" placeholder="Gespräch, Bedarf, Vereinbarung und nächste Schritte festhalten …">'.e(\App\Services\LeadContentService::text($r['description']??'')).'</textarea></div></div></div></section>';
 
+            echo $this->render('leads/sales-potential-fields',['salesPotential'=>\App\Services\LeadSalesPotentialService::formData($pdo,$r),'prefix'=>'leadSales']);
             echo '<section class="wc-section w-lead-stage" data-stage="planning" aria-labelledby="leadPlanningSectionTitle"><header class="wc-section__header"><span class="wc-section__icon" aria-hidden="true" uk-icon="clock"></span><div class="wc-section__heading"><h3 class="wc-section__title" id="leadPlanningSectionTitle">Zeit, Status und nächster Schritt</h3><p class="wc-section__subtitle">Planung und Wiedervorlage bilden die Grundlage für den verbindlichen Vertriebsprozess.</p></div></header><div class="wc-section__body"><div class="w-lead-core-grid">';
             foreach(['start_at'=>'Beginn','end_at'=>'Ende'] as $k=>$v){$val=!empty($r[$k])?date('Y-m-d\TH:i',strtotime($r[$k])):'';echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="lead'.ucfirst($k).'">'.e($v).'</label><input class="uk-input" id="lead'.ucfirst($k).'" type="datetime-local" name="'.e($k).'" value="'.e($val).'"></div></div>';}
             echo '<div class="w-lead-field--third"><div class="w-lead-field"><label for="leadStatusSelect">Status *</label><select class="uk-select" name="status_code" id="leadStatusSelect">';foreach(\App\Services\LeadCatalogService::statuses(\App\Core\Database::pdo()) as $k=>$v){echo '<option value="'.e($k).'"'.selected($r['status_code'],$k).'>'.e($v).'</option>';}echo '</select></div></div>';
@@ -1252,6 +1269,7 @@ final class LeadController extends AbstractController
             echo '</main><aside class="w-lead-editor-aside"><section class="wc-focus-surface w-lead-editor-focus" aria-labelledby="leadOverviewTitle"><div class="w-lead-editor-aside__top"><div class="wc-focus-surface__eyebrow w-lead-editor-aside__eyebrow"><span uk-icon="icon: check; ratio: .7"></span> Lead</div><h3 class="wc-focus-surface__title" id="leadOverviewTitle">Lead im Überblick</h3><div class="wc-focus-surface__summary"><strong id="leadSummaryTitle">'.e(trim((string)($r['subject']??''))?:'Neuer Lead').'</strong></div><div class="w-lead-completion"><div class="w-lead-completion__line"><span>Vollständigkeit</span><strong id="leadCompletionValue">0 %</strong></div><div class="w-lead-completion__track"><div class="w-lead-completion__bar" id="leadCompletionBar"></div></div></div></div><div class="w-lead-editor-summary"><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="home"></span><div><span>Unternehmen</span><strong id="leadSummaryCustomer">Noch nicht gewählt</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="user"></span><div><span>Ansprechpartner</span><strong id="leadSummaryContact">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="bolt"></span><div><span>Leadart</span><strong id="leadSummaryType">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="users"></span><div><span>Verantwortlich</span><strong id="leadSummaryOwner">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="tag"></span><div><span>Status</span><strong id="leadSummaryStatus">—</strong></div></div><div class="w-lead-editor-summary__row"><span class="w-lead-editor-summary__icon" uk-icon="calendar"></span><div><span>Beginn</span><strong id="leadSummaryDate">—</strong></div></div></div></section><div class="w-lead-editor-save">'.Ui::button($leadId?'Speichern':'Lead speichern', '', 'secondary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save']).Ui::button('Speichern & schließen', '', 'primary', 'check', ['type'=>'submit','name'=>'save_action','value'=>'save_close']).Ui::button('Abbrechen', $leadReturnTo, 'secondary').'<div class="w-lead-save-note">Pflichtfelder: Unternehmen und Betreff</div></div></aside></div></form>';
 
             echo '<script src="/assets/admin/leads-form.js?v=6"></script>';
+            echo $this->render('leads/appointment-defaults-script', []);
             page_end(); exit;
 
             } catch (Throwable $e) {

@@ -1,5 +1,88 @@
 # Deployment, Migrationen und Tests
 
+## Statusauswertungen über alle Kunden (14.09.2026)
+
+Migration `325_tender_analytics_permission.sql` vor Freigabe der Ausschreibungsauswertung ausführen; für Angebote wird die bestehende Berechtigung aus Migration 302 genutzt. Controller `CommercialStatusAnalysisController`, Service `CommercialStatusAnalysisService`, View `reports/commercial-status.php`, CSS `commercial-status-analysis.css?v=1`, deklarative Routen und die beiden Listen-Views gemeinsam ausliefern. Keine Änderung bestehender Angebots-/Ausschreibungsdaten und keine externen Dienste oder Cronjobs. Die Auswertungsabfragen lesen aggregierte Werte und führen keine Schema-Initialisierung aus.
+
+Prüfung: `php tests/commercial_status_analysis_test.php`, `php tests/customer_offer_analysis_test.php`, `php tests/monolith_growth_guard_test.php`, `node tests/commercial_status_analysis_browser_test.js` (Playwright/Chrome). Regressionen prüfen echte PDO-Abfragen auf isolierter SQLite-Datenbank, beide Rechte pro Route, Angebotsdatum trotz späterer Annahme, inklusive Tagesgrenzen, ausgeschlossene Papierkorbeinträge, Sonderstatus, Ausschreibungsgewinne, fehlende Daten, HTML-Escaping sowie Desktop-/Mobilansicht. Produktive MySQL-Daten und Deployment wurden lokal nicht geprüft.
+
+## Verantwortungszeilen: reine Bleistift-Aktion (14.09.2026)
+
+Matrix-View `app/Views/settings/contact-responsibility-matrix.php` und `contact-responsibility-matrix.css?v=7` gemeinsam bereitstellen. Die rechte Aktion zeigt nur das Bleistift-Icon, mit Tooltip „Bearbeiten“ und abteilungsspezifischem `aria-label`. Bestehende SVG-View bleibt erforderlich. Keine Migration oder Änderung des Bearbeitungsziels. Prüfung: `node tests/contact_responsibility_matrix_browser_test.js`.
+
+## Sichtbares Bearbeiten-Icon (14.09.2026)
+
+`app/Views/shared/icons/pencil.php`, `app/Views/settings/contact-responsibility-matrix.php` und `contact-responsibility-matrix.css?v=6` gemeinsam bereitstellen. Das unveränderte UIkit-Bleistiftsymbol wird als SVG bereits im HTML ausgeliefert und übernimmt die Textfarbe. Es bleibt bei verzögerter oder fehlender UIkit-Iconinitialisierung sichtbar. Die ältere leere `uk-icon`-Hülle wird ersetzt; keine zusätzliche JavaScript-Initialisierung, externe Quelle oder Migration. Prüfung: `node tests/contact_responsibility_matrix_browser_test.js` blockiert die UIkit-Skripte ausdrücklich.
+
+## Verantwortungsübersicht: rechte Aktionsspalte (14.09.2026)
+
+`app/Views/settings/contact-responsibility-matrix.php` und `public/assets/admin/contact-responsibility-matrix.css?v=5` gemeinsam bereitstellen. „Bearbeiten“ steht rechts am Ende jeder aktiven Abteilungszeile mit Bleistift-Icon. Mobil folgt die Aktion den fachlichen Angaben. Keine Migration oder Änderung der Berechtigungen/Speicherlogik. Prüfung: `node tests/contact_responsibility_matrix_browser_test.js`.
+
+## Migration 323: Fehler 1005 / errno 121 (14.09.2026)
+
+Ursache bei vorhandenen Tabellen aus dem früheren Matrix-Entwurf: Die Constraint-Namen `fk_wadls_department`, `fk_wadl_scope` und `fk_wadl_contact` waren erneut verwendet worden. MySQL verlangt datenbankweit eindeutige Fremdschlüsselnamen. Die aktuelle Fassung von `323_department_area_leaders.sql` verwendet stattdessen `fk_wenzel_department_lead_scopes_department`, `fk_wenzel_department_leads_scope` und `fk_wenzel_department_leads_contact`.
+
+Die vollständige korrigierte Migration 323 erneut ausführen, anschließend die noch ausständige Migration 324. `CREATE TABLE IF NOT EXISTS` lässt bereits vorhandene Tabellen unverändert. Keine Tabellen löschen und keine Fremdschlüsselprüfung abschalten. Bereits vorhandene, erfolgreich erzeugte Zieltabellen benötigen keine Umbenennung ihrer Constraints. Zur rein lesenden Diagnose: `SELECT TABLE_NAME, CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_TYPE = 'FOREIGN KEY' AND CONSTRAINT_NAME IN ('fk_wadls_department','fk_wadl_scope','fk_wadl_contact');`.
+
+Prüfung: `php tests/department_lead_constraint_names_test.php`, `php tests/department_area_lead_test.php`, `php tests/department_responsibility_test.php`. Die fachlichen Tests verwenden SQLite; die Prüfung der datenbankweit eindeutigen Constraint-Namen erfolgt zusätzlich separat, weil SQLite diese MySQL-Regel nicht erzwingt.
+
+## Ansprechpartner-Einstellungen: Reiter und Kontaktbearbeitung (14.09.2026)
+
+`ContactSettingsController`, `app/Views/settings/contacts.php`, alle `contact-settings-*.php`-Views und die Assets `contact-settings.css?v=1`, `contact-settings-tabs.js?v=2`, `contact-settings-list.js?v=1` gemeinsam bereitstellen. Keine zusätzliche Migration oder Berechtigung. Die zuvor dokumentierte Abteilungsleitungs-Migration bleibt für die neue Leitungszuordnung erforderlich, unabhängig von dieser Darstellungsänderung.
+
+Unter Einstellungen → Wenzel-Ansprechpartner stehen vier Reiter zur Verfügung. Ansprechpartner bündelt die persönlichen Stammdaten, Zuordnung, PDF-/Signatur-Einstellungen und die persönlichen Verantwortlichkeiten. Die Personenliste ist während der Bearbeitung eingeklappt. „Ansprechpartner speichern“ speichert das gesamte Personenformular einschließlich eingeklappter PDF-Einstellungen. Die persönlichen Verantwortlichkeiten werden nach Einrichtung der Abteilungshierarchie aus der Abteilung abgeleitet; ihre Ansicht verlinkt zur zentralen Zuordnung. Vor Migration bleibt die bisherige separate Speicheraktion verfügbar. Abteilungen/Auftragsmail, globale Verantwortungsmatrix und Rollen haben jeweils einen eigenen Reiter und ihre bisherigen Speicheraktionen.
+
+Bestehende Direktlinks `#contacts`, `#departments`, `#areas`, `#roles` und `#contact-editor` funktionieren weiter; `#contact-responsibilities` öffnet die persönlichen Verantwortlichkeiten und ist das Rücksprungziel nach deren Speicherung. Reiterwechsel lädt die Seite nicht neu und verwirft keine Eingaben. Eine neue Person wird über eine eigene Neuanlage-URL geöffnet. Bei deaktiviertem JavaScript werden alle Bereiche untereinander angezeigt.
+
+Prüfung: `node tests/contact_settings_tabs_browser_test.js` prüft reale Views mit isolierten Testdaten, Direktlinks, Navigation/Tastatur, Formularwerte, Validierung eingeklappter Felder, Neuanlage, verknüpfte Signaturen und Desktop/Mobil. Zusätzlich Kontaktstruktur-/Löschtests, Verantwortungsmatrix-Regressionen und Monolith-Architekturprüfung ausführen. Keine Produktivdaten oder E-Mails für diese Tests erforderlich.
+
+## Verantwortlichkeiten: Bereich → Abteilung → Bereichsleitung (14.09.2026)
+
+**Verbindliches Modell:** Jede Abteilung gehört genau einem Bereich. Die intern „Bereichsleitung“ genannte Leitung wird der Abteilung zugeordnet. Eine Person kann mehrere Abteilungen leiten, auch außerhalb ihrer eigenen Mitarbeiter-Abteilung. Die Disponenten einer Abteilung folgen deren Bereich; bestehende individuelle Bereichsrollen sind nach expliziter Abteilungszuordnung nicht mehr maßgeblich. Keine Leitung bedeutet keinen Andruck. Identische Personen werden in der PDF-Ausgabe weiterhin dedupliziert.
+
+Migrationen `323_department_area_leaders.sql` und anschließend `324_department_area_assignment.sql` ausführen. 323 speichert explizite Abteilungsleitungen einschließlich bewusst leerer Auswahlen. 324 ergänzt `wenzel_department_area_assignment`: Primärschlüssel `department_id` stellt genau einen Bereich pro gepflegter Abteilung sicher. Die Tabelle gemeinsam mit `wenzel_department_lead_scopes`, `wenzel_department_leads` und den Stammtabellen sichern. Referenzierte Bereiche können nicht versehentlich gelöscht werden; eine Abteilung wird durch Änderung ihrer Zuordnung verschoben.
+
+Migration 324 errät keine Zuordnung aus unterschiedlichen Mitarbeiterrollen. Ungepflegte Abteilungen erscheinen als „Noch nicht zugeordnet“. Ihre bisherigen Mitarbeiter-/Bereichsrollen bleiben für bestehende Abläufe wirksam, bis die Abteilung explizit gespeichert wird. Bisherige Bereichsleitungen werden zur Prüfung vorausgewählt, soweit noch keine explizite Abteilungsleitung besteht. Die erste Speicherung bestätigt sowohl genau einen Bereich als auch die gewählte Leitung. Kein Umschreiben historischer Mitarbeiterdaten oder bereits erzeugter PDF-Dateien.
+
+Bedienung im Reiter Verantwortlichkeiten: Die kompakte Übersicht zeigt Bereich | Abteilung | Bereichsleitung | Disponenten, eine Zeile je Abteilung. „Bearbeiten“ öffnet ausschließlich die gewählte Abteilung mit drei Feldern in derselben Hierarchie. Bereich wählen, Leitung auswählen, „Zuordnung speichern“. „Weitere Bereichsleitung“ erlaubt bei Bedarf mehrere Personen. Eine Person darf bei mehreren Abteilungen gewählt sein. Disponenten werden automatisch über die Mitarbeiter-Abteilung angezeigt; ihr Name öffnet die Bearbeitung in einem neuen Tab. Abteilungen ohne Mitarbeiter können bereits zugeordnet werden. „Bereiche verwalten“ bietet die kompakte Stammdatenpflege, „Abteilung anlegen“ wechselt zum vorhandenen Abteilungsreiter.
+
+Nach Migration zeigt die persönliche Verantwortlichkeitsansicht die abgeleitete Struktur und verlinkt zur Abteilungszuordnung. Eine konkurrierende manuelle Disponenten-Bereichszuordnung entfällt dort. Der Bereich im Personenformular wird anhand der gewählten Abteilung angezeigt. Alte individuelle Bereichswerte bleiben intern erhalten, bestimmen die neue Hierarchie jedoch nicht. Bei einem deaktivierten zugeordneten Bereich wird nicht auf alte Mitarbeiterbereiche zurückgefallen.
+
+`DepartmentResponsibilityService` validiert aktive Abteilung/Bereich und aktive, nicht gelöschte Personen. Bereich und Leitung werden in einer Transaktion gespeichert. Eine Abteilungssperre und Versionsvergleich verhindern unbemerkte Überschreibungen durch ältere Formulare. Ungültige Auswahl oder Schreibfehler rollen beide Änderungen zurück. Der Controller verwendet die bestehende `offers.blocks`-Berechtigung und CSRF-Prüfung; Audit-Ereignis `contact.department_responsibility_saved`. Keine neue Route oder Fachlogik im Frontcontroller.
+
+Gemeinsam ausrollen: neue Migration/Service, `DepartmentAreaLeadService`, `ContactResponsibilityMatrixService`, `OfferContactAreaService`, `ContactSettingsController`, Verantwortungsmatrix-/Personen-Views, `contacts.php`, `contact-responsibility-matrix.css?v=4`, `department-responsibility.js?v=1`, `contact-settings-tabs.js?v=2`. Ohne vollständige Migration zeigt die Matrix einen Hinweis und bietet keine neue Zuordnungsspeicherung an.
+
+Prüfung: `php tests/department_responsibility_test.php` (Migration, eindeutiger Bereich, Verschieben, Rollback nach Teiländerung, veraltete Formulare, inaktive/gelöschte Auswahl, geteilte und leere Leitung, PDF); `node tests/contact_responsibility_matrix_browser_test.js` (drei bündige Bearbeitungsfelder, kompakte Übersicht, Suche, Speicherung und Mobilansicht); `node tests/contact_settings_tabs_browser_test.js` (Reiter-/Personenintegration). Bestehende Rollen-/PDF-, Kontaktstruktur-/Lösch- und Monolith-Tests ergänzen die Prüfung.
+
+## Terminende-Voreinstellung in Leads (14.09.2026)
+
+`public/assets/admin/lead-appointment-defaults.js`, `app/Views/leads/appointment-defaults-script.php`, `LeadController` und `app/Admin/lead_master_details.php` gemeinsam bereitstellen. Keine Migration oder Serverkonfiguration. Die Voreinstellung ist eine Formularhilfe: Beginn plus eine Stunde, bei Überschreiten von Mitternacht am Folgetag. Sie funktioniert in Anlage/Bearbeitung und Stammdaten; JavaScript muss aktiviert sein. Bestehende serverseitige Datumsvalidierung bleibt maßgeblich.
+
+Manuelle Ende-Korrekturen werden erhalten. Leeres Ende bzw. vorhandener Ein-Stunden-Vorschlag folgt Startänderungen; ein bereits gespeichertes abweichendes Ende wird nicht überschrieben. Leeren des Endes aktiviert den Vorschlag für die nächste Startänderung erneut. Bestehende Datensätze werden nicht beim bloßen Öffnen verändert. Prüfung: `node tests/lead_appointment_defaults_browser_test.js` (Playwright/Chromium), `php tests/lead_create_input_integrity_test.php`, `php tests/monolith_growth_guard_test.php`.
+
+## Antwortbilder bei Verbesserungsvorschlägen (14.09.2026)
+
+Migration `_database/migrations/322_improvement_reply_images.sql` nach der vorhandenen Antwortmigration 241 einmalig ausführen. Gemeinsam bereitstellen: `ImprovementSuggestionReplyService`, `ImprovementReplyImageService`, beide betroffenen Controller, `app/Http/routes.php`, die drei Antwort-Views unter `app/Views/system/`, `public/assets/admin/improvement-reply-images.js` und den um die alten Antworthelfer verkleinerten `public/index.php`. Vor Migration bleiben Textantworten möglich; die Bildauswahl zeigt stattdessen einen Migrationshinweis. Ein Bild-POST ohne Migration wird vor Speicherung und Versand abgelehnt.
+
+PHP benötigt GD mit PNG-/JPEG-Unterstützung; für WebP-Eingang zusätzlich GD-WebP-Unterstützung. Upload-Limits: maximal fünf Bilder, jeweils 5 MiB, zusammen 10 MiB (auch nach Aufbereitung); maximal 12 Megapixel und 8.000 Pixel je Seite. `upload_max_filesize` mindestens `5M`, `post_max_size` mindestens `16M`, `max_file_uploads` mindestens 5; Webserver-/Proxy-Requestlimit entsprechend mindestens 16 MiB. Der Mailtransport muss die durch Base64 ungefähr um ein Drittel vergrößerten Anhänge zulassen.
+
+Der PHP-Prozess benötigt Schreibrechte auf `storage/improvement_suggestions/replies/` (automatisch angelegt, Verzeichnis 0750, Dateien 0640). Diesen privaten Ordner gemeinsam mit der Datenbank sichern und wiederherstellen; keine statische Webfreigabe. Bilder werden ausschließlich nach Login, `settings.view` und Sysadmin-Prüfung ausgeliefert, ohne Browsercache. Bei SMTP-/Graph-Fehlern bleiben Bilder am fehlgeschlagenen protokollierten Antwortversuch erhalten. Vor erneutem Versand Bilder erneut hinzufügen; es gibt keinen automatischen Neuversand. Dateibereinigung erfolgt bei Fehlern vor Anlage des Antwortversuchs; keine neue Cronaufgabe.
+
+Prüfung: `php tests/improvement_reply_images_test.php`, `php tests/improvement_suggestion_reply_test.php`, `php tests/improvement_notification_preferences_test.php`, `php tests/monolith_growth_guard_test.php` und `node tests/improvement_reply_images_browser_test.js` (Playwright/Chromium). Der Browsertest startet einen isolierten lokalen PHP-HTTP-Server, nutzt echte Multipart-Uploads und einen simulierten Mailtransport; er verschickt keine E-Mails.
+
+## Lead-Umsatzplanung und Angebotsarten (14.09.2026)
+
+**PDF und formatierte Eingabe:** Zusätzlich `LeadPdfService`, `LeadPdfRenderer`, den erweiterten `LeadSalesPotentialService`, `sales-potential-fields.php` und `public/assets/admin/lead-sales-potential.js` gemeinsam bereitstellen. Keine weitere Migration. Bei vorhandenem Umsatz (auch 0) und mindestens einer Angebotsart erscheint „Potential“ zwischen Stammdaten und Teilnehmern; bei unvollständigen oder alten Daten entfällt der gesamte Bereich. Beide Exporte (mit und ohne Dokumente) nutzen dieselbe Darstellung. Bereits erzeugte PDFs ändern sich erst bei erneutem Export.
+
+Das Umsatzfeld gruppiert Zahlen schon beim Tippen und zeigt nach Verlassen zwei Dezimalstellen. Dezimalstellen mit Komma eingeben; ein getippter Dezimalpunkt wird umgewandelt. Einfügen unterstützt auch Zahlen mit Dezimalpunkt. Tausenderpunkte sind reine Darstellung, gespeichert wird weiterhin der exakte Dezimalbetrag. Ohne JavaScript akzeptiert die Servervalidierung ebenfalls deutsche Zahlen mit Tausenderpunkten, einschließlich ganzer Beträge. Prüfung: `php tests/lead_pdf_potential_test.php` (benötigt mPDF und Poppler/pdftotext; optionaler PDF-Ausgabepfad), `php tests/lead_sales_potential_test.php`, `node tests/lead_sales_potential_browser_test.js`.
+
+Migration `_database/migrations/321_lead_sales_potential.sql` einmalig ausführen. Anschließend `LeadSalesPotentialService`, `LeadController`, `app/Admin/lead_master_details.php` und die drei Views `sales-potential-fields.php`, `sales-potential-summary.php`, `sales-potential-error.php` unter `app/Views/leads/` gemeinsam bereitstellen. Das Schema wird vor Anzeige geprüft; vor vollständiger Migration werden die neuen Felder nicht angeboten. Alte Formulare ohne Feldmarker überschreiben die neuen Daten nicht.
+
+Bedienung: Lead anlegen/bearbeiten bzw. Details → Stammdaten bearbeiten → Umsatz und Angebotsarten. Optionaler EUR-Betrag und Zeitraum pro Jahr, pro Monat oder pro Woche; Tagespreise, Angebote und Ausschreibungen frei kombinierbar. Ein leerer Betrag bedeutet „Nicht angegeben“, 0 bleibt ausdrücklich 0. Keine Ableitung aus Umsatzimporten, keine automatische Jahreshochrechnung, keine Übernahme in neue Folgeleads oder Kalenderinhalte. Lead-PDFs erhalten den unten beschriebenen Potential-Bereich. Leseberechtigte sehen die Werte in den Details; Änderungen verwenden die bestehenden `customers.edit`- und CSRF-Prüfungen. Audit `lead.saved` bzw. `lead.master_data.updated` enthält `sales_potential`. Keine neuen externen Dienste oder Cronjobs.
+
+Tests: `php tests/lead_sales_potential_test.php`, `node tests/lead_sales_potential_browser_test.js`, `php tests/lead_create_input_integrity_test.php`, `php tests/lead_customer_address_selection_test.php`.
+
+
 ## Hauptkontakt in der Kundenakte anzeigen (14.09.2026)
 
 `app/Views/customers/show.php` und `app/Views/customer-contacts/primary-badge.php` gemeinsam bereitstellen. Im Reiter Ansprechpartner erscheint die bestehende Kennzeichnung `is_primary` neben dem Namen als „Hauptkontakt“ mit Stern. Keine Datenänderung, neue Route oder Migration; Markierung weiterhin im vorhandenen Kontaktformular wartbar. Prüfungen: `php tests/customer_primary_contact_badge_test.php`, `php tests/customer_show_new_structure_test.php`.

@@ -181,16 +181,26 @@ final class ContactSettingsController extends AbstractController
                 }
 
 
+                if ($action === 'save_department_responsibility') {
+                    try {
+                        $departmentId=\App\Services\DepartmentResponsibilityService::save($pdo,$_POST);
+                    } catch (Throwable $error) {
+                        $_SESSION['contact_save_error']=$error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden.';
+                        error_log('Department responsibility save failed: '.$error->getMessage());
+                        redirect('/admin/settings/contacts?edit=department_assignment&id='.(int)($_POST['department_id']??0).'&error=assignment#department-assignment-editor');
+                    }
+                    Audit::log('contact.department_responsibility_saved',current_user_id(),'wenzel_contact_department',(string)$departmentId,['area_id'=>(int)($_POST['area_id']??0)]);
+                    redirect('/admin/settings/contacts?edit=department_assignment&id='.$departmentId.'&saved=1#department-assignment-editor');
+                }
+
                 if ($action === 'save_area' && db_table_exists($pdo, 'wenzel_contact_areas')) {
-                    $id = (int)($_POST['id'] ?? 0);
-                    $data = [':name'=>trim((string)($_POST['name'] ?? '')), ':sort_order'=>(int)($_POST['sort_order'] ?? 100), ':is_active'=>isset($_POST['is_active']) ? 1 : 0];
-                    if ($data[':name'] !== '') {
-                        if ($id > 0) { $data[':id']=$id; $pdo->prepare('UPDATE wenzel_contact_areas SET name=:name, sort_order=:sort_order, is_active=:is_active, updated_at=NOW() WHERE id=:id')->execute($data); }
-                        else {
-                            $pdo->prepare('INSERT INTO wenzel_contact_areas (name, sort_order, is_active, created_at, updated_at) VALUES (:name,:sort_order,:is_active,NOW(),NOW())')->execute($data);
-                            $id = (int)$pdo->lastInsertId();
-                        }
-                        \App\Services\OfferContactAreaService::saveAreaRoles($pdo, $id, is_array($_POST['area_leads'] ?? null) ? $_POST['area_leads'] : [], is_array($_POST['area_dispatchers'] ?? null) ? $_POST['area_dispatchers'] : []);
+                    try {
+                        $id = \App\Services\DepartmentAreaLeadService::saveArea($pdo, $_POST);
+                        Audit::log('contact.area_responsibilities_saved', current_user_id(), 'wenzel_contact_area', (string)$id, ['department_ids'=>array_values($_POST['department_lead_scopes'] ?? [])]);
+                    } catch (Throwable $error) {
+                        $_SESSION['contact_save_error'] = $error instanceof \DomainException ? $error->getMessage() : 'Die Zuordnung konnte nicht gespeichert werden. Bitte erneut versuchen.';
+                        error_log('Contact responsibility matrix save failed: '.$error->getMessage());
+                        redirect('/admin/settings/contacts?edit=area&id='.(int)($_POST['id'] ?? 0).'&error=matrix#areas');
                     }
                     redirect('/admin/settings/contacts?saved=1#areas');
                 }
@@ -212,7 +222,7 @@ final class ContactSettingsController extends AbstractController
                     if ($contactId > 0) {
                         \App\Services\OfferContactAreaService::saveResponsibilities($pdo, $contactId, is_array($_POST['responsibility_area_leads'] ?? null) ? $_POST['responsibility_area_leads'] : [], is_array($_POST['responsibility_dispatchers'] ?? null) ? $_POST['responsibility_dispatchers'] : []);
                     }
-                    redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#areas');
+                    redirect('/admin/settings/contacts?edit=contact&id='.$contactId.'&saved=1#contact-responsibilities');
                 }
 
                 if ($action === 'save_role' && db_table_exists($pdo, 'wenzel_contact_roles')) {
@@ -515,6 +525,7 @@ final class ContactSettingsController extends AbstractController
             if (!isset($contactForm['signature_height_mm']) || (float)$contactForm['signature_height_mm'] <= 0) { $contactForm['signature_height_mm'] = \App\Views\OfferSignatureRenderer::graphicHeightMm($contactForm); }
             if (!isset($contactForm['signature_offset_y_mm']) || (float)$contactForm['signature_offset_y_mm'] < 0) { $contactForm['signature_offset_y_mm'] = 0; }
 
+        $responsibilityMatrix = \App\Services\ContactResponsibilityMatrixService::prepare($pdo, $allContactAreas, $departments, $contactResponsibilityContacts ?? $contacts, (int)($editArea['id'] ?? 0));
         echo $this->render('settings/contacts', get_defined_vars());
     }
 }

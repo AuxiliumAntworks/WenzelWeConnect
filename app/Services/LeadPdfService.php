@@ -52,7 +52,8 @@ final class LeadPdfService
         [$css, $html] = \App\Views\LeadPdfRenderer::render(
             $lead, $entries, $entryComments, $documents, $attendees,
             LeadCatalogService::statuses($pdo, false), $fontFamily, $fontSizeBase,
-            ['unordered_list_icon_src' => (OfferPdfSettingsService::listIconSource() ?: ''), 'unordered_list_icon_size_mm' => OfferPdfSettingsService::listIconSizeMm()]
+            ['unordered_list_icon_src' => (OfferPdfSettingsService::listIconSource() ?: ''), 'unordered_list_icon_size_mm' => OfferPdfSettingsService::listIconSizeMm()],
+            LeadSalesPotentialService::pdfSummary($lead)
         );
         $mpdf->WriteHTML($css, \Mpdf\HTMLParserMode::HEADER_CSS);
         $mpdf->WriteHTML($html, \Mpdf\HTMLParserMode::HTML_BODY);

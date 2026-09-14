@@ -75,6 +75,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Ergebnis</div><div class="w-lead-detail-box-value"><?= e($currentResult !== '' ? $currentResult : '—') ?></div></div>
         </div>
 
+        <?= (new \App\Views\ViewRenderer())->render('leads/sales-potential-summary',['salesPotential'=>$leadSalesPotential??[]]) ?>
         <div class="w-lead-master-subhead">Planung</div>
         <div class="w-lead-detail-grid w-lead-detail-grid--master">
             <div class="w-lead-detail-box"><div class="w-lead-detail-box-label">Beginn</div><div class="w-lead-detail-box-value"><?= e(\App\Services\LeadDateService::format($lead, 'start_at')) ?></div></div>
@@ -85,6 +86,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
     </div>
 
     <?php if ($canEditLeadMaster): ?>
+        <?php require __DIR__.'/../Views/leads/appointment-defaults-script.php'; ?>
         <form class="w-lead-master-form" data-lead-master-form method="post" action="/admin/leads/show?id=<?= (int)$leadId ?>" hidden novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="id" value="<?= (int)$leadId ?>">
@@ -154,6 +156,7 @@ $contactMetaLine = trim(implode(' · ', array_filter([
                 </div>
             </section>
 
+            <?= (new \App\Views\ViewRenderer())->render('leads/sales-potential-fields',['salesPotential'=>$leadSalesPotential??[],'prefix'=>'leadMasterSales']) ?>
             <section class="w-lead-master-section">
                 <div class="w-lead-master-section-head"><span uk-icon="clock"></span><div><h3>Planung</h3><p>Zeit, Wiedervorlage und Terminort.</p></div></div>
                 <div class="w-lead-master-grid">

@@ -1,0 +1,25 @@
+.w-responsibility-matrix { min-width: 0; }
+.wc-hierarchy-search { margin-block: var(--wc-gap-block); max-width: 480px; }
+.wc-hierarchy-search label { display: block; margin-bottom: var(--wc-gap-inline); }
+.wc-hierarchy-table { background: var(--wc-color-surface); }
+.wc-hierarchy-table :is(th,td) { width: 25%; vertical-align: top; overflow-wrap: anywhere; }
+.wc-hierarchy-table td > div + div { margin-top: var(--wc-gap-inline); }
+.wc-hierarchy-table td a:not(.uk-button) { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.wc-hierarchy-table .wc-hierarchy-actions { width: 1%; text-align: right; white-space: nowrap; }
+.wc-hierarchy-table-wrap [hidden] { display: none !important; }
+.wc-leader-choice { display: flex; gap: var(--wc-gap-inline); margin-bottom: var(--wc-gap-inline); }
+.wc-leader-choice select { flex: 1; min-width: 0; }
+.wc-department-assignment .w-actions { justify-content: flex-end; }
+.wc-area-maintenance { border-top: 1px solid var(--wc-color-border); margin-top: var(--wc-gap-section); padding-block: var(--wc-gap-block); }
+.wc-area-maintenance summary { cursor: pointer; font-weight: 700; margin-bottom: var(--wc-gap-block); }
+.wc-area-links { display: flex; flex-wrap: wrap; gap: var(--wc-gap-block); margin-top: var(--wc-gap-block); }
+@media(max-width:700px) {
+    .wc-hierarchy-table thead { display: none; }
+    .wc-hierarchy-table, .wc-hierarchy-table tbody, .wc-hierarchy-table tr { display: block; width: 100%; }
+    .wc-hierarchy-table td { display: block; width: auto; padding: var(--wc-gap-field); }
+    .wc-hierarchy-table .wc-hierarchy-actions { width: auto; }
+    .wc-hierarchy-table td::before { content: attr(data-label); display: block; font-size: .85rem; font-weight: 700; color: var(--wc-color-text-muted); margin-bottom: var(--wc-gap-inline); }
+    .wc-hierarchy-table tr { border-bottom: 1px solid var(--wc-color-border); }
+}
+
+.wc-hierarchy-actions .wc-hierarchy-edit-icon { display: inline-block; width: 20px; height: 20px; flex: 0 0 20px; vertical-align: middle; margin: 0; }

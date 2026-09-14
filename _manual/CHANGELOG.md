@@ -1,5 +1,111 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 14.09.2026 – Statusauswertung für Angebote und Ausschreibungen über alle Kunden
+
+- Neuer Einstieg „Auswertung“ in beiden Übersichten. Frei wählbarer Zeitraum mit Anzahl/Anteil je aktuellem Status und Aufschlüsselung nach Monat sowie Kunde.
+- Angebote nach Angebotsdatum; Ausschreibungen wahlweise nach Erstellungsdatum (Vorgabe) oder Abgabefrist. Keine Umsatzbasis. Annahme-/Ablehnungszeitpunkt verändert die Datumsauswahl nicht; fehlende Bezugsdaten und ausgeschlossene Papierkorbeinträge sind erklärt.
+- Getrennter Controller, wiederverwendbarer Abfrageservice, gemeinsame View/CSS und explizit geschützte Routen. Migration 325 ergänzt `tenders.analytics`, Angebote verwenden `offers.analytics`. Bestehende kundenbezogene Versandkohorten-Auswertung bleibt erhalten.
+- PDO-, Berechtigungs- und Browserregressionen ergänzt; Monats-/Tagesgrenzen, Status-Aliase, inaktive Sonderstatus, fehlende Kundendaten und mobiles Layout geprüft.
+
+## 14.09.2026 – Bearbeiten als reine Icon-Aktion
+
+- Am rechten Ende der Verantwortungszeilen wird ausschließlich das Bleistift-SVG angezeigt. Der sichtbare Text entfällt; Tooltip „Bearbeiten“ und die abteilungsspezifische barrierefreie Beschriftung bleiben erhalten.
+- Matrix-View und CSS-Version 7 gemeinsam bereitstellen; keine Migration. Bestehende Browserregression prüft reine Icon-Darstellung, Tooltip und Navigation.
+
+## 14.09.2026 – Bleistift-Icon ohne JavaScript-Abhängigkeit
+
+- Das Bleistift-Symbol der Bearbeiten-Aktion wird direkt als SVG aus der gebündelten UIkit-Iconbibliothek ausgegeben. Es benötigt keine nachträgliche UIkit-Initialisierung. Feste Maße und `currentColor` sichern die sichtbare Darstellung neben dem Text.
+- Gemeinsame Icon-View, Matrix-View und CSS-Version 6 zusammen ausrollen. Keine Migration. Browserregression blockiert ausdrücklich die UIkit-JavaScript-Dateien und prüft das sichtbare SVG sowie Bearbeitung und mobile Darstellung.
+
+## 14.09.2026 – Bearbeiten-Aktion am rechten Zeilenende
+
+- In der Verantwortungsübersicht steht „Bearbeiten“ mit UIkit-Bleistift-Icon in einer eigenen, rechtsbündigen Aktionsspalte nach den Disponenten. Die Abteilungszelle enthält nur die Stammdaten. Mobil bleibt die Aktion am Ende des Eintrags.
+- Bestehendes Bearbeitungsziel und Verfügbarkeit bleiben erhalten. Matrix-View und `contact-responsibility-matrix.css?v=5` gemeinsam bereitstellen; keine Migration. Browserregression prüft Position, Icon, Navigation und mobile Darstellung.
+
+## 14.09.2026 – Migration 323: Fremdschlüsselnamen ohne Kollision
+
+- Die neue Abteilungsleitungs-Migration hatte drei Constraint-Namen aus dem früheren Bereich-/Abteilungs-Entwurf übernommen. Wenn dessen Tabellen bereits existieren, scheitert MySQL mit Fehler 1005 / errno 121, da Fremdschlüsselnamen innerhalb des Schemas eindeutig sein müssen.
+- Alle drei Fremdschlüssel der Migration 323 verwenden nun eindeutige, vom aktuellen Tabellennamen abgeleitete Namen. Die korrigierte Migration kann erneut ausgeführt werden; bestehende Tabellen und Daten werden nicht gelöscht oder umgeschrieben. Danach Migration 324 ausführen, falls noch ausständig.
+- Regression prüft die Namenskollision gegenüber dem alten Entwurf sowie die Migrationen und fachlichen Zuordnungen mit isolierten Testdaten.
+
+## 14.09.2026 – Einfache Pflege nach Bereich → Abteilung → Bereichsleitung
+
+- Die Matrix wird als kompakte Übersicht mit genau einer Zeile je Abteilung gepflegt. Reihenfolge bleibt Bereich, Abteilung, Bereichsleitung, Disponenten. „Bearbeiten“ öffnet nur die gewählte Abteilung mit Bereichsauswahl und optionaler Leitung. Wiederholte lange Personen-Checkboxlisten entfallen. Disponenten werden anhand ihrer Mitarbeiter-Abteilung angezeigt; Namen bleiben zur Bearbeitung verlinkt.
+- Migration 324 ergänzt eine eindeutige Bereichszuordnung pro Abteilung. Explizit gepflegte Abteilungen bestimmen den Bereich ihrer Disponenten unabhängig von alten Mitarbeiter-Bereichsrollen. Ungeklärte Altdaten werden nicht automatisch zusammengeführt; bisherige Ableitungen gelten bis zur ersten Speicherung. Damit ersetzt diese fachliche Klarstellung die vorherige Möglichkeit derselben Abteilung in mehreren Bereichen.
+- `DepartmentResponsibilityService` speichert Bereich und Leitung atomar mit Prüfung aktiver Stammdaten, Abteilungssperre und Versionsvergleich. Eine Person kann mehrere Abteilungen leiten, leere Leitung bedeutet keinen Andruck. Bereichswechsel, inaktive Bereiche und PDF-Deduplizierung sind berücksichtigt. Stammdatenpflege eines Bereichs verändert keine alten Rollenrelationen.
+- Persönliche Verantwortlichkeiten zeigen die abgeleitete Abteilungsstruktur; die konkurrierende Pflege individueller Bereichszuordnungen entfällt nach Migration. Bei Änderung der Mitarbeiter-Abteilung aktualisiert sich die Bereichsanzeige im Formular.
+- Regressionen prüfen Migration, eindeutigen Bereich, Verschieben, Konflikte und Rollback nach einem simulierten Schreibfehler sowie Kontakt-/PDF-Verhalten. Browserprüfung umfasst kompakte Pflege, gemeinsame/optionale Leitung, Suche, bündige Felder, mobile Hierarchie und Reiterintegration. Neue Frontend-Assets verwenden die globalen Design-Tokens.
+
+## 14.09.2026 – Ansprechpartner-Einstellungen in Reitern zusammengefasst
+
+- Vier Reiter gliedern die bisher lange Seite: Ansprechpartner, Abteilungen & Auftragsmail, Verantwortlichkeiten und Rollen. Die erklärenden Kacheln und die doppelte Überschrift entfallen. Der Rückweg führt zur Einstellungsübersicht.
+- Beim Bearbeiten steht die gewählte Person vor der eingeklappten Liste. Person/Kontakt und Zuordnung/Funktion verwenden das globale Formularraster mit bündigen Feldern. PDF-Standard, Foto, Signatur und deren Maße sind gemeinsam aufklappbar. Persönliche Verantwortlichkeiten stehen beim Ansprechpartner mit eigener Speicheraktion; die globale Vier-Spalten-Matrix bleibt im eigenen Reiter.
+- Bestehende Hash-Links und Bearbeitungsparameter öffnen den richtigen Reiter. Reiterwechsel erhält Eingaben und unterstützt Browser-Zurück/Vorwärts sowie Tastatursteuerung. Ungültige Felder in eingeklappten Bereichen werden vor der Browservalidierung sichtbar gemacht. Ohne JavaScript bleiben alle Bereiche erreichbar.
+- „Mitarbeiter anlegen“ öffnet tatsächlich einen neuen Datensatz statt ein bereits geladenes Bearbeitungsformular mit dessen ID wiederzuverwenden. Fehlerhafte bestehende DIV-Verschachtelung der Personenliste korrigiert.
+- Darstellung in benannte Views aufgeteilt, Reiter-/Listensteuerung und Layout in eigene Assets ausgelagert. Keine neue Route, Datenbankänderung oder Fachlogik im Frontcontroller. Bestehende Speicheraktionen, Datei-Uploads und Löschrechte bleiben erhalten.
+
+## 14.09.2026 – Bereichsleitung fachlich an die Abteilung gebunden
+
+- Klarstellung: Die intern so bezeichnete Bereichsleitung ist organisatorisch die Abteilungsleitung. Auswahl und PDF behalten den Namen „Bereichsleitung“; dieselbe Abteilung hat in allen Bereichen dieselbe Leitung. Eine Person kann weiterhin mehrere Abteilungen leiten.
+- Der noch lokale Migrationsentwurf 323 verwendet nun `wenzel_department_lead_scopes` und `wenzel_department_leads` ohne Bereichsschlüssel. Diese Fassung ersetzt den zuvor dokumentierten Entwurf mit Bereich-/Abteilungs-Scopes. Bestehende Mitarbeiter-Abteilungen und bereichsbezogene Disponenten werden nicht umgeschrieben.
+- Matrix zeigt die gemeinsame Auswahl in jeder Bereichsmaske und erläutert deren globale Wirkung. Übersichten führen keine fremden Abteilungen allein wegen einer globalen Leiterzuordnung auf. Vier Spalten, alphabetische Namen und Bearbeitungslinks bleiben erhalten.
+- Gemeinsame Abteilungen werden beim Speichern gesperrt; Versionswerte erkennen zwischenzeitliche Änderungen aus anderen geöffneten Masken. Konflikte und ungültige Zuordnungen rollen die gesamte Speicherung zurück. Keine Bereichsleitung bedeutet weiterhin keinen Andruck, auch bei alten gespeicherten Angebotskontakten.
+- Regressionen für Zuordnung und Änderung über zwei Bereiche, unabhängige Abteilungen/Disponenten, leere Leitung, Konflikterkennung und PDF-Deduplizierung ergänzt. Keine neue Fachlogik im Frontcontroller.
+
+## 14.09.2026 – Eine Bereichsleitung für mehrere Abteilungen
+
+- Bereichsleiter können je Bereich für mehrere Abteilungen ausgewählt werden, unabhängig von ihrer eigenen Mitarbeiter-Abteilung. Die dritte Spalte bietet dafür alle aktiven, nicht gelöschten Ansprechpartner alphabetisch an. Disponenten bleiben nach ihrer Mitarbeiter-Abteilung gegliedert. Vier-Spalten-Darstellung und Bearbeitungslinks bleiben erhalten.
+- Migration `323_department_area_leaders.sql` ergänzt explizite Bereich-/Abteilungs-Scopes und die zugehörigen Leiterrelationen. Leere Scopes speichern bewusst „keine Bereichsleitung“ und verhindern einen Rückfall auf alte Zuordnungen. Unkonfigurierte Kombinationen zeigen zunächst die bisherigen Zuordnungen; es werden keine Mitarbeiter-Abteilungen verändert oder neue Verantwortlichkeiten automatisch verteilt.
+- `DepartmentAreaLeadService` validiert Abteilungen und aktive Kontakte und speichert Bereich, Leiterrelationen und Disponenten atomar. Ungültige Werte rollen auch bereits geschriebene Teilzuordnungen zurück. Altes Rollenmodell erhält die Vereinigungsmenge zur weiteren Rollenklassifikation; konfigurierte Abteilungszuordnungen bleiben bei alten Formularen erhalten. Keine Schema-DDL innerhalb der Speichertransaktion.
+- Angebots-/PDF-Ableitung nutzt die explizite Leitung der Kombination Bereich und Disponenten-Abteilung. Mehrfach gewählte identische Personen werden weiterhin genau einmal ausgegeben. Einzelne Abteilungen können unabhängig geleert werden, andere Zuordnungen bleiben bestehen. Inaktive/gelöschte Leiter werden ausgeschlossen, ohne Ersatz zu erfinden. Die Bereichsleitung am Ansprechpartner verweist auf die Matrix statt auf eine unzureichende reine Bereichsauswahl.
+- Regressionen prüfen echte Migration, Auswahl und Wiederladen einer Person für zwei Abteilungen, unveränderte Mitarbeiter-Abteilung, leere Auswahl, Rückwärtskompatibilität, Rollback, PDF-Deduplizierung und inaktive Leiter. Browser prüft vier Spalten, mehrfach auswählbare Personen, Speichern ohne Leitung sowie Bearbeitungslinks. Rollen-, Angebots-/PDF- und Architekturtests erfolgreich; Darstellung visuell geprüft.
+
+## 14.09.2026 – Verantwortungsmatrix wieder in vier Spalten, Ansprechpartner verlinkt
+
+- Eingabe und Übersicht zeigen am Desktop wieder vier Spalten von links nach rechts: Bereich, Abteilung, Bereichsleitung, Disponenten. Aktionen zur Bereichszuordnung stehen in der ersten Spalte; keine zusätzliche Aktionsspalte. Bei schmalen Mobilansichten bleibt die Reihenfolge beim Stapeln erhalten.
+- Namen in der Rollenauswahl und Matrixübersicht verlinken direkt auf die Bearbeitung des jeweiligen Ansprechpartners. Der Link öffnet einen neuen Tab (`target=_blank`, `rel=noopener`), sodass noch nicht gespeicherte Matrixauswahlen erhalten bleiben. Ein Klick auf den Namen verändert die Checkbox nicht.
+- Reine Darstellung in den beiden Matrix-Views und CSS-Version 2; keine Änderung an Zuordnungen, Pflichtfeldern, Migrationen oder PDF-Ableitung. Ohne Bereichsleitung weiterhin kein Andruck.
+- Browserprüfung für exakt vier ausgerichtete Spalten in beiden Ansichten, mobile Reihenfolge, Öffnen des korrekten Ansprechpartner-Tabs mit unveränderter Auswahl und Speichern ohne Bereichsleitung erfolgreich. Visuelle Prüfung der aktualisierten Matrix sowie bestehende fachliche Regressionen erfolgreich.
+
+## 14.09.2026 – Verantwortungsmatrix nach Bereich und Abteilung
+
+- Eingabe und Übersicht unter Einstellungen → Wenzel-Ansprechpartner → Verantwortlichkeiten folgen „Bereich → Abteilung → Bereichsleiter → Disponent“. Innerhalb eines Bereichs sind die aktiven Ansprechpartner nach ihrer hinterlegten Abteilung gruppiert, Namen alphabetisch als Nachname, Vorname. Auch im Personenformular steht Bereich vor Abteilung. Rollenfelder stehen am Desktop auf gleicher Höhe, mobil in der vorgegebenen Reihenfolge untereinander.
+- Bereichsleiter sind optional. Mehrere ausgewählte Leiter gelten gemeinsam für die Disponenten derselben Abteilung in diesem Bereich. Eine leere Auswahl wird gespeichert und in der Matrix mit „Nicht zugeordnet – kein Andruck“ beschrieben. Ansprechpartner ohne aktive Abteilung bleiben zur Bereinigung bearbeitbar, liefern jedoch keinen automatisch abgeleiteten Bereichsleiter.
+- `OfferContactAreaService::leadContextsForDispatchers()` prüft nun Bereich und Abteilung desselben gewählten Disponenten gemeinsam. Leiter anderer Abteilungen, fehlende/inaktive Abteilungen und gelöschte Kontakte werden ausgeschlossen. Kein Rückfall auf einen beliebigen Leiter des Bereichs. Die vorhandene PDF-Ableitung entfernt dadurch auch veraltete gespeicherte Leiter aus der Ausgabe, wenn keine passende Matrixzuordnung mehr besteht.
+- Bestehendes Datenmodell bleibt erhalten: Abteilung kommt aus `wenzel_contacts.department_id`, fachliche Rollen aus `wenzel_contact_area_roles`. Keine neue Migration, Route oder Berechtigung. `ContactResponsibilityMatrixService` bereitet die Gruppen und Auswahlwerte vor; ausgelagerte Views und eigenes CSS stellen die Matrix dar. Datenbankabfragen für die Matrix entfallen aus der Kontakt-View.
+- Regressionen mit echten Abfragen/Speicherung prüfen Abteilungs- und Bereichsgrenzen, mehrere Leiter, leere Auswahl, inaktive/gelöschte Kontakte, veraltete PDF-Zuordnungen und Namenssortierung. Browser prüft Gruppierung, ausgewählte Werte, Desktop-/Mobilanordnung und Speichern mit bzw. ohne Leiter. Bestehende Rollen-, Kontakt-, PDF-Prioritäts-/Auswahl- und Architekturtests bestanden; lokale Matrix visuell geprüft.
+
+## 14.09.2026 – Terminende im Lead mit einer Stunde vorbelegen
+
+- Bei Eingabe bzw. Änderung von Beginn (Datum und Uhrzeit) wird Ende auf Beginn plus eine Stunde vorbelegt. Gilt in Lead-Anlage/Bearbeitung und im Stammdatenformular. Neue Leads mit vorbelegtem Beginn und leerem Ende erhalten den Vorschlag bereits beim Öffnen; bestehende Datensätze bleiben beim Öffnen unverändert.
+- Ein leeres Ende oder ein vorhandener Ein-Stunden-Vorschlag folgt dem Beginn. Sobald das Ende manuell geändert wird, bleiben weitere Startänderungen ohne automatische Überschreibung. Ein gespeichertes abweichendes Ende wird ebenfalls erhalten. Wird das Ende geleert, greift der Vorschlag bei der nächsten Startänderung wieder. Formular-Zurücksetzen stellt das Ausgangsverhalten wieder her.
+- Berechnung verwendet die eingegebene lokale Datum-/Uhrzeit ohne Umrechnung in die Browserzeitzone. Minuten bleiben erhalten, Monats-/Jahreswechsel und Schaltjahre werden berücksichtigt; 23:30 wird zu 00:30 am Folgetag. Unvollständige Eingaben verändern das Ende nicht.
+- Gemeinsames Frontend-Asset `lead-appointment-defaults.js`, eingebunden über eine View in beiden Formularen. Keine Migration, zusätzliche Route oder Änderung der serverseitigen Datumsprüfung. Browserregressionen prüfen Erstellung/Bearbeitung/Stammdaten, manuelle Korrektur, Leeren/Reset, Kalendergrenzen, verschiedene Browserzeitzonen und tatsächlich übermittelte Formularwerte. Bestehende Eingabeintegritäts- und Architekturprüfung bestanden.
+
+## 14.09.2026 – Lead-Potential im PDF und formatierte Umsatzeingabe
+
+- Leadberichte zeigen bei hinterlegtem Umsatz und mindestens einer Angebotsart einen eigenen Bereich „Potential“ zwischen „Stammdaten“ und „Teilnehmer“. Überschrift, grüne Trennlinie und Feldtabelle verwenden die vorhandene PDF-Gestaltung. Ausgegeben werden „Erwarteter Umsatz im Zeitraum“ (EUR mit pro Jahr/Monat/Woche) und „Art der Angebote“ mit allen gewählten Arten. 0 zählt als definierter Umsatz; bei fehlenden Angaben bzw. alten Leads bleibt der Bereich ausgeblendet. Gilt auch für den Export mit Dokumenten und Adresskarten.
+- `LeadSalesPotentialService::pdfSummary()` bereitet die Werte auf; `LeadPdfService` übergibt sie an `LeadPdfRenderer`. Keine neuen Datenbankabfragen, Routen oder Migrationen über die vorhandene 321 hinaus. Gerendertes PDF visuell geprüft; Regressionen sichern Bedingung, Reihenfolge, alle Zeiträume/Arten, Umlaute und beide tatsächlichen PDF-Exporte ab.
+- Das gemeinsame Umsatzfeld in Lead-Anlage, Bearbeitung und Stammdaten zeigt beim Tippen Tausenderpunkte. Beim Verlassen werden zwei Nachkommastellen ergänzt, z. B. `1.234.567,50`. Cursorposition beim Bearbeiten und Löschen an Tausenderpunkten bleibt nutzbar; Dezimalpunkt-Taste wird als Komma behandelt. Eingefügte Zahlen mit Dezimalpunkt oder deutschem Format werden unterstützt. Kein Runden oder Abschneiden ungültiger Eingaben; höchstens 13 Stellen vor und zwei nach dem Komma. Leeren bleibt möglich.
+- Neues Asset `lead-sales-potential.js`, Eingabe als Textfeld mit Dezimaltastatur; Servernormalisierung akzeptiert jetzt auch gruppierte ganze Beträge wie `25.000`. Bestehende exakte Speicherung als Dezimalbetrag bleibt erhalten. Browserprüfung für Liveformatierung, Zwischenablage, Nachkommastellen, Cursor/Löschen, Grenzen, responsive Darstellung und Speicherung erfolgreich; vorhandene Lead-, PDF-/Adresskarten- und Architekturtests bestanden.
+
+## 14.09.2026 – Bilder in Antworten auf Verbesserungsvorschläge
+
+- Im Antwortformular können PNG-, JPEG- und WebP-Bilder ausgewählt oder per Strg+V / ⌘V aus der Zwischenablage eingefügt werden. Vorschau und Entfernen vor Versand; reine Text-Zwischenablage funktioniert weiterhin wie gewohnt. Höchstens fünf Bilder, je 5 MB, zusammen 10 MB.
+- Bilder werden als echte Mailanhänge über den bestehenden konfigurierten Mailtransport mitgesendet und im Antwortverlauf angezeigt. Bei fehlgeschlagenem Versand bleiben protokollierte Bilder am fehlgeschlagenen Versuch erhalten; vor erneutem Versand müssen sie erneut ausgewählt/eingefügt werden. Betreff und Nachricht bleiben nach dem Fehler erhalten.
+- Migration `322_improvement_reply_images.sql` ergänzt `attachments_json`. Private Bilddateien liegen unter `storage/improvement_suggestions/replies/`; Zugriff nur über die neue Route `GET /admin/settings/improvement-suggestions/reply-image` mit `settings.view` und zusätzlicher Sysadmin-Prüfung. Keine öffentlichen Bildlinks und keine externen Bilddienste.
+- Server prüft echte Uploads, Anzahl, Byte- und Pixelgrenzen und Bildinhalt. GD dekodiert und kodiert die Bilder neu; WebP wird zu PNG. Zufällige Dateinamen, keine Verwendung von Benutzerpfaden; Dateien werden bei Speicher-/Protokollierungsfehlern vor erfolgreicher Anlage des Antwortversuchs bereinigt.
+- Bestehenden Antwortversand und Schema-Initialisierung aus `public/index.php` nach `ImprovementSuggestionReplyService` ausgelagert (112 Zeilen entfernt); neue Bildlogik in `ImprovementReplyImageService`, Darstellung in Views und eigenem Frontend-Asset. Statusbenachrichtigungen verwenden denselben ausgelagerten Versand.
+- Regressionen: Bildvalidierung und Neukodierung, private Pfade und Zugriffsschutz, Textversand vor Migration, Browser-Zwischenablage, Dateiauswahl, Entfernen, Größen-/Anzahllimits und Mobilansicht sowie echter HTTP-Multipart-Upload mit simuliertem Mailtransport, Bildverlauf und Fehlerfällen. Bestehende Antwort-/Benachrichtigungs- und Architekturtests bestanden; keine produktive Antwort gesendet.
+
+## 14.09.2026 – Erwarteter Lead-Umsatz und Angebotsarten
+
+- Lead-Anlage, Bearbeitungsseite und Inline-Stammdaten erhalten optionalen erwarteten Umsatz in EUR und den Zeitraum pro Jahr (Vorgabe), pro Monat oder pro Woche. Tagespreise, Angebote und Ausschreibungen sind unabhängig als Checkboxen auswählbar. Die Lead-Details zeigen Betrag samt Zeitraum und die gewählten Arten.
+- Migration `321_lead_sales_potential.sql` ergänzt `expected_revenue` (DECIMAL(15,2)), `expected_revenue_period` und `offer_types_json`. Bestehende Leads erhalten keinen erfundenen Umsatz; alle Angebotsarten bleiben zunächst leer. Die Angaben sind manuelle Erwartungen und werden nicht aus importierten Umsätzen abgeleitet oder auf andere Zeiträume hochgerechnet.
+- Validierung und Speicherung liegen in `LeadSalesPotentialService`, Darstellung in Views unter `app/Views/leads/`. Lead-Stammdaten und neue Felder werden gemeinsam transaktional gespeichert. Leerer Betrag bleibt NULL, 0 ist ein gültiger Betrag; höchstens zwei Nachkommastellen. Nur definierte Zeiträume/Arten sind zulässig, Mehrfachwerte werden dedupliziert. Nicht beteiligte ältere Formulare erhalten bestehende Werte; explizites Abwählen leert die Auswahl. Audit enthält die neuen Angaben.
+- Vor Migration bleiben die bisherigen Leadmasken nutzbar; die neuen Felder werden erst bei vollständigem Schema angeboten. Keine neue Route, Berechtigung oder Cronaufgabe. Normale Lead-Berichte und Kalenderdaten werden durch diese Felder nicht erweitert.
+- Regressionen: Migration, Betragsformate und Grenzen, alle 24 Zeitraum-/Checkbox-Kombinationen, Leeren, unveränderte Fremdleads, Rollback zusammen mit Stammdaten, vorbereitete Ansicht und Einbindung beider Speicherpfade. Browserprüfung für Feldhöhe am Desktop, mobile Darstellung, Mehrfachauswahl, Formularübertragung und Leeren erfolgreich.
+
 ## 14.09.2026 – Hauptansprechpartner im Angebot eindeutig benennen
 
 - In der Angebotsdetailansicht heißt die Kennzeichnung des primären Angebots-Ansprechpartners jetzt „Hauptansprechpartner“. „Hauptkontakt“ bezeichnet weiterhin die Markierung im Kundenstamm, einschließlich der entsprechenden Hinweise in der Kontaktsuche.

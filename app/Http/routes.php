@@ -85,6 +85,7 @@ $router->post('/request/uid-check', [PublicRequestController::class, 'uidCheck']
 
 $router->post('/admin/improvement-suggestions/create', [ImprovementSuggestionController::class, 'create'], Router::LOGIN);
 $router->get('/admin/settings/improvement-suggestions/screenshot', [ImprovementSuggestionController::class, 'screenshot'], Router::LOGIN);
+$router->get('/admin/settings/improvement-suggestions/reply-image', [ImprovementSuggestionController::class, 'replyImage'], 'settings.view');
 
 $router->get('/admin/login/microsoft/start', [AuthenticationController::class, 'microsoftStart'], Router::PUBLIC);
 $router->get('/admin/login/microsoft/callback', [AuthenticationController::class, 'microsoftCallback'], Router::PUBLIC);
@@ -517,6 +518,8 @@ $router->get('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::cla
 $router->post('/admin/leads/outlook-inbox/edit', [LeadOutlookInboxController::class, 'edit'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/ignore', [LeadOutlookInboxController::class, 'ignore'], 'customers.edit');
 $router->post('/admin/leads/outlook-inbox/refresh', [LeadOutlookInboxController::class, 'refresh'], 'customers.edit');
+$router->get('/admin/offers/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'offers'], ['offers.view','offers.analytics']);
+$router->get('/admin/tenders/analysis', [\App\Http\Controller\CommercialStatusAnalysisController::class, 'tenders'], ['tenders.view','tenders.analytics']);
 $router->get('/admin/offers', [OfferController::class, 'index'], 'offers.view');
 $router->post('/admin/offers/assign-default-sales', [OfferController::class, 'assignDefaultSalesContacts'], 'offers.edit');
 $router->get('/angebot/contact-photo', [PublicOfferAssetController::class, 'contactPhoto'], Router::PUBLIC);

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 $root=dirname(__DIR__);
 $controller=file_get_contents($root.'/app/Http/Controller/ContactSettingsController.php');
-$view=file_get_contents($root.'/app/Views/settings/contacts.php');
+$view=file_get_contents($root.'/app/Views/settings/contact-settings-editor.php');
 $migration=file_get_contents($root.'/_database/migrations/240_wenzel_contacts_soft_delete.sql');
 if($controller===false||$view===false||$migration===false)throw new RuntimeException('contact delete sources missing');
 

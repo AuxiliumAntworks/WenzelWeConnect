@@ -1,0 +1,77 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/support/offer_contact_roles_bootstrap.php';
+require __DIR__.'/support/department_area_lead_schema.php';
+use App\Services\DepartmentAreaLeadService as Leadership;
+use App\Services\OfferContactAreaService as Area;
+use App\Services\OfferContactAssignmentService as Assignments;
+use App\Services\ContactResponsibilityMatrixService as Matrix;
+$pdo = $contactPdo;
+$pdo->exec("INSERT INTO wenzel_contact_departments(id,name,sort_order,is_active) VALUES(11,'Intermodal',20,1),(12,'Seefracht',30,1)");
+$pdo->exec("INSERT INTO wenzel_contacts(id,name,first_name,last_name,department_id,area_id,role_id,is_active,sort_order,email) VALUES(30,'Jörg Müller','Jörg','Müller',11,1,4,1,10,'mueller@example.test'),(31,'Özlem Adler','Özlem','Adler',11,1,3,1,10,'adler@example.test')");
+Area::saveAreaRoles($pdo,1,[4,30],[3,31]);
+$post = ['id'=>1,'name'=>'Straße','sort_order'=>10,'is_active'=>1,'department_lead_matrix'=>1,'department_lead_scopes'=>[10,11,12],'department_area_leads'=>[10=>[4],11=>[4,4]],'area_dispatchers'=>[3,31]];
+try { Leadership::saveArea($pdo,$post); throw new RuntimeException('Missing migration accepted'); } catch (DomainException $error) { contactRoleAssert(str_contains($error->getMessage(),'323'),'Clear migration error'); }
+departmentLeadTestSchema($pdo);
+contactRoleAssert(Leadership::ready($pdo),'Actual migration creates required tables');
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[3])),'Legacy selection retained before first matrix save');
+Leadership::saveArea($pdo,$post);
+orderingAssertSame(10,(int)$pdo->query('SELECT department_id FROM wenzel_contacts WHERE id=4')->fetchColumn(),'Home department unchanged');
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[3,31])),'Shared leader deduplicated across departments');
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[31])),'Leader selected despite different home department');
+orderingAssertSame(2,(int)$pdo->query('SELECT COUNT(*) FROM wenzel_department_leads WHERE contact_id=4')->fetchColumn(),'Two independent assignments');
+$pdfLeads = array_values(array_filter(Assignments::personsForPdf($pdo,1),static fn($row)=>($row['assignment_role']??'')==='area_lead'));
+orderingAssertSame([4],array_map(static fn($row)=>(int)$row['id'],$pdfLeads),'Actual PDF contacts contain one shared leader');
+$before = $pdo->query('SELECT * FROM wenzel_department_leads ORDER BY department_id')->fetchAll();
+$bad = $post; $bad['name']='Must roll back'; $bad['department_area_leads']=[10=>[30],11=>[999]];
+try { Leadership::saveArea($pdo,$bad); throw new RuntimeException('Invalid contact accepted'); } catch (DomainException) {}
+orderingAssertSame('Straße',$pdo->query('SELECT name FROM wenzel_contact_areas WHERE id=1')->fetchColumn(),'Area update rolled back');
+orderingAssertSame($before,$pdo->query('SELECT * FROM wenzel_department_leads ORDER BY department_id')->fetchAll(),'Earlier department write rolled back');
+$post['department_area_leads']=[10=>[4]];
+Leadership::saveArea($pdo,$post);
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[31]),'Explicit empty assignment does not inherit home/legacy leader');
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[3])),'Other department retained');
+// Changing an unrelated legacy form must not erase configured department scopes.
+$legacy = ['id'=>1,'name'=>'Straße','sort_order'=>10,'is_active'=>1,'area_leads'=>[],'area_dispatchers'=>[3,31]];
+Leadership::saveArea($pdo,$legacy);
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[3])),'Older form preserves explicit matrix');
+$post['department_area_leads']=[10=>[4],11=>[4]];
+Leadership::saveArea($pdo,$post);
+$areas=$pdo->query('SELECT * FROM wenzel_contact_areas')->fetchAll();$departments=$pdo->query('SELECT * FROM wenzel_contact_departments')->fetchAll();$contacts=$pdo->query('SELECT * FROM wenzel_contacts')->fetchAll();
+$matrix=Matrix::prepare($pdo,$areas,$departments,$contacts,1);
+orderingAssertSame([4],$matrix['department_leads'][11],'Selected foreign-department leader reloaded');
+orderingAssertSame(3,count($matrix['candidates']),'Empty active department can receive a leader');
+foreach ($matrix['overview'][0]['departments'] as $group) if ($group['id']===11) contactRoleAssert(in_array(4,array_column($group['people'],'contact_id'),true),'Overview places leader at assigned department');
+// One department has the same leadership in every area, even without an area role for the leader.
+$pdo->exec("INSERT INTO wenzel_contacts(id,name,first_name,last_name,department_id,area_id,role_id,is_active,sort_order,email) VALUES(32,'Zweiter Disponent','Zweiter','Disponent',11,2,3,1,10,'second@example.test'),(33,'See Disponent','See','Disponent',12,2,3,1,10,'sea@example.test')");
+Area::saveAreaRoles($pdo,2,[],[32,33]);
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[32])),'Department leader applies in another area without area membership');
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[]),'Empty dispatcher selection is valid with configured departments');
+$pdo->exec("INSERT INTO wenzel_contacts(id,name,department_id,area_id,role_id,is_active,sort_order) VALUES(34,'Ohne Bereich',11,NULL,3,1,10)");
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[34])),'Department leadership does not require an area assignment');
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[34])[4]['areas'],'No invented area for department-only dispatcher');
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[33]),'Different department does not inherit leader');
+$contexts=Area::leadContextsForDispatchers($pdo,[31,32]);
+orderingAssertSame([4],array_keys($contexts),'Shared leader occurs once across areas');
+orderingAssertSame([1,2],array_column($contexts[4]['areas'],'id'),'Only dispatcher areas included in shared context');
+$areas=$pdo->query('SELECT * FROM wenzel_contact_areas')->fetchAll();
+$contacts=$pdo->query('SELECT * FROM wenzel_contacts')->fetchAll();
+$matrixTwo=Matrix::prepare($pdo,$areas,$departments,$contacts,2);
+orderingAssertSame([4],$matrixTwo['department_leads'][11],'Other area editor sees same department selection');
+$secondGroups=$matrixTwo['overview'][1]['departments'];
+contactRoleAssert(!in_array(10,array_column($secondGroups,'id'),true),'Unrelated globally configured department not added to area overview');
+$stale=$post; $stale['department_lead_versions']=$matrixTwo['department_lead_versions'];
+$second=$post; $second['id']=2; $second['name']='Lagerlogistik'; $second['area_dispatchers']=[32,33]; $second['department_lead_scopes']=[11]; $second['department_area_leads']=[11=>[30]];
+Leadership::saveArea($pdo,$second);
+orderingAssertSame([30],array_keys(Area::leadContextsForDispatchers($pdo,[31,32])),'Edit in other area updates department everywhere');
+orderingAssertSame([4],array_keys(Area::leadContextsForDispatchers($pdo,[3])),'Other department unchanged');
+try { Leadership::saveArea($pdo,$stale); throw new RuntimeException('Stale cross-area form accepted'); } catch (DomainException $error) { contactRoleAssert(str_contains($error->getMessage(),'zwischenzeitlich'),'Stale editor receives reload instruction'); }
+orderingAssertSame([30],array_keys(Area::leadContextsForDispatchers($pdo,[31,32])),'Rejected stale form does not overwrite change');
+$second['department_area_leads']=[];
+Leadership::saveArea($pdo,$second);
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[31,32]),'Clearing department in one area removes print in every area');
+orderingAssertSame([3,31],array_column(Area::roleRows($pdo,'dispatcher',1),'contact_id'),'Other area dispatcher assignments unchanged');
+Leadership::saveArea($pdo,$post);
+$pdo->exec('UPDATE wenzel_contacts SET is_active=0 WHERE id=4');
+orderingAssertSame([],Area::leadContextsForDispatchers($pdo,[3,31]),'Inactive shared leader omitted without fallback');
+echo "Cross-department leadership migration, save/reload, independent clearing, rollback, legacy preservation and PDF deduplication passed\n";

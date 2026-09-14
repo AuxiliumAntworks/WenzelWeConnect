@@ -1,0 +1,104 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Services;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use InvalidArgumentException;
+use PDO;
+
+/** Current outcomes of a date cohort; deliberately not a status-event report. */
+final class CommercialStatusAnalysisService
+{
+    public static function configuration(string $kind): array
+    {
+        return match ($kind) {
+            'offers' => ['title'=>'Angebotsauswertung', 'noun'=>'Angebote', 'dates'=>['offer_date'=>'Angebotsdatum']],
+            'tenders' => ['title'=>'Ausschreibungsauswertung', 'noun'=>'Ausschreibungen', 'dates'=>['created_at'=>'Erstellungsdatum', 'submission_deadline'=>'Abgabefrist']],
+            default => throw new InvalidArgumentException('Unbekannte Auswertung.'),
+        };
+    }
+
+    public static function selection(string $kind, array $input): array
+    {
+        $config = self::configuration($kind);
+        $today = new DateTimeImmutable('today', new DateTimeZone('Europe/Vienna'));
+        $from = $input['from'] ?? $today->format('Y-01-01');
+        $to = $input['to'] ?? $today->format('Y-m-d');
+        foreach ([$from, $to] as $value) {
+            if (!is_string($value) || !preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $value)) {
+                throw new InvalidArgumentException('Bitte einen gültigen Zeitraum angeben.');
+            }
+            $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            if (!$date || $date->format('Y-m-d') !== $value || $value > '9998-12-31') {
+                throw new InvalidArgumentException('Bitte einen gültigen Zeitraum angeben.');
+            }
+        }
+        if ($from > $to) { throw new InvalidArgumentException('„Von“ darf nicht nach „Bis“ liegen.'); }
+        $basis = $input['date_basis'] ?? array_key_first($config['dates']);
+        if (!is_string($basis) || !isset($config['dates'][$basis])) {
+            throw new InvalidArgumentException('Ungültige Datumsgrundlage.');
+        }
+        return ['from'=>$from, 'to'=>$to, 'end'=>(new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d'), 'date_basis'=>$basis];
+    }
+
+    public static function report(PDO $pdo, string $kind, array $selection): array
+    {
+        // Validate again at the query boundary; table and column names only come from allowlists.
+        $selection = self::selection($kind, $selection);
+        $date = $selection['date_basis'];
+        $statusColumn = $kind === 'offers' ? 'status' : 'status_code';
+        $visible = $kind === 'offers' && \db_column_exists('offers', 'hidden_at') ? 't.hidden_at IS NULL' : '1=1';
+        $labels = self::labels($pdo, $kind);
+        $statement = $pdo->prepare("SELECT t.customer_id, c.name AS customer_name, SUBSTR(t.$date,1,7) AS month, t.$statusColumn AS status, COUNT(*) AS amount
+            FROM $kind t LEFT JOIN customers c ON c.id=t.customer_id
+            WHERE $visible AND t.$date >= :start AND t.$date < :end
+            GROUP BY t.customer_id,c.name,SUBSTR(t.$date,1,7),t.$statusColumn");
+        $statement->execute([':start'=>$selection['from'], ':end'=>$selection['end']]);
+        $result = ['total'=>0, 'counts'=>array_fill_keys(array_keys($labels), 0), 'customers'=>[], 'months'=>[]];
+        while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
+            $raw = trim((string)$row['status']);
+            $key = $kind === 'offers' ? OfferStatusService::key($raw) : TenderCatalogService::statusKey($raw);
+            $key = $key ?: '_unknown';
+            $labels[$key] ??= $raw !== '' ? $raw : 'Ohne Status';
+            $count = (int)$row['amount'];
+            $result['total'] += $count;
+            $result['counts'][$key] = ($result['counts'][$key] ?? 0) + $count;
+            $customer = (int)$row['customer_id'];
+            $result['customers'][$customer] ??= ['id'=>$customer, 'label'=>trim((string)$row['customer_name']) ?: ($customer > 0 ? 'Kunde #'.$customer : 'Ohne Kunde'), 'total'=>0, 'counts'=>[]];
+            $month = (string)$row['month'];
+            $result['months'][$month] ??= ['label'=>substr($month,5,2).'.'.substr($month,0,4), 'total'=>0, 'counts'=>[]];
+            foreach (['customers'=>$customer, 'months'=>$month] as $group=>$id) {
+                $result[$group][$id]['total'] += $count;
+                $result[$group][$id]['counts'][$key] = ($result[$group][$id]['counts'][$key] ?? 0) + $count;
+            }
+        }
+        ksort($result['months']);
+        uasort($result['customers'], static fn(array $a,array $b): int => strnatcasecmp($a['label'], $b['label']));
+        $result['missing_date'] = (int)$pdo->query("SELECT COUNT(*) FROM $kind t WHERE $visible AND (t.$date IS NULL OR t.$date < '1000-01-01')")->fetchColumn();
+        $result['labels'] = $labels;
+        return $result;
+    }
+
+    private static function labels(PDO $pdo, string $kind): array
+    {
+        $labels = [];
+        if ($kind === 'offers') {
+            foreach (OfferStatusService::defaults() as $status) { $labels[$status[0]] = $status[1]; }
+            $labels['calculation'] = 'Kalkulation';
+            $table = 'offer_statuses'; $key = 'status_key'; $label = 'label';
+        } else {
+            foreach (TenderCatalogService::statusDefaults() as $code=>$status) { $labels[$code] = $status['name']; }
+            $table = 'tender_statuses'; $key = 'code'; $label = 'name';
+        }
+        // Include inactive statuses so historical records remain legible. No schema writes on reporting requests.
+        if (\db_table_exists($pdo, $table)) {
+            foreach ($pdo->query("SELECT $key AS code,$label AS label FROM $table ORDER BY sort_order,$label")->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $code = $kind === 'offers' ? OfferStatusService::key((string)$row['code']) : TenderCatalogService::statusKey((string)$row['code']);
+                if ($code !== '' && trim((string)$row['label']) !== '') { $labels[$code] = $code === 'review' ? 'In Prüfung' : (string)$row['label']; }
+            }
+        }
+        return $labels;
+    }
+}

@@ -37,7 +37,7 @@ Area::saveResponsibilities($pdo,3,[],[1,2]);
 $contexts = Area::leadContextsForDispatchers($pdo,[3,3]);
 orderingAssertSame([1,2],array_column($contexts[4]['areas'],'id'),'Shared lead lost ordered area context.');
 $expanded = Area::applyLeadAssignments($pdo,[['contact_id'=>3,'role'=>'dispatcher','show_on_pdf'=>0],['contact_id'=>999,'role'=>'area_lead','show_on_pdf'=>1]],true);
-orderingAssertSame([4,20],array_column(array_values(array_filter($expanded,static fn($row)=>$row['role']==='area_lead')),'contact_id'),'Derived leads were duplicated or manual lead survived.');
+orderingAssertSame([4],array_column(array_values(array_filter($expanded,static fn($row)=>$row['role']==='area_lead')),'contact_id'),'Only same-department leads may be derived; missing-department and manual leads must be excluded.');
 orderingAssertSame([['contact_id'=>3,'role'=>'dispatcher','show_on_pdf'=>0]],Area::applyLeadAssignments($pdo,$expanded,false),'Daily-price assignment retained derived leads.');
 
 Area::saveAreaRoles($pdo,2,[4,4,7,999],[3]);

@@ -1,5 +1,15 @@
 # Systemüberblick
 
+## Kundenübergreifende Statusauswertung für Angebote und Ausschreibungen
+
+Die Übersichten enthalten einen berechtigungsgesteuerten Button „Auswertung“: `/admin/offers/analysis` und `/admin/tenders/analysis`. Von/Bis begrenzen den Zeitraum einschließlich beider Tage; Vorgabe ist das laufende Jahr bis heute. Angebote werden ausschließlich nach `offer_date` ausgewählt. Ausschreibungen haben kein Angebotsdatum und bieten Erstellungsdatum (Vorgabe) oder Abgabefrist als Datumsgrundlage.
+
+Gezählt wird jeder Datensatz einmal nach seinem **aktuellen Status**, einschließlich Entwürfen und gewonnenen Ausschreibungen. Beispiel: Ein Angebot vom September, das im Oktober angenommen wurde, zählt bei einer späteren September-Auswertung als angenommen. Es handelt sich nicht um eine Historie der Annahmen/Ablehnungen im Zeitraum. Die bestehende kundenbezogene Versandkohorten-Auswertung bleibt davon unabhängig.
+
+Statusübersicht mit Anzahl/Anteil, Monatsübersicht und Kundentabelle stimmen im Gesamtwert überein. Inaktive/individuelle Status bleiben sichtbar; unbekannte Status werden nicht verworfen. Angebote im Papierkorb sind ausgeschlossen. Fehlende Bezugsdaten werden separat für den gesamten Bestand gemeldet und niemals durch Erstellungs- oder Entscheidungsdaten ersetzt. Keine Umsatzdaten werden verwendet. Monatszeilen ohne Datensätze und Statusspalten ohne Treffer werden in den Detailtabellen ausgelassen.
+
+Zugriff: `offers.view` + `offers.analytics` beziehungsweise `tenders.view` + `tenders.analytics`. Kundendetail-Links erscheinen nur mit `customers.view`. Migration 325 vergibt die neue Ausschreibungsauswertung zunächst an Admin, Superadmin und Sysadmin; weitere Freigaben über die Rollen-/Benutzerberechtigungen.
+
 ## Intermodal-Vorschläge: Wels–Wiencont
 
 Bekannte vollständige Verläufe werden lokal geladen; Wels–Wiencont (Freudenauer Hafenstraße) ist als eigene Vorlage verfügbar. Die Betreiberposition für Wiencont lautet 48.181337, 16.467182. Migration 315 ersetzt nur den bekannten falschen alten Stand und setzt betroffene Streckenabschnitte auf ungeprüft. Anschließend neue Vorschläge laden und fachlich prüfen. Externe Vorschläge haben ein gemeinsames 8-Sekunden-Netzbudget; nach erfolgloser Suche eine passende Vorlage/GeoJSON nutzen. Negative Ergebnisse bleiben eine Stunde im Cache. Nach 12 Sekunden beendet die Oberfläche die Anfrage. Terminalwechsel verwirft laufende Vorschläge.

@@ -15,6 +15,8 @@ use App\Services\EuropeanHolidayService;
 use App\Services\MonthlyVatCheckService;
 use App\Services\MssqlAddressJobService;
 use App\Services\SystemCompatibilityService;
+use App\Services\ImprovementSuggestionReplyService;
+use App\Services\ImprovementReplyImageService;
 use App\Services\TrustedNetworkService;
 use PDO;
 use RuntimeException;
@@ -1081,7 +1083,7 @@ final class SystemAdministrationController extends AbstractController
                 if ($action === 'reply') {
                     $replySubject = trim((string)($_POST['reply_subject'] ?? ''));
                     $replyMessage = trim((string)($_POST['reply_message'] ?? ''));
-                    $result = improvement_suggestion_send_reply($pdo, $suggestion, $replySubject, $replyMessage);
+                    $result = ImprovementSuggestionReplyService::send($pdo, $suggestion, $replySubject, $replyMessage, $_FILES['reply_images'] ?? []);
                     if ($result['sent']) {
                         redirect('/admin/settings/improvement-suggestions/show?id='.$id.'&reply_sent=1#reply-form');
                     }
@@ -1102,7 +1104,7 @@ final class SystemAdministrationController extends AbstractController
                         .' „'.trim((string)($suggestion['subject'] ?? '')).'“ wurde von „'
                         .($statusMailLabels[$oldStatus] ?? $oldStatus).'“ auf „'
                         .($statusMailLabels[$newStatus] ?? $newStatus).'“ geändert.';
-                    $statusMailResult = improvement_suggestion_send_reply($pdo, $suggestion, $statusMailSubject, $statusMailMessage);
+                    $statusMailResult = ImprovementSuggestionReplyService::send($pdo, $suggestion, $statusMailSubject, $statusMailMessage);
                     if ($statusMailResult['sent']) {
                         $statusMailQuery = '&status_notified=1';
                     } else {
@@ -1122,13 +1124,18 @@ final class SystemAdministrationController extends AbstractController
             $replySchemaError = '';
             $suggestionReplies = [];
             try {
-                improvement_suggestion_reply_schema_ensure($pdo);
+                ImprovementSuggestionReplyService::ensureSchema($pdo);
                 $replyStmt = $pdo->prepare('SELECT * FROM improvement_suggestion_replies WHERE suggestion_id=:suggestion_id ORDER BY created_at DESC,id DESC');
                 $replyStmt->execute([':suggestion_id'=>$id]);
                 $suggestionReplies = $replyStmt->fetchAll() ?: [];
             } catch (Throwable $replySchemaException) {
                 $replySchemaError = $replySchemaException->getMessage();
             }
+            $replyImagesReady = ImprovementReplyImageService::ready($pdo);
+            foreach ($suggestionReplies as &$replyRow) {
+                $replyRow['images'] = ImprovementReplyImageService::metadata($replyRow);
+            }
+            unset($replyRow);
             $replyRecipient = strtolower(trim((string)($suggestion['user_email'] ?? '')));
             $replyRecipientValid = (bool)filter_var($replyRecipient, FILTER_VALIDATE_EMAIL);
             $replySubjectDefault = mb_substr('Re: [WeConnect #'.$id.'] '.trim((string)($suggestion['subject'] ?? 'Verbesserungsvorschlag')), 0, 190, 'UTF-8');

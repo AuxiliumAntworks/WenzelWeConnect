@@ -4,13 +4,13 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $controller = file_get_contents($root.'/app/Http/Controller/SystemAdministrationController.php');
 $view = file_get_contents($root.'/app/Views/system/improvement-suggestion-show.php');
-$index = file_get_contents($root.'/public/index.php');
+$service = file_get_contents($root.'/app/Services/ImprovementSuggestionReplyService.php');
 $migration = file_get_contents($root.'/_database/migrations/241_improvement_suggestion_replies.sql');
 
 foreach ([
     'controller'=>$controller,
     'view'=>$view,
-    'index'=>$index,
+    'service'=>$service,
     'migration'=>$migration,
 ] as $label=>$source) {
     if ($source === false) {
@@ -21,10 +21,10 @@ foreach ([
 $checks = [
     [$migration, 'CREATE TABLE IF NOT EXISTS improvement_suggestion_replies', 'reply table migration'],
     [$migration, "ENUM('pending','sent','failed')", 'reply delivery states'],
-    [$index, 'function improvement_suggestion_send_reply', 'central reply sender'],
-    [$index, 'filter_var($recipient, FILTER_VALIDATE_EMAIL)', 'fixed recipient validation'],
-    [$index, '\App\Services\MailDeliveryService::text($recipient, $subject, $mailBody', 'configured mail delivery'],
-    [$index, "'improvement_suggestion.reply_sent'", 'reply audit event'],
+    [$service, 'public static function send', 'central reply sender'],
+    [$service, 'filter_var($recipient, FILTER_VALIDATE_EMAIL)', 'fixed recipient validation'],
+    [$service, 'MailDeliveryService::attachments($recipient, $subject, $mailBody', 'configured mail delivery'],
+    [$service, "'improvement_suggestion.reply_sent'", 'reply audit event'],
     [$controller, "\$action === 'reply'", 'reply form action'],
     [$controller, '$newStatus !== $oldStatus', 'status change deduplication'],
     [$controller, 'status_notified=1', 'status notification success'],
