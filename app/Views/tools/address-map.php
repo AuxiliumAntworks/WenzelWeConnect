@@ -19,7 +19,7 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 </div>
 <div class="wc-form-grid address-map-controls uk-margin-bottom">
 <label class="wc-field"><span>Gespeicherte Kundenkarte</span><select class="wc-select" data-saved-maps><option value="">Bitte zuerst einen Kunden auswählen</option></select></label>
-<div class="wc-actions"><button type="button" class="wc-button wc-button--secondary" data-load-map disabled>Karte laden</button></div>
+<div class="wc-actions"><button type="button" class="wc-button wc-button--secondary" data-load-map disabled>Karte laden</button><button type="button" class="wc-button wc-button--secondary" data-new-map>Neue Karte</button></div>
 </div>
 <div data-list-panel class="uk-margin">
 <label class="wc-field"><span>Liste einfügen</span><textarea class="wc-textarea" name="list" rows="8" placeholder="PLZ&#9;Ort&#9;Land&#10;1010&#9;Wien&#9;AT&#10;80331&#9;München&#9;DE"></textarea><small class="wc-field__help">Excel-Zellen direkt kopieren und hier einfügen. Mit Kopfzeile: PLZ, Ort, optional Land, Name des Standortes und Straße in beliebiger Spaltenreihenfolge. Ohne Kopfzeile: PLZ · Ort · optional Land (oder Land · PLZ · Ort). Bis zu 10.000 Zeilen.</small></label>
@@ -34,7 +34,7 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 <button type="button" class="wc-button wc-button--secondary" data-pdf disabled><span uk-icon="file-pdf"></span> PDF</button>
 <?php if($canSave??false): ?><button type="button" class="wc-button wc-button--primary" data-save-map disabled>Beim Kunden speichern</button><?php endif; ?>
 </div></div>
-<p class="wc-field__help">PDF mit Angebotsbriefpapier. Export und Speicherung enthalten die gesamte ermittelte Karte, unabhängig vom Anzeigefilter. Gespeicherte Karten können unter „Dokumente zum Angebot“ ins Angebots-PDF übernommen werden.</p>
+<p class="wc-field__help">PDF mit Angebotsbriefpapier. Export und Speicherung enthalten die gesamte ermittelte Karte, unabhängig vom Anzeigefilter. Bei ausgewähltem Kunden wird dessen Name im PDF angedruckt. Gespeicherte Karten stellen auch die Eingabetabelle zur Bearbeitung wieder her. Nach Änderungen zuerst „Auf Karte anzeigen“ ausführen. „Beim Kunden speichern“ aktualisiert die geladene Karte einschließlich Name und Tabelle. Bestehende Zuordnungen in Leads und Angeboten verwenden die aktualisierte Karte. Für einen weiteren Eintrag „Neue Karte“ wählen. Gespeicherte Karten können unter „Dokumente zum Angebot“ ins Angebots-PDF übernommen werden.</p>
 <?php if(!($storageReady??true)): ?><p class="uk-text-warning">Zum Speichern muss die Datenbankmigration 319 ausgeführt werden.</p><?php endif; ?>
 <p data-map-saved-info role="status"></p>
 </div></section>
@@ -47,5 +47,5 @@ page_start('Adresskarte','Kundenadressen oder eine aus Excel kopierte Liste geme
 <div class="wc-actions"><button type="button" class="wc-button wc-button--secondary" data-previous>Zurück</button><span data-page></span><button type="button" class="wc-button wc-button--secondary" data-next>Weiter</button></div>
 </div></section>
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/assets/admin/address-map.js?v=2" defer></script>
+<script src="/assets/admin/address-map.js?v=5" defer></script>
 <?php page_end(); ?>

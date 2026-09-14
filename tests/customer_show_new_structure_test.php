@@ -27,6 +27,10 @@ $assert(str_contains($view, 'customer-tab-panel-offers'), 'Kundendetail-Markup f
 $assert(str_contains($service, 'CustomerDocumentService::ready'), 'Dokumentenmodul wird im Kundendetail nicht schema-sicher geladen.');
 $assert(str_contains($service, 'customer_document_access_log'), 'Downloadanzahl der Kundendokumente fehlt.');
 $assert(str_contains($view, "'documents','Dokumente'"), 'Dokumente-Tab fehlt im Kundendetail.');
+$assert(str_contains($service, '(new AddressMapSnapshotService())->forCustomer($pdo, $id)'), 'Gespeicherte Karten fehlen in den vorbereiteten Kundendaten.');
+$assert(str_contains($service, '$customerDocumentCount += count($customerAddressMaps)'), 'Karten fehlen im Dokumentenzähler.');
+$assert(str_contains($view, "require __DIR__.'/address-maps.php'"), 'Gespeicherte Karten fehlen im Dokumentenreiter.');
+
 $assert(str_contains($view, 'customer-tab-panel-documents'), 'Dokumente-Panel fehlt im Kundendetail.');
 $assert(str_contains($view, '/admin/documents/edit?customer_id='), 'Neues Anschreiben übernimmt den Kunden nicht.');
 $assert(str_contains($view, "Ui::filePicker('documents[]'"), 'Drag-and-drop-Mehrfachupload fehlt im Dokumente-Tab.');

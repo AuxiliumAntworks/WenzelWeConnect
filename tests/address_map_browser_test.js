@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process'),{chromium}=require('playwright');
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE||undefined});try{
- let saved=null,pdfRows=null,failPdf=false;
+ let saved=null,pdfRows=null,failPdf=false,pdfCustomerId=null,pdfMapId=null;const saveIds=[];
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[],countries=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('**/*',route=>{const url=new URL(route.request().url());
   if(url.hostname==='tile.openstreetmap.org')return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9N8AAAAASUVORK5CYII=','base64')});
@@ -10,8 +10,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   if(url.pathname.endsWith('/saved'))return route.fulfill({json:url.searchParams.has('id')?{map:saved}:{items:saved?[saved]:[]}});
   if(url.pathname.endsWith('/save')||url.pathname.endsWith('/pdf')){
    const data={};const pattern=/name="([^"]+)"\r\n\r\n([\s\S]*?)\r\n--/g;let m;while((m=pattern.exec(route.request().postData())))data[m[1]]=m[2];
-   if(url.pathname.endsWith('/save')){saved={id:19,customer_id:Number(data.customer_id),customer_name:'Müller & Söhne',title:data.title,rows:JSON.parse(data.rows),created_at:'2026-09-14 12:00:00'};return route.fulfill({json:{id:19}});}
-   pdfRows=JSON.parse(data.rows);
+   if(url.pathname.endsWith('/save')){saveIds.push(Number(data.map_id));saved={id:19,customer_id:Number(data.customer_id),customer_name:'Müller & Söhne',title:data.title,rows:JSON.parse(data.rows),source:JSON.parse(data.source_json),created_at:'2026-09-14 12:00:00'};return route.fulfill({json:{id:19}});}
+   pdfRows=JSON.parse(data.rows);pdfMapId=Number(data.map_id);pdfCustomerId=Number(data.customer_id);
    return failPdf?route.fulfill({status:422,json:{error:'Kartengrundlage nicht erreichbar'}}):route.fulfill({contentType:'application/pdf',body:Buffer.from('%PDF-1.4\n%%EOF')});
   }
   if(url.pathname.endsWith('/prepare')||url.pathname.endsWith('/locate')){
@@ -43,11 +43,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
  await page.locator('[data-save-map]').click();assert.match(await page.locator('[data-map-status]').innerText(),/Bitte den Kunden/);
  await page.locator('#address-map-customer').fill('Müll');await page.locator('[data-customer-results] button').click();
  await page.locator('[data-map-title]').fill('Standorte ÄÖÜ');await page.locator('[data-save-map]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeichert.'));
- assert.equal(saved.rows.length,4,'Save includes unfiltered results');assert.equal(saved.rows[0].label,'Zentrale');
+ assert.equal(await page.locator('[data-map-saved-info] a').getAttribute('href'),'/admin/customers/show?id=1#customer-tab-documents');assert.equal(saved.rows.length,4,'Save includes unfiltered results');assert.equal(saved.rows[0].label,'Zentrale');assert.deepEqual(saveIds,[0]);assert.match(page.url(),/map_id=19/);
+ await page.locator('[data-save-map]').click();await page.waitForFunction(()=>!document.querySelector('[data-save-map]').disabled);assert.deepEqual(saveIds,[0,19],'Repeated save updates current map');
  await page.locator('[data-saved-maps]').selectOption('19');await page.locator('[data-load-map]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeicherte Karte.'));
  assert.equal(await page.locator('[data-map-title]').inputValue(),'Standorte ÄÖÜ');assert.equal(await page.locator('[data-result-rows] tr').count(),4);
- const downloadPromise=page.waitForEvent('download');await page.locator('[data-pdf]').click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),'adresskarte.pdf');assert.equal(pdfRows.length,4);
+ const downloadPromise=page.waitForEvent('download');await page.locator('[data-pdf]').click();const download=await downloadPromise;assert.equal(download.suggestedFilename(),'adresskarte.pdf');assert.equal(pdfRows.length,4);assert.equal(pdfCustomerId,1,'Selected customer included in PDF request');assert.equal(pdfMapId,19);
  failPdf=true;await page.locator('[data-pdf]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.includes('Kartengrundlage nicht erreichbar'));assert.equal(await page.locator('[data-pdf]').isEnabled(),true);
- await page.locator('[name=source]').selectOption('customer');await page.locator('#address-map-customer').fill('Müll');await page.locator('[data-customer-results] button').click();await page.locator('[type=submit]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Fertig.'));assert.match(await page.locator('[data-result-rows]').innerText(),/Hauptadresse/);
+ assert.equal(await page.locator('[name=list]').inputValue(),saved.source.text.replace(/\r\n/g,'\n'),'Original table restored');
+ assert.equal(await page.locator('[name=source]').inputValue(),'list','Loaded data editable as a list');
+ const originalRows=JSON.stringify(saved.rows);await page.locator('[name=list]').fill(saved.source.text.replace('Zentrale','Büro Österreich'));
+ assert.equal(await page.locator('[data-save-map]').isEnabled(),false);assert.equal(await page.locator('[data-pdf]').isEnabled(),false,'Stale map export prevented after editing');
+ await page.locator('[type=submit]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Fertig.'));
+ assert.match(await page.locator('[data-result-rows]').innerText(),/Büro Österreich/);assert.equal(JSON.stringify(saved.rows),originalRows,'Unsaved edits leave stored map unchanged');
+ failPdf=false;const editedDownload=page.waitForEvent('download');await page.locator('[data-pdf]').click();await editedDownload;assert.equal(pdfMapId,0,'Unsaved recalculated rows exported, not stale saved image');
+ await page.locator('[data-save-map]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeichert.'));assert.match(saved.source.text,/Büro Österreich/);assert.deepEqual(saveIds,[0,19,19],'Edited map keeps original ID');
+ await page.locator('[data-map-title]').fill('Umbenannte Karte');await page.locator('[data-save-map]').click();await page.waitForFunction(()=>!document.querySelector('[data-save-map]').disabled);assert.equal(saveIds.at(-1),19);assert.equal(saved.title,'Umbenannte Karte');
+ await page.reload();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Gespeicherte Karte.'));assert.equal(await page.locator('[data-map-title]').inputValue(),'Umbenannte Karte');
+ await page.locator('[data-new-map]').click();assert.ok(!page.url().includes('map_id='));assert.equal(await page.locator('[name=list]').inputValue(),'');assert.equal(await page.locator('[data-save-map]').isEnabled(),false);
+ await page.locator('[name=source]').selectOption('customer');await page.locator('#address-map-customer').fill('Müll');await page.locator('[data-customer-results] button').click();await page.locator('[type=submit]').click();await page.waitForFunction(()=>document.querySelector('[data-map-status]').textContent.startsWith('Fertig.'));assert.match(await page.locator('[data-result-rows]').innerText(),/Hauptadresse/);await page.locator('[data-save-map]').click();await page.waitForFunction(()=>!document.querySelector('[data-save-map]').disabled);assert.equal(saveIds.at(-1),0,'Explicit new map creates a fresh entry');
  assert.deepEqual(errors,[]);console.log('address map mixed-country, popup, filters, customer and responsive browser tests passed');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -691,6 +691,7 @@ final class LeadController extends AbstractController
                 $leadEntryComments=\App\Services\LeadDataService::comments($pdo,$leadId);
                 \App\Services\LeadSchemaService::ensureDocuments($pdo);
                 $leadDocuments=\App\Services\LeadDocumentStorageService::rows($pdo,$leadId);
+                $leadAddressMapData=(new \App\Services\LeadAddressMapService())->pageData($pdo,$lead,\App\Auth\Auth::can('customers.edit'));
                 $followupUsers=$pdo->query('SELECT id,name,email,'.\App\Services\PersonNameQueryService::columns($pdo,'users').' FROM users WHERE status="active" ORDER BY name')->fetchAll() ?: [];
                 $followupAddressGroups=[];
                 $followupAddressOptions=[];

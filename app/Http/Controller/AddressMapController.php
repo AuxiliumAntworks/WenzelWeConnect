@@ -33,7 +33,7 @@ final class AddressMapController extends AbstractController
         try{
             $service=new AddressMapService();
             $rows=$this->input($_POST,'source')==='customer'?$service->customer(Database::pdo(),(int)($_POST['customer_id']??0)):$service->parse($this->input($_POST,'list'),$this->input($_POST,'country','AT'));
-            return $this->json(['rows'=>$rows]);
+            return $this->json(['rows'=>$rows,'source'=>$this->input($_POST,'source')==='customer'?AddressMapSnapshotService::sourceTable($rows):['text'=>$this->input($_POST,'list'),'default_country'=>$this->input($_POST,'country','AT')]]);
         }catch(DomainException $e){return $this->json(['error'=>$e->getMessage()],422);}
     }
     public function locate(): string
@@ -68,10 +68,25 @@ final class AddressMapController extends AbstractController
     {
         \require_login();Auth::requirePermission('customers.edit');\csrf_check();
         try {
-            $id=(new AddressMapSnapshotService())->save(Database::pdo(),(int)($_POST['customer_id']??0),$this->input($_POST,'title'),$this->rows(),(int)\current_user_id());
+            $id=(new AddressMapSnapshotService())->save(Database::pdo(),(int)($_POST['customer_id']??0),$this->input($_POST,'title'),$this->rows(),(int)\current_user_id(),source:$this->sourceData(),mapId:(int)($_POST['map_id']??0));
             \App\Core\Audit::log('customer.address_map.saved',\current_user_id(),'customer',(string)(int)$_POST['customer_id'],['map_id'=>$id]);
             return $this->json(['id'=>$id]);
         }catch(Throwable $e){return $this->failure($e);}
+    }
+    public function delete(): void
+    {
+        \require_login();Auth::requirePermission('customers.edit');\csrf_check();
+        $customerId=(int)($_POST['customer_id']??0);$mapId=(int)($_POST['map_id']??0);
+        try {
+            (new AddressMapSnapshotService())->deleteForCustomer(Database::pdo(),$mapId,$customerId);
+        }catch(Throwable $e){
+            if(!$e instanceof DomainException)error_log('Address map deletion failed: '.$e->getMessage());
+            \redirect('/admin/customers/show?id='.$customerId.'&map_delete_error='.rawurlencode($e instanceof DomainException?$e->getMessage():'Die Karte konnte nicht gelöscht werden.').'#customer-tab-documents');
+            return;
+        }
+        try {\App\Core\Audit::log('customer.address_map.deleted',\current_user_id(),'customer',(string)$customerId,['map_id'=>$mapId]);}
+        catch(Throwable $e){error_log('Address map deletion audit failed: '.$e->getMessage());}
+        \redirect('/admin/customers/show?id='.$customerId.'&map_deleted=1#customer-tab-documents');
     }
     public function pdf(): string
     {
@@ -79,12 +94,19 @@ final class AddressMapController extends AbstractController
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         try {
             $service=new AddressMapSnapshotService();$id=(int)($_POST['map_id']??0);
-            if($id>0){$map=$service->find(Database::pdo(),$id);$png=(string)file_get_contents($service->imagePath($map));}
-            else{$map=['title'=>mb_substr($this->input($_POST,'title','Adresskarte'),0,180)?:'Adresskarte','rows'=>$this->rows()];$png=(new AddressMapImageService())->render($map['rows']);}
+            $map=$service->exportData(Database::pdo(),$id,$this->input($_POST,'title','Adresskarte'),$id>0?[]:$this->rows(),(int)($_POST['customer_id']??0));
+            $png=$id>0?(string)file_get_contents($service->imagePath($map)):(new AddressMapImageService())->render($map['rows']);
             $pdf=AddressMapPdfService::create(Database::pdo(),$map,$png);
             header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="adresskarte.pdf"');header('Cache-Control: private, no-store');header('X-Content-Type-Options: nosniff');
             return $pdf;
         }catch(Throwable $e){return $this->failure($e);}
+    }
+    private function sourceData(): ?array
+    {
+        if(!isset($_POST['source_json']))return null;
+        $raw=$this->input($_POST,'source_json');if(strlen($raw)>5000000)throw new DomainException('Die Rohdaten sind zu groß.');
+        try{$source=json_decode($raw,true,8,JSON_THROW_ON_ERROR);}catch(\JsonException){throw new DomainException('Ungültige Rohdaten.');}
+        if(!is_array($source))throw new DomainException('Ungültige Rohdaten.');return $source;
     }
     private function rows(): array
     {

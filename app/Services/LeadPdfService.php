@@ -71,6 +71,7 @@ final class LeadPdfService
             throw new RuntimeException('Temporäre Lead-PDF konnte nicht erstellt werden.');
         }
 
+        $mapPaths = [];
         try {
             $merged = new \Mpdf\Mpdf([
                 'mode' => 'utf-8',
@@ -114,6 +115,28 @@ final class LeadPdfService
                     }
                 }
             }
+            $mapStorage = new AddressMapSnapshotService($projectRoot !== null ? rtrim($projectRoot,'/').'/storage/customer_address_maps' : null);
+            $maps = $mapStorage->forLead($pdo, $leadId);
+            foreach ($maps as $map) {
+                try {
+                    $mapBinary = AddressMapPdfService::create($pdo, $map, (string)file_get_contents($mapStorage->imagePath($map)));
+                    $mapPath = tempnam(sys_get_temp_dir(), 'wenzel-lead-map-');
+                    if ($mapPath === false) throw new RuntimeException('Temporäre Karten-PDF konnte nicht erstellt werden.');
+                    $mapPaths[] = $mapPath;
+                    if (file_put_contents($mapPath, $mapBinary) !== strlen($mapBinary)) throw new RuntimeException('Temporäre Karten-PDF konnte nicht gespeichert werden.');
+                    PdfPageAppendService::append($merged, $mapPath);
+                    $attachmentName = 'adresskarte-'.(int)$map['id'].'.pdf';
+                    while (isset($usedNames[mb_strtolower($attachmentName,'UTF-8')])) $attachmentName = 'karte-'.$attachmentName;
+                    $usedNames[mb_strtolower($attachmentName,'UTF-8')] = true;
+                    $associatedFiles[] = [
+                        'path' => $mapPath, 'name' => $attachmentName, 'mime' => 'application/pdf',
+                        'description' => 'Adresskarte zum Lead #'.$leadId.': '.$map['title'],
+                        'AFRelationship' => 'Data',
+                    ];
+                } catch (Throwable $mapError) {
+                    throw new RuntimeException('Adresskarte konnte nicht angefügt werden: '.$map['title'].'. '.$mapError->getMessage(), 0, $mapError);
+                }
+            }
             if ($associatedFiles) {
                 $merged->SetAssociatedFiles($associatedFiles);
             }
@@ -126,6 +149,7 @@ final class LeadPdfService
                 Audit::log('lead.pdf_with_documents.created', $actorId, 'lead', (string)$leadId, [
                     'document_count' => count($documents),
                     'appended_pdf_count' => $appendedPdfCount,
+                    'appended_map_count' => count($maps),
                     'embedded_file_count' => count($associatedFiles),
                 ]);
             } catch (Throwable $auditError) {
@@ -134,6 +158,7 @@ final class LeadPdfService
             return [$base.'-mit-dokumenten.pdf', $binary, $lead];
         } finally {
             @unlink($reportPath);
+            foreach ($mapPaths as $mapPath) @unlink($mapPath);
         }
     }
 }

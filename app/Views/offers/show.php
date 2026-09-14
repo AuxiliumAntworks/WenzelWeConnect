@@ -420,7 +420,7 @@ use App\Views\OfferContactCardRenderer;
         $role = trim((string)(($customerContact['position'] ?? '') ?: ($customerContact['department'] ?? '')));
         $phone = trim((string)(($customerContact['mobile'] ?? '') ?: ($customerContact['phone'] ?? '')));
         $email = trim((string)($customerContact['email'] ?? ''));
-        $offerCustomerContactsHtml .= '<div'.($offerCustomerContactsHtml !== '' ? ' class="uk-margin-small-top"' : '').'><div class="w-card-title">'.$contactNameHtml.(!empty($customerContact['is_primary']) ? ' <span class="uk-label">Hauptkontakt</span>' : '').'</div><div class="w-small w-muted">'.e($role ?: '—').'</div>'.$offerContactChannelsHtml($offerEmailLinkHtml($email), $offerPhoneLinkHtml($phone)).'</div>';
+        $offerCustomerContactsHtml .= '<div'.($offerCustomerContactsHtml !== '' ? ' class="uk-margin-small-top"' : '').'><div class="w-card-title">'.$contactNameHtml.(!empty($customerContact['is_primary']) ? ' <span class="uk-label">Hauptansprechpartner</span>' : '').'</div><div class="w-small w-muted">'.e($role ?: '—').'</div>'.$offerContactChannelsHtml($offerEmailLinkHtml($email), $offerPhoneLinkHtml($phone)).'</div>';
     }
     if ($offerCustomerContactsHtml === '') {
         $offerCustomerContactsHtml = '<div class="w-card-title">'.$offerCustomerContactNameHtml.'</div><div class="w-small w-muted">'.e($customerCardRole ?: '—').'</div>'.$offerContactChannelsHtml($offerEmailLinkHtml($customerCardEmail), $offerPhoneLinkHtml($customerCardPhone));

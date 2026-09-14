@@ -422,8 +422,11 @@ $router->get('/admin/tools/transport-vehicles', [TransportVehicleController::cla
 $router->post('/admin/tools/transport-vehicles', [TransportVehicleController::class, 'index'], 'transport.manage');
 $router->get('/admin/tools/exchange-rates', [ReferenceDataToolsController::class, 'exchangeRates'], Router::LOGIN);
 $router->get('/admin/tools/address-map/saved', [\App\Http\Controller\AddressMapController::class, 'saved'], 'customers.view');
+$router->post('/admin/tools/address-map/delete', [\App\Http\Controller\AddressMapController::class, 'delete'], 'customers.edit');
 $router->post('/admin/tools/address-map/save', [\App\Http\Controller\AddressMapController::class, 'save'], 'customers.edit');
 $router->post('/admin/tools/address-map/pdf', [\App\Http\Controller\AddressMapController::class, 'pdf'], 'customers.view');
+$router->get('/admin/tools/address-map/lead', [\App\Http\Controller\LeadAddressMapController::class, 'index'], 'customers.edit');
+$router->post('/admin/leads/address-map', [\App\Http\Controller\LeadAddressMapController::class, 'assign'], 'customers.edit');
 $router->post('/admin/offers/address-map', [\App\Http\Controller\OfferAddressMapController::class, 'assign'], 'offers.edit');
 $router->get('/admin/tools/address-map', [\App\Http\Controller\AddressMapController::class, 'index'], 'customers.view');
 $router->get('/admin/tools/address-map/customers', [\App\Http\Controller\AddressMapController::class, 'customers'], 'customers.view');

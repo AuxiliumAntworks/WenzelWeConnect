@@ -1,5 +1,63 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 14.09.2026 – Hauptansprechpartner im Angebot eindeutig benennen
+
+- In der Angebotsdetailansicht heißt die Kennzeichnung des primären Angebots-Ansprechpartners jetzt „Hauptansprechpartner“. „Hauptkontakt“ bezeichnet weiterhin die Markierung im Kundenstamm, einschließlich der entsprechenden Hinweise in der Kontaktsuche.
+- Reine Textänderung in `app/Views/offers/show.php`; keine Zuordnungsänderung oder Migration. Regression prüft beide unterschiedlichen Bezeichnungen.
+
+## 14.09.2026 – Hauptkontakt in der Kunden-Ansprechpartnerliste sichtbar
+
+- Die Kundenakte lud `customer_contacts.is_primary` bereits, zeigte die Kennzeichnung im Ansprechpartner-Reiter jedoch nicht an. Neben dem Namen erscheint jetzt bei vorhandener Hauptkontakt-Markierung ein Stern mit dem Text „Hauptkontakt“, auch für Benutzer mit Leseberechtigung.
+- Reine Darstellung: keine Änderung der Zuordnung oder Kontaktwerte und keine neue Aktion/Route. Bestehende Inaktiv-Kennzeichnung und alphabetische Namensdarstellung bleiben erhalten. Kunden-View und `app/Views/customer-contacts/primary-badge.php` gemeinsam bereitstellen; keine Migration.
+- Regressionen prüfen numerische/String-Markierungen, Kontakte ohne Markierung und Einbindung neben dem Namen; bestehender Kundenstrukturtest erfolgreich.
+
+## 14.09.2026 – Lead-PDF mit Dokumenten enthält zugeordnete Adresskarten
+
+- Ursache: `LeadPdfService::withDocuments()` verarbeitete nur `lead_documents`; Verknüpfungen aus `lead_address_maps` wurden bisher nicht berücksichtigt. Der kombinierte Export lädt nun ausschließlich die Karten des angefragten Leads und fügt sie nach den hochgeladenen PDFs als vollständige PDF-Seiten an – auch wenn keine Dokumente hochgeladen wurden.
+- Karten verwenden denselben Export wie der Karten-PDF-Button: gespeichertes PNG, Kartenname, Kundenname, vollständige Standortliste mit Fortsetzungsseiten und zentrales Angebotsbriefpapier. Kein erneuter Geocoding-/Kachelabruf. Karten-PDFs werden zusätzlich als eingebettete Dateien aufgenommen, ohne vorhandene Upload-Anhänge zu verdrängen. Der normale Leadbericht bleibt unverändert.
+- Temporäre Karten-PDFs werden nach Ausgabe und bei Fehlern entfernt. Fehlende/ungültige Kartenbilder oder fehlendes Briefpapier brechen den kombinierten Export mit benannter Karte und bestehender Fehlerreferenz ab; keine unbemerkte Ausgabe ohne Karte. Audit ergänzt `appended_map_count`.
+- Gemeinsam bereitstellen: `LeadPdfService` und `AddressMapSnapshotService`. Keine weitere Migration; für bereits angelegte Lead-Zuordnungen gilt weiterhin Migration 320. Regressionen mit echtem mPDF: zwei zugeordnete Karten, andere Leads ausgeschlossen, 125 Standortzeilen, Upload-PDF und eingebettete Dateien, Export ohne Uploads sowie Bereinigung bei Ausfall einer späteren Karte. Siebenseitiger Testexport gerendert und visuell geprüft.
+
+## 14.09.2026 – Aktuelle Kundenkarte beim Speichern aktualisieren
+
+- „Beim Kunden speichern“ sendet die ID der geladenen bzw. erstmals gespeicherten Karte. Bearbeiten der Standorttabelle, erneutes Verorten und Umbenennen behalten diese ID; wiederholtes Speichern aktualisiert denselben Kunden-Eintrag. „Neue Karte“ startet ausdrücklich einen zusätzlichen Eintrag. Die Karten-ID wird in der Browseradresse gehalten, damit Neuladen wieder die aktuelle Karte öffnet.
+- Der Snapshot-Service ersetzt Name, Rohdaten und PNG transaktional. Kundenzugehörigkeit wird vor dem Rendern und unter Datensatzsperre geprüft; unbekannte/fremde IDs erzeugen keinen Ersatz-Eintrag. Bei einem Datenbankfehler bleibt die bisherige Karte einschließlich PNG erhalten und die neue Bilddatei wird entfernt. Nach Commit wird das alte Bild aufgeräumt. Erstellungsdatum/-benutzer bleiben erhalten; der bestehende Audit-Eintrag protokolliert den speichernden Benutzer.
+- Lead- und Angebotszuordnungen bleiben bestehen und verwenden bei späterer Ausgabe die aktualisierte Karte. Bereits erzeugte PDF-Dateien werden nicht umgeschrieben. Automatische Änderungen durch spätere Kundenstammdatenänderungen erfolgen weiterhin nicht.
+- Noch nicht gespeicherte Änderungen werden beim direkten PDF-Export aus den aktuellen verorteten Zeilen ausgegeben; die gespeicherte ID darf dafür erst nach erfolgreichem Speichern wieder verwendet werden. Keine neue Migration. Controller, Snapshot-Service, Tool-View und `address-map.js?v=5` gemeinsam bereitstellen.
+- Tests: Aktualisieren ohne zusätzlichen Datensatz, Umbenennen/Rohdaten, Bildaustausch und SQL-Rollback, Kundenabgrenzung, erhaltene Zuordnungen sowie Browserabläufe für wiederholtes Speichern, Bearbeiten/Verorten, PDF vor dem Speichern, Neuladen und ausdrücklich neue Karte.
+
+## 14.09.2026 – Kundenkarten einem Lead zuordnen
+
+- Kunde → Dokumente → Adresskarten: „Lead zuordnen“ bietet die noch nicht verknüpften, nicht gelöschten Leads desselben Kunden an. Im Lead unter Dokumente lassen sich Kundenkarten ebenfalls auswählen, öffnen, als PDF exportieren und aus dem Lead entfernen. Der Dokumentenzähler berücksichtigt zugeordnete Karten.
+- Neue Migration `320_lead_address_maps.sql` nach Migration 319 ausführen. Neue Controller/Service/Views und deklarative Routen; Anzeigen erfordert `customers.view`, Zuordnen/Entfernen zusätzlich `customers.edit` und CSRF. Kundenzugehörigkeit und Löschstatus werden serverseitig geprüft, doppelte Zuordnungen verhindert und Änderungen protokolliert.
+- Zuordnung und Kartenlöschung sperren denselben Kartendatensatz. Auch Lead-Verwendungen verhindern die Löschung im Kundenstamm. Entfernen einer Zuordnung erhält Bild und Rohdaten; andere Leads und Angebote bleiben unverändert. Kein automatischer Anhang im Leadbericht-PDF.
+- Regressionen prüfen Kundenabgrenzung, gelöschte/fehlende Leads, wiederholte Zuordnung, fehlende Bilddatei mit Rollback, Lese-/Bearbeitungsansicht, Erhalt anderer Verwendungen sowie Löschschutz. Browserprüfung für Pflichtauswahl, Zuordnen/Entfernen per POST, PDF-Aktion und Leserechte.
+
+## 14.09.2026 – Adresskarte im Kundenstamm löschen
+
+- Kunde → Dokumente → Adresskarten enthält je Karte „Karte löschen“ für Benutzer mit `customers.edit`. Die Bestätigung benennt die dauerhafte Löschung einschließlich Rohdatentabelle. CSRF-geschützter POST mit Karten- und Kunden-ID; anschließend Rückkehr zum Dokumentenreiter mit Ergebnis-/Fehlermeldung.
+- Nur unzugeordnete Karten werden gelöscht. Bestehende Angebotsverwendungen sperren die Löschung mit Hinweis auf Angebot → Dokumente. Kundenzugehörigkeit wird serverseitig geprüft. Löschung und Angebotszuordnung sperren denselben Kartendatensatz, damit eine gleichzeitige Zuordnung nicht verwaisen kann.
+- PNG wird vor dem Datenbank-Delete innerhalb des privaten Ordners temporär umbenannt, bei Datenbankfehler zurückbenannt und nach erfolgreichem Commit entfernt. Rohdaten verschwinden mit dem Karten-Datensatz; Löschung wird protokolliert. Kein Eingriff in produktive Karten durch diesen Arbeitsschritt.
+- Regressionen: fremder Kunde, verwendete Karte, erfolgreiche Löschung von Daten und PNG, Rücknahme bei simuliertem Datenbankfehler sowie Bestätigen/Abbrechen im Browser und fehlender Löschbutton bei Leseberechtigung. Keine neue Migration.
+
+## 14.09.2026 – Karten-PDF mit Kundenname und bearbeitbarer Rohdatentabelle
+
+- Auch der direkte Export einer noch nicht gespeicherten oder umbenannten Karte übergibt die gewählte Kunden-ID; der PDF-Kontext lädt den Namen aus den Kundenstammdaten. Gespeicherte Karten verwenden weiterhin ihre gespeicherte Kundenzuordnung. Ohne Kundenwahl wird kein Kundenname ergänzt.
+- Karten speichern zusätzlich die ursprüngliche Eingabetabelle (einschließlich zusätzlicher Spalten und Schreibweisen) mit Standardland. `rows_json` enthält dafür ein versioniertes Objekt aus `version`, `rows` und `source`; vorhandene reine Zeilenlisten bleiben lesbar und erhalten beim Laden eine rekonstruierte TSV-Tabelle. Keine neue Migration erforderlich. Aus Kundenadressen erstellte Karten erhalten ebenfalls eine bearbeitbare Tabelle des gespeicherten Standes.
+- Laden setzt Datenquelle auf Liste, stellt Rohdaten und Länder-Vorgabe wieder her und zeigt den gespeicherten Kartenstand an. Nach Tabellenänderungen werden Speichern/PDF bis zur erneuten Verortung gesperrt; der Server prüft zusätzlich die Übereinstimmung zwischen Rohdaten und Kartenzeilen. Erneutes Speichern erzeugt einen neuen Stand; bestehende Angebotszuordnungen bleiben erhalten.
+- Zusammen bereitstellen: `AddressMapSnapshotService`, `AddressMapController`, Karten-JavaScript und Tool-View (`address-map.js?v=4`). Der aktualisierte Snapshot-Service muss auch für Angebots-PDFs bereitstehen, damit das neue Datenformat gelesen wird. Tests decken direkte/gespeicherte Kundenzuordnung, Rohdaten-Rundlauf, ältere Karten, veraltete Tabellen, Laden/Bearbeiten/erneutes Speichern und den tatsächlichen Kundenandruck in mPDF ab.
+
+## 14.09.2026 – Gespeicherte Karten im Dokumentenreiter des Kunden
+
+- Ursache live nachvollzogen: Karten waren beim Kunden gespeichert und im Tool auswählbar, fehlten aber im Dokumentenreiter und dessen Zähler. Die Kundenansicht lädt nun die vorhandenen Karten über `AddressMapSnapshotService` und zeigt sie unter Dokumente mit Speicherzeit, „Karte öffnen“ und CSRF-geschütztem „PDF“-Export an. Bestehende gespeicherte Karten erscheinen ohne erneutes Speichern.
+- Der Dokumentenzähler enthält Kartenstände; der Leerhinweis für Anschreiben/Uploads behauptet nicht mehr, es gebe gar keine Dokumente. Nach dem Speichern/Laden bietet das Kartentool einen direkten Link zum Dokumentenreiter des richtigen Kunden in einem neuen Fenster.
+- Bereitstellung: `CustomerShowService`, Kundenansicht samt neuer Partial-View `customers/address-maps.php`, Karten-JavaScript und Tool-View (`address-map.js?v=3`). Keine zusätzliche Migration. Regressionen sichern Kundenabgrenzung, sichtbare gespeicherte Karten, PDF-Aktion mit CSRF, Dokumentenzähler und Speicherbestätigung. Keine produktiven Stammdaten verändert und keine Karten erneut gespeichert.
+
+## 14.09.2026 – Kompaktere Standortliste im Karten-PDF
+
+- Vertikale Zellabstände der Standortliste von 2 mm auf 0,75 mm reduziert, Zeilenhöhe auf 1,15 gesetzt. Schriftgröße 9 pt und horizontale Abstände bleiben erhalten. Gilt für den direkten Kartenexport und die Kartenanlage im Angebots-PDF.
+- Regression prüft die tatsächliche Tabellenhöhe in mPDF; mehrseitiges PDF-Prüfmuster visuell kontrolliert. Bereitstellung: `app/Views/tools/address-map-pdf.php` aktualisieren; keine zusätzliche Migration.
+
 ## 14.09.2026 – Adresskarten: Standortnamen, PDF und Verwendung im Angebot
 
 - Optionaler Spaltenkopf „Name des Standortes“ (auch Standortname/Standort) wird unabhängig von der Spaltenreihenfolge erkannt. Standortbezeichnungen bleiben in Popups, Ergebnisliste, Speicherung und PDF erhalten; der ausdrücklich benannte Standort hat Vorrang vor einer zusätzlichen allgemeinen Name-/Firma-Spalte.

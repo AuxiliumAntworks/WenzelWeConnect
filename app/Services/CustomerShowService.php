@@ -112,6 +112,9 @@ final class CustomerShowService
         error_log('Customer documents panel failed: '.$e->getMessage());
     }
 
+    $customerAddressMaps = (new AddressMapSnapshotService())->forCustomer($pdo, $id);
+    $customerDocumentCount += count($customerAddressMaps);
+
     $companyRelationshipCount = max(0, count((array)($companyHierarchy['group'] ?? [])) - 1);
     $customerRouteCount = 0;
     try {

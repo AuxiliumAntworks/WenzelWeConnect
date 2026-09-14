@@ -4,7 +4,7 @@
     const $=selector=>document.querySelector(selector), input=name=>form.elements[name];
     const status=$('[data-map-status]'), stop=$('[data-stop]'), submit=form.querySelector('[type=submit]');
     const search=$('#address-map-customer'), customerResults=$('[data-customer-results]');
-    let rows=[],page=0,running=false,cancelled=false,searchTimer,searchAbort,searchVersion=0,savedMapId=0,savedTitle='',savedListVersion=0;
+    let rows=[],page=0,running=false,cancelled=false,searchTimer,searchAbort,searchVersion=0,savedMapId=0,savedCustomerId=0,savedContentCurrent=false,savedTitle='',savedListVersion=0,preparedSource=null,dirty=false;
     let map,layer;const markers=new Map();
     if(window.L){
         map=L.map($('[data-map-canvas]'),{preferCanvas:true}).setView([47.6,14.1],6);layer=L.layerGroup().addTo(map);
@@ -16,10 +16,12 @@
         search.required=customer;input('list').required=!customer;
         search.setCustomValidity(customer && !Number(input('customer_id').value)?'Bitte einen Kunden aus der Livesuche auswählen.':'');
     }
-    input('source').addEventListener('change',source);source();
+    input('source').addEventListener('change',()=>{source();tableChanged();});source();
+    for(const field of [input('list'),input('country')])field.addEventListener('input',tableChanged);
+    function tableChanged(){dirty=true;savedContentCurrent=false;actions();if(rows.length)status.textContent='Tabelle geändert. Bitte „Auf Karte anzeigen“ ausführen, bevor die Karte gespeichert oder exportiert wird.';}
     function closeSearch(){clearTimeout(searchTimer);searchVersion++;if(searchAbort)searchAbort.abort();customerResults.replaceChildren();customerResults.classList.remove('is-open');}
     search.addEventListener('input',()=>{
-        input('customer_id').value='';refreshSaved();source();closeSearch();const version=searchVersion;
+        input('customer_id').value='';if(input('source').value==='customer')tableChanged();refreshSaved();source();closeSearch();const version=searchVersion;
         searchTimer=setTimeout(async()=>{
             searchAbort=new AbortController();
             try{
@@ -30,7 +32,7 @@
                     const main=document.createElement('span');main.className='w-offer-live-result__main';
                     const title=document.createElement('span');title.className='w-offer-live-result__title';title.textContent=item.name;
                     const meta=document.createElement('span');meta.className='w-offer-live-result__meta';meta.textContent=item.subline;
-                    main.append(title,meta);button.append(main);button.addEventListener('click',()=>{input('customer_id').value=item.id;search.value=item.name;closeSearch();source();refreshSaved();});customerResults.append(button);
+                    main.append(title,meta);button.append(main);button.addEventListener('click',()=>{if(savedCustomerId!==Number(item.id)){savedMapId=0;savedCustomerId=0;savedContentCurrent=false;mapUrl();}input('customer_id').value=item.id;search.value=item.name;closeSearch();source();refreshSaved();});customerResults.append(button);
                 }
                 if(!data.items.length)customerResults.textContent='Keine passenden Kunden gefunden.';
                 customerResults.classList.add('is-open');
@@ -77,11 +79,11 @@
     for(const filter of [$('[data-country-filter]'),$('[data-result-filter]')])filter.addEventListener('change',()=>{page=0;render();fit();});
     stop.addEventListener('click',()=>{cancelled=true;stop.disabled=true;status.textContent='Wird nach dem laufenden Land angehalten …';});
     form.addEventListener('submit',async event=>{
-        event.preventDefault();if(running || !map)return;running=true;savedMapId=0;actions();cancelled=false;submit.disabled=true;stop.hidden=false;stop.disabled=false;closeSearch();
+        event.preventDefault();if(running || !map)return;running=true;dirty=true;savedContentCurrent=false;actions();cancelled=false;submit.disabled=true;stop.hidden=false;stop.disabled=false;closeSearch();
         for(const field of form.querySelectorAll('input:not([type=hidden]),textarea,select'))field.disabled=true;
         status.textContent='Adressliste wird vorbereitet …';
         try{
-            const result=await post('prepare',{source:input('source').value,customer_id:input('customer_id').value,list:input('list').value,country:input('country').value});rows=result.rows;page=0;$('[data-map-saved-info]').textContent='';
+            const result=await post('prepare',{source:input('source').value,customer_id:input('customer_id').value,list:input('list').value,country:input('country').value});rows=result.rows;preparedSource=result.source;dirty=false;page=0;$('[data-map-saved-info]').textContent='';
             const countries=Array.from(new Set(rows.map(row=>row.country_code))).sort(),select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of countries)select.add(new Option(country||'Land fehlt',country));
             $('[data-result-filter]').value='';render();progress();
             for(const country of countries){
@@ -99,11 +101,12 @@
     function actions(){
         for(const field of form.querySelectorAll('input:not([type=hidden]),textarea,select'))field.disabled=running;
         if(running)closeSearch();
-        const ready=!running && rows.some(row=>row.status==='located');
+        const ready=!running && !dirty && rows.some(row=>row.status==='located');
         $('[data-pdf]').disabled=!ready;
         if($('[data-save-map]'))$('[data-save-map]').disabled=!ready;
         $('[data-load-map]').disabled=running || !$('[data-saved-maps]').value;
         $('[data-saved-maps]').disabled=running;
+        $('[data-new-map]').disabled=running;
         $('[data-map-title]').disabled=running;
     }
     async function refreshSaved(){
@@ -118,16 +121,33 @@
             if(savedMapId)select.value=String(savedMapId);actions();
         }catch(error){if(version===savedListVersion){select.replaceChildren(new Option('Karten konnten nicht geladen werden',''));$('[data-map-saved-info]').textContent=error.message;}}
     }
+    function mapUrl(){
+        const url=new URL(location.href);
+        if(savedMapId)url.searchParams.set('map_id',savedMapId);else url.searchParams.delete('map_id');
+        history.replaceState(null,'',url);
+    }
+    $('[data-new-map]').addEventListener('click',()=>{
+        if(running)return;
+        savedMapId=0;savedCustomerId=0;savedContentCurrent=false;savedTitle='';mapUrl();rows=[];preparedSource=null;dirty=false;page=0;
+        input('source').value='list';input('list').value='';$('[data-map-title]').value='Adresskarte';
+        $('[data-map-saved-info]').textContent='';$('[data-saved-maps]').value='';source();render();status.textContent='Neue Karte: Standortliste eingeben und auf der Karte anzeigen.';
+    });
+    function savedNotice(message,customerId){
+        const info=$('[data-map-saved-info]'),link=document.createElement('a');
+        link.href='/admin/customers/show?id='+Number(customerId)+'#customer-tab-documents';
+        link.target='_blank';link.rel='noopener';link.textContent='Beim Kunden unter Dokumente ansehen';
+        info.replaceChildren(document.createTextNode(message+' '),link);
+    }
     async function loadMap(id){
         if(running || !id)return;running=true;submit.disabled=true;actions();status.textContent='Gespeicherte Karte wird geladen …';
         try{
             const response=await fetch('/admin/tools/address-map/saved?id='+encodeURIComponent(id),{headers:{Accept:'application/json'}}),result=await response.json();
             if(!response.ok || result.error)throw Error(result.error||'Karte konnte nicht geladen werden.');
-            const saved=result.map;rows=saved.rows;savedMapId=saved.id;savedTitle=saved.title;page=0;
-            input('customer_id').value=saved.customer_id;search.value=saved.customer_name;source();$('[data-map-title]').value=saved.title;
+            const saved=result.map;rows=saved.rows;savedMapId=Number(saved.id);savedCustomerId=Number(saved.customer_id);savedContentCurrent=true;mapUrl();savedTitle=saved.title;page=0;
+            input('customer_id').value=saved.customer_id;search.value=saved.customer_name;preparedSource=saved.source;dirty=false;input('source').value='list';input('list').value=saved.source.text;input('country').value=saved.source.default_country;source();$('[data-map-title]').value=saved.title;
             const select=$('[data-country-filter]');select.replaceChildren(new Option('Alle Länder',''));for(const country of Array.from(new Set(rows.map(r=>r.country_code))).sort())select.add(new Option(country,country));
             $('[data-result-filter]').value='';render();fit();progress('Gespeicherte Karte. ');
-            $('[data-map-saved-info]').textContent='Gespeichert bei '+saved.customer_name+' · '+saved.created_at;
+            savedNotice('Gespeichert bei '+saved.customer_name+' · '+saved.created_at+'. Beim Speichern wird diese Karte aktualisiert.',saved.customer_id);
             await refreshSaved();
         }catch(error){status.textContent=error.message;}
         finally{running=false;submit.disabled=false;actions();}
@@ -135,21 +155,21 @@
     $('[data-saved-maps]').addEventListener('change',actions);
     $('[data-load-map]').addEventListener('click',()=>loadMap($('[data-saved-maps]').value));
     $('[data-save-map]')?.addEventListener('click',async()=>{
-        if(running)return;
+        if(running || dirty)return;
         if(!Number(input('customer_id').value)){status.textContent='Bitte den Kunden zum Speichern aus der Livesuche auswählen.';search.focus();return;}
         const title=$('[data-map-title]').value.trim();if(!title){status.textContent='Bitte einen Namen für die Karte eingeben.';$('[data-map-title]').focus();return;}
         running=true;submit.disabled=true;actions();status.textContent='Kartenbild wird erstellt und beim Kunden gespeichert …';
         try{
-            const result=await post('save',{customer_id:input('customer_id').value,title,rows:JSON.stringify(rows)});savedMapId=result.id;savedTitle=title;
-            $('[data-map-saved-info]').textContent='Karte gespeichert. Im Angebot unter „Dokumente“ auswählbar.';progress('Gespeichert. ');await refreshSaved();
+            const result=await post('save',{map_id:savedMapId,customer_id:input('customer_id').value,title,rows:JSON.stringify(rows),source_json:JSON.stringify(preparedSource)});savedMapId=Number(result.id);savedCustomerId=Number(input('customer_id').value);savedContentCurrent=true;mapUrl();savedTitle=title;
+            savedNotice('Karte gespeichert. In Angeboten und Leads unter „Dokumente“ auswählbar.',input('customer_id').value);progress('Gespeichert. ');await refreshSaved();
         }catch(error){status.textContent=error.name==='AbortError'?'Zeitüberschreitung. Vor erneutem Speichern die gespeicherten Karten neu laden.':error.message;}
         finally{running=false;submit.disabled=false;actions();}
     });
     $('[data-pdf]').addEventListener('click',async()=>{
-        if(running)return;running=true;submit.disabled=true;actions();status.textContent='PDF mit Briefpapier wird erstellt …';
+        if(running || dirty)return;running=true;submit.disabled=true;actions();status.textContent='PDF mit Briefpapier wird erstellt …';
         try{
             const title=$('[data-map-title]').value.trim()||'Adresskarte';
-            const blob=await post('pdf',{map_id:savedTitle===title?savedMapId:0,title,rows:JSON.stringify(rows)},true);
+            const blob=await post('pdf',{map_id:savedContentCurrent && savedTitle===title && savedCustomerId===Number(input('customer_id').value)?savedMapId:0,customer_id:input('customer_id').value,title,rows:JSON.stringify(rows)},true);
             const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adresskarte.pdf';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);progress('PDF erstellt. ');
         }catch(error){status.textContent=error.name==='AbortError'?'Zeitüberschreitung beim PDF-Export. Bitte erneut versuchen.':error.message;}
         finally{running=false;submit.disabled=false;actions();}
