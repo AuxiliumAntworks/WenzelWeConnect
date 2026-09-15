@@ -16,7 +16,14 @@ namespace {
     function page_end(): void { echo '</main></body></html>'; }
     function db_table_exists(\PDO $pdo, string $table): bool { $q=$pdo->prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?");$q->execute([$table]);return (bool)$q->fetchColumn(); }
     function db_column_exists(string $table, string $column): bool { return (bool)\App\Core\Database::pdo()->query("SELECT name FROM pragma_table_info('$table') WHERE name='$column'")->fetchColumn(); }
-    $pdo = new \PDO('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
+    final class AnalysisTestPdo extends \PDO {
+        public function query(string $query, ?int $fetchMode = null, mixed ...$args): \PDOStatement|false {
+            if (preg_match('/^SHOW TABLES LIKE (.+)$/', $query, $m)) { $query="SELECT name FROM sqlite_master WHERE type='table' AND name LIKE ".$m[1]; }
+            elseif (preg_match('/^SHOW COLUMNS FROM `([^`]+)`$/', $query, $m)) { $query='SELECT name AS Field FROM pragma_table_info('.$this->quote($m[1]).')'; }
+            return $fetchMode === null ? parent::query($query) : parent::query($query,$fetchMode,...$args);
+        }
+    }
+    $pdo = new AnalysisTestPdo('sqlite::memory:', null, null, [\PDO::ATTR_ERRMODE=>\PDO::ERRMODE_EXCEPTION]);
     (new \ReflectionProperty(\App\Core\Database::class, 'pdo'))->setValue(null, $pdo);
     $pdo->exec("CREATE TABLE customers(id INTEGER PRIMARY KEY,name TEXT);
         INSERT INTO customers VALUES(1,'Müller & Söhne <Test>'),(2,'Adler Logistik');
@@ -39,5 +46,10 @@ namespace {
         (2,1,'lost','2026-09-30 23:59:59','2026-09-30 23:59:59'),
         (3,2,'submitted','2026-10-01 00:00:00','2026-09-01 00:00:00'),
         (4,2,'draft','2026-09-05 12:00:00',NULL);");
+    $pdo->exec("ALTER TABLE customers ADD COLUMN default_sales_contact_id INTEGER;
+        UPDATE customers SET default_sales_contact_id=11 WHERE id=1;
+        UPDATE customers SET default_sales_contact_id=12 WHERE id=2;
+        CREATE TABLE wenzel_contacts(id INTEGER PRIMARY KEY,name TEXT,first_name TEXT,last_name TEXT,is_active INTEGER,is_sales INTEGER);
+        INSERT INTO wenzel_contacts VALUES(11,'Jörg Müller','Jörg','Müller',1,1),(12,'Özlem Adler','Özlem','Adler',0,1),(13,'Eva Berger','Eva','Berger',1,1);");
     $pdo->exec('PRAGMA query_only=ON');
 }

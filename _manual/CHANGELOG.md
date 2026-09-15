@@ -1,5 +1,23 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 14.09.2026 – Einheitliche Monats- und Kundenauswertung
+
+- „Nach Kunde“ übernimmt die kompakte Monatsdarstellung: feste Tabellenbreite, senkrechte Statusüberschriften und beschriftete Werte je Kunde bei schmalem Inhaltsbereich. „Gesamt“ steht in beiden Tabellen ebenfalls senkrecht.
+- Gemeinsame CSS-Komponente; Kundennamen erhalten mehr Platz und umbrechen vollständig, Bearbeitungs-/Kundenlinks bleiben erhalten. CSS-Version 4; View und Styles gemeinsam bereitstellen, keine Migration.
+- Browserregression prüft beide Tabellen auf fünf Ansichtsbreiten mit allen Statusspalten, langer Zusatzbezeichnung und langem Kundennamen: kein horizontales Scrollen, keine überlaufenden Zellen, senkrechte Gesamtüberschriften und mobile Beschriftungen.
+
+## 14.09.2026 – Monatsauswertung ohne Überbreite
+
+- „Nach Monat“ verwendet eine Tabelle mit fester Breite und senkrechten Statusüberschriften. Mindestbreiten der allgemeinen Auswertungstabelle greifen für diesen Bereich nicht mehr.
+- Bei schmalem Inhaltsbereich wechseln Monatswerte in beschriftete Zeilen, ohne horizontales Scrollen. Zahlen und Statusbezeichnungen bleiben vollständig erhalten. Die Kundentabelle behält ihre bisherige Darstellung.
+- CSS-Version 3 und gemeinsame Report-View zusammen ausliefern; keine Migration. Browserregression mit allen Standardstatus und einer langen Zusatzbezeichnung prüft fünf Ansichtsbreiten (390–1440 Pixel), Tabellen-/Seitenbreite sowie lesbare mobile Beschriftungen. Fachliche Zählung unverändert.
+
+## 14.09.2026 – Auswertung nach Außendienst des Kunden
+
+- Angebots- und Ausschreibungsauswertung um „Alle Kunden“ / Auswahl eines bestimmten Außendienstkontakts erweitert. Maßgeblich ist die aktuelle Zuordnung im Kundenstamm; alle Datensätze der zugehörigen Kunden im Zeitraum werden gezählt.
+- Gemeinsamer Katalog mit der Unternehmensliste, alphabetisch im Format Nachname, Vorname. Inaktive Kontakte mit Kundenzuordnung bleiben gekennzeichnet auswählbar. Statussummen, Monats-/Kundentabellen und fehlende Datumsangaben verwenden denselben Filter.
+- Vier ausgerichtete Filterfelder und separate Aktionszeile; CSS-Version 2. PDO- und Browserregressionen ergänzt. Keine zusätzliche Migration.
+
 ## 14.09.2026 – Statusauswertung für Angebote und Ausschreibungen über alle Kunden
 
 - Neuer Einstieg „Auswertung“ in beiden Übersichten. Frei wählbarer Zeitraum mit Anzahl/Anteil je aktuellem Status und Aufschlüsselung nach Monat sowie Kunde.

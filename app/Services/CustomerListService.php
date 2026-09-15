@@ -137,7 +137,7 @@ final class CustomerListService
         ];
     }
 
-    private static function salesOptions(PDO $pdo): array
+    public static function salesOptions(PDO $pdo): array
     {
         $where = 'EXISTS (SELECT 1 FROM customers c WHERE c.default_sales_contact_id=wc.id)';
         if (DatabaseSchema::hasColumn($pdo,'wenzel_contacts','is_sales')) {

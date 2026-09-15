@@ -19,16 +19,17 @@ final class CommercialStatusAnalysisController extends AbstractController
         Auth::requirePermission($kind.'.view');
         Auth::requirePermission($kind.'.analytics');
         $config = CommercialStatusAnalysisService::configuration($kind);
+        $salesOptions = \App\Services\PersonNameService::sorted(\App\Services\CustomerListService::salesOptions(Database::pdo()));
         $report = null;
         $error = '';
         try {
             $selection = CommercialStatusAnalysisService::selection($kind, $_GET);
+            $report = CommercialStatusAnalysisService::report(Database::pdo(), $kind, $selection);
         } catch (InvalidArgumentException $e) {
             http_response_code(422);
             $error = $e->getMessage();
             $selection = CommercialStatusAnalysisService::selection($kind, []);
         }
-        if ($error === '') { $report = CommercialStatusAnalysisService::report(Database::pdo(), $kind, $selection); }
-        return $this->render('reports/commercial-status', compact('kind', 'config', 'selection', 'report', 'error'));
+        return $this->render('reports/commercial-status', compact('kind', 'config', 'selection', 'report', 'error', 'salesOptions'));
     }
 }

@@ -40,7 +40,11 @@ final class CommercialStatusAnalysisService
         if (!is_string($basis) || !isset($config['dates'][$basis])) {
             throw new InvalidArgumentException('Ungültige Datumsgrundlage.');
         }
-        return ['from'=>$from, 'to'=>$to, 'end'=>(new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d'), 'date_basis'=>$basis];
+        $salesId = $input['sales_contact_id'] ?? '';
+        if ((!is_string($salesId) && !is_int($salesId)) || ($salesId !== '' && (!ctype_digit((string)$salesId) || (int)$salesId < 1 || strlen((string)$salesId) > 10))) {
+            throw new InvalidArgumentException('Bitte einen gültigen Außendienst auswählen.');
+        }
+        return ['from'=>$from, 'to'=>$to, 'end'=>(new DateTimeImmutable($to))->modify('+1 day')->format('Y-m-d'), 'date_basis'=>$basis, 'sales_contact_id'=>$salesId === '' ? '' : (string)(int)$salesId];
     }
 
     public static function report(PDO $pdo, string $kind, array $selection): array
@@ -50,12 +54,20 @@ final class CommercialStatusAnalysisService
         $date = $selection['date_basis'];
         $statusColumn = $kind === 'offers' ? 'status' : 'status_code';
         $visible = $kind === 'offers' && \db_column_exists('offers', 'hidden_at') ? 't.hidden_at IS NULL' : '1=1';
+        $scopeParams = [];
+        if ($selection['sales_contact_id'] !== '') {
+            $salesId = (int)$selection['sales_contact_id'];
+            $ids = array_map(static fn(array $row): int => (int)$row['id'], CustomerListService::salesOptions($pdo));
+            if (!in_array($salesId, $ids, true)) { throw new InvalidArgumentException('Der gewählte Außendienst ist nicht verfügbar.'); }
+            $visible .= ' AND c.default_sales_contact_id=:analysis_sales_id';
+            $scopeParams[':analysis_sales_id'] = $salesId;
+        }
         $labels = self::labels($pdo, $kind);
         $statement = $pdo->prepare("SELECT t.customer_id, c.name AS customer_name, SUBSTR(t.$date,1,7) AS month, t.$statusColumn AS status, COUNT(*) AS amount
             FROM $kind t LEFT JOIN customers c ON c.id=t.customer_id
             WHERE $visible AND t.$date >= :start AND t.$date < :end
             GROUP BY t.customer_id,c.name,SUBSTR(t.$date,1,7),t.$statusColumn");
-        $statement->execute([':start'=>$selection['from'], ':end'=>$selection['end']]);
+        $statement->execute([':start'=>$selection['from'], ':end'=>$selection['end']] + $scopeParams);
         $result = ['total'=>0, 'counts'=>array_fill_keys(array_keys($labels), 0), 'customers'=>[], 'months'=>[]];
         while ($row = $statement->fetch(PDO::FETCH_ASSOC)) {
             $raw = trim((string)$row['status']);
@@ -76,7 +88,9 @@ final class CommercialStatusAnalysisService
         }
         ksort($result['months']);
         uasort($result['customers'], static fn(array $a,array $b): int => strnatcasecmp($a['label'], $b['label']));
-        $result['missing_date'] = (int)$pdo->query("SELECT COUNT(*) FROM $kind t WHERE $visible AND (t.$date IS NULL OR t.$date < '1000-01-01')")->fetchColumn();
+        $missing = $pdo->prepare("SELECT COUNT(*) FROM $kind t LEFT JOIN customers c ON c.id=t.customer_id WHERE $visible AND (t.$date IS NULL OR t.$date < '1000-01-01')");
+        $missing->execute($scopeParams);
+        $result['missing_date'] = (int)$missing->fetchColumn();
         $result['labels'] = $labels;
         return $result;
     }

@@ -21,6 +21,17 @@ $tenders=Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input));
 $assert($tenders['total']===3 && $tenders['counts']['won']===1 && $tenders['counts']['lost']===1,'Won tenders and final day timestamp included');
 $deadline=Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input+['date_basis'=>'submission_deadline']));
 $assert($deadline['total']===2 && $deadline['counts']['submitted']===1 && $deadline['counts']['won']===0 && $deadline['missing_date']===1,'Deadline selection is independent');
+foreach ([11=>[1],12=>[2],13=>[]] as $salesId=>$expected) {
+    $result=Analysis::report($pdo,'offers',Analysis::selection('offers',$input+['sales_contact_id'=>(string)$salesId]));
+    $assert(array_keys($result['customers'])===$expected,'Customers selected by their assigned sales contact, including inactive assignments');
+    $assert($result['total']===($expected ? 2 : 0),'All offers of selected customers counted once');
+    $assert($result['missing_date']===(in_array(2,$expected,true) ? 1 : 0),'Undated warning uses the same customer selection');
+}
+$assert(Analysis::report($pdo,'tenders',Analysis::selection('tenders',$input+['sales_contact_id'=>'11']))['total']===2,'Shared customer selection for tender report');
+foreach (['-1',[],"11 OR 1=1",'0','99999999999999'] as $salesId) {
+    try { Analysis::selection('offers',$input+['sales_contact_id'=>$salesId]); throw new RuntimeException('Invalid sales contact accepted'); } catch (InvalidArgumentException) {}
+}
+try { Analysis::report($pdo,'offers',Analysis::selection('offers',$input+['sales_contact_id'=>'999'])); throw new RuntimeException('Unknown sales contact accepted'); } catch (InvalidArgumentException) {}
 foreach ([['from'=>'2026-02-30'],['to'=>'2026-08-01'],['from'=>[]],['date_basis'=>'created_at'],['date_basis'=>'offer_date; DROP TABLE offers']] as $bad) {
     try { Analysis::selection('offers',array_replace($input,$bad));throw new RuntimeException('Invalid filter accepted'); } catch (InvalidArgumentException) {}
 }
@@ -36,6 +47,9 @@ $_GET=$input;
 $html=(new Controller())->offers();
 $assert(str_contains($html,'Müller &amp; Söhne &lt;Test&gt;') && !str_contains($html,'Söhne <Test>'),'Customer text escaped');
 $assert(str_contains($html,'Zurück zur Übersicht') && str_contains($html,'Nach Monat') && str_contains($html,'Nach Kunde'),'Report sections');
+$_GET=$input+['sales_contact_id'=>'11'];
+$html=(new Controller())->offers();
+$assert(str_contains($html,'Müller &amp; Söhne') && !str_contains($html,'Adler Logistik'),'Controller applies selected sales contact');
 $_GET=['from'=>'broken'];
 $html=(new Controller())->offers();
 $assert(http_response_code()===422 && str_contains($html,'role="alert"') && !str_contains($html,'data-analysis-total'),'Invalid input shows no misleading default report');

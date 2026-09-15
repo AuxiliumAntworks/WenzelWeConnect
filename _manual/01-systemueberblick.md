@@ -1,5 +1,11 @@
 # Systemüberblick
 
+## Statusauswertung nach Kunden-Außendienst
+
+In Angebots- und Ausschreibungsauswertung bietet „Kunden / Außendienst“ die Vorgabe „Alle Kunden“ sowie die einzelnen Außendienstkontakte. Namen sind alphabetisch als Nachname, Vorname sortiert. Die Auswahl verwendet `customers.default_sales_contact_id`, also die aktuelle Außendienstzuordnung im Kundenstamm. Sie erfasst sämtliche Angebote bzw. Ausschreibungen dieser Kunden innerhalb des eingestellten Zeitraums – unabhängig von einzelnen Angebotszuständigkeiten oder dem angemeldeten Benutzer.
+
+Aktive Außendienstkontakte sowie Personen mit bestehenden Kundenzuordnungen stehen zur Verfügung; inaktive Personen sind gekennzeichnet. Statuszahlen, Monats-/Kundentabellen und die Anzahl fehlender Bezugsdaten verwenden denselben Kundenfilter. „Alle Kunden“ schließt Kunden ohne Außendienst ein. „Zurücksetzen“ entfernt auch den Außendienstfilter. Bestehende Auswertungsberechtigungen bleiben erforderlich; keine neue Migration für diesen Filter.
+
 ## Kundenübergreifende Statusauswertung für Angebote und Ausschreibungen
 
 Die Übersichten enthalten einen berechtigungsgesteuerten Button „Auswertung“: `/admin/offers/analysis` und `/admin/tenders/analysis`. Von/Bis begrenzen den Zeitraum einschließlich beider Tage; Vorgabe ist das laufende Jahr bis heute. Angebote werden ausschließlich nach `offer_date` ausgewählt. Ausschreibungen haben kein Angebotsdatum und bieten Erstellungsdatum (Vorgabe) oder Abgabefrist als Datumsgrundlage.

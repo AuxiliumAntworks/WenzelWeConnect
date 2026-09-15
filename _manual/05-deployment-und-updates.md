@@ -1,5 +1,23 @@
 # Deployment, Migrationen und Tests
 
+## Monats- und Kundentabellen: gemeinsames Layout (14.09.2026)
+
+`app/Views/reports/commercial-status.php` und `public/assets/admin/commercial-status-analysis.css?v=4` gemeinsam bereitstellen. Beide Tabellen nutzen feste Breite und senkrechte Überschriften einschließlich „Gesamt“. Die Kundenspalte ist breiter und erlaubt den vollständigen Umbruch langer Namen. Unter 700 Pixel Inhaltsbreite werden beschriftete Werte je Monat/Kunde angezeigt; unter 400 Pixel einspaltig. Keine Migration und keine Änderung der Auswertungslogik.
+
+Prüfung: `node tests/commercial_status_analysis_browser_test.js` (fünf Bildschirmbreiten, vollständiger Statuskatalog, lange Überschriften/Kundennamen), `php tests/commercial_status_analysis_test.php`. Lokal geprüft; Deployment ausständig.
+
+## Monatsauswertung: kompakte Statusspalten (14.09.2026)
+
+View `app/Views/reports/commercial-status.php` und `public/assets/admin/commercial-status-analysis.css?v=3` gemeinsam bereitstellen. Keine Migration. Die Monatsübersicht nutzt senkrechte Überschriften und feste Tabellenbreite; unter 700 Pixel Inhaltsbreite erscheinen die Werte als beschriftete Monatsblöcke (unter 400 Pixel einspaltig). Gilt durch die gemeinsame View für Angebote und Ausschreibungen. Die Kundentabelle bleibt unverändert.
+
+Validierung: `node tests/commercial_status_analysis_browser_test.js` mit vollständigem Statuskatalog und langer individueller Statusbezeichnung, fünf Ansichtsbreiten, Screenshots der Desktop-/Mobilansicht. `php tests/commercial_status_analysis_test.php` sichert die unveränderte Auswertung. Lokal geprüft; produktives Deployment ausständig.
+
+## Außendienstfilter in Statusauswertungen (14.09.2026)
+
+`CommercialStatusAnalysisController`, `CommercialStatusAnalysisService`, `CustomerListService`, View `reports/commercial-status.php` und CSS `commercial-status-analysis.css?v=2` gemeinsam bereitstellen. Der bestehende Außendienstkatalog der Unternehmensliste wird wiederverwendet; keine Schemaänderung. Die zugrunde liegende Auswertungsberechtigung für Ausschreibungen setzt weiterhin Migration 325 voraus.
+
+Regression: `php tests/commercial_status_analysis_test.php` und `node tests/commercial_status_analysis_browser_test.js`. Geprüft sind Kundenzuordnung, ausgeschlossene andere Kunden, inaktive Kontakte, leere Ergebnisse, ungültige IDs, identische Filterung fehlender Datumsangaben, alphabetische Namensausgabe, Filterwechsel bei erhaltenem Zeitraum und ausgerichtete Formularfelder auf Desktop/Mobil. Lokal geprüft, nicht produktiv bereitgestellt.
+
 ## Statusauswertungen über alle Kunden (14.09.2026)
 
 Migration `325_tender_analytics_permission.sql` vor Freigabe der Ausschreibungsauswertung ausführen; für Angebote wird die bestehende Berechtigung aus Migration 302 genutzt. Controller `CommercialStatusAnalysisController`, Service `CommercialStatusAnalysisService`, View `reports/commercial-status.php`, CSS `commercial-status-analysis.css?v=1`, deklarative Routen und die beiden Listen-Views gemeinsam ausliefern. Keine Änderung bestehender Angebots-/Ausschreibungsdaten und keine externen Dienste oder Cronjobs. Die Auswertungsabfragen lesen aggregierte Werte und führen keine Schema-Initialisierung aus.
