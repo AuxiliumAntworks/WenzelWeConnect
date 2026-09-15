@@ -34,8 +34,9 @@ final class SecurityHeaders
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self)',
             // Inline scripts and styles are still used in the legacy admin UI.
-            // Report-Only provides telemetry without breaking those pages; nonce-
-            // based enforcement can follow after the observation period.
+            // Enforce safe structural restrictions now. The resource policy remains
+            // report-only until inline handlers/scripts and external resources are migrated.
+            'Content-Security-Policy' => "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
             'Content-Security-Policy-Report-Only' => "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https://login.microsoftonline.com; worker-src 'self' blob:",
         ];
 

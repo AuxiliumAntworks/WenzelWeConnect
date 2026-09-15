@@ -11,8 +11,6 @@ use RuntimeException;
 final class RouteHandlerService
 {
     private const HANDLERS = [
-        'improvement-suggestion-create', 'improvement-suggestion-screenshot',
-
         'debug-mode', 'build-check',
 
         'help-context', 'help-asset', 'help-article', 'help',

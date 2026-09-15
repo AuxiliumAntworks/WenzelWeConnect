@@ -199,6 +199,7 @@ $router->post('/admin/customers/create', [CustomerController::class, 'create'], 
 $router->get('/admin/customers/edit', [CustomerController::class, 'edit'], 'customers.edit');
 $router->post('/admin/customers/edit', [CustomerController::class, 'edit'], 'customers.edit');
 $router->post('/admin/customers/check-vat', [CustomerController::class, 'checkVat'], 'customers.edit');
+$router->post('/admin/customers/address-duplicates', [CustomerController::class, 'addressDuplicates'], 'customers.edit');
 $router->post('/admin/customers/default-offer-contacts', [CustomerController::class, 'saveDefaultOfferContacts'], 'customers.edit');
 $router->post('/admin/customers/request-access/generate', [CustomerController::class, 'generateRequestAccess'], 'customers.edit');
 $router->post('/admin/customers/request-access/update', [CustomerController::class, 'updateRequestAccess'], 'customers.edit');

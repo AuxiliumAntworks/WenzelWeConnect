@@ -25,6 +25,7 @@ foreach ([
     'Referrer-Policy',
     'Permissions-Policy',
     'Content-Security-Policy-Report-Only',
+    'Content-Security-Policy',
 ] as $requiredHeader) {
     security_headers_assert(isset($httpHeaders[$requiredHeader]), "{$requiredHeader} fehlt in der zentralen Policy");
 }
@@ -35,6 +36,9 @@ security_headers_assert($httpHeaders['X-Content-Type-Options'] === 'nosniff', 'M
 security_headers_assert(str_contains($httpHeaders['Permissions-Policy'], 'publickey-credentials-get=(self)'), 'WebAuthn muss für dieselbe Origin erlaubt bleiben');
 security_headers_assert(str_contains($httpHeaders['Content-Security-Policy-Report-Only'], "object-src 'none'"), 'CSP muss Plugins/Objekte sperren');
 security_headers_assert(str_contains($httpHeaders['Content-Security-Policy-Report-Only'], "frame-ancestors 'self'"), 'CSP muss Einbettung fremder Origins melden');
+foreach (["base-uri 'self'", "object-src 'none'", "frame-ancestors 'self'", "form-action 'self'"] as $directive) {
+    security_headers_assert(str_contains($httpHeaders['Content-Security-Policy'], $directive), 'Enforced CSP missing '.$directive);
+}
 
 foreach ([
     ['HTTPS' => 'on'],
@@ -59,6 +63,7 @@ foreach ($entryPoints as $file => $needle) {
 foreach ([$root . '/.htaccess', $root . '/public/.htaccess'] as $config) {
     $source = (string)file_get_contents($config);
     security_headers_assert(str_contains($source, 'Content-Security-Policy-Report-Only'), basename(dirname($config)) . '/.htaccess deckt statische Dateien nicht ab');
+    security_headers_assert(str_contains($source, 'Header always set Content-Security-Policy "'), 'Enforced static CSP missing');
     security_headers_assert(str_contains($source, 'X-Content-Type-Options'), basename(dirname($config)) . '/.htaccess setzt nosniff nicht');
 }
 

@@ -378,6 +378,12 @@ final class SystemAdministrationController extends AbstractController
             require_offers_ready(); $pdo=Database::pdo();
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
+                try {
+                    $excludedCountries = isset($_POST['vat_country_blacklist_present'])
+                        ? \App\Services\MonthlyVatCountryPolicyService::normalize($_POST['vat_excluded_countries'] ?? []) : null;
+                } catch (\RuntimeException $exception) {
+                    redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage()));
+                }
                 $postedIds=$_POST['report_user_ids']??[];
                 $postedIds=is_array($postedIds)?array_values(array_unique(array_filter(array_map('intval',$postedIds),static fn(int $id):bool=>$id>0))):[];
                 $validIds=[];
@@ -404,6 +410,7 @@ final class SystemAdministrationController extends AbstractController
                 elseif($hmrcSecretInput!==''){$hmrcSecretPayload=\App\Services\HmrcVatCipher::encrypt(\App\Core\Database::pdo(), $hmrcSecretInput);$hmrcSecretChanged=true;}
                 else{$hmrcSecretPayload=$oldHmrcSecretPayload;}
 
+                if ($excludedCountries !== null) { \App\Services\MonthlyVatCountryPolicyService::save($pdo, $excludedCountries); }
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
@@ -418,9 +425,10 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
                 if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){\App\Services\HmrcVatTokenService::clearCachedToken(\App\Core\Database::pdo());}
-                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
+                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['excluded_countries'=>$excludedCountries,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
                 redirect('/admin/settings/monthly-vat-check?saved=1');
             }
+        $vatCountryPolicy = \App\Services\MonthlyVatCountryPolicyService::pageData($pdo);
         echo $this->render('system/monthly-vat-check', get_defined_vars());
     }
 
@@ -1073,11 +1081,11 @@ final class SystemAdministrationController extends AbstractController
                 csrf_check();
                 $action = (string)($_POST['action'] ?? 'status');
                 if ($action === 'resend') {
-                    $result = improvement_suggestion_notify_sysadmins($pdo, $suggestion);
+                    $result = \App\Services\ImprovementSuggestionNotificationService::sysadmins($pdo, $suggestion, context:['host'=>(string)($_SERVER['HTTP_HOST'] ?? ''),'actor_id'=>current_user_id()]);
                     redirect('/admin/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&resent=1' : '&mail_failed=1'));
                 }
                 if ($action === 'resend_confirmation') {
-                    $result = improvement_suggestion_notify_submitter($pdo, $suggestion);
+                    $result = \App\Services\ImprovementSuggestionNotificationService::submitter($pdo, $suggestion, context:['actor_id'=>current_user_id()]);
                     redirect('/admin/settings/improvement-suggestions/show?id='.$id.($result['sent'] ? '&confirmation_resent=1' : '&confirmation_failed=1'));
                 }
                 if ($action === 'reply') {
@@ -1119,8 +1127,8 @@ final class SystemAdministrationController extends AbstractController
             $statusClasses = ['new'=>'uk-label-warning','in_progress'=>'uk-label-primary','done'=>'uk-label-success','rejected'=>'uk-label-danger'];
             $metadata = json_decode((string)($suggestion['client_metadata_json'] ?? ''), true);
             if (!is_array($metadata)) { $metadata = []; }
-            $safePageUrl = improvement_suggestion_safe_page_url((string)($suggestion['page_url'] ?? ''));
-            $safeReferrerUrl = improvement_suggestion_safe_referrer_url((string)($suggestion['referrer_url'] ?? ''));
+            $safePageUrl = \App\Services\ImprovementSuggestionUrlService::page((string)($suggestion['page_url'] ?? ''), (string)($_SERVER['HTTP_HOST'] ?? ''));
+            $safeReferrerUrl = \App\Services\ImprovementSuggestionUrlService::referrer((string)($suggestion['referrer_url'] ?? ''));
             $replySchemaError = '';
             $suggestionReplies = [];
             try {

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../../app/bootstrap.php';
+$_ENV['APP_KEY'] ??= 'fixture-only-master-key-for-portal-tests-2026';
 final class TenderPortalTestPdo extends \Pdo\Sqlite {
  public function __construct(){parent::__construct('sqlite::memory:');$this->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);$this->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);$this->createFunction('NOW',fn()=>date('Y-m-d H:i:s'));}
  public function query(string $query,?int $mode=null,mixed ...$args):PDOStatement|false {

@@ -1,5 +1,13 @@
 # Systemüberblick
 
+## Verbesserungsvorschläge: Anlage und Screenshot-Auslieferung (Paket 22a)
+
+Die bestehenden URLs `/admin/improvement-suggestions/create` und `/admin/settings/improvement-suggestions/screenshot` werden direkt durch `ImprovementSuggestionController` verarbeitet. Anlage benötigt Anmeldung und CSRF; Screenshot-Zugriff bleibt Sysadmins vorbehalten. Der Create-Service erhält PDO, Eingaben, Benutzer und Request-Kontext ausdrücklich. Repository, Screenshotablage, URL-Prüfung und Fehler-View haben getrennte Zuständigkeiten. Antwort- und Antwortbildfunktionen bleiben erhalten.
+
+Vorschlag und ID-Prüfung werden in einer eigenen Datenbanktransaktion abgeschlossen; danach folgen Audit und die unabhängigen Benachrichtigungen an Sysadmins bzw. Einreicher. Ein Fehler danach meldet weiterhin die erfolgreiche Speicherung und gegebenenfalls Mailwarnungen, damit kein erneutes Absenden nahegelegt wird. Screenshotfehler verhindern weiterhin nicht die Anlage. Bei einem fehlgeschlagenen Insert oder einer fehlgeschlagenen ID-Prüfung wird nur die neu angelegte Screenshotdatei entfernt.
+
+Screenshotpfad und Format bleiben `storage/improvement_suggestions/YYYY/MM/suggestion-<Zufallswert>.<png|jpg|webp>`, maximal 10 MB (tatsächliche Dateigröße), mit MIME-/Bildprüfung und SHA-256. Downloads prüfen die tatsächlichen Dateipfade gegen das Ablageverzeichnis und verwenden private No-Store-Header sowie `nosniff`. Rücksprünge bleiben auf `/admin`-Pfade begrenzt, einschließlich bestehender Query/Fragment-Ziele.
+
 ## Statusauswertung nach Kunden-Außendienst
 
 In Angebots- und Ausschreibungsauswertung bietet „Kunden / Außendienst“ die Vorgabe „Alle Kunden“ sowie die einzelnen Außendienstkontakte. Namen sind alphabetisch als Nachname, Vorname sortiert. Die Auswahl verwendet `customers.default_sales_contact_id`, also die aktuelle Außendienstzuordnung im Kundenstamm. Sie erfasst sämtliche Angebote bzw. Ausschreibungen dieser Kunden innerhalb des eingestellten Zeitraums – unabhängig von einzelnen Angebotszuständigkeiten oder dem angemeldeten Benutzer.

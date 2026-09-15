@@ -7,7 +7,7 @@ require __DIR__ . '/../_direct_bootstrap.php';
 direct_verify_csrf();
 
 $error = '';
-$debugMessage = '';
+$errorReference = '';
 
 
 function direct_offer_setting_value(string $key, string $default = ''): string {
@@ -51,7 +51,7 @@ try {
     error_log('Admin login failed: ' . $e->getMessage());
     http_response_code(500);
     $error = 'Technischer Fehler im Login.';
-    $debugMessage = $e->getMessage() . "\n" . $e->getFile() . ':' . $e->getLine();
+    $errorReference = \App\Core\PublicErrorReference::record($e, 'Direct authentication failed');
 }
 
 direct_admin_html_start('Admin Login');
@@ -74,8 +74,8 @@ if (!empty($_GET['device_paired'])) {
 if ($error !== '') {
     echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
 }
-if ($debugMessage !== '') {
-    echo '<div class="w-debug">' . e($debugMessage) . '</div>';
+if ($errorReference !== '') {
+    echo '<div class="w-muted">Fehlerreferenz: ' . e($errorReference) . '</div>';
 }
 if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
     echo '<p><a class="uk-button uk-button-default uk-width-1-1" href="/admin/login/microsoft/start">Mit Microsoft 365 anmelden</a></p>';
@@ -86,6 +86,6 @@ if (direct_offer_setting_value('auth_m365_enabled','0') === '1') {
     echo '<button class="uk-button w-primary uk-width-1-1">Einloggen</button>';
     echo '</form>';
 }
-echo '<hr><div class="w-muted" style="font-size:12px">Direkte Login-Route v15 · PHP ' . e(PHP_VERSION) . '</div>';
+
 echo '</div></main>';
 direct_admin_html_end();

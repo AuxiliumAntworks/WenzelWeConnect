@@ -9,7 +9,7 @@ require __DIR__ . '/../_direct_bootstrap.php';
 direct_verify_csrf();
 
 $error = '';
-$debugMessage = '';
+$errorReference = '';
 
 try {
     $uid = $_SESSION['pre_device_user_id'] ?? null;
@@ -85,7 +85,7 @@ try {
     error_log('Admin device-verify failed: ' . $e->getMessage());
     http_response_code(500);
     $error = 'Technischer Fehler bei der Geräte-Prüfung.';
-    $debugMessage = $e->getMessage();
+    $errorReference = \App\Core\PublicErrorReference::record($e, 'Direct authentication failed');
 }
 
 direct_admin_html_start('Geräte-Bestätigung');
@@ -95,7 +95,7 @@ direct_auth_brand();
 echo '<h2 class="uk-margin-remove-bottom">Gerät bestätigen</h2>';
 echo '<p class="w-muted uk-margin-small-top">Benutzer: ' . e((string)($user['username'] ?? '')) . '</p>';
 if ($error !== '') echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
-if ($debugMessage !== '') echo '<div class="w-debug">' . e($debugMessage) . '</div>';
+if ($errorReference !== '') echo '<div class="w-muted">Fehlerreferenz: ' . e($errorReference) . '</div>';
 if (empty($error)) {
     echo '<p class="w-muted">Die Geräte-Abfrage (Face ID, Fingerabdruck oder Geräte-PIN) wird automatisch angefragt. Falls sich nichts öffnet oder die Abfrage abgebrochen wurde, erneut versuchen:</p>';
     echo '<div id="device-verify-error" class="uk-alert-danger" uk-alert hidden></div>';

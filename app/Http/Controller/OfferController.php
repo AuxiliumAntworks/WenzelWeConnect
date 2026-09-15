@@ -241,8 +241,13 @@ final class OfferController extends AbstractController
             $mime = match (strtolower(pathinfo($file, PATHINFO_EXTENSION))) {
                 'svg'=>'image/svg+xml', 'png'=>'image/png', 'jpg', 'jpeg'=>'image/jpeg', 'webp'=>'image/webp', default=>'application/octet-stream',
             };
+            $svg = $mime === 'image/svg+xml' ? \App\Services\SvgSanitizer::sanitizeFile($file) : null;
             header('Content-Type: '.$mime);
-            readfile($file);
+            header('X-Content-Type-Options: nosniff');
+            if ($svg !== null) {
+                header("Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:");
+                echo $svg;
+            } else { readfile($file); }
         } catch (\Throwable) { http_response_code(404); }
     }
 

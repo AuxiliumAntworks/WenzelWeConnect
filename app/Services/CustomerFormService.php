@@ -120,6 +120,28 @@ final class CustomerFormService
             'created_by'=>$actorId,
             'updated_by'=>$actorId,
         ];
+        try {
+            $vatRequired = $id === 0 || trim((string)($customer['uid_number'] ?? '')) !== '' || !empty($customer['uid_absence_reason']);
+            $reasonInput = $input['uid_absence_reason'] ?? ($customer['uid_absence_reason'] ?? null);
+            $customerData['uid_absence_reason'] = CustomerVatRequirementService::validate($input['uid_number'] ?? '', $reasonInput, $vatRequired);
+            if ($customerData['uid_absence_reason'] !== null && !isset($cols['uid_absence_reason'])) {
+                throw new RuntimeException('Bitte zuerst Migration 326 für die UID-Ausnahmegründe ausführen.');
+            }
+        } catch (RuntimeException $exception) {
+            $customerData['uid_absence_reason'] = is_string($input['uid_absence_reason'] ?? null) ? $input['uid_absence_reason'] : '';
+            $state['customer_upload_error'] = $exception->getMessage();
+            $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
+            return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=uid-required' : '/admin/customers/create?error=uid-required'];
+        }
+        if ($id === 0) {
+            $addressDuplicates = CustomerAddressDuplicateService::search($pdo, $customerData);
+            if (CustomerAddressDuplicateService::hasExact($addressDuplicates)) {
+                $state['customer_upload_error'] = 'Die Neuanlage wurde gesperrt: Firmenname und Adresse sind bereits vorhanden. Bitte den Treffer im Bereich Hauptadresse öffnen.';
+                $state['customer_address_duplicates'] = $addressDuplicates;
+                $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
+                return ['redirect'=>'/admin/customers/create?error=duplicate-address'];
+            }
+        }
         if (!$canManageSales && $id > 0) { unset($customerData['default_sales_contact_id']); }
         if ($id === 0 && !self::validCreationSalesSelection($pdo, $input['default_sales_contact_id'] ?? null)) {
             $state['customer_upload_error'] = 'Bitte wählen Sie einen Außendienst oder ausdrücklich „Kein Standard-Außendienst“.';
@@ -167,7 +189,7 @@ final class CustomerFormService
         if (($customerData['financial_data'] ?? '') !== '' && (string)($customerData['financial_data'] ?? '') !== (string)($customer['financial_data'] ?? '')) {
             $customerData['financial_data_updated_at'] = date('Y-m-d H:i:s');
         }
-        try { $uploadedLogo = !empty($files['customer_logo_file']) ? save_customer_logo_upload($files['customer_logo_file']) : null; } catch (Throwable $uploadException) { $state['customer_upload_error'] = $uploadException->getMessage(); return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=upload' : '/admin/customers/create?error=upload']; }
+        try { $uploadedLogo = !empty($files['customer_logo_file']) ? (new CustomerContactImageService())->store($files['customer_logo_file'], 'customer-logo') : null; } catch (Throwable $uploadException) { $state['customer_upload_error'] = $uploadException->getMessage(); return ['redirect'=>$id ? '/admin/customers/edit?id='.$id.'&error=upload' : '/admin/customers/create?error=upload']; }
         $removeLogo = !empty($input['remove_customer_logo']);
         if ($uploadedLogo !== null && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = $uploadedLogo; }
         elseif ($removeLogo && isset($cols['customer_logo_path'])) { $customerData['customer_logo_path'] = null; }
@@ -196,6 +218,7 @@ final class CustomerFormService
         }
         $uidDuplicate = \App\Services\VatNumberService::duplicate($pdo, (string)($customerData['uid_number'] ?? ''), (string)($customerData['country_code'] ?? ''), $id > 0 ? $id : null);
         if ($uidDuplicate) {
+            $state['customer_form_recovery'] = self::recovery($id, $customerData, $input);
             $state['customer_duplicate_uid'] = [
                 'id' => (int)($uidDuplicate['id'] ?? 0),
                 'name' => (string)($uidDuplicate['name'] ?? ''),
@@ -335,10 +358,24 @@ final class CustomerFormService
     $orderAccessCode = (string)($customerOrderAccess['code'] ?? '');
     $requestAccessUrl = $requestAccessCode !== '' ? CustomerAccessUrlService::url($pdo, $server, $requestAccessCode) : '';
     $orderAccessUrl = $orderAccessCode !== '' ? CustomerAccessUrlService::url($pdo, $server, $orderAccessCode) : '';
+    $addressDuplicates = is_array($state['customer_address_duplicates'] ?? null) ? $state['customer_address_duplicates'] : [];
+    unset($state['customer_address_duplicates']);
     $data = get_defined_vars();
     $data['canManageSales'] = $canManageSales || ($id > 0 && SalesAssignmentService::customerSalesId($pdo, $id) === 0);
     unset($data['pdo'], $data['state'], $data['files'], $data['server']);
     return ['data'=>$data];
+    }
+
+    private static function recovery(int $id, array $customer, array $input): array
+    {
+        return [
+            'customer_id'=>$id, 'customer'=>$customer,
+            'system_TL'=>(string)($input['system_TL'] ?? ''),
+            'shippingnet_customer_number'=>(string)($input['shippingnet_customer_number'] ?? ''),
+            'shippingnet_address_number'=>(string)($input['shippingnet_address_number'] ?? ''),
+            'translogica_address_number'=>(string)($input['translogica_address_number'] ?? ''),
+            'payment_discount_tiers'=>array_map(static fn($days,$percent): array => ['days'=>$days,'discount_percent'=>$percent], (array)($input['payment_discount_days'] ?? []), (array)($input['payment_discount_percent'] ?? [])),
+        ];
     }
 
     public static function validCreationSalesSelection(PDO $pdo, mixed $selection): bool

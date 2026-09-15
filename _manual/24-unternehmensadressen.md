@@ -1,5 +1,21 @@
 # Unternehmensadressen verwalten
 
+## Kundenanlage: UID oder Ausnahmegrund
+
+Bei manueller Neuanlage über `/admin/customers/create` ist eine UID erforderlich. Liegt keine UID vor, muss unter **UID / Ausnahmegrund** genau eine der Kategorien **Kleinunternehmer**, **Verwaltungsorganisation** oder **Verein** gewählt werden. Die Wahl deaktiviert UID-Eingabe und Registerprüfung. Der Grund wird in `customers.uid_absence_reason` gespeichert und in den Kundenstammdaten angezeigt. Dies ist eine vom Benutzer angegebene Kategorie, keine automatische steuerliche Einstufung.
+
+Das Backend prüft dieselbe Regel vor Upload und Kundenspeicherung; ein direkter POST umgeht sie nicht. Eingaben bleiben bei Ablehnung erhalten. Wird später eine UID ergänzt, wird der bisherige Ausnahmegrund gelöscht. Soll eine vorhandene UID entfernt werden, ist ein Grund erforderlich. Historische Kunden ohne UID und ohne dokumentierten Grund bleiben bearbeitbar, damit das Update die Stammdatenpflege nicht blockiert. Die Regeln betreffen den manuellen Formularablauf einschließlich Anlage aus dem Newsletter; Importabläufe werden nicht nachträglich umklassifiziert.
+
+Voraussetzung ist Migration `326_customer_uid_absence_reason.sql`. Ohne die Spalte darf ein gewählter Ausnahmegrund nicht stillschweigend verloren gehen; die Speicherung meldet die fehlende Migration.
+
+## Adressdubletten bei Neuanlage
+
+Während der Eingabe von Straße, PLZ, Ort und Land erfolgt eine Suche in den Hauptadressen sowie sämtlichen vorhandenen Zusatzadressen (unter anderem Niederlassungen, Lade- und Lieferadressen). Eindeutige Treffer sperren die Neuanlage zusätzlich serverseitig vor dem Speichern. Die vorhandene Sperre für eine bereits verwendete UID bleibt bestehen.
+
+Als eindeutig gilt eine übereinstimmende vollständige Adresse einschließlich Land und gleicher Kunden-/rechtlicher Firmenname beziehungsweise Name der Zusatzadresse. Firmen- und Straßenzusätze müssen ebenfalls übereinstimmen. Groß-/Kleinschreibung, Umlaute/Umschreibung, übliche Straßenabkürzungen und Länderaliase werden normalisiert. Unterschiedliche Hausnummern und numerische Einheiten wie `8/1`, `8-1` und `81` werden nicht gleichgesetzt. Bei gleicher Anschrift, aber abweichendem Firmennamen oder Zusatz erscheint lediglich ein Hinweis. Unvollständige Adressen liefern keine vermeintlich eindeutige Dublette.
+
+Treffer verlinken zum bestehenden Unternehmen, bei Zusatzadressen zum Adressreiter, jeweils in einem neuen Fenster/Tab. Das aktuelle Formular und Eingaben bei abgelehntem Speichern bleiben erhalten. Die Suche berücksichtigt auch vorhandene inaktive Unternehmen; sie legt keine neuen Daten an und führt keine automatische Zusammenführung durch. Der POST-Endpunkt `/admin/customers/address-duplicates` benötigt `customers.edit` und CSRF. Die serverseitige Prüfung bleibt wirksam, wenn JavaScript oder die Livesuche ausfallen.
+
 ## Zusatzadresse löschen
 
 Die Aktion **Adresse löschen** steht mit der Berechtigung `customers.edit` an drei Stellen zur Verfügung:

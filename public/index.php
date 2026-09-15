@@ -833,49 +833,6 @@ function status_label(string $status): string { return Ui::statusLabel($status);
 
 function require_login(): void { Auth::requireLogin(); }
 
-function improvement_suggestion_sysadmin_recipients(PDO $pdo): array {
-    $stmt = $pdo->query('SELECT DISTINCT LOWER(TRIM(u.email)) AS email
-        FROM users u
-        JOIN user_roles ur ON ur.user_id=u.id
-        JOIN roles r ON r.id=ur.role_id
-        WHERE u.status="active" AND (LOWER(r.code)="sysadmin" OR LOWER(r.name)="sysadmin") AND TRIM(COALESCE(u.email,""))<>""
-        ORDER BY email');
-    $recipients = [];
-    foreach (($stmt ? $stmt->fetchAll(PDO::FETCH_COLUMN) : []) as $email) {
-        $email = trim((string)$email);
-        if (filter_var($email, FILTER_VALIDATE_EMAIL)) { $recipients[$email] = $email; }
-    }
-    return array_values($recipients);
-}
-
-function improvement_suggestion_safe_page_url(string $url): string {
-    $url = trim($url);
-    if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) { return ''; }
-    $parts = parse_url($url);
-    $scheme = strtolower((string)($parts['scheme'] ?? ''));
-    $host = strtolower((string)($parts['host'] ?? ''));
-    $requestHost = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
-    $requestHost = explode(':', $requestHost, 2)[0];
-    return in_array($scheme, ['http','https'], true) && $host !== '' && $requestHost !== '' && hash_equals($requestHost, $host)
-        ? $url
-        : '';
-}
-
-function improvement_suggestion_safe_referrer_url(string $url): string {
-    $url = trim($url);
-    if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) { return ''; }
-    $scheme = strtolower((string)(parse_url($url, PHP_URL_SCHEME) ?? ''));
-    return in_array($scheme, ['http','https'], true) ? $url : '';
-}
-
-function improvement_suggestion_notify_sysadmins(PDO $pdo, array $suggestion): array {
-    return \App\Services\ImprovementSuggestionNotificationService::sysadmins($pdo, $suggestion);
-}
-
-function improvement_suggestion_notify_submitter(PDO $pdo, array $suggestion): array {
-    return \App\Services\ImprovementSuggestionNotificationService::submitter($pdo, $suggestion);
-}
-
 function serve_login_logo_cropped_svg(string $file): void {
     if (!is_file($file)) { http_response_code(404); exit; }
     $svg = file_get_contents($file);
@@ -1157,58 +1114,6 @@ function wenzel_contact_asset_url(?array $contact, string $type): string {
         return '';
     }
     return '/admin/offers/contact-asset?id=' . $id . '&type=' . $type;
-}
-
-function save_wenzel_contact_upload(array $file, string $kind, int $maxBytes = 5242880): ?string {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return null;
-    }
-    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-        throw new RuntimeException('Upload fehlgeschlagen.');
-    }
-    if ((int)($file['size'] ?? 0) > $maxBytes) {
-        throw new RuntimeException('Die Datei ist zu groß. Maximal 5 MB erlaubt.');
-    }
-    $ext = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
-    $allowed = $kind === 'signature' ? ['svg'] : ['jpg','jpeg','png','webp','svg'];
-    if (!in_array($ext, $allowed, true)) {
-        throw new RuntimeException($kind === 'signature' ? 'Für die Unterschrift ist nur SVG erlaubt.' : 'Für das Foto sind JPG, PNG, WEBP oder SVG erlaubt.');
-    }
-    $dir = __DIR__ . '/../storage/contacts/' . $kind;
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
-    }
-    $filename = $kind . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $ext;
-    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $filename)) {
-        throw new RuntimeException('Datei konnte nicht gespeichert werden.');
-    }
-    return 'storage/contacts/' . $kind . '/' . $filename;
-}
-
-function save_customer_logo_upload(array $file, int $maxBytes = 5242880): ?string {
-    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
-        return null;
-    }
-    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
-        throw new RuntimeException('Kundenlogo-Upload fehlgeschlagen.');
-    }
-    if ((int)($file['size'] ?? 0) > $maxBytes) {
-        throw new RuntimeException('Das Kundenlogo ist zu groß. Maximal 5 MB erlaubt.');
-    }
-    $ext = strtolower(pathinfo((string)($file['name'] ?? ''), PATHINFO_EXTENSION));
-    $allowed = ['jpg','jpeg','png','webp','svg'];
-    if (!in_array($ext, $allowed, true)) {
-        throw new RuntimeException('Für das Kundenlogo sind JPG, PNG, WEBP oder SVG erlaubt.');
-    }
-    $dir = __DIR__ . '/../storage/customers/logos';
-    if (!is_dir($dir)) {
-        mkdir($dir, 0775, true);
-    }
-    $filename = 'customer-logo-' . date('YmdHis') . '-' . bin2hex(random_bytes(5)) . '.' . $ext;
-    if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $filename)) {
-        throw new RuntimeException('Kundenlogo konnte nicht gespeichert werden.');
-    }
-    return 'storage/customers/logos/' . $filename;
 }
 
 function customer_logo_path(?array $customer): ?string {

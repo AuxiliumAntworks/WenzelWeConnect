@@ -2,6 +2,8 @@
 .env
 .backup.env
 .htaccess
+!/.htaccess
+!/public/.htaccess
 /_checkups/
 **/.DS_Store
 .vscode/sftp.json

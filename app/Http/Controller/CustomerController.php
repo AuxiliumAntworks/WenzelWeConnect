@@ -89,6 +89,20 @@ final class CustomerController extends AbstractController
         \App\Http\VatJsonResponse::send(\App\Services\CustomerVatCheckService::check(\App\Core\Database::pdo(), $_POST, \current_user_id()));
     }
 
+    public function addressDuplicates(): void
+    {
+        \require_login();
+        Auth::requirePermission('customers.edit');
+        \csrf_check();
+        $input = [];
+        foreach (['name','legal_name','name_addition','street','street_addition','zip','city','country_code'] as $field) {
+            $input[$field] = is_string($_POST[$field] ?? null) ? mb_substr($_POST[$field], 0, 255, 'UTF-8') : '';
+        }
+        header('Cache-Control: private, no-store');
+        $matches = \App\Services\CustomerAddressDuplicateService::search(Database::pdo(), $input);
+        \App\Http\VatJsonResponse::send(['ok'=>true,'matches'=>$matches,'blocked'=>\App\Services\CustomerAddressDuplicateService::hasExact($matches)]);
+    }
+
     public function saveDefaultOfferContacts(): void
     {
         \require_login(); Auth::requirePermission('customers.edit'); \csrf_check();

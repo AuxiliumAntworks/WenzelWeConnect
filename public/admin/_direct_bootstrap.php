@@ -61,7 +61,7 @@ if (!$projectRoot) {
 
 require_once $projectRoot . '/app/bootstrap.php';
 Env::load($projectRoot . '/.env');
-ErrorDisplay::configureFromEnvironment();
+ErrorDisplay::configure(false); // Authentication endpoints never display runtime diagnostics.
 SecurityHeaders::send();
 
 if (session_status() !== PHP_SESSION_ACTIVE) {
@@ -76,38 +76,9 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
-function direct_csrf_token(): string
-{
-    if (empty($_SESSION['_csrf'])) {
-        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
-    }
-    return (string)$_SESSION['_csrf'];
-}
-
-function direct_csrf_field(): string
-{
-    return '<input type="hidden" name="_csrf" value="' . e(direct_csrf_token()) . '">';
-}
-
-function direct_verify_csrf(): void
-{
-    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
-        return;
-    }
-    // Fetch()-basierte JSON-Endpunkte (z.B. WebAuthn) senden keinen klassischen
-    // Form-Body, daher bleibt $_POST leer. Fallback zuerst auf den
-    // X-CSRF-Token-Header, dann auf ein "csrf"-Feld im JSON-Body selbst
-    // (falls ein Proxy/CDN benutzerdefinierte Header filtert).
-    $token = (string)($_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-    if ($token === '' && str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
-        $jsonBody = json_decode((string)file_get_contents('php://input'), true);
-        $token = (string)(is_array($jsonBody) ? ($jsonBody['csrf'] ?? '') : '');
-    }
-    if (!hash_equals((string)($_SESSION['_csrf'] ?? ''), $token)) {
-        http_response_code(419);
-        exit('CSRF-Prüfung fehlgeschlagen.');
-    }
-}
+function direct_csrf_token(): string { return csrf_token(); }
+function direct_csrf_field(): string { return csrf_field(); }
+function direct_verify_csrf(): void { verify_csrf(); }
 
 function direct_redirect(string $path): void
 {

@@ -23,7 +23,8 @@ $fieldGroups = [
 foreach ($fieldGroups as $fieldGroup) {
     echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="'.e((string)$fieldGroup['key']).'" data-section-title="'.e((string)$fieldGroup['title']).'" data-section-description="'.e((string)$fieldGroup['description']).'" data-section-icon="'.e((string)$fieldGroup['icon']).'"><h3 class="w-section-title">'.e((string)$fieldGroup['title']).'</h3><div class="w-small w-muted">'.e((string)$fieldGroup['description']).'</div></div>';
     if ((string)$fieldGroup['key'] === 'master' && !$id) {
-        echo '<div class="uk-width-1-1"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678" autofocus><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div><div id="customerVatCheckResult" class="w-small w-muted uk-margin-small-top">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
+        echo '<div class="uk-width-1-1"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678" autofocus'.(empty($customer['uid_absence_reason'])?' required':'').'><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div><div id="customerVatCheckResult" class="w-small w-muted uk-margin-small-top">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>';
+        require __DIR__.'/uid-absence.php';
     }
     foreach ($fieldGroup['fields'] as $name=>$label) {
         $value=str_starts_with($name,'system_')?($numbers[substr($name,7)] ?? ''):($customer[$name] ?? '');
@@ -41,6 +42,7 @@ foreach ($fieldGroups as $fieldGroup) {
         echo '</div>';
     }
     if ((string)$fieldGroup['key'] === 'address') {
+        if (!$id) { require __DIR__.'/address-duplicates.php'; }
         echo '<div class="uk-width-1-2@m"><label for="customerMainAddressDefaultDeliveryEquipment">Ausstattung Lieferung – Voreinstellung</label><select class="uk-select" id="customerMainAddressDefaultDeliveryEquipment" name="default_delivery_equipment">';
         foreach ([''=>'Keine Voreinstellung'] + \App\Services\PublicRequestFormatter::equipmentOptions() as $equipmentCode=>$equipmentLabel) {
             echo '<option value="'.e((string)$equipmentCode).'"'.selected((string)($customer['default_delivery_equipment'] ?? ''),(string)$equipmentCode).'>'.e((string)$equipmentLabel).'</option>';
@@ -56,6 +58,7 @@ $registerDescription = $id ? 'UID, Firmenbuch und Vereinsregister zentral prüfe
 echo '<div class="uk-width-1-1 w-customer-edit-section-marker" data-section-key="register" data-section-title="Register & Identifikation" data-section-description="'.e($registerDescription).'" data-section-icon="search"><h3 class="w-section-title">Register & Identifikation</h3><div class="w-small w-muted">'.e($registerDescription).'</div></div>';
 echo '<div class="uk-width-1-1"><div class="uk-grid-small" uk-grid>';
 if ($id) { echo '<div class="uk-width-1-2@m"><label>UID-Nummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" id="customerUidNumber" name="uid_number" value="'.e((string)($customer['uid_number'] ?? '')).'" placeholder="z. B. ATU12345678"><button class="uk-button uk-button-default" type="button" id="customerVatCheckBtn"><span uk-icon="search"></span> Prüfen</button></div><div id="customerUidSyntaxHint" class="w-small w-muted uk-margin-small-top"></div></div>'; }
+if ($id) { require __DIR__.'/uid-absence.php'; }
 echo '<div class="uk-width-1-2@m"><label>Firmenbuchnummer</label><input class="uk-input" name="company_register_number" value="'.e($companyRegisterNumber).'" placeholder="z. B. 123456a"><div class="w-small w-muted uk-margin-small-top">Wird für den OpenFirmenbuch-Link als <code>fnr</code> übergeben.</div></div>';
 echo '<div class="uk-width-1-2@m"><label>ZVR-Zahl / Vereinsregisternummer</label><div class="uk-flex uk-flex-middle" style="gap:8px"><input class="uk-input" name="zvr_number" value="'.e($zvrNumber).'" placeholder="z. B. 123456789"><button class="uk-button uk-button-default" type="button" id="customerZvrSearchBtn" data-zvr-url="'.e($zvrSearchUrl).'"><span uk-icon="search"></span> Verein suchen</button></div><div class="w-small w-muted uk-margin-small-top">Für Vereine verpflichtend. Der Button kopiert Name und Ort als Suchtext und öffnet die offizielle ZVR-Abfrage.</div></div>';
 if ($id) { echo '<div class="uk-width-1-1"><div id="customerVatCheckResult" class="w-small w-muted">UID eingeben und prüfen, um VIES-Daten mit den Stammdaten abzugleichen.</div></div>'; }

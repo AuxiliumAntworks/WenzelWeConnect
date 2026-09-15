@@ -1,0 +1,43 @@
+RewriteEngine On
+
+<IfModule mod_headers.c>
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), publickey-credentials-get=(self)"
+    Header always set Content-Security-Policy "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'"
+    Header always set Content-Security-Policy-Report-Only "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https://login.microsoftonline.com; worker-src 'self' blob:"
+    Header always set Strict-Transport-Security "max-age=31536000" "expr=%{HTTPS} == 'on'"
+</IfModule>
+
+# Versteckte Dateien und interne Projektverzeichnisse niemals direkt ausliefern.
+# Diese Regeln greifen auch dann, wenn der vHost versehentlich auf den
+# Projekt-Root statt auf /public zeigt.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+RewriteRule (^|/)\.(?!well-known/) - [R=404,L]
+RewriteRule ^(?:_database|_docs|_readme|app|import|storage|tools|vendor)(?:/|$) - [F,L,NC]
+
+# Alte Diagnose-/Installationsendpunkte niemals ausliefern, auch wenn die Domain
+# auf das Projektverzeichnis statt auf /public zeigt.
+RewriteRule ^(?:debug_500\.php|install_check\.php|admin/rewrite-test\.php)$ - [R=404,L]
+
+# Falls die Domain auf das Projektverzeichnis zeigt, trotzdem sauber in /public routen.
+RewriteRule ^$ public/index.php [L]
+RewriteRule ^admin/?$ public/index.php [QSA,L]
+RewriteRule ^admin/(.*)$ public/index.php [QSA,L]
+
+# Nur nach den Sicherheitssperren bestehende öffentliche Dateien/Ordner ausliefern.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+RewriteRule ^(.*)$ public/$1 [QSA,L]
+
+# SVG files, including historical uploads, must never act as executable documents.
+<IfModule mod_headers.c>
+    <FilesMatch "\.svg$">
+        Header always set Content-Security-Policy "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:"
+    </FilesMatch>
+</IfModule>

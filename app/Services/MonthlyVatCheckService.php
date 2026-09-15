@@ -626,27 +626,24 @@ final class MonthlyVatCheckService
         return (int)$pdo->lastInsertId();
     }
 
-    private static function currentVatCandidateCount(PDO $pdo): int
+    private static function currentVatCandidateCount(PDO $pdo, ?int $runId = null): int
     {
-        $stmt = $pdo->query("SELECT COUNT(*) FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>''");
-        return (int)($stmt ? $stmt->fetchColumn() : 0);
+        return MonthlyVatCountryPolicyService::candidateCount($pdo, $runId);
     }
 
     private static function nextPendingCustomer(PDO $pdo, int $runId): ?array
     {
-        $stmt = $pdo->prepare("SELECT c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code
+        $sql = "SELECT c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code
             FROM customers c
             LEFT JOIN monthly_vat_check_rows r ON r.run_id=:run_id AND r.customer_id=c.id
             WHERE c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>'' AND r.id IS NULL
-            ORDER BY c.id
-            LIMIT 1");
-        $stmt->execute([':run_id'=>$runId]);
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            ORDER BY c.id";
+        return MonthlyVatCountryPolicyService::firstAllowed($pdo, $sql, [':run_id'=>$runId]);
     }
 
     private static function nextTechnicalRetryCustomer(PDO $pdo, int $runId): ?array
     {
-        $stmt = $pdo->prepare("SELECT r.id AS vat_row_id,c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code,
+        $sql = "SELECT r.id AS vat_row_id,c.id,c.main_customer_number,c.name,c.legal_name,c.status,c.uid_number,c.street,c.zip,c.city,c.country_code,
                 r.check_status AS previous_check_status,r.message AS previous_message
             FROM monthly_vat_check_rows r
             JOIN (
@@ -659,10 +656,8 @@ final class MonthlyVatCheckService
             WHERE r.run_id=:run_id
               AND r.check_status IN ('unavailable','hmrc_unavailable')
               AND COALESCE(r.raw_json,'') NOT LIKE '%\"technical_retry\":true%'
-            ORDER BY r.id
-            LIMIT 1");
-        $stmt->execute([':run_id_latest'=>$runId, ':run_id'=>$runId]);
-        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            ORDER BY r.id";
+        return MonthlyVatCountryPolicyService::firstAllowed($pdo, $sql, [':run_id_latest'=>$runId, ':run_id'=>$runId]);
     }
 
     private static function checkCustomer(PDO $pdo, array $customer, string $uid): array
@@ -760,7 +755,7 @@ final class MonthlyVatCheckService
         $status = (string)($run['status'] ?? '');
         $total = max(max(0, (int)($run['total_customers'] ?? 0)), (int)$counts['checked']);
         if ($status === 'running') {
-            $total = max($total, self::currentVatCandidateCount($pdo));
+            $total = (int)$counts['checked'] + self::currentVatCandidateCount($pdo, $runId);
         }
         $newStatus = $status;
         $finish = false;
@@ -834,7 +829,7 @@ final class MonthlyVatCheckService
 
     private static function updateRunningCounts(PDO $pdo, int $runId, array $counts): void
     {
-        $total = max(self::currentVatCandidateCount($pdo), (int)($counts['checked'] ?? 0));
+        $total = (int)($counts['checked'] ?? 0) + self::currentVatCandidateCount($pdo, $runId);
         $stmt = $pdo->prepare('UPDATE monthly_vat_check_runs SET checked_customers=:checked,valid_count=:valid,
             invalid_count=:invalid,unavailable_count=:unavailable,not_supported_count=:not_supported,
             warning_count=:warning,critical_count=:critical,limited_count=:limited,error_count=:errors,

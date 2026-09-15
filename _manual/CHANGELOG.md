@@ -1,5 +1,35 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 15.09.2026 – Kundenanlage: UID-Pflicht mit Ausnahmen und Adresssperre
+
+- Bei manueller Neuanlage UID verlangen oder einen expliziten Ausnahmegrund (Kleinunternehmer, Verwaltungsorganisation, Verein) speichern. Neue nullable Spalte über Migration 326, Anzeige/Pflege in Kundenstammdaten, Löschen des Grundes beim Ergänzen einer UID. Bestehende Kunden ohne UID bleiben bearbeitbar; Entfernen einer vorhandenen UID benötigt einen Grund.
+- Neue Dienste für UID-Regel und Adressabgleich. Livesuche und serverseitige Sperre eindeutiger Adressdubletten gegen Haupt- und Zusatzadressen; Hinweis bei nur gleicher Anschrift. Länderaliase, Umlaute, Groß-/Kleinschreibung und Straßenabkürzungen berücksichtigen; numerische Haus-/Einheitentrenner erhalten. Keine Zusammenführung und keine neue Fachlogik im Monolith.
+- Explizit geschützter POST-Endpunkt mit CSRF, Trefferlinks in neuem Fenster und Erhalt der Formulareingaben bei Ablehnung. Bestehende UID-Dublettenprüfung beibehalten und deren Formularwiederherstellung ergänzt.
+- Funktions- und Browsertests sowie bestehende Formular-/Adress-/Architekturprüfungen. Migration und Deployment noch ausständig; keine Änderungen an produktiven Kundendaten.
+
+## 15.09.2026 – Länder-Blacklist für monatliche UID-/VAT-Prüfungen
+
+- Unter Einstellungen → Monatliche UID-/VAT-Prüfung Länder einzeln ausschließen, Nicht-EU-Länder per Schnellwahl markieren oder die Auswahl aufheben. Alphabetische Liste einschließlich inaktiver Katalogländer, vorhandener UID-Länder und Nordirland; Unternehmenszahlen je UID-Land. Berechtigung bleibt Superadmin, Speichern weiterhin mit CSRF-Prüfung.
+- `MonthlyVatCountryPolicyService` kapselt Konfiguration, Ländernormalisierung und Auswahl. UID-Länderkennzeichen hat Vorrang vor Unternehmensland; EL/GR und UK/GB werden zusammengeführt, XI bleibt separat. Neue JSON-Einstellung `monthly_vat_check_excluded_countries`, ohne Auswahl unverändertes Verhalten. Alte offene Formulare ohne das neue Feld überschreiben die Blacklist nicht.
+- Monatsprüfung, manueller Monatslauf, Fortsetzen und technische Wiederholungen überspringen ausgeschlossene Unternehmen vor Registeranfrage und Ergebnisspeicherung. Fortschrittszahlen berücksichtigen noch erlaubte Kandidaten und bereits gespeicherte Ergebnisse. Historische Ergebnisse und gezielte Einzelprüfungen bleiben unverändert. Änderungen gelten für folgende Verarbeitungsschritte; bereits laufende Registeranfragen werden nicht abgebrochen.
+- Regressionen für Auswahl/Speicherung, Aliasländer, Länderwechsel während eines Laufs, vollständig ausgeschlossene Läufe, Cron, technische Wiederholungen und seitenweise Kandidatensuche. Browserprüfung für Schnellwahl, individuelle Ausnahmen, Leeren und Desktop/Mobil bestanden. Keine DDL-Migration oder neue externe Dienste; lokal geprüft, noch nicht deployt.
+
+## 15.09.2026 – Sicherheitsbefunde: Login, SVG, Schlüssel und CSRF
+
+- TASK-011: Direkte Login-/2FA-/Geräteprüfseiten zeigen nur eine Fehlerreferenz; Exception und Stacktrace verbleiben im Serverlog. Runtime-Diagnostik auch bei APP_DEBUG nicht öffentlich ausgeben; PHP-Version aus Login-Footer entfernt.
+- NEW-SEC-01: Signatur-, Kontaktbild- und Logo-Uploads in `CustomerContactImageService` ausgelagert; SVG-Bereinigung, echte Größen-/MIME-/Bildprüfung. Historische SVGs über Kontakt-Asset- und Kundenlogo-Route ebenfalls bereinigt; Sandbox-CSP für die Route und statische SVGs ergänzt. Beide `.htaccess` explizit versioniert.
+- NEW-SEC-03: Neue Kundenschlüssel ausschließlich aus APP_KEY; bestehende Schlüssel authentifiziert unter APP_KEY verpackt statt im Klartext in der DB. Bestehende Kundencodes, Suchhashes und abhängige Integrationszugänge bleiben lesbar. Kontrolliertes CLI-Upgrade und dokumentierter Rückweg; gültiger APP_KEY vor Deployment zwingend.
+- NEW-SEC-02/DUP-01: Gemeinsame CSRF-Klasse mit dünnen direkten Adaptern; leere Tokens und Auth-Pfadvarianten abgesichert, JSON-/Header-Tokens und Sitzungsablauf erhalten.
+- NEW-SEC-04 teilweise: Strukturelle CSP wird erzwungen; Skript-/Ressourcenrichtlinie bleibt Report-Only. Eine vollständige XSS-Skriptpolicy benötigt noch die Migration von Inline-Skripten/Ereignisattributen.
+- Regressionen für Fehlerausgabe, Upload-Inhalte, historische verschlüsselte Integrationsdaten, CSRF und Browser-Policy ergänzt. Monolith auf 1.481 Zeilen / 85 benannte Funktionen reduziert, Architekturgrenze nachgeführt. Lokal geprüft; nicht deployt. Keine neue Fachlogik im Frontcontroller.
+
+## 15.09.2026 – Monolith-Paket 22a: Verbesserungsvorschläge
+
+- Zwei Übergangs-Handler (276 Zeilen) und fünf globale Verbesserungshelfer (43 Zeilen) entfernt. Direkter Controller, Create-Service, Repository, Screenshot-/URL-Dienste und vorbereitete Fehler-View ersetzen den alten Ablauf. Vorhandene Antwort-/Bild-/Benachrichtigungsdienste bleiben eingebunden; Aufrufer umgestellt.
+- Vorschlags-ID wird ohne störende SQL-Audit-Inserts ermittelt und innerhalb der eigenen Transaktion geprüft. Audit-/Mailfehler nach dem Commit dürfen die erfolgreiche Anlage nicht als fehlgeschlagen darstellen. Uploadfehler bleiben optionale Warnungen; Insert-/Prüffehler bereinigen ausschließlich die neue Screenshotdatei. Rücksprungprüfung auf echte Adminpfade begrenzt, Dateigröße aus tatsächlichen Bytes geprüft, Screenshotantwort um `nosniff` ergänzt.
+- Lokale Regressionen für Unicode/Altformate, Metadaten, fehlende optionale Spalten, Datei-/Symlinkgrenzen, Rollback, unabhängige Mailfehler und Präferenzen. Echte HTTP-/Multipart-Tests prüfen Anmeldung, CSRF, Sysadmin-Zugriff und unveränderte Bildbytes. Keine produktiven Nachrichten versendet.
+- Neuer Stand: `public/index.php` 1.533 Zeilen / 87 benannte Funktionen; neun Übergangs-Handler / 544 Zeilen. Architekturgrenze und Zerlegungsplan aktualisiert. Keine Migration, noch nicht deployt.
+
 ## 14.09.2026 – Einheitliche Monats- und Kundenauswertung
 
 - „Nach Kunde“ übernimmt die kompakte Monatsdarstellung: feste Tabellenbreite, senkrechte Statusüberschriften und beschriftete Werte je Kunde bei schmalem Inhaltsbereich. „Gesamt“ steht in beiden Tabellen ebenfalls senkrecht.

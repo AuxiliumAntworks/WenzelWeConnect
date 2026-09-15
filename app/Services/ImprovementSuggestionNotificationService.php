@@ -8,9 +8,24 @@ use App\Core\Audit;
 
 final class ImprovementSuggestionNotificationService
 {
-    public static function sysadmins(PDO $pdo, array $suggestion, ?MailTransport $transport=null): array {
+    public static function sysadminRecipients(PDO $pdo): array {
+        $stmt = $pdo->query('SELECT DISTINCT LOWER(TRIM(u.email)) AS email
+            FROM users u
+            JOIN user_roles ur ON ur.user_id=u.id
+            JOIN roles r ON r.id=ur.role_id
+            WHERE u.status="active" AND (LOWER(r.code)="sysadmin" OR LOWER(r.name)="sysadmin") AND TRIM(COALESCE(u.email,""))<>""
+            ORDER BY email');
+        $recipients = [];
+        foreach (($stmt ? $stmt->fetchAll(PDO::FETCH_COLUMN) : []) as $email) {
+            $email = trim((string)$email);
+            if (filter_var($email, FILTER_VALIDATE_EMAIL)) { $recipients[$email] = $email; }
+        }
+        return array_values($recipients);
+    }
+
+    public static function sysadmins(PDO $pdo, array $suggestion, ?MailTransport $transport=null, array $context=[]): array {
         $suggestionId = (int)($suggestion['id'] ?? 0);
-        $recipients = improvement_suggestion_sysadmin_recipients($pdo);
+        $recipients = self::sysadminRecipients($pdo);
         if ($recipients) {
             $recipients=array_values(array_filter($recipients,static fn(string $email): bool=>UserNotificationPreferenceService::allowsEmail($pdo,$email,'improvement_received')));
             if (!$recipients) { return ['sent'=>false,'skipped'=>true,'recipients'=>[],'error'=>'E-Mail vom Empfänger deaktiviert.']; }
@@ -27,8 +42,8 @@ final class ImprovementSuggestionNotificationService
             $subjectText = trim((string)($suggestion['subject'] ?? 'Verbesserungsvorschlag'));
             $senderName = trim((string)($suggestion['user_name'] ?? '')) ?: 'Unbekannter Benutzer';
             $senderEmail = trim((string)($suggestion['user_email'] ?? ''));
-            $pageUrl = improvement_suggestion_safe_page_url((string)($suggestion['page_url'] ?? ''));
-            $referrerUrl = improvement_suggestion_safe_referrer_url((string)($suggestion['referrer_url'] ?? ''));
+            $pageUrl = ImprovementSuggestionUrlService::page((string)($suggestion['page_url'] ?? ''), (string)($context['host'] ?? ''));
+            $referrerUrl = ImprovementSuggestionUrlService::referrer((string)($suggestion['referrer_url'] ?? ''));
             $detailUrl = wenzel_absolute_admin_url('/admin/settings/improvement-suggestions/show?id='.$suggestionId);
             $mailSubject = '[WeConnect #'.$suggestionId.'] '.$categoryLabel.': '.$subjectText;
             $mailBody = '<div style="'.\App\Services\MailStyleService::base('1.55').';max-width:760px">'
@@ -53,9 +68,9 @@ final class ImprovementSuggestionNotificationService
         }
     
         if ($suggestionId > 0
-            && db_column_exists('improvement_suggestions', 'notification_recipients')
-            && db_column_exists('improvement_suggestions', 'notification_sent_at')
-            && db_column_exists('improvement_suggestions', 'notification_error')) {
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'notification_recipients')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'notification_sent_at')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'notification_error')) {
             $update = $pdo->prepare('UPDATE improvement_suggestions
                 SET notification_recipients=:recipients,
                     notification_sent_at='.($sent ? 'NOW()' : 'NULL').',
@@ -70,7 +85,7 @@ final class ImprovementSuggestionNotificationService
         }
         Audit::log(
             $sent ? 'improvement_suggestion.notification_sent' : 'improvement_suggestion.notification_failed',
-            current_user_id(),
+            $context['actor_id'] ?? null,
             'improvement_suggestion',
             (string)$suggestionId,
             ['recipients'=>$recipients, 'error'=>$error]
@@ -78,7 +93,7 @@ final class ImprovementSuggestionNotificationService
         return ['sent'=>$sent, 'recipients'=>$recipients, 'error'=>$error];
     }
 
-    public static function submitter(PDO $pdo, array $suggestion, ?MailTransport $transport=null): array {
+    public static function submitter(PDO $pdo, array $suggestion, ?MailTransport $transport=null, array $context=[]): array {
         $suggestionId = (int)($suggestion['id'] ?? 0);
         $recipient = strtolower(trim((string)($suggestion['user_email'] ?? '')));
         if (!UserNotificationPreferenceService::allowsEmail($pdo,$recipient,'improvement_confirmation')) { return ['sent'=>false,'skipped'=>true,'recipient'=>$recipient,'error'=>'E-Mail vom Empfänger deaktiviert.']; }
@@ -113,9 +128,9 @@ final class ImprovementSuggestionNotificationService
         }
     
         if ($suggestionId > 0
-            && db_column_exists('improvement_suggestions', 'confirmation_recipient')
-            && db_column_exists('improvement_suggestions', 'confirmation_sent_at')
-            && db_column_exists('improvement_suggestions', 'confirmation_error')) {
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'confirmation_recipient')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'confirmation_sent_at')
+            && \App\Core\DatabaseSchema::hasColumn($pdo, 'improvement_suggestions', 'confirmation_error')) {
             $update = $pdo->prepare('UPDATE improvement_suggestions
                 SET confirmation_recipient=:recipient,
                     confirmation_sent_at='.($sent ? 'NOW()' : 'NULL').',
@@ -130,7 +145,7 @@ final class ImprovementSuggestionNotificationService
         }
         Audit::log(
             $sent ? 'improvement_suggestion.confirmation_sent' : 'improvement_suggestion.confirmation_failed',
-            current_user_id(),
+            $context['actor_id'] ?? null,
             'improvement_suggestion',
             (string)$suggestionId,
             ['recipient'=>$recipient, 'error'=>$error]

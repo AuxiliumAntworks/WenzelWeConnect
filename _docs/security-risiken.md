@@ -1,6 +1,18 @@
 # Sicherheitsrisiken und Umsetzungsanweisungen
 
-Stand: 2026-07-20 (Abnahmeprotokoll an den tatsaechlichen Umsetzungsstand angeglichen)
+Stand: 2026-09-15 (nachfolgende ältere Befundliste bleibt als Historie erhalten)
+
+## Nachprüfung vom 15.09.2026 – lokaler Stand, Deployment ausständig
+
+| Befund | Umsetzung / verbleibende Arbeit |
+| --- | --- |
+| TASK-011 | Login, 2FA und Geräteprüfung geben nur eine AUTH-Fehlerreferenz aus; Details ausschließlich im Serverlog, auch bei APP_DEBUG. |
+| NEW-SEC-01 | Gemeinsamer Uploadservice prüft Größe/Inhalt und bereinigt SVGs. Bestehende SVGs über Kontakt-Asset- und Kundenlogo-Route ebenfalls bereinigt; statische SVG-Sandbox in beiden Apache-Konfigurationen. Tatsächliche Server-/CDN-Header nach Deployment prüfen. |
+| NEW-SEC-03 | Neue Installationen verwenden APP_KEY-Ableitung, vorhandene Schlüssel werden zum Erhalt bestehender Codes/Integrationstokens mit APP_KEY verpackt. Kontrolliertes Upgrade erforderlich; ältere Backups/Logs können weiter Klartextschlüssel enthalten. |
+| NEW-SEC-02 / DUP-01 | Gemeinsame CSRF-Klasse ersetzt doppelte Prüfung. Leere Tokens auf Authentifizierungspfaden abgelehnt; Sitzungsablauf-Ausnahme bleibt nur für geschützte Admin-Routen erhalten. |
+| NEW-SEC-04 | Teilweise behoben: strukturelle CSP erzwungen. Strikte Skriptpolicy weiterhin offen; Inline-Skripte/Ereignisattribute müssen zuerst migriert werden. Ressourcenpolicy bleibt Report-Only ohne zentralen Report-Empfänger. |
+
+Regressionen und verbindliche Betriebs-/Rollback-Schritte: [_manual/05-deployment-und-updates.md](../_manual/05-deployment-und-updates.md), Schutzgrenzen: [_manual/07-sicherheit-und-notfall.md](../_manual/07-sicherheit-und-notfall.md). Keine produktive Umstellung oder Datenmigration durch diese lokale Prüfung.
 
 Diese Liste priorisiert die aktuell erkennbaren Sicherheitsrisiken der
 Codebasis nach Kritikalitaet. Sie ist als Arbeitsdokument gedacht: Jeder Punkt

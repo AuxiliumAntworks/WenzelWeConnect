@@ -8,7 +8,7 @@ require __DIR__ . '/../_direct_bootstrap.php';
 direct_verify_csrf();
 
 $error = '';
-$debugMessage = '';
+$errorReference = '';
 
 try {
     $uid = $_SESSION['pre_2fa_user_id'] ?? null;
@@ -67,7 +67,7 @@ try {
     error_log('Admin 2FA failed: ' . $e->getMessage());
     http_response_code(500);
     $error = 'Technischer Fehler bei der 2FA-Prüfung.';
-    $debugMessage = $e->getMessage();
+    $errorReference = \App\Core\PublicErrorReference::record($e, 'Direct authentication failed');
 }
 
 direct_admin_html_start('2FA Prüfung');
@@ -77,7 +77,7 @@ direct_auth_brand();
 echo '<h2 class="uk-margin-remove-bottom">Zwei-Faktor-Prüfung</h2>';
 echo '<p class="w-muted uk-margin-small-top">Benutzer: ' . e((string)($user['username'] ?? '')) . '</p>';
 if ($error !== '') echo '<div class="uk-alert-danger" uk-alert>' . e($error) . '</div>';
-if ($debugMessage !== '') echo '<div class="w-debug">' . e($debugMessage) . '</div>';
+if ($errorReference !== '') echo '<div class="w-muted">Fehlerreferenz: ' . e($errorReference) . '</div>';
 if (empty($user['two_factor_enabled']) || (string)$user['two_factor_enabled'] === '0') {
     echo '<div class="uk-alert-primary" uk-alert>Für diesen Benutzer ist 2FA noch nicht aktiv. Mit „Weiter“ wird der Login abgeschlossen.</div>';
 }

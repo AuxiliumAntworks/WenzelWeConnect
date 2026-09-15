@@ -6,6 +6,7 @@ use App\Services\CustomerAccessService as Access;
 use App\Services\CustomerAccessCodeService as Code;
 use App\Services\CustomerOrderAccessPolicy as Policy;
 use App\Http\CustomerAccessSession as Session;
+$_ENV['APP_KEY']='test-only-app-key-for-customer-access-2026';
 $pdo = packageFixture();
 $other = packageFixture();
 communicationSetting($pdo, 'customer_request_access_crypto_secret', base64_encode(str_repeat('a',32)));

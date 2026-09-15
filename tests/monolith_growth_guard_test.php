@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 $limits = [
-    'public/index.php' => 1750,
+    'public/index.php' => 1481,
     'app/Services/RouteHandlers/address0-bmd-import-process.php' => 44,
     'app/Services/RouteHandlers/build-check.php' => 105,
     'app/Services/RouteHandlers/customer-data-compare.php' => 121,
@@ -13,8 +13,6 @@ $limits = [
     'app/Services/RouteHandlers/help-asset.php' => 52,
     'app/Services/RouteHandlers/help-context.php' => 46,
     'app/Services/RouteHandlers/help.php' => 50,
-    'app/Services/RouteHandlers/improvement-suggestion-create.php' => 230,
-    'app/Services/RouteHandlers/improvement-suggestion-screenshot.php' => 46,
     'app/Services/RouteHandlers/mssql-contacts-queue-worker.php' => 42,
 ];
 

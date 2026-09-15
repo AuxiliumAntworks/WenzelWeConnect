@@ -299,11 +299,11 @@ final class ContactSettingsController extends AbstractController
                     }
                     try {
                         if (isset($_FILES['photo_file'])) {
-                            $uploaded = save_wenzel_contact_upload($_FILES['photo_file'], 'photo');
+                            $uploaded = (new \App\Services\CustomerContactImageService())->store($_FILES['photo_file'], 'photo');
                             if ($uploaded) { $data[':photo_path'] = $uploaded; }
                         }
                         if (isset($_FILES['signature_svg_file'])) {
-                            $uploaded = save_wenzel_contact_upload($_FILES['signature_svg_file'], 'signature');
+                            $uploaded = (new \App\Services\CustomerContactImageService())->store($_FILES['signature_svg_file'], 'signature');
                             if ($uploaded) { $data[':signature_svg_path'] = $uploaded; }
                         }
                     } catch (Throwable $uploadException) {

@@ -25,7 +25,23 @@ Das zentrale `auth_m365_client_secret` für Login/persönliche Verbindungen ist 
 
 ## Sicherheitsheader und Sessions
 
-Anwendung und `.htaccess` setzen unter anderem `SAMEORIGIN`, `nosniff`, Referrer-/Permissions-Policy und HSTS bei HTTPS. CSP ist derzeit Report-Only. Session-Cookies sind HttpOnly, SameSite=Lax und bei erkannter HTTPS-Verbindung Secure.
+Anwendung und `.htaccess` setzen unter anderem `SAMEORIGIN`, `nosniff`, Referrer-/Permissions-Policy und HSTS bei HTTPS. CSP erzwingt `base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'`. Die Ressourcenrichtlinie mit `script-src 'self' 'unsafe-inline'` bleibt Report-Only. Das ist kein vollständiger XSS-Schutz: Inline-Skripte und Ereignisattribute müssen vor einer strikten Skriptrichtlinie auf externe Assets beziehungsweise Nonces umgestellt werden. Es gibt derzeit keinen zentralen CSP-Report-Empfänger. Session-Cookies sind HttpOnly, SameSite=Lax und bei erkannter HTTPS-Verbindung Secure.
+
+Direkte Login-, 2FA- und Geräteprüfseiten zeigen auch bei gesetztem `APP_DEBUG` keine Exception-Details. Benutzer erhalten eine `AUTH-…`-Fehlerreferenz; der Stacktrace liegt ausschließlich im geschützten PHP-Fehlerlog. Diese lokale Protokollierung versendet keine zusätzliche E-Mail. Die direkten CSRF-Funktionen sind nur noch Adapter der gemeinsamen Klasse `App\Security\Csrf`. Leere, falsche und nicht skalare Tokens werden abgelehnt, einschließlich URL-kodierter Login-Pfade. Die Ausnahme für vollständig abgelaufene geschützte Admin-Sitzungen dient ausschließlich dem Rücksprung zur Anmeldung und gilt nicht für Authentifizierungsseiten oder laufende 2FA-/Geräteprüfungen.
+
+## Kontaktbilder, Signaturen und Kundenlogos
+
+`CustomerContactImageService` prüft die tatsächliche Dateigröße und den Dateiinhalt. SVGs werden vor Ablage mit `SvgSanitizer` bereinigt; Rasterbilder müssen zum angegebenen Bildformat passen. Neue Dateien liegen weiterhin unter `storage/contacts` beziehungsweise `storage/customers/logos`, mit Verzeichnisrechten 0750 und Dateirechten 0640. PHP/PDF-Verarbeitung benötigt Lesezugriff, PHP benötigt Schreibzugriff sowie DOM und fileinfo.
+
+Die Kontakt-Asset-Route und CustomerLogoService bereinigen auch bestehende SVGs beim Ausliefern und setzen eine skriptlose Sandbox-CSP. Für direkt vom Webserver ausgelieferte SVGs setzen beide `.htaccess` dieselbe Sandbox: `sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:`. Bestehende Dateien werden nicht auf dem Datenträger umgeschrieben. Bei direkter Auslieferung durch nginx oder einen CDN müssen die entsprechenden Header dort gesetzt und Caches geleert werden; Apache-Regeln wirken dort nicht automatisch. Externe SVG-Ressourcen und SVG-Skripte sind damit gesperrt. Der Webroot bleibt `public/`; `storage` darf nicht pauschal öffentlich freigegeben werden.
+
+## Kundenschlüssel unter APP_KEY schützen
+
+Seit dem Sicherheitsupdate vom 15.09.2026 wird kein neuer Klartextschlüssel in `offer_settings` erzeugt. Neue Installationen leiten den Schlüssel ausschließlich aus `APP_KEY` ab. Ein vorhandener 32-Byte-Schlüssel unter `customer_request_access_crypto_secret` bleibt für die Kompatibilität erhalten, wird aber mittels AES-256-GCM unter einem kontextgebunden aus `APP_KEY` abgeleiteten Schlüssel verschlüsselt (`wrapped:v1:…`). Dies erhält Kundencodes und deren Suchhashes sowie bestehende Microsoft-Tokens, HMRC-Zugangsdaten, Portalpasswörter und weitere davon abgeleitete Daten. Es ist eine Schlüsselverpackung, keine Neuverschlüsselung aller Nutzdaten.
+
+Ein gültiger, dauerhaft gesicherter `APP_KEY` mit mindestens 32 Zeichen und OpenSSL sind vor der Bereitstellung zwingend. Fehlende/falsche Schlüssel und beschädigte Datenbankwerte werden abgelehnt; es gibt keine automatische Ersatzschlüsselerzeugung. Die Umstellung erfolgt beim ersten Zugriff oder kontrolliert mit `php tools/protect-customer-access-key.php`. Gleichzeitige Zugriffe verwenden einen bedingten Update und lesen den gespeicherten Wert erneut. Der Update wird nicht mit seinen Klartextparametern ins Anwendungs-SQL-Audit kopiert.
+
+`APP_KEY` getrennt von Datenbankexporten sichern und bei Deployments beibehalten. Frühere Backups, Datenbank-/Binärlogs und etwaige historische Auditdaten können den alten Klartextschlüssel enthalten; diese Bestände werden nicht automatisch bereinigt. Alte Anwendungsversionen verstehen das neue Format nicht: kein reiner Code-Rollback nach der Schlüsselumstellung. Vorgehen und Rückweg stehen im [Deployment-Handbuch](05-deployment-und-updates.md). Eine spätere Rotation von `APP_KEY` erfordert die kontrollierte Neuverpackung mit altem und neuem Schlüssel; nicht einfach den Umgebungswert austauschen.
 
 Wenn TLS am Reverse Proxy endet, muss HTTPS für PHP korrekt signalisiert werden; sonst können Basis-URLs und Secure-Cookies falsch sein. Trusted-Proxy-Konfiguration hostseitig sauber lösen, nicht durch Deaktivieren von Cookie-Schutz.
 

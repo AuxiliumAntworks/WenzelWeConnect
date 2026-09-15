@@ -72,10 +72,9 @@ function redirect(string $path): never
 
 function csrf_token(): string
 {
-    if (empty($_SESSION['_csrf'])) {
-        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
-    }
-    return $_SESSION['_csrf'];
+    require_once __DIR__.'/../Security/Csrf.php';
+    $_SESSION ??= [];
+    return \App\Security\Csrf::token($_SESSION);
 }
 
 function csrf_field(): string
@@ -85,45 +84,8 @@ function csrf_field(): string
 
 function verify_csrf(): void
 {
-    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-        return;
-    }
-
-    // Der öffentliche UID-Check schreibt keine Daten, wird per Fetch aufgerufen
-    // und muss auch dann stabil JSON liefern, wenn eine ältere Formularseite
-    // noch ohne CSRF-Token im Browser-Cache liegt.
-    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
-    if (in_array(rtrim($path, '/'), ['/anfrage/uid-check', '/request/uid-check'], true)) {
-        return;
-    }
-
-    // Fetch()-basierte JSON-Endpunkte (z.B. WebAuthn) senden keinen klassischen
-    // Form-Body, daher bleibt $_POST leer. Fallback zuerst auf den
-    // X-CSRF-Token-Header, dann auf ein "csrf"-Feld im JSON-Body selbst
-    // (falls ein Proxy/CDN benutzerdefinierte Header filtert).
-    $token = $_POST['_csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-    $sessionToken = (string)($_SESSION['_csrf'] ?? '');
-
-    // Ist eine Admin-Sitzung vollständig abgelaufen, fehlen sowohl Benutzer
-    // als auch serverseitiges CSRF-Token. Die Anmeldungskontrolle der Route
-    // muss dann den sicheren Login-/Rücksprungablauf übernehmen. Würden wir
-    // hier bereits mit 419 abbrechen, sähe der Benutzer fälschlich nur
-    // "CSRF-Prüfung fehlgeschlagen" und käme nicht mehr zum Login zurück.
-    $normalizedPath = rtrim($path, '/') ?: '/';
-    if (str_starts_with($normalizedPath, '/admin')
-        && empty($_SESSION['user_id'])
-        && $sessionToken === '') {
-        return;
-    }
-
-    if ($token === '' && str_starts_with((string)($_SERVER['CONTENT_TYPE'] ?? ''), 'application/json')) {
-        $jsonBody = json_decode((string)file_get_contents('php://input'), true);
-        $token = (string)(is_array($jsonBody) ? ($jsonBody['csrf'] ?? '') : '');
-    }
-    if (!hash_equals($sessionToken, $token)) {
-        http_response_code(419);
-        exit('Die Formularsitzung ist nicht mehr gültig. Bitte die Seite neu laden und erneut speichern.');
-    }
+    require_once __DIR__.'/../Security/Csrf.php';
+    \App\Security\Csrf::verifyRequest();
 }
 
 function editorjs_is_json(?string $value): bool
