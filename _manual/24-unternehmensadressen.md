@@ -1,5 +1,11 @@
 # Unternehmensadressen verwalten
 
+## Einmalige Bereinigung inaktiver Unternehmen am 16.09.2026
+
+Auf ausdrücklichen Auftrag wurden 15.019 inaktive Unternehmen ohne fachliche Nutzung samt zugehörigen UID-Prüfeinträgen, Umsatzdatensätzen und technischen Importbezügen entfernt. 420 inaktive Unternehmen mit Verknüpfungen blieben erhalten; aktive und gesperrte Unternehmen sowie fachliche Vorgänge wurden nicht verändert. Diese freigegebene Datenbereinigung erweitert nicht die reguläre Löschfunktion für Zusatzadressen.
+
+Sicherungstabellen in `wenzel_db` mit Präfix `zz_cleanup_20260916_` enthalten die entfernten Zeilen und den vorherigen Stand der betroffenen UID-Prüfläufe. Nicht automatisch löschen oder als operative Importquelle verwenden. Schutzregeln, genaue Mengen, Validierung, SQL und Rücknahme sind im [Bereinigungsprotokoll](../_docs/bereinigung-inaktive-unternehmen-2026-09-16.md) dokumentiert. Erneute Quellimporte können gelöschte Unternehmen wieder anlegen; die Bereinigung ist keine dauerhafte Importsperre.
+
 ## Kundenanlage: UID oder Ausnahmegrund
 
 Bei manueller Neuanlage über `/admin/customers/create` ist eine UID erforderlich. Liegt keine UID vor, muss unter **UID / Ausnahmegrund** genau eine der Kategorien **Kleinunternehmer**, **Verwaltungsorganisation** oder **Verein** gewählt werden. Die Wahl deaktiviert UID-Eingabe und Registerprüfung. Der Grund wird in `customers.uid_absence_reason` gespeichert und in den Kundenstammdaten angezeigt. Dies ist eine vom Benutzer angegebene Kategorie, keine automatische steuerliche Einstufung.

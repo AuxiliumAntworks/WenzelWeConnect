@@ -1,5 +1,9 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 16.09.2026 – Freigegebene Bereinigung inaktiver Unternehmen
+
+Produktiv 15.019 inaktive Unternehmen ohne fachliche Nutzung entfernt, einschließlich ausdrücklich freigegebener UID-Prüfhistorie, 2.817 Umsatzdatensätzen und technischer Adressimport-/Systemnummernbezüge. 420 verknüpfte inaktive, 265 aktive und ein gesperrtes Unternehmen bleiben erhalten. Schutzprüfung anhand produktiver Referenzen, vollständige Sicherung in `zz_cleanup_20260916_*`, erfolgreicher Transaktionstest mit Rollback und anschließender Commit; Fremdschlüssel blieben aktiviert. Acht UID-Läufe gesichert und Ergebniszähler neu berechnet, Lauf-/Versandstatus unverändert. Nachkontrolle bestätigt Sicherungsmengen, fehlende Restverweise und korrekte Ergebniszähler. Auftrag, SQL, Mengen und Rücknahme im [Bereinigungsprotokoll](../_docs/bereinigung-inaktive-unternehmen-2026-09-16.md), Betriebshinweis in Kapitel 24. Keine Anwendungsänderung, kein Deployment und kein erneuter Berichtsversand.
+
 ## 16.09.2026 – UID-Prüfung optional auf aktive Unternehmen beschränken
 
 Neuer Schalter „Nur aktive Unternehmen prüfen“ in den Prüfeinstellungen. Ohne Aktivierung bleibt die Auswahl unverändert; aktiviert werden nur Unternehmen mit Kundenstatus `active` und hinterlegter UID geprüft. Länderpläne und Blacklist gelten zusätzlich. Manuelle und automatische Läufe sowie technische Wiederholungen verwenden dieselbe Auswahl; Fortschritt und Länderzahlen berücksichtigen sie. Änderungen greifen bei weiteren Verarbeitungsschritten laufender Prüfungen, vorhandene Ergebnisse bleiben erhalten. Gezielte Einzelprüfungen am Kunden bleiben möglich. Neue Einstellung `monthly_vat_check_active_only`, keine Migration oder zusätzliche Route. Regressionen zu Statusauswahl, Cron/Länderplan, Wiederholung, Altberichten, Konfigurationswechsel und Formularzustand ergänzt; keine produktiven Registerabfragen oder Auslieferung.
