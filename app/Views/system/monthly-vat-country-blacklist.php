@@ -1,7 +1,7 @@
 <?php /** @var array $vatCountryPolicy */ ?>
 <section class="w-form-section" data-vat-country-blacklist>
     <h3 class="w-section-title">Länder-Blacklist</h3>
-    <p class="w-muted">Markierte Länder werden bei manuellen und automatischen Monatsprüfungen übersprungen. Maßgeblich ist das Länderkennzeichen der UID, ersatzweise das hinterlegte Unternehmensland. Die Zahl beim Land zeigt die Unternehmen mit UID.</p>
+    <p class="w-muted">Markierte Länder werden bei manuellen und automatischen Monatsprüfungen übersprungen. Maßgeblich ist das Länderkennzeichen der UID, ersatzweise das hinterlegte Unternehmensland. Die Zahl beim Land zeigt die Unternehmen mit UID und berücksichtigt die gespeicherte Einstellung „Nur aktive Unternehmen prüfen“.</p>
     <input type="hidden" name="vat_country_blacklist_present" value="1">
     <div class="w-actions uk-margin-small-bottom">
         <button type="button" class="uk-button uk-button-default uk-button-small" data-vat-select="non-eu">Nicht-EU-Länder auswählen</button>

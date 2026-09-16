@@ -1,5 +1,9 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 16.09.2026 – UID-Prüfung optional auf aktive Unternehmen beschränken
+
+Neuer Schalter „Nur aktive Unternehmen prüfen“ in den Prüfeinstellungen. Ohne Aktivierung bleibt die Auswahl unverändert; aktiviert werden nur Unternehmen mit Kundenstatus `active` und hinterlegter UID geprüft. Länderpläne und Blacklist gelten zusätzlich. Manuelle und automatische Läufe sowie technische Wiederholungen verwenden dieselbe Auswahl; Fortschritt und Länderzahlen berücksichtigen sie. Änderungen greifen bei weiteren Verarbeitungsschritten laufender Prüfungen, vorhandene Ergebnisse bleiben erhalten. Gezielte Einzelprüfungen am Kunden bleiben möglich. Neue Einstellung `monthly_vat_check_active_only`, keine Migration oder zusätzliche Route. Regressionen zu Statusauswahl, Cron/Länderplan, Wiederholung, Altberichten, Konfigurationswechsel und Formularzustand ergänzt; keine produktiven Registerabfragen oder Auslieferung.
+
 ## 16.09.2026 – Mandantenplanung: Gemeinsame Microsoft-365-Umgebung
 
 Projektauftrag auf Entwurf 2.7 ergänzt: Global-Mind-Benutzer sind laut Auftraggeber in derselben Microsoft-365-Umgebung wie Wenzel integriert; die bestehende Anbindung bildet die Grundlage. Keine zusätzliche Microsoft-Organisation für diese Einbindung geplant. Eine Anmeldeidentität je Person, ausdrückliche Firmenmitgliedschaften und getrennte Kontaktprofile/Rechte in WeConnect; die gemeinsame Microsoft-Umgebung gewährt keine zusätzlichen Firmenrechte. Integrationsabnahme ergänzt. Nur Planung, keine Änderung an Anmeldung, Entra oder Microsoft-Berechtigungen.

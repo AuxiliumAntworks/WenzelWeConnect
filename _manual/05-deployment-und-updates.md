@@ -1,5 +1,11 @@
 # Deployment, Migrationen und Tests
 
+## UID-Prüfung: nur aktive Unternehmen (16.09.2026)
+
+`MonthlyVatCustomerPolicyService`, die angepassten `MonthlyVatCheckService`, `MonthlyVatCountryPolicyService`, `MonthlyVatSettingsPageService`, `SystemAdministrationController` und die betroffenen Views unter `system/monthly-vat-*` gemeinsam bereitstellen. Keine neue Route oder Datenbankmigration. `monthly_vat_check_active_only` wird beim Speichern als boolesche Einstellung in `offer_settings` angelegt; ohne Einstellung bleibt die bisherige Auswahl erhalten. Bestehende Superadmin-/Sysadmin-Zugriffsregel und CSRF-Prüfung gelten unverändert.
+
+Nach Bereitstellung unter UID-Prüfberichte → Prüfeinstellungen den Schalter „Nur aktive Unternehmen prüfen“ aktivieren und speichern. Er betrifft weitere Prüfungen in laufenden und neuen Sammelprüfläufen einschließlich technischer Wiederholungen. Historische Ergebnisse bleiben erhalten. Bei einem Code-Rollback berücksichtigt die Vorversion den Schalter nicht; für einen erforderlichen Rückfall daher die Prüfverarbeitung vorher kontrolliert anhalten. Regressionen prüfen Statusfilter, Länderpläne/Blacklist, Cron, Wiederholungen, dynamische Fortschrittszahlen, unveränderte Altberichte, ältere Formulare und fehlerhafte Einstellungen mit isolierter Datenbank und kontrolliertem Registeradapter.
+
 
 ## Monolith-Abschluss 22b–25: zusammengehörige Auslieferung (16.09.2026)
 

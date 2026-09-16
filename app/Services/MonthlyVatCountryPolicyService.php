@@ -72,7 +72,7 @@ final class MonthlyVatCountryPolicyService
         $excluded = self::excluded($pdo);
         if ($runId !== null) $countries = MonthlyVatScopeService::forRun($pdo, $runId);
         $filtered = $excluded || $countries !== null;
-        $where = "c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>''";
+        $where = "c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>'' AND ".MonthlyVatCustomerPolicyService::customerCondition($pdo);
         if ($runId !== null) {
             $where .= ' AND NOT EXISTS (SELECT 1 FROM monthly_vat_check_rows r WHERE r.run_id=:run_id AND r.customer_id=c.id)';
         }
@@ -104,7 +104,7 @@ final class MonthlyVatCountryPolicyService
         $options['XI'] = 'Nordirland (XI)';
         foreach ($excluded as $code) { $options[$code] ??= $code; }
         $counts = [];
-        $stmt = $pdo->query("SELECT uid_number,country_code FROM customers WHERE uid_number IS NOT NULL AND TRIM(uid_number)<>''");
+        $stmt = $pdo->query("SELECT c.uid_number,c.country_code FROM customers c WHERE c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>'' AND ".MonthlyVatCustomerPolicyService::customerCondition($pdo));
         while ($customer = $stmt->fetch(PDO::FETCH_ASSOC)) {
             $code = self::country($customer);
             if (preg_match('/^[A-Z]{2}$/D', $code)) {

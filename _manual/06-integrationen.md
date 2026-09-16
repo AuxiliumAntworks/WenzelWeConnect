@@ -64,6 +64,10 @@ Auf derselben Seite können Superadmins unter **Länder-Blacklist** festlegen, w
 
 Die gespeicherte JSON-Einstellung `monthly_vat_check_excluded_countries` gilt für Cron, manuell gestartete Monatsläufe und technische Wiederholungen. Ausgeschlossene Unternehmen erhalten keine neue Prüfung und keinen künstlichen Fehlerstatus. Bestehende Ergebnisse bleiben bestehen. Fortschritt eines laufenden Prüflaufs zählt vorhandene Ergebnisse plus noch erlaubte Kandidaten; vollständig ausgeschlossene neue Läufe enden mit null Prüfungen. Änderungen gelten ab dem nächsten Verarbeitungsschritt. Gezielte Einzelprüfungen am Kunden und der HMRC-Verbindungstest werden durch diese Monatslauf-Blacklist nicht gesperrt. Ohne gespeicherte Auswahl bleibt das bisherige Verhalten erhalten.
 
+Unter **Unternehmensauswahl → Nur aktive Unternehmen prüfen** lässt sich die Sammelprüfung zusätzlich auf den Kundenstatus `active` beschränken. Standardmäßig ist der Schalter aus; eingeschaltet werden inaktive, gesperrte, archivierte und nicht eindeutig aktive Unternehmen übersprungen. Die Einstellung `monthly_vat_check_active_only` gilt für alle Prüfpläne, manuelle Gesamtprüfungen und technische Wiederholungen, zusätzlich zur Länderwahl und Blacklist. Auch die Unternehmenszahlen der Länderliste berücksichtigen die gespeicherte Auswahl. UID-lose Unternehmen bleiben wie bisher ausgeschlossen.
+
+Änderungen gelten nach dem Speichern auch für die nächsten Verarbeitungsschritte laufender Prüfläufe; eine bereits gestartete Registeranfrage kann noch abgeschlossen werden. Bereits gespeicherte Ergebnisse werden nicht gelöscht, abgeschlossene Läufe nicht erneut geöffnet. Die Fortschrittszahl laufender Prüfungen besteht weiterhin aus vorhandenen Ergebnissen plus noch zulässigen Kandidaten. Gezielte Einzelprüfungen am Kunden und der HMRC-Verbindungstest bleiben möglich. Alte offene Einstellungsformulare ohne das neue Feld verändern den Schalter nicht.
+
 
 ## Routing und Karten
 

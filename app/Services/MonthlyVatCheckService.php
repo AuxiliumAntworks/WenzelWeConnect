@@ -669,6 +669,7 @@ final class MonthlyVatCheckService
             FROM customers c
             LEFT JOIN monthly_vat_check_rows r ON r.run_id=:run_id AND r.customer_id=c.id
             WHERE c.uid_number IS NOT NULL AND TRIM(c.uid_number)<>'' AND r.id IS NULL
+              AND ".MonthlyVatCustomerPolicyService::customerCondition($pdo)."
             ORDER BY c.id";
         return MonthlyVatCountryPolicyService::firstAllowed($pdo, $sql, [':run_id'=>$runId], MonthlyVatScopeService::forRun($pdo, $runId));
     }
@@ -687,6 +688,7 @@ final class MonthlyVatCheckService
             JOIN customers c ON c.id=r.customer_id
             WHERE r.run_id=:run_id
               AND r.check_status IN ('unavailable','hmrc_unavailable')
+              AND ".MonthlyVatCustomerPolicyService::customerCondition($pdo)."
               AND COALESCE(r.raw_json,'') NOT LIKE '%\"technical_retry\":true%'
             ORDER BY r.id";
         return MonthlyVatCountryPolicyService::firstAllowed($pdo, $sql, [':run_id_latest'=>$runId, ':run_id'=>$runId], MonthlyVatScopeService::forRun($pdo, $runId));

@@ -380,6 +380,7 @@ final class SystemAdministrationController extends AbstractController
             if($_SERVER['REQUEST_METHOD']==='POST'){
                 csrf_check();
                 try {
+                    $vatActiveOnly = \App\Services\MonthlyVatCustomerPolicyService::fromInput($_POST);
                     $vatPostedPlans = isset($_POST['vat_plans_present'])
                         ? \App\Services\MonthlyVatPlanService::normalize($_POST['vat_plans'] ?? []) : null;
                     $excludedCountries = isset($_POST['vat_country_blacklist_present'])
@@ -418,6 +419,7 @@ final class SystemAdministrationController extends AbstractController
                     catch (\RuntimeException $exception) { redirect('/admin/settings/monthly-vat-check?error='.rawurlencode($exception->getMessage())); }
                 }
                 if ($excludedCountries !== null) { \App\Services\MonthlyVatCountryPolicyService::save($pdo, $excludedCountries); }
+                if ($vatActiveOnly !== null) { \App\Services\MonthlyVatCustomerPolicyService::save($pdo, $vatActiveOnly); }
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_enabled',isset($_POST['enabled'])?'1':'0','bool','Monatliche UID-/VAT-Prüfung aktiv','Prüft einmal pro Monat alle Unternehmen mit hinterlegter UID über EU-VIES beziehungsweise britische VAT IDs über HMRC.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_day',(string)$day,'number','Monatliche UID-/VAT-Prüfung: Tag','Kalendertag 1 bis 28, ab dem der Cronlauf ausgeführt werden darf.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'monthly_vat_check_cron_batch_limit',(string)$cronBatchLimit,'number','Monatliche UID-/VAT-Prüfung: UIDs pro Cron-Aufruf','Maximale Anzahl UID-/VAT-Prüfungen pro Cron-Aufruf zur Verteilung über den Monat.');
@@ -432,7 +434,7 @@ final class SystemAdministrationController extends AbstractController
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_id',$hmrcClientId,'text','HMRC VAT Client ID','Client ID der registrierten HMRC-Anwendung.');
                 \App\Services\OfferSettingStore::save(\App\Core\Database::pdo(), 'hmrc_vat_client_secret_encrypted',$hmrcSecretPayload,'text','HMRC VAT Client Secret','AES-256-GCM-verschlüsseltes Client Secret der HMRC-Anwendung.');
                 if($oldHmrcEnvironment!==$hmrcEnvironment||$oldHmrcClientId!==$hmrcClientId||$hmrcSecretChanged){\App\Services\HmrcVatTokenService::clearCachedToken(\App\Core\Database::pdo());}
-                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['plans'=>$vatPostedPlans,'excluded_countries'=>$excludedCountries,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
+                Audit::log('monthly_vat_check.settings.updated',current_user_id(),'offer_settings','monthly_vat_check',['plans'=>$vatPostedPlans,'excluded_countries'=>$excludedCountries,'active_only'=>$vatActiveOnly,'enabled'=>isset($_POST['enabled']),'day'=>$day,'cron_batch_limit'=>$cronBatchLimit,'cron_window_start'=>$cronWindowStart,'cron_window_end'=>$cronWindowEnd,'user_ids'=>$validIds,'extra_emails'=>array_values($extra),'hmrc_enabled'=>isset($_POST['hmrc_enabled']),'hmrc_environment'=>$hmrcEnvironment,'hmrc_client_id_configured'=>$hmrcClientId!=='','hmrc_client_secret_configured'=>$hmrcSecretPayload!=='']);
                 redirect('/admin/settings/monthly-vat-check?saved=1');
             }
         $vatPlans = \App\Services\MonthlyVatPlanService::resolved(\App\Services\MonthlyVatPlanService::load($pdo));
