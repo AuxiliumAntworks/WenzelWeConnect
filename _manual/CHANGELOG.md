@@ -1,5 +1,33 @@
 # Änderungsprotokoll Betriebshandbuch
 
+## 16.09.2026 – Mandantenplanung: Gemeinsame Microsoft-365-Umgebung
+
+Projektauftrag auf Entwurf 2.7 ergänzt: Global-Mind-Benutzer sind laut Auftraggeber in derselben Microsoft-365-Umgebung wie Wenzel integriert; die bestehende Anbindung bildet die Grundlage. Keine zusätzliche Microsoft-Organisation für diese Einbindung geplant. Eine Anmeldeidentität je Person, ausdrückliche Firmenmitgliedschaften und getrennte Kontaktprofile/Rechte in WeConnect; die gemeinsame Microsoft-Umgebung gewährt keine zusätzlichen Firmenrechte. Integrationsabnahme ergänzt. Nur Planung, keine Änderung an Anmeldung, Entra oder Microsoft-Berechtigungen.
+
+## 16.09.2026 – Mandantenplanung: Offene Quellenzuordnung
+
+Projektauftrag auf Entwurf 2.6 korrigiert und ergänzt: Wenzel und WeCombi nutzen beide Translogica und Shipping.net; Global Mind derzeit nur Translogica. Mehrere Quellen je Mandant und mehrere Mandanten je Quelle bleiben konfigurierbar. Eine spätere Shipping.net-Nutzung durch Global Mind benötigt keine Programmänderung, sondern geprüfte Quellenfreigabe, externe Mandantenkennzeichen und Importzuordnungen. Keine automatische Übernahme fremder Nummern oder Umsätze. Ausschließlich Planungsdokumentation geändert.
+
+## 16.09.2026 – Mandantenplanung: Quellenfreigabe je Firma
+
+Projektauftrag auf Entwurf 2.5 ergänzt: Shipping.net aktuell für Wenzel und WeCombi, Global Mind ausschließlich Translogica; Wenzel verwendet ebenfalls Translogica. Eine Translogica-Anbindung für WeCombi bleibt unbestätigt. Konfigurierbare Quellenmatrix für Import und Nummernpflege vorgesehen; keine automatische Übertragung gemeinsamer Nummern oder Änderung bisheriger Wenzel-Bestandszuordnungen. Nur Planung, keine technische Umsetzung.
+
+## 16.09.2026 – Mandantenplanung: UID-Gruppierung und getrennte Umsatzquellen
+
+Projektauftrag auf Entwurf 2.4 präzisiert: UID als vorrangiges Gruppierungsmerkmal für Shipping.net-Adressen; unklare oder UID-lose Fälle bleiben gesondert. Auftraggeber bestätigt vollständig getrennte Translogica-/Shipping.net-Umsätze. Gemeinsame Auswertung nach geprüfter Mandantenzuordnung und einheitlicher Betrags-/Periodendefinition; keine falsche Dublettenbildung durch gleiche Nummern verschiedener Quellen. Mandantenkennzeichnung der Umsatzdaten ist eine noch anhand der Lieferformate zu bestätigende Annahme. Nur Planungsdokumentation, bestehende Importe unverändert.
+
+## 16.09.2026 – Mandantenplanung: Adress-/Umsatzquellen und externe Nummern
+
+Projektauftrag auf Entwurf 2.3 erweitert: Translogica als führendes System mit lesendem Herstellerview-Zugriff, Shipping.net mit CSV, BMD als Empfänger des Translogica-Adressexports. Bezeichnungen Geschäftspartnernummer (Shipping.net) und TL-/BMD-Nummer festgehalten; gemeinsame und mandantenspezifische Zuordnungen mit sichtbarer Geltung vorgesehen. Adresshierarchie, vorsichtiger Umgang mit Lieferadressen und Schutz bestätigter Korrekturen ergänzt. Gruppierung der Shipping.net-Adressen, View-Details und mögliche Umsatzüberschneidungen bleiben offen. Keine ungeprüfte Summierung oder Mandantenzuordnung allein anhand gemeinsamer Kundennummern. Importhandbücher verweisen auf die Planung; bestehender Importbetrieb unverändert, keine technische Umsetzung.
+
+## 16.09.2026 – Mandantenplanung: Herkunft der Kontaktanlage
+
+Projektauftrag auf Entwurf 2.2 ergänzt: Kunden-Ansprechpartner dokumentieren anlegenden Benutzer, Anlage-Mandant und Zeitpunkt mit Anzeige im Kontaktdetail. Herkunft bleibt bei späteren Änderungen erhalten; gemeinsame Nutzung und Rechte werden dadurch nicht verändert. Alternative Anlagewege und parallele Fenster sind berücksichtigt. Bestandskontakte werden nachvollziehbar Wenzel zugeordnet; unbekannte historische Ersteller/Zeitpunkte werden nicht durch Migrationsangaben ersetzt. Ausschließlich Planung und Abnahmekriterien geändert, keine technische Umsetzung.
+
+## 16.09.2026 – Mandantenplanung: Benutzeranschriften je Firma
+
+Projektauftrag auf Entwurf 2.1 präzisiert: Benutzer erhalten je Mandant eigene geschäftliche Kontaktangaben einschließlich Dienstanschrift. Vorgesehene Profilpflege: Firmenanschrift verwenden oder abweichende Dienstanschrift hinterlegen, mit sichtbarer Herkunft und klarer Trennung je Firma. Dies gehört bereits zur ersten Mandanten-/Benutzeroberfläche. Keine Übernahme aus fremden Firmenprofilen, keine Änderung historischer Dokumentstände. Nur Planung und Abnahmekriterien aktualisiert; keine technische Umsetzung.
+
 ## 16.09.2026 – Mandantenplanung: Weiterbetrieb verbindlich
 
 Projektauftrag Mandantenfähigkeit auf Entwurf 2.0 ergänzt: Wenzel muss während der Einführung weiterarbeiten können. Geplant sind kompatible Erweiterungen, fortsetzbare Bestandszuordnung bei laufenden Schreibvorgängen, Schutz offener Formulare/Sitzungen, abgestimmte Worker-Übergänge und kontrollierte Mandantenaktivierung. Rückwege müssen zwischenzeitliche Daten und Mandantentrennung erhalten; ein altes Datenbankbackup oder eine ungetrennte Altanwendung sind dafür kein regulärer Rückfallweg. Last-/Sperrprüfungen, Überwachung und Abnahmekriterien ergänzt. Unvermeidbare Unterbrechungen bedürfen gesonderter Abstimmung. Ausschließlich Planungsdokumentation geändert, keine Umsetzung oder Produktivumstellung.

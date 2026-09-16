@@ -2,7 +2,11 @@
 
 Stand: 09.09.2026. Ersetzt den OrgUnits-Firmenimport vollständig. Keine Kopplung an Umsatzimport, Importprofile oder Translogica.
 
+**Planungsergänzung 16.09.2026, noch nicht umgesetzt:** Der [Projektauftrag Mandantenfähigkeit, Abschnitt 3.9](../_docs/projektauftrag-mandantenfaehigkeit.md#39-datenherkunft-adressqualität-und-externe-systemnummern) legt Translogica als führendes System sowie gemeinsame/mandantenspezifische externe Zuordnungen fest. `BusinessPartnerNumber` heißt fachlich „Geschäftspartnernummer“. Die geplante Regel „kleinste Geschäftspartnernummer = Hauptadresse, weitere = Lieferadressen“ gilt nur innerhalb einer eindeutig bestimmten Kundengruppe; die UID ist laut Auftraggeber dafür das vorrangige und zuverlässigste Merkmal. Fehlende oder widersprüchliche UIDs bleiben gesondert zu prüfen. Daraus folgt keine Änderung des unten dokumentierten aktiven Abgleichs und keine automatische Umklassifizierung bestehender Adressen.
+
 ## Einrichtung und Ablauf
+
+**Geplante Mandantenfreigabe:** Wenzel Logistics und WeCombi nutzen aktuell Shipping.net und Translogica; Global Mind derzeit nur Translogica. Shipping.net muss später ohne Programmänderung auch für Global Mind konfiguriert werden können. Die künftige Import-/Nummernzuordnung muss diese konfigurierbare Quellenfreigabe beachten. Dies ändert nicht die bisherige Zuordnung vorhandener WeConnect-Daten zu Wenzel und schaltet noch keine Mehrmandantenverarbeitung frei.
 
 1. Migration `311_shippingnet_address_reconciliation.sql` ausführen. Sie legt `shippingnet_address_runs` an und ergänzt `customer_external_ids` um `is_customer_flag`, `shippingnet_seen_at`, `shippingnet_missing_since` und `shippingnet_missing_ack_at`. Bestehende Zuordnungen bleiben erhalten.
 2. Neue Services, Controller, View, Frontend-Asset, Routes und Cron-Wrapper gemeinsam ausliefern. Die entfernten Dateien `RevenueService.php`, `ShippingnetCompanyImportService.php` und `public/cron/revenue-import/index.php` müssen auch auf dem Server entfernt werden. Alte Umsatzimport-Cronaufgaben deaktivieren; deren Routen und die bisherigen Profil-/Firmenimport-Aktionen entfallen.

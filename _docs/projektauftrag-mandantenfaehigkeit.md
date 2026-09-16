@@ -1,6 +1,6 @@
 # Projektauftrag: Mandantenfähigkeit von WeConnect
 
-**Stand:** 16.09.2026 · Entwurf 2.0
+**Stand:** 16.09.2026 · Entwurf 2.7
 **Status:** Anforderung und Planung; keine Freigabe zur technischen Umsetzung oder Produktivumstellung.  
 **Mandanten:** Wenzel Logistics GmbH, Global Mind und WeCombi.  
 **Auftraggeber, Projektleitung, Budget und Termine:** noch zu benennen bzw. nach Bestandsanalyse festzulegen.
@@ -67,7 +67,17 @@ Kundenansichten, Vorgänge, Filter, Auswertungen, Exporte und Berechnungen verwe
 
 Bisherige Werte für Kundenstatus, Konditionen und Potential werden vollständig der Wenzel-Kundenbeziehung zugeordnet. Für Global Mind und WeCombi erfolgt keine automatische Kopie dieser operativen Werte. Fehlende Angaben und etwaige mandanteneigene Standardwerte werden gesondert definiert; ein fehlendes Potential ist nicht automatisch null Euro.
 
-Weitere Angaben wie externe Kundennummern sowie die Anbindung und Zuordnung von Umsatzimporten werden in der Bestandsanalyse konkretisiert. Bestehende Werte dürfen dabei nicht verloren gehen.
+Externe Systemnummern sowie die Anbindung und Zuordnung von Adress- und Umsatzimporten werden gemäß Abschnitt 3.9 geführt. Bestehende Werte und bestätigte Zuordnungen dürfen dabei nicht verloren gehen.
+
+#### Herkunft der Kontaktanlage
+
+**Verbindlich:** Bei jedem neu angelegten Kunden-Ansprechpartner werden der anlegende Benutzer, der Mandant, in dessen Kontext die Anlage erfolgt, und der Anlagezeitpunkt dokumentiert. Beispiel der Anzeige im Kontaktdetail: „Angelegt von Erika Muster · Global Mind · 16.09.2026, 10:30“. Gemeint ist die anlegende Firma; das Unternehmen, dem der Ansprechpartner zugeordnet ist, bleibt eine separate Angabe.
+
+Diese Herkunft bleibt bei späteren Bearbeitungen, Firmenwechseln oder Änderungen der Benutzer-Mitgliedschaften erhalten. Der Kontakt bleibt gemäß gemeinsamer Kundenbasis mandantenübergreifend nutzbar; die anlegende Firma erhält dadurch keine zusätzlichen Eigentums- oder Zugriffsrechte. Bearbeitungen dürfen die ursprünglichen Anlageangaben nicht überschreiben.
+
+Die Zuordnung erfolgt serverseitig aus dem geprüften Benutzer- und Mandantenkontext des Anlagevorgangs. Bei mehreren offenen Fenstern gilt die Firma des jeweiligen Formulars, nicht eine später in einem anderen Fenster gewählte Firma. Das gilt auch für Anlage aus Texterkennung, Mailzuordnung, Importen und Hintergrundprozessen: Quelle sowie tatsächlich bekannter Benutzer oder Systemprozess werden nachvollziehbar erfasst; unbekannte Ersteller werden nicht erfunden.
+
+Für Bestandskontakte bleibt eine belegte Erstellerinformation erhalten. Der bisherige Anlagekontext wird gemäß Bestandsschutz Wenzel zugeordnet und als nachträgliche Bestandszuordnung nachvollziehbar gekennzeichnet. Nicht belegbare ursprüngliche Benutzer oder Zeitpunkte bleiben ausdrücklich unbekannt; der Migrationsbenutzer und das Migrationsdatum gelten nicht als ursprüngliche Anlageangaben.
 
 ### 3.2 Benutzer und Berechtigungen
 
@@ -75,9 +85,15 @@ Eine Person wird nicht mehrfach angelegt. Sie kann mehreren Firmen angehören un
 
 Firmenabhängige Funktion, Abteilung, Bereichsleitung und Innen-/Außendienstrolle sind zu berücksichtigen. Entfernen einer Firmenmitgliedschaft darf andere Mitgliedschaften und historische Nachweise nicht löschen.
 
-**Kontaktprofil je Benutzer und Mandant:** Eine Person mit mehreren Firmenmitgliedschaften kann je Firma unterschiedliche geschäftliche E-Mail-Adressen, Telefonnummern, Mobilnummern, Durchwahlen, Funktionsbezeichnungen und Signaturen besitzen. Diese Angaben werden bei der jeweiligen Firmenmitgliedschaft gepflegt. Änderungen an einem Kontaktprofil verändern keine Angaben dieser Person bei anderen Mandanten.
+**Kontaktprofil je Benutzer und Mandant:** Eine Person mit mehreren Firmenmitgliedschaften kann je Firma unterschiedliche geschäftliche E-Mail-Adressen, Telefonnummern, Mobilnummern, Durchwahlen, Funktionsbezeichnungen, Signaturen und Dienstanschriften besitzen. Diese Angaben werden bei der jeweiligen Firmenmitgliedschaft gepflegt. Änderungen an einem Kontaktprofil verändern keine Angaben dieser Person bei anderen Mandanten.
+
+**Anschrift:** Jede Firma besitzt ihre eigene Firmenanschrift. Für das Benutzerprofil ist als Bedienung vorgesehen: „Firmenanschrift verwenden“ als Vorgabe oder „Abweichende Dienstanschrift“ mit Straße/Hausnummer, Adresszusatz, PLZ, Ort und Land. Die Oberfläche zeigt die tatsächlich verwendete Anschrift und deren Herkunft. Eine abweichende Dienstanschrift gehört ausschließlich zum betreffenden Benutzer-Mandanten-Profil und verändert weder die Firmenanschrift noch andere Profile. Eine fehlende Anschrift wird niemals aus einer anderen Firma übernommen. Bei Verwendung der Firmenanschrift wirken deren Änderungen auf zukünftige Ausgaben; geschützte historische Dokumentstände bleiben erhalten.
+
+Bereits die erste Verwaltungsoberfläche für Mandanten und Benutzer muss diese getrennten Kontaktprofile einschließlich Anschrift berücksichtigen. In den Usereinstellungen werden sie je Firma klar getrennt dargestellt; ein gemeinsames Kontaktformular für mehrere Firmen ist nicht vorgesehen.
 
 Das zentrale Benutzerkonto für Anmeldung und Identität bleibt einmalig bestehen. Eine mandantenbezogene Kontakt-E-Mail-Adresse ändert nicht automatisch die Anmeldeadresse oder die Zugangsdaten.
+
+**Gemeinsame Microsoft-365-Umgebung:** Die Benutzer von Global Mind sind laut Auftraggeber bereits in derselben Microsoft-365-/Entra-Umgebung wie Wenzel integriert. Für diese Benutzereinbindung ist deshalb keine zusätzliche Microsoft-Organisation vorgesehen; die bestehende Anbindung bildet die Grundlage. Microsoft-Organisation und WeConnect-Mandant sind unterschiedliche Zuordnungen: Eine gemeinsame Anmeldung gewährt keine automatischen Firmenmitgliedschaften oder Zugriffsrechte in WeConnect. Diese werden zusammen mit den jeweiligen Kontaktprofilen ausdrücklich gepflegt. Eine Person behält auch bei mehreren Firmenmitgliedschaften dieselbe Anmeldeidentität. Postfächer, Kalender, Absender und Signaturen werden weiterhin dem passenden Benutzer-/Firmenkontext zugeordnet; die bestehende Microsoft-Berechtigungskonfiguration wird im Integrationstest geprüft.
 
 Ansprechpartnerdarstellungen, Signaturen, Angebote, Leadberichte und andere erzeugte Dokumente verwenden das Kontaktprofil des Mandanten, zu dem der Vorgang gehört. Dies gilt auch bei firmenübergreifender Bearbeitung und in Hintergrundjobs; ein späterer Wechsel im Firmenselektor darf die verwendeten Kontaktdaten nicht verändern. Bestehende versendete Dokumentstände bleiben geschützt.
 
@@ -265,6 +281,66 @@ Verbindliche Rahmenbedingungen für das Konzept:
 - Bestehende Wenzel-Informationsmails werden inventarisiert und erhalten. Neue firmenübergreifende Regeln werden ausdrücklich eingerichtet; keine rückwirkenden Informationsmails aufgrund der Migration und keine automatische Freigabe historischer Ausschreibungen.
 - Jede Regel muss vor Aktivierung erkennen lassen, welche Benutzer bei einem Beispielereignis informiert würden und welcher Inhalt zulässig wäre. Die konkrete Vorschau-/Prüfoberfläche wird im Designkonzept ausgearbeitet.
 
+### 3.9 Datenherkunft, Adressqualität und externe Systemnummern
+
+#### Quellen und führendes System
+
+**Translogica ist das führende System.** Adressdaten werden von Translogica zu BMD exportiert. WeConnect soll Kunden-/Adressdaten und Umsatzdaten sowohl aus Translogica als auch aus Shipping.net erhalten. Laut Auftraggeber sind die Umsätze beider Quellen vollständig getrennt; sie können nach bestätigter Mandantenzuordnung und einheitlicher Betrags-/Periodendefinition gemeinsam ausgewertet werden.
+
+| System | Zugang / Rolle | Bekannter Stand |
+|---|---|---|
+| Translogica | Ausschließlich lesender Datenbankzugriff auf vom Hersteller bereitgestellte Views | Details zu Views, Feldern, stabilen Schlüsseln und Aktualisierung folgen; Haupt- und Niederlassungsadressen sollen unterscheidbar sein |
+| Shipping.net | CSV-Dateien für Adressen und Umsätze | Adressabgleich grundsätzlich aktiv, Feinschliff ausständig; Umsatzformat und fachliche Buchungsregeln noch zu spezifizieren |
+| BMD | Empfänger des Translogica-Adressexports | TL-Nummer entspricht der BMD-Nummer; daraus folgt kein zusätzlicher BMD-Importauftrag |
+
+**Aktuelle Quellenzuordnung je Mandant:**
+
+| Mandant | Translogica | Shipping.net |
+|---|---|---|
+| Wenzel Logistics GmbH | Ja | Ja |
+| Global Mind | Ja, derzeit einzige der beiden Quellen | Nein |
+| WeCombi | Ja | Ja |
+
+Wenzel und WeCombi nutzen aktuell Translogica und Shipping.net, Global Mind derzeit nur Translogica. Eine spätere Shipping.net-Nutzung durch Global Mind ist ausdrücklich vorgesehen und muss durch Konfiguration ohne Programmänderung möglich sein. Diese Matrix beschreibt externe Quellen, nicht bereits importierte operative WeConnect-Daten: Die Zuordnung aller bisherigen WeConnect-Bestandsvorgänge zu Wenzel bleibt unverändert.
+
+Die Quellenfreigabe wird je Mandant beziehungsweise Datenanbindung konfiguriert, nicht fest im Programm verankert. Die Pflege erlaubt mehrere Quellen je Mandant und mehrere Mandanten je Quelle. Eine Freischaltung erfordert eine geprüfte Zuordnung der externen Mandantenkennzeichen und passende Importkonfiguration; sie überträgt keine bestehenden fremden Nummern oder Umsätze automatisch. Importzuordnung und Nummernpflege berücksichtigen diese Freigabe. Aktuell darf eine Shipping.net-Nummer nicht Global Mind zugeordnet werden; entsprechende Mandantenwerte in Importen werden zur Klärung angehalten. Für gemeinsame Shipping.net-Zuordnungen kommen nur die ausdrücklich gewählten, freigegebenen Mandanten Wenzel und WeCombi in Betracht. Daraus folgt keine automatische Gleichheit ihrer Geschäftspartnernummern. Die gemeinsame TL-/BMD-Nummer für Wenzel und Global Mind bleibt davon unabhängig. Spätere Änderungen der Quellenfreigabe werden ausdrücklich eingerichtet und protokolliert.
+
+Translogica bleibt im Zugriff schreibgeschützt; WeConnect-Korrekturen werden darüber nicht zurückgeschrieben. Die Importadapter bleiben je Quelle getrennt und verwenden gemeinsame, geprüfte Zuordnungsregeln. Der aktive Shipping.net-Abgleich wird nicht ohne Prüfung durch die neue Konzeption ersetzt. Rohwerte, Quelle, Quellschlüssel, Importlauf und Importzeitpunkt bleiben nachvollziehbar; der Importzeitpunkt ist kein Beleg für den ursprünglichen Anlagezeitpunkt.
+
+#### Hauptadresse, Niederlassung und Lieferadresse
+
+- **Translogica:** Die Unterscheidung Hauptadresse/Niederlassungsadresse wird aus den dokumentierten Feldern und Beziehungen der Herstellerview übernommen. Die konkrete Zuordnung bleibt bis zum Vorliegen der View offen; sie wird nicht aus vermuteten Spalten oder Nummern abgeleitet.
+- **Shipping.net:** Innerhalb einer eindeutig bestimmten Kundengruppe ist die Adresse mit der numerisch niedrigsten Geschäftspartnernummer die führende Adresse; weitere Adressen dieser Gruppe sind Lieferadressen. Dies ist keine globale Sortierung über alle Kunden und keine automatische Einstufung als rechtliche Niederlassung. Die UID ist laut Auftraggeber das zuverlässigste und vorrangige Gruppierungsmerkmal. Dafür wird sie einschließlich Länderpräfix normalisiert verglichen. Fehlende, offensichtlich fehlerhafte oder widersprüchlich zugeordnete UIDs führen zur gesonderten Prüfung; ein ähnlicher Firmenname ersetzt keine belastbare Gruppierung. Eine UID-Gruppe ist keine pauschale Freigabe, bereits getrennte WeConnect-Kunden automatisch zusammenzuführen. Die Originalnummer bleibt einschließlich führender Nullen erhalten; ungültige oder nicht eindeutig vergleichbare Werte erfordern Prüfung.
+- **Quellenkonflikte:** Die Shipping.net-Hauptadressregel gilt für die Einordnung innerhalb dieser Quelle. Sie überschreibt keine bestätigte Translogica-Hauptadresse. Widersprüche zwischen Quellen werden gegenübergestellt und nachvollziehbar entschieden; bestehende bestätigte Verknüpfungen werden nicht allein wegen einer neu gelieferten kleineren Nummer umgehängt.
+- **Datenqualität:** Lieferadressen aus Shipping.net sind häufig unzureichend gepflegt; auch bei Translogica ist die Qualität weiterer Adressen nicht vorauszusetzen. Sie bleiben mit Quelle und Prüfzustand erkennbar, gezielt bearbeitbar und werden nur im benötigten Umfang verwendet. Eine Lieferadresse ersetzt nicht automatisch die geprüfte Hauptadresse. Der Import einer schlechten Zusatzadresse darf den nutzbaren Kundenstamm nicht blockieren.
+- **Korrekturen:** Für manuell geprüfte WeConnect-Korrekturen ist eine Regel je Feld vorzusehen: Quellwert, übernommener Wert und bestätigte lokale Abweichung bleiben unterscheidbar. Ein Folgeimport darf eine bestätigte Korrektur nicht unbemerkt zurücksetzen. Konflikte mit dem führenden System werden zur Klärung angezeigt; die konkrete Übernahme-/Freigaberegel ist vor Automatisierung festzulegen.
+- **UID:** Bei einem Großteil ist eine UID vorhanden. Private, Kleinunternehmen, Vereine und Institutionen ohne UID werden gesondert behandelt. Aus einer fehlenden UID darf keine dieser Eigenschaften automatisch abgeleitet werden. Diese Fälle benötigen eigene, noch festzulegende Abgleich-/Anlageregeln und erzeugen keine pauschale Ausnahme von bestehenden Prüfungen.
+
+#### Gemeinsame und mandantenspezifische externe Nummern
+
+**Bezeichnungen:** Die Shipping.net-Nummer heißt in der Oberfläche **„Geschäftspartnernummer“**, bei Bedarf mit dem Zusatz „Shipping.net“. Die Translogica-Nummer wird als **„TL-/BMD-Nummer“** bezeichnet; sie entspricht laut Vorgabe der BMD-Nummer. Die Begriffe bezeichnen unterschiedliche Quellsysteme und dürfen nicht allein wegen identischer Zahlen zusammengeführt werden.
+
+Ein gemeinsamer WeConnect-Kunde kann mehrere externe Zuordnungen besitzen. Jede Zuordnung enthält Quellsystem beziehungsweise Datenanbindung, Originalnummer, Zielkunde und gegebenenfalls Zieladresse sowie ihren Geltungsbereich. Nummern werden als Identifikatoren gespeichert, nicht als frei verrechenbare Zahlen.
+
+Vorgesehene Pflege in einer übersichtlichen Liste mit **System**, **Nummer**, **Kunde/Adresse** und Dropdown **Geltung**:
+
+- **Gemeinsam:** Zuordnung für ausdrücklich gewählte Mandanten, zum Beispiel dieselbe TL-/BMD-Nummer für Wenzel Logistics und Global Mind.
+- **Mandantenspezifisch:** Zuordnung für genau einen gewählten Mandanten; derselbe Kunde kann in einem anderen Mandanten eine andere externe Nummer besitzen.
+
+Die Geltung wird ausdrücklich gepflegt und nicht aus dem aktuell im Browser gewählten Mandanten geraten. Ein neu angelegter Mandant erhält nicht automatisch alle gemeinsamen Zuordnungen. Widersprüchliche gemeinsame und individuelle Einträge für denselben Anbindungskontext sind vor Nutzung aufzulösen; kein stilles Überschreiben oder Erraten einer Nummer. Identische Nummern können in nachweislich getrennten externen Nummernräumen unterschiedliche Bedeutungen haben. Für denselben externen Schlüssel im selben Geltungsbereich darf dagegen keine mehrdeutige Kunden-/Adresszuordnung entstehen.
+
+Die gemeinsame TL-/BMD-Nummer begründet weder gemeinsame Umsätze noch zusätzliche Zugriffsrechte. Bestehende externe IDs und bestätigte Adresszuordnungen bleiben erhalten und werden kontrolliert in das neue Zuordnungsmodell überführt. Änderungen an Verknüpfungen und deren Geltung werden mit Benutzer, Zeitpunkt und vorherigem/neuem Wert protokolliert.
+
+#### Umsatzzuordnung und Abnahme der Daten
+
+**Noch zu bestätigende Annahme:** Der Auftraggeber geht davon aus, dass die Umsatzdaten mit dem Mandanten gekennzeichnet werden können. Feldname, mögliche Werte und Vollständigkeit sind anhand der tatsächlichen Shipping.net-CSV und Translogica-View zu bestätigen. Die Quellkennzeichen werden ausdrücklich den WeConnect-Mandanten zugeordnet.
+
+Jeder Umsatz benötigt unabhängig von der gemeinsamen Kundennummer einen eindeutig bestimmten Mandanten. Die Zuordnung erfolgt aus einem dokumentierten Mandantenmerkmal der Quelle oder einer ausdrücklich festgelegten, eindeutig getrennten Datenanbindung. Dieselbe TL-/BMD-Nummer bei Wenzel und Global Mind reicht dafür nicht aus. Unklare Datensätze bleiben in der Klärung und fließen nicht in Mandantensummen ein.
+
+**Geklärt:** Translogica und Shipping.net liefern vollständig getrennte Umsätze. In einer gemeinsamen Auswertung werden die freigegebenen Beträge je Mandant, Zeitraum und kompatibler Währungs-/Betragsbasis addiert; die Quelle bleibt für Kontrolle und getrennte Auswertung erhalten. Gleiche Buchungsnummern in verschiedenen Quellen sind keine Umsatzdublette. Die Eindeutigkeit einer Buchung berücksichtigt Quelle, Datenanbindung, externen Mandanten und Buchungsschlüssel gemäß jeweiligem Datenvertrag. Je Quelle sind Buchungsschlüssel, Kunden-/Adressreferenz, Mandantenbezug, Zeitraum/Datumsbasis, Währung, Netto-/Bruttobedeutung, Vorzeichen, Stornos, Korrekturen und Vollbestand versus Änderungen zu definieren. Wiederholte Dateien oder wiederholtes Lesen derselben View dürfen Umsätze nicht vervielfachen. Fehlende Zeilen in einem Teilauszug sind keine automatische Löschanweisung.
+
+Erst der Abgleich mit bestätigten Quellsummen je Mandant und Zeitraum gibt neue Umsatzdaten zur verlässlichen Auswertung frei. Die bestehende Vorgabe bleibt erhalten: Unvollständig oder fehlerhaft importierte Umsätze werden nicht zur Erkennung von Neukunden oder für umsatzbasierte Unternehmensfilter herangezogen. Neue Importquellen führen nicht rückwirkend zu ungeprüften Änderungen an historischen Vorgängen oder Benachrichtigungen.
+
 ## 4. Liefergegenstände
 
 - Abgestimmte Daten-, Rechte- und Einstellungsmatrix.
@@ -276,6 +352,7 @@ Verbindliche Rahmenbedingungen für das Konzept:
 - Ereignis-/Empfängermatrix für Informationsmails einschließlich bestehender Benachrichtigungen, firmenübergreifender Regeln und zulässigem Informationsumfang.
 - Migrations-, Bereinigungs-, Test-, Betriebs- und Rückfallplan.
 - Stufenplan für die Einführung bei laufender Bearbeitung, einschließlich Versionskompatibilität, Schutz offener Formulare, Hintergrundjobs, Last-/Sperrprüfung und datenerhaltendem Rückweg.
+- Quellen- und Zuordnungskonzept für Translogica, Shipping.net und die TL-/BMD-Nummer: gemeinsame/mandantenspezifische externe IDs, Adresshierarchie, Qualitäts-/Korrekturregeln und geprüfte Umsatzabgrenzung.
 - Nach gesonderter Freigabe: Umsetzung, dokumentierte Migration und Abnahmeprotokoll.
 
 Die bestehende Architekturvorgabe gilt weiter: keine neue Fachlogik im Monolith; Weiterentwicklungen erfolgen in benannten Controllern, Services und Views. Bestehende Übergangsabläufe sind vor ihrer fachlichen Erweiterung auszulagern.
@@ -296,18 +373,24 @@ Termin- und Aufwandsplanung erfolgen nach Phase 1. Dieser Entwurf ist kein Auftr
 
 ## 6. Abnahmekriterien
 
+- Gemeinsame und mandantenspezifische Systemnummern werden eindeutig gepflegt und aufgelöst; Originalnummern und bestehende Verknüpfungen bleiben erhalten. Eine gemeinsame TL-/BMD-Nummer vermischt weder Mandantenumsätze noch Rechte.
+- Quellenfreigaben gelten auch für Import und Nummernpflege: Shipping.net aktuell nur Wenzel/WeCombi, Translogica für alle drei Mandanten. Eine spätere Shipping.net-Freigabe für Global Mind ist ohne Programmänderung möglich. Nicht freigegebene Kombinationen werden nicht stillschweigend zugeordnet; die externe Quellenmatrix verändert keine historischen WeConnect-Mandantenzuordnungen.
+- Haupt-, Niederlassungs- und Lieferadressen folgen den bestätigten Quellregeln. Die niedrigste Shipping.net-Geschäftspartnernummer wird nur innerhalb einer eindeutig bestimmten Kundengruppe verwendet. Schlechte Zusatzadressen überschreiben keine geprüfte Hauptadresse oder bestätigte lokale Korrektur.
+- Translogica-Zugriffe sind ausschließlich lesend. Wiederholte CSV-/View-Importe sind ohne doppelte Umsätze möglich; Quellsummen, Mandantenbezug und Korrekturen sind vor Freigabe der Umsatzdaten abgeglichen. Die vollständig getrennten Umsatzquellen werden bei gleicher fachlicher Bezugsbasis addiert, ohne gleichlautende Quellnummern fälschlich zusammenzuführen.
+- Neue Kontakte dokumentieren anlegenden Benutzer, Anlage-Mandant und Zeitpunkt und zeigen diese Herkunft im Kontaktdetail. Parallele Fenster, alternative Anlagewege und spätere Änderungen verfälschen sie nicht. Bestandszuordnungen und unbekannte historische Angaben sind erkennbar; gemeinsame Kontaktnutzung bleibt erhalten.
 - Alle Bestandsvorgänge sind eindeutig Wenzel Logistics GmbH zugeordnet; keine unbeabsichtigte Freigabe an neue Mandanten.
 - Bestehende Wenzel-Arbeitsabläufe und Berechtigungen funktionieren nachweislich weiter; vereinbarte Abweichungen sind dokumentiert und bereinigt.
 - Wenzel kann während der Einführung weiter anlegen, bearbeiten, speichern und versenden. Versionswechsel werden mit offenen Formularen, parallelen Sitzungen, Uploads, PDFs und Kundenreaktionen geprüft; keine verlorenen Eingaben oder falschen Mandantenzuordnungen.
 - Die Bestandszuordnung berücksichtigt gleichzeitig neu angelegte und geänderte Daten, ist fortsetzbar und verursacht keine unvertretbaren Datenbanksperren oder Antwortzeiten. Konkrete Betriebsgrenzen sind vor Produktivfreigabe festgelegt und im Probelauf eingehalten.
 - Cronjobs und Queues verarbeiten bestehende und neue Aufträge mit korrektem Mandanten, ohne Verlust oder Doppelversand. Der Rückweg erhält alle seit Beginn der Einführung gespeicherten Änderungen sowie die Zugriffstrennung; dies ist im Probelauf einschließlich Daten neuer Mandanten nachgewiesen.
 - Ein Benutzer mit mehreren Firmenmitgliedschaften erhält ausschließlich die im jeweiligen Kontext erlaubten Rechte.
+- Wenzel- und Global-Mind-Benutzer verwenden die bestehende gemeinsame Microsoft-365-Anbindung. Dieselbe Identität wird nicht je Firma doppelt angelegt; Anmeldung, Firmenmitgliedschaften und Kontaktprofile bleiben getrennte Zuordnungen. Die gemeinsame Microsoft-Organisation erzeugt keine unbeabsichtigten Firmenrechte.
 - Rollenstandards, Vererbung und individuelle Erweiterung/Einschränkung bis „kein Zugriff“ werden korrekt ausgewertet und nachvollziehbar angezeigt. Das Wiederherstellen des Standards, Änderungen am Standard und mehrere Rollen sind geprüft. Benutzer können ihre Rechte nicht selbst erhöhen.
 - Innen-/Außendienstzuordnungen desselben Kunden können je Firma unabhängig gepflegt und korrekt übernommen werden.
 - Kundenstatus, Konditionen und Potential sind je Kunde und Mandant getrennt. Pflege, Filter, Auswertungen und Exporte verwenden den richtigen Firmenbezug. Bestehende Werte bleiben Wenzel zugeordnet; es gibt keine automatische Übertragung an neue Mandanten.
 - Firmenwechsel und parallele Fenster verursachen keine falschen Zuordnungen, Absender oder Designs.
 - Navigation und Funktionszugriff entsprechen Mandantenfreischaltung und wirksamen Benutzerrechten. Direkte Aufrufe umgehen keine deaktivierten Funktionen. Abhängigkeiten sind berücksichtigt; bisherige Wenzel-Arbeitsabläufe bleiben erhalten.
-- Dieselbe Person kann je Mandant unterschiedliche Kontaktangaben besitzen. Dokumente und Kommunikation verwenden das zum Vorgang gehörende Profil; Änderungen wirken nicht auf andere Firmenprofile oder die zentrale Anmeldung. Eine Kontaktadresse allein gewährt keine Sendeberechtigung.
+- Dieselbe Person kann je Mandant unterschiedliche Kontaktangaben einschließlich Dienstanschrift besitzen. Firmenanschrift und abweichende Dienstanschrift werden korrekt aufgelöst und in der Oberfläche kenntlich gemacht. Dokumente und Kommunikation verwenden das zum Vorgang gehörende Profil; Änderungen wirken nicht auf andere Firmenprofile oder die zentrale Anmeldung. Eine Kontaktadresse allein gewährt keine Sendeberechtigung.
 - Teilnahme anderer Firmen ist sichtbar; deren interne Inhalte bleiben gesperrt. Gerichtete Dokumentausnahmen funktionieren ohne Gegenfreigabe.
 - Portallisten, Zugangsdaten und Login-Erinnerungen sind mandantenbezogen getrennt. Gleiche externe Portale können unabhängig geführt werden; Dokumentfreigaben erweitern keine Portalrechte. Bestehende Wenzel-Portale und Erinnerungen bleiben erhalten.
 - Zugriffsschutz gilt auch für direkte Links, Suchtreffer, Exporte, Sammelberichte, Anhänge und Hintergrundprozesse.
@@ -334,7 +417,7 @@ Die im Zuge der Zusammenfassung gestellten Fragen wurden wie folgt entschieden:
 
 **E7 festgelegt:** Ausschreibungsportallisten werden je Mandant getrennt geführt, einschließlich Zugangsdaten, Zuständigkeiten und Login-Erinnerungen.
 
-**E8 festgelegt:** Ein Benutzerkonto je Person mit unterschiedlichen geschäftlichen Kontaktprofilen je Mandant. Informationsmails gehen an die Adresse des Profils, in dessen Firmenrolle der Benutzer informiert wird: beim Wenzel-Außendienst über ein Global-Mind-Angebot an das Wenzel-Profil.
+**E8 festgelegt:** Ein Benutzerkonto je Person mit unterschiedlichen geschäftlichen Kontaktprofilen einschließlich Dienstanschrift je Mandant. Jede Firma hat ihre eigene Firmenanschrift; die vorgesehene Profilpflege erlaubt deren Verwendung oder eine abweichende Dienstanschrift. Informationsmails gehen an die E-Mail-Adresse des Profils, in dessen Firmenrolle der Benutzer informiert wird: beim Wenzel-Außendienst über ein Global-Mind-Angebot an das Wenzel-Profil.
 
 **E9 festgelegt:** Kundenstatus, Konditionen und Potential sind verbindlich je Kunde und Mandant zu führen.
 
@@ -342,10 +425,22 @@ Die im Zuge der Zusammenfassung gestellten Fragen wurden wie folgt entschieden:
 
 **E11 festgelegt:** Die Einführung erfolgt bei weiterlaufender Arbeit der Kolleginnen und Kollegen. Schutz laufender Bearbeitungen, kompatible Zwischenstände und ein datenerhaltender Rückweg sind verbindlich. Etwaige unvermeidbare Unterbrechungen benötigen eine gesonderte Abstimmung und sind nicht pauschal freigegeben.
 
+**E12 festgelegt:** Die Kontaktanlage dokumentiert den ausführenden Benutzer, die Firma des Anlagekontexts und den Zeitpunkt. Die Herkunft bleibt dauerhaft nachvollziehbar, ohne die gemeinsame Nutzung der Kunden-Ansprechpartner einzuschränken.
+
+**E13 festgelegt:** Translogica ist das führende System mit lesendem View-Zugriff; Shipping.net liefert CSV. TL-Nummer entspricht BMD-Nummer, die Shipping.net-Nummer heißt Geschäftspartnernummer. Externe Nummern müssen gemeinsam oder mandantenspezifisch pflegbar sein. Shipping.net: niedrigste Geschäftspartnernummer je eindeutig bestimmter Kundengruppe als Hauptadresse, weitere als Lieferadressen; die UID ist das vorrangige Gruppierungsmerkmal; fehlende oder widersprüchliche UIDs werden gesondert geprüft.
+
+**E14 festgelegt:** Die UID ist das zuverlässigste Gruppierungsmerkmal für Shipping.net-Adressen. Translogica- und Shipping.net-Umsätze sind vollständig getrennt. Eine Mandantenkennzeichnung der Umsatzdaten wird erwartet, ist aber erst anhand der Lieferformate zu bestätigen.
+
+**E15 festgelegt:** Wenzel Logistics und WeCombi nutzen derzeit Translogica und Shipping.net, Global Mind derzeit nur Translogica. Die Zuordnung ist offen konfigurierbar: mehrere Quellen je Mandant, mehrere Mandanten je Quelle. Shipping.net kann später ohne Programmänderung für Global Mind freigeschaltet werden; externe Mandantenkennzeichen und Zuordnungen sind dabei ausdrücklich einzurichten.
+
+**E16 bestätigt:** Global-Mind-Benutzer sind in derselben Microsoft-365-Umgebung wie Wenzel integriert. Die bestehende Anbindung ist Grundlage der Benutzereinbindung; Firmenmitgliedschaften, Rechte und Kontaktprofile werden unabhängig davon in WeConnect gepflegt.
+
 Folgende Details werden in der Anforderungs-/Bestandsanalyse konkretisiert und sind noch keine festgelegten Automatismen:
 
 - Änderungs-, Lösch-, Zusammenführungs- und Versionsrechte für gemeinsame Stammdaten und Originalunterlagen; Zuständigkeit für ausdrückliche historische Ausschreibungsfreigaben.
-- Externe Kundennummern, Umsatzimport-Zuordnung und verbleibende Kundenbeziehungsfelder anhand des Inventars konkretisieren. Kundenstatus, Konditionen und Potential sind bereits verbindlich mandantenbezogen festgelegt.
+- Translogica-Views mit Hersteller klären: stabile Schlüssel, Mandantenmerkmal, Haupt-/Niederlassungsbeziehung, Änderungs-/Löschkennzeichen und Umsatzdefinition; konkrete Muster und Zugriffskonfiguration folgen.
+- Shipping.net-Umsatz-CSV und Translogica-View: angenommene Mandantenkennzeichnung mit realen Feldern/Werten und Vollständigkeit bestätigen; Perioden-/Betragsdefinitionen und Quellschlüssel dokumentieren. Die Umsatzquellen sind laut Auftraggeber vollständig getrennt. Nummerngleichheit allein begründet weder Kundenzusammenführung noch Umsatzgleichheit.
+- Regeln für UID-lose Kunden, lokale Korrekturen gegenüber führenden Quellwerten und verbleibende Kundenbeziehungsfelder konkretisieren. Kundenstatus, Konditionen und Potential sind bereits verbindlich mandantenbezogen festgelegt.
 - Nummernkreise, firmenspezifische Absender und verbindliche Firmendaten.
 - Projektverantwortlichkeiten, Budget, Termin und Priorisierung des Zusatzumfangs.
 - Technische Bereitstellungsstrategie, unterstützte Versionsübergänge, Messgrenzen für Antwortzeiten/Sperren/Queues und Verantwortliche für die überwachte Einführung auf der vorhandenen Infrastruktur.
